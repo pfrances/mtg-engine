@@ -114,3 +114,23 @@ func TestRule702_15b_LifelinkGainsAsMuchLifeAsTheDamageDealt(t *testing.T) {
 		t.Errorf("Life(0) = %d, want 42", got)
 	}
 }
+
+// TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage checks 702.164c, 120.3g: combat damage dealt to a player by a creature with toxic gives them poison counters
+// equal to its total toxic value, in addition to the damage's other results: Pestilent Syphoner (toxic 1) makes them lose 1 life and gives them 1 poison counter.
+func TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+	if got := g.PoisonCounters(1); got != 1 {
+		t.Errorf("PoisonCounters(1) = %d, want 1", got)
+	}
+}

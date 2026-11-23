@@ -95,6 +95,7 @@ type characteristics struct {
 	types      TypeSet
 	subtypes   []string
 	keywords   KeywordSet
+	toxic      int // the total toxic value (702.164b)
 	abilities  []Ability
 	power      int
 	toughness  int
@@ -116,6 +117,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		types:      def.Types,
 		subtypes:   def.Subtypes,
 		keywords:   def.Keywords,
+		toxic:      def.Toxic,
 		abilities:  def.Abilities,
 		power:      def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
 		toughness:  def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],

@@ -107,9 +107,11 @@ type CardDef struct {
 	Types      TypeSet
 	Subtypes   []string
 	Keywords   KeywordSet
-	Abilities  []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
-	Power      int       // a creature's power (208.1)
-	Toughness  int       // a creature's toughness (208.1)
+	// Toxic is the card's total toxic value, the sum of the N of its toxic N abilities (702.164b); 0 for a card without toxic.
+	Toxic     int
+	Abilities []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
+	Power     int       // a creature's power (208.1)
+	Toughness int       // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -213,6 +215,7 @@ func catalogCards() []*CardDef {
 	artifact := NewTypeSet(CardTypeArtifact)
 	instant := NewTypeSet(CardTypeInstant)
 	legendary := NewSupertypeSet(SupertypeLegendary)
+	const phyrexian = "Phyrexian" // a creature type (205.3m) the catalog's Phyrexians share
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
 		{Name: "Plains", Supertypes: basicLand, Types: land, Subtypes: []string{"Plains"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
@@ -225,7 +228,7 @@ func catalogCards() []*CardDef {
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Phyrexian", "Elf", "Warrior"},
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, "Elf", "Warrior"},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
@@ -249,12 +252,16 @@ func catalogCards() []*CardDef {
 			Name: "Typhoid Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}}, Types: creature, Subtypes: []string{"Rat"},
 			Keywords: NewKeywordSet(KeywordDeathtouch), Power: 1, Toughness: 1,
 		},
+		{
+			Name: "Pestilent Syphoner", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Insect"},
+			Keywords: NewKeywordSet(KeywordFlying), Toxic: 1, Power: 1, Toughness: 1,
+		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		// TODO(#10): flying, vigilance, deathtouch, lifelink.
 		{
 			// At the beginning of your end step, proliferate.
 			Name: "Atraxa, Praetors' Voice", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1, ColorBlack: 1, ColorGreen: 1}},
-			Supertypes: legendary, Types: creature, Subtypes: []string{"Phyrexian", "Angel", "Horror"}, Power: 4, Toughness: 4,
+			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, "Angel", "Horror"}, Power: 4, Toughness: 4,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		{
