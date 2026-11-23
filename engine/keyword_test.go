@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -51,5 +52,25 @@ func TestRule702_20b_VigilanceAttacksWithoutTapping(t *testing.T) {
 
 	if tapped, ok := g.IsTapped(angel); tapped || !ok {
 		t.Errorf("IsTapped(Serra Angel) after attacking = %t, %t, want false, true", tapped, ok)
+	}
+}
+
+// TestRule704_5h_DeathtouchDamageDestroysTheCreature checks 704.5h, 702.2b: a creature dealt damage by a source with deathtouch since state-based actions were last checked is destroyed,
+// however little damage that is.
+func TestRule704_5h_DeathtouchDamageDestroysTheCreature(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: giant})
+
+	passAll(g) // combat damage: Typhoid Rats deal 1 damage to Hill Giant
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
 	}
 }

@@ -45,6 +45,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
 			annihilating = append(annihilating, id)
 		}
+		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
 	}
 	var losing []PlayerID
 	for p := range g.playerCount() {

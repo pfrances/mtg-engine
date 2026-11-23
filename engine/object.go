@@ -49,7 +49,9 @@ type object struct {
 	controller PlayerID
 	tapped     bool
 	damage     int // the damage marked on it (120.3e), until the cleanup step (120.6)
-	counters   counters
+	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
+	deathtouched bool
+	counters     counters
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
@@ -144,10 +146,11 @@ func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
-// one with toughness 0 or less (704.5f), or with lethal damage marked on it (704.5g).
+// one with toughness 0 or less (704.5f), with lethal damage marked on it (704.5g), or dealt damage by a source with deathtouch (704.5h).
 func (g *Game) dies(id ObjectID) bool {
 	c := g.characteristics(id)
-	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || g.objects[id].damage >= c.toughness)
+	o := &g.objects[id]
+	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || o.damage >= c.toughness || o.deathtouched)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

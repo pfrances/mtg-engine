@@ -245,6 +245,10 @@ func catalogCards() []*CardDef {
 			Name: "Vampire Nighthawk", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{"Vampire", "Shaman"},
 			Keywords: NewKeywordSet(KeywordFlying, KeywordDeathtouch, KeywordLifelink), Power: 2, Toughness: 3,
 		},
+		{
+			Name: "Typhoid Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}}, Types: creature, Subtypes: []string{"Rat"},
+			Keywords: NewKeywordSet(KeywordDeathtouch), Power: 1, Toughness: 1,
+		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		// TODO(#10): flying, vigilance, deathtouch, lifelink.
 		{

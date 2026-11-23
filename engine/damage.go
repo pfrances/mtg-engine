@@ -12,6 +12,7 @@ type damage struct {
 // dealDamage deals the damage all at once (120.2, 510.2), the only way the engine deals damage. Following 120.3:
 // damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
 // damage to a permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
+// Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a commander deals a player also counts toward 21 (903.10a).
 func (g *Game) dealDamage(dealt []damage) {
 	for _, d := range dealt {
@@ -23,7 +24,11 @@ func (g *Game) dealDamage(dealt []damage) {
 		if toPlayer && d.combat && g.isCommander(d.source) {
 			pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 		}
-		infect := g.characteristics(d.source).keywords.Has(KeywordInfect)
+		keywords := g.characteristics(d.source).keywords
+		infect := keywords.Has(KeywordInfect)
+		if !toPlayer && keywords.Has(KeywordDeathtouch) {
+			g.objects[d.permanent].deathtouched = true // 702.2b
+		}
 		switch {
 		case toPlayer && infect:
 			g.addPlayerCounters(d.player, CounterKindPoison, d.amount) // 120.3b, 702.90b
