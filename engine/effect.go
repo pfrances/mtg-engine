@@ -31,6 +31,9 @@ const (
 	// EffectKindPutCounters puts counters of the effect's kind, as many as its amount, on each permanent matching the effect's filter that one of the effect's players controls (122.6):
 	// "put a -1/-1 counter on each creature target player controls".
 	EffectKindPutCounters
+	// EffectKindSacrifice has each of the effect's players sacrifice permanents they control matching the effect's filter, as many as its amount, which they choose (701.21a):
+	// "each opponent sacrifices a creature or planeswalker of their choice". Each player chooses in APNAP order (101.4), then all of them are sacrificed at once.
+	EffectKindSacrifice
 	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
 	EffectKindCustom
 )
@@ -232,6 +235,8 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		}
 	case EffectKindPutCounters:
 		g.putCountersOnEach(e, ctx)
+	case EffectKindSacrifice:
+		g.sacrificeEach(g.affected(e, ctx), e.Filter, g.amount(e.Amount, ctx))
 	case EffectKindCustom:
 		e.Resolve(ctx)
 	}

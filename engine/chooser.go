@@ -29,6 +29,10 @@ type Chooser interface {
 	// Like Proliferate, the engine checks this choice: it removes from the stack an ability for which the targets returned aren't legal,
 	// as it does one for which no legal choice exists.
 	Targets(g *Game, p PlayerID, ability ObjectID, candidates [][]Target) []Target
+	// Sacrifice returns the n permanents player p chooses to sacrifice (701.21a), among the candidates, which number more than n, in the order they entered the battlefield.
+	// The engine checks this choice: it ignores what isn't a candidate, or returned twice, and makes up any shortfall with the first candidates not chosen,
+	// since sacrificing them isn't optional.
+	Sacrifice(g *Game, p PlayerID, candidates []ObjectID, n int) []ObjectID
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -106,4 +110,9 @@ func (DefaultChooser) Targets(_ *Game, _ PlayerID, _ ObjectID, candidates [][]Ta
 		chosen[i] = legal[0]
 	}
 	return chosen
+}
+
+// Sacrifice chooses the first n candidates, those that have been on the battlefield the longest.
+func (DefaultChooser) Sacrifice(_ *Game, _ PlayerID, candidates []ObjectID, n int) []ObjectID {
+	return candidates[:n]
 }

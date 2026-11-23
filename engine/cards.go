@@ -504,6 +504,14 @@ func catalogCards() []*CardDef {
 				{Cost: Cost{Mana: ManaCost{Generic: 4}, Tap: true}, Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindProliferate}}},
 			},
 		},
+		// Each opponent sacrifices a creature or planeswalker of their choice and gets a poison counter.
+		{
+			Name: "Vraska's Fall", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 2}, Types: instant,
+			Abilities: []Ability{{Effects: []Effect{
+				{Kind: EffectKindSacrifice, Players: PlayersEachOpponent, Filter: ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker)}, Amount: Fixed(1)},
+				{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+			}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

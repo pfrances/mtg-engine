@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Cost is the activation cost of an activated ability (602.1a), everything before the colon; its zero value is no cost, the mark of an ability that isn't an activated one.
@@ -116,6 +117,47 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 		return ErrNotEnoughCounters // 118.3
 	}
 	return nil
+}
+
+// sacrificeEach has each of the players sacrifice n permanents they control matching the filter, relative to them (701.21a), as they choose:
+// each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
+// A player who controls fewer such permanents sacrifices each of them.
+func (g *Game) sacrificeEach(players []PlayerID, f ObjectFilter, n int) {
+	var chosen []ObjectID
+	for _, p := range g.apnap(players) {
+		var candidates []ObjectID
+		for _, id := range g.permanentsControlledBy(p) {
+			if g.matches(f, id, p) {
+				candidates = append(candidates, id)
+			}
+		}
+		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n)...)
+	}
+	g.beginSimultaneous()
+	for _, id := range chosen {
+		g.sacrifice(id)
+	}
+	g.endSimultaneous()
+}
+
+// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice, or every candidate if there are no more than n.
+// It keeps what [Chooser.Sacrifice] returns that is a candidate, once each, and adds the first candidates not chosen if it returns too few.
+func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int) []ObjectID {
+	if len(candidates) <= n {
+		return candidates
+	}
+	var chosen []ObjectID
+	for _, id := range g.chooser.Sacrifice(g, p, slices.Clone(candidates), n) {
+		if len(chosen) < n && slices.Contains(candidates, id) && !slices.Contains(chosen, id) {
+			chosen = append(chosen, id)
+		}
+	}
+	for _, id := range candidates {
+		if len(chosen) < n && !slices.Contains(chosen, id) {
+			chosen = append(chosen, id)
+		}
+	}
+	return chosen
 }
 
 // sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a); it isn't destroyed.
