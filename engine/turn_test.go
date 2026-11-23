@@ -12,7 +12,7 @@ import (
 func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 	t.Parallel()
 
-	g := newStockedGame(t, 4)
+	g := newStockedGame(t)
 
 	want := []engine.Step{
 		engine.StepUpkeep, engine.StepDraw, engine.StepPrecombatMain,
@@ -44,7 +44,7 @@ func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	t.Parallel()
 
-	g := newStockedGame(t, 4)
+	g := newStockedGame(t)
 	for _, p := range []int{0, 1, 2, 3} {
 		if got := g.PriorityPlayer(); got != p {
 			t.Fatalf("PriorityPlayer() = %d, want %d", got, p)

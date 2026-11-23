@@ -56,6 +56,8 @@ func (s Step) String() string {
 	}
 }
 
+func (s Step) isMain() bool { return s == StepPrecombatMain || s == StepPostcombatMain }
+
 // ErrTooFewPlayers is returned by NewGame for a game with fewer than two players.
 var ErrTooFewPlayers = errors.New("a game needs at least two players")
 
@@ -68,6 +70,7 @@ type Game struct {
 	turn     int
 	over     bool
 	winner   int // meaningful only once over; -1 for a draw
+	lastID   ObjectID
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
@@ -113,7 +116,15 @@ func (g *Game) PassPriority() {
 		g.priority = g.nextInGame(g.priority)
 		return
 	}
+	g.endStep()
 	g.beginStep(g.step + 1)
+}
+
+// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5).
+func (g *Game) endStep() {
+	for p := range g.players {
+		g.players[p].pool = manaPool{}
+	}
 }
 
 func (g *Game) playersInGame() int {
@@ -130,6 +141,7 @@ func (g *Game) beginStep(s Step) {
 	if s > StepCleanup {
 		g.active = g.nextInGame(g.active) // 800.4k
 		g.turn++
+		g.players[g.active].landsPlayed = 0
 		s = StepUntap
 	}
 	g.step = s
@@ -140,11 +152,15 @@ func (g *Game) beginStep(s Step) {
 		g.beginStep(StepPrecombatMain)
 		return
 	}
+	if s == StepUntap {
+		g.untapAll(g.active) // 502.3
+	}
 	if s == StepDraw {
 		g.draw(g.active) // 504.1
 	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
 	if s == StepUntap || s == StepCleanup {
+		g.endStep()
 		g.beginStep(s + 1)
 		return
 	}
@@ -154,6 +170,12 @@ func (g *Game) beginStep(s Step) {
 	}
 	if g.players[g.priority].lost {
 		g.priority = g.nextInGame(g.priority) // 800.4j
+	}
+}
+
+func (g *Game) untapAll(p int) {
+	for i := range g.players[p].battlefield {
+		g.players[p].battlefield[i].tapped = false
 	}
 }
 
@@ -205,6 +227,10 @@ func (g *Game) nextInGame(p int) int {
 type player struct {
 	library []string // the top of the library is the last element
 	hand    []string
+
+	battlefield []permanent // the permanents the player controls
+	landsPlayed int         // lands played this turn
+	pool        manaPool
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)

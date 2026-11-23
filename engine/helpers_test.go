@@ -23,12 +23,12 @@ func passAll(g *engine.Game) {
 	}
 }
 
-// newStockedGame starts a game in which every player has a library to draw from, so nobody loses by drawing.
-func newStockedGame(t *testing.T, n int) *engine.Game {
+// newStockedGame starts a four-player game in which every player has a library to draw from, so nobody loses by drawing.
+func newStockedGame(t *testing.T) *engine.Game {
 	t.Helper()
 
-	g := mustNewGame(t, n)
-	for p := range n {
+	g := mustNewGame(t, 4)
+	for p := range g.PlayerCount() {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
 	}
 	return g
@@ -41,4 +41,29 @@ func passRound(g *engine.Game) {
 			g.PassPriority()
 		}
 	}
+}
+
+// newGameInMainPhase starts a stocked game and moves it to player 0's first precombat main phase; player 0 holds the Island they drew.
+func newGameInMainPhase(t *testing.T) *engine.Game {
+	t.Helper()
+
+	g := newStockedGame(t)
+	passAll(g) // upkeep
+	passAll(g) // draw
+	if got := g.Step(); got != engine.StepPrecombatMain {
+		t.Fatalf("Step() = %v, want %v", got, engine.StepPrecombatMain)
+	}
+	return g
+}
+
+// mustPlayIsland has the active player play an Island from their hand.
+func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
+	t.Helper()
+
+	p := g.ActivePlayer()
+	id, err := g.PlayLand(p, "Island")
+	if err != nil {
+		t.Fatalf("PlayLand(%d, Island) returned unexpected error: %v", p, err)
+	}
+	return id
 }

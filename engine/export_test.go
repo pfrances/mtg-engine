@@ -6,3 +6,8 @@ package engine
 func PutOnTopOfLibrary(g *Game, p int, cards ...string) {
 	g.players[p].library = append(g.players[p].library, cards...)
 }
+
+// PutInHand puts the cards into the player's hand.
+func PutInHand(g *Game, p int, cards ...string) {
+	g.players[p].hand = append(g.players[p].hand, cards...)
+}
