@@ -190,8 +190,10 @@ func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
 	return !g.hasKeyword(attacker, KeywordFlying) || g.hasKeyword(blocker, KeywordFlying) || g.hasKeyword(blocker, KeywordReach)
 }
 
-// canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a).
-func (g *Game) canBlock(id ObjectID) bool { return g.isCreature(id) && !g.objects[id].tapped }
+// canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a) without a static ability saying it can't block (509.1b).
+func (g *Game) canBlock(id ObjectID) bool {
+	return g.isCreature(id) && !g.objects[id].tapped && !g.characteristics(id).restrictions.Has(RestrictionCantBlock)
+}
 
 // dealCombatDamage has each attacking and blocking creature that assigns combat damage in this combat damage step assign it (510.1), then deals it all at once (510.2).
 // If an attacking or blocking creature has first strike or double strike as the first combat damage step begins, only those creatures assign combat damage in it,

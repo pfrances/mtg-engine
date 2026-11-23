@@ -348,3 +348,21 @@ func TestRule509_1b_CreatureThatCantBeBlocked(t *testing.T) {
 		t.Errorf("DeclareBlockers(1, Giant Spider blocking Blighted Agent) error = %v, want %v", err, engine.ErrCantBlock)
 	}
 }
+
+// TestRule509_1b_CreatureThatCantBlock checks 509.1a, 509.1b: a creature whose static ability reads "[this] can't block", such as Skrelv, Defector Mite, isn't declared as a blocker.
+func TestRule509_1b_CreatureThatCantBlock(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	skrelv := engine.PutOntoBattlefield(g, 1, "Skrelv, Defector Mite")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+
+	blocks := []engine.Block{{Blocker: skrelv, Attacker: bears}}
+	if err := g.DeclareBlockers(1, blocks); !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(1, Skrelv blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
+	}
+}

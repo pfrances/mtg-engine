@@ -114,6 +114,8 @@ type Restriction int
 const (
 	// RestrictionCantBeBlocked is "[this] can't be blocked".
 	RestrictionCantBeBlocked Restriction = iota + 1
+	// RestrictionCantBlock is "[this] can't block".
+	RestrictionCantBlock
 )
 
 // RestrictionSet is a set of restrictions; its zero value is the empty set.
@@ -372,6 +374,13 @@ func catalogCards() []*CardDef {
 			// Infect. Blighted Agent can't be blocked.
 			Name: "Blighted Agent", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, human, "Rogue"},
 			Keywords: NewKeywordSet(KeywordInfect), Restrictions: NewRestrictionSet(RestrictionCantBeBlocked), Power: 1, Toughness: 1,
+		},
+		{
+			// Toxic 1. Skrelv, Defector Mite can't block.
+			// TODO(#30): {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
+			// It can't be blocked by creatures of that color this turn. It needs Phyrexian mana (#31) and effects granting abilities until end of turn, applied in layers (613).
+			Name: "Skrelv, Defector Mite", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Supertypes: legendary, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature),
+			Subtypes: []string{phyrexian, "Mite"}, Toxic: 1, Restrictions: NewRestrictionSet(RestrictionCantBlock), Power: 1, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{
