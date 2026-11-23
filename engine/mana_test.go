@@ -12,15 +12,15 @@ import (
 func TestRule305_6_BasicLandTapsForItsColor(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
 
 	if err := g.TapForMana(0, island); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
 	}
 
-	if !g.IsTapped(island) {
-		t.Errorf("IsTapped(Island) = false, want true")
+	if tapped, ok := g.IsTapped(island); !tapped || !ok {
+		t.Errorf("IsTapped(Island) = %t, %t, want true, true", tapped, ok)
 	}
 	if got := g.ManaInPool(0, engine.ColorBlue); got != 1 {
 		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlue, got)
@@ -34,7 +34,7 @@ func TestRule305_6_BasicLandTapsForItsColor(t *testing.T) {
 func TestRule107_5_TappedLandCantTapAgain(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
 	if err := g.TapForMana(0, island); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
@@ -52,7 +52,7 @@ func TestRule107_5_TappedLandCantTapAgain(t *testing.T) {
 func TestRule500_5_ManaPoolEmptiesAtEndOfStep(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
 	if err := g.TapForMana(0, island); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
@@ -69,7 +69,7 @@ func TestRule500_5_ManaPoolEmptiesAtEndOfStep(t *testing.T) {
 func TestRule502_3_ActivePlayerUntapsTheirPermanents(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
 	if err := g.TapForMana(0, island); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
@@ -78,14 +78,54 @@ func TestRule502_3_ActivePlayerUntapsTheirPermanents(t *testing.T) {
 	for g.ActivePlayer() == 0 {
 		passAll(g)
 	}
-	if !g.IsTapped(island) {
-		t.Fatalf("IsTapped(Island) on player 1's turn = false, want true: player 1's untap step doesn't untap player 0's permanents")
+	if tapped, ok := g.IsTapped(island); !tapped || !ok {
+		t.Fatalf("IsTapped(Island) on player 1's turn = %t, %t, want true, true: player 1's untap step doesn't untap player 0's permanents", tapped, ok)
 	}
 
 	for g.ActivePlayer() != 0 {
 		passAll(g)
 	}
-	if g.IsTapped(island) {
-		t.Errorf("IsTapped(Island) on player 0's next turn = true, want false")
+	if tapped, ok := g.IsTapped(island); tapped || !ok {
+		t.Errorf("IsTapped(Island) on player 0's next turn = %t, %t, want false, true", tapped, ok)
+	}
+}
+
+// TestRule605_3a_ManaAbilitiesNeedPriority checks 605.3a: a player may activate a mana ability whenever they have priority; with no spell to cast yet, only then.
+func TestRule605_3a_ManaAbilitiesNeedPriority(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	island := mustPlayIsland(t, g)
+	g.PassPriority() // player 1 has priority
+
+	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrNoPriority) {
+		t.Errorf("TapForMana(0, Island) without priority error = %v, want %v", err, engine.ErrNoPriority)
+	}
+	if got := g.ManaInPool(0, engine.ColorBlue); got != 0 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 0", engine.ColorBlue, got)
+	}
+}
+
+// TestRule117_4_ActivatingAManaAbilityRestartsThePasses checks 117.3c, 117.4: a step ends only once all players pass in succession,
+// so a player who activates a mana ability between two passes makes the passes count again from them.
+func TestRule117_4_ActivatingAManaAbilityRestartsThePasses(t *testing.T) {
+	t.Parallel()
+
+	g := newStockedGame(t)
+	forest := engine.PutOntoBattlefield(g, 1, "Forest")
+
+	g.PassPriority() // player 0 passes in their upkeep
+	if err := g.TapForMana(1, forest); err != nil {
+		t.Fatalf("TapForMana(1, Forest) returned unexpected error: %v", err)
+	}
+	g.PassPriority() // player 1
+	g.PassPriority() // player 2
+	g.PassPriority() // player 3
+
+	if got := g.Step(); got != engine.StepUpkeep {
+		t.Errorf("Step() = %v, want %v: player 0 hasn't passed since player 1 acted", got, engine.StepUpkeep)
+	}
+	if got := g.PriorityPlayer(); got != 0 {
+		t.Errorf("PriorityPlayer() = %d, want 0", got)
 	}
 }

@@ -18,7 +18,7 @@ func basicLandMana(name string) (c Color, ok bool) {
 	}
 }
 
-func isLand(name string) bool {
+func isBasicLand(name string) bool {
 	_, ok := basicLandMana(name)
 	return ok
 }

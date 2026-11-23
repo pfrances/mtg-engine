@@ -39,6 +39,9 @@ func (c Color) String() string {
 // manaPool holds the unspent mana of a player, indexed by color (106.4).
 type manaPool [ColorColorless + 1]int
 
+// ErrNoPriority is returned when a player without priority activates a mana ability (605.3a).
+var ErrNoPriority = errors.New("player doesn't have priority")
+
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
 var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
 
@@ -50,7 +53,14 @@ var ErrTapped = errors.New("permanent is already tapped")
 
 // TapForMana activates the mana ability of a basic land the player controls (305.6): it taps the land and adds its mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p int, id ObjectID) error {
-	perm := g.players[p].permanent(id)
+	if err := g.checkInGame(p); err != nil {
+		return fmt.Errorf("tap %d for mana: %w", id, err)
+	}
+	if p != g.priority {
+		return fmt.Errorf("tap %d for mana: %w", id, ErrNoPriority) // 605.3a
+	}
+	pl := &g.players[p]
+	perm := pl.permanent(id)
 	if perm == nil {
 		return fmt.Errorf("tap %d for mana: %w", id, ErrNoSuchPermanent)
 	}
@@ -62,7 +72,8 @@ func (g *Game) TapForMana(p int, id ObjectID) error {
 		return fmt.Errorf("tap %s for mana: %w", perm.name, ErrNoManaAbility)
 	}
 	perm.tapped = true
-	g.players[p].pool[c]++
+	pl.addMana(c)
+	g.passes = 0 // 117.4: an action breaks the succession of passes
 	return nil
 }
 

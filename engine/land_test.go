@@ -13,7 +13,7 @@ import (
 func TestRule305_1_PlayingALandPutsItOntoTheBattlefield(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t) // player 0 holds the Island they drew
+	g := mustNewGameInMainPhase(t) // player 0 holds the Island they drew
 
 	if _, err := g.PlayLand(0, "Island"); err != nil {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
@@ -31,7 +31,7 @@ func TestRule305_1_PlayingALandPutsItOntoTheBattlefield(t *testing.T) {
 func TestRule305_2_OneLandPerTurn(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Forest")
 	if _, err := g.PlayLand(0, "Island"); err != nil {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
@@ -49,7 +49,7 @@ func TestRule305_2_OneLandPerTurn(t *testing.T) {
 func TestRule305_2_LandDropComesBackEachTurn(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	if _, err := g.PlayLand(0, "Island"); err != nil {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
 	}
@@ -71,28 +71,28 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 		player int
 		setup  func(g *engine.Game)
 	}{
-		{name: "during the upkeep", player: 0, setup: func(*engine.Game) {}},
-		{name: "on another player's turn", player: 1, setup: func(g *engine.Game) {
+		{name: "upkeep", player: 0, setup: func(*engine.Game) {}},
+		{name: "other_players_turn", player: 1, setup: func(g *engine.Game) {
 			passAll(g)
 			passAll(g)
 			g.PassPriority() // player 1 has priority in player 0's main phase
 		}},
-		{name: "without priority", player: 0, setup: func(g *engine.Game) {
+		{name: "without_priority", player: 0, setup: func(g *engine.Game) {
 			passAll(g)
 			passAll(g)
 			g.PassPriority() // player 0 passed in their main phase
 		}},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g := newStockedGame(t)
-			engine.PutInHand(g, tt.player, "Forest")
-			tt.setup(g)
+			engine.PutInHand(g, tc.player, "Forest")
+			tc.setup(g)
 
-			if _, err := g.PlayLand(tt.player, "Forest"); !errors.Is(err, engine.ErrCantPlayLandNow) {
-				t.Errorf("PlayLand(%d, Forest) %s error = %v, want %v", tt.player, tt.name, err, engine.ErrCantPlayLandNow)
+			if _, err := g.PlayLand(tc.player, "Forest"); !errors.Is(err, engine.ErrCantPlayLandNow) {
+				t.Errorf("PlayLand(%d, Forest) error = %v, want %v", tc.player, err, engine.ErrCantPlayLandNow)
 			}
 		})
 	}
@@ -102,7 +102,7 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 func TestRule305_1_OnlyLandCardsCanBePlayedAsLands(t *testing.T) {
 	t.Parallel()
 
-	g := newGameInMainPhase(t)
+	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Sol Ring")
 
 	if _, err := g.PlayLand(0, "Sol Ring"); !errors.Is(err, engine.ErrNotALand) {

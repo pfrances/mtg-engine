@@ -61,6 +61,12 @@ func (s Step) isMain() bool { return s == StepPrecombatMain || s == StepPostcomb
 // ErrTooFewPlayers is returned by NewGame for a game with fewer than two players.
 var ErrTooFewPlayers = errors.New("a game needs at least two players")
 
+// ErrGameOver is returned when a player tries to act once the game has ended (104.1).
+var ErrGameOver = errors.New("the game is over")
+
+// ErrLeftGame is returned when a player who has left the game tries to act (800.4).
+var ErrLeftGame = errors.New("player has left the game")
+
 type Game struct {
 	players  []player
 	active   int
@@ -120,13 +126,6 @@ func (g *Game) PassPriority() {
 	g.beginStep(g.step + 1)
 }
 
-// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5).
-func (g *Game) endStep() {
-	for p := range g.players {
-		g.players[p].pool = manaPool{}
-	}
-}
-
 func (g *Game) playersInGame() int {
 	n := 0
 	for _, pl := range g.players {
@@ -153,7 +152,7 @@ func (g *Game) beginStep(s Step) {
 		return
 	}
 	if s == StepUntap {
-		g.untapAll(g.active) // 502.3
+		g.players[g.active].untap() // 502.3
 	}
 	if s == StepDraw {
 		g.draw(g.active) // 504.1
@@ -173,12 +172,6 @@ func (g *Game) beginStep(s Step) {
 	}
 }
 
-func (g *Game) untapAll(p int) {
-	for i := range g.players[p].battlefield {
-		g.players[p].battlefield[i].tapped = false
-	}
-}
-
 // draw moves the top card of the player's library to their hand (121.1).
 func (g *Game) draw(p int) {
 	pl := &g.players[p]
@@ -189,6 +182,13 @@ func (g *Game) draw(p int) {
 	top := pl.library[len(pl.library)-1]
 	pl.library = pl.library[:len(pl.library)-1]
 	pl.hand = append(pl.hand, top)
+}
+
+// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5).
+func (g *Game) endStep() {
+	for p := range g.players {
+		g.players[p].emptyPool()
+	}
 }
 
 // checkStateBasedActions runs whenever a player would receive priority (704.3).
@@ -224,6 +224,17 @@ func (g *Game) nextInGame(p int) int {
 	return p
 }
 
+// checkInGame returns why player p can't act: the game is over (104.1), or they have left it (800.4).
+func (g *Game) checkInGame(p int) error {
+	if g.over {
+		return ErrGameOver
+	}
+	if g.players[p].lost {
+		return ErrLeftGame
+	}
+	return nil
+}
+
 type player struct {
 	library []string // the top of the library is the last element
 	hand    []string
@@ -235,3 +246,22 @@ type player struct {
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)
 }
+
+func (pl *player) permanent(id ObjectID) *permanent {
+	for i := range pl.battlefield {
+		if pl.battlefield[i].id == id {
+			return &pl.battlefield[i]
+		}
+	}
+	return nil
+}
+
+func (pl *player) untap() {
+	for i := range pl.battlefield {
+		pl.battlefield[i].tapped = false
+	}
+}
+
+func (pl *player) emptyPool() { pl.pool = manaPool{} }
+
+func (pl *player) addMana(c Color) { pl.pool[c]++ }

@@ -43,8 +43,8 @@ func passRound(g *engine.Game) {
 	}
 }
 
-// newGameInMainPhase starts a stocked game and moves it to player 0's first precombat main phase; player 0 holds the Island they drew.
-func newGameInMainPhase(t *testing.T) *engine.Game {
+// mustNewGameInMainPhase starts a stocked game and moves it to player 0's first precombat main phase; player 0 holds the Island they drew.
+func mustNewGameInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
 	g := newStockedGame(t)

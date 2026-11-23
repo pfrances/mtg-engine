@@ -29,6 +29,9 @@ type permanent struct {
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
 func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
+	if err := g.checkInGame(p); err != nil {
+		return 0, fmt.Errorf("play %s: %w", name, err)
+	}
 	if p != g.active || p != g.priority || !g.step.isMain() {
 		return 0, fmt.Errorf("play %s: %w", name, ErrCantPlayLandNow)
 	}
@@ -40,13 +43,14 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if i < 0 {
 		return 0, fmt.Errorf("play %s: %w", name, ErrNotInHand)
 	}
-	if !isLand(name) {
+	if !isBasicLand(name) {
 		return 0, fmt.Errorf("play %s: %w", name, ErrNotALand)
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
 	pl.landsPlayed++
 	g.lastID++
 	pl.battlefield = append(pl.battlefield, permanent{id: g.lastID, name: name})
+	g.passes = 0 // 117.4: an action breaks the succession of passes
 	return g.lastID, nil
 }
 
@@ -59,21 +63,12 @@ func (g *Game) Battlefield(p int) []string {
 	return names
 }
 
-// IsTapped reports whether the permanent is tapped; it's false for an object that isn't on the battlefield.
-func (g *Game) IsTapped(id ObjectID) bool {
+// IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield.
+func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
 	for p := range g.players {
 		if perm := g.players[p].permanent(id); perm != nil {
-			return perm.tapped
+			return perm.tapped, true
 		}
 	}
-	return false
-}
-
-func (pl *player) permanent(id ObjectID) *permanent {
-	for i := range pl.battlefield {
-		if pl.battlefield[i].id == id {
-			return &pl.battlefield[i]
-		}
-	}
-	return nil
+	return false, false
 }

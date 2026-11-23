@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"testing"
 
 	"mtg-engine/engine"
@@ -72,5 +73,50 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	}
 	if winner != 0 {
 		t.Errorf("Winner() = %d, want 0", winner)
+	}
+}
+
+// TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions, even with a permanent still on the battlefield
+// (removing their objects, 800.4a, is issue #2).
+func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGame(t, 4)
+	for _, p := range []int{1, 2, 3} {
+		engine.PutOnTopOfLibrary(g, p, "Island")
+	}
+	island := engine.PutOntoBattlefield(g, 0, "Island")
+	engine.PutInHand(g, 0, "Forest")
+	passAll(g) // player 0 draws from an empty library and loses
+
+	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrLeftGame) {
+		t.Errorf("TapForMana(0, Island) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+	passRound(g) // the draw step ends; player 0's main phase goes on without them
+	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrLeftGame) {
+		t.Errorf("PlayLand(0, Forest) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+}
+
+// TestRule104_1_NoActionsOnceTheGameIsOver checks 104.1: a game ends immediately when a player wins, so not even the winner acts afterward.
+func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGame(t, 2)
+	engine.PutOnTopOfLibrary(g, 0, "Island")
+	island := engine.PutOntoBattlefield(g, 0, "Island")
+	engine.PutInHand(g, 0, "Forest")
+	for g.ActivePlayer() == 0 || g.Step() != engine.StepDraw {
+		passAll(g)
+	}
+	if winner, ok := g.Winner(); !ok || winner != 0 {
+		t.Fatalf("Winner() after player 1 drew from an empty library = %d, %t, want 0, true", winner, ok)
+	}
+
+	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("TapForMana(0, Island) after the game ended error = %v, want %v", err, engine.ErrGameOver)
+	}
+	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("PlayLand(0, Forest) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
 }
