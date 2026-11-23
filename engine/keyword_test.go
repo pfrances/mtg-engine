@@ -1,0 +1,40 @@
+package engine_test
+
+import (
+	"errors"
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+// TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach checks 702.9b, 702.17b, 509.1b: a creature with flying can't be blocked except by creatures with flying and/or reach.
+func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		attacker, blocker string
+		wantErr           error
+	}{
+		{attacker: "Serra Angel", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{attacker: "Serra Angel", blocker: "Giant Spider"},        // reach
+		{attacker: "Serra Angel", blocker: "Vampire Nighthawk"},   // flying
+		{attacker: "Grizzly Bears", blocker: "Vampire Nighthawk"}, // a creature with flying can block one without
+	}
+	for _, tc := range tests {
+		t.Run(tc.attacker+" blocked by "+tc.blocker, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attacker := engine.PutOntoBattlefield(g, 0, tc.attacker)
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			passAll(g)
+
+			blocks := []engine.Block{{Blocker: blocker, Attacker: attacker}}
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking %s) error = %v, want %v", tc.blocker, tc.attacker, err, tc.wantErr)
+			}
+		})
+	}
+}

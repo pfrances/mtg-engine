@@ -68,6 +68,16 @@ type Keyword int
 const (
 	// KeywordInfect has the object deal its damage as poison counters to players and as -1/-1 counters to creatures (702.90).
 	KeywordInfect Keyword = iota + 1
+	// KeywordFlying has the creature blocked only by creatures with flying or reach (702.9).
+	KeywordFlying
+	// KeywordReach lets the creature block creatures with flying (702.17).
+	KeywordReach
+	// KeywordVigilance has the creature attack without tapping (702.20).
+	KeywordVigilance
+	// KeywordDeathtouch makes any damage the object deals to a creature destroy it (702.2).
+	KeywordDeathtouch
+	// KeywordLifelink has its controller gain as much life as the damage the object deals (702.15).
+	KeywordLifelink
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -223,6 +233,18 @@ func catalogCards() []*CardDef {
 			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
+		{
+			Name: "Serra Angel", Cost: ManaCost{Symbols: Mana{ColorWhite: 2}, Generic: 3}, Types: creature, Subtypes: []string{"Angel"},
+			Keywords: NewKeywordSet(KeywordFlying, KeywordVigilance), Power: 4, Toughness: 4,
+		},
+		{
+			Name: "Giant Spider", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Spider"},
+			Keywords: NewKeywordSet(KeywordReach), Power: 2, Toughness: 4,
+		},
+		{
+			Name: "Vampire Nighthawk", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{"Vampire", "Shaman"},
+			Keywords: NewKeywordSet(KeywordFlying, KeywordDeathtouch, KeywordLifelink), Power: 2, Toughness: 3,
+		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		// TODO(#10): flying, vigilance, deathtouch, lifelink.
 		{
