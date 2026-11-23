@@ -181,3 +181,37 @@ func TestRule605_1a_ManaChoiceNamesAManaAbility(t *testing.T) {
 		t.Errorf("IsTapped(Island) after an illegal activation = true, want false")
 	}
 }
+
+// TestRule106_1a_AnyColorIsOneOfTheFive checks 106.1a, 106.1b, 605.3b: Birds of Paradise's "{T}: Add one mana of any color" adds mana of the color its controller chooses,
+// one of the five colors: colorless isn't a color, and a color must be chosen.
+func TestRule106_1a_AnyColorIsOneOfTheFive(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		color   engine.Color
+		wantErr error
+	}{
+		{name: "red", color: engine.ColorRed},
+		{name: "colorless", color: engine.ColorColorless, wantErr: engine.ErrColorCantBeAdded},
+		{name: "no_choice", wantErr: engine.ErrNoColorChosen},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			birds := engine.PutOntoBattlefield(g, 0, "Birds of Paradise")
+
+			if err := g.TapForMana(0, birds, engine.ManaChoice{Color: tc.color}); !errors.Is(err, tc.wantErr) {
+				t.Fatalf("TapForMana(0, Birds of Paradise, {Color: %v}) error = %v, want %v", tc.color, err, tc.wantErr)
+			}
+			if tc.wantErr != nil {
+				return
+			}
+			if got := g.ManaInPool(0, tc.color); got != 1 {
+				t.Errorf("ManaInPool(0, %v) = %d, want 1", tc.color, got)
+			}
+		})
+	}
+}

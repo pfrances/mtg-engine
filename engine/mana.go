@@ -90,6 +90,9 @@ var ErrNoManaAbility = errors.New("permanent has no mana ability")
 // ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color they choose without choosing one (605.3b).
 var ErrNoColorChosen = errors.New("no color chosen for the mana")
 
+// ErrColorCantBeAdded is returned when a player chooses a type of mana that the mana ability they activate can't add, such as colorless for one that adds mana of any color (106.1a).
+var ErrColorCantBeAdded = errors.New("the ability can't add mana of that type")
+
 // ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).
 var ErrTapped = errors.New("permanent is already tapped")
 
@@ -102,7 +105,8 @@ type ManaChoice struct {
 	// Ability is the index, among the permanent's abilities, of the mana ability the player activates; 0, the first, is a basic land's only one.
 	Ability int
 	// Color is the color the player chooses for an ability that adds one mana of a color of their choice,
-	// such as Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4); an ability that makes no choice ignores it.
+	// such as Birds of Paradise's "{T}: Add one mana of any color" or Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4);
+	// an ability that makes no choice ignores it.
 	Color Color
 }
 
@@ -141,6 +145,14 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 		}
 		if !slices.ContainsFunc(commanders, func(c CardID) bool { return g.cards[c].def.inColorIdentity(choice.Color) }) {
 			return Mana{}, ErrColorNotInIdentity
+		}
+		mana[choice.Color] = 1
+	case ManaAbilityKindAnyColor:
+		if choice.Color == 0 {
+			return Mana{}, ErrNoColorChosen
+		}
+		if choice.Color < ColorWhite || choice.Color > ColorGreen {
+			return Mana{}, ErrColorCantBeAdded // 106.1a, 106.1b: colorless isn't a color
 		}
 		mana[choice.Color] = 1
 	}

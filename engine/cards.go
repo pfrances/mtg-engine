@@ -224,6 +224,8 @@ const (
 	ManaAbilityKindFixed ManaAbilityKind = iota + 1
 	// ManaAbilityKindCommanderIdentity adds one mana of any color in its controller's commander's color identity, which they choose (903.4).
 	ManaAbilityKindCommanderIdentity
+	// ManaAbilityKindAnyColor adds one mana of any color, which its controller chooses (106.1a).
+	ManaAbilityKindAnyColor
 )
 
 // ManaAbility is a card's "{T}: Add ..." mana ability (605.1a); its zero value is no mana ability.
@@ -405,6 +407,11 @@ func catalogCards() []*CardDef {
 			Name: "Bloated Contaminator", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{phyrexian, "Rhino"},
 			Keywords: NewKeywordSet(KeywordTrample), Toxic: 1, Power: 4, Toughness: 4,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		{
+			// Flying. {T}: Add one mana of any color.
+			Name: "Birds of Paradise", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Bird"},
+			Keywords: NewKeywordSet(KeywordFlying), Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}}, Power: 0, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{
