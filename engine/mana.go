@@ -75,7 +75,7 @@ type manaCost struct {
 // ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
 var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
 
-// ErrNoPriority is returned when a player without priority activates a mana ability (605.3a).
+// ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
 var ErrNoPriority = errors.New("player doesn't have priority")
 
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.

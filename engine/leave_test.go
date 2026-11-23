@@ -86,7 +86,7 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 		engine.PutOnTopOfLibrary(g, p, "Island")
 	}
 	island := engine.PutOntoBattlefield(g, 0, "Island")
-	engine.PutInHand(g, 0, "Forest")
+	engine.PutInHand(g, 0, "Forest", "Opt")
 	passAll(g) // player 0 draws from an empty library and loses
 
 	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrLeftGame) {
@@ -95,6 +95,9 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	passRound(g) // the draw step ends; player 0's main phase goes on without them
 	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("PlayLand(0, Forest) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrLeftGame) {
+		t.Errorf("CastSpell(0, Opt) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
 }
 
@@ -105,7 +108,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	g := mustNewGame(t, 2)
 	engine.PutOnTopOfLibrary(g, 0, "Island")
 	island := engine.PutOntoBattlefield(g, 0, "Island")
-	engine.PutInHand(g, 0, "Forest")
+	engine.PutInHand(g, 0, "Forest", "Opt")
 	for g.ActivePlayer() == 0 || g.Step() != engine.StepDraw {
 		passAll(g)
 	}
@@ -118,5 +121,8 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	}
 	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("PlayLand(0, Forest) after the game ended error = %v, want %v", err, engine.ErrGameOver)
+	}
+	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("CastSpell(0, Opt) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
 }

@@ -155,3 +155,103 @@ func TestRule107_4b_GenericManaIsPaidWithAnyType(t *testing.T) {
 		})
 	}
 }
+
+// TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack checks 117.1a, 301.1, 307.1: a player may cast an artifact or a sorcery only during a main phase of their turn,
+// while they have priority and the stack is empty.
+func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		card   string
+		player int
+		setup  func(t *testing.T, g *engine.Game)
+	}{
+		{name: "sorcery_in_upkeep", card: "Ponder", player: 0, setup: func(*testing.T, *engine.Game) {}},
+		{name: "artifact_in_upkeep", card: "Sol Ring", player: 0, setup: func(*testing.T, *engine.Game) {}},
+		{name: "sorcery_on_another_players_turn", card: "Ponder", player: 1, setup: func(_ *testing.T, g *engine.Game) {
+			passAll(g)
+			passAll(g)
+			g.PassPriority() // player 1 has priority in player 0's main phase
+		}},
+		{name: "artifact_with_a_spell_on_the_stack", card: "Sol Ring", player: 0, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(g)
+			passAll(g)
+			mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newStockedGame(t)
+			tc.setup(t, g)
+			engine.PutInHand(g, tc.player, tc.card)
+			engine.AddMana(g, tc.player, engine.ColorBlue)
+
+			if err := g.CastSpell(tc.player, tc.card); !errors.Is(err, engine.ErrCantCastNow) {
+				t.Errorf("CastSpell(%d, %s) error = %v, want %v", tc.player, tc.card, err, engine.ErrCantCastNow)
+			}
+			if got := g.Hand(tc.player); !slices.Contains(got, tc.card) {
+				t.Errorf("Hand(%d) = %v, want it to hold %s", tc.player, got, tc.card)
+			}
+			if got := g.ManaInPool(tc.player, engine.ColorBlue); got != 1 {
+				t.Errorf("ManaInPool(%d, %v) = %d, want 1", tc.player, engine.ColorBlue, got)
+			}
+		})
+	}
+}
+
+// TestRule117_1_SpellsNeedPriority checks 117.1, 304.1: only the player with priority may cast a spell, even an instant.
+func TestRule117_1_SpellsNeedPriority(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Opt")
+	engine.AddMana(g, 0, engine.ColorBlue)
+	g.PassPriority() // player 1 has priority
+
+	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrNoPriority) {
+		t.Errorf("CastSpell(0, Opt) without priority error = %v, want %v", err, engine.ErrNoPriority)
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %v, want empty", got)
+	}
+}
+
+// TestRule304_1_InstantsWheneverYouHavePriority checks 117.1a, 304.1: a player may cast an instant any time they have priority, on any player's turn, in any step, over other spells.
+func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		player int
+		setup  func(t *testing.T, g *engine.Game)
+	}{
+		{name: "in_upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
+		{name: "on_another_players_turn", player: 1, setup: func(_ *testing.T, g *engine.Game) {
+			g.PassPriority() // player 1 has priority in player 0's upkeep
+		}},
+		{name: "with_a_spell_on_the_stack", player: 0, setup: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+			passAll(g)
+			passAll(g)
+			mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newStockedGame(t)
+			tc.setup(t, g)
+			engine.PutInHand(g, tc.player, "Opt")
+			engine.AddMana(g, tc.player, engine.ColorBlue)
+
+			if err := g.CastSpell(tc.player, "Opt"); err != nil {
+				t.Errorf("CastSpell(%d, Opt) returned unexpected error: %v", tc.player, err)
+			}
+		})
+	}
+}
