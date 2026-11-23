@@ -154,3 +154,37 @@ func TestRule701_6a_CounteredSpellGoesToItsOwnersGraveyard(t *testing.T) {
 		t.Errorf("Permanents(0) = %q, want empty", got)
 	}
 }
+
+// TestRule115_1_TargetRestrictedByWhoControlsIt checks 115.1, 601.2c, 109.5: Infectious Bite's first target must be a creature its caster controls,
+// and its second one a creature they don't control.
+func TestRule115_1_TargetRestrictedByWhoControlsIt(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		mine, your engine.PlayerID // the controllers of the first and the second creature targeted
+		want       error
+	}{
+		{name: "legal", mine: 0, your: 1},
+		{name: "first_not_controlled_by_the_caster", mine: 2, your: 1, want: engine.ErrIllegalTarget},
+		{name: "second_controlled_by_the_caster", mine: 0, your: 0, want: engine.ErrIllegalTarget},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			targets := []engine.Target{
+				engine.TargetObject(engine.PutOntoBattlefield(g, tc.mine, "Grizzly Bears")),
+				engine.TargetObject(engine.PutOntoBattlefield(g, tc.your, "Grizzly Bears")),
+			}
+			id := engine.PutInHand(g, 0, "Infectious Bite")[0]
+			engine.AddMana(g, 0, engine.ColorGreen)
+			engine.AddMana(g, 0, engine.ColorGreen)
+
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: targets}); !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Infectious Bite, %v) error = %v, want %v", targets, err, tc.want)
+			}
+		})
+	}
+}

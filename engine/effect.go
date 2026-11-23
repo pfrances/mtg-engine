@@ -102,7 +102,7 @@ type ResolveCtx struct {
 // Legal reports whether the target of the index is still legal as the spell or ability resolves (608.2b):
 // an effect doesn't act on an illegal target, nor get any information from it.
 func (ctx *ResolveCtx) Legal(target int) bool {
-	return ctx.g.isLegalTarget(ctx.specs[target], ctx.Targets[target])
+	return ctx.g.isLegalTarget(ctx.specs[target], ctx.Targets[target], ctx.Controller)
 }
 
 // DealDamage has the source deal damage of the amount to the target, a player or a permanent (120.1), as the spell or ability resolving directs.
@@ -114,7 +114,7 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b).
 func (g *Game) resolve(id ObjectID, ability *Ability) {
 	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Targets: g.objects[id].targets, g: g, specs: ability.Targets}
-	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets) {
+	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets, ctx.Controller) {
 		return
 	}
 	for _, e := range ability.Effects {
@@ -205,7 +205,7 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
 	var found []ObjectID
 	for _, id := range g.players[p].library {
-		if g.matches(f, id) {
+		if g.matches(f, id, p) {
 			found = append(found, id)
 		}
 	}

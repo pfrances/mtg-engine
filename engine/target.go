@@ -65,11 +65,26 @@ func (f ObjectFilter) isZero() bool {
 	return f.Types == 0 && f.Supertypes == 0 && len(f.Subtypes) == 0 && f.Controller == ControllerAny
 }
 
-// matches reports whether the object matches the filter.
-func (g *Game) matches(f ObjectFilter, id ObjectID) bool {
+// matches reports whether the object matches the filter, for a spell or ability player you controls.
+func (g *Game) matches(f ObjectFilter, id ObjectID, you PlayerID) bool {
 	c := g.characteristics(id)
 	return (f.Types == 0 || c.types&f.Types != 0) && c.supertypes&f.Supertypes == f.Supertypes &&
-		(len(f.Subtypes) == 0 || slices.ContainsFunc(f.Subtypes, func(s string) bool { return slices.Contains(c.subtypes, s) }))
+		(len(f.Subtypes) == 0 || slices.ContainsFunc(f.Subtypes, func(s string) bool { return slices.Contains(c.subtypes, s) })) &&
+		f.Controller.allows(g.controller(id), you)
+}
+
+// allows reports whether the filter allows player p, for a spell or ability player you controls.
+func (f ControllerFilter) allows(p, you PlayerID) bool {
+	switch f {
+	case ControllerAny:
+		return true
+	case ControllerYou:
+		return p == you
+	case ControllerOpponent:
+		return p != you
+	default:
+		return false
+	}
 }
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell choosing more or fewer targets than its text has instances of the word "target" (601.2c).
@@ -78,37 +93,37 @@ var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
 // ErrIllegalTarget is returned when a player casts a spell choosing a target that doesn't fit what it can target (115.1, 601.2c).
 var ErrIllegalTarget = errors.New("illegal target")
 
-// checkTargets returns why the targets chosen for a spell or ability with the specs aren't legal (601.2c), if they aren't:
+// checkTargets returns why the targets chosen for a spell or ability with the specs, which player you controls, aren't legal (601.2c), if they aren't:
 // there must be one target for each spec, which it fits.
-func (g *Game) checkTargets(specs []TargetSpec, targets []Target) error {
+func (g *Game) checkTargets(specs []TargetSpec, targets []Target, you PlayerID) error {
 	if len(targets) != len(specs) {
 		return ErrWrongNumberOfTargets
 	}
 	for i, spec := range specs {
-		if !g.isLegalTarget(spec, targets[i]) {
+		if !g.isLegalTarget(spec, targets[i], you) {
 			return ErrIllegalTarget
 		}
 	}
 	return nil
 }
 
-// isLegalTarget reports whether the target fits the spec (115.1).
-func (g *Game) isLegalTarget(spec TargetSpec, t Target) bool {
+// isLegalTarget reports whether the target fits the spec of a spell or ability player you controls (115.1).
+func (g *Game) isLegalTarget(spec TargetSpec, t Target, you PlayerID) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
-		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object)
+		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object, you)
 	case TargetKindSpell:
-		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && g.matches(spec.Filter, t.Object)
+		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && g.matches(spec.Filter, t.Object, you)
 	default:
 		return false
 	}
 }
 
-// anyLegalTarget reports whether any of the targets chosen for a spell or ability with the specs is still legal as it resolves (608.2b).
+// anyLegalTarget reports whether any of the targets chosen for a spell or ability with the specs, which player you controls, is still legal as it resolves (608.2b).
 // A target that has left the zone it was in is now another object, if any (400.7), so is illegal.
-func (g *Game) anyLegalTarget(specs []TargetSpec, targets []Target) bool {
+func (g *Game) anyLegalTarget(specs []TargetSpec, targets []Target, you PlayerID) bool {
 	for i, spec := range specs {
-		if g.isLegalTarget(spec, targets[i]) {
+		if g.isLegalTarget(spec, targets[i], you) {
 			return true
 		}
 	}
