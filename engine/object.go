@@ -63,6 +63,7 @@ func (g *Game) Name(id ObjectID) string {
 }
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
+// Its subtypes and abilities are the slices of the card's [CardDef], which every copy of the card shares: they are read-only, so copy one before modifying it.
 type characteristics struct {
 	name       string
 	cost       ManaCost
