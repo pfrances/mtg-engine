@@ -53,6 +53,8 @@ func (g *Game) endEffects(d duration) {
 // it applies every layer in order, the continuous effects of each in the order they were created, which is their timestamp order (613.7a),
 // and, in layer 7c, counters (613.4c).
 // Each layer applies to the whole table before the next one does.
+// Only a table of one row is passed today, [Game.characteristics]'s, as no effect yet depends on another object's characteristics;
+// several rows come with static abilities, whose effects do (613.6).
 func (g *Game) applyLayers(table []layeredRow) {
 	for l := layerCopy; l <= layerPTSwitch; l++ {
 		for i := range g.effects {
