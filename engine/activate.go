@@ -63,6 +63,9 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost) error {
 	if c.Tap && g.objects[id].tapped {
 		return ErrTapped // 107.5
 	}
+	if c.Tap && g.isSummoningSick(id) {
+		return ErrSummoningSick // 302.6, 602.5a
+	}
 	if !g.players[p].pool.canPay(c.Mana) {
 		return ErrNotEnoughMana // 118.3
 	}

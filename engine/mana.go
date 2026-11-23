@@ -152,7 +152,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if perm.tapped {
 		return ErrTapped
 	}
-	if g.isCreature(id) && !g.players[p].controlledSinceTurnBegan(perm) {
+	if g.isSummoningSick(id) {
 		return ErrSummoningSick // 302.6
 	}
 	return nil

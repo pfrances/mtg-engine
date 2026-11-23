@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -121,4 +122,46 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 			}
 		})
 	}
+}
+
+// pingerDef returns the definition of a creature, outside the catalog, with the activated ability "{T}: You gain 1 life", and the keywords.
+func pingerDef(keywords ...engine.Keyword) *engine.CardDef {
+	return &engine.CardDef{
+		Name: "Test Healer", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Keywords: engine.NewKeywordSet(keywords...), Power: 1, Toughness: 1,
+		Abilities: []engine.Ability{{Cost: engine.Cost{Tap: true}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}}}},
+	}
+}
+
+// mustCastDef has the active player cast a new card of the definition with the mana, and every player pass so that it resolves; it returns the permanent it becomes.
+func mustCastDef(t *testing.T, g *engine.Game, def *engine.CardDef, mana ...engine.Color) engine.ObjectID {
+	t.Helper()
+
+	p := g.ActivePlayer()
+	for _, c := range mana {
+		engine.AddMana(g, p, c)
+	}
+	if err := g.CastSpell(p, engine.PutCardInHand(g, p, def), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, def.Name, err)
+	}
+	passAll(g)
+	perms := g.Permanents(p)
+	return perms[len(perms)-1]
+}
+
+// TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility checks 302.6, 602.5a: a creature's ability with {T} in its cost can't be activated
+// unless its controller has controlled it continuously since their most recent turn began; a noncreature permanent's can, such as Contagion Engine's.
+func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	healer := mustCastDef(t, g, pingerDef(), engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
+	passAll(g)
+	contagion := mustFindPermanent(t, g, 0, "Contagion Engine")
+
+	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrSummoningSick) {
+		t.Errorf("ActivateAbility(0, Test Healer) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
+	}
+	mustActivate(t, g, 0, contagion, contagionEngineProliferate, engine.CastChoices{}, fourColorless()...)
 }
