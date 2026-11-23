@@ -62,7 +62,7 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, 0, atraxaCost()...)
+	addMana(g, atraxaCost()...)
 
 	if err := g.CastCommander(0); err != nil {
 		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
@@ -85,13 +85,34 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	}
 }
 
+// TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt checks 903.8: a player casts from the command zone only a commander of theirs that is there,
+// so not one already on the stack, and nothing in a game where they have no commander.
+func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	addMana(g, atraxaCost()...)
+	addMana(g, atraxaCost()...)
+	if err := g.CastCommander(0); err != nil {
+		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
+	}
+	if err := g.CastCommander(0); !errors.Is(err, engine.ErrNotInCommandZone) {
+		t.Errorf("CastCommander(0) with the commander on the stack error = %v, want %v", err, engine.ErrNotInCommandZone)
+	}
+
+	noCommander := mustNewGameInMainPhase(t)
+	if err := noCommander.CastCommander(0); !errors.Is(err, engine.ErrNotInCommandZone) {
+		t.Errorf("CastCommander(0) in a game started with NewGame error = %v, want %v", err, engine.ErrNotInCommandZone)
+	}
+}
+
 // TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone checks 903.9a, 704.3: a commander put into its owner's graveyard may be put into the command zone
 // the next time state-based actions are checked; the engine always has the owner do so.
 func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, 0, atraxaCost()...)
+	addMana(g, atraxaCost()...)
 	commander := mustCastCommander(t, g, 0)
 
 	mustLoseInCombat(t, g, commander)
@@ -104,6 +125,32 @@ func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T)
 	}
 	if got := permanentNames(g, 0); len(got) != 0 {
 		t.Errorf("Permanents(0) after the commander died = %q, want empty", got)
+	}
+}
+
+// TestRule903_8_CommanderTax checks 903.8, 601.2f: casting a commander from the command zone costs {2} more for each previous time its owner cast it from there this game.
+func TestRule903_8_CommanderTax(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	addMana(g, atraxaCost()...)
+	mustLoseInCombat(t, g, mustCastCommander(t, g, 0))
+	mustPassUntil(t, g, 5, engine.StepPostcombatMain)
+	addMana(g, atraxaCost()...)
+	addMana(g, engine.ColorColorless)
+
+	if err := g.CastCommander(0); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastCommander(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+	addMana(g, engine.ColorColorless)
+	if err := g.CastCommander(0); err != nil {
+		t.Fatalf("CastCommander(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
+	}
+	if got, want := g.Stack(), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+		t.Errorf("ManaInPool(0, %v) after paying the commander tax = %d, want 0", engine.ColorColorless, got)
 	}
 }
 
@@ -164,9 +211,9 @@ func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 	return g
 }
 
-// addMana puts the mana in the player's mana pool.
-func addMana(g *engine.Game, p int, mana ...engine.Color) {
+// addMana puts the mana in player 0's mana pool.
+func addMana(g *engine.Game, mana ...engine.Color) {
 	for _, c := range mana {
-		engine.AddMana(g, p, c)
+		engine.AddMana(g, 0, c)
 	}
 }

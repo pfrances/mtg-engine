@@ -38,7 +38,10 @@ func (g *Game) CommandZone(p int) []string { return append([]string(nil), g.play
 // ErrNotInCommandZone is returned when a player casts their commander while it isn't in the command zone, or while they have no commander (903.8).
 var ErrNotInCommandZone = errors.New("commander not in the command zone")
 
-// CastCommander has the player cast their commander from the command zone (903.8, 601.2).
+// commanderTax is the additional generic mana a commander costs for each previous time its owner cast it from the command zone (903.8).
+const commanderTax = 2
+
+// CastCommander has the player cast their commander from the command zone (903.8, 601.2), paying its mana cost plus the commander tax.
 func (g *Game) CastCommander(p int) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("cast commander: %w", err)
@@ -51,11 +54,12 @@ func (g *Game) CastCommander(p int) error {
 	if pl.commander == "" || i < 0 {
 		return fmt.Errorf("cast commander: %w", ErrNotInCommandZone)
 	}
-	cost, err := g.checkCastable(p, pl.commander, 0)
+	cost, err := g.checkCastable(p, pl.commander, commanderTax*pl.commanderCasts)
 	if err != nil {
 		return fmt.Errorf("cast %s: %w", pl.commander, err)
 	}
 	pl.commandZone = slices.Delete(pl.commandZone, i, i+1)
+	pl.commanderCasts++
 	g.putOnStack(p, pl.commander, cost)
 	return nil
 }

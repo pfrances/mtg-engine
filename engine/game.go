@@ -339,6 +339,8 @@ type player struct {
 	// commander is the name of the player's commander (903.3); "" if they have none.
 	// The deck is a singleton (903.5b), so the name identifies the card among the ones the player owns.
 	commander string
+	// commanderCasts is the number of times the player has cast their commander from the command zone this game (903.8).
+	commanderCasts int
 
 	battlefield []Permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn
