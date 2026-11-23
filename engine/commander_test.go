@@ -55,3 +55,118 @@ func TestRule903_3_CommanderIsACreatureCard(t *testing.T) {
 		})
 	}
 }
+
+// TestRule903_8_CommanderIsCastFromTheCommandZone checks 903.8, 601.2a: a player may cast their commander from the command zone, paying its mana cost;
+// it resolves onto the battlefield under their control like any creature spell (608.3a).
+func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	addMana(g, 0, atraxaCost()...)
+
+	if err := g.CastCommander(0); err != nil {
+		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
+	}
+
+	if got, want := g.Stack(), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+	if got := g.CommandZone(0); len(got) != 0 {
+		t.Errorf("CommandZone(0) = %q, want empty", got)
+	}
+	for _, c := range allColors() {
+		if got := g.ManaInPool(0, c); got != 0 {
+			t.Errorf("ManaInPool(0, %v) after paying {W}{U}{B}{G} = %d, want 0", c, got)
+		}
+	}
+	passAll(g)
+	if got, want := permanentNames(g, 0), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(0) after the commander resolved = %q, want %q", got, want)
+	}
+}
+
+// TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone checks 903.9a, 704.3: a commander put into its owner's graveyard may be put into the command zone
+// the next time state-based actions are checked; the engine always has the owner do so.
+func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	addMana(g, 0, atraxaCost()...)
+	commander := mustCastCommander(t, g, 0)
+
+	mustLoseInCombat(t, g, commander)
+
+	if got, want := g.CommandZone(0), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(0) after the commander died = %q, want %q", got, want)
+	}
+	if got := g.Graveyard(0); len(got) != 0 {
+		t.Errorf("Graveyard(0) after the commander died = %q, want empty", got)
+	}
+	if got := permanentNames(g, 0); len(got) != 0 {
+		t.Errorf("Permanents(0) after the commander died = %q, want empty", got)
+	}
+}
+
+// mustCastCommander has the active player cast their commander from the command zone with the mana in their pool, then has every player pass so it resolves;
+// it returns the permanent the commander becomes.
+func mustCastCommander(t *testing.T, g *engine.Game, p int) engine.ObjectID {
+	t.Helper()
+
+	if err := g.CastCommander(p); err != nil {
+		t.Fatalf("CastCommander(%d) returned unexpected error: %v", p, err)
+	}
+	passAll(g)
+	perms := g.Permanents(p)
+	if len(perms) == 0 {
+		t.Fatalf("Permanents(%d) after the commander resolved = %+v, want the commander last", p, perms)
+	}
+	return perms[len(perms)-1].ID
+}
+
+// mustLoseInCombat plays on to player 0's next turn, where the creature, which player 0 cast on turn 1, attacks player 1 and dies blocked by two Hill Giants;
+// the game then stands in the combat damage step of turn 5.
+func mustLoseInCombat(t *testing.T, g *engine.Game, creature engine.ObjectID) {
+	t.Helper()
+
+	giants := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Hill Giant")}
+	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: creature, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giants[0], Attacker: creature}, engine.Block{Blocker: giants[1], Attacker: creature})
+	passAll(g)
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() after blocking = %v, want %v", got, engine.StepCombatDamage)
+	}
+}
+
+// atraxa is player 0's commander in the games mustNewCommanderGameInMainPhase starts.
+const atraxa = "Atraxa, Praetors' Voice"
+
+// atraxaCost returns the mana that pays Atraxa's mana cost, {G}{W}{U}{B}.
+func atraxaCost() []engine.Color {
+	return []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlack}
+}
+
+// mustNewCommanderGameInMainPhase starts a four-player Commander game in which every player has a library to draw from and Atraxa as their commander,
+// and moves it to player 0's first precombat main phase.
+func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
+	t.Helper()
+
+	commanders := []string{atraxa, atraxa, atraxa, atraxa}
+	g, err := engine.NewCommanderGame(commanders)
+	if err != nil {
+		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
+	}
+	for p := range g.PlayerCount() {
+		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
+	}
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	return g
+}
+
+// addMana puts the mana in the player's mana pool.
+func addMana(g *engine.Game, p int, mana ...engine.Color) {
+	for _, c := range mana {
+		engine.AddMana(g, p, c)
+	}
+}

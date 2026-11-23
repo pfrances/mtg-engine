@@ -30,6 +30,7 @@ func (g *Game) checkStateBasedActions() (left bool) {
 // performStateBasedActions performs every applicable state-based action simultaneously, as a single event (704.3).
 // It reports whether it performed any, and whether a player left the game.
 func (g *Game) performStateBasedActions() (performed, left bool) {
+	performed = g.returnCommanders()
 	for p := range g.players {
 		pl := &g.players[p]
 		if pl.lost {

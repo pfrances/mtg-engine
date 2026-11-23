@@ -32,24 +32,41 @@ func (g *Game) CastSpell(p int, name string) error {
 	if i < 0 {
 		return fmt.Errorf("cast %s: %w", name, ErrNotInHand)
 	}
-	c, ok := cardNamed(name)
-	if !ok {
-		return fmt.Errorf("cast %s: %w", name, ErrUnknownCard)
-	}
-	if c.cardType == cardTypeLand {
-		return fmt.Errorf("cast %s: %w", name, ErrCantCastLand)
-	}
-	if c.cardType != cardTypeInstant && !g.canActAtSorcerySpeed(p) {
-		return fmt.Errorf("cast %s: %w", name, ErrCantCastNow) // 117.1a, 304.1
-	}
-	if !pl.pool.canPay(c.cost) {
-		return fmt.Errorf("cast %s: %w", name, ErrNotEnoughMana) // 601.2h: unpayable costs can't be paid
+	cost, err := g.checkCastable(p, name, 0)
+	if err != nil {
+		return fmt.Errorf("cast %s: %w", name, err)
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
-	pl.pool.pay(c.cost)                                                   // 601.2h
-	g.stack = append(g.stack, spell{name: name, owner: p, controller: p}) // 601.2a
-	g.retainPriority()                                                    // 117.3c
+	g.putOnStack(p, name, cost)
 	return nil
+}
+
+// checkCastable returns the total cost for player p to cast the named card, its mana cost plus the additional generic mana (601.2f),
+// or why they can't cast it now: it isn't in the catalog, it's a land, it isn't the right time, or they can't pay the cost.
+func (g *Game) checkCastable(p int, name string, additional int) (manaCost, error) {
+	c, ok := cardNamed(name)
+	if !ok {
+		return manaCost{}, ErrUnknownCard
+	}
+	if c.cardType == cardTypeLand {
+		return manaCost{}, ErrCantCastLand
+	}
+	if c.cardType != cardTypeInstant && !g.canActAtSorcerySpeed(p) {
+		return manaCost{}, ErrCantCastNow // 117.1a, 304.1
+	}
+	cost := c.cost
+	cost.generic += additional
+	if !g.players[p].pool.canPay(cost) {
+		return manaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
+	}
+	return cost, nil
+}
+
+// putOnStack has player p pay the cost of the named card they cast (601.2h) and puts it on top of the stack as their spell (601.2a); they then receive priority (117.3c).
+func (g *Game) putOnStack(p int, name string, cost manaCost) {
+	g.players[p].pool.pay(cost)
+	g.stack = append(g.stack, spell{name: name, owner: p, controller: p})
+	g.retainPriority()
 }
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
