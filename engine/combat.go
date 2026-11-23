@@ -176,10 +176,10 @@ func (g *Game) dealCombatDamage() {
 		dealt = append(dealt, damage{amount: blocker.power(), infect: c.infect, player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
 	}
 	for _, d := range dealt {
-		if d.amount <= 0 {
-			continue // 510.1a
-		}
 		pl := &g.players[d.player]
+		if d.amount <= 0 || (d.permanent == 0 && pl.lost) {
+			continue // 510.1a, 800.4e
+		}
 		switch {
 		case d.permanent == 0 && d.infect:
 			pl.poison += d.amount // 120.3b, 702.90b
