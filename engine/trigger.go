@@ -147,7 +147,7 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 	case TriggerKindDealsCombatDamageToAPlayer:
 		return e.kind == eventKindDamage && e.damage.combat && e.damage.permanent == 0 && e.damage.source == s.id && s.saw()
 	case TriggerKindBecomesTargetOfSpell:
-		return e.kind == eventKindBecomesTarget && !g.isAbility(e.targeting) && g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
+		return g.becameTargetOfSpell(t, s, e)
 	case TriggerKindEnters:
 		enters := e.kind == eventKindZoneChange && e.to == zoneBattlefield
 		if t.Self {
@@ -161,4 +161,11 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 	default:
 		return false // not a triggered ability
 	}
+}
+
+// becameTargetOfSpell reports whether the event is a permanent matching the trigger's filter, relative to the source's controller, becoming the target of a spell,
+// with the source on the battlefield (603.2e). A creature spell isn't a creature (109.2), so it doesn't count.
+func (g *Game) becameTargetOfSpell(t Trigger, s possibleSource, e event) bool {
+	return e.kind == eventKindBecomesTarget && !g.isAbility(e.targeting) && g.permanent(e.object) != nil &&
+		g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
 }

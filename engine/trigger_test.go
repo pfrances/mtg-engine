@@ -342,3 +342,20 @@ func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T
 		t.Errorf("PoisonCounters(1) = %d, want 0", got)
 	}
 }
+
+// TestRule109_2_CreatureSpellBecomingATargetIsntACreature checks 109.2, 603.2: a creature spell on the stack isn't a creature, a permanent,
+// so its becoming the target of Counterspell doesn't trigger Venerated Rotpriest's "whenever a creature you control becomes the target of a spell".
+func TestRule109_2_CreatureSpellBecomingATargetIsntACreature(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+	g.PassPriority()
+
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorBlue, engine.ColorBlue)
+
+	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Counterspell"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+}

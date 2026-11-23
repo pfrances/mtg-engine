@@ -143,7 +143,7 @@ const (
 	TriggerKindBeginningOfYourStep
 	// TriggerKindDealsCombatDamageToAPlayer triggers whenever its source deals combat damage to a player (510.2): "Whenever [this creature] deals combat damage to a player".
 	TriggerKindDealsCombatDamageToAPlayer
-	// TriggerKindBecomesTargetOfSpell triggers whenever an object matching the trigger's filter becomes the target of a spell (601.2c, 603.2e):
+	// TriggerKindBecomesTargetOfSpell triggers whenever a permanent matching the trigger's filter becomes the target of a spell (601.2c, 603.2e):
 	// "Whenever a creature you control becomes the target of a spell".
 	TriggerKindBecomesTargetOfSpell
 	// TriggerKindEnters triggers whenever a permanent enters the battlefield (603.6a): the ability's source itself if the trigger says so, "When [this] enters",
