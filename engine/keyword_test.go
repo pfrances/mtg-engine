@@ -297,3 +297,36 @@ func TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) 
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
 }
+
+// TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures checks 702.111b, 509.1b: a creature with menace can't be blocked except by two or more creatures.
+func TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		blockers int
+		wantErr  error
+	}{
+		{name: "one_blocker", blockers: 1, wantErr: engine.ErrCantBlock},
+		{name: "two_blockers", blockers: 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			brute := engine.PutOntoBattlefield(g, 0, "Boggart Brute")
+			var blocks []engine.Block
+			for range tc.blockers {
+				blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: brute})
+			}
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: brute, Defender: 1})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %d Grizzly Bears blocking Boggart Brute) error = %v, want %v", tc.blockers, err, tc.wantErr)
+			}
+		})
+	}
+}

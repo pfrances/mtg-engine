@@ -16,7 +16,8 @@ var ErrCantAttack = errors.New("permanent can't attack")
 var ErrNotDefending = errors.New("not a defending player")
 
 // ErrCantBlock is returned when a declaration of blockers names a permanent that can't block: one that isn't an untapped creature, or that's declared twice,
-// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a) or that a restriction keeps it from blocking, such as flying (509.1b).
+// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a) or that a restriction keeps it from blocking, such as flying (509.1b),
+// or alone when the creature has menace (702.111b).
 var ErrCantBlock = errors.New("permanent can't block that")
 
 // combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat.
@@ -151,6 +152,17 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 		}
 		if !g.canBlockAttacker(b.Blocker, b.Attacker) {
 			return fmt.Errorf("blocking %s with %s: %w", g.Name(b.Attacker), g.Name(b.Blocker), ErrCantBlock) // 509.1b
+		}
+	}
+	for _, b := range blocks {
+		n := 0
+		for _, o := range blocks {
+			if o.Attacker == b.Attacker {
+				n++
+			}
+		}
+		if n < 2 && g.hasKeyword(b.Attacker, KeywordMenace) {
+			return fmt.Errorf("blocking %s with one creature: %w", g.Name(b.Attacker), ErrCantBlock) // 702.111b
 		}
 	}
 	return nil
