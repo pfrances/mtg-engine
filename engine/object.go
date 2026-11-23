@@ -123,9 +123,9 @@ type characteristics struct {
 // modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Game.applyLayers].
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
-// The table the layers apply to holds the object alone: every continuous effect the engine generates affects a set of objects locked in as it began (611.2c),
-// so no permanent's characteristics depend on another's. An effect whose set does, such as a static ability's (611.3a, 613.6), needs the whole battlefield in the table;
-// computing it on each read made BenchmarkCharacteristics about 150 times slower (132 µs/op against 0.9 µs/op), so it waits for such an effect.
+// The characteristics are computed for the object read alone, the table the layers apply to holding it only: every continuous effect the engine generates
+// affects a set of objects locked in as it began (611.2c), so no permanent's characteristics depend on another's. A static ability's effect, whose set
+// does (611.3a, 613.6), will need the whole battlefield computed at once; BenchmarkCharacteristics and BenchmarkCharacteristicsWithEffects are to measure that computation then.
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
