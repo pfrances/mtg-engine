@@ -72,6 +72,7 @@ func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
 	switch {
 	case g.isAbility(top):
+		g.resolveAbility(top)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.isPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a

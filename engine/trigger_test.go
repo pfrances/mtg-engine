@@ -32,3 +32,31 @@ func TestRule603_3_TriggeredAbilityGoesOnTheStackBeforePriority(t *testing.T) {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", got, ok)
 	}
 }
+
+// TestRule608_2n_TriggeredAbilityResolvesThenCeasesToExist checks 608.2, 608.2n, 117.4: once every player passes in succession, the triggered ability on top of the stack resolves,
+// following its instructions (Zulaport Cutthroat: each opponent loses 1 life and its controller gains 1 life), then is removed from the stack and ceases to exist.
+func TestRule608_2n_TriggeredAbilityResolvesThenCeasesToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1)
+	g.PassPriority() // Zulaport Cutthroat dies, and its ability triggers
+
+	passAll(g)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+	if got := g.Life(0); got != 41 {
+		t.Errorf("Life(0) = %d, want 41", got)
+	}
+	for _, p := range []engine.PlayerID{1, 2, 3} {
+		if got := g.Life(p); got != 39 {
+			t.Errorf("Life(%d) = %d, want 39", p, got)
+		}
+	}
+	if got, want := names(g, g.Graveyard(0)), []string{"Zulaport Cutthroat"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q: the ability goes to no zone", got, want)
+	}
+}

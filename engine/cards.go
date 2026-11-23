@@ -113,6 +113,24 @@ type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
 	Trigger Trigger
+	// Effects are the instructions a triggered ability follows as it resolves, in order (608.2c).
+	Effects []Effect
+}
+
+// EffectKind is what an instruction of an ability does as it resolves (608.2c).
+type EffectKind int
+
+const (
+	// EffectKindEachOpponentLosesLife has each opponent of the ability's controller lose life of the effect's amount (119.3).
+	EffectKindEachOpponentLosesLife EffectKind = iota + 1
+	// EffectKindGainLife has the ability's controller gain life of the effect's amount (119.3).
+	EffectKindGainLife
+)
+
+// Effect is an instruction an ability follows as it resolves (608.2c).
+type Effect struct {
+	Kind   EffectKind
+	Amount int // the amount of life of an EffectKindEachOpponentLosesLife or EffectKindGainLife effect
 }
 
 // TriggerKind is what a triggered ability triggers on (603.1).
@@ -213,7 +231,11 @@ func catalogCards() []*CardDef {
 		{
 			// Whenever Zulaport Cutthroat or another creature you control dies, each opponent loses 1 life and you gain 1 life.
 			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Human", "Rogue", "Ally"},
-			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies}}}, Power: 1, Toughness: 1,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies},
+				Effects: []Effect{{Kind: EffectKindEachOpponentLosesLife, Amount: 1}, {Kind: EffectKindGainLife, Amount: 1}},
+			}},
+			Power: 1, Toughness: 1,
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
