@@ -96,12 +96,18 @@ type Game struct {
 	objects []object
 	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1).
 	battlefield []ObjectID
-	stack       []stackObject // the top of the stack is the last element
-	exile       []ObjectID    // in the order the cards were exiled
+	stack       []ObjectID // the spells and abilities on the stack (405.1); the top of the stack is the last element
+	exile       []ObjectID // in the order the cards were exiled
 	combat      combat
-	chooser     Chooser
-	pcg         *rand.PCG  // the state of rng, which Clone copies
-	rng         *rand.Rand // the game's only random source, seeded from the Config
+	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
+	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
+	events            []event
+	simultaneousDepth int
+	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
+	pending []pendingTrigger
+	chooser Chooser
+	pcg     *rand.PCG  // the state of rng, which Clone copies
+	rng     *rand.Rand // the game's only random source, seeded from the Config
 }
 
 // Config describes a game to start.
@@ -194,6 +200,8 @@ func (g *Game) Clone() *Game {
 	c.battlefield = slices.Clone(g.battlefield)
 	c.stack = slices.Clone(g.stack)
 	c.exile = slices.Clone(g.exile)
+	c.events = slices.Clone(g.events)
+	c.pending = slices.Clone(g.pending)
 	c.combat = combat{
 		declaring: slices.Clone(g.combat.declaring),
 		attacks:   slices.Clone(g.combat.attacks),
@@ -290,6 +298,10 @@ func (g *Game) PassPriority() {
 		return
 	}
 	g.endStep()
+	if g.step == StepCleanup {
+		g.beginStep(StepCleanup) // 514.3a: another cleanup step
+		return
+	}
 	g.beginStep(g.step + 1)
 }
 
@@ -320,12 +332,23 @@ func (g *Game) beginStep(s Step) {
 		g.beginStep(StepPrecombatMain)
 		return
 	}
+	g.record(event{kind: eventKindStepBegins, step: s, active: g.active})
 	g.turnBasedActions(s)
 	if len(g.combat.declaring) > 0 {
 		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority
 	}
-	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
-	// TODO(#12): 514.3a: check state-based actions during cleanup, and give priority if any are performed.
+	// 502.4, 514.3: no player receives priority during the untap and cleanup steps; what happens during the untap step waits for the upkeep,
+	// but players receive priority during the cleanup step if state-based actions are performed or abilities trigger in it (514.3a).
+	if s == StepCleanup {
+		acted, _ := g.beforePriority()
+		if g.over {
+			return
+		}
+		if acted {
+			g.givePriority(g.active)
+			return
+		}
+	}
 	if s == StepUntap || s == StepCleanup {
 		g.endStep()
 		g.beginStep(s + 1)
@@ -362,8 +385,8 @@ func (g *Game) turnBasedActions(s Step) {
 // givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
 // if p has left it by then (800.4a, 800.4j).
 func (g *Game) givePriority(p PlayerID) {
-	if g.beforePriority() {
-		// A player left, so the passes so far no longer tell whether everyone left has passed in succession.
+	if _, restart := g.beforePriority(); restart {
+		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
 		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
 		g.passes = 0
 	}

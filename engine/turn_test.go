@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -78,5 +79,53 @@ func TestRule109_3_CardsOutsideTheCatalogCantStartTheGame(t *testing.T) {
 	cfg := engine.Config{Players: []engine.PlayerConfig{{Library: []string{"Island", "Black Lotus"}}, {}}}
 	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrUnknownCard) {
 		t.Errorf("NewGame(%+v) error = %v, want %v", cfg, err, engine.ErrUnknownCard)
+	}
+}
+
+// TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens checks 514.3a: Zulaport Cutthroat dies to state-based actions during the cleanup step,
+// so its ability triggers and players receive priority in that step; once it has resolved and everyone passes, another cleanup step begins,
+// in which nothing happens, so nobody receives priority and the next turn begins.
+func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	mustPassUntil(t, g, 1, engine.StepEnd)
+	for range 3 {
+		g.PassPriority()
+	}
+	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1) // after the last check before cleanup
+
+	g.PassPriority() // the end step ends, and the cleanup step begins
+
+	if got := g.Step(); got != engine.StepCleanup {
+		t.Fatalf("Step() = %v, want %v", got, engine.StepCleanup)
+	}
+	if got := g.Graveyard(0); !slices.Contains(names(g, got), "Zulaport Cutthroat") {
+		t.Errorf("Graveyard(0) = %q, want Zulaport Cutthroat", names(g, got))
+	}
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1: Zulaport Cutthroat's ability", got)
+	}
+	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
+	}
+
+	passAll(g) // the ability resolves
+
+	if got := g.Life(0); got != 41 {
+		t.Errorf("Life(0) = %d, want 41", got)
+	}
+	if got := g.Step(); got != engine.StepCleanup {
+		t.Fatalf("Step() after the ability resolved = %v, want %v", got, engine.StepCleanup)
+	}
+
+	passAll(g) // another cleanup step, then the next turn
+
+	if got, want := g.Turn(), 2; got != want {
+		t.Errorf("Turn() = %d, want %d", got, want)
+	}
+	if got := g.Step(); got != engine.StepUpkeep {
+		t.Errorf("Step() = %v, want %v", got, engine.StepUpkeep)
 	}
 }

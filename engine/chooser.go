@@ -14,6 +14,13 @@ type Chooser interface {
 	CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int
 	// ReturnCommander reports whether the owner of the commander, which is in a graveyard or in exile, puts it into the command zone (903.9a).
 	ReturnCommander(g *Game, commander ObjectID) bool
+	// OrderTriggers returns the triggered abilities player p controls, which triggered since a player last received priority, in the order p puts them on the stack (603.3b):
+	// the first one goes on the stack first, so resolves last. It returns each of them once.
+	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
+	// Proliferate returns the permanents and the players that player p chooses as they proliferate (701.34a), among those with a counter, each at most once.
+	// Unlike the other choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
+	// and a returned player who doesn't exist or has left the game (800.4a).
+	Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID)
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -33,14 +40,19 @@ func (DefaultChooser) GenericMana(_ *Game, _ PlayerID, pool Mana, amount int) Ma
 	return spent
 }
 
-// CombatDamage assigns lethal damage to each blocker in turn, and the rest to the last one.
+// CombatDamage assigns lethal damage to each blocker in turn, and the rest to the last one; from an attacker with deathtouch, 1 damage is lethal (702.2c).
 // TODO(#9): let the attacking player divide the damage.
-func (DefaultChooser) CombatDamage(g *Game, _ ObjectID, blockers []ObjectID, amount int) []int {
+func (DefaultChooser) CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int {
+	deathtouch := g.hasKeyword(attacker, KeywordDeathtouch)
 	assigned := make([]int, len(blockers))
 	for i, id := range blockers {
 		n := amount
 		if i < len(blockers)-1 {
-			n = min(amount, max(g.characteristics(id).toughness-g.objects[id].damage, 0)) // lethal damage (120.6)
+			lethal := max(g.characteristics(id).toughness-g.objects[id].damage, 0) // lethal damage (120.6)
+			if deathtouch && lethal > 0 {
+				lethal = 1 // 702.2c
+			}
+			n = min(amount, lethal)
 		}
 		assigned[i] = n
 		amount -= n
@@ -51,3 +63,27 @@ func (DefaultChooser) CombatDamage(g *Game, _ ObjectID, blockers []ObjectID, amo
 // ReturnCommander always puts the commander into the command zone.
 // TODO(#16): let the owner leave it there.
 func (DefaultChooser) ReturnCommander(*Game, ObjectID) bool { return true }
+
+// OrderTriggers keeps the order the engine gives them in: by trigger event, in the order the events happened, then by source, in the order the sources became objects.
+func (DefaultChooser) OrderTriggers(_ *Game, _ PlayerID, triggered []TriggeredAbility) []TriggeredAbility {
+	return triggered
+}
+
+// Proliferate chooses what gains p from one more counter of each kind: the permanents p controls that have a +1/+1 counter and no -1/-1 counter,
+// the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents still in the game who have a poison counter.
+// It never chooses p, whose only counters can be poison counters.
+func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID) {
+	for _, id := range g.battlefield {
+		c := &g.objects[id].counters
+		plus, minus := c[CounterKindPlusOnePlusOne] > 0, c[CounterKindMinusOneMinusOne] > 0
+		if mine := g.controller(id) == p; (mine && plus && !minus) || (!mine && minus && !plus) {
+			permanents = append(permanents, id)
+		}
+	}
+	for q := range g.playerCount() {
+		if q != p && !g.players[q].lost && g.players[q].counters[CounterKindPoison] > 0 {
+			players = append(players, q)
+		}
+	}
+	return permanents, players
+}

@@ -37,15 +37,21 @@ type ObjectID int
 // object is an object in the game (109.1), indexed by its ID in [Game.objects].
 // An object stays in the table once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
 type object struct {
-	card CardID
-	zone zone // the zone it is in, or was last in once gone
+	card CardID // 0, no card, for an ability on the stack (405.1)
+	// source is the object an ability on the stack comes from (113.7); 0 for a card.
+	source ObjectID
+	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [CardDef], so it is read-only.
+	ability *Ability
+	zone    zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone bool
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).
 	controller PlayerID
 	tapped     bool
 	damage     int // the damage marked on it (120.3e), until the cleanup step (120.6)
-	counters   counters
+	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
+	deathtouched bool
+	counters     counters
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
@@ -62,6 +68,24 @@ func (g *Game) Name(id ObjectID) string {
 	return g.characteristics(id).name
 }
 
+// Power returns the object's power (208.1), counters included (122.1a); an object that has ceased to exist keeps the power it last had.
+// It returns 0 for an ID no object has had.
+func (g *Game) Power(id ObjectID) int {
+	if !g.known(id) {
+		return 0
+	}
+	return g.characteristics(id).power
+}
+
+// Toughness returns the object's toughness (208.1), counters included (122.1a); an object that has ceased to exist keeps the toughness it last had.
+// It returns 0 for an ID no object has had.
+func (g *Game) Toughness(id ObjectID) int {
+	if !g.known(id) {
+		return 0
+	}
+	return g.characteristics(id).toughness
+}
+
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 // Its subtypes and abilities are the slices of the card's [CardDef], which every copy of the card shares: they are read-only, so copy one before modifying it.
 type characteristics struct {
@@ -71,15 +95,20 @@ type characteristics struct {
 	types      TypeSet
 	subtypes   []string
 	keywords   KeywordSet
+	toxic      int // the total toxic value (702.164b)
 	abilities  []Ability
 	power      int
 	toughness  int
 }
 
-// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness less its -1/-1 counters (122.1a, 613.4c).
+// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness modified by its +1/+1 and -1/-1 counters (122.1a, 613.4c).
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
+	if o.ability != nil {
+		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
+		return characteristics{name: g.characteristics(o.source).name}
+	}
 	def := g.cards[o.card].def
 	return characteristics{
 		name:       def.Name,
@@ -88,9 +117,10 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		types:      def.Types,
 		subtypes:   def.Subtypes,
 		keywords:   def.Keywords,
+		toxic:      def.Toxic,
 		abilities:  def.Abilities,
-		power:      def.Power - o.counters[CounterKindMinusOneMinusOne],
-		toughness:  def.Toughness - o.counters[CounterKindMinusOneMinusOne],
+		power:      def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
+		toughness:  def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
 	}
 }
 
@@ -98,19 +128,34 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 func (g *Game) controller(id ObjectID) PlayerID { return g.objects[id].controller }
 
 // owner returns the player who owns the object (108.3).
-func (g *Game) owner(id ObjectID) PlayerID { return g.cards[g.objects[id].card].owner }
+// An ability on the stack isn't a card, so nobody owns it (108.3): owner returns its controller, the player its rules text calls "you" (109.5).
+// Rules that treat an ability differently, such as a player leaving the game (800.4a), check [Game.isAbility] rather than its owner.
+func (g *Game) owner(id ObjectID) PlayerID {
+	o := &g.objects[id]
+	if o.ability != nil {
+		return o.controller
+	}
+	return g.cards[o.card].owner
+}
+
+// isAbility reports whether the object is an ability on the stack (113.1c) rather than a card.
+func (g *Game) isAbility(id ObjectID) bool { return g.objects[id].ability != nil }
 
 // isCommander reports whether the object is its owner's commander (903.3).
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }
+
+// hasKeyword reports whether the object has the keyword ability (702).
+func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
 
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
-// one with toughness 0 or less (704.5f), or with lethal damage marked on it (704.5g).
+// one with toughness 0 or less (704.5f), with lethal damage marked on it (704.5g), or dealt damage by a source with deathtouch (704.5h).
 func (g *Game) dies(id ObjectID) bool {
 	c := g.characteristics(id)
-	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || g.objects[id].damage >= c.toughness)
+	o := &g.objects[id]
+	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || o.damage >= c.toughness || o.deathtouched)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.
@@ -156,35 +201,47 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
 // For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.moveObject].
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
-	g.objects = append(g.objects, object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
+	return g.putObject(object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
+}
+
+// putAbility puts the triggered ability of the source on top of the stack under the controller's control (603.3), as an object without any card (405.1), and returns its ID.
+func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID) ObjectID {
+	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn})
+}
+
+// putObject adds the new object to the table and on top of its zone, and returns its ID.
+func (g *Game) putObject(o object) ObjectID {
+	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
-	if z == zoneStack {
-		g.stack = append(g.stack, stackObject{id: id, source: id}) // a spell is its own source
-		return id
-	}
-	list := g.zoneList(z, g.cards[c].owner)
+	list := g.zoneList(o.zone, g.owner(id))
 	*list = append(*list, id)
 	return id
 }
 
 // moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
-// Every zone change goes through it. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
+// Every zone change goes through it, and it records the zone change as an event. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
 // A permanent that leaves the battlefield leaves combat (506.4).
 func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
-	g.removeObject(id)
-	return g.putCard(g.objects[id].card, to, controller)
+	from := g.objects[id].zone
+	g.takeOut(id)
+	moved := g.putCard(g.objects[id].card, to, controller)
+	g.record(event{kind: eventKindZoneChange, object: id, newObject: moved, from: from, to: to})
+	return moved
 }
 
-// removeObject takes the object out of its zone, so that it ceases to exist (400.7): it moves to another zone through [Game.moveObject], or leaves the game (800.4a).
-// A permanent leaves combat too (506.4).
+// removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
+// It records the change as an event, whose new object and destination are 0. A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
+	from := g.objects[id].zone
+	g.takeOut(id)
+	g.record(event{kind: eventKindZoneChange, object: id, from: from})
+}
+
+// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4).
+func (g *Game) takeOut(id ObjectID) {
 	o := &g.objects[id]
-	if o.zone == zoneStack {
-		g.stack = slices.DeleteFunc(g.stack, func(s stackObject) bool { return s.id == id })
-	} else {
-		list := g.zoneList(o.zone, g.owner(id))
-		*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
-	}
+	list := g.zoneList(o.zone, g.owner(id))
+	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
 	o.gone = true
 	if o.zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
@@ -206,7 +263,7 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	case zoneBattlefield:
 		return &g.battlefield
 	case zoneStack:
-		return nil // the stack holds stack objects, which putCard and removeObject handle themselves
+		return &g.stack
 	case zoneExile:
 		return &g.exile
 	default:

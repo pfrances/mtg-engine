@@ -62,7 +62,11 @@ func AddMana(g *Game, p PlayerID, c Color) {
 
 // SetLife sets the player's life total, as if they had gained or lost life earlier in the game.
 func SetLife(g *Game, p PlayerID, life int) {
-	g.players[p].life = life
+	if delta := life - g.players[p].life; delta >= 0 {
+		g.gainLife(p, delta)
+	} else {
+		g.loseLife(p, -delta)
+	}
 }
 
 // Tap taps the permanent, as if it had been tapped earlier in the turn.
@@ -79,6 +83,11 @@ func GivePoisonCounters(g *Game, p PlayerID, n int) {
 // It changes no life total: only the count toward 21 (903.10a).
 func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
 	g.players[p].addCommanderDamage(commander, n)
+}
+
+// PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.
+func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
+	g.addCounters(id, kind, n)
 }
 
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.

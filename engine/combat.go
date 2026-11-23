@@ -16,7 +16,7 @@ var ErrCantAttack = errors.New("permanent can't attack")
 var ErrNotDefending = errors.New("not a defending player")
 
 // ErrCantBlock is returned when a declaration of blockers names a permanent that can't block: one that isn't an untapped creature, or that's declared twice,
-// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a).
+// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a) or that a restriction keeps it from blocking, such as flying (509.1b).
 var ErrCantBlock = errors.New("permanent can't block that")
 
 // combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat.
@@ -57,7 +57,9 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
 	for _, a := range attacks {
-		g.permanent(a.Attacker).tapped = true // 508.1f; TODO(#10): unless it has vigilance
+		if !g.hasKeyword(a.Attacker, KeywordVigilance) { // 702.20b
+			g.permanent(a.Attacker).tapped = true // 508.1f
+		}
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil
@@ -140,6 +142,9 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 		if !slices.Contains(g.combat.attacks, Attack{Attacker: b.Attacker, Defender: p}) {
 			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, g.Name(b.Blocker), ErrCantBlock) // 802.4a
 		}
+		if !g.canBlockAttacker(b.Blocker, b.Attacker) {
+			return fmt.Errorf("blocking %s with %s: %w", g.Name(b.Attacker), g.Name(b.Blocker), ErrCantBlock) // 509.1b
+		}
 	}
 	return nil
 }
@@ -155,6 +160,12 @@ func (g *Game) blockingPlayers() []PlayerID {
 		}
 	}
 	return players
+}
+
+// canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):
+// a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
+func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
+	return !g.hasKeyword(attacker, KeywordFlying) || g.hasKeyword(blocker, KeywordFlying) || g.hasKeyword(blocker, KeywordReach)
 }
 
 // canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a).

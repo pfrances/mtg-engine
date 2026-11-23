@@ -68,6 +68,16 @@ type Keyword int
 const (
 	// KeywordInfect has the object deal its damage as poison counters to players and as -1/-1 counters to creatures (702.90).
 	KeywordInfect Keyword = iota + 1
+	// KeywordFlying has the creature blocked only by creatures with flying or reach (702.9).
+	KeywordFlying
+	// KeywordReach lets the creature block creatures with flying (702.17).
+	KeywordReach
+	// KeywordVigilance has the creature attack without tapping (702.20).
+	KeywordVigilance
+	// KeywordDeathtouch makes any damage the object deals to a creature destroy it (702.2).
+	KeywordDeathtouch
+	// KeywordLifelink has its controller gain as much life as the damage the object deals (702.15).
+	KeywordLifelink
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -97,9 +107,11 @@ type CardDef struct {
 	Types      TypeSet
 	Subtypes   []string
 	Keywords   KeywordSet
-	Abilities  []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
-	Power      int       // a creature's power (208.1)
-	Toughness  int       // a creature's toughness (208.1)
+	// Toxic is the card's total toxic value, the sum of the N of its toxic N abilities (702.164b); 0 for a card without toxic.
+	Toxic     int
+	Abilities []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
+	Power     int       // a creature's power (208.1)
+	Toughness int       // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -111,6 +123,47 @@ func (c *CardDef) inColorIdentity(color Color) bool {
 // Ability is an ability a card has (113.1).
 type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
+	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
+	Trigger Trigger
+	// Effects are the instructions a triggered ability follows as it resolves, in order (608.2c).
+	Effects []Effect
+}
+
+// EffectKind is what an instruction of an ability does as it resolves (608.2c).
+type EffectKind int
+
+const (
+	// EffectKindEachOpponentLosesLife has each opponent of the ability's controller lose life of the effect's amount (119.3).
+	EffectKindEachOpponentLosesLife EffectKind = iota + 1
+	// EffectKindGainLife has the ability's controller gain life of the effect's amount (119.3).
+	EffectKindGainLife
+	// EffectKindProliferate has the ability's controller proliferate (701.34).
+	EffectKindProliferate
+)
+
+// Effect is an instruction an ability follows as it resolves (608.2c).
+type Effect struct {
+	Kind   EffectKind
+	Amount int // the amount of life of an EffectKindEachOpponentLosesLife or EffectKindGainLife effect
+}
+
+// TriggerKind is what a triggered ability triggers on (603.1).
+type TriggerKind int
+
+const (
+	// TriggerKindCreatureYouControlDies triggers whenever a creature its controller controls dies (700.4), the ability's source included:
+	// "Whenever [this creature] or another creature you control dies". It looks back in time (603.10a).
+	TriggerKindCreatureYouControlDies TriggerKind = iota + 1
+	// TriggerKindBeginningOfYourStep triggers as the trigger's step of its controller's turn begins (603.2b): "At the beginning of your [step]".
+	TriggerKindBeginningOfYourStep
+	// TriggerKindDealsCombatDamageToAPlayer triggers whenever its source deals combat damage to a player (510.2): "Whenever [this creature] deals combat damage to a player".
+	TriggerKindDealsCombatDamageToAPlayer
+)
+
+// Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
+type Trigger struct {
+	Kind TriggerKind
+	Step Step // the step a TriggerKindBeginningOfYourStep ability triggers at
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -164,6 +217,7 @@ func catalogCards() []*CardDef {
 	artifact := NewTypeSet(CardTypeArtifact)
 	instant := NewTypeSet(CardTypeInstant)
 	legendary := NewSupertypeSet(SupertypeLegendary)
+	const phyrexian = "Phyrexian" // a creature type (205.3m) the catalog's Phyrexians share
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
 		{Name: "Plains", Supertypes: basicLand, Types: land, Subtypes: []string{"Plains"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
@@ -176,7 +230,7 @@ func catalogCards() []*CardDef {
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Phyrexian", "Elf", "Warrior"},
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, "Elf", "Warrior"},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
@@ -184,15 +238,52 @@ func catalogCards() []*CardDef {
 			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
-		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
-		// TODO(#10): flying, vigilance, deathtouch, lifelink. TODO(#15): at the beginning of your end step, proliferate.
 		{
+			Name: "Serra Angel", Cost: ManaCost{Symbols: Mana{ColorWhite: 2}, Generic: 3}, Types: creature, Subtypes: []string{"Angel"},
+			Keywords: NewKeywordSet(KeywordFlying, KeywordVigilance), Power: 4, Toughness: 4,
+		},
+		{
+			Name: "Giant Spider", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Spider"},
+			Keywords: NewKeywordSet(KeywordReach), Power: 2, Toughness: 4,
+		},
+		{
+			Name: "Vampire Nighthawk", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{"Vampire", "Shaman"},
+			Keywords: NewKeywordSet(KeywordFlying, KeywordDeathtouch, KeywordLifelink), Power: 2, Toughness: 3,
+		},
+		{
+			Name: "Typhoid Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}}, Types: creature, Subtypes: []string{"Rat"},
+			Keywords: NewKeywordSet(KeywordDeathtouch), Power: 1, Toughness: 1,
+		},
+		{
+			Name: "Pestilent Syphoner", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Insect"},
+			Keywords: NewKeywordSet(KeywordFlying), Toxic: 1, Power: 1, Toughness: 1,
+		},
+		{
+			// Flying. Whenever Thrummingbird deals combat damage to a player, proliferate.
+			Name: "Thrummingbird", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bird", "Horror"},
+			Keywords: NewKeywordSet(KeywordFlying), Power: 1, Toughness: 1,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
+		{
+			// Flying, vigilance, deathtouch, lifelink. At the beginning of your end step, proliferate.
 			Name: "Atraxa, Praetors' Voice", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1, ColorBlack: 1, ColorGreen: 1}},
-			Supertypes: legendary, Types: creature, Subtypes: []string{"Phyrexian", "Angel", "Horror"}, Power: 4, Toughness: 4,
+			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, "Angel", "Horror"}, Power: 4, Toughness: 4,
+			Keywords:  NewKeywordSet(KeywordFlying, KeywordVigilance, KeywordDeathtouch, KeywordLifelink),
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},
 			Supertypes: legendary, Types: creature, Subtypes: []string{"Human", "Advisor"}, Power: 4, Toughness: 4,
+		},
+		{
+			// Whenever Zulaport Cutthroat or another creature you control dies, each opponent loses 1 life and you gain 1 life.
+			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Human", "Rogue", "Ally"},
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies},
+				Effects: []Effect{{Kind: EffectKindEachOpponentLosesLife, Amount: 1}, {Kind: EffectKindGainLife, Amount: 1}},
+			}},
+			Power: 1, Toughness: 1,
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},

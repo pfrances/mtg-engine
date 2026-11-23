@@ -342,16 +342,16 @@ func mustCastCommander(t *testing.T, g *engine.Game) engine.ObjectID {
 	return perms[len(perms)-1]
 }
 
-// mustLoseInCombat plays on to player 0's next turn, where the creature, which player 0 cast on turn 1, attacks player 1 and dies blocked by two Hill Giants;
+// mustLoseInCombat plays on to player 0's next turn, where the creature, which player 0 cast on turn 1, attacks player 1 and dies blocked by two Giant Spiders, whose reach lets them block a flyer;
 // the game then stands in the combat damage step of turn 5.
 func mustLoseInCombat(t *testing.T, g *engine.Game, creature engine.ObjectID) {
 	t.Helper()
 
-	giants := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Hill Giant")}
+	spiders := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: creature, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giants[0], Attacker: creature}, engine.Block{Blocker: giants[1], Attacker: creature})
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: spiders[0], Attacker: creature}, engine.Block{Blocker: spiders[1], Attacker: creature})
 	passAll(g)
 	if got := g.Step(); got != engine.StepCombatDamage {
 		t.Fatalf("Step() after blocking = %v, want %v", got, engine.StepCombatDamage)

@@ -1,0 +1,137 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+// TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach checks 702.9b, 702.17b, 509.1b: a creature with flying can't be blocked except by creatures with flying and/or reach.
+func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name              string
+		attacker, blocker string
+		wantErr           error
+	}{
+		{name: "flyer_blocked_without_flying_or_reach", attacker: "Serra Angel", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{name: "flyer_blocked_with_reach", attacker: "Serra Angel", blocker: "Giant Spider"},
+		{name: "flyer_blocked_with_flying", attacker: "Serra Angel", blocker: "Vampire Nighthawk"},
+		{name: "flyer_blocks_nonflyer", attacker: "Grizzly Bears", blocker: "Vampire Nighthawk"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attacker := engine.PutOntoBattlefield(g, 0, tc.attacker)
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			passAll(g)
+
+			blocks := []engine.Block{{Blocker: blocker, Attacker: attacker}}
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking %s) error = %v, want %v", tc.blocker, tc.attacker, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule702_20b_VigilanceAttacksWithoutTapping checks 702.20b, 508.1f: attacking doesn't cause a creature with vigilance to tap.
+func TestRule702_20b_VigilanceAttacksWithoutTapping(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
+	mustReachDeclareAttackers(t, g)
+
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: angel, Defender: 1})
+
+	if tapped, ok := g.IsTapped(angel); tapped || !ok {
+		t.Errorf("IsTapped(Serra Angel) after attacking = %t, %t, want false, true", tapped, ok)
+	}
+}
+
+// TestRule704_5h_DeathtouchDamageDestroysTheCreature checks 704.5h, 702.2b: a creature dealt damage by a source with deathtouch since state-based actions were last checked is destroyed,
+// however little damage that is.
+func TestRule704_5h_DeathtouchDamageDestroysTheCreature(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: giant})
+
+	passAll(g) // combat damage: Typhoid Rats deal 1 damage to Hill Giant
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+}
+
+// TestRule702_2c_DeathtouchAssignsOneLethalDamageToEachBlocker checks 702.2c, 510.1c: any nonzero combat damage a source with deathtouch assigns to a creature counts as lethal,
+// so the default assignment gives each blocker 1 and moves on: Vampire Nighthawk's 2 damage destroys both Giant Spiders blocking it.
+func TestRule702_2c_DeathtouchAssignsOneLethalDamageToEachBlocker(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
+	first, second := engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: nighthawk}, engine.Block{Blocker: second, Attacker: nighthawk})
+
+	passAll(g) // combat damage
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Giant Spider", "Giant Spider"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}
+
+// TestRule702_15b_LifelinkGainsAsMuchLifeAsTheDamageDealt checks 702.15b, 120.3f: damage dealt by a source with lifelink makes its controller gain that much life,
+// in addition to the damage's other results.
+func TestRule702_15b_LifelinkGainsAsMuchLifeAsTheDamageDealt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) = %d, want 38", got)
+	}
+	if got := g.Life(0); got != 42 {
+		t.Errorf("Life(0) = %d, want 42", got)
+	}
+}
+
+// TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage checks 702.164c, 120.3g: combat damage dealt to a player by a creature with toxic gives them poison counters
+// equal to its total toxic value, in addition to the damage's other results: Pestilent Syphoner (toxic 1) makes them lose 1 life and gives them 1 poison counter.
+func TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+	if got := g.PoisonCounters(1); got != 1 {
+		t.Errorf("PoisonCounters(1) = %d, want 1", got)
+	}
+}

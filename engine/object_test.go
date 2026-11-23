@@ -24,6 +24,15 @@ func TestUnknownObjectReadsAsZero(t *testing.T) {
 		if got := g.Counters(id, engine.CounterKindMinusOneMinusOne); got != 0 {
 			t.Errorf("Counters(%d, -1/-1) = %d, want 0", id, got)
 		}
+		if got := g.Power(id); got != 0 {
+			t.Errorf("Power(%d) = %d, want 0", id, got)
+		}
+		if got := g.Toughness(id); got != 0 {
+			t.Errorf("Toughness(%d) = %d, want 0", id, got)
+		}
+		if got := g.Source(id); got != 0 {
+			t.Errorf("Source(%d) = %d, want 0", id, got)
+		}
 		if tapped, ok := g.IsTapped(id); tapped || ok {
 			t.Errorf("IsTapped(%d) = %t, %t, want false, false", id, tapped, ok)
 		}

@@ -2,17 +2,23 @@ package engine
 
 import "slices"
 
-// beforePriority does what the game does each time a player would receive priority (117.5), and reports whether a player left the game meanwhile:
-// it performs state-based actions until none applies (704.3), then would put triggered abilities on the stack, repeating both until neither happens.
+// beforePriority does what the game does each time a player would receive priority (117.5):
+// it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
+// It reports whether it performed any state-based action or put any ability on the stack, and whether the passes so far no longer tell
+// whether everyone has passed in succession: a player left the game, or an ability went on the stack.
 // Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
-func (g *Game) beforePriority() (left bool) {
+func (g *Game) beforePriority() (acted, restart bool) {
 	for {
 		performed, playerLeft := g.performStateBasedActions()
-		left = left || playerLeft
+		acted = acted || performed
+		restart = restart || playerLeft
 		if performed {
 			continue // 704.3: the check is repeated
 		}
-		// 117.5: triggered abilities waiting to be put on the stack go here, once the engine has any; if one was, the loop repeats.
+		if g.putTriggersOnStack() {
+			acted, restart = true, true
+			continue // 603.3b: the game checks state-based actions again
+		}
 		break
 	}
 	switch g.playersInGame() {
@@ -26,18 +32,22 @@ func (g *Game) beforePriority() (left bool) {
 			}
 		}
 	}
-	return left
+	return acted, restart
 }
 
 // performStateBasedActions finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
 // It reports whether it performed any, and whether a player left the game.
 func (g *Game) performStateBasedActions() (performed, left bool) {
 	commanders := g.commandersToReturn()
-	var dying []ObjectID
+	var dying, annihilating []ObjectID
 	for _, id := range g.battlefield {
 		if g.dies(id) {
 			dying = append(dying, id)
 		}
+		if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
+			annihilating = append(annihilating, id)
+		}
+		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
 	}
 	var losing []PlayerID
 	for p := range g.playerCount() {
@@ -52,6 +62,13 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		pl.drewFromEmpty = false
 	}
 
+	g.beginSimultaneous()
+	for _, id := range annihilating {
+		c := &g.objects[id].counters // 704.5q
+		n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])
+		g.addCounters(id, CounterKindPlusOnePlusOne, -n)
+		g.addCounters(id, CounterKindMinusOneMinusOne, -n)
+	}
 	for _, id := range commanders {
 		g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
 	}
@@ -63,6 +80,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, p := range losing {
 		g.leave(p)
 	}
+	g.endSimultaneous()
 	left = len(losing) > 0
-	return len(commanders) > 0 || len(dying) > 0 || left, left
+	return len(commanders) > 0 || len(dying) > 0 || len(annihilating) > 0 || left, left
 }
