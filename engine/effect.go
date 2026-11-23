@@ -76,8 +76,12 @@ type ResolveCtx struct {
 }
 
 // resolve has the spell or ability on the stack follow the instructions of the ability, in order (608.2c), for its controller (109.5).
+// A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b).
 func (g *Game) resolve(id ObjectID, ability *Ability) {
 	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Targets: g.objects[id].targets}
+	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets) {
+		return
+	}
 	for _, e := range ability.Effects {
 		g.apply(e, ctx)
 	}

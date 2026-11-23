@@ -75,6 +75,17 @@ func (g *Game) isLegalTarget(spec TargetSpec, t Target) bool {
 	}
 }
 
+// anyLegalTarget reports whether any of the targets chosen for a spell or ability with the specs is still legal as it resolves (608.2b).
+// A target that has left the zone it was in is now another object, if any (400.7), so is illegal.
+func (g *Game) anyLegalTarget(specs []TargetSpec, targets []Target) bool {
+	for i, spec := range specs {
+		if g.isLegalTarget(spec, targets[i]) {
+			return true
+		}
+	}
+	return false
+}
+
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
 // nil for an object that isn't on the stack or has no target.
 func (g *Game) Targets(id ObjectID) []Target {

@@ -105,3 +105,26 @@ func TestRule601_2c_CantCastWithoutLegalTargets(t *testing.T) {
 		})
 	}
 }
+
+// TestRule608_2b_SpellWithAllItsTargetsIllegalDoesntResolve checks 608.2b, 400.7: Swords to Plowshares' target leaves the battlefield before it resolves,
+// so its only target is illegal: it doesn't resolve, and is put into its owner's graveyard without its controller gaining life.
+func TestRule608_2b_SpellWithAllItsTargetsIllegalDoesntResolve(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorWhite)
+	engine.ExilePermanent(g, bears)
+
+	passAll(g)
+
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40: Swords to Plowshares didn't resolve", got)
+	}
+	if got, want := names(g, g.Exile()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+	if got, want := names(g, g.Graveyard(0)), []string{"Swords to Plowshares"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+}
