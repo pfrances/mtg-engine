@@ -106,7 +106,8 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 func (g *Game) controller(id ObjectID) PlayerID { return g.objects[id].controller }
 
 // owner returns the player who owns the object (108.3).
-// An ability on the stack is no card, so nobody owns it: owner returns its controller, which every rule asking for the owner of an object without one turns to (702.15b).
+// An ability on the stack isn't a card, so nobody owns it (108.3): owner returns its controller, the player its rules text calls "you" (109.5).
+// Rules that treat an ability differently, such as a player leaving the game (800.4a), check [Game.isAbility] rather than its owner.
 func (g *Game) owner(id ObjectID) PlayerID {
 	o := &g.objects[id]
 	if o.ability != nil {

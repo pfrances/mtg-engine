@@ -152,3 +152,30 @@ func TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose(t *tes
 		})
 	}
 }
+
+// TestRule800_4a_AbilitiesThePlayerControlsCeaseToExist checks 800.4a: when a player leaves the game, the objects on the stack they control that aren't cards cease to exist,
+// such as the ability of a Zulaport Cutthroat they controlled without owning it.
+func TestRule800_4a_AbilitiesThePlayerControlsCeaseToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	zulaport := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Zulaport Cutthroat")
+	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1)
+	g.PassPriority() // Zulaport Cutthroat dies, and its ability, which player 1 controls, triggers
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1", got)
+	}
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority() // player 1 loses as state-based actions are checked
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40: the ability ceased to exist without resolving", got)
+	}
+}
