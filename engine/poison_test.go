@@ -86,7 +86,7 @@ func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: elf})
 	passAll(g)
 
-	for p := range 2 {
+	for p := range engine.PlayerID(2) {
 		if got, want := g.Graveyard(p), []string{"Glistener Elf"}; !slices.Equal(got, want) {
 			t.Errorf("Graveyard(%d) = %v, want %v", p, got, want)
 		}

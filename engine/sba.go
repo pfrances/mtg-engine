@@ -18,8 +18,8 @@ func (g *Game) checkStateBasedActions() (left bool) {
 		g.over, g.winner = true, -1
 	case 1: // 104.2a
 		g.over = true
-		for p, pl := range g.players {
-			if !pl.lost {
+		for p := range g.playerCount() {
+			if !g.players[p].lost {
 				g.winner = p
 			}
 		}
@@ -31,7 +31,7 @@ func (g *Game) checkStateBasedActions() (left bool) {
 // It reports whether it performed any, and whether a player left the game.
 func (g *Game) performStateBasedActions() (performed, left bool) {
 	performed = g.returnCommanders()
-	for p := range g.players {
+	for p := range g.playerCount() {
 		pl := &g.players[p]
 		if pl.lost {
 			continue

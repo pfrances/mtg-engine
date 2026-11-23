@@ -152,7 +152,7 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 }
 
 // mustFindPermanent returns the ID of a permanent with the name that the player controls.
-func mustFindPermanent(t *testing.T, g *engine.Game, p int, name string) engine.ObjectID {
+func mustFindPermanent(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
 	t.Helper()
 
 	for _, perm := range g.Permanents(p) {

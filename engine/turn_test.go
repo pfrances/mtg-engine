@@ -45,7 +45,7 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	t.Parallel()
 
 	g := newStockedGame(t)
-	for _, p := range []int{0, 1, 2, 3} {
+	for _, p := range []engine.PlayerID{0, 1, 2, 3} {
 		if got, ok := g.PriorityPlayer(); !ok || got != p {
 			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}

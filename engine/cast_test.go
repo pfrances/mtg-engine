@@ -164,7 +164,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 	tests := []struct {
 		name   string
 		card   string
-		player int
+		player engine.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "sorcery_in_upkeep", card: "Ponder", player: 0, setup: func(*testing.T, *engine.Game) {}},
@@ -226,7 +226,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		player int
+		player engine.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "in_upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},

@@ -106,7 +106,7 @@ func TestRule802_2_EachAttackerAttacksAnOpponent(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		defender int
+		defender engine.PlayerID
 	}{
 		{name: "itself", defender: 0},
 		{name: "player_who_left", defender: 3},
@@ -136,7 +136,7 @@ func TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	attackers := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")}
-	for _, p := range []int{1, 2, 3} {
+	for _, p := range []engine.PlayerID{1, 2, 3} {
 		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 	}
 	mustReachDeclareAttackers(t, g)
@@ -230,7 +230,7 @@ func TestRule510_1b_UnblockedAttackerDamagesThePlayerItAttacks(t *testing.T) {
 		t.Fatalf("Step() = %v, want %v", got, engine.StepCombatDamage)
 	}
 	for p, want := range []int{40, 38, 40, 37} {
-		if got := g.Life(p); got != want {
+		if got := g.Life(engine.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -418,7 +418,7 @@ func TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard(t *testing.T) {
 }
 
 // damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
-func damageOn(g *engine.Game, p int, id engine.ObjectID) (dmg int, ok bool) {
+func damageOn(g *engine.Game, p engine.PlayerID, id engine.ObjectID) (dmg int, ok bool) {
 	perm, ok := permanentOf(g, p, id)
 	return perm.Damage, ok
 }

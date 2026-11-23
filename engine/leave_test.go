@@ -35,7 +35,7 @@ func TestRule800_4k_PlayerWhoLeftTakesNoMoreTurns(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	for _, p := range []int{0, 2, 3} {
+	for _, p := range []engine.PlayerID{0, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island")
 	}
 
@@ -82,7 +82,7 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	for _, p := range []int{1, 2, 3} {
+	for _, p := range []engine.PlayerID{1, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island")
 	}
 	island := engine.PutOntoBattlefield(g, 0, "Island")
@@ -219,7 +219,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 }
 
 // mustCast has the player cast the named card from their hand.
-func mustCast(t *testing.T, g *engine.Game, p int, name string) {
+func mustCast(t *testing.T, g *engine.Game, p engine.PlayerID, name string) {
 	t.Helper()
 
 	if err := g.CastSpell(p, name); err != nil {

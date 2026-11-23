@@ -72,7 +72,7 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		player int
+		player engine.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},

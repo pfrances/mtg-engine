@@ -21,7 +21,8 @@ func TestRule903_6_CommanderStartsInTheCommandZone(t *testing.T) {
 	if got := g.PlayerCount(); got != 2 {
 		t.Errorf("PlayerCount() = %d, want 2", got)
 	}
-	for p, name := range commanders {
+	for i, name := range commanders {
+		p := engine.PlayerID(i)
 		if got, want := g.CommandZone(p), []string{name}; !slices.Equal(got, want) {
 			t.Errorf("CommandZone(%d) = %q, want %q", p, got, want)
 		}
@@ -356,7 +357,7 @@ func mustLoseInCombat(t *testing.T, g *engine.Game, creature engine.ObjectID) {
 
 // mustHitWithCommander has player 0 cast Atraxa, their commander, on turn 1 with mana put in their pool for it,
 // then plays on to their next turn, where Atraxa attacks the defending player unblocked; the game then stands in the combat damage step of turn 5.
-func mustHitWithCommander(t *testing.T, g *engine.Game, defender int) {
+func mustHitWithCommander(t *testing.T, g *engine.Game, defender engine.PlayerID) {
 	t.Helper()
 
 	addManaToPlayer0(g, atraxaCost()...)

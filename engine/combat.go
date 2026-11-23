@@ -24,7 +24,7 @@ var ErrCantBlock = errors.New("permanent can't block that")
 type combat struct {
 	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
 	// No player has priority while it isn't empty.
-	declaring []int
+	declaring []PlayerID
 	attacks   []Attack // the attacking creatures, in the order they were declared
 	blocks    []Block  // the blocking creatures, in the order they were declared
 }
@@ -41,12 +41,12 @@ func (c *combat) removeFromCombat(id ObjectID) {
 // In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
 type Attack struct {
 	Attacker ObjectID
-	Defender int
+	Defender PlayerID
 }
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
 // An empty declaration attacks with nothing. The active player then receives priority (508.2).
-func (g *Game) DeclareAttackers(p int, attacks []Attack) error {
+func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
@@ -67,7 +67,7 @@ func (g *Game) DeclareAttackers(p int, attacks []Attack) error {
 }
 
 // checkAttacks returns why the declaration of attacks by player p is illegal, if it is.
-func (g *Game) checkAttacks(p int, attacks []Attack) error {
+func (g *Game) checkAttacks(p PlayerID, attacks []Attack) error {
 	pl := &g.players[p]
 	for i, a := range attacks {
 		perm := pl.permanent(a.Attacker)
@@ -80,7 +80,7 @@ func (g *Game) checkAttacks(p int, attacks []Attack) error {
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
 			return fmt.Errorf("attacking twice with %s: %w", perm.Name, ErrCantAttack)
 		}
-		if a.Defender == p || a.Defender < 0 || a.Defender >= len(g.players) || g.players[a.Defender].lost {
+		if a.Defender == p || a.Defender < 0 || a.Defender >= g.playerCount() || g.players[a.Defender].lost {
 			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, perm.Name, ErrNotDefending) // 802.2, 800.4a
 		}
 	}
@@ -109,7 +109,7 @@ type Block struct {
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
 // Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
-func (g *Game) DeclareBlockers(p int, blocks []Block) error {
+func (g *Game) DeclareBlockers(p PlayerID, blocks []Block) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err)
 	}
@@ -128,7 +128,7 @@ func (g *Game) DeclareBlockers(p int, blocks []Block) error {
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
-func (g *Game) checkBlocks(p int, blocks []Block) error {
+func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 	pl := &g.players[p]
 	for i, b := range blocks {
 		perm := pl.permanent(b.Blocker)
@@ -149,10 +149,10 @@ func (g *Game) checkBlocks(p int, blocks []Block) error {
 }
 
 // blockingPlayers returns the players attacked this combat who control a creature able to block, so have a declaration of blockers to choose, in APNAP order (101.4, 802.4).
-func (g *Game) blockingPlayers() []int {
-	var players []int
-	for i := 1; i < len(g.players); i++ {
-		p := (g.active + i) % len(g.players)
+func (g *Game) blockingPlayers() []PlayerID {
+	var players []PlayerID
+	for i := PlayerID(1); i < g.playerCount(); i++ {
+		p := (g.active + i) % g.playerCount()
 		pl := &g.players[p]
 		attacked := slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Defender == p })
 		if attacked && !pl.lost && slices.ContainsFunc(pl.battlefield, canBlock) {
@@ -239,6 +239,6 @@ func (g *Game) attackOf(attacker ObjectID) Attack {
 type damage struct {
 	source    Permanent // the permanent dealing it (120.1)
 	amount    int
-	player    int
+	player    PlayerID
 	permanent ObjectID // 0 for damage dealt to the player: no object has ID 0
 }

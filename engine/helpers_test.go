@@ -28,7 +28,7 @@ func newStockedGame(t *testing.T) *engine.Game {
 	t.Helper()
 
 	g := mustNewGame(t, 4)
-	for p := range g.PlayerCount() {
+	for p := range engine.PlayerID(g.PlayerCount()) {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
 	}
 	return g
@@ -36,7 +36,7 @@ func newStockedGame(t *testing.T) *engine.Game {
 
 // passRound has every player still in the game pass priority once, which ends the current step.
 func passRound(g *engine.Game) {
-	for p := range g.PlayerCount() {
+	for p := range engine.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
 			g.PassPriority()
 		}
@@ -69,7 +69,7 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 }
 
 // mustCastWithFloatingMana puts the card in the player's hand and the mana in their pool, then has them cast it.
-func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p int, name string, mana ...engine.Color) {
+func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) {
 	t.Helper()
 
 	engine.PutInHand(g, p, name)
@@ -106,7 +106,7 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
 }
 
 // permanentOf returns the permanent player p controls with the ID; ok is false if they control no such permanent.
-func permanentOf(g *engine.Game, p int, id engine.ObjectID) (perm engine.Permanent, ok bool) {
+func permanentOf(g *engine.Game, p engine.PlayerID, id engine.ObjectID) (perm engine.Permanent, ok bool) {
 	for _, perm := range g.Permanents(p) {
 		if perm.ID == id {
 			return perm, true
@@ -136,7 +136,7 @@ func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack
 }
 
 // mustDeclareBlockers has the defending player declare the blocks.
-func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.Block) {
+func mustDeclareBlockers(t *testing.T, g *engine.Game, p engine.PlayerID, blocks ...engine.Block) {
 	t.Helper()
 
 	if err := g.DeclareBlockers(p, blocks); err != nil {
@@ -145,7 +145,7 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.B
 }
 
 // permanentNames returns the names of the permanents the player controls.
-func permanentNames(g *engine.Game, p int) []string {
+func permanentNames(g *engine.Game, p engine.PlayerID) []string {
 	var names []string
 	for _, perm := range g.Permanents(p) {
 		names = append(names, perm.Name)
@@ -171,7 +171,7 @@ func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 	if err != nil {
 		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
 	}
-	for p := range g.PlayerCount() {
+	for p := range engine.PlayerID(g.PlayerCount()) {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
 	}
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -179,7 +179,7 @@ func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 }
 
 // mustTapForMana has the player tap the permanent for mana.
-func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
+func mustTapForMana(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID) {
 	t.Helper()
 
 	if err := g.TapForMana(p, id, engine.ManaChoice{}); err != nil {

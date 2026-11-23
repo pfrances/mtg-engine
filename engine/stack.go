@@ -15,12 +15,12 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 // spell is a card on the stack (112.1).
 type spell struct {
 	name       string
-	owner      int
-	controller int
+	owner      PlayerID
+	controller PlayerID
 }
 
 // CastSpell has the player cast the named card from their hand (601.2).
-func (g *Game) CastSpell(p int, name string) error {
+func (g *Game) CastSpell(p PlayerID, name string) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", name, err)
 	}
@@ -42,7 +42,7 @@ func (g *Game) CastSpell(p int, name string) error {
 
 // checkCastable returns the total cost for player p to cast the named card, its mana cost plus the additional generic mana (601.2f),
 // or why they can't cast it now: it isn't in the catalog, it's a land, it isn't the right time, or they can't pay the cost.
-func (g *Game) checkCastable(p int, name string, additional int) (manaCost, error) {
+func (g *Game) checkCastable(p PlayerID, name string, additional int) (manaCost, error) {
 	c, ok := cardNamed(name)
 	if !ok {
 		return manaCost{}, ErrUnknownCard
@@ -62,7 +62,7 @@ func (g *Game) checkCastable(p int, name string, additional int) (manaCost, erro
 }
 
 // putOnStack has player p pay the cost of the named card they cast (601.2h) and puts it on top of the stack as their spell (601.2a); they then receive priority (117.3c).
-func (g *Game) putOnStack(p int, name string, cost manaCost) {
+func (g *Game) putOnStack(p PlayerID, name string, cost manaCost) {
 	g.players[p].pool.pay(cost)
 	g.stack = append(g.stack, spell{name: name, owner: p, controller: p})
 	g.retainPriority()

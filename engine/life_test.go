@@ -12,7 +12,7 @@ func TestRule903_7_CommanderPlayersStartAt40Life(t *testing.T) {
 
 	g := mustNewGame(t, 4)
 
-	for p := range g.PlayerCount() {
+	for p := range engine.PlayerID(g.PlayerCount()) {
 		if got := g.Life(p); got != 40 {
 			t.Errorf("Life(%d) = %d, want 40", p, got)
 		}

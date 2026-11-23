@@ -26,7 +26,9 @@ func NewCommanderGame(commanders []string) (*Game, error) {
 }
 
 // CommandZone returns a copy of the cards the player has in the command zone (408.1).
-func (g *Game) CommandZone(p int) []string { return append([]string(nil), g.players[p].commandZone...) }
+func (g *Game) CommandZone(p PlayerID) []string {
+	return append([]string(nil), g.players[p].commandZone...)
+}
 
 // ErrNotInCommandZone is returned when a player casts their commander while it isn't in the command zone, or while they have no commander (903.8).
 var ErrNotInCommandZone = errors.New("commander not in the command zone")
@@ -35,7 +37,7 @@ var ErrNotInCommandZone = errors.New("commander not in the command zone")
 const commanderTax = 2
 
 // CastCommander has the player cast their commander from the command zone (903.8, 601.2), paying its mana cost plus the commander tax.
-func (g *Game) CastCommander(p int) error {
+func (g *Game) CastCommander(p PlayerID) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting commander: %w", err)
 	}
@@ -62,7 +64,7 @@ func (g *Game) CastCommander(p int) error {
 // TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
 func (g *Game) returnCommanders() bool {
 	moved := false
-	for p := range g.players {
+	for p := range g.playerCount() {
 		pl := &g.players[p]
 		if pl.commander == "" {
 			continue
@@ -86,7 +88,7 @@ func (g *Game) isCommander(perm Permanent) bool {
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander the owner owns (903.10a).
-func (g *Game) CommanderDamage(p, owner int) int { return g.players[p].commanderDamage[owner] }
+func (g *Game) CommanderDamage(p, owner PlayerID) int { return g.players[p].commanderDamage[owner] }
 
 // ErrColorNotInIdentity is returned when a player chooses a color outside their commander's color identity for an ability that adds mana of a color in it (903.4).
 var ErrColorNotInIdentity = errors.New("color not in the commander's color identity")

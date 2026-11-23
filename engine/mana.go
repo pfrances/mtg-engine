@@ -108,7 +108,7 @@ type ManaChoice struct {
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b).
-func (g *Game) TapForMana(p int, id ObjectID, choice ManaChoice) error {
+func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	perm, err := g.manaSource(p, id)
 	if err != nil {
 		return fmt.Errorf("tapping %d for mana: %w", id, err)
@@ -126,7 +126,7 @@ func (g *Game) TapForMana(p int, id ObjectID, choice ManaChoice) error {
 }
 
 // manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func (g *Game) manaAdded(p int, ability manaAbility, choice ManaChoice) (manaPool, error) {
+func (g *Game) manaAdded(p PlayerID, ability manaAbility, choice ManaChoice) (manaPool, error) {
 	var mana manaPool
 	switch ability.kind {
 	case manaAbilityFixed:
@@ -149,7 +149,7 @@ func (g *Game) manaAdded(p int, ability manaAbility, choice ManaChoice) (manaPoo
 }
 
 // manaSource returns the permanent player p taps to activate one of its mana abilities, or why they can't.
-func (g *Game) manaSource(p int, id ObjectID) (*Permanent, error) {
+func (g *Game) manaSource(p PlayerID, id ObjectID) (*Permanent, error) {
 	if err := g.checkInGame(p); err != nil {
 		return nil, err
 	}
@@ -172,7 +172,7 @@ func (g *Game) manaSource(p int, id ObjectID) (*Permanent, error) {
 
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the ability deals them the damage;
 // they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p int, perm *Permanent, mana manaPool, damage int) {
+func (g *Game) activateManaAbility(p PlayerID, perm *Permanent, mana manaPool, damage int) {
 	pl := &g.players[p]
 	perm.Tapped = true
 	pl.pool.add(mana)
@@ -181,4 +181,4 @@ func (g *Game) activateManaAbility(p int, perm *Permanent, mana manaPool, damage
 }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool.
-func (g *Game) ManaInPool(p int, c Color) int { return g.players[p].pool[c] }
+func (g *Game) ManaInPool(p PlayerID, c Color) int { return g.players[p].pool[c] }

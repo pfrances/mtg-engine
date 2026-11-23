@@ -59,6 +59,9 @@ func (s Step) String() string {
 
 func (s Step) isMain() bool { return s == StepPrecombatMain || s == StepPostcombatMain }
 
+// PlayerID identifies a player by their seat: player 0 takes the first turn, and turn order follows the IDs (101.4).
+type PlayerID int
+
 // ErrTooFewPlayers is returned by NewGame for a game with fewer than two players.
 var ErrTooFewPlayers = errors.New("a game needs at least two players")
 
@@ -79,13 +82,13 @@ const commanderDamageToLose = 21
 
 type Game struct {
 	players  []player
-	active   int
-	priority int
+	active   PlayerID
+	priority PlayerID
 	passes   int // consecutive passes since the last action
 	step     Step
 	turn     int
 	over     bool
-	winner   int // meaningful only once over; -1 for a draw
+	winner   PlayerID // meaningful only once over; -1 for a draw
 	lastID   ObjectID
 	stack    []spell // the top of the stack is the last element
 	exile    []exiledCard
@@ -115,13 +118,13 @@ func newGame(n int, commanders []string) (*Game, error) {
 	return g, nil
 }
 
-func (g *Game) PlayerCount() int  { return len(g.players) }
-func (g *Game) ActivePlayer() int { return g.active }
-func (g *Game) Step() Step        { return g.step }
-func (g *Game) Turn() int         { return g.turn }
+func (g *Game) PlayerCount() int       { return len(g.players) }
+func (g *Game) ActivePlayer() PlayerID { return g.active }
+func (g *Game) Step() Step             { return g.step }
+func (g *Game) Turn() int              { return g.turn }
 
 // PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers.
-func (g *Game) PriorityPlayer() (p int, ok bool) {
+func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
 	if g.over || len(g.combat.declaring) > 0 {
 		return 0, false
 	}
@@ -130,29 +133,31 @@ func (g *Game) PriorityPlayer() (p int, ok bool) {
 
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
-func (g *Game) DeclaringPlayer() (p int, ok bool) {
+func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 	if g.over || len(g.combat.declaring) == 0 {
 		return 0, false
 	}
 	return g.combat.declaring[0], true
 }
 
-func (g *Game) LibrarySize(p int) int { return len(g.players[p].library) }
+func (g *Game) LibrarySize(p PlayerID) int { return len(g.players[p].library) }
 
 // Hand returns a copy of the player's hand.
-func (g *Game) Hand(p int) []string { return append([]string(nil), g.players[p].hand...) }
+func (g *Game) Hand(p PlayerID) []string { return append([]string(nil), g.players[p].hand...) }
 
 // Graveyard returns a copy of the player's graveyard, from the bottom up: the last card is on top (404.1).
-func (g *Game) Graveyard(p int) []string { return append([]string(nil), g.players[p].graveyard...) }
+func (g *Game) Graveyard(p PlayerID) []string {
+	return append([]string(nil), g.players[p].graveyard...)
+}
 
-func (g *Game) Life(p int) int { return g.players[p].life }
+func (g *Game) Life(p PlayerID) int { return g.players[p].life }
 
-func (g *Game) PoisonCounters(p int) int { return g.players[p].poison }
+func (g *Game) PoisonCounters(p PlayerID) int { return g.players[p].poison }
 
-func (g *Game) HasLost(p int) bool { return g.players[p].lost }
+func (g *Game) HasLost(p PlayerID) bool { return g.players[p].lost }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
-func (g *Game) Winner() (p int, ok bool) {
+func (g *Game) Winner() (p PlayerID, ok bool) {
 	if !g.over || g.winner < 0 {
 		return 0, false
 	}
@@ -230,7 +235,7 @@ func (g *Game) turnBasedActions(s Step) {
 		g.draw(g.active) // 504.1
 	case StepDeclareAttackers:
 		if g.canDeclareAttackers() {
-			g.combat.declaring = []int{g.active} // 508.1
+			g.combat.declaring = []PlayerID{g.active} // 508.1
 		}
 	case StepDeclareBlockers:
 		g.combat.declaring = g.blockingPlayers() // 509.1, 802.4
@@ -285,7 +290,7 @@ func (g *Game) retainPriority() {
 }
 
 // draw moves the top card of the player's library to their hand (121.1).
-func (g *Game) draw(p int) {
+func (g *Game) draw(p PlayerID) {
 	pl := &g.players[p]
 	if len(pl.library) == 0 {
 		pl.drewFromEmpty = true
@@ -316,10 +321,13 @@ func (g *Game) endStep() {
 	}
 }
 
+// playerCount returns the number of players the game started with, as the PlayerID one past the last player's.
+func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
+
 // nextInGame returns the player after p in turn order who hasn't left the game.
-func (g *Game) nextInGame(p int) int {
+func (g *Game) nextInGame(p PlayerID) PlayerID {
 	for range g.players {
-		p = (p + 1) % len(g.players)
+		p = (p + 1) % g.playerCount()
 		if !g.players[p].lost {
 			return p
 		}
@@ -328,7 +336,7 @@ func (g *Game) nextInGame(p int) int {
 }
 
 // checkInGame returns why player p can't act: the game is over (104.1), or they have left it (800.4).
-func (g *Game) checkInGame(p int) error {
+func (g *Game) checkInGame(p PlayerID) error {
 	if g.over {
 		return ErrGameOver
 	}
@@ -339,13 +347,13 @@ func (g *Game) checkInGame(p int) error {
 }
 
 // hasPriority reports whether player p has priority.
-func (g *Game) hasPriority(p int) bool {
+func (g *Game) hasPriority(p PlayerID) bool {
 	q, ok := g.PriorityPlayer()
 	return ok && q == p
 }
 
 // canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
-func (g *Game) canActAtSorcerySpeed(p int) bool {
+func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
 	return p == g.active && g.step.isMain() && len(g.stack) == 0
 }
 

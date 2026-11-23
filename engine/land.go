@@ -31,7 +31,7 @@ type Permanent struct {
 	MinusOneCounters int
 
 	// owner is the player who owns it (108.3); its controller is the player whose battlefield holds it.
-	owner int
+	owner PlayerID
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
@@ -53,7 +53,7 @@ func (perm Permanent) power() int { return perm.card().power - perm.MinusOneCoun
 func (perm Permanent) toughness() int { return perm.card().toughness - perm.MinusOneCounters }
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
-func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
+func (g *Game) PlayLand(p PlayerID, name string) (ObjectID, error) {
 	if err := g.checkInGame(p); err != nil {
 		return 0, fmt.Errorf("playing %s: %w", name, err)
 	}
@@ -82,7 +82,7 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 }
 
 // putOntoBattlefield puts the owner's named card onto the battlefield under the controller's control as a new object (400.7) and returns its ID.
-func (g *Game) putOntoBattlefield(owner, controller int, name string) ObjectID {
+func (g *Game) putOntoBattlefield(owner, controller PlayerID, name string) ObjectID {
 	g.lastID++
 	pl := &g.players[controller]
 	pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: name, owner: owner, enteredTurn: g.turn})
@@ -90,7 +90,7 @@ func (g *Game) putOntoBattlefield(owner, controller int, name string) ObjectID {
 }
 
 // Permanents returns a copy of the permanents the player controls, in the order they entered the battlefield.
-func (g *Game) Permanents(p int) []Permanent { return slices.Clone(g.players[p].battlefield) }
+func (g *Game) Permanents(p PlayerID) []Permanent { return slices.Clone(g.players[p].battlefield) }
 
 // IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield.
 func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
