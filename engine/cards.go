@@ -380,6 +380,14 @@ func catalogCards() []*CardDef {
 				},
 			}},
 		},
+		// Exile target nonland permanent. You lose 3 life.
+		{
+			Name: "Anguished Unmaking", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlack: 2}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{ExcludedTypes: land}}},
+				Effects: []Effect{{Kind: EffectKindExile}, {Kind: EffectKindLoseLife, Amount: Fixed(3)}},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

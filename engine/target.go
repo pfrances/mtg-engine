@@ -42,6 +42,8 @@ type TargetSpec struct {
 type ObjectFilter struct {
 	// Types holds the card types an object must have at least one of; the empty set allows any.
 	Types TypeSet
+	// ExcludedTypes holds the card types an object must have none of, such as land: "nonland permanent".
+	ExcludedTypes TypeSet
 	// Supertypes holds the supertypes an object must have every one of, such as basic: "basic land card".
 	Supertypes SupertypeSet
 	// Subtypes holds the subtypes an object must have at least one of, such as "a Forest or Island card"; nil allows any.
@@ -64,13 +66,13 @@ const (
 
 // isZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) isZero() bool {
-	return f.Types == 0 && f.Supertypes == 0 && len(f.Subtypes) == 0 && f.Controller == ControllerAny
+	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && len(f.Subtypes) == 0 && f.Controller == ControllerAny
 }
 
 // matches reports whether the object matches the filter, for a spell or ability player you controls.
 func (g *Game) matches(f ObjectFilter, id ObjectID, you PlayerID) bool {
 	c := g.characteristics(id)
-	return (f.Types == 0 || c.types&f.Types != 0) && c.supertypes&f.Supertypes == f.Supertypes &&
+	return (f.Types == 0 || c.types&f.Types != 0) && c.types&f.ExcludedTypes == 0 && c.supertypes&f.Supertypes == f.Supertypes &&
 		(len(f.Subtypes) == 0 || slices.ContainsFunc(f.Subtypes, func(s string) bool { return slices.Contains(c.subtypes, s) })) &&
 		f.Controller.allows(g.controller(id), you)
 }

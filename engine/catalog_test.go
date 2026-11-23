@@ -116,3 +116,32 @@ func TestAssassinsTrophyCantTargetYourOwnPermanent(t *testing.T) {
 		t.Errorf("CastSpell(0, Assassin's Trophy, its own Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 }
+
+// TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife checks Anguished Unmaking: it exiles its target, a nonland permanent, then its caster loses 3 life;
+// a land can't be its target (115.1).
+func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	island := engine.PutOntoBattlefield(g, 1, "Island")
+	id := engine.PutInHand(g, 0, "Anguished Unmaking")[0]
+	for _, c := range []engine.Color{engine.ColorWhite, engine.ColorBlack, engine.ColorBlack} {
+		engine.AddMana(g, 0, c)
+	}
+
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(island)}}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(0, Anguished Unmaking, Island) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}); err != nil {
+		t.Fatalf("CastSpell(0, Anguished Unmaking, Sol Ring) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got, want := names(g, g.Exile()), []string{"Sol Ring"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+	if got := g.Life(0); got != 37 {
+		t.Errorf("Life(0) = %d, want 37", got)
+	}
+}
