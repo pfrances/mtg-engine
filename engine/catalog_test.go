@@ -485,3 +485,39 @@ func TestToxicDelugeCantBeCastPayingMoreLifeThanItsCasterHas(t *testing.T) {
 		})
 	}
 }
+
+// TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters checks Phyresis Outbreak: each opponent gets a poison counter,
+// then each creature an opponent controls gets -1/-1 until end of turn for each poison counter its controller has, then: 3, 1 and 5 here.
+// Its caster's creature is unaffected.
+func TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	otherGiant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
+	dreadmaw := engine.PutOntoBattlefield(g, 3, "Colossal Dreadmaw")
+	engine.GivePoisonCounters(g, 1, 2)
+	engine.GivePoisonCounters(g, 3, 4)
+
+	mustCastWithFloatingMana(t, g, 0, "Phyresis Outbreak", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+
+	if controls(g, 1, giant) {
+		t.Errorf("Permanents(1) = %q, want no Hill Giant, which got -3/-3", permanentNames(g, 1))
+	}
+	creatures := []struct {
+		name string
+		id   engine.ObjectID
+		want [2]int
+	}{
+		{name: "player 0's Grizzly Bears", id: bears, want: [2]int{2, 2}},
+		{name: "player 2's Hill Giant", id: otherGiant, want: [2]int{2, 2}},
+		{name: "player 3's Colossal Dreadmaw", id: dreadmaw, want: [2]int{1, 1}},
+	}
+	for _, c := range creatures {
+		if got := [2]int{g.Power(c.id), g.Toughness(c.id)}; got != c.want {
+			t.Errorf("Power, Toughness of %s = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

@@ -646,6 +646,17 @@ func catalogCards() []*CardDef {
 				Kind: EffectKindModifyEachPT, Players: PlayersEachPlayer, Filter: ObjectFilter{Types: creature}, Amount: ValueOfX(), PT: PTChange{Power: -1, Toughness: -1},
 			}}}},
 		},
+		// Each opponent gets a poison counter. Then each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has.
+		{
+			Name: "Phyresis Outbreak", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 2}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{
+				{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+				{
+					Kind: EffectKindModifyEachPT, Players: PlayersEachOpponent, Filter: ObjectFilter{Types: creature},
+					Amount: PoisonCountersOfItsController(), PT: PTChange{Power: -1, Toughness: -1},
+				},
+			}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
