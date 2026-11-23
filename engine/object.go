@@ -46,6 +46,8 @@ type object struct {
 	tapped     bool
 	damage     int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	counters   counters
+	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
+	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int

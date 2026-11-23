@@ -98,6 +98,7 @@ type Game struct {
 	stack       []stackObject // the top of the stack is the last element
 	exile       []ObjectID    // in the order the cards were exiled
 	combat      combat
+	chooser     Chooser
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
@@ -109,7 +110,7 @@ func newGame(n int, commanders []string) (*Game, error) {
 	if n < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
 	}
-	g := &Game{players: make([]player, n), turn: 1, objects: make([]object, 1)}
+	g := &Game{players: make([]player, n), turn: 1, objects: make([]object, 1), chooser: DefaultChooser{}}
 	for p := range g.playerCount() {
 		g.players[p].life = startingLife
 		if commanders != nil {

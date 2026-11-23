@@ -1,0 +1,50 @@
+package engine
+
+// Chooser makes the choices players make while the game performs something, such as a spell's cost being paid or combat damage being assigned,
+// as opposed to the decisions the game waits on, which players make through the methods of [Game] (priority actions, declarations of attackers and blockers).
+// Each method receives the game to look at, and must not change it. What a method returns must be a legal choice: the engine doesn't check it.
+type Chooser interface {
+	// GenericMana returns the mana player p spends from the pool to pay generic mana of the amount (107.4b, 601.2h): as much in all, and of the types the pool holds.
+	GenericMana(g *Game, p PlayerID, pool Mana, amount int) Mana
+	// CombatDamage returns how the attacking creature, blocked by the creatures in the order given, divides its combat damage of the amount among them (510.1c):
+	// the amount assigned to each, in the same order, adding up to the amount.
+	CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int
+	// ReturnCommander reports whether the owner of the commander, which is in a graveyard or in exile, puts it into the command zone (903.9a).
+	ReturnCommander(g *Game, commander ObjectID) bool
+}
+
+// DefaultChooser makes every choice by a fixed policy, the same whatever the game.
+type DefaultChooser struct{}
+
+var _ Chooser = DefaultChooser{}
+
+// GenericMana spends colorless mana first, then colors in WUBRG order.
+// TODO(#6): let the player choose which mana pays the generic part.
+func (DefaultChooser) GenericMana(_ *Game, _ PlayerID, pool Mana, amount int) Mana {
+	var spent Mana
+	for _, c := range []Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
+		n := min(amount, pool[c])
+		spent[c] = n
+		amount -= n
+	}
+	return spent
+}
+
+// CombatDamage assigns lethal damage to each blocker in turn, and the rest to the last one.
+// TODO(#9): let the attacking player divide the damage.
+func (DefaultChooser) CombatDamage(g *Game, _ ObjectID, blockers []ObjectID, amount int) []int {
+	assigned := make([]int, len(blockers))
+	for i, id := range blockers {
+		n := amount
+		if i < len(blockers)-1 {
+			n = min(amount, max(g.characteristics(id).toughness-g.objects[id].damage, 0)) // lethal damage (120.6)
+		}
+		assigned[i] = n
+		amount -= n
+	}
+	return assigned
+}
+
+// ReturnCommander always puts the commander into the command zone.
+// TODO(#16): let the owner leave it there.
+func (DefaultChooser) ReturnCommander(*Game, ObjectID) bool { return true }

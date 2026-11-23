@@ -65,16 +65,21 @@ func (g *Game) CastCommander(p PlayerID, id ObjectID) error {
 	return nil
 }
 
-// commandersToReturn returns each commander in its owner's graveyard or in exile, which the state-based action of 903.9a puts into the command zone.
-// Only a commander put there since the last check may move, and the engine always moves it, so any commander still there arrived since then.
-// TODO(#16): let the owner leave it there.
+// commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
+// that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
 // TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
 	for p := range g.playerCount() {
 		for _, id := range slices.Concat(g.players[p].graveyard, g.exile) {
-			if g.isCommander(id) && g.owner(id) == p {
+			o := &g.objects[id]
+			if !g.isCommander(id) || g.owner(id) != p || o.stayedOutOfCommandZone {
+				continue
+			}
+			if g.chooser.ReturnCommander(g, id) {
 				commanders = append(commanders, id)
+			} else {
+				o.stayedOutOfCommandZone = true
 			}
 		}
 	}

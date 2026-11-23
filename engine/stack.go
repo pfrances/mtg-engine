@@ -60,8 +60,19 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional int) (ManaCost,
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a) and has them pay its cost (601.2h); they then receive priority (117.3c).
 func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
 	g.moveObject(id, zoneStack, p)
-	g.players[p].pool.pay(cost)
+	g.pay(p, cost)
 	g.retainPriority()
+}
+
+// pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
+func (g *Game) pay(p PlayerID, cost ManaCost) {
+	pool := &g.players[p].pool
+	for color, n := range cost.Symbols {
+		pool[color] -= n
+	}
+	for color, n := range g.chooser.GenericMana(g, p, *pool, cost.Generic) {
+		pool[color] -= n
+	}
 }
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).

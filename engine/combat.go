@@ -179,9 +179,7 @@ func (g *Game) dealCombatDamage() {
 	g.dealDamage(dealt)
 }
 
-// assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it (510.1c).
-// The attacking player would choose the division; the engine assigns lethal damage to each blocker in the order they were declared, and the rest to the last one.
-// TODO(#9): let the attacking player divide the damage.
+// assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c).
 func (g *Game) assignToBlockers(a Attack) []damage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
@@ -189,15 +187,13 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 			blockers = append(blockers, b.Blocker)
 		}
 	}
-	var dealt []damage
-	power := g.characteristics(a.Attacker).power
-	for i, id := range blockers {
-		n := power
-		if i < len(blockers)-1 {
-			n = min(power, max(g.characteristics(id).toughness-g.objects[id].damage, 0)) // lethal damage (120.6)
-		}
-		dealt = append(dealt, damage{source: a.Attacker, amount: n, permanent: id, combat: true})
-		power -= n
+	if len(blockers) == 0 {
+		return nil // 510.1c: no damage at all if no creature is blocking it anymore
 	}
-	return dealt // 510.1c: no damage at all if no creature is blocking it anymore
+	assigned := g.chooser.CombatDamage(g, a.Attacker, blockers, g.characteristics(a.Attacker).power)
+	dealt := make([]damage, 0, len(blockers))
+	for i, id := range blockers {
+		dealt = append(dealt, damage{source: a.Attacker, amount: assigned[i], permanent: id, combat: true})
+	}
+	return dealt
 }

@@ -58,21 +58,6 @@ func (mp *Mana) canPay(c ManaCost) bool {
 	return left >= c.Generic
 }
 
-// pay removes the cost from the pool (118.3a); the pool must be able to pay it.
-// Each symbol takes mana of its own type first; the generic part then takes colorless mana, then colors in WUBRG order.
-func (mp *Mana) pay(c ManaCost) {
-	for color, n := range c.Symbols {
-		mp[color] -= n
-	}
-	generic := c.Generic
-	// TODO(#6): let the player choose which mana pays the generic part.
-	for _, color := range []Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
-		n := min(generic, mp[color])
-		mp[color] -= n
-		generic -= n
-	}
-}
-
 // ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
 type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
