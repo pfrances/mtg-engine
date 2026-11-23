@@ -204,6 +204,8 @@ const (
 	TriggerKindEnters
 	// TriggerKindYouCastSpell triggers whenever its controller casts a spell matching the trigger's filter (601.2i): "Whenever you cast a noncreature spell".
 	TriggerKindYouCastSpell
+	// TriggerKindYouProliferate triggers whenever its controller proliferates (701.34a), whatever they choose: "Whenever you proliferate".
+	TriggerKindYouProliferate
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
@@ -315,7 +317,7 @@ func catalogCards() []*CardDef {
 	instant := NewTypeSet(CardTypeInstant)
 	sorcery := NewTypeSet(CardTypeSorcery)
 	legendary := NewSupertypeSet(SupertypeLegendary)
-	const phyrexian, elf, druid, human = "Phyrexian", "Elf", "Druid", "Human" // creature types (205.3m) several cards of the catalog share
+	const phyrexian, elf, druid, human, warrior = "Phyrexian", "Elf", "Druid", "Human", "Warrior" // creature types (205.3m) several cards of the catalog share
 	// The basic land types (205.3i), each the name of the basic land that has it too.
 	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
@@ -338,7 +340,7 @@ func catalogCards() []*CardDef {
 			Name: "Fellwar Stone", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindOpponentLandColor}}},
 		},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, "Warrior"},
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, warrior},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
@@ -385,7 +387,7 @@ func catalogCards() []*CardDef {
 			Keywords: NewKeywordSet(KeywordTrample), Power: 6, Toughness: 6,
 		},
 		{
-			Name: "Boggart Brute", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 2}, Types: creature, Subtypes: []string{"Goblin", "Warrior"},
+			Name: "Boggart Brute", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 2}, Types: creature, Subtypes: []string{"Goblin", warrior},
 			Keywords: NewKeywordSet(KeywordMenace), Power: 3, Toughness: 2,
 		},
 		{
@@ -430,6 +432,13 @@ func catalogCards() []*CardDef {
 			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, "Angel", "Horror"}, Power: 4, Toughness: 4,
 			Keywords:  NewKeywordSet(KeywordFlying, KeywordVigilance, KeywordDeathtouch, KeywordLifelink),
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		{
+			// Whenever you proliferate, draw a card.
+			// TODO(#25): When Ezuri enters, you may pay {3}. If you do, proliferate twice. It needs a cost paid optionally as a triggered ability resolves.
+			Name: "Ezuri, Stalker of Spheres", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 2},
+			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, elf, warrior}, Power: 3, Toughness: 3,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindYouProliferate}, Effects: []Effect{{Kind: EffectKindDraw, Amount: Fixed(1)}}}},
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},

@@ -14,6 +14,8 @@ const (
 	eventKindBecomesTarget
 	// eventKindCast is a spell becoming cast (601.2i); object is the spell.
 	eventKindCast
+	// eventKindProliferate is a player proliferating (701.34a), whatever they chose.
+	eventKindProliferate
 )
 
 // event is something that happened in the game, as triggered abilities see it (603.2). Which fields mean something depends on its kind.
@@ -30,6 +32,8 @@ type event struct {
 	damage damage // for damage, the damage dealt
 
 	targeting ObjectID // for an object becoming a target, the spell or ability it is a target of; object is the object
+
+	player PlayerID // for proliferating, the player who proliferated
 }
 
 // record adds the event to the batch of events happening now.

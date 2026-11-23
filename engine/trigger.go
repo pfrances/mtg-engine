@@ -161,6 +161,8 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 		return enters && s.saw() && g.matches(t.Filter, e.newObject, g.controller(s.id))
 	case TriggerKindYouCastSpell:
 		return e.kind == eventKindCast && g.controller(e.object) == g.controller(s.id) && g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
+	case TriggerKindYouProliferate:
+		return e.kind == eventKindProliferate && e.player == g.controller(s.id) && s.saw()
 	case TriggerKindBeginningOfYourStep:
 		return e.kind == eventKindStepBegins && e.step == t.Step && e.active == g.controller(s.id) && s.saw()
 	default:

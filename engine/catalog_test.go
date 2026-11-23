@@ -383,3 +383,27 @@ func TestChromaticLanternTapsForAnyColor(t *testing.T) {
 		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlack, got)
 	}
 }
+
+// TestEzuriDrawsACardWheneverItsControllerProliferates checks Ezuri, Stalker of Spheres's "Whenever you proliferate, draw a card" (701.34a, 603.2):
+// its controller proliferating triggers it, even choosing nothing, so Steady Progress draws them two cards; another player proliferating doesn't.
+func TestEzuriDrawsACardWheneverItsControllerProliferates(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Ezuri, Stalker of Spheres")
+	hand := len(g.Hand(0))
+
+	mustCastWithFloatingMana(t, g, 0, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g) // Steady Progress resolves
+	passAll(g) // Ezuri's ability resolves
+
+	if got, want := len(g.Hand(0)), hand+2; got != want {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+	g.PassPriority()
+	mustCastWithFloatingMana(t, g, 1, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g) // player 1's Steady Progress resolves
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() after player 1 proliferated = %q, want empty", got)
+	}
+}
