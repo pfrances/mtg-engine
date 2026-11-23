@@ -182,8 +182,24 @@ func TestRule605_1a_ManaChoiceNamesAManaAbility(t *testing.T) {
 	}
 }
 
-// TestRule106_1a_AnyColorIsOneOfTheFive checks 106.1a, 106.1b, 605.3b: Birds of Paradise's "{T}: Add one mana of any color" adds mana of the color its controller chooses,
-// one of the five colors: colorless isn't a color, and a color must be chosen.
+// TestRule106_1a_AnyColorAddsTheChosenColor checks 106.1a, 605.3b: Birds of Paradise's "{T}: Add one mana of any color" adds one mana of the color its controller chooses.
+func TestRule106_1a_AnyColorAddsTheChosenColor(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	birds := engine.PutOntoBattlefield(g, 0, "Birds of Paradise")
+
+	if err := g.TapForMana(0, birds, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(0, Birds of Paradise, {Color: %v}) returned unexpected error: %v", engine.ColorRed, err)
+	}
+
+	if got := g.ManaInPool(0, engine.ColorRed); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorRed, got)
+	}
+}
+
+// TestRule106_1a_AnyColorIsOneOfTheFive checks 106.1a, 106.1b, 605.3b: the color Birds of Paradise's controller chooses for its mana is one of the five colors:
+// colorless isn't a color, and a color must be chosen.
 func TestRule106_1a_AnyColorIsOneOfTheFive(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +208,6 @@ func TestRule106_1a_AnyColorIsOneOfTheFive(t *testing.T) {
 		color   engine.Color
 		wantErr error
 	}{
-		{name: "red", color: engine.ColorRed},
 		{name: "colorless", color: engine.ColorColorless, wantErr: engine.ErrColorCantBeAdded},
 		{name: "no_choice", wantErr: engine.ErrNoColorChosen},
 	}
@@ -204,35 +219,42 @@ func TestRule106_1a_AnyColorIsOneOfTheFive(t *testing.T) {
 			birds := engine.PutOntoBattlefield(g, 0, "Birds of Paradise")
 
 			if err := g.TapForMana(0, birds, engine.ManaChoice{Color: tc.color}); !errors.Is(err, tc.wantErr) {
-				t.Fatalf("TapForMana(0, Birds of Paradise, {Color: %v}) error = %v, want %v", tc.color, err, tc.wantErr)
-			}
-			if tc.wantErr != nil {
-				return
-			}
-			if got := g.ManaInPool(0, tc.color); got != 1 {
-				t.Errorf("ManaInPool(0, %v) = %d, want 1", tc.color, got)
+				t.Errorf("TapForMana(0, Birds of Paradise, {Color: %v}) error = %v, want %v", tc.color, err, tc.wantErr)
 			}
 		})
 	}
 }
 
 // TestRule106_7_ManaOfAColorALandAnOpponentControlsCouldProduce checks 106.7, 605.3b: Fellwar Stone's "{T}: Add one mana of any color that a land an opponent controls could produce"
-// adds one of the colors the mana abilities of those lands could add, which its controller chooses; with no such color, it adds no mana.
-// Player 0 controls a Mountain, and its opponents an Island and a Swamp.
+// adds one mana of a color the mana abilities of those lands could add, which its controller chooses: an opponent's Swamp lets it add {B}.
 func TestRule106_7_ManaOfAColorALandAnOpponentControlsCouldProduce(t *testing.T) {
 	t.Parallel()
 
+	g := mustNewGameInMainPhase(t)
+	stone := engine.PutOntoBattlefield(g, 0, "Fellwar Stone")
+	engine.PutOntoBattlefield(g, 3, "Swamp")
+
+	if err := g.TapForMana(0, stone, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
+	}
+
+	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlack, got)
+	}
+}
+
+// TestRule106_7_OnlyAColorALandAnOpponentControlsCouldProduce checks 106.7, 605.3b: Fellwar Stone's controller chooses among the colors their opponents' lands could produce,
+// not those of their own lands, and must choose one. Player 0 controls a Mountain, and its opponents an Island and a Swamp.
+func TestRule106_7_OnlyAColorALandAnOpponentControlsCouldProduce(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
-		name           string
-		opponentsLands bool
-		color          engine.Color
-		wantErr        error
-		want           int // the mana of the color in player 0's pool afterwards
+		name    string
+		color   engine.Color
+		wantErr error
 	}{
-		{name: "color_of_an_opponents_land", opponentsLands: true, color: engine.ColorBlack, want: 1},
-		{name: "color_of_your_own_land", opponentsLands: true, color: engine.ColorRed, wantErr: engine.ErrColorCantBeAdded},
-		{name: "no_choice", opponentsLands: true, wantErr: engine.ErrNoColorChosen},
-		{name: "opponents_without_lands", color: engine.ColorBlack},
+		{name: "color_of_your_own_land", color: engine.ColorRed, wantErr: engine.ErrColorCantBeAdded},
+		{name: "no_choice", wantErr: engine.ErrNoColorChosen},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -241,20 +263,29 @@ func TestRule106_7_ManaOfAColorALandAnOpponentControlsCouldProduce(t *testing.T)
 			g := mustNewGameInMainPhase(t)
 			stone := engine.PutOntoBattlefield(g, 0, "Fellwar Stone")
 			engine.PutOntoBattlefield(g, 0, "Mountain")
-			if tc.opponentsLands {
-				engine.PutOntoBattlefield(g, 1, "Island")
-				engine.PutOntoBattlefield(g, 3, "Swamp")
-			}
+			engine.PutOntoBattlefield(g, 1, "Island")
+			engine.PutOntoBattlefield(g, 3, "Swamp")
 
 			if err := g.TapForMana(0, stone, engine.ManaChoice{Color: tc.color}); !errors.Is(err, tc.wantErr) {
-				t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) error = %v, want %v", tc.color, err, tc.wantErr)
-			}
-			if tc.color == 0 {
-				return
-			}
-			if got := g.ManaInPool(0, tc.color); got != tc.want {
-				t.Errorf("ManaInPool(0, %v) = %d, want %d", tc.color, got, tc.want)
+				t.Errorf("TapForMana(0, Fellwar Stone, {Color: %v}) error = %v, want %v", tc.color, err, tc.wantErr)
 			}
 		})
+	}
+}
+
+// TestRule106_7_NoColorALandAnOpponentControlsCouldProduce checks 106.7: when no land an opponent controls could produce a color, Fellwar Stone adds no mana.
+func TestRule106_7_NoColorALandAnOpponentControlsCouldProduce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	stone := engine.PutOntoBattlefield(g, 0, "Fellwar Stone")
+	engine.PutOntoBattlefield(g, 0, "Swamp")
+
+	if err := g.TapForMana(0, stone, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
+	}
+
+	if got := g.ManaInPool(0, engine.ColorBlack); got != 0 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 0", engine.ColorBlack, got)
 	}
 }
