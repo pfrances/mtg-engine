@@ -116,6 +116,9 @@ func (ctx *ResolveCtx) Legal(target int) bool {
 	return ctx.g.isLegalTarget(ctx.specs[target], ctx.Targets[target], ctx.Controller)
 }
 
+// Apply has the spell or ability resolving apply the effect, as if it were one of its own instructions (608.2c).
+func (ctx *ResolveCtx) Apply(e Effect) { ctx.g.apply(e, ctx) }
+
 // DealDamage has the source deal damage of the amount to the target, a player or a permanent (120.1), as the spell or ability resolving directs.
 func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 	ctx.g.dealDamage([]damage{{source: source, amount: amount, player: to.Player, permanent: to.Object}})

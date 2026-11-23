@@ -388,6 +388,14 @@ func catalogCards() []*CardDef {
 				Effects: []Effect{{Kind: EffectKindExile}, {Kind: EffectKindLoseLife, Amount: Fixed(3)}},
 			}},
 		},
+		// Counter target spell if its controller is poisoned. Proliferate.
+		{
+			Name: "Corrupted Resolve", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindSpell}},
+				Effects: []Effect{{Kind: EffectKindCustom, Resolve: resolveCounterIfPoisoned}, {Kind: EffectKindProliferate}},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
@@ -405,4 +413,14 @@ func resolveBite(g *Game, ctx *ResolveCtx) {
 	}
 	biter := ctx.Targets[0].Object
 	ctx.DealDamage(biter, ctx.Targets[1], g.Power(biter))
+}
+
+// resolveCounterIfPoisoned counters the spell's target, a spell, if its controller is poisoned, having a poison counter (122.1f) (Corrupted Resolve).
+func resolveCounterIfPoisoned(g *Game, ctx *ResolveCtx) {
+	if !ctx.Legal(0) {
+		return
+	}
+	if p, _ := g.Controller(ctx.Targets[0].Object); g.PoisonCounters(p) > 0 {
+		ctx.Apply(Effect{Kind: EffectKindCounter})
+	}
 }

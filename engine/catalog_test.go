@@ -145,3 +145,38 @@ func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
 		t.Errorf("Life(0) = %d, want 37", got)
 	}
 }
+
+// TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell checks Corrupted Resolve, whose effect is custom: it counters its target spell only if that spell's controller
+// is poisoned, having one or more poison counters (122.1f), then its caster proliferates either way.
+func TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		poison    int // player 0's poison counters as they cast Sol Ring
+		countered bool
+	}{
+		{name: "poisoned", poison: 1, countered: true},
+		{name: "not_poisoned", poison: 0, countered: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.GivePoisonCounters(g, 0, tc.poison)
+			ring := mustCastWith(t, g, 0, "Sol Ring", engine.CastChoices{}, engine.ColorColorless)
+			g.PassPriority()
+			mustCastWith(t, g, 1, "Corrupted Resolve", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlue, engine.ColorBlue)
+
+			passAll(g) // Corrupted Resolve resolves
+
+			if got := slices.Contains(names(g, g.Graveyard(0)), "Sol Ring"); got != tc.countered {
+				t.Errorf("Sol Ring in Graveyard(0) = %t, want %t", got, tc.countered)
+			}
+			if got, want := g.PoisonCounters(0), 2*tc.poison; got != want {
+				t.Errorf("PoisonCounters(0) = %d, want %d: player 1 proliferates", got, want)
+			}
+		})
+	}
+}

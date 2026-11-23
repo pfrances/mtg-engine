@@ -89,6 +89,15 @@ func (g *Game) Toughness(id ObjectID) int {
 	return g.characteristics(id).toughness
 }
 
+// Controller returns the player who controls the object (108.4); an object that has ceased to exist keeps the controller it last had.
+// ok is false for an ID no object has had.
+func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
+	if !g.known(id) {
+		return 0, false
+	}
+	return g.controller(id), true
+}
+
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 // Its subtypes and abilities are the slices of the card's [CardDef], which every copy of the card shares: they are read-only, so copy one before modifying it.
 type characteristics struct {
