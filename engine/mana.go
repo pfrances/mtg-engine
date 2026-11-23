@@ -110,8 +110,7 @@ type ManaChoice struct {
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
-	perm, err := g.manaSource(p, id)
-	if err != nil {
+	if err := g.checkManaSource(p, id); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
 	ability := g.characteristics(id).tapsFor
@@ -122,7 +121,7 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
 	}
-	g.activateManaAbility(p, perm, mana, ability.Damage)
+	g.activateManaAbility(p, id, mana, ability.Damage)
 	return nil
 }
 
@@ -148,34 +147,33 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 	return mana, nil
 }
 
-// manaSource returns the permanent player p taps to activate one of its mana abilities, or why they can't.
-func (g *Game) manaSource(p PlayerID, id ObjectID) (*object, error) {
+// checkManaSource returns why player p can't tap the permanent to activate one of its mana abilities, if they can't.
+func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
-		return nil, err
+		return err
 	}
 	if !g.hasPriority(p) {
-		return nil, ErrNoPriority // 605.3a
+		return ErrNoPriority // 605.3a
 	}
 	perm := g.permanentControlledBy(p, id)
 	if perm == nil {
-		return nil, ErrNoSuchPermanent
+		return ErrNoSuchPermanent
 	}
 	if perm.tapped {
-		return nil, ErrTapped
+		return ErrTapped
 	}
 	if g.isCreature(id) && !g.players[p].controlledSinceTurnBegan(perm) {
-		return nil, ErrSummoningSick // 302.6
+		return ErrSummoningSick // 302.6
 	}
-	return perm, nil
+	return nil
 }
 
-// activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the ability deals them the damage;
+// activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the permanent deals them the damage, if any;
 // they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p PlayerID, perm *object, mana Mana, damage int) {
-	pl := &g.players[p]
-	perm.tapped = true
-	pl.pool.add(mana)
-	pl.life -= damage // 120.3a
+func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount int) {
+	g.objects[id].tapped = true
+	g.players[p].pool.add(mana)
+	g.dealDamage([]damage{{source: id, amount: amount, player: p}})
 	g.retainPriority()
 }
 

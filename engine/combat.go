@@ -165,7 +165,7 @@ func (g *Game) dealCombatDamage() {
 	var dealt []damage
 	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
 		if !slices.ContainsFunc(g.combat.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{source: a.Attacker, amount: g.characteristics(a.Attacker).power, player: a.Defender}) // 510.1b
+			dealt = append(dealt, damage{source: a.Attacker, amount: g.characteristics(a.Attacker).power, player: a.Defender, combat: true}) // 510.1b
 			continue
 		}
 		dealt = append(dealt, g.assignToBlockers(a)...)
@@ -174,28 +174,9 @@ func (g *Game) dealCombatDamage() {
 		if g.permanent(b.Blocker) == nil {
 			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
 		}
-		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).power, player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).power, permanent: b.Attacker, combat: true}) // 510.1d: it blocks exactly one creature
 	}
-	for _, d := range dealt {
-		pl := &g.players[d.player]
-		if d.amount <= 0 || (d.permanent == 0 && pl.lost) {
-			continue // 510.1a, 800.4e
-		}
-		if d.permanent == 0 && g.isCommander(d.source) {
-			pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
-		}
-		infect := g.characteristics(d.source).keywords.Has(KeywordInfect)
-		switch {
-		case d.permanent == 0 && infect:
-			g.addPlayerCounters(d.player, CounterKindPoison, d.amount) // 120.3b, 702.90b
-		case d.permanent == 0:
-			pl.life -= d.amount // 120.3a
-		case infect:
-			g.addCounters(d.permanent, CounterKindMinusOneMinusOne, d.amount) // 120.3d, 702.90c
-		default:
-			g.permanent(d.permanent).damage += d.amount // 120.3e
-		}
-	}
+	g.dealDamage(dealt)
 }
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it (510.1c).
@@ -215,16 +196,8 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 		if i < len(blockers)-1 {
 			n = min(power, max(g.characteristics(id).toughness-g.objects[id].damage, 0)) // lethal damage (120.6)
 		}
-		dealt = append(dealt, damage{source: a.Attacker, amount: n, player: a.Defender, permanent: id})
+		dealt = append(dealt, damage{source: a.Attacker, amount: n, permanent: id, combat: true})
 		power -= n
 	}
 	return dealt // 510.1c: no damage at all if no creature is blocking it anymore
-}
-
-// damage is an amount of damage dealt to a player, or to a permanent that player controls (120.1).
-type damage struct {
-	source    ObjectID // the permanent dealing it (120.1)
-	amount    int
-	player    PlayerID
-	permanent ObjectID // 0 for damage dealt to the player: no object has ID 0
 }
