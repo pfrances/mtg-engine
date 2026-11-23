@@ -42,12 +42,18 @@ type ObjectFilter struct {
 	Types TypeSet
 	// Supertypes holds the supertypes an object must have every one of, such as basic: "basic land card".
 	Supertypes SupertypeSet
+	// Subtypes holds the subtypes an object must have at least one of, such as "a Forest or Island card"; nil allows any.
+	Subtypes []string
 }
+
+// isZero reports whether the filter is the zero value, which matches every object.
+func (f ObjectFilter) isZero() bool { return f.Types == 0 && f.Supertypes == 0 && len(f.Subtypes) == 0 }
 
 // matches reports whether the object matches the filter.
 func (g *Game) matches(f ObjectFilter, id ObjectID) bool {
 	c := g.characteristics(id)
-	return (f.Types == 0 || c.types&f.Types != 0) && c.supertypes&f.Supertypes == f.Supertypes
+	return (f.Types == 0 || c.types&f.Types != 0) && c.supertypes&f.Supertypes == f.Supertypes &&
+		(len(f.Subtypes) == 0 || slices.ContainsFunc(f.Subtypes, func(s string) bool { return slices.Contains(c.subtypes, s) }))
 }
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell choosing more or fewer targets than its text has instances of the word "target" (601.2c).

@@ -201,15 +201,18 @@ func catalogCards() []*CardDef {
 	creature := NewTypeSet(CardTypeCreature)
 	artifact := NewTypeSet(CardTypeArtifact)
 	instant := NewTypeSet(CardTypeInstant)
+	sorcery := NewTypeSet(CardTypeSorcery)
 	legendary := NewSupertypeSet(SupertypeLegendary)
 	const phyrexian = "Phyrexian" // a creature type (205.3m) the catalog's Phyrexians share
+	// The basic land types (205.3i), each the name of the basic land that has it too.
+	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
-		{Name: "Plains", Supertypes: basicLand, Types: land, Subtypes: []string{"Plains"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
-		{Name: "Island", Supertypes: basicLand, Types: land, Subtypes: []string{"Island"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
-		{Name: "Swamp", Supertypes: basicLand, Types: land, Subtypes: []string{"Swamp"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
-		{Name: "Mountain", Supertypes: basicLand, Types: land, Subtypes: []string{"Mountain"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
-		{Name: "Forest", Supertypes: basicLand, Types: land, Subtypes: []string{"Forest"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
+		{Name: plains, Supertypes: basicLand, Types: land, Subtypes: []string{plains}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
+		{Name: island, Supertypes: basicLand, Types: land, Subtypes: []string{island}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
+		{Name: swamp, Supertypes: basicLand, Types: land, Subtypes: []string{swamp}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
+		{Name: mountain, Supertypes: basicLand, Types: land, Subtypes: []string{mountain}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
+		{Name: forest, Supertypes: basicLand, Types: land, Subtypes: []string{forest}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
 		// {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
 		{Name: "Ancient Tomb", Types: land, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindFixed, Mana: Mana{ColorColorless: 2}, Damage: 2}}}},
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
@@ -299,11 +302,18 @@ func catalogCards() []*CardDef {
 				},
 			}},
 		},
+		// Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+		{
+			Name: "Farseek", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{
+				Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{plains, island, swamp, mountain}}, Tapped: true,
+			}}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
 		{Name: "Mana Leak", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: instant},
 		// TODO(#7): look at the top three cards, then draw a card.
-		{Name: "Ponder", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: NewTypeSet(CardTypeSorcery)},
+		{Name: "Ponder", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: sorcery},
 	}
 }

@@ -33,3 +33,36 @@ func TestRule701_23a_PathToExileLetsItsTargetsControllerSearchForABasicLand(t *t
 		t.Errorf("LibrarySize(1) = %d, want %d", got, want)
 	}
 }
+
+// mustNewGameOfForestsInMainPhase starts a four-player game in which every library holds only Forests, and moves it to player 0's first precombat main phase.
+func mustNewGameOfForestsInMainPhase(t *testing.T) *engine.Game {
+	t.Helper()
+
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4)}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
+	}
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	return g
+}
+
+// TestRule701_23a_FarseekFindsOnlyALandOfTheSubtypesNamed checks 701.23a, 205.3i: Farseek searches for a Plains, Island, Swamp or Mountain card,
+// so it finds the Swamp in a library of Forests, and puts it onto the battlefield tapped.
+func TestRule701_23a_FarseekFindsOnlyALandOfTheSubtypesNamed(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfForestsInMainPhase(t)
+	engine.PutOnTopOfLibrary(g, 0, "Swamp", "Forest")
+
+	mustCastWithFloatingMana(t, g, 0, "Farseek", engine.ColorGreen, engine.ColorGreen)
+	passAll(g)
+
+	lands := g.Permanents(0)
+	if got, want := names(g, lands), []string{"Swamp"}; !slices.Equal(got, want) {
+		t.Fatalf("Permanents(0) = %q, want %q", got, want)
+	}
+	if tapped, _ := g.IsTapped(lands[0]); !tapped {
+		t.Errorf("IsTapped(Swamp) = false, want true")
+	}
+}
