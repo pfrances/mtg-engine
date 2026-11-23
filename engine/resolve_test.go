@@ -238,3 +238,20 @@ func TestRule107_3a_CantPayForX(t *testing.T) {
 		})
 	}
 }
+
+// TestRule107_1b_NegativeAmountCountsAsZero checks 107.1b, 208.1: Giant Spider, a 2/4 with three -1/-1 counters, has power -1, so Swords to Plowshares
+// has its controller gain 0 life, not lose 1: a calculation that determines the result of an effect and yields a negative number gives 0 instead.
+func TestRule107_1b_NegativeAmountCountsAsZero(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	engine.PutCounters(g, spider, engine.CounterKindMinusOneMinusOne, 3)
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(spider)}}, engine.ColorWhite)
+
+	passAll(g)
+
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40: Giant Spider's power is -1", got)
+	}
+}

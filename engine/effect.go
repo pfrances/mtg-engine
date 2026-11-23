@@ -194,8 +194,14 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	}
 }
 
-// amount returns the amount as the effect is applied (608.2h).
+// amount returns the amount as the effect is applied (608.2h); a calculation that yields a negative number gives 0 instead (107.1b),
+// such as the power of a creature with -1/-1 counters.
 func (g *Game) amount(a Amount, ctx *ResolveCtx) int {
+	return max(g.calculate(a, ctx), 0)
+}
+
+// calculate works out the amount as the effect is applied (608.2h), which may yield a negative number.
+func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
 	switch a.kind {
 	case amountFixed:
 		return a.n
