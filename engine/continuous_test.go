@@ -161,7 +161,8 @@ func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.
 	}
 }
 
-// TestCloneKeepsContinuousEffectsOfItsOwn checks that the continuous effects of a game's clone are its own: one ending in the clone still applies in the game.
+// TestCloneKeepsContinuousEffectsOfItsOwn checks that the continuous effects of a game's clone are its own: one ending in the clone still applies in the game,
+// and one created in the clone doesn't apply in the game.
 func TestCloneKeepsContinuousEffectsOfItsOwn(t *testing.T) {
 	t.Parallel()
 
@@ -171,6 +172,11 @@ func TestCloneKeepsContinuousEffectsOfItsOwn(t *testing.T) {
 	passAll(g)
 	clone := g.Clone()
 
+	mustCastTestSpell(t, clone, targetGetsMinusOne(1), giant)
+	passAll(clone)
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant in the original, once the clone gave it -1/-1 = %v, want %v", got, want)
+	}
 	mustPassUntil(t, clone, 2, engine.StepUpkeep)
 
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {

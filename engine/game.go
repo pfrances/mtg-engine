@@ -207,10 +207,7 @@ func (g *Game) Clone() *Game {
 	c.exile = slices.Clone(g.exile)
 	c.events = slices.Clone(g.events)
 	c.pending = slices.Clone(g.pending)
-	c.effects = slices.Clone(g.effects)
-	for i := range c.effects {
-		c.effects[i].affected = slices.Clone(c.effects[i].affected)
-	}
+	c.effects = slices.Clone(g.effects) // their affected slices are shared, as nothing changes an effect once it is created
 	c.combat = combat{
 		declaring:   slices.Clone(g.combat.declaring),
 		attacks:     slices.Clone(g.combat.attacks),
