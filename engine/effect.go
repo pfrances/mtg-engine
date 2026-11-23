@@ -109,6 +109,9 @@ type ResolveCtx struct {
 	Object ObjectID
 	// Controller is the player who controls it (109.5).
 	Controller PlayerID
+	// Source is its source (113.7): the spell itself, or the object whose ability it is, which may have ceased to exist,
+	// in which case [Game]'s getters read its last known information (608.2h).
+	Source ObjectID
 	// X is the value announced for X as it was cast (107.3a); 0 for a spell without X and for an ability.
 	X int
 	// Targets are its targets, as chosen when it was put on the stack (601.2c, 603.3d), in the order of its target specs; see [ResolveCtx.Legal].
@@ -136,7 +139,7 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b).
 func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
-	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), X: o.x, Targets: o.targets, g: g, specs: ability.Targets}
+	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Source: g.Source(id), X: o.x, Targets: o.targets, g: g, specs: ability.Targets}
 	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets, ctx.Controller) {
 		return
 	}
