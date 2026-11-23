@@ -64,8 +64,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, id := range annihilating {
 		c := &g.objects[id].counters // 704.5q
 		n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])
-		c[CounterKindPlusOnePlusOne] -= n
-		c[CounterKindMinusOneMinusOne] -= n
+		g.addCounters(id, CounterKindPlusOnePlusOne, -n)
+		g.addCounters(id, CounterKindMinusOneMinusOne, -n)
 	}
 	for _, id := range commanders {
 		g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a

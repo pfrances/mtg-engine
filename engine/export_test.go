@@ -62,7 +62,11 @@ func AddMana(g *Game, p PlayerID, c Color) {
 
 // SetLife sets the player's life total, as if they had gained or lost life earlier in the game.
 func SetLife(g *Game, p PlayerID, life int) {
-	g.players[p].life = life
+	if delta := life - g.players[p].life; delta >= 0 {
+		g.gainLife(p, delta)
+	} else {
+		g.loseLife(p, -delta)
+	}
 }
 
 // Tap taps the permanent, as if it had been tapped earlier in the turn.

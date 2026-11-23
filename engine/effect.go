@@ -8,11 +8,11 @@ func (g *Game) resolveAbility(id ObjectID) {
 		case EffectKindEachOpponentLosesLife:
 			for p := range g.playerCount() {
 				if p != controller && !g.players[p].lost { // 102.3, 800.4a: a player who left is no longer an opponent
-					g.players[p].life -= e.Amount
+					g.loseLife(p, e.Amount)
 				}
 			}
 		case EffectKindGainLife:
-			g.players[controller].life += e.Amount
+			g.gainLife(controller, e.Amount)
 		case EffectKindProliferate:
 			g.proliferate(controller)
 		}
@@ -23,9 +23,13 @@ func (g *Game) resolveAbility(id ObjectID) {
 func (g *Game) proliferate(p PlayerID) {
 	permanents, players := g.chooser.Proliferate(g, p)
 	for _, id := range permanents {
-		g.objects[id].counters.proliferate()
+		for _, kind := range g.objects[id].counters.kinds() {
+			g.addCounters(id, kind, 1)
+		}
 	}
 	for _, q := range players {
-		g.players[q].counters.proliferate()
+		for _, kind := range g.players[q].counters.kinds() {
+			g.addPlayerCounters(q, kind, 1)
+		}
 	}
 }

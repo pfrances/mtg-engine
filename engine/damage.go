@@ -43,14 +43,14 @@ func (g *Game) dealOne(d damage) {
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b
 	}
-	if gainer := &g.players[g.controller(d.source)]; keywords.Has(KeywordLifelink) && !gainer.lost {
-		gainer.life += d.amount // 702.15b, 120.3f
+	if gainer := g.controller(d.source); keywords.Has(KeywordLifelink) && !g.players[gainer].lost {
+		g.gainLife(gainer, d.amount) // 702.15b, 120.3f
 	}
 	switch {
 	case toPlayer && infect:
 		g.addPlayerCounters(d.player, CounterKindPoison, d.amount) // 120.3b, 702.90b
 	case toPlayer:
-		pl.life -= d.amount // 120.3a
+		g.loseLife(d.player, d.amount) // 120.3a
 	case infect:
 		g.addCounters(d.permanent, CounterKindMinusOneMinusOne, d.amount) // 120.3d, 702.90c
 	default:
