@@ -128,8 +128,10 @@ type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
 	Trigger Trigger
-	// Cost is the activation cost of the activated ability the ability is (113.3b, 602.1a); the zero value if it isn't an activated ability, or if it is a mana ability,
-	// whose cost Mana describes.
+	// Activated reports whether the ability is an activated ability (113.3b, 602.1), one with a cost and an effect, written "[Cost]: [Effect.]".
+	// It is false for a "{T}: Add ..." mana ability whose cost Mana describes, though it is an activated ability too (605.1a).
+	Activated bool
+	// Cost is the activation cost of the activated ability the ability is (602.1a), which may be {0}, its zero value; the zero value if it isn't an activated ability.
 	Cost Cost
 	// SorcerySpeed reports whether the activated ability reads "Activate only as a sorcery" (602.5d).
 	SorcerySpeed bool
@@ -501,7 +503,7 @@ func catalogCards() []*CardDef {
 						Kind: EffectKindPutCounters, Players: PlayersTarget, Filter: ObjectFilter{Types: creature}, Counter: CounterKindMinusOneMinusOne, Amount: Fixed(1),
 					}},
 				},
-				{Cost: Cost{Mana: ManaCost{Generic: 4}, Tap: true}, Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindProliferate}}},
+				{Activated: true, Cost: Cost{Mana: ManaCost{Generic: 4}, Tap: true}, Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindProliferate}}},
 			},
 		},
 		// Each opponent sacrifices a creature or planeswalker of their choice and gets a poison counter.

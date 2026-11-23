@@ -130,7 +130,7 @@ func pingerDef(keywords ...engine.Keyword) *engine.CardDef {
 	return &engine.CardDef{
 		Name: "Test Healer", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: engine.NewKeywordSet(keywords...), Power: 1, Toughness: 1,
-		Abilities: []engine.Ability{{Cost: engine.Cost{Tap: true}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}}}},
+		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}}}},
 	}
 }
 
@@ -175,7 +175,7 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	def := &engine.CardDef{
 		Name: "Test Totem", Types: engine.NewTypeSet(engine.CardTypeArtifact),
 		Abilities: []engine.Ability{{
-			Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}},
+			Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}},
 		}},
 	}
 	g := mustNewGameInMainPhase(t)
@@ -197,7 +197,7 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 func artifactWithCost(c engine.Cost) *engine.CardDef {
 	return &engine.CardDef{
 		Name: "Test Relic", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{Cost: c, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}}},
+		Abilities: []engine.Ability{{Activated: true, Cost: c, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}}},
 	}
 }
 
@@ -230,9 +230,10 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	def := &engine.CardDef{
 		Name: "Test Wand", Types: engine.NewTypeSet(engine.CardTypeArtifact),
 		Abilities: []engine.Ability{{
-			Cost:    engine.Cost{Tap: true},
-			Targets: []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
-			Effects: []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
+			Activated: true,
+			Cost:      engine.Cost{Tap: true},
+			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
+			Effects:   []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
 		}},
 	}
 	g := mustNewGameInMainPhase(t)
@@ -300,7 +301,7 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 
 	def := &engine.CardDef{
 		Name: "Test Font", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{Cost: engine.Cost{Mana: engine.ManaCost{X: 1}}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.ValueOfX()}}}},
+		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{X: 1}}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.ValueOfX()}}}},
 	}
 	g := mustNewGameInMainPhase(t)
 	font := mustCastDef(t, g, def)
@@ -319,5 +320,45 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	passAll(g)
 	if got := g.Life(0); got != 42 {
 		t.Errorf("Life(0) = %d, want 42", got)
+	}
+}
+
+// TestRule602_1a_AbilityWithAZeroCostIsActivated checks 602.1a, 118.5: an activated ability's cost is everything before the colon, and may be {0},
+// which its controller pays by doing nothing; the ability still goes on the stack and resolves.
+func TestRule602_1a_AbilityWithAZeroCostIsActivated(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{}))
+	hand := len(g.Hand(0))
+
+	mustActivate(t, g, relic, 0)
+	passAll(g)
+
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) after the {0} ability resolved = %d, want %d", got, want)
+	}
+}
+
+// TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities checks 605.3a-b: a mana ability, even one whose cost is {T}, doesn't use the stack,
+// so [engine.Game.ActivateAbility] refuses it, leaving the permanent untapped; [engine.Game.TapForMana] activates it instead.
+func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Mana: engine.AddsMana(engine.Mana{engine.ColorGreen: 1})}},
+	}
+	g := mustNewGameInMainPhase(t)
+	talisman := mustCastDef(t, g, def)
+
+	if err := g.ActivateAbility(0, talisman, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNoActivatedAbility) {
+		t.Errorf("ActivateAbility(0, Test Talisman, its mana ability) error = %v, want %v", err, engine.ErrNoActivatedAbility)
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+	if tapped, _ := g.IsTapped(talisman); tapped {
+		t.Errorf("IsTapped(Test Talisman) = true, want false")
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"slices"
 )
 
-// Cost is the activation cost of an activated ability (602.1a), everything before the colon; its zero value is no cost, the mark of an ability that isn't an activated one.
+// Cost is the activation cost of an activated ability (602.1a), everything before the colon; its zero value is {0}, a cost paid by doing nothing (118.5).
 type Cost struct {
 	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
 	Mana ManaCost
@@ -26,11 +26,8 @@ type CounterCost struct {
 	N    int
 }
 
-// isZero reports whether the cost is the zero value, no cost.
-func (c Cost) isZero() bool { return c == Cost{} }
-
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
-// or that is a mana ability, which [Game.TapForMana] activates instead (605.3a).
+// or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
 var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
 
 // ErrNotEnoughLife is returned when a player activates an ability whose cost has them pay more life than their life total (119.4).
@@ -58,7 +55,7 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
 	}
 	abilities := g.characteristics(id).abilities
-	if ability < 0 || ability >= len(abilities) || abilities[ability].Cost.isZero() {
+	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.exists() { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	a := &abilities[ability]

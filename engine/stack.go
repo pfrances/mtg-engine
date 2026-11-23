@@ -128,7 +128,7 @@ func (g *Game) spellAbility(id ObjectID) *Ability {
 	}
 	abilities := c.abilities
 	for i := range abilities {
-		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && abilities[i].Cost.isZero() {
+		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && !abilities[i].Activated {
 			return &abilities[i]
 		}
 	}
