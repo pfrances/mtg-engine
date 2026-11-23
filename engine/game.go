@@ -204,14 +204,14 @@ func (g *Game) beginStep(s Step) {
 		g.declaring = []int{g.active} // 508.1: the active player declares attackers before anyone receives priority
 		return
 	}
-	if s == StepCombatDamage {
-		g.dealCombatDamage() // 510.1, 510.2
-	}
 	if s == StepDeclareBlockers {
 		g.declaring = g.blockingPlayers() // 509.1, 802.4
 		if len(g.declaring) > 0 {
 			return
 		}
+	}
+	if s == StepCombatDamage {
+		g.dealCombatDamage() // 510.1, 510.2
 	}
 	if s == StepCleanup {
 		for p := range g.players {
