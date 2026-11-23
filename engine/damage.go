@@ -16,11 +16,11 @@ type damage struct {
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
 func (g *Game) dealDamage(dealt []damage) {
-	g.simultaneously(func() {
-		for _, d := range dealt {
-			g.dealOne(d)
-		}
-	})
+	g.beginSimultaneous()
+	for _, d := range dealt {
+		g.dealOne(d)
+	}
+	g.endSimultaneous()
 }
 
 // dealOne deals the damage as part of [Game.dealDamage], and records it as an event.

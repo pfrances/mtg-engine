@@ -99,13 +99,14 @@ type Game struct {
 	stack       []ObjectID // the spells and abilities on the stack (405.1); the top of the stack is the last element
 	exile       []ObjectID // in the order the cards were exiled
 	combat      combat
-	// events lists what happened since triggered abilities were last checked (603.2), in order; batch numbers the next one, and inBatch holds it while events are simultaneous.
-	events  []event
-	batch   int
-	inBatch bool
-	chooser Chooser
-	pcg     *rand.PCG  // the state of rng, which Clone copies
-	rng     *rand.Rand // the game's only random source, seeded from the Config
+	// events lists what happened since triggered abilities were last checked (603.2), in order; batch numbers the next one,
+	// and simultaneousDepth counts the simultaneous actions begun and not yet ended, which hold it (see [Game.beginSimultaneous]).
+	events            []event
+	batch             int
+	simultaneousDepth int
+	chooser           Chooser
+	pcg               *rand.PCG  // the state of rng, which Clone copies
+	rng               *rand.Rand // the game's only random source, seeded from the Config
 }
 
 // Config describes a game to start.

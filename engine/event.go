@@ -29,23 +29,24 @@ type event struct {
 }
 
 // record adds the event to the events since triggered abilities were last checked (603.2).
-// It happens on its own, as a batch of its own, unless it is recorded inside [Game.simultaneously].
+// It happens on its own, as a batch of its own, unless it is recorded between [Game.beginSimultaneous] and [Game.endSimultaneous].
 func (g *Game) record(e event) {
 	e.batch = g.batch
 	g.events = append(g.events, e)
-	if !g.inBatch {
+	if g.simultaneousDepth == 0 {
 		g.batch++
 	}
 }
 
-// simultaneously performs the actions as a single event (704.3): every event they record shares one batch, so that each triggered ability looking back in time sees them all (603.10a).
-// Actions it performs inside other simultaneous actions are part of the same event.
-func (g *Game) simultaneously(actions func()) {
-	outer := g.inBatch
-	g.inBatch = true
-	actions()
-	g.inBatch = outer
-	if !outer {
+// beginSimultaneous starts a single event (704.3): every event recorded until the matching [Game.endSimultaneous] shares one batch,
+// so that each triggered ability looking back in time sees them all (603.10a).
+// Simultaneous actions begun inside other simultaneous actions are part of the same event.
+func (g *Game) beginSimultaneous() { g.simultaneousDepth++ }
+
+// endSimultaneous ends the single event the matching [Game.beginSimultaneous] started; the batch closes once the outermost one ends.
+func (g *Game) endSimultaneous() {
+	g.simultaneousDepth--
+	if g.simultaneousDepth == 0 {
 		g.batch++
 	}
 }

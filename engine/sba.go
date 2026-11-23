@@ -60,25 +60,25 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		pl.drewFromEmpty = false
 	}
 
-	g.simultaneously(func() {
-		for _, id := range annihilating {
-			c := &g.objects[id].counters // 704.5q
-			n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])
-			c[CounterKindPlusOnePlusOne] -= n
-			c[CounterKindMinusOneMinusOne] -= n
-		}
-		for _, id := range commanders {
-			g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
-		}
-		for _, id := range dying {
-			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
-			g.moveObject(id, zoneGraveyard, g.owner(id))
-		}
-		// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
-		for _, p := range losing {
-			g.leave(p)
-		}
-	})
+	g.beginSimultaneous()
+	for _, id := range annihilating {
+		c := &g.objects[id].counters // 704.5q
+		n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])
+		c[CounterKindPlusOnePlusOne] -= n
+		c[CounterKindMinusOneMinusOne] -= n
+	}
+	for _, id := range commanders {
+		g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
+	}
+	for _, id := range dying {
+		// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
+		g.moveObject(id, zoneGraveyard, g.owner(id))
+	}
+	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
+	for _, p := range losing {
+		g.leave(p)
+	}
+	g.endSimultaneous()
 	left = len(losing) > 0
 	return len(commanders) > 0 || len(dying) > 0 || len(annihilating) > 0 || left, left
 }
