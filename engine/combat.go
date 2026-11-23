@@ -15,6 +15,10 @@ var ErrCantAttack = errors.New("permanent can't attack")
 // ErrNotDefending is returned when an attacker is declared attacking a player who isn't a defending player: the attacking player, or a player who has left the game (802.2, 800.4a).
 var ErrNotDefending = errors.New("not a defending player")
 
+// ErrCantBlock is returned when a declaration of blockers names a permanent that can't block: one that isn't an untapped creature, or that's declared twice,
+// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a).
+var ErrCantBlock = errors.New("permanent can't block that")
+
 // Attack is a creature declared as an attacker, with the player it attacks (508.1b).
 // In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
 type Attack struct {
@@ -76,4 +80,72 @@ func (g *Game) canAttack(perm Permanent) bool {
 func (g *Game) canDeclareAttackers() bool {
 	pl := &g.players[g.active]
 	return !pl.lost && slices.ContainsFunc(pl.battlefield, g.canAttack)
+}
+
+// Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
+type Block struct {
+	Blocker  ObjectID
+	Attacker ObjectID
+}
+
+// DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
+// Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
+// Once the last of them has declared, the active player receives priority (509.2).
+func (g *Game) DeclareBlockers(p int, blocks []Block) error {
+	if err := g.checkInGame(p); err != nil {
+		return fmt.Errorf("declare blockers: %w", err)
+	}
+	if q, ok := g.DeclaringPlayer(); !ok || q != p || g.step != StepDeclareBlockers {
+		return fmt.Errorf("declare blockers: %w", ErrCantDeclareNow)
+	}
+	if err := g.checkBlocks(p, blocks); err != nil {
+		return fmt.Errorf("declare blockers: %w", err) // 509.1: the illegal declaration is undone
+	}
+	g.blocks = append(g.blocks, blocks...)
+	g.declaring = g.declaring[1:]
+	if len(g.declaring) == 0 {
+		g.giveActivePlayerPriority() // 509.2
+	}
+	return nil
+}
+
+// checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
+func (g *Game) checkBlocks(p int, blocks []Block) error {
+	pl := &g.players[p]
+	for i, b := range blocks {
+		perm := pl.permanent(b.Blocker)
+		if perm == nil {
+			return fmt.Errorf("block with %d: %w", b.Blocker, ErrNoSuchPermanent)
+		}
+		if !canBlock(*perm) {
+			return fmt.Errorf("block with %s: %w", perm.Name, ErrCantBlock) // 506.3, 509.1a
+		}
+		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
+			return fmt.Errorf("block twice with %s: %w", perm.Name, ErrCantBlock) // 509.1a: one creature for it to block
+		}
+		if !slices.Contains(g.attacks, Attack{Attacker: b.Attacker, Defender: p}) {
+			return fmt.Errorf("block %d with %s: %w", b.Attacker, perm.Name, ErrCantBlock) // 802.4a
+		}
+	}
+	return nil
+}
+
+// blockingPlayers returns the players attacked this combat who control a creature able to block, so have a declaration of blockers to choose, in APNAP order (101.4, 802.4).
+func (g *Game) blockingPlayers() []int {
+	var players []int
+	for i := 1; i < len(g.players); i++ {
+		p := (g.active + i) % len(g.players)
+		pl := &g.players[p]
+		attacked := slices.ContainsFunc(g.attacks, func(a Attack) bool { return a.Defender == p })
+		if attacked && !pl.lost && slices.ContainsFunc(pl.battlefield, canBlock) {
+			players = append(players, p)
+		}
+	}
+	return players
+}
+
+// canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a).
+func canBlock(perm Permanent) bool {
+	c, _ := cardNamed(perm.Name)
+	return c.cardType == cardTypeCreature && !perm.Tapped
 }

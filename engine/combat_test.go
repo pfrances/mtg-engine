@@ -128,6 +128,91 @@ func TestRule802_2_EachAttackerAttacksAnOpponent(t *testing.T) {
 	}
 }
 
+// TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder checks 509.1, 802.4, 101.4: as the declare blockers step begins, each attacked player declares blockers in APNAP order,
+// before any player receives priority; the active player then receives priority (509.2).
+func TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	attackers := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")}
+	for _, p := range []int{1, 2, 3} {
+		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
+	}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attackers[0], Defender: 3}, engine.Attack{Attacker: attackers[1], Defender: 1})
+	passAll(g)
+
+	if p, ok := g.DeclaringPlayer(); !ok || p != 1 {
+		t.Fatalf("DeclaringPlayer() as the declare blockers step begins = %d, %t, want 1, true", p, ok)
+	}
+	if err := g.DeclareBlockers(3, nil); !errors.Is(err, engine.ErrCantDeclareNow) {
+		t.Errorf("DeclareBlockers(3, nil) before player 1 declared error = %v, want %v", err, engine.ErrCantDeclareNow)
+	}
+	mustDeclareBlockers(t, g, 1)
+	if p, ok := g.DeclaringPlayer(); !ok || p != 3 {
+		t.Fatalf("DeclaringPlayer() after player 1 declared = %d, %t, want 3, true: player 2 isn't attacked", p, ok)
+	}
+	if p, ok := g.PriorityPlayer(); ok {
+		t.Errorf("PriorityPlayer() before player 3 declared = %d, true, want _, false", p)
+	}
+	mustDeclareBlockers(t, g, 3)
+	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+		t.Errorf("PriorityPlayer() after every defending player declared = %d, %t, want 0, true", p, ok)
+	}
+}
+
+// TestRule509_1a_BlockersAreUntappedCreaturesBlockingAttackersOfTheirController checks 509.1a, 802.4a: a defending player blocks with untapped creatures they control,
+// each blocking one creature attacking that player. 509.1: an illegal declaration is undone, so the game still waits on it.
+func TestRule509_1a_BlockersAreUntappedCreaturesBlockingAttackersOfTheirController(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		wantErr error
+		// blocks returns the declaration of player 1, who is attacked by one Grizzly Bears while another attacks player 2.
+		blocks func(g *engine.Game, attackingMe, attackingOther engine.ObjectID) []engine.Block
+	}{
+		{name: "tapped_creature", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+			tapped := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.Tap(g, tapped)
+			return []engine.Block{{Blocker: tapped, Attacker: attackingMe}}
+		}},
+		{name: "noncreature", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+			return []engine.Block{{Blocker: engine.PutOntoBattlefield(g, 1, "Island"), Attacker: attackingMe}}
+		}},
+		{name: "another_players_creature", wantErr: engine.ErrNoSuchPermanent, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+			return []engine.Block{{Blocker: engine.PutOntoBattlefield(g, 2, "Grizzly Bears"), Attacker: attackingMe}}
+		}},
+		{name: "attacker_of_another_player", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, _, attackingOther engine.ObjectID) []engine.Block {
+			return []engine.Block{{Blocker: engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: attackingOther}}
+		}},
+		{name: "one_blocker_twice", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			return []engine.Block{{Blocker: blocker, Attacker: attackingMe}, {Blocker: blocker, Attacker: attackingMe}}
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attackingMe, attackingOther := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make
+			blocks := tc.blocks(g, attackingMe, attackingOther)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attackingMe, Defender: 1}, engine.Attack{Attacker: attackingOther, Defender: 2})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %+v) error = %v, want %v", blocks, err, tc.wantErr)
+			}
+			if p, ok := g.DeclaringPlayer(); !ok || p != 1 {
+				t.Errorf("DeclaringPlayer() after an illegal declaration = %d, %t, want 1, true", p, ok)
+			}
+		})
+	}
+}
+
 // mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
 func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 	t.Helper()
@@ -145,5 +230,14 @@ func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack
 
 	if err := g.DeclareAttackers(g.ActivePlayer(), attacks); err != nil {
 		t.Fatalf("DeclareAttackers(%d, %+v) returned unexpected error: %v", g.ActivePlayer(), attacks, err)
+	}
+}
+
+// mustDeclareBlockers has the defending player declare the blocks.
+func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.Block) {
+	t.Helper()
+
+	if err := g.DeclareBlockers(p, blocks); err != nil {
+		t.Fatalf("DeclareBlockers(%d, %+v) returned unexpected error: %v", p, blocks, err)
 	}
 }

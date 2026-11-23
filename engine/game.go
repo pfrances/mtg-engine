@@ -83,6 +83,7 @@ type Game struct {
 	// No player has priority while it isn't empty.
 	declaring []int
 	attacks   []Attack // the attacking creatures, in the order they were declared
+	blocks    []Block  // the blocking creatures, in the order they were declared
 }
 
 // startingLife is the life total each player starts a Commander game with (903.7).
@@ -196,6 +197,12 @@ func (g *Game) beginStep(s Step) {
 	if s == StepDeclareAttackers && g.canDeclareAttackers() {
 		g.declaring = []int{g.active} // 508.1: the active player declares attackers before anyone receives priority
 		return
+	}
+	if s == StepDeclareBlockers {
+		g.declaring = g.blockingPlayers() // 509.1, 802.4
+		if len(g.declaring) > 0 {
+			return
+		}
 	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
 	if s == StepUntap || s == StepCleanup {
