@@ -91,6 +91,8 @@ const (
 	KeywordTrample
 	// KeywordMenace has the creature blocked only by two or more creatures (702.111).
 	KeywordMenace
+	// KeywordHexproof keeps the permanent from being the target of spells or abilities its controller's opponents control (702.11).
+	KeywordHexproof
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -381,6 +383,10 @@ func catalogCards() []*CardDef {
 			// It can't be blocked by creatures of that color this turn. It needs Phyrexian mana (#31) and effects granting abilities until end of turn, applied in layers (613).
 			Name: "Skrelv, Defector Mite", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Supertypes: legendary, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature),
 			Subtypes: []string{phyrexian, "Mite"}, Toxic: 1, Restrictions: NewRestrictionSet(RestrictionCantBlock), Power: 1, Toughness: 1,
+		},
+		{
+			Name: "Gladecover Scout", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{elf, "Scout"},
+			Keywords: NewKeywordSet(KeywordHexproof), Power: 1, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{

@@ -111,11 +111,12 @@ func (g *Game) checkTargets(specs []TargetSpec, targets []Target, you PlayerID) 
 	return nil
 }
 
-// isLegalTarget reports whether the target fits the spec of a spell or ability player you controls (115.1).
+// isLegalTarget reports whether the target fits the spec of a spell or ability player you controls (115.1),
+// and isn't a permanent with hexproof that an opponent of you controls (702.11b).
 func (g *Game) isLegalTarget(spec TargetSpec, t Target, you PlayerID) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
-		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object, you)
+		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object, you) && (!g.hasKeyword(t.Object, KeywordHexproof) || g.controller(t.Object) == you)
 	case TargetKindPlayer:
 		return t.Object == 0 && g.isPlayer(t.Player) && !g.players[t.Player].lost && spec.Filter.Controller.allows(t.Player, you)
 	case TargetKindSpell:

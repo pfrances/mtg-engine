@@ -368,3 +368,32 @@ func TestRule509_1b_CreatureThatCantBlock(t *testing.T) {
 		t.Errorf("DeclareBlockers(1, Skrelv blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
 	}
 }
+
+// TestRule702_11b_HexproofCantBeTargetedByOpponents checks 702.11b, 115.1, 601.2c: a permanent with hexproof can't be the target of spells or abilities its controller's opponents control,
+// but its controller can target it.
+func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		controller engine.PlayerID
+		wantErr    error
+	}{
+		{name: "opponents_spell", controller: 1, wantErr: engine.ErrIllegalTarget},
+		{name: "controllers_spell", controller: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			scout := engine.PutOntoBattlefield(g, tc.controller, "Gladecover Scout")
+			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+			engine.AddMana(g, 0, engine.ColorWhite)
+
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(scout)}}); !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(0, Swords to Plowshares, Gladecover Scout of player %d) error = %v, want %v", tc.controller, err, tc.wantErr)
+			}
+		})
+	}
+}
