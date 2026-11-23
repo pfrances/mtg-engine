@@ -451,20 +451,20 @@ func catalogCards() []*CardDef {
 
 // resolveBite has the spell's first target, a creature, deal damage equal to its power to its second target (Infectious Bite):
 // nothing happens unless both are still legal, since the damage needs both (608.2b).
-func resolveBite(g *Game, ctx *ResolveCtx) {
+func resolveBite(ctx *ResolveCtx) {
 	if !ctx.Legal(0) || !ctx.Legal(1) {
 		return
 	}
-	biter := ctx.Targets[0].Object
-	ctx.DealDamage(biter, ctx.Targets[1], g.Power(biter))
+	biter := ctx.Target(0).Object
+	ctx.DealDamage(biter, ctx.Target(1), ctx.Power(biter))
 }
 
 // resolveCounterIfPoisoned counters the spell's target, a spell, if its controller is poisoned, having a poison counter (122.1f) (Corrupted Resolve).
-func resolveCounterIfPoisoned(g *Game, ctx *ResolveCtx) {
+func resolveCounterIfPoisoned(ctx *ResolveCtx) {
 	if !ctx.Legal(0) {
 		return
 	}
-	if p, _ := g.Controller(ctx.Targets[0].Object); g.PoisonCounters(p) > 0 {
+	if p, _ := ctx.ControllerOf(ctx.Target(0).Object); ctx.PoisonCounters(p) > 0 {
 		ctx.Apply(Effect{Kind: EffectKindCounter})
 	}
 }

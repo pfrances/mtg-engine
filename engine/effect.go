@@ -48,9 +48,9 @@ type Effect struct {
 	Tapped bool
 	// Counter is the kind of counters the effect gives.
 	Counter CounterKind
-	// Resolve is what an EffectKindCustom effect does. It reads the game through g's exported methods, and changes it only through ctx,
-	// so that every change goes through the engine's paths; it must keep no state of its own between calls, as [Game.Clone] shares it.
-	Resolve func(g *Game, ctx *ResolveCtx)
+	// Resolve is what an EffectKindCustom effect does. It reads and changes the game only through ctx, so that every change goes through the engine's paths;
+	// it must keep no state of its own between calls, as [Game.Clone] shares it.
+	Resolve func(ctx *ResolveCtx)
 }
 
 // PlayerRef designates the players an effect affects, relative to the spell or ability that has the effect.
@@ -107,28 +107,54 @@ func ValueOfX() Amount { return Amount{kind: amountX} }
 // CountOf returns the amount that is the number of permanents matching the filter, relative to the controller of the spell or ability: "for each creature you control".
 func CountOf(f ObjectFilter) Amount { return Amount{kind: amountCount, filter: f} }
 
-// ResolveCtx is what a spell or ability resolving knows about itself (608.2).
+// ResolveCtx is what a spell or ability resolving knows about itself (608.2), and the only way a custom resolver reads and changes the game,
+// so that every change it makes goes through the engine's paths.
 type ResolveCtx struct {
-	// Object is the spell or ability resolving.
-	Object ObjectID
-	// Controller is the player who controls it (109.5).
-	Controller PlayerID
-	// Source is its source (113.7): the spell itself, or the object whose ability it is, which may have ceased to exist,
-	// in which case [Game]'s getters read its last known information (608.2h).
-	Source ObjectID
-	// X is the value announced for X as it was cast (107.3a); 0 for a spell without X and for an ability.
-	X int
-	// Targets are its targets, as chosen when it was put on the stack (601.2c, 603.3d), in the order of its target specs; see [ResolveCtx.Legal].
-	Targets []Target
-
-	g     *Game
-	legal []bool // whether each of its targets was still legal as it began to resolve
+	g          *Game
+	object     ObjectID // the spell or ability resolving
+	controller PlayerID // the player who controls it (109.5)
+	source     ObjectID // its source (113.7)
+	x          int      // the value announced for X as it was cast (107.3a)
+	targets    []Target // its own copy of its targets, so that a resolver can't change those the stack object records
+	legal      []bool   // whether each of its targets was still legal as it began to resolve
 }
+
+// Object returns the spell or ability resolving.
+func (ctx *ResolveCtx) Object() ObjectID { return ctx.object }
+
+// Controller returns the player who controls the spell or ability resolving (109.5), whom its text calls "you".
+func (ctx *ResolveCtx) Controller() PlayerID { return ctx.controller }
+
+// Source returns the source of the spell or ability resolving (113.7): the spell itself, or the object whose ability it is,
+// which may have ceased to exist, in which case the getters read its last known information (608.2h).
+func (ctx *ResolveCtx) Source() ObjectID { return ctx.source }
+
+// X returns the value announced for X as the spell was cast (107.3a); 0 for a spell without X and for an ability.
+func (ctx *ResolveCtx) X() int { return ctx.x }
+
+// Target returns the target of the index, as chosen when the spell or ability was put on the stack (601.2c, 603.3d), in the order of its target specs;
+// see [ResolveCtx.Legal].
+func (ctx *ResolveCtx) Target(i int) Target { return ctx.targets[i] }
 
 // Legal reports whether the target of the index was still legal as the spell or ability began to resolve, which it checks once then (608.2b):
 // an effect doesn't act on an illegal target, nor get any information from it. A target an effect of the spell or ability itself moves stays legal,
 // so that a later effect still refers to it, as in "exile target creature; its controller gains life equal to its power".
-func (ctx *ResolveCtx) Legal(target int) bool { return ctx.legal[target] }
+func (ctx *ResolveCtx) Legal(i int) bool { return ctx.legal[i] }
+
+// Name returns the name of the object, as [Game.Name] does.
+func (ctx *ResolveCtx) Name(id ObjectID) string { return ctx.g.Name(id) }
+
+// Power returns the object's power, as [Game.Power] does.
+func (ctx *ResolveCtx) Power(id ObjectID) int { return ctx.g.Power(id) }
+
+// Toughness returns the object's toughness, as [Game.Toughness] does.
+func (ctx *ResolveCtx) Toughness(id ObjectID) int { return ctx.g.Toughness(id) }
+
+// ControllerOf returns the player who controls the object, as [Game.Controller] does.
+func (ctx *ResolveCtx) ControllerOf(id ObjectID) (p PlayerID, ok bool) { return ctx.g.Controller(id) }
+
+// PoisonCounters returns the number of poison counters player p has, as [Game.PoisonCounters] does.
+func (ctx *ResolveCtx) PoisonCounters(p PlayerID) int { return ctx.g.PoisonCounters(p) }
 
 // Apply has the spell or ability resolving apply the effect, as if it were one of its own instructions (608.2c).
 func (ctx *ResolveCtx) Apply(e Effect) { ctx.g.apply(e, ctx) }
@@ -143,12 +169,12 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
 func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
-	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Source: g.Source(id), X: o.x, Targets: o.targets, g: g}
+	ctx := &ResolveCtx{g: g, object: id, controller: g.controller(id), source: g.Source(id), x: o.x, targets: slices.Clone(o.targets)}
 	ctx.legal = make([]bool, len(ability.Targets))
 	for i, spec := range ability.Targets {
-		ctx.legal[i] = g.isLegalTarget(spec, ctx.Targets[i], ctx.Controller)
+		ctx.legal[i] = g.isLegalTarget(spec, ctx.targets[i], ctx.controller)
 	}
-	if len(ctx.Targets) > 0 && !slices.Contains(ctx.legal, true) {
+	if len(ctx.targets) > 0 && !slices.Contains(ctx.legal, true) {
 		return
 	}
 	for _, e := range ability.Effects {
@@ -172,7 +198,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 			g.gainLife(p, g.amount(e.Amount, ctx))
 		}
 	case EffectKindProliferate:
-		g.proliferate(ctx.Controller)
+		g.proliferate(ctx.controller)
 	case EffectKindDraw:
 		for _, p := range g.affected(e, ctx) {
 			for range g.amount(e.Amount, ctx) {
@@ -180,10 +206,10 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 			}
 		}
 	case EffectKindExile:
-		id := ctx.Targets[e.Target].Object
+		id := ctx.targets[e.Target].Object
 		g.moveObject(id, zoneExile, g.owner(id))
 	case EffectKindCounter, EffectKindDestroy: // 701.6a, 701.8a
-		id := ctx.Targets[e.Target].Object
+		id := ctx.targets[e.Target].Object
 		g.moveObject(id, zoneGraveyard, g.owner(id))
 	case EffectKindSearchToBattlefield, EffectKindSearchToHand:
 		for _, p := range g.affected(e, ctx) {
@@ -202,7 +228,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 			g.addPlayerCounters(p, e.Counter, g.amount(e.Amount, ctx))
 		}
 	case EffectKindCustom:
-		e.Resolve(g, ctx)
+		e.Resolve(ctx)
 	}
 }
 
@@ -221,13 +247,13 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
 		if !ctx.Legal(a.target) {
 			return 0 // 608.2b: an effect gets no information from an illegal target
 		}
-		return g.characteristics(ctx.Targets[a.target].Object).power
+		return g.characteristics(ctx.targets[a.target].Object).power
 	case amountX:
-		return ctx.X
+		return ctx.x
 	case amountCount:
 		n := 0
 		for _, id := range g.battlefield {
-			if g.matches(a.filter, id, ctx.Controller) {
+			if g.matches(a.filter, id, ctx.controller) {
 				n++
 			}
 		}
@@ -248,17 +274,17 @@ func (e Effect) usesTarget() bool {
 func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 	switch e.Players {
 	case PlayersYou:
-		return []PlayerID{ctx.Controller}
+		return []PlayerID{ctx.controller}
 	case PlayersEachOpponent:
 		var opponents []PlayerID
 		for p := range g.playerCount() {
-			if p != ctx.Controller && !g.players[p].lost { // 102.3, 800.4a: a player who left is no longer an opponent
+			if p != ctx.controller && !g.players[p].lost { // 102.3, 800.4a: a player who left is no longer an opponent
 				opponents = append(opponents, p)
 			}
 		}
 		return opponents
 	case PlayersTarget:
-		return []PlayerID{ctx.Targets[e.Target].Player}
+		return []PlayerID{ctx.targets[e.Target].Player}
 	case PlayersEachPlayer:
 		var players []PlayerID
 		for p := range g.playerCount() {
@@ -268,7 +294,7 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 		}
 		return players
 	case PlayersTargetController:
-		return []PlayerID{g.controller(ctx.Targets[e.Target].Object)}
+		return []PlayerID{g.controller(ctx.targets[e.Target].Object)}
 	default:
 		return nil
 	}
