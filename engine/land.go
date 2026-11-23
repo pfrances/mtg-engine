@@ -27,10 +27,24 @@ type Permanent struct {
 	Name   string
 	Tapped bool
 	Damage int // the damage marked on it (120.3e), until the cleanup step (120.6)
+	// MinusOneCounters is the number of -1/-1 counters on it, each subtracting 1 from its power and toughness (122.1a).
+	MinusOneCounters int
 
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
+}
+
+// power returns the permanent's power: its card's, less its -1/-1 counters (122.1a, 613.4c).
+func (perm Permanent) power() int {
+	c, _ := cardNamed(perm.Name)
+	return c.power - perm.MinusOneCounters
+}
+
+// toughness returns the permanent's toughness: its card's, less its -1/-1 counters (122.1a, 613.4c).
+func (perm Permanent) toughness() int {
+	c, _ := cardNamed(perm.Name)
+	return c.toughness - perm.MinusOneCounters
 }
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.

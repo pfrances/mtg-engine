@@ -98,3 +98,13 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
 		passRound(g)
 	}
 }
+
+// permanentOf returns the permanent player p controls with the ID; ok is false if they control no such permanent.
+func permanentOf(g *engine.Game, p int, id engine.ObjectID) (perm engine.Permanent, ok bool) {
+	for _, perm := range g.Permanents(p) {
+		if perm.ID == id {
+			return perm, true
+		}
+	}
+	return engine.Permanent{}, false
+}

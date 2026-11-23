@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -43,5 +44,48 @@ func TestRule702_90b_InfectDamageToAPlayerGivesPoisonCounters(t *testing.T) {
 	}
 	if got := g.Life(2); got != 40 {
 		t.Errorf("Life(2) = %d, want 40", got)
+	}
+}
+
+// TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters checks 702.90c, 120.3d, 122.1a: damage dealt to a creature by a source with infect isn't marked on it;
+// it gets that many -1/-1 counters instead, which stay after the cleanup step removes damage.
+func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: elf})
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+
+	perm, ok := permanentOf(g, 1, giant)
+	if !ok {
+		t.Fatalf("Permanents(1) = %+v, want Hill Giant %d still there", g.Permanents(1), giant)
+	}
+	if perm.MinusOneCounters != 1 || perm.Damage != 0 {
+		t.Errorf("Hill Giant after blocking Glistener Elf: MinusOneCounters, Damage = %d, %d, want 1, 0", perm.MinusOneCounters, perm.Damage)
+	}
+}
+
+// TestRule704_5f_ZeroToughnessCreatureDies checks 704.5f, 122.1a: a creature whose -1/-1 counters bring its toughness to 0 or less is put into its owner's graveyard.
+func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
+	blocker := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: elf})
+	passAll(g)
+
+	for p := range 2 {
+		if got, want := g.Graveyard(p), []string{"Glistener Elf"}; !slices.Equal(got, want) {
+			t.Errorf("Graveyard(%d) = %v, want %v", p, got, want)
+		}
 	}
 }

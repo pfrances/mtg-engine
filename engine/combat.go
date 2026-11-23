@@ -92,10 +92,10 @@ func (g *Game) dealCombatDamage() {
 		}
 		c, _ := cardNamed(attacker.Name)
 		if !slices.ContainsFunc(g.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{amount: c.power, infect: c.infect, player: a.Defender}) // 510.1b
+			dealt = append(dealt, damage{amount: attacker.power(), infect: c.infect, player: a.Defender}) // 510.1b
 			continue
 		}
-		dealt = append(dealt, g.assignToBlockers(c.power, a)...)
+		dealt = append(dealt, g.assignToBlockers(attacker.power(), c.infect, a)...)
 	}
 	for _, b := range g.blocks {
 		blocker := g.players[g.attackOf(b.Attacker).Defender].permanent(b.Blocker)
@@ -103,7 +103,7 @@ func (g *Game) dealCombatDamage() {
 			continue // 506.4, 510.1d: a blocker that left, or that blocks a creature that left, assigns no damage
 		}
 		c, _ := cardNamed(blocker.Name)
-		dealt = append(dealt, damage{amount: c.power, player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, damage{amount: blocker.power(), infect: c.infect, player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
 	}
 	for _, d := range dealt {
 		if d.amount <= 0 {
@@ -118,6 +118,10 @@ func (g *Game) dealCombatDamage() {
 			pl.life -= d.amount // 120.3a
 			continue
 		}
+		if d.infect {
+			pl.permanent(d.permanent).MinusOneCounters += d.amount // 120.3d, 702.90c
+			continue
+		}
 		pl.permanent(d.permanent).Damage += d.amount // 120.3e
 	}
 }
@@ -125,7 +129,7 @@ func (g *Game) dealCombatDamage() {
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it (510.1c).
 // The attacking player would choose the division; the engine assigns lethal damage to each blocker in the order they were declared, and the rest to the last one.
 // TODO(#9): let the attacking player divide the damage.
-func (g *Game) assignToBlockers(power int, a Attack) []damage {
+func (g *Game) assignToBlockers(power int, infect bool, a Attack) []damage {
 	defender := &g.players[a.Defender]
 	var blockers []*Permanent
 	for _, b := range g.blocks {
@@ -137,10 +141,9 @@ func (g *Game) assignToBlockers(power int, a Attack) []damage {
 	for i, perm := range blockers {
 		n := power
 		if i < len(blockers)-1 {
-			c, _ := cardNamed(perm.Name)
-			n = min(power, max(c.toughness-perm.Damage, 0)) // lethal damage (120.6)
+			n = min(power, max(perm.toughness()-perm.Damage, 0)) // lethal damage (120.6)
 		}
-		dealt = append(dealt, damage{amount: n, player: a.Defender, permanent: perm.ID})
+		dealt = append(dealt, damage{amount: n, infect: infect, player: a.Defender, permanent: perm.ID})
 		power -= n
 	}
 	return dealt // 510.1c: no damage at all if no creature is blocking it anymore

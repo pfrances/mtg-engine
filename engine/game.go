@@ -290,10 +290,11 @@ func (g *Game) checkStateBasedActions() (left bool) {
 		pl.drewFromEmpty = false
 		pl.battlefield = slices.DeleteFunc(pl.battlefield, func(perm Permanent) bool {
 			c, _ := cardNamed(perm.Name)
-			if c.cardType != cardTypeCreature || c.toughness <= 0 || perm.Damage < c.toughness {
+			if c.cardType != cardTypeCreature || (perm.toughness() > 0 && perm.Damage < perm.toughness()) {
 				return false
 			}
-			// 704.5g, 701.8a: destroyed, so put into its owner's graveyard; a permanent's owner is its controller until control can change (TODO(#3)).
+			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard,
+			// and a permanent's owner is its controller until control can change (TODO(#3)).
 			pl.graveyard = append(pl.graveyard, perm.Name)
 			return true
 		})

@@ -403,10 +403,6 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.B
 
 // damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
 func damageOn(g *engine.Game, p int, id engine.ObjectID) (dmg int, ok bool) {
-	for _, perm := range g.Permanents(p) {
-		if perm.ID == id {
-			return perm.Damage, true
-		}
-	}
-	return 0, false
+	perm, ok := permanentOf(g, p, id)
+	return perm.Damage, ok
 }
