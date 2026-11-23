@@ -19,7 +19,12 @@ func (g *Game) CastSpell(p int, name string) error {
 	if i < 0 {
 		return fmt.Errorf("cast %s: %w", name, ErrNotInHand)
 	}
+	cost := cardManaCost(name)
+	if !pl.pool.canPay(cost) {
+		return fmt.Errorf("cast %s: %w", name, ErrNotEnoughMana) // 601.2h: unpayable costs can't be paid
+	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
+	pl.pool.pay(cost) // 601.2h
 	g.lastID++
 	g.stack = append(g.stack, spell{id: g.lastID, name: name, controller: p}) // 601.2a
 	g.passes = 0                                                              // 117.3c: the caster keeps priority; 117.4: the passes start over

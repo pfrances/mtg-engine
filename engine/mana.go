@@ -39,6 +39,42 @@ func (c Color) String() string {
 // manaPool holds the unspent mana of a player, indexed by color (106.4).
 type manaPool [ColorColorless + 1]int
 
+// canPay reports whether the pool holds the mana to pay the cost in full (118.3).
+func (mp *manaPool) canPay(c manaCost) bool {
+	left := 0
+	for color, n := range c.symbols {
+		if mp[color] < n {
+			return false
+		}
+		left += mp[color] - n
+	}
+	return left >= c.generic
+}
+
+// pay removes the cost from the pool (118.3a); the pool must be able to pay it.
+// Each symbol takes mana of its own type first; the generic part then takes colorless mana, then colors in WUBRG order.
+func (mp *manaPool) pay(c manaCost) {
+	for color, n := range c.symbols {
+		mp[color] -= n
+	}
+	generic := c.generic
+	// TODO(#6): let the player choose which mana pays the generic part.
+	for _, color := range []Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
+		n := min(generic, mp[color])
+		mp[color] -= n
+		generic -= n
+	}
+}
+
+// manaCost is what a player must spend from their mana pool to cast a card (202.1a).
+type manaCost struct {
+	symbols manaPool // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
+	generic int      // paid with any type of mana (107.4b)
+}
+
+// ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
+var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
+
 // ErrNoPriority is returned when a player without priority activates a mana ability (605.3a).
 var ErrNoPriority = errors.New("player doesn't have priority")
 

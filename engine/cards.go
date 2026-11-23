@@ -22,3 +22,17 @@ func isBasicLand(name string) bool {
 	_, ok := basicLandMana(name)
 	return ok
 }
+
+// cardManaCost returns the mana cost printed on the card (202.1).
+func cardManaCost(name string) manaCost {
+	switch name {
+	case "Sol Ring":
+		return manaCost{generic: 1}
+	case "Opt":
+		return manaCost{symbols: manaPool{ColorBlue: 1}}
+	case "Mana Leak":
+		return manaCost{symbols: manaPool{ColorBlue: 1}, generic: 1}
+	default:
+		return manaCost{}
+	}
+}

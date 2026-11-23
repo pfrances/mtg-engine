@@ -76,3 +76,19 @@ func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
 		t.Fatalf("TapForMana(%d, %d) returned unexpected error: %v", p, id, err)
 	}
 }
+
+// allColors lists every type of mana (106.1b).
+func allColors() []engine.Color {
+	return []engine.Color{engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen, engine.ColorColorless}
+}
+
+// countOf counts the mana of color c in pool.
+func countOf(pool []engine.Color, c engine.Color) int {
+	n := 0
+	for _, m := range pool {
+		if m == c {
+			n++
+		}
+	}
+	return n
+}
