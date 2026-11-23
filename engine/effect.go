@@ -24,6 +24,8 @@ const (
 	EffectKindSearchToHand
 	// EffectKindGetCounters has each of the effect's players get counters of the effect's kind, as many as its amount (122.6), such as poison counters.
 	EffectKindGetCounters
+	// EffectKindDestroy destroys the effect's target, a permanent, moving it to its owner's graveyard (701.8a).
+	EffectKindDestroy
 	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
 	EffectKindCustom
 )
@@ -154,7 +156,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindExile:
 		id := ctx.Targets[e.Target].Object
 		g.moveObject(id, zoneExile, g.owner(id))
-	case EffectKindCounter:
+	case EffectKindCounter, EffectKindDestroy: // 701.6a, 701.8a
 		id := ctx.Targets[e.Target].Object
 		g.moveObject(id, zoneGraveyard, g.owner(id))
 	case EffectKindSearchToBattlefield, EffectKindSearchToHand:

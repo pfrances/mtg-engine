@@ -1,6 +1,8 @@
 package engine_test
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -74,5 +76,43 @@ func TestInfectiousBiteWithOneIllegalTargetStillPoisons(t *testing.T) {
 	}
 	if got := g.Damage(elf); got != 0 {
 		t.Errorf("Damage(Glistener Elf) = %d, want 0", got)
+	}
+}
+
+// TestAssassinsTrophyDestroysAndCompensatesWithABasicLand checks Assassin's Trophy: it destroys its target, a permanent an opponent controls,
+// putting it into its owner's graveyard (701.8a); its controller then searches for a basic land card and puts it onto the battlefield untapped.
+func TestAssassinsTrophyDestroysAndCompensatesWithABasicLand(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlack, engine.ColorGreen)
+	passAll(g)
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Sol Ring"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	lands := g.Permanents(1)
+	if got, want := names(g, lands), []string{"Island"}; !slices.Equal(got, want) {
+		t.Fatalf("Permanents(1) = %q, want %q", got, want)
+	}
+	if tapped, _ := g.IsTapped(lands[0]); tapped {
+		t.Errorf("IsTapped(Island) = true, want false")
+	}
+}
+
+// TestAssassinsTrophyCantTargetYourOwnPermanent checks Assassin's Trophy's target restriction (115.1): a permanent an opponent controls.
+func TestAssassinsTrophyCantTargetYourOwnPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Sol Ring"))
+	id := engine.PutInHand(g, 0, "Assassin's Trophy")[0]
+	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, engine.ColorGreen)
+
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{ring}}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(0, Assassin's Trophy, its own Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 }

@@ -369,6 +369,17 @@ func catalogCards() []*CardDef {
 				Effects: []Effect{{Kind: EffectKindGetCounters, Players: PlayersTarget, Counter: CounterKindPoison, Amount: Fixed(1)}},
 			}},
 		},
+		// Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.
+		{
+			Name: "Assassin's Trophy", Cost: ManaCost{Symbols: Mana{ColorBlack: 1, ColorGreen: 1}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Controller: ControllerOpponent}}},
+				Effects: []Effect{
+					{Kind: EffectKindDestroy},
+					{Kind: EffectKindSearchToBattlefield, Players: PlayersTargetController, Filter: ObjectFilter{Types: land, Supertypes: basicLand}},
+				},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
