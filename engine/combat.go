@@ -92,7 +92,7 @@ func (g *Game) dealCombatDamage() {
 		}
 		c, _ := cardNamed(attacker.Name)
 		if !slices.ContainsFunc(g.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{amount: c.power, player: a.Defender}) // 510.1b
+			dealt = append(dealt, damage{amount: c.power, infect: c.infect, player: a.Defender}) // 510.1b
 			continue
 		}
 		dealt = append(dealt, g.assignToBlockers(c.power, a)...)
@@ -110,6 +110,10 @@ func (g *Game) dealCombatDamage() {
 			continue // 510.1a
 		}
 		pl := &g.players[d.player]
+		if d.permanent == 0 && d.infect {
+			pl.poison += d.amount // 120.3b, 702.90b
+			continue
+		}
 		if d.permanent == 0 {
 			pl.life -= d.amount // 120.3a
 			continue
@@ -151,6 +155,7 @@ func (g *Game) attackOf(attacker ObjectID) Attack {
 // damage is an amount of damage dealt to a player, or to a permanent that player controls (120.1).
 type damage struct {
 	amount    int
+	infect    bool // its source has infect (702.90)
 	player    int
 	permanent ObjectID // 0 for damage dealt to the player: no object has ID 0
 }

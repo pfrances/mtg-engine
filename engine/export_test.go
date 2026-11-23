@@ -37,3 +37,8 @@ func Tap(g *Game, id ObjectID) {
 		}
 	}
 }
+
+// GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
+func GivePoisonCounters(g *Game, p, n int) {
+	g.players[p].poison += n
+}

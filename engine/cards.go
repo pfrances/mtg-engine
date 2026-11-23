@@ -35,8 +35,9 @@ type card struct {
 	tapsFor  manaPool // the mana its "{T}: Add ..." mana ability adds (605.1a); empty if it has none
 	// tapDamage is the damage its mana ability deals to its controller as it adds the mana.
 	tapDamage int
-	power     int // a creature's power (208.1)
-	toughness int // a creature's toughness (208.1)
+	power     int  // a creature's power (208.1)
+	toughness int  // a creature's toughness (208.1)
+	infect    bool // its damage is dealt as poison counters and -1/-1 counters (702.90)
 }
 
 // cardNamed returns the characteristics printed on the named card; ok is false for a card the catalog doesn't hold.
@@ -57,6 +58,8 @@ func cardNamed(name string) (c card, ok bool) {
 		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorColorless: 2}, tapDamage: 2}, true
 	case "Sol Ring":
 		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}, true
+	case "Glistener Elf":
+		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}}, power: 1, toughness: 1, infect: true}, true
 	case "Grizzly Bears":
 		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}, generic: 1}, power: 2, toughness: 2}, true
 	case "Hill Giant":

@@ -135,6 +135,8 @@ func (g *Game) Graveyard(p int) []string { return append([]string(nil), g.player
 
 func (g *Game) Life(p int) int { return g.players[p].life }
 
+func (g *Game) PoisonCounters(p int) int { return g.players[p].poison }
+
 func (g *Game) HasLost(p int) bool { return g.players[p].lost }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
@@ -280,8 +282,8 @@ func (g *Game) checkStateBasedActions() (left bool) {
 		if pl.lost {
 			continue
 		}
-		// 704.5a, 704.5b; TODO(#2): the objects they own leave the game too.
-		if pl.drewFromEmpty || pl.life <= 0 {
+		// 704.5a, 704.5b, 704.5c; TODO(#2): the objects they own leave the game too.
+		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= 10 {
 			pl.lost = true
 			left = true
 		}
@@ -352,6 +354,7 @@ type player struct {
 	landsPlayed int         // lands played this turn
 	pool        manaPool
 	life        int
+	poison      int // poison counters (122.1f)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)
