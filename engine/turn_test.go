@@ -11,7 +11,7 @@ import (
 func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 	t.Parallel()
 
-	g := engine.NewGame(4)
+	g := newStockedGame(4)
 
 	want := []engine.Step{
 		engine.Upkeep, engine.Draw, engine.PrecombatMain,
@@ -43,7 +43,7 @@ func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	t.Parallel()
 
-	g := engine.NewGame(4)
+	g := newStockedGame(4)
 	for _, p := range []int{0, 1, 2, 3} {
 		if got := g.PriorityPlayer(); got != p {
 			t.Fatalf("PriorityPlayer() = %d, want %d", got, p)
@@ -64,4 +64,13 @@ func passAll(g *engine.Game) {
 	for range g.PlayerCount() {
 		g.PassPriority()
 	}
+}
+
+// newStockedGame starts a game in which every player has a library to draw from, so nobody loses by drawing.
+func newStockedGame(n int) *engine.Game {
+	g := engine.NewGame(n)
+	for p := range n {
+		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
+	}
+	return g
 }

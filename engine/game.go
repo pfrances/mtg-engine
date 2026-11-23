@@ -91,8 +91,8 @@ func (g *Game) HasLost(p int) bool { return g.zones[p].lost }
 // Once every player has passed in succession with an empty stack, the step ends (500.2).
 func (g *Game) PassPriority() {
 	g.passes++
-	if g.passes < g.players {
-		g.priority = (g.priority + 1) % g.players
+	if g.passes < g.playersInGame() {
+		g.priority = g.nextInGame(g.priority)
 		return
 	}
 	g.beginStep(g.step + 1)
@@ -112,7 +112,7 @@ func (g *Game) draw(p int) {
 
 func (g *Game) beginStep(s Step) {
 	if s > Cleanup {
-		g.active = (g.active + 1) % g.players
+		g.active = g.nextInGame(g.active) // 800.4k
 		g.turn++
 		s = Untap
 	}
@@ -129,6 +129,9 @@ func (g *Game) beginStep(s Step) {
 		return
 	}
 	g.checkStateBasedActions()
+	if g.zones[g.priority].lost {
+		g.priority = g.nextInGame(g.priority) // 800.4j
+	}
 }
 
 // checkStateBasedActions runs whenever a player would receive priority (704.3).
@@ -140,4 +143,25 @@ func (g *Game) checkStateBasedActions() {
 			z.drewFromEmpty = false
 		}
 	}
+}
+
+// nextInGame returns the player after p in turn order who hasn't left the game.
+func (g *Game) nextInGame(p int) int {
+	for range g.players {
+		p = (p + 1) % g.players
+		if !g.zones[p].lost {
+			return p
+		}
+	}
+	return p
+}
+
+func (g *Game) playersInGame() int {
+	n := 0
+	for _, z := range g.zones {
+		if !z.lost {
+			n++
+		}
+	}
+	return n
 }
