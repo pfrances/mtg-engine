@@ -304,28 +304,34 @@ func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
 	}
 }
 
-// TestRule107_3a_ActivatedAbilityWithX checks 107.3a, 602.2b, 601.2b: the player activating an ability with {X} in its cost announces the value of X, pays it as generic mana,
-// and the ability uses that value as it resolves; a negative X is illegal.
+// TestRule107_3a_ActivatedAbilityWithX checks 107.3a, 602.2b, 601.2b: the player activating an ability with {X} in its cost, here "{X}{1}: You gain X life",
+// announces the value of X and pays it as generic mana on top of the rest of the cost, and the ability uses that value as it resolves; a negative X is illegal.
 func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	t.Parallel()
 
 	def := &engine.CardDef{
 		Name: "Test Font", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{X: 1}}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.ValueOfX()}}}},
+		Abilities: []engine.Ability{{
+			Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.ValueOfX()}},
+		}},
 	}
 	g := mustNewGameInMainPhase(t)
 	font := mustCastDef(t, g, def)
-	engine.AddMana(g, 0, engine.ColorColorless)
-	engine.AddMana(g, 0, engine.ColorColorless)
+	for range 4 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
 
 	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: -1}); !errors.Is(err, engine.ErrIllegalX) {
 		t.Errorf("ActivateAbility(0, Test Font, X=-1) error = %v, want %v", err, engine.ErrIllegalX)
 	}
-	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: 3}); !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("ActivateAbility(0, Test Font, X=3) with 2 mana error = %v, want %v", err, engine.ErrNotEnoughMana)
+	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: 4}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("ActivateAbility(0, Test Font, X=4) with 4 mana error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: 2}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Font, X=2) returned unexpected error: %v", err)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 1 {
+		t.Errorf("ManaInPool(0, C) after paying {2}{1} = %d, want 1", got)
 	}
 	passAll(g)
 	if got := g.Life(0); got != 42 {
