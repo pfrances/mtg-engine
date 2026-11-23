@@ -3,6 +3,9 @@ package engine
 // Chooser makes the choices players make while the game performs something, such as a spell's cost being paid or combat damage being assigned,
 // as opposed to the decisions the game waits on, which players make through the methods of [Game] (priority actions, declarations of attackers and blockers).
 // Each method receives the game to look at, and must not change it. What a method returns must be a legal choice: the engine doesn't check it.
+//
+// [Game.Clone] gives the clone the same Chooser, so a Chooser shared by clones must hold no mutable state that affects its answers,
+// or what is chosen in one game would depend on what was chosen in the other: a randomized policy should be stateless (drawing from nothing it owns), or be created per game.
 type Chooser interface {
 	// GenericMana returns the mana player p spends from the pool to pay generic mana of the amount (107.4b, 601.2h): as much in all, and of the types the pool holds.
 	GenericMana(g *Game, p PlayerID, pool Mana, amount int) Mana

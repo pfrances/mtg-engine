@@ -177,6 +177,7 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 
 // Clone returns a copy of the game that shares nothing with it but the card definitions, which never change, and the chooser:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
+// The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
 func (g *Game) Clone() *Game {
 	c := *g
 	c.players = make([]player, len(g.players))
