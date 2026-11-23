@@ -109,6 +109,7 @@ func (g *Game) PassPriority() {
 	}
 	g.passes++
 	if g.passes < g.playersInGame() {
+		// TODO(#1): check state-based actions before the next player receives priority.
 		g.priority = g.nextInGame(g.priority)
 		return
 	}
@@ -173,7 +174,7 @@ func (g *Game) checkStateBasedActions() {
 	for p := range g.players {
 		pl := &g.players[p]
 		if pl.drewFromEmpty {
-			pl.lost = true // 704.5b
+			pl.lost = true // 704.5b; TODO(#2): the objects they own leave the game too.
 			pl.drewFromEmpty = false
 		}
 	}
