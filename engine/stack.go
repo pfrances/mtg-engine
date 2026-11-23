@@ -46,40 +46,32 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	return nil
 }
 
-// checkCastable returns the total mana cost for player p to cast the object, its mana cost with the value x announced for X, plus the additional generic mana (601.2f),
-// or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the cost, its mana or the life its additional cost has them pay.
-func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCost, error) {
+// checkCastable returns the total cost for player p to cast the object (601.2f): its mana cost plus the additional generic mana, and its additional cost (118.8),
+// or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the total cost, with the value x announced for X.
+func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, error) {
 	c := g.characteristics(id)
 	if c.types.Has(CardTypeLand) {
-		return ManaCost{}, ErrCantCastLand
+		return Cost{}, ErrCantCastLand
 	}
 	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
-		return ManaCost{}, ErrCantCastNow // 117.1a, 304.1
+		return Cost{}, ErrCantCastNow // 117.1a, 304.1
 	}
-	if !c.cost.legalX(x) && (x < 0 || !c.paysXLife) {
-		return ManaCost{}, ErrIllegalX // 107.1b, 107.3: X may be in the mana cost, or in the life the additional cost has the caster pay
-	}
-	if c.paysXLife && g.players[p].life < x {
-		return ManaCost{}, ErrNotEnoughLife // 119.4
-	}
-	cost := c.cost.withX(x) // 107.3a
-	cost.Generic += additional
-	if !g.players[p].pool.canPay(cost) {
-		return ManaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
+	cost := g.cards[g.objects[id].card].def.AdditionalCost
+	cost.Mana = cost.Mana.plus(c.cost)
+	cost.Mana.Generic += additional
+	if err := g.checkCost(p, id, cost, x); err != nil {
+		return Cost{}, err
 	}
 	return cost, nil
 }
 
-// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h),
-// its mana cost and any life its additional cost has them pay, after which it becomes cast (601.2i); they then receive priority (117.3c).
-func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost, choices CastChoices) {
+// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
+// and has them pay its total cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
+func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoices) {
 	spell := g.moveObject(id, zoneStack, p)
 	g.setTargets(spell, choices.Targets) // 601.2c
 	g.objects[spell].x = choices.X       // 107.3a
-	g.pay(p, cost)
-	if g.characteristics(spell).paysXLife {
-		g.loseLife(p, choices.X) // 119.4: paying life is losing it
-	}
+	g.payCost(p, spell, cost, choices.X)
 	g.record(event{kind: eventKindCast, object: spell}) // 601.2i
 	g.retainPriority()
 }

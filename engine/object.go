@@ -115,7 +115,6 @@ type characteristics struct {
 	toxic        int // the total toxic value (702.164b)
 	restrictions RestrictionSet
 	abilities    []Ability
-	paysXLife    bool // the spell's additional cost is "pay X life" (118.8)
 	power        int
 	toughness    int
 }
@@ -155,7 +154,6 @@ func (g *Game) printed(id ObjectID) characteristics {
 		toxic:        def.Toxic,
 		restrictions: def.Restrictions,
 		abilities:    def.Abilities,
-		paysXLife:    def.PaysXLife,
 		power:        def.Power,
 		toughness:    def.Toughness,
 	}

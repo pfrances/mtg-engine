@@ -280,3 +280,27 @@ func countOf(pool []engine.Color, c engine.Color) int {
 	}
 	return n
 }
+
+// TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast checks 118.8, 601.2f-h, 119.4: a spell reading "As an additional cost to cast this spell, pay 2 life"
+// has its caster pay 2 life as they cast it, and can't be cast by a player with less life, the card staying in their hand.
+func TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{Name: "Test Spell", Types: engine.NewTypeSet(engine.CardTypeInstant), AdditionalCost: engine.Cost{Life: engine.Fixed(2)}}
+	g := mustNewGameInMainPhase(t)
+
+	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, def), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Test Spell) returned unexpected error: %v", err)
+	}
+	if got := g.Life(0); got != 38 {
+		t.Errorf("Life(0) once Test Spell is cast = %d, want 38", got)
+	}
+	engine.SetLife(g, 0, 1)
+	spell := engine.PutCardInHand(g, 0, def)
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("CastSpell(0, Test Spell) with 1 life error = %v, want %v", err, engine.ErrNotEnoughLife)
+	}
+	if !slices.Contains(g.Hand(0), spell) || g.Life(0) != 1 {
+		t.Errorf("Hand(0), Life(0) = %q, %d, want Test Spell still in hand and 1 life", names(g, g.Hand(0)), g.Life(0))
+	}
+}

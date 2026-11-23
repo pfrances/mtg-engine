@@ -60,3 +60,53 @@ func TestCheckDefinitionRejectsAnEffectThatDoesntFitItsTargets(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckDefinitionRejectsACostThatDoesntFitWhatItIsTheCostOf checks that a card definition is malformed when a cost has life to pay other than a fixed number or X,
+// or when a spell's additional cost acts on the permanent whose ability it would be: a spell is none (118.8).
+func TestCheckDefinitionRejectsACostThatDoesntFitWhatItIsTheCostOf(t *testing.T) {
+	t.Parallel()
+
+	instant := engine.NewTypeSet(engine.CardTypeInstant)
+	draw := []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}
+	tests := []struct {
+		name    string
+		def     engine.CardDef
+		wantErr bool
+	}{
+		{name: "spell_pays_x_life", def: engine.CardDef{Types: instant, AdditionalCost: engine.Cost{Life: engine.ValueOfX()}}},
+		{name: "spell_pays_2_life", def: engine.CardDef{Types: instant, AdditionalCost: engine.Cost{Life: engine.Fixed(2)}}},
+		{name: "spell_taps_itself", def: engine.CardDef{Types: instant, AdditionalCost: engine.Cost{Tap: true}}, wantErr: true},
+		{name: "spell_sacrifices_itself", def: engine.CardDef{Types: instant, AdditionalCost: engine.Cost{SacrificeSelf: true}}, wantErr: true},
+		{
+			name: "spell_removes_its_counters", wantErr: true,
+			def: engine.CardDef{Types: instant, AdditionalCost: engine.Cost{RemoveCounters: engine.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 1}}},
+		},
+		{
+			name: "spell_pays_life_by_a_count", wantErr: true,
+			def: engine.CardDef{Types: instant, AdditionalCost: engine.Cost{Life: engine.CountOf(engine.ObjectFilter{})}},
+		},
+		{
+			name: "ability_pays_x_life",
+			def:  engine.CardDef{Types: engine.NewTypeSet(engine.CardTypeArtifact), Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Life: engine.ValueOfX()}, Effects: draw}}},
+		},
+		{
+			name: "ability_pays_life_by_its_controller", wantErr: true,
+			def: engine.CardDef{
+				Types:     engine.NewTypeSet(engine.CardTypeArtifact),
+				Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Life: engine.PoisonCountersOfItsController()}, Effects: draw}},
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			def := tc.def
+			def.Name = "Test Card"
+
+			if err := engine.CheckDefinition(&def); (err != nil) != tc.wantErr {
+				t.Errorf("CheckDefinition(%+v) = %v, want error presence = %t", def, err, tc.wantErr)
+			}
+		})
+	}
+}

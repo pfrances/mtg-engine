@@ -6,7 +6,8 @@ import (
 	"slices"
 )
 
-// Cost is the activation cost of an activated ability (602.1a), everything before the colon; its zero value is {0}, a cost paid by doing nothing (118.5).
+// Cost is the activation cost of an activated ability (602.1a), everything before the colon, or the additional cost of a spell (118.8);
+// its zero value is {0}, a cost paid by doing nothing (118.5). [Game.checkCost] and [Game.payCost] check and pay both.
 type Cost struct {
 	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
 	Mana ManaCost
@@ -14,8 +15,8 @@ type Cost struct {
 	Tap bool
 	// SacrificeSelf reports whether the cost has its controller sacrifice the permanent whose ability it is: "Sacrifice [this]" (701.21a).
 	SacrificeSelf bool
-	// Life is the life the cost has its controller pay (119.4).
-	Life int
+	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a).
+	Life Amount
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters CounterCost
 }
@@ -62,9 +63,6 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
 	}
-	if !a.Cost.Mana.legalX(choices.X) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 107.3
-	}
 	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
@@ -81,23 +79,27 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 	id := g.putAbility(source, a, p)
 	g.setTargets(id, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
-	g.pay(p, a.Cost.Mana.withX(choices.X))
-	if a.Cost.Tap {
-		g.setTapped(source, true)
-	}
-	g.loseLife(p, a.Cost.Life) // 119.4: paying life is losing it
-	if rc := a.Cost.RemoveCounters; rc.N > 0 {
-		g.addCounters(source, rc.Kind, -rc.N)
-	}
-	if a.Cost.SacrificeSelf {
-		g.sacrifice(source)
-	}
+	g.payCost(p, source, a.Cost, choices.X)
 	g.retainPriority()
 }
 
-// checkCost returns why player p can't pay the activation cost of an ability of the permanent, with the value x announced for X, if they can't
-// (601.2h: unpayable costs can't be paid).
+// hasX reports whether the cost has X in it (107.3a): {X} in its mana, or X life to pay.
+func (c Cost) hasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
+
+// life returns the life the cost has its controller pay, with the value x announced for X (119.4).
+func (c Cost) life(x int) int {
+	if c.Life.kind == amountX {
+		return x
+	}
+	return c.Life.n
+}
+
+// checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
+// X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
+	if x < 0 || (x > 0 && !c.hasX()) {
+		return ErrIllegalX // 107.1b, 107.3
+	}
 	if c.Tap && g.objects[id].tapped {
 		return ErrTapped // 107.5
 	}
@@ -107,13 +109,29 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 	if !g.players[p].pool.canPay(c.Mana.withX(x)) {
 		return ErrNotEnoughMana // 118.3
 	}
-	if c.Life > 0 && g.players[p].life < c.Life {
+	if life := c.life(x); life > 0 && g.players[p].life < life {
 		return ErrNotEnoughLife // 119.4
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
 	return nil
+}
+
+// payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
+// The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
+func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
+	g.pay(p, c.Mana.withX(x))
+	if c.Tap {
+		g.setTapped(id, true)
+	}
+	g.loseLife(p, c.life(x)) // 119.4: paying life is losing it
+	if rc := c.RemoveCounters; rc.N > 0 {
+		g.addCounters(id, rc.Kind, -rc.N)
+	}
+	if c.SacrificeSelf {
+		g.sacrifice(id)
+	}
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control matching the filter, relative to them (701.21a), as they choose:
