@@ -60,3 +60,26 @@ func TestRule608_2n_TriggeredAbilityResolvesThenCeasesToExist(t *testing.T) {
 		t.Errorf("Graveyard(0) = %q, want %q: the ability goes to no zone", got, want)
 	}
 }
+
+// TestRule603_10a_DiesTriggersLookBackInTime checks 603.10a, 704.3: a dies ability looks back in time, so Zulaport Cutthroat, dying at the same time as Grizzly Bears
+// in one state-based action event, triggers for both: it was on the battlefield immediately before they died.
+func TestRule603_10a_DiesTriggersLookBackInTime(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	zulaport := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutCounters(g, bears, engine.CounterKindMinusOneMinusOne, 2)
+	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1)
+
+	g.PassPriority() // both creatures die simultaneously
+
+	if got := len(g.Stack()); got != 2 {
+		t.Fatalf("len(Stack()) = %d, want 2: Zulaport Cutthroat's ability triggers for both deaths", got)
+	}
+	passAll(g)
+	passAll(g)
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) after both abilities resolved = %d, want 38", got)
+	}
+}
