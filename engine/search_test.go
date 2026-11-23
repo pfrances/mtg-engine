@@ -66,3 +66,29 @@ func TestRule701_23a_FarseekFindsOnlyALandOfTheSubtypesNamed(t *testing.T) {
 		t.Errorf("IsTapped(Swamp) = false, want true")
 	}
 }
+
+// TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped checks Nature's Lore and Three Visits: each searches its caster's library for a Forest card,
+// and puts it onto the battlefield untapped (110.5b).
+func TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped(t *testing.T) {
+	t.Parallel()
+
+	for _, card := range []string{"Nature's Lore", "Three Visits"} {
+		t.Run(card, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t) // a library of Islands
+			engine.PutOnTopOfLibrary(g, 0, "Forest", "Island")
+
+			mustCastWithFloatingMana(t, g, 0, card, engine.ColorGreen, engine.ColorGreen)
+			passAll(g)
+
+			lands := g.Permanents(0)
+			if got, want := names(g, lands), []string{"Forest"}; !slices.Equal(got, want) {
+				t.Fatalf("Permanents(0) = %q, want %q", got, want)
+			}
+			if tapped, _ := g.IsTapped(lands[0]); tapped {
+				t.Errorf("IsTapped(Forest) = true, want false")
+			}
+		})
+	}
+}

@@ -309,6 +309,16 @@ func catalogCards() []*CardDef {
 				Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{plains, island, swamp, mountain}}, Tapped: true,
 			}}}},
 		},
+		// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+		{
+			Name: "Nature's Lore", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
+		},
+		// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+		{
+			Name: "Three Visits", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
