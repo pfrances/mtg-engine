@@ -154,6 +154,59 @@ func TestRule903_8_CommanderTax(t *testing.T) {
 	}
 }
 
+// TestRule903_10a_CombatDamageFromACommanderIsTracked checks 903.10a: the game keeps count of the combat damage each commander deals each player over the course of the game,
+// besides the life it makes them lose (120.3a).
+func TestRule903_10a_CombatDamageFromACommanderIsTracked(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+
+	mustHitWithCommander(t, g, 1)
+
+	if got := g.CommanderDamage(1, 0); got != 4 {
+		t.Errorf("CommanderDamage(1, 0) after Atraxa hit player 1 = %d, want 4", got)
+	}
+	if got := g.CommanderDamage(1, 2); got != 0 {
+		t.Errorf("CommanderDamage(1, 2) = %d, want 0", got)
+	}
+	if got := g.Life(1); got != 36 {
+		t.Errorf("Life(1) = %d, want 36", got)
+	}
+}
+
+// TestRule704_6c_TwentyOneCommanderDamageLoses checks 704.6c, 903.10a: a player who has been dealt 21 or more combat damage by the same commander loses the game
+// the next time state-based actions are checked, whatever their life total.
+func TestRule704_6c_TwentyOneCommanderDamageLoses(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	engine.DealCommanderDamage(g, 1, 0, 17)
+
+	mustHitWithCommander(t, g, 1)
+
+	if got := g.CommanderDamage(1, 0); got != 21 {
+		t.Errorf("CommanderDamage(1, 0) = %d, want 21", got)
+	}
+	if !g.HasLost(1) {
+		t.Errorf("HasLost(1) with 21 combat damage from player 0's commander at %d life = false, want true", g.Life(1))
+	}
+}
+
+// TestRule903_10a_CommanderDamageAddsUpPerCommander checks 903.10a: only the combat damage dealt by the same commander adds up toward 21,
+// not the damage that different commanders dealt the player.
+func TestRule903_10a_CommanderDamageAddsUpPerCommander(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	engine.DealCommanderDamage(g, 1, 2, 20)
+
+	mustHitWithCommander(t, g, 1)
+
+	if g.HasLost(1) {
+		t.Errorf("HasLost(1) with 20 combat damage from player 2's commander and 4 from player 0's = true, want false")
+	}
+}
+
 // mustCastCommander has the active player cast their commander from the command zone with the mana in their pool, then has every player pass so it resolves;
 // it returns the permanent the commander becomes.
 func mustCastCommander(t *testing.T, g *engine.Game, p int) engine.ObjectID {
@@ -184,6 +237,18 @@ func mustLoseInCombat(t *testing.T, g *engine.Game, creature engine.ObjectID) {
 	if got := g.Step(); got != engine.StepCombatDamage {
 		t.Fatalf("Step() after blocking = %v, want %v", got, engine.StepCombatDamage)
 	}
+}
+
+// mustHitWithCommander has player 0 cast Atraxa, their commander, on turn 1 with mana put in their pool for it,
+// then plays on to their next turn, where Atraxa attacks the defending player unblocked; the game then stands in the combat damage step of turn 5.
+func mustHitWithCommander(t *testing.T, g *engine.Game, defender int) {
+	t.Helper()
+
+	addMana(g, atraxaCost()...)
+	commander := mustCastCommander(t, g, 0)
+	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: commander, Defender: defender})
+	mustPassUntil(t, g, 5, engine.StepCombatDamage)
 }
 
 // atraxa is player 0's commander in the games mustNewCommanderGameInMainPhase starts.

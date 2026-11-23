@@ -15,7 +15,7 @@ func PutInHand(g *Game, p int, cards ...string) {
 // PutOntoBattlefield puts the named card onto the battlefield under the player's control, untapped, and returns the permanent it becomes.
 func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
 	g.lastID++
-	g.players[p].battlefield = append(g.players[p].battlefield, Permanent{ID: g.lastID, Name: name})
+	g.players[p].battlefield = append(g.players[p].battlefield, Permanent{ID: g.lastID, Name: name, owner: p})
 	return g.lastID
 }
 
@@ -41,4 +41,10 @@ func Tap(g *Game, id ObjectID) {
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p, n int) {
 	g.players[p].poison += n
+}
+
+// DealCommanderDamage records n combat damage dealt to player p by the commander the owner owns, as if it had dealt it earlier in the game.
+// It changes no life total: only the count toward 21 (903.10a).
+func DealCommanderDamage(g *Game, p, owner, n int) {
+	g.players[p].commanderDamage[owner] += n
 }

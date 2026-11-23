@@ -75,7 +75,7 @@ func (g *Game) resolveTop() {
 	g.stack = g.stack[:len(g.stack)-1]
 	c, _ := cardNamed(top.name) // CastSpell put only catalogued cards on the stack
 	if c.cardType.isPermanent() {
-		g.putOntoBattlefield(top.controller, top.name) // 608.3a
+		g.putOntoBattlefield(top.owner, top.controller, top.name) // 608.3a
 	} else {
 		owner := &g.players[top.owner]
 		owner.graveyard = append(owner.graveyard, top.name) // 608.2n

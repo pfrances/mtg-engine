@@ -73,6 +73,9 @@ const startingLife = 40
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
 const poisonToLose = 10
 
+// commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
+const commanderDamageToLose = 21
+
 type Game struct {
 	players  []player
 	active   int
@@ -102,6 +105,7 @@ func newGame(n int) *Game {
 	g := &Game{players: make([]player, n), turn: 1}
 	for p := range g.players {
 		g.players[p].life = startingLife
+		g.players[p].commanderDamage = make([]int, n)
 	}
 	return g
 }
@@ -347,7 +351,9 @@ type player struct {
 	pool        manaPool
 	life        int
 	poison      int // poison counters (122.1f)
-	turnBegan   int // the turn number of their most recent turn; 0 before their first turn (302.6)
+	// commanderDamage is the combat damage dealt to the player over the course of the game by each player's commander, indexed by its owner (903.10a).
+	commanderDamage []int
+	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)
