@@ -30,7 +30,7 @@ type CounterCost struct {
 // or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
 var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
 
-// ErrNotEnoughLife is returned when a player activates an ability whose cost has them pay more life than their life total (119.4).
+// ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4).
 var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
 
 // ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has (118.3).

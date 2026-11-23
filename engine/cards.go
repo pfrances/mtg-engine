@@ -156,8 +156,10 @@ type CardDef struct {
 	// Restrictions are its static abilities that restrict how it blocks or is blocked (509.1b), such as "[this] can't be blocked".
 	Restrictions RestrictionSet
 	Abilities    []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
-	Power        int       // a creature's power (208.1)
-	Toughness    int       // a creature's toughness (208.1)
+	// PaysXLife reports whether the spell reads "As an additional cost to cast this spell, pay X life" (118.8), X being the value its caster announces (601.2b).
+	PaysXLife bool
+	Power     int // a creature's power (208.1)
+	Toughness int // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -636,6 +638,13 @@ func catalogCards() []*CardDef {
 				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
 				Effects: []Effect{{Kind: EffectKindModifyPT, Amount: Fixed(4), PT: PTChange{Power: -1, Toughness: -1}}, {Kind: EffectKindProliferate}},
 			}},
+		},
+		// As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of turn.
+		{
+			Name: "Toxic Deluge", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 2}, Types: sorcery, PaysXLife: true,
+			Abilities: []Ability{{Effects: []Effect{{
+				Kind: EffectKindModifyEachPT, Players: PlayersEachPlayer, Filter: ObjectFilter{Types: creature}, Amount: ValueOfX(), PT: PTChange{Power: -1, Toughness: -1},
+			}}}},
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},

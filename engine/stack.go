@@ -16,12 +16,12 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 type CastChoices struct {
 	// Targets are the targets the player chooses for the spell (601.2c), one for each of its target specs, in order.
 	Targets []Target
-	// X is the value the player announces for X in the spell's mana cost (107.3a, 601.2b); it must be 0 for a spell without one.
+	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
 }
 
 // ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b),
-// or a value other than 0 for a spell or ability without {X} in its cost (107.3).
+// or a value other than 0 for a spell or ability without X in its cost (107.3).
 var ErrIllegalX = errors.New("illegal value for X")
 
 // CastSpell has the player cast a card from their hand (601.2) with the choices they make for it.
@@ -46,8 +46,8 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	return nil
 }
 
-// checkCastable returns the total cost for player p to cast the object, its mana cost with the value x announced for X, plus the additional generic mana (601.2f),
-// or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the cost.
+// checkCastable returns the total mana cost for player p to cast the object, its mana cost with the value x announced for X, plus the additional generic mana (601.2f),
+// or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the cost, its mana or the life its additional cost has them pay.
 func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCost, error) {
 	c := g.characteristics(id)
 	if c.types.Has(CardTypeLand) {
@@ -56,8 +56,11 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCo
 	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
 		return ManaCost{}, ErrCantCastNow // 117.1a, 304.1
 	}
-	if !c.cost.legalX(x) {
-		return ManaCost{}, ErrIllegalX // 107.3
+	if !c.cost.legalX(x) && (x < 0 || !c.paysXLife) {
+		return ManaCost{}, ErrIllegalX // 107.1b, 107.3: X may be in the mana cost, or in the life the additional cost has the caster pay
+	}
+	if c.paysXLife && g.players[p].life < x {
+		return ManaCost{}, ErrNotEnoughLife // 119.4
 	}
 	cost := c.cost.withX(x) // 107.3a
 	cost.Generic += additional
@@ -67,12 +70,16 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCo
 	return cost, nil
 }
 
-// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
+// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h),
+// its mana cost and any life its additional cost has them pay, after which it becomes cast (601.2i); they then receive priority (117.3c).
 func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost, choices CastChoices) {
 	spell := g.moveObject(id, zoneStack, p)
 	g.setTargets(spell, choices.Targets) // 601.2c
 	g.objects[spell].x = choices.X       // 107.3a
 	g.pay(p, cost)
+	if g.characteristics(spell).paysXLife {
+		g.loseLife(p, choices.X) // 119.4: paying life is losing it
+	}
 	g.record(event{kind: eventKindCast, object: spell}) // 601.2i
 	g.retainPriority()
 }

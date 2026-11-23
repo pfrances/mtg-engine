@@ -428,3 +428,60 @@ func TestDrownInIchorWeakensTargetCreatureThenProliferates(t *testing.T) {
 		t.Errorf("Power, Toughness of Hill Giant, not targeted = %v, want %v", got, want)
 	}
 }
+
+// TestToxicDelugeCostsXLifeAndGivesAllCreaturesMinusXMinusX checks Toxic Deluge: as an additional cost to cast it, its caster pays X life,
+// the value they announce (601.2b, 118.8, 119.4); as it resolves, all creatures get -X/-X until end of turn, the caster's own included.
+func TestToxicDelugeCostsXLifeAndGivesAllCreaturesMinusXMinusX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	dreadmaw := engine.PutOntoBattlefield(g, 2, "Colossal Dreadmaw")
+
+	mustCastWith(t, g, 0, "Toxic Deluge", engine.CastChoices{X: 3}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	if got := g.Life(0); got != 37 {
+		t.Errorf("Life(0) once Toxic Deluge is cast with X=3 = %d, want 37", got)
+	}
+	passAll(g)
+
+	if controls(g, 0, bears) || controls(g, 1, giant) {
+		t.Errorf("Permanents(0), Permanents(1) = %q, %q, want neither Grizzly Bears nor Hill Giant, which got -3/-3", permanentNames(g, 0), permanentNames(g, 1))
+	}
+	if got, want := [2]int{g.Power(dreadmaw), g.Toughness(dreadmaw)}, [2]int{3, 3}; got != want {
+		t.Errorf("Power, Toughness of Colossal Dreadmaw = %v, want %v", got, want)
+	}
+}
+
+// TestToxicDelugeCantBeCastPayingMoreLifeThanItsCasterHas checks 119.4, 601.2h: a player can't announce for X more life than their life total to pay Toxic Deluge's
+// additional cost, nor a negative X (107.1b); the casting is illegal, and the card stays in their hand.
+func TestToxicDelugeCantBeCastPayingMoreLifeThanItsCasterHas(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		x    int
+		want error
+	}{
+		{name: "more_than_life", x: 41, want: engine.ErrNotEnoughLife},
+		{name: "negative", x: -1, want: engine.ErrIllegalX},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			deluge := engine.PutInHand(g, 0, "Toxic Deluge")[0]
+			for range 3 {
+				engine.AddMana(g, 0, engine.ColorBlack)
+			}
+
+			if err := g.CastSpell(0, deluge, engine.CastChoices{X: tc.x}); !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Toxic Deluge, X=%d) with 40 life error = %v, want %v", tc.x, err, tc.want)
+			}
+			if !slices.Contains(g.Hand(0), deluge) || g.Life(0) != 40 {
+				t.Errorf("Hand(0), Life(0) = %q, %d, want Toxic Deluge still in hand and 40 life", names(g, g.Hand(0)), g.Life(0))
+			}
+		})
+	}
+}
