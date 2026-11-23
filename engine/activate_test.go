@@ -254,3 +254,23 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 		t.Errorf("Life(2) = %d, want 39", got)
 	}
 }
+
+// TestRule701_21a_SacrificingTheSourceAsACost checks 701.21a, 601.2h, 608.2h: a cost "Sacrifice [this]" moves the permanent from the battlefield to its owner's graveyard
+// as the ability is activated; the ability, independent of its source (113.7a), still resolves.
+func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{SacrificeSelf: true}))
+	hand := len(g.Hand(0))
+
+	mustActivate(t, g, relic, 0)
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Test Relic"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+	passAll(g)
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) after the ability resolved = %d, want %d", got, want)
+	}
+}

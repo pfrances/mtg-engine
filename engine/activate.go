@@ -11,6 +11,8 @@ type Cost struct {
 	Mana ManaCost
 	// Tap reports whether the cost has the tap symbol {T}: tapping the permanent whose ability it is (107.5).
 	Tap bool
+	// SacrificeSelf reports whether the cost has its controller sacrifice the permanent whose ability it is: "Sacrifice [this]" (701.21a).
+	SacrificeSelf bool
 	// Life is the life the cost has its controller pay (119.4).
 	Life int
 }
@@ -71,6 +73,9 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 		g.setTapped(source, true)
 	}
 	g.loseLife(p, a.Cost.Life) // 119.4: paying life is losing it
+	if a.Cost.SacrificeSelf {
+		g.sacrifice(source)
+	}
 	g.retainPriority()
 }
 
@@ -90,3 +95,6 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost) error {
 	}
 	return nil
 }
+
+// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a); it isn't destroyed.
+func (g *Game) sacrifice(id ObjectID) { g.moveObject(id, zoneGraveyard, g.owner(id)) }
