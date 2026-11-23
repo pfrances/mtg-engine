@@ -66,6 +66,10 @@ func cardNamed(name string) (c card, ok bool) {
 		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}, generic: 1}, power: 2, toughness: 2}, true
 	case "Hill Giant":
 		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorRed: 1}, generic: 3}, power: 3, toughness: 3}, true
+	case "Atraxa, Praetors' Voice": // TODO(#10): flying, vigilance, deathtouch, lifelink. TODO(#15): at the beginning of your end step, proliferate.
+		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorWhite: 1, ColorBlue: 1, ColorBlack: 1, ColorGreen: 1}}, power: 4, toughness: 4}, true
+	case "Tobias Andrion":
+		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorWhite: 1, ColorBlue: 1}, generic: 3}, power: 4, toughness: 4}, true
 	case "Opt": // TODO(#7): scry 1, then draw a card.
 		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}, true
 	case "Mana Leak": // TODO(#7): counter target spell unless its controller pays {3}.

@@ -92,12 +92,18 @@ func NewGame(n int) (*Game, error) {
 	if n < 2 {
 		return nil, fmt.Errorf("start a game of %d players: %w", n, ErrTooFewPlayers)
 	}
+	g := newGame(n)
+	g.beginStep(StepUntap)
+	return g, nil
+}
+
+// newGame sets up a game for n players, ready for its first step to begin.
+func newGame(n int) *Game {
 	g := &Game{players: make([]player, n), turn: 1}
 	for p := range g.players {
 		g.players[p].life = startingLife
 	}
-	g.beginStep(StepUntap)
-	return g, nil
+	return g
 }
 
 func (g *Game) PlayerCount() int  { return len(g.players) }
@@ -328,6 +334,11 @@ type player struct {
 	library   []string // the top of the library is the last element
 	hand      []string
 	graveyard []string // the top of the graveyard is the last element
+	// commandZone holds the player's cards in the command zone (408.1).
+	commandZone []string
+	// commander is the name of the player's commander (903.3); "" if they have none.
+	// The deck is a singleton (903.5b), so the name identifies the card among the ones the player owns.
+	commander string
 
 	battlefield []Permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn
