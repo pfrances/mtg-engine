@@ -37,20 +37,20 @@ type Permanent struct {
 	enteredTurn int
 }
 
-// card returns the characteristics printed on the permanent's card (109.3); a permanent the catalog doesn't hold has none.
-func (perm Permanent) card() card {
-	c, _ := cardNamed(perm.Name)
+// card returns the characteristics printed on the permanent's card (109.3); only catalogued cards reach the battlefield.
+func (perm Permanent) card() *CardDef {
+	c, _ := lookupCard(perm.Name)
 	return c
 }
 
 // isCreature reports whether the permanent is a creature (302).
-func (perm Permanent) isCreature() bool { return perm.card().cardType == cardTypeCreature }
+func (perm Permanent) isCreature() bool { return perm.card().Types.Has(CardTypeCreature) }
 
 // power returns the permanent's power: its card's, less its -1/-1 counters (122.1a, 613.4c).
-func (perm Permanent) power() int { return perm.card().power - perm.MinusOneCounters }
+func (perm Permanent) power() int { return perm.card().Power - perm.MinusOneCounters }
 
 // toughness returns the permanent's toughness: its card's, less its -1/-1 counters (122.1a, 613.4c).
-func (perm Permanent) toughness() int { return perm.card().toughness - perm.MinusOneCounters }
+func (perm Permanent) toughness() int { return perm.card().Toughness - perm.MinusOneCounters }
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
 func (g *Game) PlayLand(p PlayerID, name string) (ObjectID, error) {
@@ -67,11 +67,11 @@ func (g *Game) PlayLand(p PlayerID, name string) (ObjectID, error) {
 	if !slices.Contains(pl.hand, name) {
 		return 0, fmt.Errorf("playing %s: %w", name, ErrNotInHand)
 	}
-	c, ok := cardNamed(name)
+	c, ok := lookupCard(name)
 	if !ok {
 		return 0, fmt.Errorf("playing %s: %w", name, ErrUnknownCard)
 	}
-	if c.cardType != cardTypeLand {
+	if !c.Types.Has(CardTypeLand) {
 		return 0, fmt.Errorf("playing %s: %w", name, ErrNotALand)
 	}
 	removeCard(&pl.hand, name)

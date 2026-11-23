@@ -36,34 +36,34 @@ func (c Color) String() string {
 	}
 }
 
-// manaPool counts mana by type, indexed by color: a player's unspent mana (106.4), the mana symbols of a cost (107.4), or the mana an ability adds (106.3).
-type manaPool [ColorColorless + 1]int
+// Mana counts mana by type, indexed by color: a player's unspent mana (106.4), the mana symbols of a cost (107.4), or the mana an ability adds (106.3).
+type Mana [ColorColorless + 1]int
 
-func (mp *manaPool) add(mana manaPool) {
+func (mp *Mana) add(mana Mana) {
 	for c, n := range mana {
 		mp[c] += n
 	}
 }
 
 // canPay reports whether the pool holds the mana to pay the cost in full (118.3).
-func (mp *manaPool) canPay(c manaCost) bool {
+func (mp *Mana) canPay(c ManaCost) bool {
 	left := 0
-	for color, n := range c.symbols {
+	for color, n := range c.Symbols {
 		if mp[color] < n {
 			return false
 		}
 		left += mp[color] - n
 	}
-	return left >= c.generic
+	return left >= c.Generic
 }
 
 // pay removes the cost from the pool (118.3a); the pool must be able to pay it.
 // Each symbol takes mana of its own type first; the generic part then takes colorless mana, then colors in WUBRG order.
-func (mp *manaPool) pay(c manaCost) {
-	for color, n := range c.symbols {
+func (mp *Mana) pay(c ManaCost) {
+	for color, n := range c.Symbols {
 		mp[color] -= n
 	}
-	generic := c.generic
+	generic := c.Generic
 	// TODO(#6): let the player choose which mana pays the generic part.
 	for _, color := range []Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
 		n := min(generic, mp[color])
@@ -72,10 +72,10 @@ func (mp *manaPool) pay(c manaCost) {
 	}
 }
 
-// manaCost is what a player must spend from their mana pool to cast a card (202.1a).
-type manaCost struct {
-	symbols manaPool // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
-	generic int      // paid with any type of mana (107.4b)
+// ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
+type ManaCost struct {
+	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
+	Generic int  // paid with any type of mana (107.4b)
 }
 
 // ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
@@ -113,7 +113,7 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err != nil {
 		return fmt.Errorf("tapping %d for mana: %w", id, err)
 	}
-	ability := perm.card().tapsFor
+	ability := perm.card().TapsFor
 	if !ability.exists() {
 		return fmt.Errorf("tapping %s for mana: %w", perm.Name, ErrNoManaAbility)
 	}
@@ -121,27 +121,27 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", perm.Name, err)
 	}
-	g.activateManaAbility(p, perm, mana, ability.damage)
+	g.activateManaAbility(p, perm, mana, ability.Damage)
 	return nil
 }
 
 // manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func (g *Game) manaAdded(p PlayerID, ability manaAbility, choice ManaChoice) (manaPool, error) {
-	var mana manaPool
-	switch ability.kind {
-	case manaAbilityFixed:
-		mana = ability.mana
-	case manaAbilityCommanderIdentity:
+func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Mana, error) {
+	var mana Mana
+	switch ability.Kind {
+	case ManaAbilityKindFixed:
+		mana = ability.Mana
+	case ManaAbilityKindCommanderIdentity:
 		name := g.players[p].commander
 		if name == "" {
-			return manaPool{}, nil // 903.4f: without a commander, the ability adds nothing
+			return Mana{}, nil // 903.4f: without a commander, the ability adds nothing
 		}
 		if choice.Color == 0 {
-			return manaPool{}, ErrNoColorChosen
+			return Mana{}, ErrNoColorChosen
 		}
-		commander, _ := cardNamed(name) // NewCommanderGame took only catalogued commanders
+		commander, _ := lookupCard(name) // NewCommanderGame took only catalogued commanders
 		if !commander.inColorIdentity(choice.Color) {
-			return manaPool{}, ErrColorNotInIdentity
+			return Mana{}, ErrColorNotInIdentity
 		}
 		mana[choice.Color] = 1
 	}
@@ -172,7 +172,7 @@ func (g *Game) manaSource(p PlayerID, id ObjectID) (*Permanent, error) {
 
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the ability deals them the damage;
 // they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p PlayerID, perm *Permanent, mana manaPool, damage int) {
+func (g *Game) activateManaAbility(p PlayerID, perm *Permanent, mana Mana, damage int) {
 	pl := &g.players[p]
 	perm.Tapped = true
 	pl.pool.add(mana)

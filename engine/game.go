@@ -371,7 +371,7 @@ type player struct {
 
 	battlefield []Permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn
-	pool        manaPool
+	pool        Mana
 	life        int
 	poison      int // poison counters (122.1f)
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each player's commander, indexed by its owner (903.10a).
@@ -409,4 +409,4 @@ func (pl *player) removeDamage() {
 	}
 }
 
-func (pl *player) emptyPool() { pl.pool = manaPool{} }
+func (pl *player) emptyPool() { pl.pool = Mana{} }

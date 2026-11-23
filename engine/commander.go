@@ -6,19 +6,18 @@ import (
 	"slices"
 )
 
-// ErrCantBeCommander is returned by NewCommanderGame for a commander that isn't a creature card (903.3).
+// ErrCantBeCommander is returned by NewCommanderGame for a commander that isn't a legendary creature card (903.3).
 var ErrCantBeCommander = errors.New("card can't be a commander")
 
 // NewCommanderGame starts a game of Commander with one player per commander: player p's commander is commanders[p], and it starts in their command zone (903.6).
 // Player 0 takes the first turn. A game started with [NewGame] instead is one where no player has a commander (903.4f).
 func NewCommanderGame(commanders []string) (*Game, error) {
 	for _, name := range commanders {
-		c, ok := cardNamed(name)
+		c, ok := lookupCard(name)
 		if !ok {
 			return nil, fmt.Errorf("starting a game with commander %s: %w", name, ErrUnknownCard)
 		}
-		// 903.3: TODO(#14): it must be legendary too, once the catalog knows supertypes.
-		if c.cardType != cardTypeCreature {
+		if !c.Supertypes.Has(SupertypeLegendary) || !c.Types.Has(CardTypeCreature) { // 903.3
 			return nil, fmt.Errorf("starting a game with commander %s: %w", name, ErrCantBeCommander)
 		}
 	}

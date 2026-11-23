@@ -32,9 +32,9 @@ func TestRule903_6_CommanderStartsInTheCommandZone(t *testing.T) {
 	}
 }
 
-// TestRule903_3_CommanderIsACreatureCard checks 903.3, 109.3: a commander must be a creature card, so the game doesn't start with any other card as a commander,
+// TestRule903_3_CommanderIsALegendaryCreatureCard checks 903.3, 109.3: a commander must be a legendary creature card, so the game doesn't start with any other card as a commander,
 // nor with a card whose characteristics the engine doesn't know.
-func TestRule903_3_CommanderIsACreatureCard(t *testing.T) {
+func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -43,6 +43,7 @@ func TestRule903_3_CommanderIsACreatureCard(t *testing.T) {
 		wantErr    error
 	}{
 		{name: "noncreature", commanders: []string{"Atraxa, Praetors' Voice", "Sol Ring"}, wantErr: engine.ErrCantBeCommander},
+		{name: "nonlegendary_creature", commanders: []string{"Atraxa, Praetors' Voice", "Grizzly Bears"}, wantErr: engine.ErrCantBeCommander},
 		{name: "unknown_card", commanders: []string{"Atraxa, Praetors' Voice", "Black Lotus"}, wantErr: engine.ErrUnknownCard},
 		{name: "one_player", commanders: []string{"Atraxa, Praetors' Voice"}, wantErr: engine.ErrTooFewPlayers},
 	}

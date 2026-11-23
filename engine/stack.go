@@ -42,27 +42,27 @@ func (g *Game) CastSpell(p PlayerID, name string) error {
 
 // checkCastable returns the total cost for player p to cast the named card, its mana cost plus the additional generic mana (601.2f),
 // or why they can't cast it now: it isn't in the catalog, it's a land, it isn't the right time, or they can't pay the cost.
-func (g *Game) checkCastable(p PlayerID, name string, additional int) (manaCost, error) {
-	c, ok := cardNamed(name)
+func (g *Game) checkCastable(p PlayerID, name string, additional int) (ManaCost, error) {
+	c, ok := lookupCard(name)
 	if !ok {
-		return manaCost{}, ErrUnknownCard
+		return ManaCost{}, ErrUnknownCard
 	}
-	if c.cardType == cardTypeLand {
-		return manaCost{}, ErrCantCastLand
+	if c.Types.Has(CardTypeLand) {
+		return ManaCost{}, ErrCantCastLand
 	}
-	if c.cardType != cardTypeInstant && !g.canActAtSorcerySpeed(p) {
-		return manaCost{}, ErrCantCastNow // 117.1a, 304.1
+	if !c.Types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
+		return ManaCost{}, ErrCantCastNow // 117.1a, 304.1
 	}
-	cost := c.cost
-	cost.generic += additional
+	cost := c.Cost
+	cost.Generic += additional
 	if !g.players[p].pool.canPay(cost) {
-		return manaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
+		return ManaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
 	}
 	return cost, nil
 }
 
 // putOnStack has player p pay the cost of the named card they cast (601.2h) and puts it on top of the stack as their spell (601.2a); they then receive priority (117.3c).
-func (g *Game) putOnStack(p PlayerID, name string, cost manaCost) {
+func (g *Game) putOnStack(p PlayerID, name string, cost ManaCost) {
 	g.players[p].pool.pay(cost)
 	g.stack = append(g.stack, spell{name: name, owner: p, controller: p})
 	g.retainPriority()
@@ -72,8 +72,8 @@ func (g *Game) putOnStack(p PlayerID, name string, cost manaCost) {
 func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
 	g.stack = g.stack[:len(g.stack)-1]
-	c, _ := cardNamed(top.name) // CastSpell put only catalogued cards on the stack
-	if c.cardType.isPermanent() {
+	c, _ := lookupCard(top.name) // CastSpell put only catalogued cards on the stack
+	if c.Types.isPermanent() {
 		g.putOntoBattlefield(top.owner, top.controller, top.name) // 608.3a
 	} else {
 		owner := &g.players[top.owner]

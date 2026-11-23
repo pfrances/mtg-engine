@@ -191,7 +191,7 @@ func (g *Game) dealCombatDamage() {
 		if d.permanent == 0 && g.isCommander(d.source) {
 			pl.commanderDamage[d.source.owner] += d.amount // 903.10a
 		}
-		infect := d.source.card().infect
+		infect := d.source.card().Keywords.Has(KeywordInfect)
 		switch {
 		case d.permanent == 0 && infect:
 			pl.poison += d.amount // 120.3b, 702.90b
