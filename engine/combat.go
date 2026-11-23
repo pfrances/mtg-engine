@@ -87,11 +87,9 @@ func (g *Game) checkAttacks(p PlayerID, attacks []Attack) error {
 	return nil
 }
 
-// canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a),
-// and under their control continuously since their most recent turn began, which is the current turn (302.6).
-// TODO(#10): haste lifts the second condition.
+// canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
 func (g *Game) canAttack(id ObjectID) bool {
-	return g.isCreature(id) && !g.objects[id].tapped && g.players[g.active].controlledSinceTurnBegan(&g.objects[id])
+	return g.isCreature(id) && !g.objects[id].tapped && !g.isSummoningSick(id)
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.

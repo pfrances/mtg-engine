@@ -135,3 +135,22 @@ func TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage(t *testing.T) {
 		t.Errorf("PoisonCounters(1) = %d, want 1", got)
 	}
 }
+
+// TestRule702_10b_HasteLiftsSummoningSickness checks 702.10b, 302.6: a creature with haste can attack, and its {T} abilities can be activated,
+// even if its controller hasn't controlled it continuously since their most recent turn began.
+func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	def := healerDef()
+	def.Keywords = engine.NewKeywordSet(engine.KeywordHaste)
+	healer, hasty := mustCastDef(t, g, def, engine.ColorGreen), mustCastDef(t, g, def, engine.ColorGreen)
+
+	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); err != nil {
+		t.Errorf("ActivateAbility(0, Test Healer with haste) on the turn it entered returned unexpected error: %v", err)
+	}
+	mustPassUntil(t, g, 1, engine.StepDeclareAttackers)
+	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: hasty, Defender: 1}}); err != nil {
+		t.Errorf("DeclareAttackers(0, Test Healer with haste attacking 1) on the turn it entered returned unexpected error: %v", err)
+	}
+}

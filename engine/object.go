@@ -163,9 +163,9 @@ func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristic
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
-// so that it can't attack nor pay a {T} cost (302.6).
+// so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (g *Game) isSummoningSick(id ObjectID) bool {
-	return g.isCreature(id) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
+	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
 }
 
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:

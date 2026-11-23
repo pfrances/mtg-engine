@@ -81,6 +81,8 @@ const (
 	KeywordDeathtouch
 	// KeywordLifelink has its controller gain as much life as the damage the object deals (702.15).
 	KeywordLifelink
+	// KeywordHaste lets the creature attack and pay {T} costs even if its controller hasn't controlled it since their most recent turn began (702.10).
+	KeywordHaste
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
