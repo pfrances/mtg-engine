@@ -62,6 +62,9 @@ type Game struct {
 type playerZones struct {
 	library []string // the top of the library is the last element
 	hand    []string
+
+	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
+	lost          bool
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
@@ -77,15 +80,12 @@ func (g *Game) PriorityPlayer() int { return g.priority }
 func (g *Game) Step() Step          { return g.step }
 func (g *Game) Turn() int           { return g.turn }
 
-// PutOnTopOfLibrary puts the cards on the player's library one at a time, so the last one given ends up on top.
-func (g *Game) PutOnTopOfLibrary(p int, cards ...string) {
-	g.zones[p].library = append(g.zones[p].library, cards...)
-}
-
 func (g *Game) LibrarySize(p int) int { return len(g.zones[p].library) }
 
 // Hand returns a copy of the player's hand.
 func (g *Game) Hand(p int) []string { return append([]string(nil), g.zones[p].hand...) }
+
+func (g *Game) HasLost(p int) bool { return g.zones[p].lost }
 
 // PassPriority passes priority to the next player in turn order (117.3d).
 // Once every player has passed in succession with an empty stack, the step ends (500.2).
@@ -102,6 +102,7 @@ func (g *Game) PassPriority() {
 func (g *Game) draw(p int) {
 	z := &g.zones[p]
 	if len(z.library) == 0 {
+		z.drewFromEmpty = true
 		return
 	}
 	top := z.library[len(z.library)-1]
@@ -125,5 +126,18 @@ func (g *Game) beginStep(s Step) {
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
 	if s == Untap || s == Cleanup {
 		g.beginStep(s + 1)
+		return
+	}
+	g.checkStateBasedActions()
+}
+
+// checkStateBasedActions runs whenever a player would receive priority (704.3).
+func (g *Game) checkStateBasedActions() {
+	for p := range g.zones {
+		z := &g.zones[p]
+		if z.drewFromEmpty {
+			z.lost = true // 704.5b
+			z.drewFromEmpty = false
+		}
 	}
 }
