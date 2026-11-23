@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Rules engine for Magic: The Gathering, built to simulate 4-player Commander games for deckbuilding.
+Rules engine for Magic: The Gathering, built to simulate games for deckbuilding, in every format: multiplayer and duel Commander (one or two commanders, partner and the like), and formats without commanders, from 2 players up. Special variants such as Archenemy, Planechase or Two-Headed Giant are out of scope.
 
 ## How we work
 
