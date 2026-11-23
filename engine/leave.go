@@ -13,26 +13,17 @@ func (g *Game) leave(p PlayerID) {
 	pl.lost = true
 
 	pl.library, pl.hand, pl.graveyard, pl.commandZone = nil, nil, nil, nil
-	ownedByLeaver := func(perm Permanent) bool { return perm.owner == p }
-	for q := range g.playerCount() {
-		g.removePermanents(q, ownedByLeaver)
+	for _, id := range slices.Clone(g.battlefield) {
+		if g.objects[id].owner == p {
+			g.removeFromBattlefield(id)
+		}
 	}
 	g.stack = slices.DeleteFunc(g.stack, func(s spell) bool { return s.owner == p })
 	g.exile = slices.DeleteFunc(g.exile, func(c exiledCard) bool { return c.owner == p })
 
-	for _, perm := range pl.battlefield { // only permanents they don't own are left
-		g.exile = append(g.exile, exiledCard{name: perm.Name, owner: perm.owner})
+	for _, id := range g.permanentsControlledBy(p) { // only permanents they don't own are left
+		perm := &g.objects[id]
+		g.exile = append(g.exile, exiledCard{name: perm.name, owner: perm.owner})
+		g.removeFromBattlefield(id)
 	}
-	g.removePermanents(p, func(Permanent) bool { return true })
-}
-
-// removePermanents removes the permanents player p controls that match from the battlefield; they leave combat too (506.4).
-func (g *Game) removePermanents(p PlayerID, match func(Permanent) bool) {
-	pl := &g.players[p]
-	for _, perm := range pl.battlefield {
-		if match(perm) {
-			g.combat.removeFromCombat(perm.ID)
-		}
-	}
-	pl.battlefield = slices.DeleteFunc(pl.battlefield, match)
 }

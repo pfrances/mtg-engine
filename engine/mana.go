@@ -115,11 +115,11 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	}
 	ability := perm.card().TapsFor
 	if !ability.exists() {
-		return fmt.Errorf("tapping %s for mana: %w", perm.Name, ErrNoManaAbility)
+		return fmt.Errorf("tapping %s for mana: %w", perm.name, ErrNoManaAbility)
 	}
 	mana, err := g.manaAdded(p, ability, choice)
 	if err != nil {
-		return fmt.Errorf("tapping %s for mana: %w", perm.Name, err)
+		return fmt.Errorf("tapping %s for mana: %w", perm.name, err)
 	}
 	g.activateManaAbility(p, perm, mana, ability.Damage)
 	return nil
@@ -149,22 +149,21 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 }
 
 // manaSource returns the permanent player p taps to activate one of its mana abilities, or why they can't.
-func (g *Game) manaSource(p PlayerID, id ObjectID) (*Permanent, error) {
+func (g *Game) manaSource(p PlayerID, id ObjectID) (*object, error) {
 	if err := g.checkInGame(p); err != nil {
 		return nil, err
 	}
 	if !g.hasPriority(p) {
 		return nil, ErrNoPriority // 605.3a
 	}
-	pl := &g.players[p]
-	perm := pl.permanent(id)
+	perm := g.permanentControlledBy(p, id)
 	if perm == nil {
 		return nil, ErrNoSuchPermanent
 	}
-	if perm.Tapped {
+	if perm.tapped {
 		return nil, ErrTapped
 	}
-	if perm.isCreature() && !pl.controlledSinceTurnBegan(*perm) {
+	if perm.isCreature() && !g.players[p].controlledSinceTurnBegan(perm) {
 		return nil, ErrSummoningSick // 302.6
 	}
 	return perm, nil
@@ -172,9 +171,9 @@ func (g *Game) manaSource(p PlayerID, id ObjectID) (*Permanent, error) {
 
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the ability deals them the damage;
 // they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p PlayerID, perm *Permanent, mana Mana, damage int) {
+func (g *Game) activateManaAbility(p PlayerID, perm *object, mana Mana, damage int) {
 	pl := &g.players[p]
-	perm.Tapped = true
+	perm.tapped = true
 	pl.pool.add(mana)
 	pl.life -= damage // 120.3a
 	g.retainPriority()

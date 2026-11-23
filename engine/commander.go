@@ -81,9 +81,9 @@ func (g *Game) returnCommanders() bool {
 }
 
 // isCommander reports whether the permanent is its owner's commander (903.3).
-func (g *Game) isCommander(perm Permanent) bool {
+func (g *Game) isCommander(perm *object) bool {
 	commander := g.players[perm.owner].commander
-	return commander != "" && perm.Name == commander
+	return commander != "" && perm.name == commander
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander the owner owns (903.10a).

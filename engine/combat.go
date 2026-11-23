@@ -56,9 +56,8 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	if err := g.checkAttacks(p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
-	pl := &g.players[p]
 	for _, a := range attacks {
-		pl.permanent(a.Attacker).Tapped = true // 508.1f; TODO(#10): unless it has vigilance
+		g.permanent(a.Attacker).tapped = true // 508.1f; TODO(#10): unless it has vigilance
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil
@@ -68,20 +67,19 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 
 // checkAttacks returns why the declaration of attacks by player p is illegal, if it is.
 func (g *Game) checkAttacks(p PlayerID, attacks []Attack) error {
-	pl := &g.players[p]
 	for i, a := range attacks {
-		perm := pl.permanent(a.Attacker)
+		perm := g.permanentControlledBy(p, a.Attacker)
 		if perm == nil {
 			return fmt.Errorf("attacking with %d: %w", a.Attacker, ErrNoSuchPermanent)
 		}
-		if !g.canAttack(*perm) {
-			return fmt.Errorf("attacking with %s: %w", perm.Name, ErrCantAttack) // 506.3, 508.1a
+		if !g.canAttack(perm) {
+			return fmt.Errorf("attacking with %s: %w", perm.name, ErrCantAttack) // 506.3, 508.1a
 		}
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
-			return fmt.Errorf("attacking twice with %s: %w", perm.Name, ErrCantAttack)
+			return fmt.Errorf("attacking twice with %s: %w", perm.name, ErrCantAttack)
 		}
 		if a.Defender == p || a.Defender < 0 || a.Defender >= g.playerCount() || g.players[a.Defender].lost {
-			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, perm.Name, ErrNotDefending) // 802.2, 800.4a
+			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, perm.name, ErrNotDefending) // 802.2, 800.4a
 		}
 	}
 	return nil
@@ -90,14 +88,13 @@ func (g *Game) checkAttacks(p PlayerID, attacks []Attack) error {
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a),
 // and under their control continuously since their most recent turn began, which is the current turn (302.6).
 // TODO(#10): haste lifts the second condition.
-func (g *Game) canAttack(perm Permanent) bool {
-	return perm.isCreature() && !perm.Tapped && g.players[g.active].controlledSinceTurnBegan(perm)
+func (g *Game) canAttack(perm *object) bool {
+	return perm.isCreature() && !perm.tapped && g.players[g.active].controlledSinceTurnBegan(perm)
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
 func (g *Game) canDeclareAttackers() bool {
-	pl := &g.players[g.active]
-	return !pl.lost && slices.ContainsFunc(pl.battlefield, g.canAttack)
+	return !g.players[g.active].lost && slices.ContainsFunc(g.permanentsControlledBy(g.active), func(id ObjectID) bool { return g.canAttack(&g.objects[id]) })
 }
 
 // Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
@@ -129,20 +126,19 @@ func (g *Game) DeclareBlockers(p PlayerID, blocks []Block) error {
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
 func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
-	pl := &g.players[p]
 	for i, b := range blocks {
-		perm := pl.permanent(b.Blocker)
+		perm := g.permanentControlledBy(p, b.Blocker)
 		if perm == nil {
 			return fmt.Errorf("blocking with %d: %w", b.Blocker, ErrNoSuchPermanent)
 		}
-		if !canBlock(*perm) {
-			return fmt.Errorf("blocking with %s: %w", perm.Name, ErrCantBlock) // 506.3, 509.1a
+		if !canBlock(perm) {
+			return fmt.Errorf("blocking with %s: %w", perm.name, ErrCantBlock) // 506.3, 509.1a
 		}
 		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
-			return fmt.Errorf("blocking twice with %s: %w", perm.Name, ErrCantBlock) // 509.1a: one creature for it to block
+			return fmt.Errorf("blocking twice with %s: %w", perm.name, ErrCantBlock) // 509.1a: one creature for it to block
 		}
 		if !slices.Contains(g.combat.attacks, Attack{Attacker: b.Attacker, Defender: p}) {
-			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, perm.Name, ErrCantBlock) // 802.4a
+			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, perm.name, ErrCantBlock) // 802.4a
 		}
 	}
 	return nil
@@ -153,9 +149,9 @@ func (g *Game) blockingPlayers() []PlayerID {
 	var players []PlayerID
 	for i := PlayerID(1); i < g.playerCount(); i++ {
 		p := (g.active + i) % g.playerCount()
-		pl := &g.players[p]
 		attacked := slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Defender == p })
-		if attacked && !pl.lost && slices.ContainsFunc(pl.battlefield, canBlock) {
+		canBlockWith := func(id ObjectID) bool { return canBlock(&g.objects[id]) }
+		if attacked && !g.players[p].lost && slices.ContainsFunc(g.permanentsControlledBy(p), canBlockWith) {
 			players = append(players, p)
 		}
 	}
@@ -163,44 +159,45 @@ func (g *Game) blockingPlayers() []PlayerID {
 }
 
 // canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a).
-func canBlock(perm Permanent) bool { return perm.isCreature() && !perm.Tapped }
+func canBlock(perm *object) bool { return perm.isCreature() && !perm.tapped }
 
 // dealCombatDamage has each attacking and blocking creature assign its combat damage (510.1), then deals it all at once (510.2).
 func (g *Game) dealCombatDamage() {
 	var dealt []damage
 	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
-		attacker := g.players[g.active].permanent(a.Attacker)
+		attacker := g.permanent(a.Attacker)
 		if !slices.ContainsFunc(g.combat.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{source: *attacker, amount: attacker.power(), player: a.Defender}) // 510.1b
+			dealt = append(dealt, damage{source: a.Attacker, amount: attacker.power(), player: a.Defender}) // 510.1b
 			continue
 		}
-		dealt = append(dealt, g.assignToBlockers(*attacker, a)...)
+		dealt = append(dealt, g.assignToBlockers(a)...)
 	}
 	for _, b := range g.combat.blocks {
-		blocker := g.players[g.attackOf(b.Attacker).Defender].permanent(b.Blocker)
+		blocker := g.permanent(b.Blocker)
 		if blocker == nil {
 			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
 		}
-		dealt = append(dealt, damage{source: *blocker, amount: blocker.power(), player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, damage{source: b.Blocker, amount: blocker.power(), player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
 	}
 	for _, d := range dealt {
 		pl := &g.players[d.player]
 		if d.amount <= 0 || (d.permanent == 0 && pl.lost) {
 			continue // 510.1a, 800.4e
 		}
-		if d.permanent == 0 && g.isCommander(d.source) {
-			pl.commanderDamage[d.source.owner] += d.amount // 903.10a
+		source := &g.objects[d.source]
+		if d.permanent == 0 && g.isCommander(source) {
+			pl.commanderDamage[source.owner] += d.amount // 903.10a
 		}
-		infect := d.source.card().Keywords.Has(KeywordInfect)
+		infect := source.card().Keywords.Has(KeywordInfect)
 		switch {
 		case d.permanent == 0 && infect:
 			pl.poison += d.amount // 120.3b, 702.90b
 		case d.permanent == 0:
 			pl.life -= d.amount // 120.3a
 		case infect:
-			pl.permanent(d.permanent).MinusOneCounters += d.amount // 120.3d, 702.90c
+			g.permanent(d.permanent).minusOneCounters += d.amount // 120.3d, 702.90c
 		default:
-			pl.permanent(d.permanent).Damage += d.amount // 120.3e
+			g.permanent(d.permanent).damage += d.amount // 120.3e
 		}
 	}
 }
@@ -208,36 +205,30 @@ func (g *Game) dealCombatDamage() {
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it (510.1c).
 // The attacking player would choose the division; the engine assigns lethal damage to each blocker in the order they were declared, and the rest to the last one.
 // TODO(#9): let the attacking player divide the damage.
-func (g *Game) assignToBlockers(attacker Permanent, a Attack) []damage {
-	defender := &g.players[a.Defender]
-	var blockers []*Permanent
+func (g *Game) assignToBlockers(a Attack) []damage {
+	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
-		if perm := defender.permanent(b.Blocker); b.Attacker == a.Attacker && perm != nil {
-			blockers = append(blockers, perm)
+		if b.Attacker == a.Attacker && g.permanent(b.Blocker) != nil {
+			blockers = append(blockers, b.Blocker)
 		}
 	}
 	var dealt []damage
-	power := attacker.power()
-	for i, perm := range blockers {
+	power := g.permanent(a.Attacker).power()
+	for i, id := range blockers {
 		n := power
 		if i < len(blockers)-1 {
-			n = min(power, max(perm.toughness()-perm.Damage, 0)) // lethal damage (120.6)
+			perm := g.permanent(id)
+			n = min(power, max(perm.toughness()-perm.damage, 0)) // lethal damage (120.6)
 		}
-		dealt = append(dealt, damage{source: attacker, amount: n, player: a.Defender, permanent: perm.ID})
+		dealt = append(dealt, damage{source: a.Attacker, amount: n, player: a.Defender, permanent: id})
 		power -= n
 	}
 	return dealt // 510.1c: no damage at all if no creature is blocking it anymore
 }
 
-// attackOf returns the declared attack of the attacking creature.
-func (g *Game) attackOf(attacker ObjectID) Attack {
-	i := slices.IndexFunc(g.combat.attacks, func(a Attack) bool { return a.Attacker == attacker })
-	return g.combat.attacks[i] // a block always names a declared attacker (checkBlocks)
-}
-
 // damage is an amount of damage dealt to a player, or to a permanent that player controls (120.1).
 type damage struct {
-	source    Permanent // the permanent dealing it (120.1)
+	source    ObjectID // the permanent dealing it (120.1)
 	amount    int
 	player    PlayerID
 	permanent ObjectID // 0 for damage dealt to the player: no object has ID 0

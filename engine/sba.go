@@ -42,24 +42,17 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 			left = true
 		}
 		pl.drewFromEmpty = false
-		n := len(pl.battlefield)
-		pl.battlefield = slices.DeleteFunc(pl.battlefield, func(perm Permanent) bool {
+		for _, id := range g.permanentsControlledBy(p) {
+			perm := &g.objects[id]
 			if !perm.dies() {
-				return false
+				continue
 			}
 			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
 			owner := &g.players[perm.owner]
-			owner.graveyard = append(owner.graveyard, perm.Name)
-			g.combat.removeFromCombat(perm.ID) // 506.4
-			return true
-		})
-		performed = performed || len(pl.battlefield) < n
+			owner.graveyard = append(owner.graveyard, perm.name)
+			g.removeFromBattlefield(id)
+			performed = true
+		}
 	}
 	return performed || left, left
-}
-
-// dies reports whether the permanent is a creature that state-based actions put into its owner's graveyard:
-// one with toughness 0 or less (704.5f), or with lethal damage marked on it (704.5g).
-func (perm Permanent) dies() bool {
-	return perm.isCreature() && (perm.toughness() <= 0 || perm.Damage >= perm.toughness())
 }

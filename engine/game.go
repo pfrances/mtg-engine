@@ -89,10 +89,13 @@ type Game struct {
 	turn     int
 	over     bool
 	winner   PlayerID // meaningful only once over; -1 for a draw
-	lastID   ObjectID
-	stack    []spell // the top of the stack is the last element
-	exile    []exiledCard
-	combat   combat
+	// objects holds every object the game has had, indexed by ID; index 0 is no object.
+	objects []object
+	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1).
+	battlefield []ObjectID
+	stack       []spell // the top of the stack is the last element
+	exile       []exiledCard
+	combat      combat
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
@@ -104,7 +107,7 @@ func newGame(n int, commanders []string) (*Game, error) {
 	if n < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
 	}
-	g := &Game{players: make([]player, n), turn: 1}
+	g := &Game{players: make([]player, n), turn: 1, objects: make([]object, 1)}
 	for p := range g.players {
 		pl := &g.players[p]
 		pl.life = startingLife
@@ -230,7 +233,7 @@ func (g *Game) turnBasedActions(s Step) {
 	switch s {
 	case StepUntap:
 		g.players[g.active].turnBegan = g.turn // the active player's most recent turn is now this one (302.6)
-		g.players[g.active].untap()            // 502.3
+		g.untap(g.active)                      // 502.3
 	case StepDraw:
 		g.draw(g.active) // 504.1
 	case StepDeclareAttackers:
@@ -242,8 +245,8 @@ func (g *Game) turnBasedActions(s Step) {
 	case StepCombatDamage:
 		g.dealCombatDamage() // 510.1, 510.2
 	case StepCleanup:
-		for p := range g.players {
-			g.players[p].removeDamage() // 514.2
+		for _, id := range g.battlefield {
+			g.objects[id].damage = 0 // 514.2
 		}
 	case StepUpkeep, StepPrecombatMain, StepBeginningOfCombat, StepEndOfCombat, StepPostcombatMain, StepEnd:
 		// none the engine performs
@@ -324,6 +327,13 @@ func (g *Game) endStep() {
 // playerCount returns the number of players the game started with, as the PlayerID one past the last player's.
 func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 
+// untap untaps the permanents player p controls (502.3).
+func (g *Game) untap(p PlayerID) {
+	for _, id := range g.permanentsControlledBy(p) {
+		g.objects[id].tapped = false
+	}
+}
+
 // nextInGame returns the player after p in turn order who hasn't left the game.
 func (g *Game) nextInGame(p PlayerID) PlayerID {
 	for range g.players {
@@ -369,8 +379,7 @@ type player struct {
 	// commanderCasts is the number of times the player has cast their commander from the command zone this game (903.8).
 	commanderCasts int
 
-	battlefield []Permanent // the permanents the player controls
-	landsPlayed int         // lands played this turn
+	landsPlayed int // lands played this turn
 	pool        Mana
 	life        int
 	poison      int // poison counters (122.1f)
@@ -382,31 +391,10 @@ type player struct {
 	lost          bool // lost the game, so has left it (800.4)
 }
 
-func (pl *player) permanent(id ObjectID) *Permanent {
-	for i := range pl.battlefield {
-		if pl.battlefield[i].ID == id {
-			return &pl.battlefield[i]
-		}
-	}
-	return nil
-}
-
 // controlledSinceTurnBegan reports whether the player has controlled the permanent continuously since their most recent turn began (302.6).
 // A permanent set up as there since before the game began counts as controlled since before any turn began.
-func (pl *player) controlledSinceTurnBegan(perm Permanent) bool {
+func (pl *player) controlledSinceTurnBegan(perm *object) bool {
 	return perm.enteredTurn == 0 || perm.enteredTurn < pl.turnBegan
-}
-
-func (pl *player) untap() {
-	for i := range pl.battlefield {
-		pl.battlefield[i].Tapped = false
-	}
-}
-
-func (pl *player) removeDamage() {
-	for i := range pl.battlefield {
-		pl.battlefield[i].Damage = 0
-	}
 }
 
 func (pl *player) emptyPool() { pl.pool = Mana{} }
