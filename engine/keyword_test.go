@@ -74,3 +74,23 @@ func TestRule704_5h_DeathtouchDamageDestroysTheCreature(t *testing.T) {
 		t.Errorf("Graveyard(0) = %q, want %q", got, want)
 	}
 }
+
+// TestRule702_2c_DeathtouchAssignsOneLethalDamageToEachBlocker checks 702.2c, 510.1c: any nonzero combat damage a source with deathtouch assigns to a creature counts as lethal,
+// so the default assignment gives each blocker 1 and moves on: Vampire Nighthawk's 2 damage destroys both Giant Spiders blocking it.
+func TestRule702_2c_DeathtouchAssignsOneLethalDamageToEachBlocker(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
+	first, second := engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: nighthawk}, engine.Block{Blocker: second, Attacker: nighthawk})
+
+	passAll(g) // combat damage
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Giant Spider", "Giant Spider"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}
