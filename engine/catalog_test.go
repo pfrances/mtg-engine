@@ -180,3 +180,25 @@ func TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell(t *testing.T) {
 		})
 	}
 }
+
+// TestIchorRatsPoisonsEachPlayerAsItEnters checks Ichor Rats: as it enters the battlefield, its "when it enters" ability triggers (603.6a),
+// and every player, its controller included, gets a poison counter.
+func TestIchorRatsPoisonsEachPlayerAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Ichor Rats") // already on the battlefield, so it doesn't trigger
+	mustCastWithFloatingMana(t, g, 0, "Ichor Rats", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+
+	passAll(g) // Ichor Rats resolves, and its ability triggers
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want Ichor Rats' ability alone", got)
+	}
+	passAll(g)
+
+	for p := range engine.PlayerID(4) {
+		if got := g.PoisonCounters(p); got != 1 {
+			t.Errorf("PoisonCounters(%d) = %d, want 1", p, got)
+		}
+	}
+}

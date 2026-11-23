@@ -148,6 +148,9 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 		return e.kind == eventKindDamage && e.damage.combat && e.damage.permanent == 0 && e.damage.source == s.id && s.saw()
 	case TriggerKindBecomesTargetOfSpell:
 		return e.kind == eventKindBecomesTarget && !g.isAbility(e.targeting) && g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
+	case TriggerKindEnters:
+		enters := e.kind == eventKindZoneChange && e.to == zoneBattlefield
+		return enters && s.saw() && (e.newObject == s.id || !t.Self && g.matches(t.Filter, e.newObject, g.controller(s.id)))
 	case TriggerKindBeginningOfYourStep:
 		return e.kind == eventKindStepBegins && e.step == t.Step && e.active == g.controller(s.id) && s.saw()
 	default:

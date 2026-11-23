@@ -64,6 +64,8 @@ const (
 	PlayersTargetController
 	// PlayersTarget is the effect's target, a player.
 	PlayersTarget
+	// PlayersEachPlayer is each player still in the game, in turn order.
+	PlayersEachPlayer
 )
 
 // amountKind is how an [Amount] is worked out.
@@ -212,6 +214,14 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 		return opponents
 	case PlayersTarget:
 		return []PlayerID{ctx.Targets[e.Target].Player}
+	case PlayersEachPlayer:
+		var players []PlayerID
+		for p := range g.playerCount() {
+			if !g.players[p].lost {
+				players = append(players, p)
+			}
+		}
+		return players
 	case PlayersTargetController:
 		return []PlayerID{g.controller(ctx.Targets[e.Target].Object)}
 	default:

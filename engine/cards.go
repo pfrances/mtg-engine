@@ -146,6 +146,9 @@ const (
 	// TriggerKindBecomesTargetOfSpell triggers whenever an object matching the trigger's filter becomes the target of a spell (601.2c, 603.2e):
 	// "Whenever a creature you control becomes the target of a spell".
 	TriggerKindBecomesTargetOfSpell
+	// TriggerKindEnters triggers whenever a permanent enters the battlefield (603.6a): the ability's source itself if the trigger says so, "When [this] enters",
+	// or else one matching the trigger's filter, "Whenever a land you control enters".
+	TriggerKindEnters
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
@@ -154,6 +157,8 @@ type Trigger struct {
 	Step Step // the step a TriggerKindBeginningOfYourStep ability triggers at
 	// Filter is what the object of the trigger event must be, relative to the ability's controller, for a kind that says so.
 	Filter ObjectFilter
+	// Self reports whether the object of the trigger event must be the ability's source, for a kind that says so.
+	Self bool
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -394,6 +399,15 @@ func catalogCards() []*CardDef {
 			Abilities: []Ability{{
 				Targets: []TargetSpec{{Kind: TargetKindSpell}},
 				Effects: []Effect{{Kind: EffectKindCustom, Resolve: resolveCounterIfPoisoned}, {Kind: EffectKindProliferate}},
+			}},
+		},
+		// Infect. When Ichor Rats enters, each player gets a poison counter.
+		{
+			Name: "Ichor Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Rat"},
+			Keywords: NewKeywordSet(KeywordInfect), Power: 2, Toughness: 1,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindEnters, Self: true},
+				Effects: []Effect{{Kind: EffectKindGetCounters, Players: PlayersEachPlayer, Counter: CounterKindPoison, Amount: Fixed(1)}},
 			}},
 		},
 		// TODO(#7): scry 1, then draw a card.
