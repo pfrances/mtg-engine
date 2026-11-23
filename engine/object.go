@@ -233,7 +233,11 @@ func (g *Game) putObject(o object) ObjectID {
 // moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
 // Every zone change goes through it, and it records the zone change as an event. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
 // A permanent that leaves the battlefield leaves combat (506.4).
+// An object that has ceased to exist can't move, its card being another object now (400.7): moveObject does nothing for it and returns 0.
 func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
+	if !g.exists(id) {
+		return 0
+	}
 	from := g.objects[id].zone
 	g.takeOut(id)
 	moved := g.putCard(g.objects[id].card, to, controller)

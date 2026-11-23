@@ -1,5 +1,7 @@
 package engine
 
+import "slices"
+
 // EffectKind is what an instruction of a spell or ability does as it resolves (608.2c).
 type EffectKind int
 
@@ -60,7 +62,8 @@ const (
 	// PlayersEachOpponent is each opponent of the controller still in the game (102.3, 800.4a).
 	PlayersEachOpponent
 	// PlayersTargetController is the controller of the effect's target, an object: "its controller".
-	// For an object that has left its zone, the controller it last had (608.2h).
+	// For a target illegal as the spell or ability began to resolve, no player: an effect gets no information from it (608.2b);
+	// for one that has left its zone since, the controller it last had (608.2h).
 	PlayersTargetController
 	// PlayersTarget is the effect's target, a player.
 	PlayersTarget
@@ -94,7 +97,8 @@ type Amount struct {
 func Fixed(n int) Amount { return Amount{n: n} }
 
 // PowerOfTarget returns the amount that is the power of the spell or ability's target of the index, an object: "equal to its power".
-// For an object that has left its zone, it is the power it last had (608.2h).
+// For a target illegal as the spell or ability began to resolve, it is 0, as an effect gets no information from it (608.2b);
+// for one that has left its zone since, it is the power it last had (608.2h).
 func PowerOfTarget(target int) Amount { return Amount{kind: amountPowerOfTarget, target: target} }
 
 // ValueOfX returns the amount that is X, as announced for the spell as it was cast (107.3a).
@@ -118,14 +122,13 @@ type ResolveCtx struct {
 	Targets []Target
 
 	g     *Game
-	specs []TargetSpec // what each of its targets must be
+	legal []bool // whether each of its targets was still legal as it began to resolve
 }
 
-// Legal reports whether the target of the index is still legal as the spell or ability resolves (608.2b):
-// an effect doesn't act on an illegal target, nor get any information from it.
-func (ctx *ResolveCtx) Legal(target int) bool {
-	return ctx.g.isLegalTarget(ctx.specs[target], ctx.Targets[target], ctx.Controller)
-}
+// Legal reports whether the target of the index was still legal as the spell or ability began to resolve, which it checks once then (608.2b):
+// an effect doesn't act on an illegal target, nor get any information from it. A target an effect of the spell or ability itself moves stays legal,
+// so that a later effect still refers to it, as in "exile target creature; its controller gains life equal to its power".
+func (ctx *ResolveCtx) Legal(target int) bool { return ctx.legal[target] }
 
 // Apply has the spell or ability resolving apply the effect, as if it were one of its own instructions (608.2c).
 func (ctx *ResolveCtx) Apply(e Effect) { ctx.g.apply(e, ctx) }
@@ -136,11 +139,16 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 }
 
 // resolve has the spell or ability on the stack follow the instructions of the ability, in order (608.2c), for its controller (109.5).
-// A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b).
+// A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
+// a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
 func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
-	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Source: g.Source(id), X: o.x, Targets: o.targets, g: g, specs: ability.Targets}
-	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets, ctx.Controller) {
+	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Source: g.Source(id), X: o.x, Targets: o.targets, g: g}
+	ctx.legal = make([]bool, len(ability.Targets))
+	for i, spec := range ability.Targets {
+		ctx.legal[i] = g.isLegalTarget(spec, ctx.Targets[i], ctx.Controller)
+	}
+	if len(ctx.Targets) > 0 && !slices.Contains(ctx.legal, true) {
 		return
 	}
 	for _, e := range ability.Effects {
@@ -149,7 +157,11 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 }
 
 // apply has the spell or ability resolving apply the effect (608.2c).
+// An effect that acts on or refers to a target illegal as the spell or ability began to resolve does nothing, as it can't act on that target (608.2b).
 func (g *Game) apply(e Effect, ctx *ResolveCtx) {
+	if e.usesTarget() && !ctx.Legal(e.Target) {
+		return
+	}
 	switch e.Kind {
 	case EffectKindLoseLife:
 		for _, p := range g.affected(e, ctx) {
@@ -206,6 +218,9 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
 	case amountFixed:
 		return a.n
 	case amountPowerOfTarget:
+		if !ctx.Legal(a.target) {
+			return 0 // 608.2b: an effect gets no information from an illegal target
+		}
 		return g.characteristics(ctx.Targets[a.target].Object).power
 	case amountX:
 		return ctx.X
@@ -220,6 +235,13 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
 	default:
 		return 0
 	}
+}
+
+// usesTarget reports whether the effect acts on or refers to the target its Target field designates:
+// the object it exiles, destroys or counters, or the target whose controller, or who, are the players it affects.
+func (e Effect) usesTarget() bool {
+	actsOnTarget := e.Kind == EffectKindExile || e.Kind == EffectKindCounter || e.Kind == EffectKindDestroy
+	return actsOnTarget || e.Players == PlayersTargetController || e.Players == PlayersTarget
 }
 
 // affected returns the players the effect affects, in turn order.

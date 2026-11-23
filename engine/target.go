@@ -125,17 +125,6 @@ func (g *Game) isLegalTarget(spec TargetSpec, t Target, you PlayerID) bool {
 	}
 }
 
-// anyLegalTarget reports whether any of the targets chosen for a spell or ability with the specs, which player you controls, is still legal as it resolves (608.2b).
-// A target that has left the zone it was in is now another object, if any (400.7), so is illegal.
-func (g *Game) anyLegalTarget(specs []TargetSpec, targets []Target, you PlayerID) bool {
-	for i, spec := range specs {
-		if g.isLegalTarget(spec, targets[i], you) {
-			return true
-		}
-	}
-	return false
-}
-
 // targetCandidates returns, for each spec of a spell or ability the controller controls, the legal targets for it (115.1): players in turn order,
 // permanents in the order they entered the battlefield, and spells from the bottom of the stack up.
 func (g *Game) targetCandidates(specs []TargetSpec, controller PlayerID) [][]Target {

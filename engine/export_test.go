@@ -23,6 +23,12 @@ func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 	}
 }
 
+// PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
+// a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
+func PutCardInHand(g *Game, p PlayerID, def *CardDef) ObjectID {
+	return g.putCard(g.newCard(def, p, false), zoneHand, p)
+}
+
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
 func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	ids := make([]ObjectID, 0, len(cards))

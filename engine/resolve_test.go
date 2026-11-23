@@ -255,3 +255,93 @@ func TestRule107_1b_NegativeAmountCountsAsZero(t *testing.T) {
 		t.Errorf("Life(1) = %d, want 40: Giant Spider's power is -1", got)
 	}
 }
+
+// twoCreatures is what a test-only spell targeting two creatures targets.
+func twoCreatures() []engine.TargetSpec {
+	creature := engine.TargetSpec{Kind: engine.TargetKindPermanent, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}}
+	return []engine.TargetSpec{creature, creature}
+}
+
+// mustCastTestSpell has player 0 cast a test-only instant, costing nothing, with the ability, targeting the objects.
+func mustCastTestSpell(t *testing.T, g *engine.Game, ability engine.Ability, targets ...engine.ObjectID) {
+	t.Helper()
+
+	def := &engine.CardDef{Name: "Test Spell", Types: engine.NewTypeSet(engine.CardTypeInstant), Abilities: []engine.Ability{ability}}
+	choices := engine.CastChoices{}
+	for _, id := range targets {
+		choices.Targets = append(choices.Targets, engine.TargetObject(id))
+	}
+	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, def), choices); err != nil {
+		t.Fatalf("CastSpell(0, Test Spell, %+v) returned unexpected error: %v", choices, err)
+	}
+}
+
+// TestRule608_2b_EffectDoesntActOnItsIllegalTarget checks 608.2b, 400.7: a spell that exiles each of two target creatures, one of which has left the battlefield,
+// exiles only the other: the card of the one that left isn't exiled a second time.
+func TestRule608_2b_EffectDoesntActOnItsIllegalTarget(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	mustCastTestSpell(t, g, engine.Ability{
+		Targets: twoCreatures(),
+		Effects: []engine.Effect{{Kind: engine.EffectKindExile, Target: 0}, {Kind: engine.EffectKindExile, Target: 1}},
+	}, bears, spider)
+	engine.ExilePermanent(g, bears)
+
+	passAll(g)
+
+	if got, want := names(g, g.Exile()), []string{"Grizzly Bears", "Giant Spider"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+}
+
+// TestRule608_2b_EffectGetsNoInformationFromItsIllegalTarget checks 608.2b: a spell with two target creatures, one of which has left the battlefield,
+// neither has that one's controller gain life, nor uses its power: its caster gains life equal to it, so 0.
+func TestRule608_2b_EffectGetsNoInformationFromItsIllegalTarget(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	bears := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	mustCastTestSpell(t, g, engine.Ability{
+		Targets: twoCreatures(),
+		Effects: []engine.Effect{
+			{Kind: engine.EffectKindGainLife, Players: engine.PlayersTargetController, Target: 1, Amount: engine.Fixed(3)},
+			{Kind: engine.EffectKindGainLife, Amount: engine.PowerOfTarget(1)},
+		},
+	}, spider, bears)
+	engine.ExilePermanent(g, bears)
+
+	passAll(g)
+
+	if got := g.Life(2); got != 40 {
+		t.Errorf("Life(2) = %d, want 40: Grizzly Bears' controller gains no life", got)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40: Grizzly Bears' power isn't used", got)
+	}
+}
+
+// TestRule400_7_ObjectThatLeftItsZoneDoesntMoveAgain checks 400.7, 608.2b: a spell that destroys its target creature, then exiles it,
+// exiles nothing: the creature it targeted, legal as the spell began to resolve, became a new object as it went to the graveyard, which the spell doesn't know.
+func TestRule400_7_ObjectThatLeftItsZoneDoesntMoveAgain(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastTestSpell(t, g, engine.Ability{
+		Targets: twoCreatures()[:1],
+		Effects: []engine.Effect{{Kind: engine.EffectKindDestroy}, {Kind: engine.EffectKindExile}},
+	}, bears)
+
+	passAll(g)
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	if got := names(g, g.Exile()); len(got) != 0 {
+		t.Errorf("Exile() = %q, want empty", got)
+	}
+}
