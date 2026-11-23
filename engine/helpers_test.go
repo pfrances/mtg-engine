@@ -80,3 +80,21 @@ func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p int, name string, 
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }
+
+// mustPassUntil plays on until the step of the turn begins: every player passes priority, and attacks with nothing when the game waits on them.
+func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
+	t.Helper()
+
+	for g.Turn() < turn || g.Step() != s {
+		if g.Turn() > turn {
+			t.Fatalf("Turn() = %d, want %d to reach %v", g.Turn(), turn, s)
+		}
+		if p, ok := g.DeclaringPlayer(); ok {
+			if err := g.DeclareAttackers(p, nil); err != nil {
+				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
+			}
+			continue
+		}
+		passRound(g)
+	}
+}

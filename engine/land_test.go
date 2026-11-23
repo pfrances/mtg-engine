@@ -20,8 +20,8 @@ func TestRule305_1_PlayingALandPutsItOntoTheBattlefield(t *testing.T) {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
 	}
 
-	if got, want := g.Permanents(0), []engine.Permanent{{ID: id, Name: "Island"}}; !slices.Equal(got, want) {
-		t.Errorf("Permanents(0) = %+v, want %+v", got, want)
+	if got := g.Permanents(0); len(got) != 1 || got[0].ID != id || got[0].Name != "Island" {
+		t.Errorf("Permanents(0) = %+v, want only the Island %d", got, id)
 	}
 	if got := g.Hand(0); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty", got)

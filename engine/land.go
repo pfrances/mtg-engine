@@ -26,6 +26,10 @@ type Permanent struct {
 	ID     ObjectID
 	Name   string
 	Tapped bool
+
+	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
+	// TODO(#3): a change of control would have to reset it once control can change.
+	enteredTurn int
 }
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
@@ -53,10 +57,17 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
 	pl.landsPlayed++
-	g.lastID++
-	pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: name})
+	id := g.putOntoBattlefield(p, name)
 	g.passes = 0 // 117.4: an action breaks the succession of passes
-	return g.lastID, nil
+	return id, nil
+}
+
+// putOntoBattlefield puts the named card onto the battlefield under player p's control as a new object (400.7) and returns its ID.
+func (g *Game) putOntoBattlefield(p int, name string) ObjectID {
+	g.lastID++
+	pl := &g.players[p]
+	pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: name, enteredTurn: g.turn})
+	return g.lastID
 }
 
 // Permanents returns a copy of the permanents the player controls, in the order they entered the battlefield.

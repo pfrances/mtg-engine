@@ -52,7 +52,7 @@ func (g *Game) checkAttacks(p int, attacks []Attack) error {
 		if perm == nil {
 			return fmt.Errorf("attack with %d: %w", a.Attacker, ErrNoSuchPermanent)
 		}
-		if c, _ := cardNamed(perm.Name); c.cardType != cardTypeCreature || perm.Tapped {
+		if !g.canAttack(*perm) {
 			return fmt.Errorf("attack with %s: %w", perm.Name, ErrCantAttack) // 506.3, 508.1a
 		}
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
@@ -65,16 +65,15 @@ func (g *Game) checkAttacks(p int, attacks []Attack) error {
 	return nil
 }
 
-// canDeclareAttackers reports whether the active player controls a creature, so has a declaration of attackers to choose.
+// canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a),
+// and under their control continuously since their most recent turn began, which is the current turn (302.6).
+func (g *Game) canAttack(perm Permanent) bool {
+	c, _ := cardNamed(perm.Name)
+	return c.cardType == cardTypeCreature && !perm.Tapped && perm.enteredTurn < g.turn
+}
+
+// canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
 func (g *Game) canDeclareAttackers() bool {
 	pl := &g.players[g.active]
-	if pl.lost {
-		return false
-	}
-	for _, perm := range pl.battlefield {
-		if c, _ := cardNamed(perm.Name); c.cardType == cardTypeCreature {
-			return true
-		}
-	}
-	return false
+	return !pl.lost && slices.ContainsFunc(pl.battlefield, g.canAttack)
 }
