@@ -78,6 +78,11 @@ type Game struct {
 	winner   int // meaningful only once over; -1 for a draw
 	lastID   ObjectID
 	stack    []spell // the top of the stack is the last element
+
+	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
+	// No player has priority while it isn't empty.
+	declaring []int
+	attacks   []Attack // the attacking creatures, in the order they were declared
 }
 
 // startingLife is the life total each player starts a Commander game with (903.7).
@@ -96,11 +101,27 @@ func NewGame(n int) (*Game, error) {
 	return g, nil
 }
 
-func (g *Game) PlayerCount() int    { return len(g.players) }
-func (g *Game) ActivePlayer() int   { return g.active }
-func (g *Game) PriorityPlayer() int { return g.priority }
-func (g *Game) Step() Step          { return g.step }
-func (g *Game) Turn() int           { return g.turn }
+func (g *Game) PlayerCount() int  { return len(g.players) }
+func (g *Game) ActivePlayer() int { return g.active }
+func (g *Game) Step() Step        { return g.step }
+func (g *Game) Turn() int         { return g.turn }
+
+// PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers.
+func (g *Game) PriorityPlayer() (p int, ok bool) {
+	if g.over || len(g.declaring) > 0 {
+		return 0, false
+	}
+	return g.priority, true
+}
+
+// DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
+// Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
+func (g *Game) DeclaringPlayer() (p int, ok bool) {
+	if g.over || len(g.declaring) == 0 {
+		return 0, false
+	}
+	return g.declaring[0], true
+}
 
 func (g *Game) LibrarySize(p int) int { return len(g.players[p].library) }
 
@@ -123,9 +144,10 @@ func (g *Game) Winner() (p int, ok bool) {
 }
 
 // PassPriority passes priority to the next player in turn order (117.3d).
+// It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]).
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
-	if g.over {
+	if _, ok := g.PriorityPlayer(); !ok {
 		return
 	}
 	g.passes++
@@ -170,6 +192,10 @@ func (g *Game) beginStep(s Step) {
 	}
 	if s == StepDraw {
 		g.draw(g.active) // 504.1
+	}
+	if s == StepDeclareAttackers && g.canDeclareAttackers() {
+		g.declaring = []int{g.active} // 508.1: the active player declares attackers before anyone receives priority
+		return
 	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
 	if s == StepUntap || s == StepCleanup {
@@ -273,6 +299,12 @@ func (g *Game) checkInGame(p int) error {
 		return ErrLeftGame
 	}
 	return nil
+}
+
+// hasPriority reports whether player p has priority.
+func (g *Game) hasPriority(p int) bool {
+	q, ok := g.PriorityPlayer()
+	return ok && q == p
 }
 
 // canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).

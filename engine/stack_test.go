@@ -42,8 +42,8 @@ func TestRule117_3b_ActivePlayerReceivesPriorityAfterResolution(t *testing.T) {
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %v, want empty", got)
 	}
-	if got := g.PriorityPlayer(); got != 0 {
-		t.Errorf("PriorityPlayer() after Opt resolved = %d, want 0", got)
+	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+		t.Errorf("PriorityPlayer() after Opt resolved = %d, %t, want 0, true", got, ok)
 	}
 }
 
@@ -131,8 +131,8 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 	if got, want := g.Stack(), []string{"Sol Ring"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() after three of four passes = %v, want %v", got, want)
 	}
-	if got := g.PriorityPlayer(); got != 3 {
-		t.Errorf("PriorityPlayer() = %d, want 3", got)
+	if got, ok := g.PriorityPlayer(); !ok || got != 3 {
+		t.Errorf("PriorityPlayer() = %d, %t, want 3, true", got, ok)
 	}
 
 	g.PassPriority() // player 3: Sol Ring resolves

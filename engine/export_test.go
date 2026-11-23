@@ -28,3 +28,12 @@ func AddMana(g *Game, p int, c Color) {
 func SetLife(g *Game, p, life int) {
 	g.players[p].life = life
 }
+
+// Tap taps the permanent, as if it had been tapped earlier in the turn.
+func Tap(g *Game, id ObjectID) {
+	for p := range g.players {
+		if perm := g.players[p].permanent(id); perm != nil {
+			perm.Tapped = true
+		}
+	}
+}

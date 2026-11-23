@@ -24,7 +24,7 @@ func (g *Game) CastSpell(p int, name string) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("cast %s: %w", name, err)
 	}
-	if p != g.priority {
+	if !g.hasPriority(p) {
 		return fmt.Errorf("cast %s: %w", name, ErrNoPriority) // 117.1
 	}
 	pl := &g.players[p]

@@ -46,8 +46,8 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 
 	g := newStockedGame(t)
 	for _, p := range []int{0, 1, 2, 3} {
-		if got := g.PriorityPlayer(); got != p {
-			t.Fatalf("PriorityPlayer() = %d, want %d", got, p)
+		if got, ok := g.PriorityPlayer(); !ok || got != p {
+			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}
 		g.PassPriority()
 	}
@@ -55,8 +55,8 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	if got := g.Step(); got != engine.StepDraw {
 		t.Errorf("Step() after 4 passes = %v, want %v", got, engine.StepDraw)
 	}
-	if got := g.PriorityPlayer(); got != 0 {
-		t.Errorf("PriorityPlayer() after 4 passes = %d, want 0", got)
+	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+		t.Errorf("PriorityPlayer() after 4 passes = %d, %t, want 0, true", got, ok)
 	}
 }
 

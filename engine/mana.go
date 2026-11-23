@@ -98,7 +98,7 @@ func (g *Game) TapForMana(p int, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("tap %d for mana: %w", id, err)
 	}
-	if p != g.priority {
+	if !g.hasPriority(p) {
 		return fmt.Errorf("tap %d for mana: %w", id, ErrNoPriority) // 605.3a
 	}
 	pl := &g.players[p]

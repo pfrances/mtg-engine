@@ -33,7 +33,7 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if err := g.checkInGame(p); err != nil {
 		return 0, fmt.Errorf("play %s: %w", name, err)
 	}
-	if p != g.priority || !g.canActAtSorcerySpeed(p) {
+	if !g.hasPriority(p) || !g.canActAtSorcerySpeed(p) {
 		return 0, fmt.Errorf("play %s: %w", name, ErrCantPlayLandNow)
 	}
 	pl := &g.players[p]
