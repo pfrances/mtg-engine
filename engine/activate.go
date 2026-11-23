@@ -15,6 +15,14 @@ type Cost struct {
 	SacrificeSelf bool
 	// Life is the life the cost has its controller pay (119.4).
 	Life int
+	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
+	RemoveCounters CounterCost
+}
+
+// CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.
+type CounterCost struct {
+	Kind CounterKind
+	N    int
 }
 
 // isZero reports whether the cost is the zero value, no cost.
@@ -26,6 +34,9 @@ var ErrNoActivatedAbility = errors.New("permanent has no such activated ability"
 
 // ErrNotEnoughLife is returned when a player activates an ability whose cost has them pay more life than their life total (119.4).
 var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
+
+// ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has (118.3).
+var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
 // or while the stack isn't empty (602.5d).
@@ -73,6 +84,9 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 		g.setTapped(source, true)
 	}
 	g.loseLife(p, a.Cost.Life) // 119.4: paying life is losing it
+	if rc := a.Cost.RemoveCounters; rc.N > 0 {
+		g.addCounters(source, rc.Kind, -rc.N)
+	}
 	if a.Cost.SacrificeSelf {
 		g.sacrifice(source)
 	}
@@ -92,6 +106,9 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost) error {
 	}
 	if c.Life > 0 && g.players[p].life < c.Life {
 		return ErrNotEnoughLife // 119.4
+	}
+	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
+		return ErrNotEnoughCounters // 118.3
 	}
 	return nil
 }

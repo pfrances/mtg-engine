@@ -274,3 +274,21 @@ func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {
 		t.Errorf("len(Hand(0)) after the ability resolved = %d, want %d", got, want)
 	}
 }
+
+// TestRule118_3_RemovingCountersAsACost checks 118.1, 118.3, 601.2h: a cost "Remove N [kind] counters from [this]" removes them as the ability is activated,
+// and can't be paid unless the permanent has that many.
+func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{RemoveCounters: engine.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 2}}))
+	engine.PutCounters(g, relic, engine.CounterKindPlusOnePlusOne, 3)
+
+	mustActivate(t, g, relic, 0)
+	if got := g.Counters(relic, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Counters(Test Relic, +1/+1) after the activation = %d, want 1", got)
+	}
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughCounters) {
+		t.Errorf("ActivateAbility(0, Test Relic) with 1 counter error = %v, want %v", err, engine.ErrNotEnoughCounters)
+	}
+}
