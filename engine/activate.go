@@ -64,7 +64,10 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
 	}
-	if err := g.checkCost(p, id, a.Cost); err != nil {
+	if choices.X < 0 {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 107.3a, 107.1b
+	}
+	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
 	if err := g.checkTargets(a.Targets, choices.Targets, p); err != nil {
@@ -79,7 +82,8 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastChoices) {
 	id := g.putAbility(source, a, p)
 	g.setTargets(id, choices.Targets)
-	g.pay(p, a.Cost.Mana)
+	g.objects[id].x = choices.X // 107.3a
+	g.pay(p, a.Cost.Mana.withX(choices.X))
 	if a.Cost.Tap {
 		g.setTapped(source, true)
 	}
@@ -93,15 +97,16 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 	g.retainPriority()
 }
 
-// checkCost returns why player p can't pay the activation cost of an ability of the permanent, if they can't (601.2h: unpayable costs can't be paid).
-func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost) error {
+// checkCost returns why player p can't pay the activation cost of an ability of the permanent, with the value x announced for X, if they can't
+// (601.2h: unpayable costs can't be paid).
+func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 	if c.Tap && g.objects[id].tapped {
 		return ErrTapped // 107.5
 	}
 	if c.Tap && g.isSummoningSick(id) {
 		return ErrSummoningSick // 302.6, 602.5a
 	}
-	if !g.players[p].pool.canPay(c.Mana) {
+	if !g.players[p].pool.canPay(c.Mana.withX(x)) {
 		return ErrNotEnoughMana // 118.3
 	}
 	if c.Life > 0 && g.players[p].life < c.Life {

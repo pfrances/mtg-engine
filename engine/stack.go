@@ -58,9 +58,8 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCo
 	if x < 0 {
 		return ManaCost{}, ErrIllegalX
 	}
-	cost := c.cost
-	cost.Generic += additional + x*cost.X // 107.3a: {X} is generic mana of the value announced
-	cost.X = 0
+	cost := c.cost.withX(x) // 107.3a
+	cost.Generic += additional
 	if !g.players[p].pool.canPay(cost) {
 		return ManaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
 	}

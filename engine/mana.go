@@ -65,6 +65,13 @@ type ManaCost struct {
 	X       int  // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
 }
 
+// withX returns the cost with the value x announced for X: each {X} is generic mana of that value (107.3a).
+func (c ManaCost) withX(x int) ManaCost {
+	c.Generic += x * c.X
+	c.X = 0
+	return c
+}
+
 // ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
 var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
 
