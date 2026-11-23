@@ -17,10 +17,21 @@ const counterKindCount = CounterKindPoison + 1
 type counters [counterKindCount]int
 
 // Counters returns the number of counters of the kind on the object (122.1); an object that has ceased to exist keeps what it last had.
-func (g *Game) Counters(id ObjectID, kind CounterKind) int { return g.objects[id].counters[kind] }
+// It returns 0 for an ID no object has had.
+func (g *Game) Counters(id ObjectID, kind CounterKind) int {
+	if !g.known(id) {
+		return 0
+	}
+	return g.objects[id].counters[kind]
+}
 
-// PoisonCounters returns the number of poison counters the player has (122.1f).
-func (g *Game) PoisonCounters(p PlayerID) int { return g.players[p].counters[CounterKindPoison] }
+// PoisonCounters returns the number of poison counters the player has (122.1f); 0 for an ID no player has.
+func (g *Game) PoisonCounters(p PlayerID) int {
+	if !g.isPlayer(p) {
+		return 0
+	}
+	return g.players[p].counters[CounterKindPoison]
+}
 
 // addCounters puts n counters of the kind on the object (122.6).
 func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) { g.objects[id].counters[kind] += n }

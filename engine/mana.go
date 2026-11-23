@@ -166,5 +166,10 @@ func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount in
 	g.retainPriority()
 }
 
-// ManaInPool returns how much mana of the color is in the player's mana pool.
-func (g *Game) ManaInPool(p PlayerID, c Color) int { return g.players[p].pool[c] }
+// ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
+func (g *Game) ManaInPool(p PlayerID, c Color) int {
+	if !g.isPlayer(p) {
+		return 0
+	}
+	return g.players[p].pool[c]
+}

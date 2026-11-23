@@ -53,4 +53,10 @@ func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
 }
 
 // Damage returns the damage marked on the object (120.3e); an object that has ceased to exist keeps what it last had.
-func (g *Game) Damage(id ObjectID) int { return g.objects[id].damage }
+// It returns 0 for an ID no object has had.
+func (g *Game) Damage(id ObjectID) int {
+	if !g.known(id) {
+		return 0
+	}
+	return g.objects[id].damage
+}

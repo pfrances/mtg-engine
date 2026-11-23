@@ -90,7 +90,7 @@ type Game struct {
 	turn     int
 	over     bool
 	winner   PlayerID // meaningful only once over; -1 for a draw
-	// cards holds every card in the game, indexed by ID.
+	// cards holds every card in the game, indexed by ID; index 0 is no card, so that no object, not even object 0, is of a card that is in the game.
 	cards []card
 	// objects holds every object the game has had, indexed by ID; index 0 is no object.
 	objects []object
@@ -132,6 +132,7 @@ func NewGame(cfg Config) (*Game, error) {
 	g := &Game{
 		players: make([]player, len(cfg.Players)),
 		turn:    1,
+		cards:   []card{{def: &CardDef{}}},
 		objects: make([]object, 1),
 		chooser: cfg.Chooser,
 		pcg:     pcg,
@@ -225,20 +226,43 @@ func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 	return g.combat.declaring[0], true
 }
 
-func (g *Game) LibrarySize(p PlayerID) int { return len(g.players[p].library) }
+// LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
+func (g *Game) LibrarySize(p PlayerID) int {
+	if !g.isPlayer(p) {
+		return 0
+	}
+	return len(g.players[p].library)
+}
 
-// Hand returns the objects in the player's hand.
-func (g *Game) Hand(p PlayerID) []ObjectID { return slices.Clone(g.players[p].hand) }
+// Hand returns the objects in the player's hand; nil for an ID no player has.
+func (g *Game) Hand(p PlayerID) []ObjectID {
+	if !g.isPlayer(p) {
+		return nil
+	}
+	return slices.Clone(g.players[p].hand)
+}
 
-// Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1).
-func (g *Game) Graveyard(p PlayerID) []ObjectID { return slices.Clone(g.players[p].graveyard) }
+// Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
+func (g *Game) Graveyard(p PlayerID) []ObjectID {
+	if !g.isPlayer(p) {
+		return nil
+	}
+	return slices.Clone(g.players[p].graveyard)
+}
 
 // Exile returns the objects in exile, in the order they were exiled.
 func (g *Game) Exile() []ObjectID { return slices.Clone(g.exile) }
 
-func (g *Game) Life(p PlayerID) int { return g.players[p].life }
+// Life returns the player's life total; 0 for an ID no player has.
+func (g *Game) Life(p PlayerID) int {
+	if !g.isPlayer(p) {
+		return 0
+	}
+	return g.players[p].life
+}
 
-func (g *Game) HasLost(p PlayerID) bool { return g.players[p].lost }
+// HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
+func (g *Game) HasLost(p PlayerID) bool { return g.isPlayer(p) && g.players[p].lost }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p PlayerID, ok bool) {
@@ -377,6 +401,9 @@ func (g *Game) endStep() {
 		g.combat = combat{}
 	}
 }
+
+// isPlayer reports whether a player has the ID.
+func (g *Game) isPlayer(p PlayerID) bool { return p >= 0 && p < g.playerCount() }
 
 // playerCount returns the number of players the game started with, as the PlayerID one past the last player's.
 func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }

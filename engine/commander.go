@@ -9,8 +9,13 @@ import (
 // ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3).
 var ErrCantBeCommander = errors.New("card can't be a commander")
 
-// CommandZone returns the objects the player owns in the command zone (408.1).
-func (g *Game) CommandZone(p PlayerID) []ObjectID { return slices.Clone(g.players[p].commandZone) }
+// CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.
+func (g *Game) CommandZone(p PlayerID) []ObjectID {
+	if !g.isPlayer(p) {
+		return nil
+	}
+	return slices.Clone(g.players[p].commandZone)
+}
 
 // Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
 func (g *Game) Commanders(p PlayerID) []CardID {
@@ -72,7 +77,11 @@ func (g *Game) commandersToReturn() []ObjectID {
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
+// It returns 0 for an ID no player has.
 func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {
+	if !g.isPlayer(p) {
+		return 0
+	}
 	return g.players[p].commanderDamageFrom(commander)
 }
 

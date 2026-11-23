@@ -54,7 +54,13 @@ type object struct {
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
-func (g *Game) Name(id ObjectID) string { return g.characteristics(id).name }
+// It returns "" for an ID no object has had.
+func (g *Game) Name(id ObjectID) string {
+	if !g.known(id) {
+		return ""
+	}
+	return g.characteristics(id).name
+}
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 type characteristics struct {
@@ -115,9 +121,10 @@ func (g *Game) label(id ObjectID) string {
 }
 
 // exists reports whether an object with the ID exists, that is is in a zone.
-func (g *Game) exists(id ObjectID) bool {
-	return id > 0 && int(id) < len(g.objects) && !g.objects[id].gone
-}
+func (g *Game) exists(id ObjectID) bool { return g.known(id) && !g.objects[id].gone }
+
+// known reports whether an object has had the ID, whether it still exists or has ceased to (608.2h).
+func (g *Game) known(id ObjectID) bool { return id > 0 && int(id) < len(g.objects) }
 
 // inZone reports whether the object exists in the zone; for a zone each player has their own of, in player p's.
 func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
