@@ -14,7 +14,6 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 
 // spell is a card on the stack (112.1).
 type spell struct {
-	id         ObjectID
 	name       string
 	owner      int
 	controller int
@@ -40,15 +39,14 @@ func (g *Game) CastSpell(p int, name string) error {
 	if c.cardType != cardTypeInstant && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("cast %s: %w", name, ErrCantCastNow) // 117.1a, 304.1
 	}
-	cost := c.cost
-	if !pl.pool.canPay(cost) {
+	if !pl.pool.canPay(c.cost) {
 		return fmt.Errorf("cast %s: %w", name, ErrNotEnoughMana) // 601.2h: unpayable costs can't be paid
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
-	pl.pool.pay(cost) // 601.2h
-	g.lastID++
-	g.stack = append(g.stack, spell{id: g.lastID, name: name, owner: p, controller: p}) // 601.2a
-	g.passes = 0                                                                        // 117.3c: the caster keeps priority; 117.4: the passes start over
+	pl.pool.pay(c.cost)                                                   // 601.2h
+	g.stack = append(g.stack, spell{name: name, owner: p, controller: p}) // 601.2a
+	// 117.3c: the caster keeps priority; 117.4: the passes start over.
+	g.passes = 0
 	return nil
 }
 
