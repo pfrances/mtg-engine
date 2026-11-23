@@ -87,8 +87,8 @@ var ErrNoPriority = errors.New("player doesn't have priority")
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
 var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
 
-// ErrNoManaAbility is returned when a player taps for mana a permanent that has no mana ability.
-var ErrNoManaAbility = errors.New("permanent has no mana ability")
+// ErrNoManaAbility is returned when a player taps for mana a permanent that has no mana ability of the kind they activate.
+var ErrNoManaAbility = errors.New("permanent has no such mana ability")
 
 // ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).
 var ErrTapped = errors.New("permanent is already tapped")
@@ -98,32 +98,48 @@ var ErrSummoningSick = errors.New("creature hasn't been under its controller's c
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a): it taps the permanent and adds the mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p int, id ObjectID) error {
-	if err := g.checkInGame(p); err != nil {
+	perm, err := g.manaSource(p, id)
+	if err != nil {
 		return fmt.Errorf("tap %d for mana: %w", id, err)
-	}
-	if !g.hasPriority(p) {
-		return fmt.Errorf("tap %d for mana: %w", id, ErrNoPriority) // 605.3a
-	}
-	pl := &g.players[p]
-	perm := pl.permanent(id)
-	if perm == nil {
-		return fmt.Errorf("tap %d for mana: %w", id, ErrNoSuchPermanent)
-	}
-	if perm.Tapped {
-		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrTapped)
 	}
 	c := perm.card()
 	if c.tapsFor == (manaPool{}) {
 		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrNoManaAbility)
 	}
-	if perm.isCreature() && !pl.controlledSinceTurnBegan(*perm) {
-		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrSummoningSick) // 302.6
-	}
-	perm.Tapped = true
-	pl.pool.add(c.tapsFor)
-	pl.life -= c.tapDamage // 120.3a
-	g.retainPriority()     // 117.3c
+	g.activateManaAbility(p, perm, c.tapsFor)
 	return nil
+}
+
+// manaSource returns the permanent player p taps to activate one of its mana abilities, or why they can't.
+func (g *Game) manaSource(p int, id ObjectID) (*Permanent, error) {
+	if err := g.checkInGame(p); err != nil {
+		return nil, err
+	}
+	if !g.hasPriority(p) {
+		return nil, ErrNoPriority // 605.3a
+	}
+	pl := &g.players[p]
+	perm := pl.permanent(id)
+	if perm == nil {
+		return nil, ErrNoSuchPermanent
+	}
+	if perm.Tapped {
+		return nil, ErrTapped
+	}
+	if perm.isCreature() && !pl.controlledSinceTurnBegan(*perm) {
+		return nil, ErrSummoningSick // 302.6
+	}
+	return perm, nil
+}
+
+// activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), along with any damage the ability deals them;
+// they then receive priority again (117.3c).
+func (g *Game) activateManaAbility(p int, perm *Permanent, mana manaPool) {
+	pl := &g.players[p]
+	perm.Tapped = true
+	pl.pool.add(mana)
+	pl.life -= perm.card().tapDamage // 120.3a
+	g.retainPriority()
 }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool.

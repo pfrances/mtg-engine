@@ -89,3 +89,28 @@ func (g *Game) isCommander(perm Permanent) bool {
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander the owner owns (903.10a).
 func (g *Game) CommanderDamage(p, owner int) int { return g.players[p].commanderDamage[owner] }
+
+// ErrColorNotInIdentity is returned when a player chooses a color outside their commander's color identity for an ability that adds mana of a color in it (903.4).
+var ErrColorNotInIdentity = errors.New("color not in the commander's color identity")
+
+// TapForManaOfColor activates the mana ability "{T}: Add one mana of any color in your commander's color identity" of a permanent the player controls (903.4),
+// adding one mana of the chosen color, which must be in that color identity. With no commander, the ability adds no mana (903.4f).
+func (g *Game) TapForManaOfColor(p int, id ObjectID, c Color) error {
+	perm, err := g.manaSource(p, id)
+	if err != nil {
+		return fmt.Errorf("tap %d for %v: %w", id, c, err)
+	}
+	if !perm.card().tapsForIdentity {
+		return fmt.Errorf("tap %s for %v: %w", perm.Name, c, ErrNoManaAbility)
+	}
+	var mana manaPool
+	if name := g.players[p].commander; name != "" { // 903.4f: without a commander, the ability adds nothing
+		commander, _ := cardNamed(name) // NewCommanderGame took only catalogued commanders
+		if !commander.inColorIdentity(c) {
+			return fmt.Errorf("tap %s for %v: %w", perm.Name, c, ErrColorNotInIdentity)
+		}
+		mana[c] = 1
+	}
+	g.activateManaAbility(p, perm, mana)
+	return nil
+}

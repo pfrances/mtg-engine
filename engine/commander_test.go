@@ -207,6 +207,84 @@ func TestRule903_10a_CommanderDamageAddsUpPerCommander(t *testing.T) {
 	}
 }
 
+// TestRule903_4_ArcaneSignetAddsAColorOfTheCommandersIdentity checks 903.4, 605.3b: Arcane Signet's "{T}: Add one mana of any color in your commander's color identity"
+// adds one mana of the color its controller chooses among the colors of the mana symbols in their commander's mana cost.
+func TestRule903_4_ArcaneSignetAddsAColorOfTheCommandersIdentity(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
+
+	if err := g.TapForManaOfColor(0, signet, engine.ColorBlack); err != nil {
+		t.Fatalf("TapForManaOfColor(0, Arcane Signet, %v) returned unexpected error: %v", engine.ColorBlack, err)
+	}
+
+	if tapped, ok := g.IsTapped(signet); !tapped || !ok {
+		t.Errorf("IsTapped(Arcane Signet) = %t, %t, want true, true", tapped, ok)
+	}
+	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlack, got)
+	}
+}
+
+// TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen checks 903.4, 105.2c: Arcane Signet can't add a color outside its controller's commander's color identity,
+// nor colorless mana, which has no color; the illegal activation is undone (605.3a, 734), so it stays untapped.
+// A permanent without that ability can't be tapped for it either.
+func TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		card    string
+		color   engine.Color
+		wantErr error
+	}{
+		{name: "color_outside_identity", card: "Arcane Signet", color: engine.ColorRed, wantErr: engine.ErrColorNotInIdentity},
+		{name: "colorless", card: "Arcane Signet", color: engine.ColorColorless, wantErr: engine.ErrColorNotInIdentity},
+		{name: "no_such_ability", card: "Island", color: engine.ColorBlue, wantErr: engine.ErrNoManaAbility},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewCommanderGameInMainPhase(t)
+			id := engine.PutOntoBattlefield(g, 0, tc.card)
+
+			if err := g.TapForManaOfColor(0, id, tc.color); !errors.Is(err, tc.wantErr) {
+				t.Errorf("TapForManaOfColor(0, %s, %v) error = %v, want %v", tc.card, tc.color, err, tc.wantErr)
+			}
+			if tapped, _ := g.IsTapped(id); tapped {
+				t.Errorf("IsTapped(%s) after an illegal activation = true, want false", tc.card)
+			}
+			if got := g.ManaInPool(0, tc.color); got != 0 {
+				t.Errorf("ManaInPool(0, %v) = %d, want 0", tc.color, got)
+			}
+		})
+	}
+}
+
+// TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander checks 903.4f: without a commander, the color identity Arcane Signet refers to is undefined,
+// so its ability can still be activated, tapping it, but adds no mana.
+func TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
+
+	if err := g.TapForManaOfColor(0, signet, engine.ColorBlue); err != nil {
+		t.Fatalf("TapForManaOfColor(0, Arcane Signet, %v) without a commander returned unexpected error: %v", engine.ColorBlue, err)
+	}
+
+	if tapped, ok := g.IsTapped(signet); !tapped || !ok {
+		t.Errorf("IsTapped(Arcane Signet) = %t, %t, want true, true", tapped, ok)
+	}
+	for _, c := range allColors() {
+		if got := g.ManaInPool(0, c); got != 0 {
+			t.Errorf("ManaInPool(0, %v) = %d, want 0", c, got)
+		}
+	}
+}
+
 // mustCastCommander has the active player cast their commander from the command zone with the mana in their pool, then has every player pass so it resolves;
 // it returns the permanent the commander becomes.
 func mustCastCommander(t *testing.T, g *engine.Game, p int) engine.ObjectID {
