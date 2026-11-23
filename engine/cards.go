@@ -32,6 +32,8 @@ type card struct {
 	cardType cardType
 	cost     manaCost
 	tapsFor  manaPool // the mana its "{T}: Add ..." mana ability adds (605.1a); empty if it has none
+	// tapDamage is the damage its mana ability deals to its controller as it adds the mana.
+	tapDamage int
 }
 
 // cardNamed returns the characteristics printed on the named card; ok is false for a card the catalog doesn't hold.
@@ -48,6 +50,8 @@ func cardNamed(name string) (c card, ok bool) {
 		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorRed: 1}}, true
 	case "Forest":
 		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorGreen: 1}}, true
+	case "Ancient Tomb": // {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorColorless: 2}, tapDamage: 2}, true
 	case "Sol Ring":
 		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}, true
 	case "Opt": // TODO(#7): scry 1, then draw a card.

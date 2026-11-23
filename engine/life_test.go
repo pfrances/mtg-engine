@@ -48,3 +48,25 @@ func TestRule704_5a_ZeroOrLessLifeLoses(t *testing.T) {
 		})
 	}
 }
+
+// TestRule704_3_StateBasedActionsBeforeEachPriority checks 704.3, 117.5: state-based actions are checked every time a player would receive priority, not only as a step begins.
+// Ancient Tomb's mana ability deals damage without using the stack, so its controller drops to 0 life and loses as they pass priority.
+func TestRule704_3_StateBasedActionsBeforeEachPriority(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
+	engine.SetLife(g, 0, 2)
+	mustTapForMana(t, g, 0, tomb)
+
+	g.PassPriority() // player 1 would receive priority
+
+	if !g.HasLost(0) {
+		t.Errorf("HasLost(0) after tapping Ancient Tomb at 2 life and passing = false, want true")
+	}
+	g.PassPriority() // player 1
+	g.PassPriority() // player 2
+	if got := g.Step(); got != engine.StepPrecombatMain {
+		t.Errorf("Step() before player 3 passed = %v, want %v", got, engine.StepPrecombatMain)
+	}
+}

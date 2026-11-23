@@ -130,8 +130,7 @@ func (g *Game) PassPriority() {
 	}
 	g.passes++
 	if g.passes < g.playersInGame() {
-		// TODO(#1): check state-based actions before the next player receives priority.
-		g.priority = g.nextInGame(g.priority)
+		g.giveNextPlayerPriority()
 		return
 	}
 	if len(g.stack) > 0 {
@@ -194,6 +193,19 @@ func (g *Game) giveActivePlayerPriority() {
 	}
 }
 
+// giveNextPlayerPriority checks state-based actions (704.3), then gives priority to the next player in turn order still in the game (117.3d).
+func (g *Game) giveNextPlayerPriority() {
+	if g.checkStateBasedActions() {
+		// A player left, so the passes so far no longer tell whether everyone left has passed in succession.
+		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
+		g.passes = 0
+	}
+	if g.over {
+		return
+	}
+	g.priority = g.nextInGame(g.priority)
+}
+
 // draw moves the top card of the player's library to their hand (121.1).
 func (g *Game) draw(p int) {
 	pl := &g.players[p]
@@ -213,17 +225,19 @@ func (g *Game) endStep() {
 	}
 }
 
-// checkStateBasedActions runs whenever a player would receive priority (704.3).
-func (g *Game) checkStateBasedActions() {
+// checkStateBasedActions runs whenever a player would receive priority (704.3); it reports whether a player left the game.
+func (g *Game) checkStateBasedActions() (left bool) {
 	for p := range g.players {
 		pl := &g.players[p]
-		if pl.drewFromEmpty {
-			pl.lost = true // 704.5b; TODO(#2): the objects they own leave the game too.
-			pl.drewFromEmpty = false
+		if pl.lost {
+			continue
 		}
-		if pl.life <= 0 {
-			pl.lost = true // 704.5a
+		// 704.5a, 704.5b; TODO(#2): the objects they own leave the game too.
+		if pl.drewFromEmpty || pl.life <= 0 {
+			pl.lost = true
+			left = true
 		}
+		pl.drewFromEmpty = false
 	}
 	switch g.playersInGame() {
 	case 0: // 104.4a: everyone left lost at once
@@ -236,6 +250,7 @@ func (g *Game) checkStateBasedActions() {
 			}
 		}
 	}
+	return left
 }
 
 // nextInGame returns the player after p in turn order who hasn't left the game.

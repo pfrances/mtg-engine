@@ -116,7 +116,8 @@ func (g *Game) TapForMana(p int, id ObjectID) error {
 	}
 	perm.Tapped = true
 	pl.pool.add(mana)
-	g.passes = 0 // 117.4: an action breaks the succession of passes
+	pl.life -= c.tapDamage // 120.3a
+	g.passes = 0           // 117.4: an action breaks the succession of passes
 	return nil
 }
 
