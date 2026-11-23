@@ -18,6 +18,8 @@ type Chooser interface {
 	// the first one goes on the stack first, so resolves last. It returns each of them once.
 	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
 	// Proliferate returns the permanents and the players that player p chooses as they proliferate (701.34a), among those with a counter, each at most once.
+	// Unlike the other choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
+	// and a returned player who doesn't exist or has left the game (800.4a).
 	Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID)
 }
 
