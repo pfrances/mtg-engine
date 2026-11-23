@@ -1,0 +1,70 @@
+package engine_test
+
+import (
+	"errors"
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+// TestRule500_StepsProceedInOrderWhenAllPlayersPass checks 500.1, 500.2: a turn goes through its steps in a fixed order, and a step ends once every player passes in succession with an empty stack.
+// 502.4, 514.3: nobody receives priority during untap and cleanup, so they are never observed.
+func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
+	t.Parallel()
+
+	g := newStockedGame(t, 4)
+
+	want := []engine.Step{
+		engine.StepUpkeep, engine.StepDraw, engine.StepPrecombatMain,
+		engine.StepBeginningOfCombat, engine.StepDeclareAttackers, engine.StepDeclareBlockers, engine.StepCombatDamage, engine.StepEndOfCombat,
+		engine.StepPostcombatMain, engine.StepEnd,
+	}
+	for _, s := range want {
+		if got := g.Step(); got != s {
+			t.Fatalf("Step() = %v, want %v", got, s)
+		}
+		if got := g.ActivePlayer(); got != 0 {
+			t.Fatalf("ActivePlayer() during %v = %d, want 0", s, got)
+		}
+		passAll(g)
+	}
+
+	if got := g.ActivePlayer(); got != 1 {
+		t.Errorf("ActivePlayer() after the first turn = %d, want 1", got)
+	}
+	if got := g.Step(); got != engine.StepUpkeep {
+		t.Errorf("Step() after the first turn = %v, want %v", got, engine.StepUpkeep)
+	}
+	if got := g.Turn(); got != 2 {
+		t.Errorf("Turn() after the first turn = %d, want 2", got)
+	}
+}
+
+// TestRule117_PriorityPassesInTurnOrder checks 117.3a, 117.3d: the active player receives priority first, then it moves on in turn order.
+func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
+	t.Parallel()
+
+	g := newStockedGame(t, 4)
+	for _, p := range []int{0, 1, 2, 3} {
+		if got := g.PriorityPlayer(); got != p {
+			t.Fatalf("PriorityPlayer() = %d, want %d", got, p)
+		}
+		g.PassPriority()
+	}
+
+	if got := g.Step(); got != engine.StepDraw {
+		t.Errorf("Step() after 4 passes = %v, want %v", got, engine.StepDraw)
+	}
+	if got := g.PriorityPlayer(); got != 0 {
+		t.Errorf("PriorityPlayer() after 4 passes = %d, want 0", got)
+	}
+}
+
+// TestNewGameRejectsFewerThanTwoPlayers checks that a game can't start with nobody to play against.
+func TestNewGameRejectsFewerThanTwoPlayers(t *testing.T) {
+	t.Parallel()
+
+	if _, err := engine.NewGame(1); !errors.Is(err, engine.ErrTooFewPlayers) {
+		t.Errorf("NewGame(1) error = %v, want %v", err, engine.ErrTooFewPlayers)
+	}
+}
