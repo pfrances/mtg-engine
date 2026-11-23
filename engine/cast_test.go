@@ -269,3 +269,47 @@ func TestRule305_1_LandsArePlayedNotCast(t *testing.T) {
 		t.Errorf("Stack() = %v, want empty", got)
 	}
 }
+
+// TestRule109_3_CardsOutsideTheCatalogCantBeCast checks 109.3, 202.1, 601.2h: the engine doesn't know the characteristics of a card outside its catalog, so not its mana cost either,
+// and it refuses to cast that card rather than cast it for free.
+func TestRule109_3_CardsOutsideTheCatalogCantBeCast(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Black Lotus")
+
+	if err := g.CastSpell(0, "Black Lotus"); !errors.Is(err, engine.ErrUnknownCard) {
+		t.Errorf("CastSpell(0, Black Lotus) error = %v, want %v", err, engine.ErrUnknownCard)
+	}
+	if got := g.Hand(0); !slices.Contains(got, "Black Lotus") {
+		t.Errorf("Hand(0) = %v, want it to hold Black Lotus", got)
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %v, want empty", got)
+	}
+}
+
+// mustTapForMana has the player tap the permanent for mana.
+func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
+	t.Helper()
+
+	if err := g.TapForMana(p, id); err != nil {
+		t.Fatalf("TapForMana(%d, %d) returned unexpected error: %v", p, id, err)
+	}
+}
+
+// allColors lists every type of mana (106.1b).
+func allColors() []engine.Color {
+	return []engine.Color{engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen, engine.ColorColorless}
+}
+
+// countOf counts the mana of color c in pool.
+func countOf(pool []engine.Color, c engine.Color) int {
+	n := 0
+	for _, m := range pool {
+		if m == c {
+			n++
+		}
+	}
+	return n
+}

@@ -1,5 +1,7 @@
 package engine
 
+import "errors"
+
 // cardType is a card type (300.1); the catalog holds only the ones its cards need.
 type cardType int
 
@@ -17,10 +19,13 @@ func (t cardType) isPermanent() bool {
 		return true
 	case cardTypeInstant, cardTypeSorcery:
 		return false
-	default: // a card the catalog doesn't hold
+	default:
 		return false
 	}
 }
+
+// ErrUnknownCard is returned when a player casts or plays a card the engine's catalog doesn't hold, so whose characteristics it doesn't know (109.3).
+var ErrUnknownCard = errors.New("card not in the catalog")
 
 // card holds the characteristics of a card that the engine knows (109.3).
 type card struct {
@@ -29,29 +34,29 @@ type card struct {
 	tapsFor  manaPool // the mana its "{T}: Add ..." mana ability adds (605.1a); empty if it has none
 }
 
-// cardNamed returns the characteristics printed on the named card; a card the catalog doesn't hold has none.
-func cardNamed(name string) card {
+// cardNamed returns the characteristics printed on the named card; ok is false for a card the catalog doesn't hold.
+func cardNamed(name string) (c card, ok bool) {
 	switch name {
 	// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
 	case "Plains":
-		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorWhite: 1}}
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorWhite: 1}}, true
 	case "Island":
-		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorBlue: 1}}
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorBlue: 1}}, true
 	case "Swamp":
-		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorBlack: 1}}
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorBlack: 1}}, true
 	case "Mountain":
-		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorRed: 1}}
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorRed: 1}}, true
 	case "Forest":
-		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorGreen: 1}}
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorGreen: 1}}, true
 	case "Sol Ring":
-		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}
+		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}, true
 	case "Opt": // TODO(#7): scry 1, then draw a card.
-		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}
+		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}, true
 	case "Mana Leak": // TODO(#7): counter target spell unless its controller pays {3}.
-		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}, generic: 1}}
+		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}, generic: 1}}, true
 	case "Ponder": // TODO(#7): look at the top three cards, then draw a card.
-		return card{cardType: cardTypeSorcery, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}
+		return card{cardType: cardTypeSorcery, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}, true
 	default:
-		return card{}
+		return card{}, false
 	}
 }

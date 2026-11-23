@@ -135,7 +135,9 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	solRing := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+	passAll(g) // Sol Ring resolves
+	solRing := mustFindPermanent(t, g, 0, "Sol Ring")
 
 	if err := g.TapForMana(0, solRing); err != nil {
 		t.Fatalf("TapForMana(0, Sol Ring) returned unexpected error: %v", err)
@@ -147,4 +149,17 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
 		t.Errorf("ManaInPool(0, %v) = %d, want 2", engine.ColorColorless, got)
 	}
+}
+
+// mustFindPermanent returns the ID of a permanent with the name that the player controls.
+func mustFindPermanent(t *testing.T, g *engine.Game, p int, name string) engine.ObjectID {
+	t.Helper()
+
+	for _, perm := range g.Permanents(p) {
+		if perm.Name == name {
+			return perm.ID
+		}
+	}
+	t.Fatalf("Permanents(%d) = %+v, want a %s", p, g.Permanents(p), name)
+	return 0
 }

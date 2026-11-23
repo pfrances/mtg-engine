@@ -15,7 +15,7 @@ func PutInHand(g *Game, p int, cards ...string) {
 // PutOntoBattlefield puts the named card onto the battlefield under the player's control, untapped, and returns the permanent it becomes.
 func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
 	g.lastID++
-	g.players[p].battlefield = append(g.players[p].battlefield, permanent{id: g.lastID, name: name})
+	g.players[p].battlefield = append(g.players[p].battlefield, Permanent{ID: g.lastID, Name: name})
 	return g.lastID
 }
 

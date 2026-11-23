@@ -153,7 +153,6 @@ func (g *Game) beginStep(s Step) {
 	}
 	g.step = s
 	g.passes = 0
-	g.priority = g.active
 	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
 	if s == StepDraw && len(g.players) == 2 && g.turn == 1 {
 		g.beginStep(StepPrecombatMain)
@@ -171,12 +170,19 @@ func (g *Game) beginStep(s Step) {
 		g.beginStep(s + 1)
 		return
 	}
+	g.giveActivePlayerPriority() // 117.3a
+}
+
+// giveActivePlayerPriority checks state-based actions (704.3), then gives priority to the active player,
+// or to the next player in turn order if the active player has left the game (800.4j).
+func (g *Game) giveActivePlayerPriority() {
 	g.checkStateBasedActions()
 	if g.over {
 		return
 	}
+	g.priority = g.active
 	if g.players[g.priority].lost {
-		g.priority = g.nextInGame(g.priority) // 800.4j
+		g.priority = g.nextInGame(g.priority)
 	}
 }
 
@@ -253,7 +259,7 @@ type player struct {
 	hand      []string
 	graveyard []string // the top of the graveyard is the last element
 
-	battlefield []permanent // the permanents the player controls
+	battlefield []Permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn
 	pool        manaPool
 
@@ -261,9 +267,9 @@ type player struct {
 	lost          bool // lost the game, so has left it (800.4)
 }
 
-func (pl *player) permanent(id ObjectID) *permanent {
+func (pl *player) permanent(id ObjectID) *Permanent {
 	for i := range pl.battlefield {
-		if pl.battlefield[i].id == id {
+		if pl.battlefield[i].ID == id {
 			return &pl.battlefield[i]
 		}
 	}
@@ -272,7 +278,7 @@ func (pl *player) permanent(id ObjectID) *permanent {
 
 func (pl *player) untap() {
 	for i := range pl.battlefield {
-		pl.battlefield[i].tapped = false
+		pl.battlefield[i].Tapped = false
 	}
 }
 

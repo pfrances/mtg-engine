@@ -15,12 +15,13 @@ func TestRule305_1_PlayingALandPutsItOntoTheBattlefield(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t) // player 0 holds the Island they drew
 
-	if _, err := g.PlayLand(0, "Island"); err != nil {
+	id, err := g.PlayLand(0, "Island")
+	if err != nil {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
 	}
 
-	if got, want := g.Battlefield(0), []string{"Island"}; !slices.Equal(got, want) {
-		t.Errorf("Battlefield(0) = %v, want %v", got, want)
+	if got, want := g.Permanents(0), []engine.Permanent{{ID: id, Name: "Island"}}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(0) = %+v, want %+v", got, want)
 	}
 	if got := g.Hand(0); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty", got)
@@ -114,7 +115,22 @@ func TestRule305_1_OnlyLandCardsCanBePlayedAsLands(t *testing.T) {
 	if _, err := g.PlayLand(0, "Sol Ring"); !errors.Is(err, engine.ErrNotALand) {
 		t.Errorf("PlayLand(0, Sol Ring) error = %v, want %v", err, engine.ErrNotALand)
 	}
-	if got := g.Battlefield(0); len(got) != 0 {
-		t.Errorf("Battlefield(0) = %v, want empty", got)
+	if got := g.Permanents(0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %+v, want empty", got)
+	}
+}
+
+// TestRule305_1_CardsOutsideTheCatalogCantBePlayed checks 109.3, 305.1: the engine doesn't know whether a card outside its catalog is a land, so it refuses to play it.
+func TestRule305_1_CardsOutsideTheCatalogCantBePlayed(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Dryad Arbor")
+
+	if _, err := g.PlayLand(0, "Dryad Arbor"); !errors.Is(err, engine.ErrUnknownCard) {
+		t.Errorf("PlayLand(0, Dryad Arbor) error = %v, want %v", err, engine.ErrUnknownCard)
+	}
+	if got := g.Permanents(0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %+v, want empty", got)
 	}
 }

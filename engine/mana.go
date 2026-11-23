@@ -36,7 +36,7 @@ func (c Color) String() string {
 	}
 }
 
-// manaPool holds the unspent mana of a player, indexed by color (106.4).
+// manaPool counts mana by type, indexed by color: a player's unspent mana (106.4), the mana symbols of a cost (107.4), or the mana an ability adds (106.3).
 type manaPool [ColorColorless + 1]int
 
 func (mp *manaPool) add(mana manaPool) {
@@ -106,14 +106,15 @@ func (g *Game) TapForMana(p int, id ObjectID) error {
 	if perm == nil {
 		return fmt.Errorf("tap %d for mana: %w", id, ErrNoSuchPermanent)
 	}
-	if perm.tapped {
-		return fmt.Errorf("tap %s for mana: %w", perm.name, ErrTapped)
+	if perm.Tapped {
+		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrTapped)
 	}
-	mana := cardNamed(perm.name).tapsFor
+	c, _ := cardNamed(perm.Name) // a permanent without a catalog entry has no mana ability
+	mana := c.tapsFor
 	if mana == (manaPool{}) {
-		return fmt.Errorf("tap %s for mana: %w", perm.name, ErrNoManaAbility)
+		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrNoManaAbility)
 	}
-	perm.tapped = true
+	perm.Tapped = true
 	pl.pool.add(mana)
 	g.passes = 0 // 117.4: an action breaks the succession of passes
 	return nil

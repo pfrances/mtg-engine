@@ -32,7 +32,10 @@ func (g *Game) CastSpell(p int, name string) error {
 	if i < 0 {
 		return fmt.Errorf("cast %s: %w", name, ErrNotInHand)
 	}
-	c := cardNamed(name)
+	c, ok := cardNamed(name)
+	if !ok {
+		return fmt.Errorf("cast %s: %w", name, ErrUnknownCard)
+	}
 	if c.cardType == cardTypeLand {
 		return fmt.Errorf("cast %s: %w", name, ErrCantCastLand)
 	}
@@ -54,20 +57,17 @@ func (g *Game) CastSpell(p int, name string) error {
 func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
 	g.stack = g.stack[:len(g.stack)-1]
-	if cardNamed(top.name).cardType.isPermanent() {
+	c, _ := cardNamed(top.name) // CastSpell put only catalogued cards on the stack
+	if c.cardType.isPermanent() {
 		g.lastID++ // 400.7: the permanent is a new object
 		pl := &g.players[top.controller]
-		pl.battlefield = append(pl.battlefield, permanent{id: g.lastID, name: top.name}) // 608.3a
+		pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: top.name}) // 608.3a
 	} else {
 		owner := &g.players[top.owner]
 		owner.graveyard = append(owner.graveyard, top.name) // 608.2n
 	}
 	g.passes = 0
-	// TODO(#1): check state-based actions before the active player receives priority.
-	g.priority = g.active
-	if g.players[g.priority].lost {
-		g.priority = g.nextInGame(g.priority) // 800.4j
-	}
+	g.giveActivePlayerPriority() // 117.3b
 }
 
 // Stack returns the names of the objects on the stack, from the bottom up: the last one is on top (405.2).

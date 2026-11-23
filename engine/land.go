@@ -21,10 +21,11 @@ var ErrLandAlreadyPlayed = errors.New("already played a land this turn")
 // ObjectID identifies an object in the game. A card that changes zones becomes a new object with a new ID (400.7).
 type ObjectID int
 
-type permanent struct {
-	id     ObjectID
-	name   string
-	tapped bool
+// Permanent is a card on the battlefield (110.1).
+type Permanent struct {
+	ID     ObjectID
+	Name   string
+	Tapped bool
 }
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
@@ -43,31 +44,29 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if i < 0 {
 		return 0, fmt.Errorf("play %s: %w", name, ErrNotInHand)
 	}
-	if cardNamed(name).cardType != cardTypeLand {
+	c, ok := cardNamed(name)
+	if !ok {
+		return 0, fmt.Errorf("play %s: %w", name, ErrUnknownCard)
+	}
+	if c.cardType != cardTypeLand {
 		return 0, fmt.Errorf("play %s: %w", name, ErrNotALand)
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
 	pl.landsPlayed++
 	g.lastID++
-	pl.battlefield = append(pl.battlefield, permanent{id: g.lastID, name: name})
+	pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: name})
 	g.passes = 0 // 117.4: an action breaks the succession of passes
 	return g.lastID, nil
 }
 
-// Battlefield returns the names of the permanents the player controls.
-func (g *Game) Battlefield(p int) []string {
-	names := make([]string, 0, len(g.players[p].battlefield))
-	for _, perm := range g.players[p].battlefield {
-		names = append(names, perm.name)
-	}
-	return names
-}
+// Permanents returns a copy of the permanents the player controls, in the order they entered the battlefield.
+func (g *Game) Permanents(p int) []Permanent { return slices.Clone(g.players[p].battlefield) }
 
 // IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield.
 func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
 	for p := range g.players {
 		if perm := g.players[p].permanent(id); perm != nil {
-			return perm.tapped, true
+			return perm.Tapped, true
 		}
 	}
 	return false, false
