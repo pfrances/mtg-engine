@@ -407,7 +407,7 @@ func catalogCards() []*CardDef {
 			Keywords: NewKeywordSet(KeywordHexproof), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Simic Sky Swallower", Cost: ManaCost{Symbols: Mana{ColorGreen: 2, ColorBlue: 1}, Generic: 5}, Types: creature, Subtypes: []string{"Leviathan"},
+			Name: "Simic Sky Swallower", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 5}, Types: creature, Subtypes: []string{"Leviathan"},
 			Keywords: NewKeywordSet(KeywordFlying, KeywordTrample, KeywordShroud), Power: 6, Toughness: 6,
 		},
 		{
