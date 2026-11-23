@@ -29,6 +29,7 @@ func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			attacker := engine.PutOntoBattlefield(g, 0, tc.attacker)
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			engine.PutOntoBattlefield(g, 1, "Giant Spider") // so player 1 has a declaration to make (509.1b)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 			passAll(g)
@@ -320,6 +321,7 @@ func TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures(t *testing.T) {
 			for range tc.blockers {
 				blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: brute})
 			}
+			engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make (509.1b)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: brute, Defender: 1})
 			passAll(g)
@@ -337,10 +339,10 @@ func TestRule509_1b_CreatureThatCantBeBlocked(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	agent := engine.PutOntoBattlefield(g, 0, "Blighted Agent")
+	agent, bears := engine.PutOntoBattlefield(g, 0, "Blighted Agent"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: agent, Defender: 1})
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: agent, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
 	passAll(g)
 
 	blocks := []engine.Block{{Blocker: spider, Attacker: agent}}

@@ -168,17 +168,37 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 	return nil
 }
 
-// blockingPlayers returns the players attacked this combat who control a creature able to block, so have a declaration of blockers to choose, in APNAP order (101.4, 802.4).
+// blockingPlayers returns the players attacked this combat who can block one of the creatures attacking them, so have a declaration of blockers to choose,
+// in APNAP order (101.4, 802.4).
 func (g *Game) blockingPlayers() []PlayerID {
 	var players []PlayerID
 	for i := PlayerID(1); i < g.playerCount(); i++ {
 		p := (g.active + i) % g.playerCount()
-		attacked := slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Defender == p })
-		if attacked && !g.players[p].lost && slices.ContainsFunc(g.permanentsControlledBy(p), g.canBlock) {
+		if !g.players[p].lost && g.canDeclareBlockers(p) {
 			players = append(players, p)
 		}
 	}
 	return players
+}
+
+// canDeclareBlockers reports whether player p controls enough creatures able to block a creature attacking them to block it legally (509.1a, 509.1b):
+// one, or two for a creature with menace (702.111b).
+func (g *Game) canDeclareBlockers(p PlayerID) bool {
+	for _, a := range g.combat.attacks {
+		if a.Defender != p {
+			continue
+		}
+		n := 0
+		for _, id := range g.permanentsControlledBy(p) {
+			if g.canBlock(id) && g.canBlockAttacker(id, a.Attacker) {
+				n++
+			}
+		}
+		if n >= 2 || (n == 1 && !g.hasKeyword(a.Attacker, KeywordMenace)) {
+			return true
+		}
+	}
+	return false
 }
 
 // canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):

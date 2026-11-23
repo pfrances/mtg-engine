@@ -421,3 +421,41 @@ func TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard(t *testing.T) {
 func damageOn(g *engine.Game, p engine.PlayerID, id engine.ObjectID) (dmg int, ok bool) {
 	return g.Damage(id), controls(g, p, id)
 }
+
+// TestRule509_1b_OnlyPlayersWhoCanBlockDeclareBlockers checks 509.1a, 509.1b, 802.4: an attacked player declares blockers only if they control a creature
+// that can legally block one of the creatures attacking them; otherwise the game doesn't wait on them, and the active player receives priority (509.2).
+func TestRule509_1b_OnlyPlayersWhoCanBlockDeclareBlockers(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		attacker  string
+		blockers  []string
+		wantBlock bool
+	}{
+		{name: "flyer_against_ground_creature", attacker: "Serra Angel", blockers: []string{"Grizzly Bears"}},
+		{name: "flyer_against_reach", attacker: "Serra Angel", blockers: []string{"Giant Spider"}, wantBlock: true},
+		{name: "menace_against_one_creature", attacker: "Boggart Brute", blockers: []string{"Grizzly Bears"}},
+		{name: "menace_against_two_creatures", attacker: "Boggart Brute", blockers: []string{"Grizzly Bears", "Grizzly Bears"}, wantBlock: true},
+		{name: "unblockable", attacker: "Blighted Agent", blockers: []string{"Giant Spider"}},
+		{name: "creature_that_cant_block", attacker: "Grizzly Bears", blockers: []string{"Skrelv, Defector Mite"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attacker := engine.PutOntoBattlefield(g, 0, tc.attacker)
+			for _, name := range tc.blockers {
+				engine.PutOntoBattlefield(g, 1, name)
+			}
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			passAll(g)
+
+			if p, ok := g.DeclaringPlayer(); ok != tc.wantBlock {
+				t.Errorf("DeclaringPlayer() with %s attacking player 1, who controls %q = %d, %t, want _, %t", tc.attacker, tc.blockers, p, ok, tc.wantBlock)
+			}
+		})
+	}
+}
