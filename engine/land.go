@@ -30,6 +30,8 @@ type Permanent struct {
 	// MinusOneCounters is the number of -1/-1 counters on it, each subtracting 1 from its power and toughness (122.1a).
 	MinusOneCounters int
 
+	// owner is the player who owns it (108.3); its controller is the player whose battlefield holds it.
+	owner int
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
@@ -53,38 +55,37 @@ func (perm Permanent) toughness() int { return perm.card().toughness - perm.Minu
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
 func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if err := g.checkInGame(p); err != nil {
-		return 0, fmt.Errorf("play %s: %w", name, err)
+		return 0, fmt.Errorf("playing %s: %w", name, err)
 	}
 	if !g.hasPriority(p) || !g.canActAtSorcerySpeed(p) {
-		return 0, fmt.Errorf("play %s: %w", name, ErrCantPlayLandNow)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrCantPlayLandNow)
 	}
 	pl := &g.players[p]
 	if pl.landsPlayed > 0 {
-		return 0, fmt.Errorf("play %s: %w", name, ErrLandAlreadyPlayed)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrLandAlreadyPlayed)
 	}
-	i := slices.Index(pl.hand, name)
-	if i < 0 {
-		return 0, fmt.Errorf("play %s: %w", name, ErrNotInHand)
+	if !slices.Contains(pl.hand, name) {
+		return 0, fmt.Errorf("playing %s: %w", name, ErrNotInHand)
 	}
 	c, ok := cardNamed(name)
 	if !ok {
-		return 0, fmt.Errorf("play %s: %w", name, ErrUnknownCard)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrUnknownCard)
 	}
 	if c.cardType != cardTypeLand {
-		return 0, fmt.Errorf("play %s: %w", name, ErrNotALand)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrNotALand)
 	}
-	pl.hand = slices.Delete(pl.hand, i, i+1)
+	removeCard(&pl.hand, name)
 	pl.landsPlayed++
-	id := g.putOntoBattlefield(p, name)
+	id := g.putOntoBattlefield(p, p, name)
 	g.retainPriority() // 117.3c: playing a land is a special action (116.2a)
 	return id, nil
 }
 
-// putOntoBattlefield puts the named card onto the battlefield under player p's control as a new object (400.7) and returns its ID.
-func (g *Game) putOntoBattlefield(p int, name string) ObjectID {
+// putOntoBattlefield puts the owner's named card onto the battlefield under the controller's control as a new object (400.7) and returns its ID.
+func (g *Game) putOntoBattlefield(owner, controller int, name string) ObjectID {
 	g.lastID++
-	pl := &g.players[p]
-	pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: name, enteredTurn: g.turn})
+	pl := &g.players[controller]
+	pl.battlefield = append(pl.battlefield, Permanent{ID: g.lastID, Name: name, owner: owner, enteredTurn: g.turn})
 	return g.lastID
 }
 

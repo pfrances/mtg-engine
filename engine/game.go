@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Step is a step of the turn, or a phase that has no steps (rule 500).
@@ -73,6 +74,9 @@ const startingLife = 40
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
 const poisonToLose = 10
 
+// commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
+const commanderDamageToLose = 21
+
 type Game struct {
 	players  []player
 	active   int
@@ -84,17 +88,28 @@ type Game struct {
 	winner   int // meaningful only once over; -1 for a draw
 	lastID   ObjectID
 	stack    []spell // the top of the stack is the last element
+	exile    []exiledCard
 	combat   combat
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
-func NewGame(n int) (*Game, error) {
+func NewGame(n int) (*Game, error) { return newGame(n, nil) }
+
+// newGame starts a game for n players, player 0 taking the first turn: player p's commander is commanders[p], which starts in their command zone (903.6),
+// or no player has one if commanders is nil.
+func newGame(n int, commanders []string) (*Game, error) {
 	if n < 2 {
-		return nil, fmt.Errorf("start a game of %d players: %w", n, ErrTooFewPlayers)
+		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
 	}
 	g := &Game{players: make([]player, n), turn: 1}
 	for p := range g.players {
-		g.players[p].life = startingLife
+		pl := &g.players[p]
+		pl.life = startingLife
+		pl.commanderDamage = make([]int, n)
+		if commanders != nil {
+			pl.commander = commanders[p]
+			pl.commandZone = []string{commanders[p]}
+		}
 	}
 	g.beginStep(StepUntap)
 	return g, nil
@@ -281,6 +296,16 @@ func (g *Game) draw(p int) {
 	pl.hand = append(pl.hand, top)
 }
 
+// removeCard removes the card from the zone and reports whether it was there.
+func removeCard[T comparable](zone *[]T, c T) bool {
+	i := slices.Index(*zone, c)
+	if i < 0 {
+		return false
+	}
+	*zone = slices.Delete(*zone, i, i+1)
+	return true
+}
+
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
 func (g *Game) endStep() {
 	for p := range g.players {
@@ -328,13 +353,22 @@ type player struct {
 	library   []string // the top of the library is the last element
 	hand      []string
 	graveyard []string // the top of the graveyard is the last element
+	// commandZone holds the player's cards in the command zone (408.1).
+	commandZone []string
+	// commander is the name of the player's commander (903.3); "" if they have none.
+	// The deck is a singleton (903.5b), so the name identifies the card among the ones the player owns.
+	commander string
+	// commanderCasts is the number of times the player has cast their commander from the command zone this game (903.8).
+	commanderCasts int
 
 	battlefield []Permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn
 	pool        manaPool
 	life        int
 	poison      int // poison counters (122.1f)
-	turnBegan   int // the turn number of their most recent turn; 0 before their first turn (302.6)
+	// commanderDamage is the combat damage dealt to the player over the course of the game by each player's commander, indexed by its owner (903.10a).
+	commanderDamage []int
+	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)

@@ -152,3 +152,42 @@ func permanentNames(g *engine.Game, p int) []string {
 	}
 	return names
 }
+
+// atraxa is player 0's commander in the games mustNewCommanderGameInMainPhase starts.
+const atraxa = "Atraxa, Praetors' Voice"
+
+// atraxaCost returns the mana that pays Atraxa's mana cost, {G}{W}{U}{B}.
+func atraxaCost() []engine.Color {
+	return []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlack}
+}
+
+// mustNewCommanderGameInMainPhase starts a four-player Commander game in which every player has a library to draw from and Atraxa as their commander,
+// and moves it to player 0's first precombat main phase.
+func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
+	t.Helper()
+
+	commanders := []string{atraxa, atraxa, atraxa, atraxa}
+	g, err := engine.NewCommanderGame(commanders)
+	if err != nil {
+		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
+	}
+	for p := range g.PlayerCount() {
+		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
+	}
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	return g
+}
+
+// mustTapForMana has the player tap the permanent for mana.
+func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
+	t.Helper()
+
+	if err := g.TapForMana(p, id, engine.ManaChoice{}); err != nil {
+		t.Fatalf("TapForMana(%d, %d) returned unexpected error: %v", p, id, err)
+	}
+}
+
+// allColors lists every type of mana (106.1b).
+func allColors() []engine.Color {
+	return []engine.Color{engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen, engine.ColorColorless}
+}

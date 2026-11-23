@@ -15,7 +15,7 @@ func TestRule305_6_BasicLandTapsForItsColor(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
 
-	if err := g.TapForMana(0, island); err != nil {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
 	}
 
@@ -36,11 +36,11 @@ func TestRule107_5_TappedLandCantTapAgain(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
-	if err := g.TapForMana(0, island); err != nil {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
 	}
 
-	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrTapped) {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrTapped) {
 		t.Errorf("second TapForMana(0, Island) error = %v, want %v", err, engine.ErrTapped)
 	}
 	if got := g.ManaInPool(0, engine.ColorBlue); got != 1 {
@@ -54,7 +54,7 @@ func TestRule500_5_ManaPoolEmptiesAtEndOfStep(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
-	if err := g.TapForMana(0, island); err != nil {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
 	}
 
@@ -71,7 +71,7 @@ func TestRule502_3_ActivePlayerUntapsTheirPermanents(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	island := mustPlayIsland(t, g)
-	if err := g.TapForMana(0, island); err != nil {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Island) returned unexpected error: %v", err)
 	}
 
@@ -98,7 +98,7 @@ func TestRule605_3a_ManaAbilitiesNeedPriority(t *testing.T) {
 	island := mustPlayIsland(t, g)
 	g.PassPriority() // player 1 has priority
 
-	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrNoPriority) {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("TapForMana(0, Island) without priority error = %v, want %v", err, engine.ErrNoPriority)
 	}
 	if got := g.ManaInPool(0, engine.ColorBlue); got != 0 {
@@ -115,7 +115,7 @@ func TestRule117_4_ActivatingAManaAbilityRestartsThePasses(t *testing.T) {
 	forest := engine.PutOntoBattlefield(g, 1, "Forest")
 
 	g.PassPriority() // player 0 passes in their upkeep
-	if err := g.TapForMana(1, forest); err != nil {
+	if err := g.TapForMana(1, forest, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(1, Forest) returned unexpected error: %v", err)
 	}
 	g.PassPriority() // player 1
@@ -139,7 +139,7 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 	passAll(g) // Sol Ring resolves
 	solRing := mustFindPermanent(t, g, 0, "Sol Ring")
 
-	if err := g.TapForMana(0, solRing); err != nil {
+	if err := g.TapForMana(0, solRing, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Sol Ring) returned unexpected error: %v", err)
 	}
 

@@ -81,7 +81,7 @@ func TestRule117_3c_StateBasedActionsBeforeTheActorGetsPriorityBack(t *testing.T
 		{name: "tap_ancient_tomb_at_2_life", act: func(g *engine.Game) error {
 			tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
 			engine.SetLife(g, 0, 2)
-			return g.TapForMana(0, tomb)
+			return g.TapForMana(0, tomb, engine.ManaChoice{})
 		}},
 		{name: "play_land_at_0_life", act: func(g *engine.Game) error {
 			engine.SetLife(g, 0, 0)

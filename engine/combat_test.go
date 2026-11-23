@@ -395,6 +395,28 @@ func TestRule800_4e_NoCombatDamageToAPlayerWhoLeft(t *testing.T) {
 	}
 }
 
+// TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard checks 704.5g, 701.8a, 404.2: a creature destroyed by lethal damage goes to its owner's graveyard,
+// not to the graveyard of the player controlling it.
+func TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	blocker := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: bears})
+	passAll(g)
+
+	if got, want := g.Graveyard(2), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(2) = %q, want %q", got, want)
+	}
+	if got := g.Graveyard(1); len(got) != 0 {
+		t.Errorf("Graveyard(1) = %q, want empty", got)
+	}
+}
+
 // damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
 func damageOn(g *engine.Game, p int, id engine.ObjectID) (dmg int, ok bool) {
 	perm, ok := permanentOf(g, p, id)
