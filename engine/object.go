@@ -64,7 +64,7 @@ type characteristics struct {
 	types      TypeSet
 	subtypes   []string
 	keywords   KeywordSet
-	tapsFor    ManaAbility
+	abilities  []Ability
 	power      int
 	toughness  int
 }
@@ -81,7 +81,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		types:      def.Types,
 		subtypes:   def.Subtypes,
 		keywords:   def.Keywords,
-		tapsFor:    def.TapsFor,
+		abilities:  def.Abilities,
 		power:      def.Power - o.counters[CounterKindMinusOneMinusOne],
 		toughness:  def.Toughness - o.counters[CounterKindMinusOneMinusOne],
 	}

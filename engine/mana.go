@@ -85,23 +85,27 @@ var ErrTapped = errors.New("permanent is already tapped")
 // ErrSummoningSick is returned when a player activates the {T} ability of a creature they haven't controlled continuously since their most recent turn began (302.6).
 var ErrSummoningSick = errors.New("creature hasn't been under its controller's control since their most recent turn began")
 
-// ManaChoice holds the choices a player makes as their mana ability resolves (605.3b); its zero value makes none, which is all a fixed ability such as a basic land's needs.
+// ManaChoice names the mana ability a player activates and holds the choices they make as it resolves (605.3b);
+// its zero value activates the first ability and makes no other choice, which is all a basic land needs.
 type ManaChoice struct {
+	// Ability is the index, among the permanent's abilities, of the mana ability the player activates; 0, the first, is a basic land's only one.
+	Ability int
 	// Color is the color the player chooses for an ability that adds one mana of a color of their choice,
 	// such as Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4); an ability that makes no choice ignores it.
 	Color Color
 }
 
-// TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a), with the choices it needs:
+// TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err := g.checkManaSource(p, id); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
-	ability := g.characteristics(id).tapsFor
-	if !ability.exists() {
+	abilities := g.characteristics(id).abilities
+	if choice.Ability < 0 || choice.Ability >= len(abilities) || !abilities[choice.Ability].Mana.exists() {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
 	}
+	ability := abilities[choice.Ability].Mana
 	mana, err := g.manaAdded(p, ability, choice)
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)

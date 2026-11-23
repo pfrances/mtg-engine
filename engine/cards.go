@@ -97,9 +97,9 @@ type CardDef struct {
 	Types      TypeSet
 	Subtypes   []string
 	Keywords   KeywordSet
-	TapsFor    ManaAbility // its "{T}: Add ..." mana ability (605.1a); the zero value if it has none
-	Power      int         // a creature's power (208.1)
-	Toughness  int         // a creature's toughness (208.1)
+	Abilities  []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
+	Power      int       // a creature's power (208.1)
+	Toughness  int       // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -110,7 +110,7 @@ func (c *CardDef) inColorIdentity(color Color) bool {
 
 // Ability is an ability a card has (113.1).
 type Ability struct {
-	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is
+	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -166,22 +166,22 @@ func catalogCards() []*CardDef {
 	legendary := NewSupertypeSet(SupertypeLegendary)
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
-		{Name: "Plains", Supertypes: basicLand, Types: land, Subtypes: []string{"Plains"}, TapsFor: AddsMana(Mana{ColorWhite: 1})},
-		{Name: "Island", Supertypes: basicLand, Types: land, Subtypes: []string{"Island"}, TapsFor: AddsMana(Mana{ColorBlue: 1})},
-		{Name: "Swamp", Supertypes: basicLand, Types: land, Subtypes: []string{"Swamp"}, TapsFor: AddsMana(Mana{ColorBlack: 1})},
-		{Name: "Mountain", Supertypes: basicLand, Types: land, Subtypes: []string{"Mountain"}, TapsFor: AddsMana(Mana{ColorRed: 1})},
-		{Name: "Forest", Supertypes: basicLand, Types: land, Subtypes: []string{"Forest"}, TapsFor: AddsMana(Mana{ColorGreen: 1})},
+		{Name: "Plains", Supertypes: basicLand, Types: land, Subtypes: []string{"Plains"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
+		{Name: "Island", Supertypes: basicLand, Types: land, Subtypes: []string{"Island"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
+		{Name: "Swamp", Supertypes: basicLand, Types: land, Subtypes: []string{"Swamp"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
+		{Name: "Mountain", Supertypes: basicLand, Types: land, Subtypes: []string{"Mountain"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
+		{Name: "Forest", Supertypes: basicLand, Types: land, Subtypes: []string{"Forest"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
 		// {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
-		{Name: "Ancient Tomb", Types: land, TapsFor: ManaAbility{Kind: ManaAbilityKindFixed, Mana: Mana{ColorColorless: 2}, Damage: 2}},
-		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, TapsFor: AddsMana(Mana{ColorColorless: 2})},
-		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, TapsFor: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}},
+		{Name: "Ancient Tomb", Types: land, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindFixed, Mana: Mana{ColorColorless: 2}, Damage: 2}}}},
+		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
+		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
 			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Phyrexian", "Elf", "Warrior"},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
 			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Elf", "Druid"},
-			TapsFor: AddsMana(Mana{ColorGreen: 1}), Power: 1, Toughness: 1,
+			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
