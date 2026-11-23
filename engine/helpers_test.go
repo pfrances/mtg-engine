@@ -92,3 +92,16 @@ func countOf(pool []engine.Color, c engine.Color) int {
 	}
 	return n
 }
+
+// mustCastWithFloatingMana puts the card in the player's hand and the mana in their pool, then has them cast it.
+func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p int, name string, mana ...engine.Color) {
+	t.Helper()
+
+	engine.PutInHand(g, p, name)
+	for _, c := range mana {
+		engine.AddMana(g, p, c)
+	}
+	if err := g.CastSpell(p, name); err != nil {
+		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
+	}
+}

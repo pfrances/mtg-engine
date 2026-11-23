@@ -31,6 +31,21 @@ func (g *Game) CastSpell(p int, name string) error {
 	return nil
 }
 
+// resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
+func (g *Game) resolveTop() {
+	top := g.stack[len(g.stack)-1]
+	g.stack = g.stack[:len(g.stack)-1]
+	g.lastID++ // 400.7: the permanent is a new object
+	pl := &g.players[top.controller]
+	pl.battlefield = append(pl.battlefield, permanent{id: g.lastID, name: top.name}) // 608.3a
+	g.passes = 0
+	// TODO(#1): check state-based actions before the active player receives priority.
+	g.priority = g.active
+	if g.players[g.priority].lost {
+		g.priority = g.nextInGame(g.priority) // 800.4j
+	}
+}
+
 // Stack returns the names of the objects on the stack, from the bottom up: the last one is on top (405.2).
 func (g *Game) Stack() []string {
 	names := make([]string, 0, len(g.stack))

@@ -112,7 +112,7 @@ func (g *Game) Winner() (p int, ok bool) {
 }
 
 // PassPriority passes priority to the next player in turn order (117.3d).
-// Once every player still in the game has passed in succession with an empty stack, the step ends (500.2).
+// Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
 	if g.over {
 		return
@@ -121,6 +121,10 @@ func (g *Game) PassPriority() {
 	if g.passes < g.playersInGame() {
 		// TODO(#1): check state-based actions before the next player receives priority.
 		g.priority = g.nextInGame(g.priority)
+		return
+	}
+	if len(g.stack) > 0 {
+		g.resolveTop()
 		return
 	}
 	g.endStep()
