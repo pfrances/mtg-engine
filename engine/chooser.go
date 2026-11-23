@@ -17,6 +17,8 @@ type Chooser interface {
 	// OrderTriggers returns the triggered abilities player p controls, which triggered since a player last received priority, in the order p puts them on the stack (603.3b):
 	// the first one goes on the stack first, so resolves last. It returns each of them once.
 	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
+	// Proliferate returns the permanents and the players that player p chooses as they proliferate (701.34a), among those with a counter, each at most once.
+	Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID)
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -58,4 +60,23 @@ func (DefaultChooser) ReturnCommander(*Game, ObjectID) bool { return true }
 // OrderTriggers keeps the order the engine gives them in: by trigger event, in the order the events happened, then by source, in the order the sources became objects.
 func (DefaultChooser) OrderTriggers(_ *Game, _ PlayerID, triggered []TriggeredAbility) []TriggeredAbility {
 	return triggered
+}
+
+// Proliferate chooses what gains p from one more counter of each kind: the permanents p controls that have a +1/+1 counter and no -1/-1 counter,
+// the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents still in the game who have a poison counter.
+// It never chooses p, whose only counters can be poison counters.
+func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID) {
+	for _, id := range g.battlefield {
+		c := &g.objects[id].counters
+		plus, minus := c[CounterKindPlusOnePlusOne] > 0, c[CounterKindMinusOneMinusOne] > 0
+		if mine := g.controller(id) == p; (mine && plus && !minus) || (!mine && minus && !plus) {
+			permanents = append(permanents, id)
+		}
+	}
+	for q := range g.playerCount() {
+		if q != p && !g.players[q].lost && g.players[q].counters[CounterKindPoison] > 0 {
+			players = append(players, q)
+		}
+	}
+	return permanents, players
 }

@@ -125,6 +125,8 @@ const (
 	EffectKindEachOpponentLosesLife EffectKind = iota + 1
 	// EffectKindGainLife has the ability's controller gain life of the effect's amount (119.3).
 	EffectKindGainLife
+	// EffectKindProliferate has the ability's controller proliferate (701.34).
+	EffectKindProliferate
 )
 
 // Effect is an instruction an ability follows as it resolves (608.2c).
@@ -222,12 +224,12 @@ func catalogCards() []*CardDef {
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
-		// TODO(#10): flying, vigilance, deathtouch, lifelink. TODO(#15): proliferate.
+		// TODO(#10): flying, vigilance, deathtouch, lifelink.
 		{
 			// At the beginning of your end step, proliferate.
 			Name: "Atraxa, Praetors' Voice", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1, ColorBlack: 1, ColorGreen: 1}},
 			Supertypes: legendary, Types: creature, Subtypes: []string{"Phyrexian", "Angel", "Horror"}, Power: 4, Toughness: 4,
-			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}}},
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},

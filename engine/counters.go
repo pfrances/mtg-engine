@@ -18,6 +18,15 @@ const counterKindCount = CounterKindPlusOnePlusOne + 1
 // counters counts the counters an object or a player has, indexed by kind (122.1). Its zero value is no counters.
 type counters [counterKindCount]int
 
+// proliferate adds one counter of each kind there already is (701.34a).
+func (c *counters) proliferate() {
+	for kind, n := range c {
+		if n > 0 {
+			c[kind]++
+		}
+	}
+}
+
 // Counters returns the number of counters of the kind on the object (122.1); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Counters(id ObjectID, kind CounterKind) int {
