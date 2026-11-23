@@ -328,6 +328,11 @@ func catalogCards() []*CardDef {
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
+			// {T}: Add one mana of any color.
+			// TODO(#30): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
+			Name: "Chromatic Lantern", Cost: ManaCost{Generic: 3}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}},
+		},
+		{
 			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, "Warrior"},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},

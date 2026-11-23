@@ -367,3 +367,19 @@ func TestBloatedContaminatorTramplesPoisonsAndProliferates(t *testing.T) {
 		t.Errorf("PoisonCounters(1) = %d, want 2", got)
 	}
 }
+
+// TestChromaticLanternTapsForAnyColor checks Chromatic Lantern's "{T}: Add one mana of any color" (605.1a, 106.1a).
+func TestChromaticLanternTapsForAnyColor(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+
+	if err := g.TapForMana(0, lantern, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Chromatic Lantern, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
+	}
+
+	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlack, got)
+	}
+}
