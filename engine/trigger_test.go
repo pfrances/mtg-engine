@@ -359,3 +359,45 @@ func TestRule109_2_CreatureSpellBecomingATargetIsntACreature(t *testing.T) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
 }
+
+// fixedTargetsChooser chooses the targets it holds for each triggered ability, whatever it is offered, and chooses everything else as DefaultChooser does.
+type fixedTargetsChooser struct {
+	engine.DefaultChooser
+
+	targets []engine.Target
+}
+
+func (c fixedTargetsChooser) Targets(*engine.Game, engine.PlayerID, engine.ObjectID, [][]engine.Target) []engine.Target {
+	return c.targets
+}
+
+// TestRule603_3d_TriggeredAbilityWithIllegalChosenTargetsIsRemoved checks 603.3d: the engine checks the targets a Chooser returns for a triggered ability,
+// and removes from the stack an ability for which they aren't legal, as for one for which no legal choice exists: Venerated Rotpriest's ability can't target its own controller,
+// nor have two targets.
+func TestRule603_3d_TriggeredAbilityWithIllegalChosenTargetsIsRemoved(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		targets []engine.Target
+	}{
+		{name: "not_an_opponent", targets: []engine.Target{engine.TargetPlayer(0)}},
+		{name: "too_many", targets: []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(2)}},
+		{name: "none", targets: nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, fixedTargetsChooser{targets: tc.targets})
+			rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+			mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(rotpriest), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+
+			if got, want := names(g, g.Stack()), []string{"Infectious Bite"}; !slices.Equal(got, want) {
+				t.Errorf("Stack() with targets %v chosen = %q, want %q", tc.targets, got, want)
+			}
+		})
+	}
+}

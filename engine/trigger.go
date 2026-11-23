@@ -53,7 +53,7 @@ func (g *Game) putTriggersOnStack() bool {
 }
 
 // putTrigger puts the triggered ability of the source on the stack under the controller's control (603.3), who chooses its targets, if it has any (603.3d);
-// an ability for one of whose targets there is no legal choice is removed from the stack instead.
+// an ability for one of whose targets there is no legal choice is removed from the stack instead, and so is one for which the [Chooser] returns targets that aren't legal.
 func (g *Game) putTrigger(source ObjectID, ability *Ability, controller PlayerID) {
 	id := g.putAbility(source, ability, controller)
 	if len(ability.Targets) == 0 {
@@ -64,7 +64,12 @@ func (g *Game) putTrigger(source ObjectID, ability *Ability, controller PlayerID
 		g.removeObject(id) // 603.3d
 		return
 	}
-	g.setTargets(id, g.chooser.Targets(g, controller, id, candidates))
+	targets := g.chooser.Targets(g, controller, id, candidates)
+	if g.checkTargets(ability.Targets, targets, controller) != nil {
+		g.removeObject(id)
+		return
+	}
+	g.setTargets(id, targets)
 }
 
 // abilityOf returns the ability of the source the triggered ability is, as it triggered; the pending triggers hold it.
