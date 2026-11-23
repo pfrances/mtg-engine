@@ -64,7 +64,7 @@ func (g *Game) CastCommander(p int) error {
 	return nil
 }
 
-// returnCommanders puts each commander in its owner's graveyard into the command zone, the state-based action of 903.9a; it reports whether it moved any.
+// returnCommanders puts each commander in its owner's graveyard or in exile into the command zone, the state-based action of 903.9a; it reports whether it moved any.
 // Only a commander put there since the last check may move, and the engine always moves it, so any commander still there arrived since then.
 // TODO(#16): let the owner leave it there.
 // TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
@@ -72,8 +72,16 @@ func (g *Game) returnCommanders() bool {
 	moved := false
 	for p := range g.players {
 		pl := &g.players[p]
-		if i := slices.Index(pl.graveyard, pl.commander); pl.commander != "" && i >= 0 {
+		if pl.commander == "" {
+			continue
+		}
+		if i := slices.Index(pl.graveyard, pl.commander); i >= 0 {
 			pl.graveyard = slices.Delete(pl.graveyard, i, i+1)
+			pl.commandZone = append(pl.commandZone, pl.commander)
+			moved = true
+		}
+		if i := slices.Index(g.exile, exiledCard{name: pl.commander, owner: p}); i >= 0 {
+			g.exile = slices.Delete(g.exile, i, i+1)
 			pl.commandZone = append(pl.commandZone, pl.commander)
 			moved = true
 		}

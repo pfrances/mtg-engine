@@ -1,5 +1,7 @@
 package engine
 
+import "slices"
+
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
 // PutOnTopOfLibrary puts the cards on the player's library one at a time, so the last one given ends up on top.
@@ -53,4 +55,15 @@ func GivePoisonCounters(g *Game, p, n int) {
 // It changes no life total: only the count toward 21 (903.10a).
 func DealCommanderDamage(g *Game, p, owner, n int) {
 	g.players[p].commanderDamage[owner] += n
+}
+
+// ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
+func ExilePermanent(g *Game, id ObjectID) {
+	for p := range g.players {
+		pl := &g.players[p]
+		if perm := pl.permanent(id); perm != nil {
+			g.exile = append(g.exile, exiledCard{name: perm.Name, owner: perm.owner})
+			pl.battlefield = slices.DeleteFunc(pl.battlefield, func(perm Permanent) bool { return perm.ID == id })
+		}
+	}
 }

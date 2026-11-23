@@ -113,7 +113,7 @@ func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T)
 
 	g := mustNewCommanderGameInMainPhase(t)
 	addMana(g, atraxaCost()...)
-	commander := mustCastCommander(t, g, 0)
+	commander := mustCastCommander(t, g)
 
 	mustLoseInCombat(t, g, commander)
 
@@ -128,13 +128,33 @@ func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T)
 	}
 }
 
+// TestRule903_9a_CommanderInExileReturnsToTheCommandZone checks 903.9a: a commander put into exile may be put into the command zone
+// the next time state-based actions are checked; the engine always has the owner do so.
+func TestRule903_9a_CommanderInExileReturnsToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	addMana(g, atraxaCost()...)
+	commander := mustCastCommander(t, g)
+	engine.ExilePermanent(g, commander)
+
+	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+
+	if got, want := g.CommandZone(0), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(0) after the commander was exiled = %q, want %q", got, want)
+	}
+	if got := g.Exile(); len(got) != 0 {
+		t.Errorf("Exile() after the commander was exiled = %q, want empty", got)
+	}
+}
+
 // TestRule903_8_CommanderTax checks 903.8, 601.2f: casting a commander from the command zone costs {2} more for each previous time its owner cast it from there this game.
 func TestRule903_8_CommanderTax(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
 	addMana(g, atraxaCost()...)
-	mustLoseInCombat(t, g, mustCastCommander(t, g, 0))
+	mustLoseInCombat(t, g, mustCastCommander(t, g))
 	mustPassUntil(t, g, 5, engine.StepPostcombatMain)
 	addMana(g, atraxaCost()...)
 	addMana(g, engine.ColorColorless)
@@ -287,9 +307,10 @@ func TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander(t *testing.T) {
 
 // mustCastCommander has the active player cast their commander from the command zone with the mana in their pool, then has every player pass so it resolves;
 // it returns the permanent the commander becomes.
-func mustCastCommander(t *testing.T, g *engine.Game, p int) engine.ObjectID {
+func mustCastCommander(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()
 
+	p := g.ActivePlayer()
 	if err := g.CastCommander(p); err != nil {
 		t.Fatalf("CastCommander(%d) returned unexpected error: %v", p, err)
 	}
@@ -323,7 +344,7 @@ func mustHitWithCommander(t *testing.T, g *engine.Game, defender int) {
 	t.Helper()
 
 	addMana(g, atraxaCost()...)
-	commander := mustCastCommander(t, g, 0)
+	commander := mustCastCommander(t, g)
 	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: commander, Defender: defender})
 	mustPassUntil(t, g, 5, engine.StepCombatDamage)
