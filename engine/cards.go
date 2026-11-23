@@ -83,6 +83,8 @@ const (
 	KeywordLifelink
 	// KeywordHaste lets the creature attack and pay {T} costs even if its controller hasn't controlled it since their most recent turn began (702.10).
 	KeywordHaste
+	// KeywordFirstStrike has the creature deal its combat damage in a combat damage step of its own, before creatures without first strike (702.7).
+	KeywordFirstStrike
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -318,6 +320,10 @@ func catalogCards() []*CardDef {
 			Name: "Thrummingbird", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bird", "Horror"},
 			Keywords: NewKeywordSet(KeywordFlying), Power: 1, Toughness: 1,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		{
+			Name: "Youthful Knight", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Knight"},
+			Keywords: NewKeywordSet(KeywordFirstStrike), Power: 2, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{

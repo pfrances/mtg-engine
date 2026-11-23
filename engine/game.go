@@ -205,9 +205,12 @@ func (g *Game) Clone() *Game {
 	c.events = slices.Clone(g.events)
 	c.pending = slices.Clone(g.pending)
 	c.combat = combat{
-		declaring: slices.Clone(g.combat.declaring),
-		attacks:   slices.Clone(g.combat.attacks),
-		blocks:    slices.Clone(g.combat.blocks),
+		declaring:   slices.Clone(g.combat.declaring),
+		attacks:     slices.Clone(g.combat.attacks),
+		blocks:      slices.Clone(g.combat.blocks),
+		damageSteps: g.combat.damageSteps,
+		firstStrike: g.combat.firstStrike,
+		struckFirst: slices.Clone(g.combat.struckFirst),
 	}
 	pcg := *g.pcg
 	c.pcg = &pcg
@@ -300,11 +303,14 @@ func (g *Game) PassPriority() {
 		return
 	}
 	g.endStep()
-	if g.step == StepCleanup {
+	switch {
+	case g.step == StepCleanup:
 		g.beginStep(StepCleanup) // 514.3a: another cleanup step
-		return
+	case g.step == StepCombatDamage && g.combat.hasSecondDamageStep():
+		g.beginStep(StepCombatDamage) // 510.4: the second combat damage step
+	default:
+		g.beginStep(g.step + 1)
 	}
-	g.beginStep(g.step + 1)
 }
 
 func (g *Game) playersInGame() int {

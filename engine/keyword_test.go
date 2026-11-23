@@ -154,3 +154,55 @@ func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
 		t.Errorf("DeclareAttackers(0, Test Healer with haste attacking 1) on the turn it entered returned unexpected error: %v", err)
 	}
 }
+
+// TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst checks 702.7b, 510.4: when an attacking or blocking creature has first strike, the combat damage step
+// splits in two, players receiving priority after each: only creatures with first strike assign combat damage in the first, and the others in the second.
+// So Youthful Knight (2/1, first strike) destroys the blocking Grizzly Bears before they deal damage, and a creature dealt lethal damage in the first step,
+// removed from combat, deals none in the second (510.1d).
+func TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: knight})
+	passAll(g) // declare blockers
+
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() after the first combat damage step began = %v, want %v", got, engine.StepCombatDamage)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) after the first combat damage step = %q, want %q", got, want)
+	}
+	passAll(g) // first combat damage step
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() after the first combat damage step = %v, want a second %v", got, engine.StepCombatDamage)
+	}
+	if got, ok := damageOn(g, 0, knight); !ok || got != 0 {
+		t.Errorf("damageOn(0, Youthful Knight) as the second combat damage step begins = %d, %t, want 0, true", got, ok)
+	}
+	passAll(g) // second combat damage step
+	if got := g.Step(); got != engine.StepEndOfCombat {
+		t.Errorf("Step() after the second combat damage step = %v, want %v", got, engine.StepEndOfCombat)
+	}
+}
+
+// TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep checks 702.7b, 510.4: a creature with first strike that assigned combat damage in the first combat damage step
+// assigns none in the second, so an unblocked Youthful Knight deals its 2 damage once.
+func TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) = %d, want 38", got)
+	}
+}
