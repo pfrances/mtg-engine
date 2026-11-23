@@ -27,7 +27,7 @@ type combat struct {
 	declaring []PlayerID
 	attacks   []Attack // the attacking creatures, in the order they were declared
 	blocks    []Block  // the blocking creatures, in the order they were declared
-	// damageSteps counts the combat damage steps begun in this combat: two when one of them is for creatures with first strike or double strike (510.4).
+	// damageSteps counts the combat damage steps begun in this combat: two when the first is for creatures with first strike or double strike (510.4).
 	damageSteps int
 	// firstStrike reports whether the first combat damage step is for creatures with first strike or double strike only, so that a second one follows (510.4).
 	firstStrike bool
@@ -179,13 +179,13 @@ func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
 func (g *Game) canBlock(id ObjectID) bool { return g.isCreature(id) && !g.objects[id].tapped }
 
 // dealCombatDamage has each attacking and blocking creature that assigns combat damage in this combat damage step assign it (510.1), then deals it all at once (510.2).
-// If an attacking or blocking creature has first strike as the first combat damage step begins, only creatures with first strike assign combat damage in it,
-// and those that didn't assign any in it do in a second combat damage step (510.4, 702.7b).
+// If an attacking or blocking creature has first strike or double strike as the first combat damage step begins, only those creatures assign combat damage in it,
+// and those that didn't, along with those with double strike, do in a second combat damage step (510.4, 702.7b, 702.4b).
 func (g *Game) dealCombatDamage() {
 	c := &g.combat
 	c.damageSteps++
 	if c.damageSteps == 1 {
-		c.firstStrike = slices.ContainsFunc(g.creaturesInCombat(), func(id ObjectID) bool { return g.hasKeyword(id, KeywordFirstStrike) })
+		c.firstStrike = slices.ContainsFunc(g.creaturesInCombat(), g.strikesFirst)
 	}
 	var dealt []damage
 	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
@@ -211,17 +211,22 @@ func (g *Game) dealCombatDamage() {
 }
 
 // assignsCombatDamage reports whether the creature in combat assigns combat damage in the current combat damage step (510.4):
-// in the first of two, only creatures with first strike do; in the second, only those that didn't in the first.
+// in the first of two, only creatures with first strike or double strike do; in the second, only those that didn't in the first, and those with double strike.
 func (g *Game) assignsCombatDamage(id ObjectID) bool {
 	c := &g.combat
 	switch {
 	case !c.firstStrike:
 		return true
 	case c.damageSteps == 1:
-		return g.hasKeyword(id, KeywordFirstStrike) // 702.7b
+		return g.strikesFirst(id) // 702.7b, 702.4b
 	default:
-		return !slices.Contains(c.struckFirst, id)
+		return !slices.Contains(c.struckFirst, id) || g.hasKeyword(id, KeywordDoubleStrike) // 702.4b
 	}
+}
+
+// strikesFirst reports whether the creature has first strike or double strike, so assigns combat damage in the first of two combat damage steps (510.4).
+func (g *Game) strikesFirst(id ObjectID) bool {
+	return g.hasKeyword(id, KeywordFirstStrike) || g.hasKeyword(id, KeywordDoubleStrike)
 }
 
 // creaturesInCombat returns the attacking creatures, then the blocking creatures still on the battlefield, in the order they were declared (506.4).

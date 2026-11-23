@@ -85,6 +85,8 @@ const (
 	KeywordHaste
 	// KeywordFirstStrike has the creature deal its combat damage in a combat damage step of its own, before creatures without first strike (702.7).
 	KeywordFirstStrike
+	// KeywordDoubleStrike has the creature deal its combat damage both in the combat damage step of creatures with first strike and in the regular one (702.4).
+	KeywordDoubleStrike
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -324,6 +326,10 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Youthful Knight", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Knight"},
 			Keywords: NewKeywordSet(KeywordFirstStrike), Power: 2, Toughness: 1,
+		},
+		{
+			Name: "Fencing Ace", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Soldier"},
+			Keywords: NewKeywordSet(KeywordDoubleStrike), Power: 1, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{

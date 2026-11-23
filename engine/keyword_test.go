@@ -206,3 +206,23 @@ func TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep(t *testing.T) {
 		t.Errorf("Life(1) = %d, want 38", got)
 	}
 }
+
+// TestRule702_4b_DoubleStrikeDealsDamageInBothSteps checks 702.4b, 510.4: a creature with double strike assigns combat damage in both combat damage steps,
+// so an unblocked Fencing Ace (1/1) deals 1 damage twice, while a Grizzly Bears attacking beside it deals its damage once, in the second.
+func TestRule702_4b_DoubleStrikeDealsDamageInBothSteps(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ace, bears := engine.PutOntoBattlefield(g, 0, "Fencing Ace"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: ace, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) after the first combat damage step = %d, want 39", got)
+	}
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	if got := g.Life(1); got != 36 {
+		t.Errorf("Life(1) after the second combat damage step = %d, want 36", got)
+	}
+}
