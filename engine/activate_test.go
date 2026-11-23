@@ -151,7 +151,8 @@ func mustCastDef(t *testing.T, g *engine.Game, def *engine.CardDef, mana ...engi
 }
 
 // TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility checks 302.6, 602.5a: a creature's ability with {T} in its cost can't be activated
-// unless its controller has controlled it continuously since their most recent turn began; a noncreature permanent's can, such as Contagion Engine's.
+// unless its controller has controlled it continuously since their most recent turn began, as they have on their next turn;
+// a noncreature permanent's can, such as Contagion Engine's.
 func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) {
 	t.Parallel()
 
@@ -165,6 +166,9 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 		t.Errorf("ActivateAbility(0, Test Healer) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
 	}
 	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
+
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
+	mustActivate(t, g, healer, 0)
 }
 
 // TestRule602_5d_ActivateOnlyAsASorcery checks 602.5d, 307.1: an ability that reads "Activate only as a sorcery" follows the timing of a sorcery,
