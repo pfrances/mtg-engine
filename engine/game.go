@@ -77,6 +77,7 @@ type Game struct {
 	over     bool
 	winner   int // meaningful only once over; -1 for a draw
 	lastID   ObjectID
+	stack    []spell // the top of the stack is the last element
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.

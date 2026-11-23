@@ -67,3 +67,12 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 	}
 	return id
 }
+
+// mustTapForMana has the player tap the permanent for mana.
+func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
+	t.Helper()
+
+	if err := g.TapForMana(p, id); err != nil {
+		t.Fatalf("TapForMana(%d, %d) returned unexpected error: %v", p, id, err)
+	}
+}

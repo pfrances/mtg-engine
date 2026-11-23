@@ -18,3 +18,8 @@ func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
 	g.players[p].battlefield = append(g.players[p].battlefield, permanent{id: g.lastID, name: name})
 	return g.lastID
 }
+
+// AddMana puts one mana of the color in the player's mana pool, as if they had activated a mana ability earlier in the step.
+func AddMana(g *Game, p int, c Color) {
+	g.players[p].addMana(c)
+}
