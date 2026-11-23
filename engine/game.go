@@ -208,6 +208,11 @@ func (g *Game) beginStep(s Step) {
 			return
 		}
 	}
+	if s == StepCleanup {
+		for p := range g.players {
+			g.players[p].removeDamage() // 514.2
+		}
+	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
 	if s == StepUntap || s == StepCleanup {
 		g.endStep()
@@ -255,10 +260,13 @@ func (g *Game) draw(p int) {
 	pl.hand = append(pl.hand, top)
 }
 
-// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5).
+// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
 func (g *Game) endStep() {
 	for p := range g.players {
 		g.players[p].emptyPool()
+	}
+	if g.step == StepEndOfCombat {
+		g.attacks, g.blocks = nil, nil
 	}
 }
 
@@ -358,6 +366,12 @@ func (pl *player) permanent(id ObjectID) *Permanent {
 func (pl *player) untap() {
 	for i := range pl.battlefield {
 		pl.battlefield[i].Tapped = false
+	}
+}
+
+func (pl *player) removeDamage() {
+	for i := range pl.battlefield {
+		pl.battlefield[i].Damage = 0
 	}
 }
 

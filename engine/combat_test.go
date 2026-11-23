@@ -310,6 +310,52 @@ func TestRule510_1c_LethalDamageToEachBlockerInTurn(t *testing.T) {
 	}
 }
 
+// TestRule514_2_DamageWearsOffInCleanup checks 514.2, 120.6: damage marked on a creature stays there until the cleanup step, which removes it.
+func TestRule514_2_DamageWearsOffInCleanup(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: bears})
+	passAll(g) // declare blockers
+	passAll(g) // combat damage
+	passAll(g) // end of combat
+	passAll(g) // postcombat main
+
+	if got, ok := damageOn(g, 1, giant); !ok || got != 2 {
+		t.Errorf("damage on Hill Giant in the end step = %d, %t, want 2, true", got, ok)
+	}
+	passAll(g) // end step, then cleanup
+	if got, ok := damageOn(g, 1, giant); !ok || got != 0 {
+		t.Errorf("damage on Hill Giant after cleanup = %d, %t, want 0, true", got, ok)
+	}
+}
+
+// TestRule511_3_CreaturesLeaveCombatAsItEnds checks 511.3, 509.1h: as the end of combat step ends, creatures are removed from combat,
+// so an attacker blocked in one combat isn't still blocked in the next.
+func TestRule511_3_CreaturesLeaveCombatAsItEnds(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: giant})
+	mustPassUntil(t, g, 5, engine.StepDeclareAttackers) // player 0's next turn
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	mustPassUntil(t, g, 5, engine.StepCombatDamage)
+
+	if got := g.Life(1); got != 37 {
+		t.Errorf("Life(1) after an unblocked Hill Giant = %d, want 37", got)
+	}
+}
+
 // mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
 func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 	t.Helper()
