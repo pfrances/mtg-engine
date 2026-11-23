@@ -273,3 +273,23 @@ func TestInexorableTideProliferatesWhenItsControllerCastsAnySpell(t *testing.T) 
 		t.Errorf("PoisonCounters(2) = %d, want 2", got)
 	}
 }
+
+// TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl checks Collective Unconscious: its caster draws a card for each creature they control,
+// counted as it resolves (608.2h): not the creatures other players control, nor their noncreature permanents.
+func TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	hand := len(g.Hand(0))
+
+	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	passAll(g)
+
+	if got, want := len(g.Hand(0)), hand+2; got != want {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+}

@@ -435,6 +435,11 @@ func catalogCards() []*CardDef {
 			Name: "Inexorable Tide", Cost: ManaCost{Symbols: Mana{ColorBlue: 2}, Generic: 3}, Types: NewTypeSet(CardTypeEnchantment),
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindYouCastSpell}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
+		// Draw a card for each creature you control.
+		{
+			Name: "Collective Unconscious", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 4}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindDraw, Amount: CountOf(ObjectFilter{Types: creature, Controller: ControllerYou})}}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

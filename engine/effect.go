@@ -78,13 +78,16 @@ const (
 	amountPowerOfTarget
 	// amountX is the value of X announced for the spell (107.3a).
 	amountX
+	// amountCount is the number of permanents matching a filter.
+	amountCount
 )
 
 // Amount is a number an effect uses (107.1), worked out as the effect is applied (608.2h); its zero value is the number 0.
 type Amount struct {
 	kind   amountKind
-	n      int // a fixed amount's number
-	target int // the index of the target whose power the amount is
+	n      int          // a fixed amount's number
+	target int          // the index of the target whose power the amount is
+	filter ObjectFilter // what the permanents a count counts must be
 }
 
 // Fixed returns the amount n, the same each time.
@@ -96,6 +99,9 @@ func PowerOfTarget(target int) Amount { return Amount{kind: amountPowerOfTarget,
 
 // ValueOfX returns the amount that is X, as announced for the spell as it was cast (107.3a).
 func ValueOfX() Amount { return Amount{kind: amountX} }
+
+// CountOf returns the amount that is the number of permanents matching the filter, relative to the controller of the spell or ability: "for each creature you control".
+func CountOf(f ObjectFilter) Amount { return Amount{kind: amountCount, filter: f} }
 
 // ResolveCtx is what a spell or ability resolving knows about itself (608.2).
 type ResolveCtx struct {
@@ -194,6 +200,14 @@ func (g *Game) amount(a Amount, ctx *ResolveCtx) int {
 		return g.characteristics(ctx.Targets[a.target].Object).power
 	case amountX:
 		return ctx.X
+	case amountCount:
+		n := 0
+		for _, id := range g.battlefield {
+			if g.matches(a.filter, id, ctx.Controller) {
+				n++
+			}
+		}
+		return n
 	default:
 		return 0
 	}
