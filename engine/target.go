@@ -25,6 +25,8 @@ type TargetKind int
 const (
 	// TargetKindPermanent is "target [permanent]": a permanent on the battlefield matching the spec's filter.
 	TargetKindPermanent TargetKind = iota + 1
+	// TargetKindSpell is "target [spell]": a spell on the stack matching the spec's filter, which isn't an ability (113.1c).
+	TargetKindSpell
 )
 
 // TargetSpec describes what one instance of the word "target" in a spell or ability's text can target (115.1).
@@ -70,6 +72,8 @@ func (g *Game) isLegalTarget(spec TargetSpec, t Target) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
 		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object)
+	case TargetKindSpell:
+		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && g.matches(spec.Filter, t.Object)
 	default:
 		return false
 	}

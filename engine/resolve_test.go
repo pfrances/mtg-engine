@@ -128,3 +128,29 @@ func TestRule608_2b_SpellWithAllItsTargetsIllegalDoesntResolve(t *testing.T) {
 		t.Errorf("Graveyard(0) = %q, want %q", got, want)
 	}
 }
+
+// TestRule701_6a_CounteredSpellGoesToItsOwnersGraveyard checks 701.6a: Counterspell counters the spell it targets, which is removed from the stack
+// and put into its owner's graveyard without resolving.
+func TestRule701_6a_CounteredSpellGoesToItsOwnersGraveyard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := mustCastWith(t, g, 0, "Sol Ring", engine.CastChoices{}, engine.ColorColorless)
+	g.PassPriority() // player 1 receives priority
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlue, engine.ColorBlue)
+
+	passAll(g) // Counterspell resolves
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+	if got, want := names(g, g.Graveyard(0)), []string{"Sol Ring"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Counterspell"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	if got := permanentNames(g, 0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %q, want empty", got)
+	}
+}

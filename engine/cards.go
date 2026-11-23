@@ -283,6 +283,11 @@ func catalogCards() []*CardDef {
 				Effects: []Effect{{Kind: EffectKindExile}, {Kind: EffectKindGainLife, Players: PlayersTargetController, Amount: PowerOfTarget(0)}},
 			}},
 		},
+		// Counter target spell.
+		{
+			Name: "Counterspell", Cost: ManaCost{Symbols: Mana{ColorBlue: 2}}, Types: instant,
+			Abilities: []Ability{{Targets: []TargetSpec{{Kind: TargetKindSpell}}, Effects: []Effect{{Kind: EffectKindCounter}}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

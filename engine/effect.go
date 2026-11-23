@@ -14,6 +14,8 @@ const (
 	EffectKindDraw
 	// EffectKindExile exiles the effect's target (406.2).
 	EffectKindExile
+	// EffectKindCounter counters the effect's target, a spell, putting it into its owner's graveyard (701.6a).
+	EffectKindCounter
 )
 
 // Effect is an instruction a spell or ability follows as it resolves (608.2c). Which fields mean something depends on its kind.
@@ -109,6 +111,9 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindExile:
 		id := ctx.Targets[e.Target].Object
 		g.moveObject(id, zoneExile, g.owner(id))
+	case EffectKindCounter:
+		id := ctx.Targets[e.Target].Object
+		g.moveObject(id, zoneGraveyard, g.owner(id))
 	}
 }
 
