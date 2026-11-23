@@ -1,6 +1,9 @@
 package engine
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // CardType is a card type (300.1).
 type CardType int
@@ -188,7 +191,7 @@ func (a ManaAbility) exists() bool { return a.Kind != 0 }
 
 // catalog holds every card the engine knows, by name.
 // It is a read-only lookup table built once, so it stays at package level (docs/go-style-guide/type-design.md#injecting-a-dependency).
-var catalog = indexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
+var catalog = mustIndexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
 
 // lookupCard returns the definition of the named card; ok is false for a card the catalog doesn't hold.
 func lookupCard(name string) (def *CardDef, ok bool) {
@@ -196,13 +199,56 @@ func lookupCard(name string) (def *CardDef, ok bool) {
 	return def, ok
 }
 
-// indexByName indexes the card definitions by name.
-func indexByName(defs []*CardDef) map[string]*CardDef {
+// mustIndexByName indexes the card definitions by name, checking each one once there, so that the engine trusts them afterwards.
+// It panics on a malformed definition: the catalog's definitions are literals, so a malformed one fails every build, and every test, the same way.
+func mustIndexByName(defs []*CardDef) map[string]*CardDef {
 	byName := make(map[string]*CardDef, len(defs))
 	for _, def := range defs {
+		if err := checkDefinition(def); err != nil {
+			panic("malformed card definition in the catalog: " + err.Error()) //nolint:forbidigo // a static-arg Must helper: the catalog's definitions are literals
+		}
 		byName[def.Name] = def
 	}
 	return byName
+}
+
+// checkDefinition returns why the card definition is malformed, if it is: an effect of one of its abilities uses a target the ability doesn't have,
+// or one of a kind that doesn't fit what the effect does with it.
+func checkDefinition(def *CardDef) error {
+	for i := range def.Abilities {
+		a := &def.Abilities[i]
+		for j, e := range a.Effects {
+			if err := checkEffectTargets(e, a.Targets); err != nil {
+				return fmt.Errorf("card %s: ability %d: effect %d: %w", def.Name, i, j, err)
+			}
+		}
+	}
+	return nil
+}
+
+// checkEffectTargets returns why the effect doesn't fit the target specs of its ability, if it doesn't: each target it uses, by its Target field or by its amount,
+// must be one of the ability's, and of the kind it uses: an object or a player.
+func checkEffectTargets(e Effect, specs []TargetSpec) error {
+	if e.Amount.kind == amountPowerOfTarget {
+		if err := checkTargetUse(specs, e.Amount.target, targetUseObject); err != nil {
+			return fmt.Errorf("its amount: %w", err)
+		}
+	}
+	if use := e.targetUse(); use != targetUseNone {
+		return checkTargetUse(specs, e.Target, use)
+	}
+	return nil
+}
+
+// checkTargetUse returns why the target of the index, among the specs, can't be used as an object or a player, as the use says, if it can't.
+func checkTargetUse(specs []TargetSpec, i int, use targetUse) error {
+	if i < 0 || i >= len(specs) {
+		return fmt.Errorf("target %d of an ability with %d targets", i, len(specs))
+	}
+	if isPlayer := specs[i].Kind == TargetKindPlayer; isPlayer != (use == targetUsePlayer) {
+		return fmt.Errorf("target %d, of kind %d, used as the wrong kind of target", i, specs[i].Kind)
+	}
+	return nil
 }
 
 // catalogCards returns the definition of every card the engine knows.

@@ -185,7 +185,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 // apply has the spell or ability resolving apply the effect (608.2c).
 // An effect that acts on or refers to a target illegal as the spell or ability began to resolve does nothing, as it can't act on that target (608.2b).
 func (g *Game) apply(e Effect, ctx *ResolveCtx) {
-	if e.usesTarget() && !ctx.Legal(e.Target) {
+	if e.targetUse() != targetUseNone && !ctx.Legal(e.Target) {
 		return
 	}
 	switch e.Kind {
@@ -263,11 +263,28 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
 	}
 }
 
-// usesTarget reports whether the effect acts on or refers to the target its Target field designates:
-// the object it exiles, destroys or counters, or the target whose controller, or who, are the players it affects.
-func (e Effect) usesTarget() bool {
-	actsOnTarget := e.Kind == EffectKindExile || e.Kind == EffectKindCounter || e.Kind == EffectKindDestroy
-	return actsOnTarget || e.Players == PlayersTargetController || e.Players == PlayersTarget
+// targetUse is how an effect uses the target its Target field designates.
+type targetUse int
+
+const (
+	// targetUseNone is an effect that uses no target by its Target field.
+	targetUseNone targetUse = iota
+	// targetUseObject is an effect that uses an object: the one it exiles, destroys or counters, or the one whose controller is the player it affects.
+	targetUseObject
+	// targetUsePlayer is an effect that uses a player: the one it affects.
+	targetUsePlayer
+)
+
+// targetUse returns how the effect uses the target its Target field designates.
+func (e Effect) targetUse() targetUse {
+	switch {
+	case e.Kind == EffectKindExile, e.Kind == EffectKindCounter, e.Kind == EffectKindDestroy, e.Players == PlayersTargetController:
+		return targetUseObject
+	case e.Players == PlayersTarget:
+		return targetUsePlayer
+	default:
+		return targetUseNone
+	}
 }
 
 // affected returns the players the effect affects, in turn order.

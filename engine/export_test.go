@@ -100,3 +100,6 @@ func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 func ExilePermanent(g *Game, id ObjectID) {
 	g.moveObject(id, zoneExile, g.owner(id))
 }
+
+// CheckDefinition returns why the card definition is malformed, if it is, as the catalog checks each of its definitions as it is built.
+var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge to an internal leaf, the stdlib's export_test.go shape
