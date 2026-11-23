@@ -12,6 +12,8 @@ const (
 	eventKindDamage
 	// eventKindBecomesTarget is an object becoming the target of a spell or ability (115.1, 601.2c).
 	eventKindBecomesTarget
+	// eventKindCast is a spell becoming cast (601.2i); object is the spell.
+	eventKindCast
 )
 
 // event is something that happened in the game, as triggered abilities see it (603.2). Which fields mean something depends on its kind.

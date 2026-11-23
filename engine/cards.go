@@ -149,6 +149,8 @@ const (
 	// TriggerKindEnters triggers whenever a permanent enters the battlefield (603.6a): the ability's source itself if the trigger says so, "When [this] enters",
 	// or else one matching the trigger's filter, "Whenever a land you control enters".
 	TriggerKindEnters
+	// TriggerKindYouCastSpell triggers whenever its controller casts a spell matching the trigger's filter (601.2i): "Whenever you cast a noncreature spell".
+	TriggerKindYouCastSpell
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
@@ -213,7 +215,7 @@ func catalogCards() []*CardDef {
 	instant := NewTypeSet(CardTypeInstant)
 	sorcery := NewTypeSet(CardTypeSorcery)
 	legendary := NewSupertypeSet(SupertypeLegendary)
-	const phyrexian, elf, druid = "Phyrexian", "Elf", "Druid" // creature types (205.3m) several cards of the catalog share
+	const phyrexian, elf, druid, human = "Phyrexian", "Elf", "Druid", "Human" // creature types (205.3m) several cards of the catalog share
 	// The basic land types (205.3i), each the name of the basic land that has it too.
 	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
@@ -272,11 +274,11 @@ func catalogCards() []*CardDef {
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},
-			Supertypes: legendary, Types: creature, Subtypes: []string{"Human", "Advisor"}, Power: 4, Toughness: 4,
+			Supertypes: legendary, Types: creature, Subtypes: []string{human, "Advisor"}, Power: 4, Toughness: 4,
 		},
 		{
 			// Whenever Zulaport Cutthroat or another creature you control dies, each opponent loses 1 life and you gain 1 life.
-			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Human", "Rogue", "Ally"},
+			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Rogue", "Ally"},
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies},
 				Effects: []Effect{{Kind: EffectKindLoseLife, Players: PlayersEachOpponent, Amount: Fixed(1)}, {Kind: EffectKindGainLife, Amount: Fixed(1)}},
@@ -418,6 +420,20 @@ func catalogCards() []*CardDef {
 				Trigger: Trigger{Kind: TriggerKindEnters, Filter: ObjectFilter{Types: land, Controller: ControllerYou}},
 				Effects: []Effect{{Kind: EffectKindProliferate}},
 			}},
+		},
+		// Whenever you cast a noncreature spell, proliferate.
+		{
+			Name: "Flux Channeler", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2}, Types: creature, Subtypes: []string{human, "Wizard"},
+			Power: 2, Toughness: 2,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindYouCastSpell, Filter: ObjectFilter{ExcludedTypes: creature}},
+				Effects: []Effect{{Kind: EffectKindProliferate}},
+			}},
+		},
+		// Whenever you cast a spell, proliferate.
+		{
+			Name: "Inexorable Tide", Cost: ManaCost{Symbols: Mana{ColorBlue: 2}, Generic: 3}, Types: NewTypeSet(CardTypeEnchantment),
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindYouCastSpell}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},

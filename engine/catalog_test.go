@@ -233,3 +233,43 @@ func TestEvolutionSageProliferatesWhenALandYouControlEnters(t *testing.T) {
 		t.Errorf("Stack() after a land player 1 controls entered = %q, want empty", got)
 	}
 }
+
+// TestFluxChannelerProliferatesWhenItsControllerCastsANoncreatureSpell checks Flux Channeler: its controller casting a noncreature spell triggers it (601.2i, 603.2),
+// so its ability goes on the stack above that spell; their casting a creature spell, or another player casting a noncreature spell, doesn't.
+func TestFluxChannelerProliferatesWhenItsControllerCastsANoncreatureSpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Flux Channeler")
+
+	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() after casting Grizzly Bears = %q, want %q", got, want)
+	}
+	passAll(g)
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+	if got, want := names(g, g.Stack()), []string{"Sol Ring", "Flux Channeler"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() after casting Sol Ring = %q, want %q", got, want)
+	}
+	g.PassPriority()
+	mustCastWithFloatingMana(t, g, 1, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	if got, want := names(g, g.Stack()), []string{"Sol Ring", "Flux Channeler", "Steady Progress"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() after player 1 cast Steady Progress = %q, want %q", got, want)
+	}
+}
+
+// TestInexorableTideProliferatesWhenItsControllerCastsAnySpell checks Inexorable Tide: its controller casting a spell, even a creature spell, triggers it (601.2i, 603.2).
+func TestInexorableTideProliferatesWhenItsControllerCastsAnySpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Inexorable Tide")
+	engine.GivePoisonCounters(g, 2, 1)
+
+	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+	passAll(g) // the ability resolves
+
+	if got := g.PoisonCounters(2); got != 2 {
+		t.Errorf("PoisonCounters(2) = %d, want 2", got)
+	}
+}

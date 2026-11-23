@@ -67,12 +67,13 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCo
 	return cost, nil
 }
 
-// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h); they then receive priority (117.3c).
+// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
 func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost, choices CastChoices) {
 	spell := g.moveObject(id, zoneStack, p)
 	g.setTargets(spell, choices.Targets) // 601.2c
 	g.objects[spell].x = choices.X       // 107.3a
 	g.pay(p, cost)
+	g.record(event{kind: eventKindCast, object: spell}) // 601.2i
 	g.retainPriority()
 }
 
