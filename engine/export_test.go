@@ -29,6 +29,12 @@ func PutCardInHand(g *Game, p PlayerID, def *CardDef) ObjectID {
 	return g.putCard(g.newCard(def, p, false), zoneHand, p)
 }
 
+// PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
+// and returns the object it becomes; see [PutCardInHand].
+func PutCommanderInCommandZone(g *Game, p PlayerID, def *CardDef) ObjectID {
+	return g.putCard(g.newCard(def, p, true), zoneCommand, p)
+}
+
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
 func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	ids := make([]ObjectID, 0, len(cards))

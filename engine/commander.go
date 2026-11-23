@@ -34,8 +34,9 @@ var ErrNotInCommandZone = errors.New("commander not in the command zone")
 // commanderTax is the additional generic mana a commander costs for each previous time its owner cast it from the command zone (903.8).
 const commanderTax = 2
 
-// CastCommander has the player cast their commander from the command zone (903.8, 601.2), paying its mana cost plus the commander tax.
-func (g *Game) CastCommander(p PlayerID, id ObjectID) error {
+// CastCommander has the player cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [Game.CastSpell] does,
+// paying its mana cost, with the value announced for X, plus the commander tax.
+func (g *Game) CastCommander(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting commander: %w", err)
 	}
@@ -46,12 +47,15 @@ func (g *Game) CastCommander(p PlayerID, id ObjectID) error {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
 	}
 	c := &g.cards[g.objects[id].card]
-	cost, err := g.checkCastable(p, id, commanderTax*c.commandZoneCasts, 0)
+	cost, err := g.checkCastable(p, id, commanderTax*c.commandZoneCasts, choices.X)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
+	if err := g.checkTargets(g.targetSpecs(id), choices.Targets, p); err != nil {
+		return fmt.Errorf("casting %s: %w", g.Name(id), err)
+	}
 	c.commandZoneCasts++
-	g.putOnStack(p, id, cost, CastChoices{})
+	g.putOnStack(p, id, cost, choices)
 	return nil
 }
 
