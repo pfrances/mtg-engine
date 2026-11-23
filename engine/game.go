@@ -89,12 +89,14 @@ type Game struct {
 	turn     int
 	over     bool
 	winner   PlayerID // meaningful only once over; -1 for a draw
+	// cards holds every card in the game, indexed by ID.
+	cards []card
 	// objects holds every object the game has had, indexed by ID; index 0 is no object.
 	objects []object
 	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1).
 	battlefield []ObjectID
-	stack       []spell // the top of the stack is the last element
-	exile       []exiledCard
+	stack       []ObjectID // the top of the stack is the last element
+	exile       []ObjectID // in the order the cards were exiled
 	combat      combat
 }
 
@@ -108,13 +110,11 @@ func newGame(n int, commanders []string) (*Game, error) {
 		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
 	}
 	g := &Game{players: make([]player, n), turn: 1, objects: make([]object, 1)}
-	for p := range g.players {
-		pl := &g.players[p]
-		pl.life = startingLife
-		pl.commanderDamage = make([]int, n)
+	for p := range g.playerCount() {
+		g.players[p].life = startingLife
 		if commanders != nil {
-			pl.commander = commanders[p]
-			pl.commandZone = []string{commanders[p]}
+			def, _ := lookupCard(commanders[p]) // NewCommanderGame took only catalogued commanders
+			g.putCard(g.newCard(def, p, true), zoneCommand, p)
 		}
 	}
 	g.beginStep(StepUntap)
@@ -145,13 +145,14 @@ func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 
 func (g *Game) LibrarySize(p PlayerID) int { return len(g.players[p].library) }
 
-// Hand returns a copy of the player's hand.
-func (g *Game) Hand(p PlayerID) []string { return append([]string(nil), g.players[p].hand...) }
+// Hand returns the objects in the player's hand.
+func (g *Game) Hand(p PlayerID) []ObjectID { return slices.Clone(g.players[p].hand) }
 
-// Graveyard returns a copy of the player's graveyard, from the bottom up: the last card is on top (404.1).
-func (g *Game) Graveyard(p PlayerID) []string {
-	return append([]string(nil), g.players[p].graveyard...)
-}
+// Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1).
+func (g *Game) Graveyard(p PlayerID) []ObjectID { return slices.Clone(g.players[p].graveyard) }
+
+// Exile returns the objects in exile, in the order they were exiled.
+func (g *Game) Exile() []ObjectID { return slices.Clone(g.exile) }
 
 func (g *Game) Life(p PlayerID) int { return g.players[p].life }
 
@@ -300,18 +301,8 @@ func (g *Game) draw(p PlayerID) {
 		return
 	}
 	top := pl.library[len(pl.library)-1]
-	pl.library = pl.library[:len(pl.library)-1]
-	pl.hand = append(pl.hand, top)
-}
-
-// removeCard removes the card from the zone and reports whether it was there.
-func removeCard[T comparable](zone *[]T, c T) bool {
-	i := slices.Index(*zone, c)
-	if i < 0 {
-		return false
-	}
-	*zone = slices.Delete(*zone, i, i+1)
-	return true
+	g.removeObject(top)
+	g.putCard(g.objects[top].card, zoneHand, p)
 }
 
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
@@ -368,23 +359,18 @@ func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
 }
 
 type player struct {
-	library   []string // the top of the library is the last element
-	hand      []string
-	graveyard []string // the top of the graveyard is the last element
-	// commandZone holds the player's cards in the command zone (408.1).
-	commandZone []string
-	// commander is the name of the player's commander (903.3); "" if they have none.
-	// The deck is a singleton (903.5b), so the name identifies the card among the ones the player owns.
-	commander string
-	// commanderCasts is the number of times the player has cast their commander from the command zone this game (903.8).
-	commanderCasts int
+	library   []ObjectID // the top of the library is the last element
+	hand      []ObjectID
+	graveyard []ObjectID // the top of the graveyard is the last element
+	// commandZone holds the objects the player owns in the command zone (408.1).
+	commandZone []ObjectID
 
 	landsPlayed int // lands played this turn
 	pool        Mana
 	life        int
 	poison      int // poison counters (122.1f)
-	// commanderDamage is the combat damage dealt to the player over the course of the game by each player's commander, indexed by its owner (903.10a).
-	commanderDamage []int
+	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
+	commanderDamage []commanderDamage
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
@@ -397,4 +383,31 @@ func (pl *player) controlledSinceTurnBegan(perm *object) bool {
 	return perm.enteredTurn == 0 || perm.enteredTurn < pl.turnBegan
 }
 
+// commanderDamageFrom returns the combat damage the commander has dealt the player over the course of the game (903.10a).
+func (pl *player) commanderDamageFrom(c CardID) int {
+	for _, d := range pl.commanderDamage {
+		if d.commander == c {
+			return d.amount
+		}
+	}
+	return 0
+}
+
+// addCommanderDamage records combat damage the commander dealt the player (903.10a).
+func (pl *player) addCommanderDamage(c CardID, amount int) {
+	for i := range pl.commanderDamage {
+		if pl.commanderDamage[i].commander == c {
+			pl.commanderDamage[i].amount += amount
+			return
+		}
+	}
+	pl.commanderDamage = append(pl.commanderDamage, commanderDamage{commander: c, amount: amount})
+}
+
 func (pl *player) emptyPool() { pl.pool = Mana{} }
+
+// commanderDamage is the combat damage a commander has dealt a player over the course of the game (903.10a).
+type commanderDamage struct {
+	commander CardID
+	amount    int
+}

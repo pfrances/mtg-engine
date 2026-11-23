@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Color is one of the five colors of mana (106.1a), or colorless (106.1b).
@@ -111,15 +112,15 @@ type ManaChoice struct {
 func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	perm, err := g.manaSource(p, id)
 	if err != nil {
-		return fmt.Errorf("tapping %d for mana: %w", id, err)
+		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
-	ability := perm.card().TapsFor
+	ability := g.def(id).TapsFor
 	if !ability.exists() {
-		return fmt.Errorf("tapping %s for mana: %w", perm.name, ErrNoManaAbility)
+		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
 	}
 	mana, err := g.manaAdded(p, ability, choice)
 	if err != nil {
-		return fmt.Errorf("tapping %s for mana: %w", perm.name, err)
+		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
 	}
 	g.activateManaAbility(p, perm, mana, ability.Damage)
 	return nil
@@ -132,15 +133,14 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 	case ManaAbilityKindFixed:
 		mana = ability.Mana
 	case ManaAbilityKindCommanderIdentity:
-		name := g.players[p].commander
-		if name == "" {
+		commanders := g.Commanders(p)
+		if len(commanders) == 0 {
 			return Mana{}, nil // 903.4f: without a commander, the ability adds nothing
 		}
 		if choice.Color == 0 {
 			return Mana{}, ErrNoColorChosen
 		}
-		commander, _ := lookupCard(name) // NewCommanderGame took only catalogued commanders
-		if !commander.inColorIdentity(choice.Color) {
+		if !slices.ContainsFunc(commanders, func(c CardID) bool { return g.cards[c].def.inColorIdentity(choice.Color) }) {
 			return Mana{}, ErrColorNotInIdentity
 		}
 		mana[choice.Color] = 1
@@ -163,7 +163,7 @@ func (g *Game) manaSource(p PlayerID, id ObjectID) (*object, error) {
 	if perm.tapped {
 		return nil, ErrTapped
 	}
-	if perm.isCreature() && !g.players[p].controlledSinceTurnBegan(perm) {
+	if g.isCreature(id) && !g.players[p].controlledSinceTurnBegan(perm) {
 		return nil, ErrSummoningSick // 302.6
 	}
 	return perm, nil

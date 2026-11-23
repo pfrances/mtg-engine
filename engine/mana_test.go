@@ -155,11 +155,11 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 func mustFindPermanent(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
 	t.Helper()
 
-	for _, perm := range g.Permanents(p) {
-		if perm.Name == name {
-			return perm.ID
+	for _, id := range g.Permanents(p) {
+		if g.Name(id) == name {
+			return id
 		}
 	}
-	t.Fatalf("Permanents(%d) = %+v, want a %s", p, g.Permanents(p), name)
+	t.Fatalf("Permanents(%d) = %q, want a %s", p, permanentNames(g, p), name)
 	return 0
 }

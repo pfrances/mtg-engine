@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -61,7 +62,7 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
-	id, err := g.PlayLand(p, "Island")
+	id, err := g.PlayLand(p, inHand(t, g, p, "Island"))
 	if err != nil {
 		t.Fatalf("PlayLand(%d, Island) returned unexpected error: %v", p, err)
 	}
@@ -72,11 +73,11 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) {
 	t.Helper()
 
-	engine.PutInHand(g, p, name)
+	id := engine.PutInHand(g, p, name)[0]
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.CastSpell(p, name); err != nil {
+	if err := g.CastSpell(p, id); err != nil {
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }
@@ -105,14 +106,31 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
 	}
 }
 
-// permanentOf returns the permanent player p controls with the ID; ok is false if they control no such permanent.
-func permanentOf(g *engine.Game, p engine.PlayerID, id engine.ObjectID) (perm engine.Permanent, ok bool) {
-	for _, perm := range g.Permanents(p) {
-		if perm.ID == id {
-			return perm, true
+// controls reports whether player p controls the permanent.
+func controls(g *engine.Game, p engine.PlayerID, id engine.ObjectID) bool {
+	return slices.Contains(g.Permanents(p), id)
+}
+
+// names returns the names of the objects.
+func names(g *engine.Game, ids []engine.ObjectID) []string {
+	var names []string
+	for _, id := range ids {
+		names = append(names, g.Name(id))
+	}
+	return names
+}
+
+// inHand returns an object with the name in the player's hand.
+func inHand(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+	t.Helper()
+
+	for _, id := range g.Hand(p) {
+		if g.Name(id) == name {
+			return id
 		}
 	}
-	return engine.Permanent{}, false
+	t.Fatalf("Hand(%d) = %q, want a %s", p, names(g, g.Hand(p)), name)
+	return 0
 }
 
 // mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
@@ -146,11 +164,7 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, p engine.PlayerID, blocks
 
 // permanentNames returns the names of the permanents the player controls.
 func permanentNames(g *engine.Game, p engine.PlayerID) []string {
-	var names []string
-	for _, perm := range g.Permanents(p) {
-		names = append(names, perm.Name)
-	}
-	return names
+	return names(g, g.Permanents(p))
 }
 
 // atraxa is player 0's commander in the games mustNewCommanderGameInMainPhase starts.

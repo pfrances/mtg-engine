@@ -24,36 +24,44 @@ func NewCommanderGame(commanders []string) (*Game, error) {
 	return newGame(len(commanders), commanders)
 }
 
-// CommandZone returns a copy of the cards the player has in the command zone (408.1).
-func (g *Game) CommandZone(p PlayerID) []string {
-	return append([]string(nil), g.players[p].commandZone...)
+// CommandZone returns the objects the player owns in the command zone (408.1).
+func (g *Game) CommandZone(p PlayerID) []ObjectID { return slices.Clone(g.players[p].commandZone) }
+
+// Commanders returns the player's commanders (903.3); none in a game started with [NewGame].
+func (g *Game) Commanders(p PlayerID) []CardID {
+	var commanders []CardID
+	for c, cd := range g.cards {
+		if cd.commander && cd.owner == p {
+			commanders = append(commanders, CardID(c))
+		}
+	}
+	return commanders
 }
 
-// ErrNotInCommandZone is returned when a player casts their commander while it isn't in the command zone, or while they have no commander (903.8).
+// ErrNotInCommandZone is returned when a player casts from the command zone an object that isn't a commander of theirs there (903.8).
 var ErrNotInCommandZone = errors.New("commander not in the command zone")
 
 // commanderTax is the additional generic mana a commander costs for each previous time its owner cast it from the command zone (903.8).
 const commanderTax = 2
 
 // CastCommander has the player cast their commander from the command zone (903.8, 601.2), paying its mana cost plus the commander tax.
-func (g *Game) CastCommander(p PlayerID) error {
+func (g *Game) CastCommander(p PlayerID, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting commander: %w", err)
 	}
 	if !g.hasPriority(p) {
 		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
 	}
-	pl := &g.players[p]
-	if pl.commander == "" || !slices.Contains(pl.commandZone, pl.commander) {
-		return fmt.Errorf("casting commander: %w", ErrNotInCommandZone)
+	if !g.inZone(id, zoneCommand, p) || !g.isCommander(id) {
+		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
 	}
-	cost, err := g.checkCastable(p, pl.commander, commanderTax*pl.commanderCasts)
+	c := &g.cards[g.objects[id].card]
+	cost, err := g.checkCastable(p, id, commanderTax*c.commandZoneCasts)
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", pl.commander, err)
+		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	removeCard(&pl.commandZone, pl.commander)
-	pl.commanderCasts++
-	g.putOnStack(p, pl.commander, cost)
+	c.commandZoneCasts++
+	g.putOnStack(p, id, cost)
 	return nil
 }
 
@@ -64,30 +72,21 @@ func (g *Game) CastCommander(p PlayerID) error {
 func (g *Game) returnCommanders() bool {
 	moved := false
 	for p := range g.playerCount() {
-		pl := &g.players[p]
-		if pl.commander == "" {
-			continue
-		}
-		if removeCard(&pl.graveyard, pl.commander) {
-			pl.commandZone = append(pl.commandZone, pl.commander)
-			moved = true
-		}
-		if removeCard(&g.exile, exiledCard{name: pl.commander, owner: p}) {
-			pl.commandZone = append(pl.commandZone, pl.commander)
-			moved = true
+		for _, id := range slices.Concat(g.players[p].graveyard, g.exile) {
+			if g.isCommander(id) && g.owner(id) == p {
+				g.removeObject(id)
+				g.putCard(g.objects[id].card, zoneCommand, p)
+				moved = true
+			}
 		}
 	}
 	return moved
 }
 
-// isCommander reports whether the permanent is its owner's commander (903.3).
-func (g *Game) isCommander(perm *object) bool {
-	commander := g.players[perm.owner].commander
-	return commander != "" && perm.name == commander
+// CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
+func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {
+	return g.players[p].commanderDamageFrom(commander)
 }
-
-// CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander the owner owns (903.10a).
-func (g *Game) CommanderDamage(p, owner PlayerID) int { return g.players[p].commanderDamage[owner] }
 
 // ErrColorNotInIdentity is returned when a player chooses a color outside their commander's color identity for an ability that adds mana of a color in it (903.4).
 var ErrColorNotInIdentity = errors.New("color not in the commander's color identity")

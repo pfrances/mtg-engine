@@ -85,14 +85,14 @@ func TestRule117_3c_StateBasedActionsBeforeTheActorGetsPriorityBack(t *testing.T
 		}},
 		{name: "play_land_at_0_life", act: func(g *engine.Game) error {
 			engine.SetLife(g, 0, 0)
-			_, err := g.PlayLand(0, "Island")
+			_, err := g.PlayLand(0, inHand(t, g, 0, "Island"))
 			return err
 		}},
 		{name: "cast_spell_at_0_life", act: func(g *engine.Game) error {
 			engine.SetLife(g, 0, 0)
 			engine.PutInHand(g, 0, "Sol Ring")
 			engine.AddMana(g, 0, engine.ColorColorless)
-			return g.CastSpell(0, "Sol Ring")
+			return g.CastSpell(0, inHand(t, g, 0, "Sol Ring"))
 		}},
 	}
 	for _, tc := range tests {

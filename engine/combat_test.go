@@ -256,7 +256,7 @@ func TestRule510_1c_BlockedAttackerAndBlockerDamageEachOther(t *testing.T) {
 	if got, ok := damageOn(g, 1, giant); !ok || got != 2 {
 		t.Errorf("damageOn(1, Hill Giant) = %d, %t, want 2, true", got, ok)
 	}
-	if got, want := g.Graveyard(0), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Graveyard(0)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %v, want %v: the blocker dealt 3 damage to it", got, want)
 	}
 }
@@ -277,7 +277,7 @@ func TestRule704_5g_LethalDamageDestroysTheCreature(t *testing.T) {
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) names after its Grizzly Bears took 3 damage = %v, want empty", got)
 	}
-	if got, want := g.Graveyard(1), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %v, want %v", got, want)
 	}
 	if got, ok := damageOn(g, 0, giant); !ok || got != 2 {
@@ -299,13 +299,13 @@ func TestRule510_1c_LethalDamageToEachBlockerInTurn(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: giant}, engine.Block{Blocker: second, Attacker: giant})
 	passAll(g)
 
-	if got, want := g.Graveyard(1), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %v, want %v: the first blocker took lethal damage", got, want)
 	}
 	if got, ok := damageOn(g, 1, second); !ok || got != 1 {
 		t.Errorf("damageOn(1, second Grizzly Bears) = %d, %t, want 1, true", got, ok)
 	}
-	if got, want := g.Graveyard(0), []string{"Hill Giant"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Graveyard(0)), []string{"Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %v, want %v: the blockers dealt 4 damage to it", got, want)
 	}
 }
@@ -409,16 +409,15 @@ func TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: bears})
 	passAll(g)
 
-	if got, want := g.Graveyard(2), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Graveyard(2)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(2) = %q, want %q", got, want)
 	}
-	if got := g.Graveyard(1); len(got) != 0 {
+	if got := names(g, g.Graveyard(1)); len(got) != 0 {
 		t.Errorf("Graveyard(1) = %q, want empty", got)
 	}
 }
 
 // damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
 func damageOn(g *engine.Game, p engine.PlayerID, id engine.ObjectID) (dmg int, ok bool) {
-	perm, ok := permanentOf(g, p, id)
-	return perm.Damage, ok
+	return g.Damage(id), controls(g, p, id)
 }

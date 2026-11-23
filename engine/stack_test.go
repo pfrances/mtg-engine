@@ -17,7 +17,7 @@ func TestRule608_3a_PermanentSpellResolvesOntoTheBattlefield(t *testing.T) {
 
 	passAll(g)
 
-	if got := g.Stack(); len(got) != 0 {
+	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %v, want empty", got)
 	}
 	if got, want := permanentNames(g, 0), []string{"Sol Ring"}; !slices.Equal(got, want) {
@@ -39,7 +39,7 @@ func TestRule117_3b_ActivePlayerReceivesPriorityAfterResolution(t *testing.T) {
 
 	passAll(g) // players 2, 3, 0 and 1
 
-	if got := g.Stack(); len(got) != 0 {
+	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %v, want empty", got)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
@@ -57,7 +57,7 @@ func TestRule405_5_LastInFirstOut(t *testing.T) {
 
 	passAll(g)
 
-	if got, want := g.Stack(), []string{"Sol Ring"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Stack()), []string{"Sol Ring"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() after one resolution = %v, want %v", got, want)
 	}
 	if got := permanentNames(g, 0); slices.Contains(got, "Sol Ring") {
@@ -85,7 +85,7 @@ func TestRule608_2n_InstantsAndSorceriesGoToTheGraveyard(t *testing.T) {
 
 			passAll(g)
 
-			if got, want := g.Graveyard(0), []string{tc.card}; !slices.Equal(got, want) {
+			if got, want := names(g, g.Graveyard(0)), []string{tc.card}; !slices.Equal(got, want) {
 				t.Errorf("Graveyard(0) = %v, want %v", got, want)
 			}
 			if got := g.Permanents(0); len(got) != 0 {
@@ -106,7 +106,7 @@ func TestRule500_5_ManaStaysInThePoolThroughAResolution(t *testing.T) {
 
 	passAll(g) // Opt resolves
 
-	if got, want := g.Graveyard(0), []string{"Opt"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Graveyard(0)), []string{"Opt"}; !slices.Equal(got, want) {
 		t.Fatalf("Graveyard(0) = %v, want %v", got, want)
 	}
 	if got := g.ManaInPool(0, engine.ColorGreen); got != 1 {
@@ -128,7 +128,7 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 	g.PassPriority() // player 1
 	g.PassPriority() // player 2
 
-	if got, want := g.Stack(), []string{"Sol Ring"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Stack()), []string{"Sol Ring"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() after three of four passes = %v, want %v", got, want)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 3 {
@@ -137,7 +137,7 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 
 	g.PassPriority() // player 3: Sol Ring resolves
 
-	if got := g.Stack(); len(got) != 0 {
+	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after four passes = %v, want empty", got)
 	}
 	if got := g.Step(); got != engine.StepPrecombatMain {

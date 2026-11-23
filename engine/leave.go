@@ -12,18 +12,20 @@ func (g *Game) leave(p PlayerID) {
 	pl := &g.players[p]
 	pl.lost = true
 
-	pl.library, pl.hand, pl.graveyard, pl.commandZone = nil, nil, nil, nil
-	for _, id := range slices.Clone(g.battlefield) {
-		if g.objects[id].owner == p {
-			g.removeFromBattlefield(id)
+	for _, z := range []zone{zoneLibrary, zoneHand, zoneGraveyard, zoneCommand} {
+		for _, id := range *g.zoneList(z, p) {
+			g.objects[id].gone = true
+		}
+		*g.zoneList(z, p) = nil
+	}
+	for _, id := range slices.Concat(g.battlefield, g.stack, g.exile) {
+		if g.owner(id) == p {
+			g.removeObject(id)
 		}
 	}
-	g.stack = slices.DeleteFunc(g.stack, func(s spell) bool { return s.owner == p })
-	g.exile = slices.DeleteFunc(g.exile, func(c exiledCard) bool { return c.owner == p })
 
 	for _, id := range g.permanentsControlledBy(p) { // only permanents they don't own are left
-		perm := &g.objects[id]
-		g.exile = append(g.exile, exiledCard{name: perm.name, owner: perm.owner})
-		g.removeFromBattlefield(id)
+		g.removeObject(id)
+		g.putCard(g.objects[id].card, zoneExile, g.owner(id))
 	}
 }

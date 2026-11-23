@@ -37,20 +37,18 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 			continue
 		}
 		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c.
-		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= poisonToLose || slices.ContainsFunc(pl.commanderDamage, func(n int) bool { return n >= commanderDamageToLose }) {
+		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= poisonToLose || slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose }) {
 			g.leave(p)
 			left = true
 		}
 		pl.drewFromEmpty = false
 		for _, id := range g.permanentsControlledBy(p) {
-			perm := &g.objects[id]
-			if !perm.dies() {
+			if !g.dies(id) {
 				continue
 			}
 			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
-			owner := &g.players[perm.owner]
-			owner.graveyard = append(owner.graveyard, perm.name)
-			g.removeFromBattlefield(id)
+			g.removeObject(id)
+			g.putCard(g.objects[id].card, zoneGraveyard, g.owner(id))
 			performed = true
 		}
 	}

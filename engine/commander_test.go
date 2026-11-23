@@ -23,10 +23,10 @@ func TestRule903_6_CommanderStartsInTheCommandZone(t *testing.T) {
 	}
 	for i, name := range commanders {
 		p := engine.PlayerID(i)
-		if got, want := g.CommandZone(p), []string{name}; !slices.Equal(got, want) {
+		if got, want := names(g, g.CommandZone(p)), []string{name}; !slices.Equal(got, want) {
 			t.Errorf("CommandZone(%d) = %q, want %q", p, got, want)
 		}
-		if got := g.Hand(p); len(got) != 0 {
+		if got := names(g, g.Hand(p)); len(got) != 0 {
 			t.Errorf("Hand(%d) = %q, want empty", p, got)
 		}
 	}
@@ -66,14 +66,14 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	addManaToPlayer0(g, atraxaCost()...)
 
-	if err := g.CastCommander(0); err != nil {
+	if err := g.CastCommander(0, g.CommandZone(0)[0]); err != nil {
 		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
 	}
 
-	if got, want := g.Stack(), []string{atraxa}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Stack()), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
-	if got := g.CommandZone(0); len(got) != 0 {
+	if got := names(g, g.CommandZone(0)); len(got) != 0 {
 		t.Errorf("CommandZone(0) = %q, want empty", got)
 	}
 	for _, c := range allColors() {
@@ -88,23 +88,28 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 }
 
 // TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt checks 903.8: a player casts from the command zone only a commander of theirs that is there,
-// so not one already on the stack, and nothing in a game where they have no commander.
+// so not one already on the stack, nor another player's, and nothing in a game where they have no commander.
 func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
 	addManaToPlayer0(g, atraxaCost()...)
 	addManaToPlayer0(g, atraxaCost()...)
-	if err := g.CastCommander(0); err != nil {
-		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
+	commander := g.CommandZone(0)[0]
+	if err := g.CastCommander(0, commander); err != nil {
+		t.Fatalf("CastCommander(0, Atraxa) returned unexpected error: %v", err)
 	}
-	if err := g.CastCommander(0); !errors.Is(err, engine.ErrNotInCommandZone) {
-		t.Errorf("CastCommander(0) with the commander on the stack error = %v, want %v", err, engine.ErrNotInCommandZone)
+	if err := g.CastCommander(0, commander); !errors.Is(err, engine.ErrNotInCommandZone) {
+		t.Errorf("CastCommander(0, Atraxa) with the commander on the stack error = %v, want %v", err, engine.ErrNotInCommandZone)
+	}
+	if err := g.CastCommander(0, g.CommandZone(1)[0]); !errors.Is(err, engine.ErrNotInCommandZone) {
+		t.Errorf("CastCommander(0, player 1's commander) error = %v, want %v", err, engine.ErrNotInCommandZone)
 	}
 
 	noCommander := mustNewGameInMainPhase(t)
-	if err := noCommander.CastCommander(0); !errors.Is(err, engine.ErrNotInCommandZone) {
-		t.Errorf("CastCommander(0) in a game started with NewGame error = %v, want %v", err, engine.ErrNotInCommandZone)
+	island := inHand(t, noCommander, 0, "Island")
+	if err := noCommander.CastCommander(0, island); !errors.Is(err, engine.ErrNotInCommandZone) {
+		t.Errorf("CastCommander(0, Island) in a game started with NewGame error = %v, want %v", err, engine.ErrNotInCommandZone)
 	}
 }
 
@@ -119,10 +124,10 @@ func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T)
 
 	mustLoseInCombat(t, g, commander)
 
-	if got, want := g.CommandZone(0), []string{atraxa}; !slices.Equal(got, want) {
+	if got, want := names(g, g.CommandZone(0)), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("CommandZone(0) after the commander died = %q, want %q", got, want)
 	}
-	if got := g.Graveyard(0); len(got) != 0 {
+	if got := names(g, g.Graveyard(0)); len(got) != 0 {
 		t.Errorf("Graveyard(0) after the commander died = %q, want empty", got)
 	}
 	if got := permanentNames(g, 0); len(got) != 0 {
@@ -142,10 +147,10 @@ func TestRule903_9a_CommanderInExileReturnsToTheCommandZone(t *testing.T) {
 
 	g.PassPriority() // state-based actions are checked as player 1 would receive priority
 
-	if got, want := g.CommandZone(0), []string{atraxa}; !slices.Equal(got, want) {
+	if got, want := names(g, g.CommandZone(0)), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("CommandZone(0) after the commander was exiled = %q, want %q", got, want)
 	}
-	if got := g.Exile(); len(got) != 0 {
+	if got := names(g, g.Exile()); len(got) != 0 {
 		t.Errorf("Exile() after the commander was exiled = %q, want empty", got)
 	}
 }
@@ -161,14 +166,14 @@ func TestRule903_8_CommanderTax(t *testing.T) {
 	addManaToPlayer0(g, atraxaCost()...)
 	addManaToPlayer0(g, engine.ColorColorless)
 
-	if err := g.CastCommander(0); !errors.Is(err, engine.ErrNotEnoughMana) {
+	if err := g.CastCommander(0, g.CommandZone(0)[0]); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 	addManaToPlayer0(g, engine.ColorColorless)
-	if err := g.CastCommander(0); err != nil {
+	if err := g.CastCommander(0, g.CommandZone(0)[0]); err != nil {
 		t.Fatalf("CastCommander(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
 	}
-	if got, want := g.Stack(), []string{atraxa}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Stack()), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
 	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
@@ -185,11 +190,11 @@ func TestRule903_10a_CombatDamageFromACommanderIsTracked(t *testing.T) {
 
 	mustHitWithCommander(t, g, 1)
 
-	if got := g.CommanderDamage(1, 0); got != 4 {
-		t.Errorf("CommanderDamage(1, 0) after Atraxa hit player 1 = %d, want 4", got)
+	if got := g.CommanderDamage(1, commanderOf(g, 0)); got != 4 {
+		t.Errorf("CommanderDamage(1, player 0's commander) after Atraxa hit player 1 = %d, want 4", got)
 	}
-	if got := g.CommanderDamage(1, 2); got != 0 {
-		t.Errorf("CommanderDamage(1, 2) = %d, want 0", got)
+	if got := g.CommanderDamage(1, commanderOf(g, 2)); got != 0 {
+		t.Errorf("CommanderDamage(1, player 2's commander) = %d, want 0", got)
 	}
 	if got := g.Life(1); got != 36 {
 		t.Errorf("Life(1) = %d, want 36", got)
@@ -202,12 +207,12 @@ func TestRule704_6c_TwentyOneCommanderDamageLoses(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	engine.DealCommanderDamage(g, 1, 0, 17)
+	engine.DealCommanderDamage(g, 1, commanderOf(g, 0), 17)
 
 	mustHitWithCommander(t, g, 1)
 
-	if got := g.CommanderDamage(1, 0); got != 21 {
-		t.Errorf("CommanderDamage(1, 0) = %d, want 21", got)
+	if got := g.CommanderDamage(1, commanderOf(g, 0)); got != 21 {
+		t.Errorf("CommanderDamage(1, player 0's commander) = %d, want 21", got)
 	}
 	if !g.HasLost(1) {
 		t.Errorf("HasLost(1) with 21 combat damage from player 0's commander at %d life = false, want true", g.Life(1))
@@ -220,7 +225,7 @@ func TestRule903_10a_CommanderDamageAddsUpPerCommander(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	engine.DealCommanderDamage(g, 1, 2, 20)
+	engine.DealCommanderDamage(g, 1, commanderOf(g, 2), 20)
 
 	mustHitWithCommander(t, g, 1)
 
@@ -329,15 +334,15 @@ func mustCastCommander(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
-	if err := g.CastCommander(p); err != nil {
+	if err := g.CastCommander(p, g.CommandZone(p)[0]); err != nil {
 		t.Fatalf("CastCommander(%d) returned unexpected error: %v", p, err)
 	}
 	passAll(g)
 	perms := g.Permanents(p)
 	if len(perms) == 0 {
-		t.Fatalf("Permanents(%d) after the commander resolved = %+v, want the commander last", p, perms)
+		t.Fatalf("Permanents(%d) after the commander resolved = %q, want the commander last", p, names(g, perms))
 	}
-	return perms[len(perms)-1].ID
+	return perms[len(perms)-1]
 }
 
 // mustLoseInCombat plays on to player 0's next turn, where the creature, which player 0 cast on turn 1, attacks player 1 and dies blocked by two Hill Giants;
@@ -368,6 +373,9 @@ func mustHitWithCommander(t *testing.T, g *engine.Game, defender engine.PlayerID
 	mustPassUntil(t, g, 5, engine.StepCombatDamage)
 }
 
+// commanderOf returns the commander of player p, who has one.
+func commanderOf(g *engine.Game, p engine.PlayerID) engine.CardID { return g.Commanders(p)[0] }
+
 // addManaToPlayer0 puts the mana in player 0's mana pool.
 func addManaToPlayer0(g *engine.Game, mana ...engine.Color) {
 	for _, c := range mana {
@@ -389,10 +397,10 @@ func TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone(t
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) at 0 life = false, want true")
 	}
-	if got, want := g.CommandZone(0), []string{atraxa}; !slices.Equal(got, want) {
+	if got, want := names(g, g.CommandZone(0)), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("CommandZone(0) after player 1 left = %q, want %q", got, want)
 	}
-	if got := g.Exile(); len(got) != 0 {
+	if got := names(g, g.Exile()); len(got) != 0 {
 		t.Errorf("Exile() after player 1 left = %q, want empty", got)
 	}
 	if got := permanentNames(g, 1); len(got) != 0 {
