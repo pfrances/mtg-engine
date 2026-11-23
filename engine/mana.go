@@ -58,6 +58,26 @@ func (mp *Mana) canPay(c ManaCost) bool {
 	return left >= c.Generic
 }
 
+// colorSet is a set of colors (105.1); its zero value is the empty set.
+type colorSet uint8
+
+// colorsWhere returns the set of the five colors (105.1) the predicate holds for; colorless isn't one (105.2c).
+func colorsWhere(f func(Color) bool) colorSet {
+	var s colorSet
+	for c := ColorWhite; c <= ColorGreen; c++ {
+		if f(c) {
+			s |= 1 << c
+		}
+	}
+	return s
+}
+
+// allFiveColors returns the set of the five colors (105.1).
+func allFiveColors() colorSet { return colorsWhere(func(Color) bool { return true }) }
+
+// has reports whether the set holds the color, one of the five.
+func (s colorSet) has(c Color) bool { return s&(1<<c) != 0 }
+
 // ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
 type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
@@ -164,28 +184,13 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 	return mana, nil
 }
 
-// colorSet is a set of colors (105.1); its zero value is the empty set.
-type colorSet uint8
-
-// allFiveColors returns the set of the five colors (105.1); colorless isn't one (105.2c).
-func allFiveColors() colorSet {
-	var s colorSet
-	for c := ColorWhite; c <= ColorGreen; c++ {
-		s |= 1 << c
-	}
-	return s
-}
-
-// has reports whether the set holds the color.
-func (s colorSet) has(c Color) bool { return c >= 0 && c <= ColorColorless && s&(1<<c) != 0 }
-
 // oneOf returns one mana of the chosen color, for an ability that adds one mana of a color among those of the set (605.3b), or why the choice is illegal.
 func oneOf(colors colorSet, chosen Color) (Mana, error) {
 	if chosen == 0 {
 		return Mana{}, ErrNoColorChosen
 	}
-	if !colors.has(chosen) {
-		return Mana{}, ErrColorCantBeAdded
+	if chosen < ColorWhite || chosen > ColorGreen || !colors.has(chosen) {
+		return Mana{}, ErrColorCantBeAdded // 105.2c: colorless isn't a color
 	}
 	var mana Mana
 	mana[chosen] = 1
@@ -199,20 +204,12 @@ func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 	for _, a := range g.characteristics(id).abilities {
 		switch a.Mana.Kind {
 		case ManaAbilityKindFixed:
-			for c := ColorWhite; c <= ColorGreen; c++ {
-				if a.Mana.Mana[c] > 0 {
-					colors |= 1 << c
-				}
-			}
+			colors |= colorsWhere(func(c Color) bool { return a.Mana.Mana[c] > 0 })
 		case ManaAbilityKindAnyColor:
 			colors |= allFiveColors()
 		case ManaAbilityKindCommanderIdentity:
 			for _, commander := range g.Commanders(g.controller(id)) {
-				for c := ColorWhite; c <= ColorGreen; c++ {
-					if g.cards[commander].def.inColorIdentity(c) {
-						colors |= 1 << c
-					}
-				}
+				colors |= colorsWhere(g.cards[commander].def.inColorIdentity)
 			}
 		case ManaAbilityKindOpponentLandColor:
 		}

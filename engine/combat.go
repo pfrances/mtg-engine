@@ -161,8 +161,8 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 				n++
 			}
 		}
-		if n < 2 && g.hasKeyword(b.Attacker, KeywordMenace) {
-			return fmt.Errorf("blocking %s with one creature: %w", g.Name(b.Attacker), ErrCantBlock) // 702.111b
+		if n < g.minBlockers(b.Attacker) {
+			return fmt.Errorf("blocking %s with too few creatures: %w", g.Name(b.Attacker), ErrCantBlock) // 702.111b
 		}
 	}
 	return nil
@@ -181,8 +181,7 @@ func (g *Game) blockingPlayers() []PlayerID {
 	return players
 }
 
-// canDeclareBlockers reports whether player p controls enough creatures able to block a creature attacking them to block it legally (509.1a, 509.1b):
-// one, or two for a creature with menace (702.111b).
+// canDeclareBlockers reports whether player p controls enough creatures able to block a creature attacking them to block it legally (509.1a, 509.1b, 702.111b).
 func (g *Game) canDeclareBlockers(p PlayerID) bool {
 	for _, a := range g.combat.attacks {
 		if a.Defender != p {
@@ -194,11 +193,19 @@ func (g *Game) canDeclareBlockers(p PlayerID) bool {
 				n++
 			}
 		}
-		if n >= 2 || (n == 1 && !g.hasKeyword(a.Attacker, KeywordMenace)) {
+		if n >= g.minBlockers(a.Attacker) {
 			return true
 		}
 	}
 	return false
+}
+
+// minBlockers returns the fewest creatures that can block the attacker: two for a creature with menace (702.111b), one otherwise.
+func (g *Game) minBlockers(attacker ObjectID) int {
+	if g.hasKeyword(attacker, KeywordMenace) {
+		return 2
+	}
+	return 1
 }
 
 // canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):
