@@ -10,8 +10,12 @@ type Chooser interface {
 	// GenericMana returns the mana player p spends from the pool to pay generic mana of the amount (107.4b, 601.2h): as much in all, and of the types the pool holds.
 	GenericMana(g *Game, p PlayerID, pool Mana, amount int) Mana
 	// CombatDamage returns how the attacking creature, blocked by the creatures in the order given, divides its combat damage of the amount among them (510.1c):
-	// the amount assigned to each, in the same order, adding up to the amount.
-	CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int
+	// the amount assigned to each, in the same order, and the amount assigned to the player it attacks, adding up to the amount.
+	// Only an attacker with trample assigns any to the player, and only once it assigns lethal damage to every blocker (702.19b).
+	// Lethal damage accounts for the damage already marked on the blocker, and 1 damage is lethal from an attacker with deathtouch (120.6, 702.2c, 702.19c).
+	// The engine corrects part of this choice: it takes DefaultChooser's assignment if the amounts returned for the blockers don't number as many as the blockers,
+	// and ignores toPlayer for an attacker without trample.
+	CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) (toBlockers []int, toPlayer int)
 	// ReturnCommander reports whether the owner of the commander, which is in a graveyard or in exile, puts it into the command zone (903.9a).
 	ReturnCommander(g *Game, commander ObjectID) bool
 	// OrderTriggers returns the triggered abilities player p controls, which triggered since a player last received priority, in the order p puts them on the stack (603.3b):
@@ -52,24 +56,26 @@ func (DefaultChooser) GenericMana(_ *Game, _ PlayerID, pool Mana, amount int) Ma
 	return spent
 }
 
-// CombatDamage assigns lethal damage to each blocker in turn, and the rest to the last one; from an attacker with deathtouch, 1 damage is lethal (702.2c).
+// CombatDamage assigns lethal damage to each blocker in turn, and the rest to the player for an attacker with trample (702.19b), or else to the last blocker;
+// from an attacker with deathtouch, 1 damage is lethal (702.2c, 702.19c).
 // TODO(#9): let the attacking player divide the damage.
-func (DefaultChooser) CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int {
+func (DefaultChooser) CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) (toBlockers []int, toPlayer int) {
 	deathtouch := g.hasKeyword(attacker, KeywordDeathtouch)
-	assigned := make([]int, len(blockers))
+	trample := g.hasKeyword(attacker, KeywordTrample)
+	toBlockers = make([]int, len(blockers))
 	for i, id := range blockers {
 		n := amount
-		if i < len(blockers)-1 {
+		if trample || i < len(blockers)-1 {
 			lethal := max(g.characteristics(id).toughness-g.objects[id].damage, 0) // lethal damage (120.6)
 			if deathtouch && lethal > 0 {
 				lethal = 1 // 702.2c
 			}
 			n = min(amount, lethal)
 		}
-		assigned[i] = n
+		toBlockers[i] = n
 		amount -= n
 	}
-	return assigned
+	return toBlockers, amount
 }
 
 // ReturnCommander always puts the commander into the command zone.

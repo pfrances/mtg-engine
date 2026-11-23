@@ -101,16 +101,17 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 // Its subtypes and abilities are the slices of the card's [CardDef], which every copy of the card shares: they are read-only, so copy one before modifying it.
 type characteristics struct {
-	name       string
-	cost       ManaCost
-	supertypes SupertypeSet
-	types      TypeSet
-	subtypes   []string
-	keywords   KeywordSet
-	toxic      int // the total toxic value (702.164b)
-	abilities  []Ability
-	power      int
-	toughness  int
+	name         string
+	cost         ManaCost
+	supertypes   SupertypeSet
+	types        TypeSet
+	subtypes     []string
+	keywords     KeywordSet
+	toxic        int // the total toxic value (702.164b)
+	restrictions RestrictionSet
+	abilities    []Ability
+	power        int
+	toughness    int
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness modified by its +1/+1 and -1/-1 counters (122.1a, 613.4c).
@@ -123,16 +124,17 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 	}
 	def := g.cards[o.card].def
 	return characteristics{
-		name:       def.Name,
-		cost:       def.Cost,
-		supertypes: def.Supertypes,
-		types:      def.Types,
-		subtypes:   def.Subtypes,
-		keywords:   def.Keywords,
-		toxic:      def.Toxic,
-		abilities:  def.Abilities,
-		power:      def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
-		toughness:  def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
+		name:         def.Name,
+		cost:         def.Cost,
+		supertypes:   def.Supertypes,
+		types:        def.Types,
+		subtypes:     def.Subtypes,
+		keywords:     def.Keywords,
+		toxic:        def.Toxic,
+		restrictions: def.Restrictions,
+		abilities:    def.Abilities,
+		power:        def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
+		toughness:    def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
 	}
 }
 
@@ -163,17 +165,18 @@ func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristic
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
-// so that it can't attack nor pay a {T} cost (302.6).
+// so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (g *Game) isSummoningSick(id ObjectID) bool {
-	return g.isCreature(id) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
+	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
 }
 
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
-// one with toughness 0 or less (704.5f), with lethal damage marked on it (704.5g), or dealt damage by a source with deathtouch (704.5h).
+// one with toughness 0 or less (704.5f), or one without indestructible (702.12b) with lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h).
 func (g *Game) dies(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects[id]
-	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || o.damage >= c.toughness || o.deathtouched)
+	destroyed := !c.keywords.Has(KeywordIndestructible) && (o.damage >= c.toughness || o.deathtouched)
+	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || destroyed)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

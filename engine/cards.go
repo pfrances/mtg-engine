@@ -81,6 +81,22 @@ const (
 	KeywordDeathtouch
 	// KeywordLifelink has its controller gain as much life as the damage the object deals (702.15).
 	KeywordLifelink
+	// KeywordHaste lets the creature attack and pay {T} costs even if its controller hasn't controlled it since their most recent turn began (702.10).
+	KeywordHaste
+	// KeywordFirstStrike has the creature deal its combat damage in a combat damage step of its own, before creatures without first strike (702.7).
+	KeywordFirstStrike
+	// KeywordDoubleStrike has the creature deal its combat damage both in the combat damage step of creatures with first strike and in the regular one (702.4).
+	KeywordDoubleStrike
+	// KeywordTrample lets the blocked creature assign the combat damage beyond what is lethal to its blockers to the player it attacks (702.19).
+	KeywordTrample
+	// KeywordMenace has the creature blocked only by two or more creatures (702.111).
+	KeywordMenace
+	// KeywordHexproof keeps the permanent from being the target of spells or abilities its controller's opponents control (702.11).
+	KeywordHexproof
+	// KeywordShroud keeps the permanent from being the target of any spell or ability (702.18).
+	KeywordShroud
+	// KeywordIndestructible keeps the permanent from being destroyed (702.12).
+	KeywordIndestructible
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -98,6 +114,31 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 // Has reports whether the set holds the keyword.
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
+// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), other than a keyword's; the catalog holds only the ones the engine applies.
+type Restriction int
+
+const (
+	// RestrictionCantBeBlocked is "[this] can't be blocked".
+	RestrictionCantBeBlocked Restriction = iota + 1
+	// RestrictionCantBlock is "[this] can't block".
+	RestrictionCantBlock
+)
+
+// RestrictionSet is a set of restrictions; its zero value is the empty set.
+type RestrictionSet uint16
+
+// NewRestrictionSet returns the set of the restrictions.
+func NewRestrictionSet(restrictions ...Restriction) RestrictionSet {
+	var s RestrictionSet
+	for _, r := range restrictions {
+		s |= 1 << r
+	}
+	return s
+}
+
+// Has reports whether the set holds the restriction.
+func (s RestrictionSet) Has(r Restriction) bool { return s&(1<<r) != 0 }
+
 // ErrUnknownCard is returned when a card the engine's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
 var ErrUnknownCard = errors.New("card not in the catalog")
 
@@ -111,10 +152,12 @@ type CardDef struct {
 	Subtypes   []string
 	Keywords   KeywordSet
 	// Toxic is the card's total toxic value, the sum of the N of its toxic N abilities (702.164b); 0 for a card without toxic.
-	Toxic     int
-	Abilities []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
-	Power     int       // a creature's power (208.1)
-	Toughness int       // a creature's toughness (208.1)
+	Toxic int
+	// Restrictions are its static abilities that restrict how it blocks or is blocked (509.1b), such as "[this] can't be blocked".
+	Restrictions RestrictionSet
+	Abilities    []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
+	Power        int       // a creature's power (208.1)
+	Toughness    int       // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -161,6 +204,8 @@ const (
 	TriggerKindEnters
 	// TriggerKindYouCastSpell triggers whenever its controller casts a spell matching the trigger's filter (601.2i): "Whenever you cast a noncreature spell".
 	TriggerKindYouCastSpell
+	// TriggerKindYouProliferate triggers whenever its controller proliferates (701.34a), whatever they choose: "Whenever you proliferate".
+	TriggerKindYouProliferate
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
@@ -181,6 +226,10 @@ const (
 	ManaAbilityKindFixed ManaAbilityKind = iota + 1
 	// ManaAbilityKindCommanderIdentity adds one mana of any color in its controller's commander's color identity, which they choose (903.4).
 	ManaAbilityKindCommanderIdentity
+	// ManaAbilityKindAnyColor adds one mana of any color, which its controller chooses (106.1a).
+	ManaAbilityKindAnyColor
+	// ManaAbilityKindOpponentLandColor adds one mana of any color that a land an opponent of its controller controls could produce, which its controller chooses (106.7).
+	ManaAbilityKindOpponentLandColor
 )
 
 // ManaAbility is a card's "{T}: Add ..." mana ability (605.1a); its zero value is no mana ability.
@@ -268,7 +317,7 @@ func catalogCards() []*CardDef {
 	instant := NewTypeSet(CardTypeInstant)
 	sorcery := NewTypeSet(CardTypeSorcery)
 	legendary := NewSupertypeSet(SupertypeLegendary)
-	const phyrexian, elf, druid, human = "Phyrexian", "Elf", "Druid", "Human" // creature types (205.3m) several cards of the catalog share
+	const phyrexian, elf, druid, human, warrior = "Phyrexian", "Elf", "Druid", "Human", "Warrior" // creature types (205.3m) several cards of the catalog share
 	// The basic land types (205.3i), each the name of the basic land that has it too.
 	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
@@ -283,7 +332,15 @@ func catalogCards() []*CardDef {
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, "Warrior"},
+			// {T}: Add one mana of any color.
+			// TODO(#30): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
+			Name: "Chromatic Lantern", Cost: ManaCost{Generic: 3}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}},
+		},
+		{
+			Name: "Fellwar Stone", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindOpponentLandColor}}},
+		},
+		{
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, warrior},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
@@ -317,6 +374,57 @@ func catalogCards() []*CardDef {
 			Keywords: NewKeywordSet(KeywordFlying), Power: 1, Toughness: 1,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
+		{
+			Name: "Youthful Knight", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Knight"},
+			Keywords: NewKeywordSet(KeywordFirstStrike), Power: 2, Toughness: 1,
+		},
+		{
+			Name: "Fencing Ace", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Soldier"},
+			Keywords: NewKeywordSet(KeywordDoubleStrike), Power: 1, Toughness: 1,
+		},
+		{
+			Name: "Colossal Dreadmaw", Cost: ManaCost{Symbols: Mana{ColorGreen: 2}, Generic: 4}, Types: creature, Subtypes: []string{"Dinosaur"},
+			Keywords: NewKeywordSet(KeywordTrample), Power: 6, Toughness: 6,
+		},
+		{
+			Name: "Boggart Brute", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 2}, Types: creature, Subtypes: []string{"Goblin", warrior},
+			Keywords: NewKeywordSet(KeywordMenace), Power: 3, Toughness: 2,
+		},
+		{
+			// Infect. Blighted Agent can't be blocked.
+			Name: "Blighted Agent", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, human, "Rogue"},
+			Keywords: NewKeywordSet(KeywordInfect), Restrictions: NewRestrictionSet(RestrictionCantBeBlocked), Power: 1, Toughness: 1,
+		},
+		{
+			// Toxic 1. Skrelv, Defector Mite can't block.
+			// TODO(#30): {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
+			// It can't be blocked by creatures of that color this turn. It needs Phyrexian mana (#31) and effects granting abilities until end of turn, applied in layers (613).
+			Name: "Skrelv, Defector Mite", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Supertypes: legendary, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature),
+			Subtypes: []string{phyrexian, "Mite"}, Toxic: 1, Restrictions: NewRestrictionSet(RestrictionCantBlock), Power: 1, Toughness: 1,
+		},
+		{
+			Name: "Gladecover Scout", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{elf, "Scout"},
+			Keywords: NewKeywordSet(KeywordHexproof), Power: 1, Toughness: 1,
+		},
+		{
+			Name: "Simic Sky Swallower", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 5}, Types: creature, Subtypes: []string{"Leviathan"},
+			Keywords: NewKeywordSet(KeywordFlying, KeywordTrample, KeywordShroud), Power: 6, Toughness: 6,
+		},
+		{
+			Name: "Darksteel Myr", Cost: ManaCost{Generic: 3}, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature), Subtypes: []string{"Myr"},
+			Keywords: NewKeywordSet(KeywordIndestructible), Power: 0, Toughness: 1,
+		},
+		{
+			// Trample. Toxic 1. Whenever Bloated Contaminator deals combat damage to a player, proliferate.
+			Name: "Bloated Contaminator", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{phyrexian, "Rhino"},
+			Keywords: NewKeywordSet(KeywordTrample), Toxic: 1, Power: 4, Toughness: 4,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		{
+			// Flying. {T}: Add one mana of any color.
+			Name: "Birds of Paradise", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Bird"},
+			Keywords: NewKeywordSet(KeywordFlying), Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}}, Power: 0, Toughness: 1,
+		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{
 			// Flying, vigilance, deathtouch, lifelink. At the beginning of your end step, proliferate.
@@ -324,6 +432,13 @@ func catalogCards() []*CardDef {
 			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, "Angel", "Horror"}, Power: 4, Toughness: 4,
 			Keywords:  NewKeywordSet(KeywordFlying, KeywordVigilance, KeywordDeathtouch, KeywordLifelink),
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		{
+			// Whenever you proliferate, draw a card.
+			// TODO(#25): When Ezuri enters, you may pay {3}. If you do, proliferate twice. It needs a cost paid optionally as a triggered ability resolves.
+			Name: "Ezuri, Stalker of Spheres", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 2},
+			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, elf, warrior}, Power: 3, Toughness: 3,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindYouProliferate}, Effects: []Effect{{Kind: EffectKindDraw, Amount: Fixed(1)}}}},
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},

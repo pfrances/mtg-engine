@@ -29,6 +29,7 @@ func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			attacker := engine.PutOntoBattlefield(g, 0, tc.attacker)
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			engine.PutOntoBattlefield(g, 1, "Giant Spider") // so player 1 has a declaration to make (509.1b)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 			passAll(g)
@@ -133,5 +134,393 @@ func TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage(t *testing.T) {
 	}
 	if got := g.PoisonCounters(1); got != 1 {
 		t.Errorf("PoisonCounters(1) = %d, want 1", got)
+	}
+}
+
+// TestRule702_10b_HasteLiftsSummoningSickness checks 702.10b, 302.6: a creature with haste can attack, and its {T} abilities can be activated,
+// even if its controller hasn't controlled it continuously since their most recent turn began.
+func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	def := healerDef()
+	def.Keywords = engine.NewKeywordSet(engine.KeywordHaste)
+	healer, hasty := mustCastDef(t, g, def, engine.ColorGreen), mustCastDef(t, g, def, engine.ColorGreen)
+
+	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); err != nil {
+		t.Errorf("ActivateAbility(0, Test Healer with haste) on the turn it entered returned unexpected error: %v", err)
+	}
+	mustPassUntil(t, g, 1, engine.StepDeclareAttackers)
+	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: hasty, Defender: 1}}); err != nil {
+		t.Errorf("DeclareAttackers(0, Test Healer with haste attacking 1) on the turn it entered returned unexpected error: %v", err)
+	}
+}
+
+// TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst checks 702.7b, 510.4: when an attacking or blocking creature has first strike, the combat damage step
+// splits in two, players receiving priority after each: only creatures with first strike assign combat damage in the first, and the others in the second.
+// So Youthful Knight (2/1, first strike) destroys the blocking Grizzly Bears before they deal damage, and a creature dealt lethal damage in the first step,
+// removed from combat, deals none in the second (510.1d).
+func TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: knight})
+	passAll(g) // declare blockers
+
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() after the first combat damage step began = %v, want %v", got, engine.StepCombatDamage)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) after the first combat damage step = %q, want %q", got, want)
+	}
+	passAll(g) // first combat damage step
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() after the first combat damage step = %v, want a second %v", got, engine.StepCombatDamage)
+	}
+	if got, ok := damageOn(g, 0, knight); !ok || got != 0 {
+		t.Errorf("damageOn(0, Youthful Knight) as the second combat damage step begins = %d, %t, want 0, true", got, ok)
+	}
+	passAll(g) // second combat damage step
+	if got := g.Step(); got != engine.StepEndOfCombat {
+		t.Errorf("Step() after the second combat damage step = %v, want %v", got, engine.StepEndOfCombat)
+	}
+}
+
+// TestRule510_4_DamageStepTellsTheTwoCombatDamageStepsApart checks 510.4: with a creature with first strike in combat, [engine.Game.DamageStep] reports
+// the first combat damage step, then the second, so a player with priority can tell them apart; it reports none outside a combat damage step.
+func TestRule510_4_DamageStepTellsTheTwoCombatDamageStepsApart(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+	if got := g.DamageStep(); got != engine.DamageStepNone {
+		t.Errorf("DamageStep() in the declare attackers step = %v, want %v", got, engine.DamageStepNone)
+	}
+
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	if got := g.DamageStep(); got != engine.DamageStepFirstStrike {
+		t.Errorf("DamageStep() in the first combat damage step = %v, want %v", got, engine.DamageStepFirstStrike)
+	}
+	passAll(g)
+	if got := g.DamageStep(); got != engine.DamageStepRegular {
+		t.Errorf("DamageStep() in the second combat damage step = %v, want %v", got, engine.DamageStepRegular)
+	}
+	passAll(g)
+	if got := g.DamageStep(); got != engine.DamageStepNone {
+		t.Errorf("DamageStep() in the end of combat step = %v, want %v", got, engine.DamageStepNone)
+	}
+}
+
+// TestRule510_4_DamageStepIsRegularWithoutFirstStrike checks 510.4: with no creature with first strike or double strike in combat,
+// the only combat damage step is the regular one.
+func TestRule510_4_DamageStepIsRegularWithoutFirstStrike(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	if got := g.DamageStep(); got != engine.DamageStepRegular {
+		t.Errorf("DamageStep() in the combat damage step = %v, want %v", got, engine.DamageStepRegular)
+	}
+}
+
+// TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep checks 702.7b, 510.4: a creature with first strike that assigned combat damage in the first combat damage step
+// assigns none in the second, so an unblocked Youthful Knight deals its 2 damage once.
+func TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) = %d, want 38", got)
+	}
+}
+
+// TestRule702_4b_DoubleStrikeDealsDamageInBothSteps checks 702.4b, 510.4: a creature with double strike assigns combat damage in both combat damage steps,
+// so an unblocked Fencing Ace (1/1) deals 1 damage twice, while a Grizzly Bears attacking beside it deals its damage once, in the second.
+func TestRule702_4b_DoubleStrikeDealsDamageInBothSteps(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ace, bears := engine.PutOntoBattlefield(g, 0, "Fencing Ace"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: ace, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) after the first combat damage step = %d, want 39", got)
+	}
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	if got := g.Life(1); got != 36 {
+		t.Errorf("Life(1) after the second combat damage step = %d, want 36", got)
+	}
+}
+
+// TestRule702_19b_TrampleAssignsTheExcessToThePlayer checks 702.19b, 510.1c: a blocked creature with trample assigns lethal damage to its blockers
+// and the rest of its damage to the player it attacks, so Colossal Dreadmaw (6/6) blocked by Grizzly Bears (2/2) deals 2 to them and 4 to the player.
+func TestRule702_19b_TrampleAssignsTheExcessToThePlayer(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: dreadmaw})
+
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 36 {
+		t.Errorf("Life(1) = %d, want 36", got)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}
+
+// TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer checks 702.19e, 506.4: a creature with trample whose blockers have all left combat
+// assigns all its combat damage to the player it attacks, while a blocked creature without trample assigns none (509.1h, 510.1c).
+func TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw, giant := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 1}, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: dreadmaw}, engine.Block{Blocker: second, Attacker: giant})
+	engine.ExilePermanent(g, first)
+	engine.ExilePermanent(g, second)
+
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 34 {
+		t.Errorf("Life(1) = %d, want 34", got)
+	}
+}
+
+// TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker checks 702.19c, 702.2c: for a creature with trample and deathtouch, 1 damage is lethal to each blocker,
+// so a 3/3 blocked by two Grizzly Bears assigns 1 to each and tramples over for 1.
+func TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	trampler := mustCastDef(t, g, &engine.CardDef{
+		Name: "Test Trampler", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Keywords: engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDeathtouch, engine.KeywordHaste), Power: 3, Toughness: 3,
+	}, engine.ColorGreen)
+	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: trampler, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: trampler}, engine.Block{Blocker: second, Attacker: trampler})
+
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears", "Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}
+
+// TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures checks 702.111b, 509.1b: a creature with menace can't be blocked except by two or more creatures.
+func TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		blockers int
+		wantErr  error
+	}{
+		{name: "one_blocker", blockers: 1, wantErr: engine.ErrCantBlock},
+		{name: "two_blockers", blockers: 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			brute := engine.PutOntoBattlefield(g, 0, "Boggart Brute")
+			var blocks []engine.Block
+			for range tc.blockers {
+				blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: brute})
+			}
+			engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make (509.1b)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: brute, Defender: 1})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %d Grizzly Bears blocking Boggart Brute) error = %v, want %v", tc.blockers, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule509_1b_CreatureThatCantBeBlocked checks 509.1b: a creature whose static ability reads "[this] can't be blocked", such as Blighted Agent, can't be blocked,
+// not even by a creature with flying or reach.
+func TestRule509_1b_CreatureThatCantBeBlocked(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	agent, bears := engine.PutOntoBattlefield(g, 0, "Blighted Agent"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: agent, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
+	passAll(g)
+
+	blocks := []engine.Block{{Blocker: spider, Attacker: agent}}
+	if err := g.DeclareBlockers(1, blocks); !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(1, Giant Spider blocking Blighted Agent) error = %v, want %v", err, engine.ErrCantBlock)
+	}
+}
+
+// TestRule509_1b_CreatureThatCantBlock checks 509.1a, 509.1b: a creature whose static ability reads "[this] can't block", such as Skrelv, Defector Mite, isn't declared as a blocker.
+func TestRule509_1b_CreatureThatCantBlock(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	skrelv := engine.PutOntoBattlefield(g, 1, "Skrelv, Defector Mite")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+
+	blocks := []engine.Block{{Blocker: skrelv, Attacker: bears}}
+	if err := g.DeclareBlockers(1, blocks); !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(1, Skrelv blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
+	}
+}
+
+// TestRule702_11b_HexproofCantBeTargetedByOpponents checks 702.11b, 115.1, 601.2c: a permanent with hexproof can't be the target of spells or abilities its controller's opponents control,
+// but its controller can target it.
+func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		controller engine.PlayerID
+		wantErr    error
+	}{
+		{name: "opponents_spell", controller: 1, wantErr: engine.ErrIllegalTarget},
+		{name: "controllers_spell", controller: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			scout := engine.PutOntoBattlefield(g, tc.controller, "Gladecover Scout")
+			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+			engine.AddMana(g, 0, engine.ColorWhite)
+
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(scout)}}); !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(0, Swords to Plowshares, Gladecover Scout of player %d) error = %v, want %v", tc.controller, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule702_18a_ShroudCantBeTargeted checks 702.18a, 115.1, 601.2c: a permanent with shroud can't be the target of spells or abilities, not even its controller's.
+func TestRule702_18a_ShroudCantBeTargeted(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	swallower := engine.PutOntoBattlefield(g, 0, "Simic Sky Swallower")
+	id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+	engine.AddMana(g, 0, engine.ColorWhite)
+
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(swallower)}}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(0, Swords to Plowshares, its own Simic Sky Swallower) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+}
+
+// TestRule702_12b_IndestructibleIsntDestroyedByDamage checks 702.12b, 704.5g, 704.5h: a permanent with indestructible isn't destroyed by lethal damage,
+// nor by damage from a source with deathtouch, so Darksteel Myr (0/1) survives blocking Grizzly Bears or Typhoid Rats.
+func TestRule702_12b_IndestructibleIsntDestroyedByDamage(t *testing.T) {
+	t.Parallel()
+
+	for _, attacker := range []string{"Grizzly Bears", "Typhoid Rats"} {
+		t.Run(attacker, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id := engine.PutOntoBattlefield(g, 0, attacker)
+			myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: id, Defender: 1})
+			passAll(g)
+			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: myr, Attacker: id})
+
+			passAll(g) // combat damage
+
+			if !controls(g, 1, myr) {
+				t.Errorf("Permanents(1) names after %s dealt damage to Darksteel Myr = %q, want Darksteel Myr", attacker, permanentNames(g, 1))
+			}
+		})
+	}
+}
+
+// TestRule702_12b_IndestructibleIsntDestroyedByAnEffect checks 702.12b, 701.8a: a permanent with indestructible isn't destroyed by an effect that destroys it,
+// so Assassin's Trophy leaves Darksteel Myr on the battlefield, its controller still searching for a basic land.
+func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(myr)}}, engine.ColorBlack, engine.ColorGreen)
+	passAll(g)
+
+	if got, want := permanentNames(g, 1), []string{"Darksteel Myr", "Island"}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(1) names = %q, want %q", got, want)
+	}
+}
+
+// TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps checks 510.4, 603.3: an ability triggered by combat damage in the first combat damage step goes on the stack
+// as players receive priority in that step, before the second one, so it resolves before the creatures without first strike deal their damage.
+func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	striker := mustCastDef(t, g, &engine.CardDef{
+		Name: "Test Striker", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike, engine.KeywordHaste), Power: 1, Toughness: 1,
+		Abilities: []engine.Ability{{
+			Trigger: engine.Trigger{Kind: engine.TriggerKindDealsCombatDamageToAPlayer},
+			Effects: []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersEachOpponent, Amount: engine.Fixed(1)}},
+		}},
+	}, engine.ColorGreen)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: striker, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+	if got, want := names(g, g.Stack()), []string{"Test Striker"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() in the first combat damage step = %q, want %q", got, want)
+	}
+	passAll(g) // the ability resolves
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) before the second combat damage step = %d, want 38", got)
 	}
 }
