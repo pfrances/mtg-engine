@@ -58,9 +58,9 @@ func TestInfectiousBiteHasACreatureYouControlDealDamageAndPoisonsEachOpponent(t 
 	}
 }
 
-// TestInfectiousBiteWithOneIllegalTargetStillPoisons checks 608.2b on Infectious Bite: once the creature it would damage has left the battlefield,
+// TestRule608_2b_SpellWithOneOfTwoTargetsIllegalStillResolves checks 608.2b on Infectious Bite: once the creature it would damage has left the battlefield,
 // one of its two targets is still legal, so it resolves, but deals no damage, which needs both; each opponent still gets a poison counter.
-func TestInfectiousBiteWithOneIllegalTargetStillPoisons(t *testing.T) {
+func TestRule608_2b_SpellWithOneOfTwoTargetsIllegalStillResolves(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)

@@ -266,7 +266,7 @@ func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
 func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) ObjectID {
 	g.beginSimultaneous()
 	perm := g.moveObject(id, zoneBattlefield, p)
-	g.objects[perm].tapped = tapped
+	g.setTapped(perm, tapped)
 	g.endSimultaneous()
 	return perm
 }

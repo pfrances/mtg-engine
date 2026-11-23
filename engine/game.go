@@ -437,7 +437,7 @@ func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 // untap untaps the permanents player p controls (502.3).
 func (g *Game) untap(p PlayerID) {
 	for _, id := range g.permanentsControlledBy(p) {
-		g.objects[id].tapped = false
+		g.setTapped(id, false)
 	}
 }
 

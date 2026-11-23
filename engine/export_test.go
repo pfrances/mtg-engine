@@ -71,7 +71,7 @@ func SetLife(g *Game, p PlayerID, life int) {
 
 // Tap taps the permanent, as if it had been tapped earlier in the turn.
 func Tap(g *Game, id ObjectID) {
-	g.permanent(id).tapped = true
+	g.setTapped(id, true)
 }
 
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.

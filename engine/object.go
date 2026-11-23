@@ -283,6 +283,9 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	}
 }
 
+// setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
+func (g *Game) setTapped(id ObjectID, tapped bool) { g.objects[id].tapped = tapped }
+
 // permanent returns the permanent with the ID, or nil if no object with that ID is on the battlefield.
 func (g *Game) permanent(id ObjectID) *object {
 	if !g.exists(id) || g.objects[id].zone != zoneBattlefield {
