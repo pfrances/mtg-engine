@@ -191,6 +191,49 @@ func TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst(t *testing.T) {
 	}
 }
 
+// TestRule510_4_DamageStepTellsTheTwoCombatDamageStepsApart checks 510.4: with a creature with first strike in combat, [engine.Game.DamageStep] reports
+// the first combat damage step, then the second, so a player with priority can tell them apart; it reports none outside a combat damage step.
+func TestRule510_4_DamageStepTellsTheTwoCombatDamageStepsApart(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+	if got := g.DamageStep(); got != engine.DamageStepNone {
+		t.Errorf("DamageStep() in the declare attackers step = %v, want %v", got, engine.DamageStepNone)
+	}
+
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	if got := g.DamageStep(); got != engine.DamageStepFirstStrike {
+		t.Errorf("DamageStep() in the first combat damage step = %v, want %v", got, engine.DamageStepFirstStrike)
+	}
+	passAll(g)
+	if got := g.DamageStep(); got != engine.DamageStepRegular {
+		t.Errorf("DamageStep() in the second combat damage step = %v, want %v", got, engine.DamageStepRegular)
+	}
+	passAll(g)
+	if got := g.DamageStep(); got != engine.DamageStepNone {
+		t.Errorf("DamageStep() in the end of combat step = %v, want %v", got, engine.DamageStepNone)
+	}
+}
+
+// TestRule510_4_DamageStepIsRegularWithoutFirstStrike checks 510.4: with no creature with first strike or double strike in combat,
+// the only combat damage step is the regular one.
+func TestRule510_4_DamageStepIsRegularWithoutFirstStrike(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	if got := g.DamageStep(); got != engine.DamageStepRegular {
+		t.Errorf("DamageStep() in the combat damage step = %v, want %v", got, engine.DamageStepRegular)
+	}
+}
+
 // TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep checks 702.7b, 510.4: a creature with first strike that assigned combat damage in the first combat damage step
 // assigns none in the second, so an unblocked Youthful Knight deals its 2 damage once.
 func TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep(t *testing.T) {

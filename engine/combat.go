@@ -20,6 +20,37 @@ var ErrNotDefending = errors.New("not a defending player")
 // or alone when the creature has menace (702.111b).
 var ErrCantBlock = errors.New("permanent can't block that")
 
+// DamageStep tells the combat damage steps apart: when an attacking or blocking creature has first strike or double strike as the combat damage step begins,
+// a first one is for those creatures only, and a regular one for the others follows (510.4); otherwise the only one is regular.
+type DamageStep int
+
+const (
+	DamageStepNone        DamageStep = iota // not in a combat damage step
+	DamageStepFirstStrike                   // the first of two, for creatures with first strike or double strike (702.7b, 702.4b)
+	DamageStepRegular                       // the only one, or the second of two
+)
+
+func (d DamageStep) String() string {
+	switch d {
+	case DamageStepNone:
+		return "None"
+	case DamageStepFirstStrike:
+		return "FirstStrike"
+	case DamageStepRegular:
+		return "Regular"
+	default:
+		return fmt.Sprintf("DamageStep(%d)", int(d))
+	}
+}
+
+// DamageStep reports which combat damage step the game is in (510.4), or DamageStepNone outside a combat damage step.
+func (g *Game) DamageStep() DamageStep {
+	if g.step != StepCombatDamage {
+		return DamageStepNone
+	}
+	return g.combat.damageStep
+}
+
 // combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat.
 // It's cleared as the end of combat step ends (511.3).
 type combat struct {
@@ -28,16 +59,11 @@ type combat struct {
 	declaring []PlayerID
 	attacks   []Attack // the attacking creatures, in the order they were declared
 	blocks    []Block  // the blocking creatures, in the order they were declared
-	// damageSteps counts the combat damage steps begun in this combat: two when the first is for creatures with first strike or double strike (510.4).
-	damageSteps int
-	// firstStrike reports whether the first combat damage step is for creatures with first strike or double strike only, so that a second one follows (510.4).
-	firstStrike bool
+	// damageStep is the combat damage step under way, or the last one begun in this combat (510.4).
+	damageStep DamageStep
 	// struckFirst lists the creatures that assigned combat damage in the first of two combat damage steps (510.4).
 	struckFirst []ObjectID
 }
-
-// hasSecondDamageStep reports whether the combat damage step that is ending is the first of two, so that another combat damage step follows (510.4).
-func (c *combat) hasSecondDamageStep() bool { return c.firstStrike && c.damageSteps == 1 }
 
 // removeFromCombat removes a creature that left the battlefield from combat (506.4).
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
@@ -222,15 +248,24 @@ func (g *Game) canBlock(id ObjectID) bool {
 	return g.isCreature(id) && !g.objects[id].tapped && !g.characteristics(id).restrictions.Has(RestrictionCantBlock)
 }
 
-// dealCombatDamage has each attacking and blocking creature that assigns combat damage in this combat damage step assign it (510.1), then deals it all at once (510.2).
-// If an attacking or blocking creature has first strike or double strike as the first combat damage step begins, only those creatures assign combat damage in it,
-// and those that didn't, along with those with double strike, do in a second combat damage step (510.4, 702.7b, 702.4b).
-func (g *Game) dealCombatDamage() {
+// beginDamageStep sets which combat damage step begins (510.4): the regular one after a first one, a first one if an attacking or blocking creature
+// has first strike or double strike, and the regular one otherwise.
+func (g *Game) beginDamageStep() {
 	c := &g.combat
-	c.damageSteps++
-	if c.damageSteps == 1 {
-		c.firstStrike = slices.ContainsFunc(g.creaturesInCombat(), g.strikesFirst)
+	switch {
+	case c.damageStep == DamageStepFirstStrike:
+		c.damageStep = DamageStepRegular
+	case slices.ContainsFunc(g.creaturesInCombat(), g.strikesFirst):
+		c.damageStep = DamageStepFirstStrike
+	default:
+		c.damageStep = DamageStepRegular
 	}
+}
+
+// dealCombatDamage has each attacking and blocking creature that assigns combat damage in this combat damage step assign it (510.1), then deals it all at once (510.2).
+// Only those with first strike or double strike do in a first combat damage step; those that didn't, along with those with double strike, do in the regular one
+// (510.4, 702.7b, 702.4b).
+func (g *Game) dealCombatDamage() {
 	var dealt []damage
 	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
 		if !g.assignsCombatDamage(a.Attacker) {
@@ -248,24 +283,24 @@ func (g *Game) dealCombatDamage() {
 		}
 		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).power, permanent: b.Attacker, combat: true}) // 510.1d: it blocks exactly one creature
 	}
-	if c.hasSecondDamageStep() {
-		c.struckFirst = slices.DeleteFunc(g.creaturesInCombat(), func(id ObjectID) bool { return !g.assignsCombatDamage(id) })
+	if g.combat.damageStep == DamageStepFirstStrike {
+		g.combat.struckFirst = slices.DeleteFunc(g.creaturesInCombat(), func(id ObjectID) bool { return !g.assignsCombatDamage(id) })
 	}
 	g.dealDamage(dealt)
 }
 
 // assignsCombatDamage reports whether the creature in combat assigns combat damage in the current combat damage step (510.4):
-// in the first of two, only creatures with first strike or double strike do; in the second, only those that didn't in the first, and those with double strike.
+// in a first one, only creatures with first strike or double strike do; in the regular one, those that didn't in a first one, and those with double strike.
 func (g *Game) assignsCombatDamage(id ObjectID) bool {
-	c := &g.combat
-	switch {
-	case !c.firstStrike:
-		return true
-	case c.damageSteps == 1:
+	switch g.combat.damageStep {
+	case DamageStepFirstStrike:
 		return g.strikesFirst(id) // 702.7b, 702.4b
-	default:
-		return !slices.Contains(c.struckFirst, id) || g.hasKeyword(id, KeywordDoubleStrike) // 702.4b
+	case DamageStepRegular:
+		return !slices.Contains(g.combat.struckFirst, id) || g.hasKeyword(id, KeywordDoubleStrike) // 702.4b
+	case DamageStepNone: // no creature assigns combat damage outside a combat damage step
+		return false
 	}
+	return false
 }
 
 // strikesFirst reports whether the creature has first strike or double strike, so assigns combat damage in the first of two combat damage steps (510.4).

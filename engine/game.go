@@ -208,8 +208,7 @@ func (g *Game) Clone() *Game {
 		declaring:   slices.Clone(g.combat.declaring),
 		attacks:     slices.Clone(g.combat.attacks),
 		blocks:      slices.Clone(g.combat.blocks),
-		damageSteps: g.combat.damageSteps,
-		firstStrike: g.combat.firstStrike,
+		damageStep:  g.combat.damageStep,
 		struckFirst: slices.Clone(g.combat.struckFirst),
 	}
 	pcg := *g.pcg
@@ -306,7 +305,7 @@ func (g *Game) PassPriority() {
 	switch {
 	case g.step == StepCleanup:
 		g.beginStep(StepCleanup) // 514.3a: another cleanup step
-	case g.step == StepCombatDamage && g.combat.hasSecondDamageStep():
+	case g.step == StepCombatDamage && g.combat.damageStep == DamageStepFirstStrike:
 		g.beginStep(StepCombatDamage) // 510.4: the second combat damage step
 	default:
 		g.beginStep(g.step + 1)
@@ -380,6 +379,7 @@ func (g *Game) turnBasedActions(s Step) {
 	case StepDeclareBlockers:
 		g.combat.declaring = g.blockingPlayers() // 509.1, 802.4
 	case StepCombatDamage:
+		g.beginDamageStep()  // 510.4
 		g.dealCombatDamage() // 510.1, 510.2
 	case StepCleanup:
 		for _, id := range g.battlefield {
