@@ -8,7 +8,7 @@ import (
 
 // TestCheckDefinitionRejectsAnEffectThatDoesntFitItsTargets checks that a card definition is malformed when one of its effects uses a target its ability doesn't have,
 // or one of a kind that doesn't fit what the effect does with it: an object for one it exiles, destroys or counters, whose controller or power it uses,
-// a player for one it affects.
+// a player for one it affects; or when its amount reads the permanent it modifies ("its controller") and it modifies none.
 func TestCheckDefinitionRejectsAnEffectThatDoesntFitItsTargets(t *testing.T) {
 	t.Parallel()
 
@@ -34,6 +34,14 @@ func TestCheckDefinitionRejectsAnEffectThatDoesntFitItsTargets(t *testing.T) {
 		{
 			name: "controller_of_a_player", targets: []engine.TargetSpec{player},
 			effect: engine.Effect{Kind: engine.EffectKindGainLife, Players: engine.PlayersTargetController, Amount: engine.Fixed(1)}, wantErr: true,
+		},
+		{
+			name:   "its_controller_for_life_lost",
+			effect: engine.Effect{Kind: engine.EffectKindLoseLife, Players: engine.PlayersEachOpponent, Amount: engine.PoisonCountersOfItsController()}, wantErr: true,
+		},
+		{
+			name: "its_controller_for_a_modified_target", targets: []engine.TargetSpec{permanent},
+			effect: engine.Effect{Kind: engine.EffectKindModifyPT, Amount: engine.PoisonCountersOfItsController(), PT: engine.PTChange{Power: -1, Toughness: -1}},
 		},
 		{
 			name: "target_permanent_draws", targets: []engine.TargetSpec{permanent},

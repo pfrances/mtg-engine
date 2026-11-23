@@ -131,7 +131,7 @@ func CountOf(f ObjectFilter) Amount { return Amount{kind: amountCount, filter: f
 
 // PoisonCountersOfItsController returns the amount that is the number of poison counters (122.1f) the controller of each permanent the effect modifies has,
 // worked out for each one: "each creature your opponents control gets -1/-1 for each poison counter its controller has".
-// It is 0 for an effect that modifies no permanent.
+// Only an effect that modifies permanents can use it: [EffectKindModifyPT], [EffectKindModifyEachPT] and [EffectKindPutCounters].
 func PoisonCountersOfItsController() Amount { return Amount{kind: amountPoisonOfItsController} }
 
 // ResolveCtx is what a spell or ability resolving knows about itself (608.2), and the only way a custom resolver reads and changes the game,
@@ -261,8 +261,9 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindSacrifice:
 		g.sacrificeEach(g.affected(e, ctx), e.Filter, g.amount(e.Amount, ctx))
 	case EffectKindModifyPT:
-		n := g.amount(e.Amount, ctx)
-		g.modifyPT([]ObjectID{ctx.targets[e.Target].Object}, n*e.PT.Power, n*e.PT.Toughness)
+		id := ctx.targets[e.Target].Object
+		n := g.amountFor(e.Amount, ctx, id)
+		g.modifyPT([]ObjectID{id}, n*e.PT.Power, n*e.PT.Toughness)
 	case EffectKindModifyEachPT:
 		g.modifyEachPT(e, ctx)
 	case EffectKindCustom:
@@ -277,11 +278,11 @@ func (g *Game) destroy(id ObjectID) {
 	}
 }
 
-// putCountersOnEach puts the effect's counters on each permanent matching its filter that one of its players controls (122.6), all at once.
+// putCountersOnEach puts the effect's counters on each permanent matching its filter that one of its players controls (122.6), all at once,
+// as many on each as the effect's amount, worked out for that permanent (608.2h).
 func (g *Game) putCountersOnEach(e Effect, ctx *ResolveCtx) {
-	n := g.amount(e.Amount, ctx)
 	for _, id := range g.permanentsAffected(e, ctx) {
-		g.addCounters(id, e.Counter, n)
+		g.addCounters(id, e.Counter, g.amountFor(e.Amount, ctx, id))
 	}
 }
 
@@ -323,7 +324,8 @@ func (g *Game) permanentsAffected(e Effect, ctx *ResolveCtx) []ObjectID {
 // such as the power of a creature with -1/-1 counters.
 func (g *Game) amount(a Amount, ctx *ResolveCtx) int { return g.amountFor(a, ctx, 0) }
 
-// amountFor returns the amount as the effect is applied to the permanent it modifies, as [Game.amount] does; it is 0, no permanent, for an effect that modifies none.
+// amountFor returns the amount as the effect is applied to the permanent it modifies, as [Game.amount] does; it is 0, no permanent, for an effect that modifies none,
+// which [checkDefinition] rules out for an amount that reads that permanent.
 func (g *Game) amountFor(a Amount, ctx *ResolveCtx, it ObjectID) int {
 	return max(g.calculate(a, ctx, it), 0)
 }
@@ -356,6 +358,14 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx, it ObjectID) int {
 	default:
 		return 0
 	}
+}
+
+// readsIt reports whether the amount reads the permanent the effect it is the amount of modifies: "its controller".
+func (a Amount) readsIt() bool { return a.kind == amountPoisonOfItsController }
+
+// modifiesPermanents reports whether the effect modifies permanents, working its amount out for each one it modifies (608.2h).
+func (e Effect) modifiesPermanents() bool {
+	return e.Kind == EffectKindModifyPT || e.Kind == EffectKindModifyEachPT || e.Kind == EffectKindPutCounters
 }
 
 // targetUse is how an effect uses the target its Target field designates.

@@ -271,13 +271,16 @@ func mustIndexByName(defs []*CardDef) map[string]*CardDef {
 }
 
 // checkDefinition returns why the card definition is malformed, if it is: an effect of one of its abilities uses a target the ability doesn't have,
-// or one of a kind that doesn't fit what the effect does with it.
+// or one of a kind that doesn't fit what the effect does with it, or has an amount that reads the permanent it modifies while it modifies none.
 func checkDefinition(def *CardDef) error {
 	for i := range def.Abilities {
 		a := &def.Abilities[i]
 		for j, e := range a.Effects {
 			if err := checkEffectTargets(e, a.Targets); err != nil {
 				return fmt.Errorf("card %s: ability %d: effect %d: %w", def.Name, i, j, err)
+			}
+			if e.Amount.readsIt() && !e.modifiesPermanents() {
+				return fmt.Errorf("card %s: ability %d: effect %d: its amount reads the permanent it modifies, and it modifies none", def.Name, i, j)
 			}
 		}
 	}

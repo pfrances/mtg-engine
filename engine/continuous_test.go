@@ -180,3 +180,23 @@ func TestCloneKeepsContinuousEffectsOfItsOwn(t *testing.T) {
 		t.Errorf("Power, Toughness of Hill Giant in the clone, on the next turn = %v, want %v", got, want)
 	}
 }
+
+// TestRule608_2h_TargetGetsMinusOneForEachPoisonCounterItsControllerHas checks 608.2h: an amount that reads the creature an effect modifies,
+// as in "target creature gets -1/-1 until end of turn for each poison counter its controller has", is worked out for that creature.
+func TestRule608_2h_TargetGetsMinusOneForEachPoisonCounterItsControllerHas(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	engine.GivePoisonCounters(g, 1, 2)
+	mustCastTestSpell(t, g, engine.Ability{
+		Targets: targetCreature(),
+		Effects: []engine.Effect{{Kind: engine.EffectKindModifyPT, Amount: engine.PoisonCountersOfItsController(), PT: engine.PTChange{Power: -1, Toughness: -1}}},
+	}, giant)
+
+	passAll(g)
+
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{1, 1}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant, its controller having 2 poison counters = %v, want %v", got, want)
+	}
+}
