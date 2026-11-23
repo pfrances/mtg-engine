@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -68,5 +69,21 @@ func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
 	}
 	if got := g.Damage(bears); got != 0 {
 		t.Errorf("Damage(Grizzly Bears) on the next turn = %d, want 0", got)
+	}
+}
+
+// TestRule704_5f_EffectReducingToughnessToZeroKillsCreature checks 704.5f, 613.4c: a creature whose toughness an effect reduces to 0 is put into its owner's graveyard
+// as a state-based action, though no damage is marked on it.
+func TestRule704_5f_EffectReducingToughnessToZeroKillsCreature(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastTestSpell(t, g, targetGetsMinusOne(2), bears)
+
+	passAll(g)
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
 }
