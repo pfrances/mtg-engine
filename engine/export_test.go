@@ -4,5 +4,5 @@ package engine
 
 // PutOnTopOfLibrary puts the cards on the player's library one at a time, so the last one given ends up on top.
 func PutOnTopOfLibrary(g *Game, p int, cards ...string) {
-	g.zones[p].library = append(g.zones[p].library, cards...)
+	g.players[p].library = append(g.players[p].library, cards...)
 }

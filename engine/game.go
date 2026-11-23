@@ -1,95 +1,112 @@
 // Package engine implements the rules of Magic: The Gathering to simulate multiplayer Commander games.
 package engine
 
+import (
+	"errors"
+	"fmt"
+)
+
 // Step is a step of the turn, or a phase that has no steps (rule 500).
+// The constants are declared in turn order, and the engine relies on that order to move from one step to the next.
 type Step int
 
 const (
-	Untap Step = iota
-	Upkeep
-	Draw
-	PrecombatMain
-	BeginningOfCombat
-	DeclareAttackers
-	DeclareBlockers
-	CombatDamage
-	EndOfCombat
-	PostcombatMain
-	End
-	Cleanup
+	StepUntap Step = iota + 1
+	StepUpkeep
+	StepDraw
+	StepPrecombatMain
+	StepBeginningOfCombat
+	StepDeclareAttackers
+	StepDeclareBlockers
+	StepCombatDamage
+	StepEndOfCombat
+	StepPostcombatMain
+	StepEnd
+	StepCleanup
 )
 
 func (s Step) String() string {
 	switch s {
-	case Untap:
+	case StepUntap:
 		return "Untap"
-	case Upkeep:
+	case StepUpkeep:
 		return "Upkeep"
-	case Draw:
+	case StepDraw:
 		return "Draw"
-	case PrecombatMain:
+	case StepPrecombatMain:
 		return "PrecombatMain"
-	case BeginningOfCombat:
+	case StepBeginningOfCombat:
 		return "BeginningOfCombat"
-	case DeclareAttackers:
+	case StepDeclareAttackers:
 		return "DeclareAttackers"
-	case DeclareBlockers:
+	case StepDeclareBlockers:
 		return "DeclareBlockers"
-	case CombatDamage:
+	case StepCombatDamage:
 		return "CombatDamage"
-	case EndOfCombat:
+	case StepEndOfCombat:
 		return "EndOfCombat"
-	case PostcombatMain:
+	case StepPostcombatMain:
 		return "PostcombatMain"
-	case End:
+	case StepEnd:
 		return "End"
-	case Cleanup:
+	case StepCleanup:
 		return "Cleanup"
+	default:
+		return fmt.Sprintf("Step(%d)", int(s))
 	}
-	return "Step(?)"
 }
 
+// ErrTooFewPlayers is returned by NewGame for a game with fewer than two players.
+var ErrTooFewPlayers = errors.New("a game needs at least two players")
+
 type Game struct {
-	players  int
+	players  []player
 	active   int
 	priority int
 	passes   int // consecutive passes since the last action
 	step     Step
 	turn     int
-	zones    []playerZones
-}
-
-type playerZones struct {
-	library []string // the top of the library is the last element
-	hand    []string
-
-	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
-	lost          bool
+	over     bool
+	winner   int // meaningful only once over; -1 for a draw
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
-func NewGame(n int) *Game {
-	g := &Game{players: n, turn: 1, zones: make([]playerZones, n)}
-	g.beginStep(Untap)
-	return g
+func NewGame(n int) (*Game, error) {
+	if n < 2 {
+		return nil, fmt.Errorf("start a game of %d players: %w", n, ErrTooFewPlayers)
+	}
+	g := &Game{players: make([]player, n), turn: 1}
+	g.beginStep(StepUntap)
+	return g, nil
 }
 
-func (g *Game) PlayerCount() int    { return g.players }
+func (g *Game) PlayerCount() int    { return len(g.players) }
 func (g *Game) ActivePlayer() int   { return g.active }
 func (g *Game) PriorityPlayer() int { return g.priority }
 func (g *Game) Step() Step          { return g.step }
 func (g *Game) Turn() int           { return g.turn }
 
-func (g *Game) LibrarySize(p int) int { return len(g.zones[p].library) }
+func (g *Game) LibrarySize(p int) int { return len(g.players[p].library) }
 
 // Hand returns a copy of the player's hand.
-func (g *Game) Hand(p int) []string { return append([]string(nil), g.zones[p].hand...) }
+func (g *Game) Hand(p int) []string { return append([]string(nil), g.players[p].hand...) }
 
-func (g *Game) HasLost(p int) bool { return g.zones[p].lost }
+func (g *Game) HasLost(p int) bool { return g.players[p].lost }
+
+// Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
+func (g *Game) Winner() (p int, ok bool) {
+	if !g.over || g.winner < 0 {
+		return 0, false
+	}
+	return g.winner, true
+}
 
 // PassPriority passes priority to the next player in turn order (117.3d).
-// Once every player has passed in succession with an empty stack, the step ends (500.2).
+// Once every player still in the game has passed in succession with an empty stack, the step ends (500.2).
 func (g *Game) PassPriority() {
+	if g.over {
+		return
+	}
 	g.passes++
 	if g.passes < g.playersInGame() {
 		g.priority = g.nextInGame(g.priority)
@@ -98,49 +115,77 @@ func (g *Game) PassPriority() {
 	g.beginStep(g.step + 1)
 }
 
-// draw moves the top card of the player's library to their hand (121.1).
-func (g *Game) draw(p int) {
-	z := &g.zones[p]
-	if len(z.library) == 0 {
-		z.drewFromEmpty = true
-		return
+func (g *Game) playersInGame() int {
+	n := 0
+	for _, pl := range g.players {
+		if !pl.lost {
+			n++
+		}
 	}
-	top := z.library[len(z.library)-1]
-	z.library = z.library[:len(z.library)-1]
-	z.hand = append(z.hand, top)
+	return n
 }
 
 func (g *Game) beginStep(s Step) {
-	if s > Cleanup {
+	if s > StepCleanup {
 		g.active = g.nextInGame(g.active) // 800.4k
 		g.turn++
-		s = Untap
+		s = StepUntap
 	}
 	g.step = s
 	g.passes = 0
 	g.priority = g.active
-	if s == Draw {
-		// 504.1; 103.8c: in a multiplayer game nobody skips the draw of their first turn.
-		g.draw(g.active)
+	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
+	if s == StepDraw && len(g.players) == 2 && g.turn == 1 {
+		g.beginStep(StepPrecombatMain)
+		return
+	}
+	if s == StepDraw {
+		g.draw(g.active) // 504.1
 	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
-	if s == Untap || s == Cleanup {
+	if s == StepUntap || s == StepCleanup {
 		g.beginStep(s + 1)
 		return
 	}
 	g.checkStateBasedActions()
-	if g.zones[g.priority].lost {
+	if g.over {
+		return
+	}
+	if g.players[g.priority].lost {
 		g.priority = g.nextInGame(g.priority) // 800.4j
 	}
 }
 
+// draw moves the top card of the player's library to their hand (121.1).
+func (g *Game) draw(p int) {
+	pl := &g.players[p]
+	if len(pl.library) == 0 {
+		pl.drewFromEmpty = true
+		return
+	}
+	top := pl.library[len(pl.library)-1]
+	pl.library = pl.library[:len(pl.library)-1]
+	pl.hand = append(pl.hand, top)
+}
+
 // checkStateBasedActions runs whenever a player would receive priority (704.3).
 func (g *Game) checkStateBasedActions() {
-	for p := range g.zones {
-		z := &g.zones[p]
-		if z.drewFromEmpty {
-			z.lost = true // 704.5b
-			z.drewFromEmpty = false
+	for p := range g.players {
+		pl := &g.players[p]
+		if pl.drewFromEmpty {
+			pl.lost = true // 704.5b
+			pl.drewFromEmpty = false
+		}
+	}
+	switch g.playersInGame() {
+	case 0: // 104.4a: everyone left lost at once
+		g.over, g.winner = true, -1
+	case 1: // 104.2a
+		g.over = true
+		for p, pl := range g.players {
+			if !pl.lost {
+				g.winner = p
+			}
 		}
 	}
 }
@@ -148,20 +193,18 @@ func (g *Game) checkStateBasedActions() {
 // nextInGame returns the player after p in turn order who hasn't left the game.
 func (g *Game) nextInGame(p int) int {
 	for range g.players {
-		p = (p + 1) % g.players
-		if !g.zones[p].lost {
+		p = (p + 1) % len(g.players)
+		if !g.players[p].lost {
 			return p
 		}
 	}
 	return p
 }
 
-func (g *Game) playersInGame() int {
-	n := 0
-	for _, z := range g.zones {
-		if !z.lost {
-			n++
-		}
-	}
-	return n
+type player struct {
+	library []string // the top of the library is the last element
+	hand    []string
+
+	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
+	lost          bool // lost the game, so has left it (800.4)
 }
