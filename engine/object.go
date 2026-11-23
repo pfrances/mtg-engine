@@ -144,6 +144,9 @@ func (g *Game) isAbility(id ObjectID) bool { return g.objects[id].ability != nil
 // isCommander reports whether the object is its owner's commander (903.3).
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }
 
+// hasKeyword reports whether the object has the keyword ability (702).
+func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
+
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 

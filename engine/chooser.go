@@ -41,7 +41,7 @@ func (DefaultChooser) GenericMana(_ *Game, _ PlayerID, pool Mana, amount int) Ma
 // CombatDamage assigns lethal damage to each blocker in turn, and the rest to the last one; from an attacker with deathtouch, 1 damage is lethal (702.2c).
 // TODO(#9): let the attacking player divide the damage.
 func (DefaultChooser) CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int {
-	deathtouch := g.characteristics(attacker).keywords.Has(KeywordDeathtouch)
+	deathtouch := g.hasKeyword(attacker, KeywordDeathtouch)
 	assigned := make([]int, len(blockers))
 	for i, id := range blockers {
 		n := amount

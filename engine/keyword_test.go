@@ -13,16 +13,17 @@ func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
+		name              string
 		attacker, blocker string
 		wantErr           error
 	}{
-		{attacker: "Serra Angel", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
-		{attacker: "Serra Angel", blocker: "Giant Spider"},        // reach
-		{attacker: "Serra Angel", blocker: "Vampire Nighthawk"},   // flying
-		{attacker: "Grizzly Bears", blocker: "Vampire Nighthawk"}, // a creature with flying can block one without
+		{name: "flyer_blocked_without_flying_or_reach", attacker: "Serra Angel", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{name: "flyer_blocked_with_reach", attacker: "Serra Angel", blocker: "Giant Spider"},
+		{name: "flyer_blocked_with_flying", attacker: "Serra Angel", blocker: "Vampire Nighthawk"},
+		{name: "flyer_blocks_nonflyer", attacker: "Grizzly Bears", blocker: "Vampire Nighthawk"},
 	}
 	for _, tc := range tests {
-		t.Run(tc.attacker+" blocked by "+tc.blocker, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)

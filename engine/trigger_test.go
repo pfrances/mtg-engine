@@ -124,7 +124,7 @@ func TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose(t *tes
 		chooser engine.Chooser
 		want    []int // the sources of the abilities on the stack, from the bottom up, by their index among the two Zulaport Cutthroats
 	}{
-		{name: "default, by death then by source", chooser: engine.DefaultChooser{}, want: []int{0, 1, 0, 1}},
+		{name: "default_by_event_then_source", chooser: engine.DefaultChooser{}, want: []int{0, 1, 0, 1}},
 		{name: "reversed", chooser: reversingChooser{}, want: []int{1, 0, 1, 0}},
 	}
 	for _, tc := range tests {

@@ -57,7 +57,7 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
 	for _, a := range attacks {
-		if !g.characteristics(a.Attacker).keywords.Has(KeywordVigilance) { // 702.20b
+		if !g.hasKeyword(a.Attacker, KeywordVigilance) { // 702.20b
 			g.permanent(a.Attacker).tapped = true // 508.1f
 		}
 	}
@@ -165,7 +165,7 @@ func (g *Game) blockingPlayers() []PlayerID {
 // canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):
 // a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
 func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
-	return !g.characteristics(attacker).keywords.Has(KeywordFlying) || g.characteristics(blocker).keywords.Has(KeywordFlying) || g.characteristics(blocker).keywords.Has(KeywordReach)
+	return !g.hasKeyword(attacker, KeywordFlying) || g.hasKeyword(blocker, KeywordFlying) || g.hasKeyword(blocker, KeywordReach)
 }
 
 // canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a).
