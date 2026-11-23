@@ -34,14 +34,14 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID) error {
 // checkCastable returns the total cost for player p to cast the object, its mana cost plus the additional generic mana (601.2f),
 // or why they can't cast it now: it's a land, it isn't the right time, or they can't pay the cost.
 func (g *Game) checkCastable(p PlayerID, id ObjectID, additional int) (ManaCost, error) {
-	c := g.def(id)
-	if c.Types.Has(CardTypeLand) {
+	c := g.characteristics(id)
+	if c.types.Has(CardTypeLand) {
 		return ManaCost{}, ErrCantCastLand
 	}
-	if !c.Types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
+	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
 		return ManaCost{}, ErrCantCastNow // 117.1a, 304.1
 	}
-	cost := c.Cost
+	cost := c.cost
 	cost.Generic += additional
 	if !g.players[p].pool.canPay(cost) {
 		return ManaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
@@ -59,8 +59,8 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
-	if g.def(top).Types.isPermanent() {
-		g.moveObject(top, zoneBattlefield, g.objects[top].controller) // 608.3a
+	if g.characteristics(top).types.isPermanent() {
+		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 	} else {
 		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}

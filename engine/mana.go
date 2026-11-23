@@ -114,7 +114,7 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
-	ability := g.def(id).TapsFor
+	ability := g.characteristics(id).tapsFor
 	if !ability.exists() {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
 	}

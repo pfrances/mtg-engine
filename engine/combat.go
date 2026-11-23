@@ -165,7 +165,7 @@ func (g *Game) dealCombatDamage() {
 	var dealt []damage
 	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
 		if !slices.ContainsFunc(g.combat.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{source: a.Attacker, amount: g.power(a.Attacker), player: a.Defender}) // 510.1b
+			dealt = append(dealt, damage{source: a.Attacker, amount: g.characteristics(a.Attacker).power, player: a.Defender}) // 510.1b
 			continue
 		}
 		dealt = append(dealt, g.assignToBlockers(a)...)
@@ -174,7 +174,7 @@ func (g *Game) dealCombatDamage() {
 		if g.permanent(b.Blocker) == nil {
 			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
 		}
-		dealt = append(dealt, damage{source: b.Blocker, amount: g.power(b.Blocker), player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).power, player: g.active, permanent: b.Attacker}) // 510.1d: it blocks exactly one creature
 	}
 	for _, d := range dealt {
 		pl := &g.players[d.player]
@@ -184,7 +184,7 @@ func (g *Game) dealCombatDamage() {
 		if d.permanent == 0 && g.isCommander(d.source) {
 			pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 		}
-		infect := g.def(d.source).Keywords.Has(KeywordInfect)
+		infect := g.characteristics(d.source).keywords.Has(KeywordInfect)
 		switch {
 		case d.permanent == 0 && infect:
 			pl.poison += d.amount // 120.3b, 702.90b
@@ -209,11 +209,11 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 		}
 	}
 	var dealt []damage
-	power := g.power(a.Attacker)
+	power := g.characteristics(a.Attacker).power
 	for i, id := range blockers {
 		n := power
 		if i < len(blockers)-1 {
-			n = min(power, max(g.toughness(id)-g.objects[id].damage, 0)) // lethal damage (120.6)
+			n = min(power, max(g.characteristics(id).toughness-g.objects[id].damage, 0)) // lethal damage (120.6)
 		}
 		dealt = append(dealt, damage{source: a.Attacker, amount: n, player: a.Defender, permanent: id})
 		power -= n

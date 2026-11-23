@@ -53,10 +53,41 @@ type object struct {
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
-func (g *Game) Name(id ObjectID) string { return g.def(id).Name }
+func (g *Game) Name(id ObjectID) string { return g.characteristics(id).name }
 
-// def returns the characteristics printed on the object's card (109.3).
-func (g *Game) def(id ObjectID) *CardDef { return g.cards[g.objects[id].card].def }
+// characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
+type characteristics struct {
+	name       string
+	cost       ManaCost
+	supertypes SupertypeSet
+	types      TypeSet
+	subtypes   []string
+	keywords   KeywordSet
+	tapsFor    ManaAbility
+	power      int
+	toughness  int
+}
+
+// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness less its -1/-1 counters (122.1a, 613.4c).
+// An object that has ceased to exist keeps the ones it last had (608.2h).
+func (g *Game) characteristics(id ObjectID) characteristics {
+	o := &g.objects[id]
+	def := g.cards[o.card].def
+	return characteristics{
+		name:       def.Name,
+		cost:       def.Cost,
+		supertypes: def.Supertypes,
+		types:      def.Types,
+		subtypes:   def.Subtypes,
+		keywords:   def.Keywords,
+		tapsFor:    def.TapsFor,
+		power:      def.Power - o.minusOneCounters,
+		toughness:  def.Toughness - o.minusOneCounters,
+	}
+}
+
+// controller returns the player who controls the object (108.4), the only way the engine reads it.
+func (g *Game) controller(id ObjectID) PlayerID { return g.objects[id].controller }
 
 // owner returns the player who owns the object (108.3).
 func (g *Game) owner(id ObjectID) PlayerID { return g.cards[g.objects[id].card].owner }
@@ -65,20 +96,13 @@ func (g *Game) owner(id ObjectID) PlayerID { return g.cards[g.objects[id].card].
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }
 
 // isCreature reports whether the object is a creature (302).
-func (g *Game) isCreature(id ObjectID) bool { return g.def(id).Types.Has(CardTypeCreature) }
-
-// power returns the object's power: its card's, less its -1/-1 counters (122.1a, 613.4c).
-func (g *Game) power(id ObjectID) int { return g.def(id).Power - g.objects[id].minusOneCounters }
-
-// toughness returns the object's toughness: its card's, less its -1/-1 counters (122.1a, 613.4c).
-func (g *Game) toughness(id ObjectID) int {
-	return g.def(id).Toughness - g.objects[id].minusOneCounters
-}
+func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
 // one with toughness 0 or less (704.5f), or with lethal damage marked on it (704.5g).
 func (g *Game) dies(id ObjectID) bool {
-	return g.isCreature(id) && (g.toughness(id) <= 0 || g.objects[id].damage >= g.toughness(id))
+	c := g.characteristics(id)
+	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || g.objects[id].damage >= c.toughness)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.
@@ -183,7 +207,7 @@ func (g *Game) permanent(id ObjectID) *object {
 
 // permanentControlledBy returns the permanent with the ID if player p controls it, or nil.
 func (g *Game) permanentControlledBy(p PlayerID, id ObjectID) *object {
-	if perm := g.permanent(id); perm != nil && perm.controller == p {
+	if perm := g.permanent(id); perm != nil && g.controller(id) == p {
 		return perm
 	}
 	return nil
@@ -193,7 +217,7 @@ func (g *Game) permanentControlledBy(p PlayerID, id ObjectID) *object {
 func (g *Game) permanentsControlledBy(p PlayerID) []ObjectID {
 	var ids []ObjectID
 	for _, id := range g.battlefield {
-		if g.objects[id].controller == p {
+		if g.controller(id) == p {
 			ids = append(ids, id)
 		}
 	}
