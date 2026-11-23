@@ -156,8 +156,12 @@ type CardDef struct {
 	// Restrictions are its static abilities that restrict how it blocks or is blocked (509.1b), such as "[this] can't be blocked".
 	Restrictions RestrictionSet
 	Abilities    []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
-	Power        int       // a creature's power (208.1)
-	Toughness    int       // a creature's toughness (208.1)
+	// AdditionalCost is the spell's additional cost (118.8), which its caster pays with its mana cost as part of its total cost (601.2f-h):
+	// "As an additional cost to cast this spell, pay X life" is Cost{Life: ValueOfX()}. A spell isn't a permanent with an ability,
+	// so [checkDefinition] rejects the parts of a cost that act on one: tapping it, sacrificing it, removing counters from it.
+	AdditionalCost Cost
+	Power          int // a creature's power (208.1)
+	Toughness      int // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -269,15 +273,40 @@ func mustIndexByName(defs []*CardDef) map[string]*CardDef {
 }
 
 // checkDefinition returns why the card definition is malformed, if it is: an effect of one of its abilities uses a target the ability doesn't have,
-// or one of a kind that doesn't fit what the effect does with it.
+// or one of a kind that doesn't fit what the effect does with it, or has an amount that reads the permanent it modifies while it modifies none,
+// or modifies power and toughness with a fixed amount other than 1 (see [Effect.PT]);
+// or a cost has life to pay other than a fixed number or X, or the spell's additional cost acts on the permanent whose ability it would be.
 func checkDefinition(def *CardDef) error {
+	if err := checkCostLife(def.AdditionalCost); err != nil {
+		return fmt.Errorf("card %s: its additional cost: %w", def.Name, err)
+	}
+	if c := def.AdditionalCost; c.Tap || c.SacrificeSelf || c.RemoveCounters.N != 0 {
+		return fmt.Errorf("card %s: its additional cost acts on the permanent whose ability it would be, and a spell is none", def.Name)
+	}
 	for i := range def.Abilities {
 		a := &def.Abilities[i]
+		if err := checkCostLife(a.Cost); err != nil {
+			return fmt.Errorf("card %s: ability %d: its cost: %w", def.Name, i, err)
+		}
 		for j, e := range a.Effects {
 			if err := checkEffectTargets(e, a.Targets); err != nil {
 				return fmt.Errorf("card %s: ability %d: effect %d: %w", def.Name, i, j, err)
 			}
+			if e.Amount.readsIt() && !e.modifiesPermanents() {
+				return fmt.Errorf("card %s: ability %d: effect %d: its amount reads the permanent it modifies, and it modifies none", def.Name, i, j)
+			}
+			if e.modifiesPT() && e.Amount.kind == amountFixed && e.Amount.n != 1 {
+				return fmt.Errorf("card %s: ability %d: effect %d: a change to power and toughness of fixed amount %d, not 1 with the whole change", def.Name, i, j, e.Amount.n)
+			}
 		}
+	}
+	return nil
+}
+
+// checkCostLife returns why the life the cost has its controller pay isn't a fixed number or X, the only amounts known as a cost is determined (601.2f), if it isn't.
+func checkCostLife(c Cost) error {
+	if k := c.Life.kind; k != amountFixed && k != amountX {
+		return fmt.Errorf("life to pay of amount kind %d, neither a fixed number nor X", k)
 	}
 	return nil
 }
@@ -333,7 +362,7 @@ func catalogCards() []*CardDef {
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
 			// {T}: Add one mana of any color.
-			// TODO(#30): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
+			// TODO(#38): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
 			Name: "Chromatic Lantern", Cost: ManaCost{Generic: 3}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}},
 		},
 		{
@@ -397,7 +426,7 @@ func catalogCards() []*CardDef {
 		},
 		{
 			// Toxic 1. Skrelv, Defector Mite can't block.
-			// TODO(#30): {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
+			// TODO(#38): {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
 			// It can't be blocked by creatures of that color this turn. It needs Phyrexian mana (#31) and effects granting abilities until end of turn, applied in layers (613).
 			Name: "Skrelv, Defector Mite", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Supertypes: legendary, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature),
 			Subtypes: []string{phyrexian, "Mite"}, Toxic: 1, Restrictions: NewRestrictionSet(RestrictionCantBlock), Power: 1, Toughness: 1,
@@ -627,6 +656,32 @@ func catalogCards() []*CardDef {
 			Abilities: []Ability{{Effects: []Effect{
 				{Kind: EffectKindSacrifice, Players: PlayersEachOpponent, Filter: ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker)}, Amount: Fixed(1)},
 				{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+			}}},
+		},
+		// Target creature gets -4/-4 until end of turn. Proliferate.
+		{
+			Name: "Drown in Ichor", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
+				Effects: []Effect{{Kind: EffectKindModifyPT, Amount: Fixed(1), PT: PTChange{Power: -4, Toughness: -4}}, {Kind: EffectKindProliferate}},
+			}},
+		},
+		// As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of turn.
+		{
+			Name: "Toxic Deluge", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 2}, Types: sorcery, AdditionalCost: Cost{Life: ValueOfX()},
+			Abilities: []Ability{{Effects: []Effect{{
+				Kind: EffectKindModifyEachPT, Players: PlayersEachPlayer, Filter: ObjectFilter{Types: creature}, Amount: ValueOfX(), PT: PTChange{Power: -1, Toughness: -1},
+			}}}},
+		},
+		// Each opponent gets a poison counter. Then each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has.
+		{
+			Name: "Phyresis Outbreak", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 2}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{
+				{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+				{
+					Kind: EffectKindModifyEachPT, Players: PlayersEachOpponent, Filter: ObjectFilter{Types: creature},
+					Amount: PoisonCountersOfItsController(), PT: PTChange{Power: -1, Toughness: -1},
+				},
 			}}},
 		},
 		// TODO(#7): scry 1, then draw a card.

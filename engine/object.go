@@ -60,6 +60,9 @@ type object struct {
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
+	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
+	// Nothing changes it once it is taken, so a clone of the game shares it.
+	lastKnown *characteristics
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -114,15 +117,31 @@ type characteristics struct {
 	toughness    int
 }
 
-// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness modified by its +1/+1 and -1/-1 counters (122.1a, 613.4c).
+// characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
+// modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Game.applyLayers].
 // An object that has ceased to exist keeps the ones it last had (608.2h).
+//
+// The characteristics are computed for the object read alone, the table the layers apply to holding it only: every continuous effect the engine generates
+// affects a set of objects locked in as it began (611.2c), so no permanent's characteristics depend on another's. A static ability's effect, whose set
+// does (611.3a, 613.6), will need the whole battlefield computed at once; BenchmarkCharacteristics and BenchmarkCharacteristicsWithEffects are to measure that computation then.
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return characteristics{name: g.characteristics(o.source).name}
 	}
-	def := g.cards[o.card].def
+	if o.lastKnown != nil {
+		return *o.lastKnown
+	}
+	c := g.printed(id)
+	table := [1]layeredRow{{id: id, c: &c}}
+	g.applyLayers(table[:])
+	return c
+}
+
+// printed returns the characteristics printed on the object's card (109.3).
+func (g *Game) printed(id ObjectID) characteristics {
+	def := g.cards[g.objects[id].card].def
 	return characteristics{
 		name:         def.Name,
 		cost:         def.Cost,
@@ -133,8 +152,8 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		toxic:        def.Toxic,
 		restrictions: def.Restrictions,
 		abilities:    def.Abilities,
-		power:        def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
-		toughness:    def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
+		power:        def.Power,
+		toughness:    def.Toughness,
 	}
 }
 
@@ -262,8 +281,13 @@ func (g *Game) removeObject(id ObjectID) {
 	g.record(event{kind: eventKindZoneChange, object: id, from: from})
 }
 
-// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4).
+// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4),
+// and what it was as it left is kept as its last known information (608.2h), so that the effects that applied to it no longer change it once they end.
 func (g *Game) takeOut(id ObjectID) {
+	if g.objects[id].zone == zoneBattlefield {
+		c := g.characteristics(id)
+		g.objects[id].lastKnown = &c
+	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))
 	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })

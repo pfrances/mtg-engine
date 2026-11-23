@@ -34,6 +34,13 @@ const (
 	// EffectKindSacrifice has each of the effect's players sacrifice permanents they control matching the effect's filter, as many as its amount, which they choose (701.21a):
 	// "each opponent sacrifices a creature or planeswalker of their choice". Each player chooses in APNAP order (101.4), then all of them are sacrificed at once.
 	EffectKindSacrifice
+	// EffectKindModifyPT has the effect's target, a creature, get a change to its power and toughness until end of turn (611.2a, 613.4c):
+	// its PT for each one of its amount, as in "target creature gets -4/-4 until end of turn".
+	EffectKindModifyPT
+	// EffectKindModifyEachPT has each permanent matching the effect's filter that one of the effect's players controls get a change to its power and toughness
+	// until end of turn (611.2a, 613.4c), as [EffectKindModifyPT] does, its amount worked out for each one: "all creatures get -X/-X until end of turn".
+	// The permanents it affects are those as it resolves; one that enters the battlefield later doesn't get the change (611.2c).
+	EffectKindModifyEachPT
 	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
 	EffectKindCustom
 )
@@ -48,15 +55,24 @@ type Effect struct {
 	// Target is the index, among the targets of the spell or ability, of the one the effect acts on or refers to:
 	// the object it exiles, or the object whose controller [PlayersTargetController] designates.
 	Target int
-	// Filter is what a card searched for must be, a permanent the effect puts counters on, or a permanent its players sacrifice.
+	// Filter is what a card searched for must be, a permanent the effect puts counters on or modifies, or a permanent its players sacrifice.
 	Filter ObjectFilter
 	// Tapped reports whether a permanent the effect puts onto the battlefield enters tapped.
 	Tapped bool
 	// Counter is the kind of counters the effect gives.
 	Counter CounterKind
+	// PT is the change to power and toughness an effect that modifies them gives for each one of its amount. A fixed change is written whole with the amount 1,
+	// "gets -4/-4" being Fixed(1) with -4/-4; a change that varies is written for one with the amount that varies, "gets -X/-X" being ValueOfX() with -1/-1.
+	// [checkDefinition] rejects any other fixed amount, 0 included.
+	PT PTChange
 	// Resolve is what an EffectKindCustom effect does. It reads and changes the game only through ctx, so that every change goes through the engine's paths;
 	// it must keep no state of its own between calls, as [Game.Clone] shares it.
 	Resolve func(ctx *ResolveCtx)
+}
+
+// PTChange is a change to a creature's power and toughness (613.4c), written +Power/+Toughness.
+type PTChange struct {
+	Power, Toughness int
 }
 
 // PlayerRef designates the players an effect affects, relative to the spell or ability that has the effect.
@@ -89,6 +105,8 @@ const (
 	amountX
 	// amountCount is the number of permanents matching a filter.
 	amountCount
+	// amountPoisonOfItsController is the number of poison counters the controller of the permanent the effect modifies has.
+	amountPoisonOfItsController
 )
 
 // Amount is a number an effect uses (107.1), worked out as the effect is applied (608.2h); its zero value is the number 0.
@@ -112,6 +130,11 @@ func ValueOfX() Amount { return Amount{kind: amountX} }
 
 // CountOf returns the amount that is the number of permanents matching the filter, relative to the controller of the spell or ability: "for each creature you control".
 func CountOf(f ObjectFilter) Amount { return Amount{kind: amountCount, filter: f} }
+
+// PoisonCountersOfItsController returns the amount that is the number of poison counters (122.1f) the controller of each permanent the effect modifies has,
+// worked out for each one: "each creature your opponents control gets -1/-1 for each poison counter its controller has".
+// Only an effect that modifies permanents can use it: [EffectKindModifyPT], [EffectKindModifyEachPT] and [EffectKindPutCounters].
+func PoisonCountersOfItsController() Amount { return Amount{kind: amountPoisonOfItsController} }
 
 // ResolveCtx is what a spell or ability resolving knows about itself (608.2), and the only way a custom resolver reads and changes the game,
 // so that every change it makes goes through the engine's paths.
@@ -239,6 +262,12 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		g.putCountersOnEach(e, ctx)
 	case EffectKindSacrifice:
 		g.sacrificeEach(g.affected(e, ctx), e.Filter, g.amount(e.Amount, ctx))
+	case EffectKindModifyPT:
+		id := ctx.targets[e.Target].Object
+		n := g.amountFor(e.Amount, ctx, id)
+		g.modifyPT([]ObjectID{id}, n*e.PT.Power, n*e.PT.Toughness)
+	case EffectKindModifyEachPT:
+		g.modifyEachPT(e, ctx)
 	case EffectKindCustom:
 		e.Resolve(ctx)
 	}
@@ -251,25 +280,60 @@ func (g *Game) destroy(id ObjectID) {
 	}
 }
 
-// putCountersOnEach puts the effect's counters on each permanent matching its filter that one of its players controls (122.6), all at once.
+// putCountersOnEach puts the effect's counters on each permanent matching its filter that one of its players controls (122.6), all at once,
+// as many on each as the effect's amount, worked out for that permanent (608.2h).
 func (g *Game) putCountersOnEach(e Effect, ctx *ResolveCtx) {
+	for _, id := range g.permanentsAffected(e, ctx) {
+		g.addCounters(id, e.Counter, g.amountFor(e.Amount, ctx, id))
+	}
+}
+
+// modifyEachPT has each permanent matching the effect's filter that one of its players controls get the effect's change to its power and toughness until end of turn,
+// once for each one of the effect's amount, which is worked out for each permanent (608.2h). Permanents that get the same change share an effect.
+func (g *Game) modifyEachPT(e Effect, ctx *ResolveCtx) {
+	type group struct {
+		n   int
+		ids []ObjectID
+	}
+	var groups []group
+	for _, id := range g.permanentsAffected(e, ctx) {
+		n := g.amountFor(e.Amount, ctx, id)
+		i := slices.IndexFunc(groups, func(gr group) bool { return gr.n == n })
+		if i < 0 {
+			groups = append(groups, group{n: n})
+			i = len(groups) - 1
+		}
+		groups[i].ids = append(groups[i].ids, id)
+	}
+	for _, gr := range groups {
+		g.modifyPT(gr.ids, gr.n*e.PT.Power, gr.n*e.PT.Toughness)
+	}
+}
+
+// permanentsAffected returns the permanents matching the effect's filter that one of its players controls, in the order they entered the battlefield.
+func (g *Game) permanentsAffected(e Effect, ctx *ResolveCtx) []ObjectID {
 	players := g.affected(e, ctx)
-	n := g.amount(e.Amount, ctx)
+	var ids []ObjectID
 	for _, id := range g.battlefield {
 		if slices.Contains(players, g.controller(id)) && g.matches(e.Filter, id, ctx.controller) {
-			g.addCounters(id, e.Counter, n)
+			ids = append(ids, id)
 		}
 	}
+	return ids
 }
 
 // amount returns the amount as the effect is applied (608.2h); a calculation that yields a negative number gives 0 instead (107.1b),
 // such as the power of a creature with -1/-1 counters.
-func (g *Game) amount(a Amount, ctx *ResolveCtx) int {
-	return max(g.calculate(a, ctx), 0)
+func (g *Game) amount(a Amount, ctx *ResolveCtx) int { return g.amountFor(a, ctx, 0) }
+
+// amountFor returns the amount as the effect is applied to the permanent it modifies, as [Game.amount] does; it is 0, no permanent, for an effect that modifies none,
+// which [checkDefinition] rules out for an amount that reads that permanent.
+func (g *Game) amountFor(a Amount, ctx *ResolveCtx, it ObjectID) int {
+	return max(g.calculate(a, ctx, it), 0)
 }
 
-// calculate works out the amount as the effect is applied (608.2h), which may yield a negative number.
-func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
+// calculate works out the amount as the effect is applied to the permanent it modifies, if any (608.2h), which may yield a negative number.
+func (g *Game) calculate(a Amount, ctx *ResolveCtx, it ObjectID) int {
 	switch a.kind {
 	case amountFixed:
 		return a.n
@@ -288,9 +352,27 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx) int {
 			}
 		}
 		return n
+	case amountPoisonOfItsController:
+		if it == 0 {
+			return 0
+		}
+		return g.players[g.controller(it)].counters[CounterKindPoison]
 	default:
 		return 0
 	}
+}
+
+// readsIt reports whether the amount reads the permanent the effect it is the amount of modifies: "its controller".
+func (a Amount) readsIt() bool { return a.kind == amountPoisonOfItsController }
+
+// modifiesPT reports whether the effect changes power and toughness (613.4c).
+func (e Effect) modifiesPT() bool {
+	return e.Kind == EffectKindModifyPT || e.Kind == EffectKindModifyEachPT
+}
+
+// modifiesPermanents reports whether the effect modifies permanents, working its amount out for each one it modifies (608.2h).
+func (e Effect) modifiesPermanents() bool {
+	return e.Kind == EffectKindModifyPT || e.Kind == EffectKindModifyEachPT || e.Kind == EffectKindPutCounters
 }
 
 // targetUse is how an effect uses the target its Target field designates.
@@ -299,7 +381,7 @@ type targetUse int
 const (
 	// targetUseNone is an effect that uses no target by its Target field.
 	targetUseNone targetUse = iota
-	// targetUseObject is an effect that uses an object: the one it exiles, destroys or counters, or the one whose controller is the player it affects.
+	// targetUseObject is an effect that uses an object: the one it exiles, destroys, counters or modifies, or the one whose controller is the player it affects.
 	targetUseObject
 	// targetUsePlayer is an effect that uses a player: the one it affects.
 	targetUsePlayer
@@ -308,7 +390,7 @@ const (
 // targetUse returns how the effect uses the target its Target field designates.
 func (e Effect) targetUse() targetUse {
 	switch {
-	case e.Kind == EffectKindExile, e.Kind == EffectKindCounter, e.Kind == EffectKindDestroy, e.Players == PlayersTargetController:
+	case e.Kind == EffectKindExile, e.Kind == EffectKindCounter, e.Kind == EffectKindDestroy, e.Kind == EffectKindModifyPT, e.Players == PlayersTargetController:
 		return targetUseObject
 	case e.Players == PlayersTarget:
 		return targetUsePlayer

@@ -211,7 +211,7 @@ func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: 2}))
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: engine.Fixed(2)}))
 
 	mustActivate(t, g, relic, 0)
 	if got := g.Life(0); got != 38 {
@@ -223,6 +223,22 @@ func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
 	}
 	if got := g.Life(0); got != 1 {
 		t.Errorf("Life(0) after a refused activation = %d, want 1", got)
+	}
+}
+
+// TestRule107_3a_PayingXLifeAsAnActivationCost checks 107.3a, 119.4: an ability whose cost reads "Pay X life" has its controller pay the value they announce for X,
+// which may be greater than 0 though no {X} is in its mana cost.
+func TestRule107_3a_PayingXLifeAsAnActivationCost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: engine.ValueOfX()}))
+
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{X: 3}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Relic, X=3) returned unexpected error: %v", err)
+	}
+	if got := g.Life(0); got != 37 {
+		t.Errorf("Life(0) after paying X=3 life = %d, want 37", got)
 	}
 }
 

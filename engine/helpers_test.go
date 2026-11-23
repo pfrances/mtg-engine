@@ -107,15 +107,15 @@ func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p engine.PlayerID, n
 }
 
 // mustCastWith puts the card in the player's hand and the mana in their pool, then has them cast it with the choices, and returns the spell it becomes.
-func mustCastWith(t *testing.T, g *engine.Game, p engine.PlayerID, name string, choices engine.CastChoices, mana ...engine.Color) engine.ObjectID {
-	t.Helper()
+func mustCastWith(tb testing.TB, g *engine.Game, p engine.PlayerID, name string, choices engine.CastChoices, mana ...engine.Color) engine.ObjectID {
+	tb.Helper()
 
 	id := engine.PutInHand(g, p, name)[0]
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
 	if err := g.CastSpell(p, id, choices); err != nil {
-		t.Fatalf("CastSpell(%d, %s, %+v) returned unexpected error: %v", p, name, choices, err)
+		tb.Fatalf("CastSpell(%d, %s, %+v) returned unexpected error: %v", p, name, choices, err)
 	}
 	stack := g.Stack()
 	return stack[len(stack)-1]

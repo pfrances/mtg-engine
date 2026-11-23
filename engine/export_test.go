@@ -109,3 +109,11 @@ func ExilePermanent(g *Game, id ObjectID) {
 
 // CheckDefinition returns why the card definition is malformed, if it is, as the catalog checks each of its definitions as it is built.
 var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge to an internal leaf, the stdlib's export_test.go shape
+
+// PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
+func PerformStateBasedActions(g *Game) { g.performStateBasedActions() }
+
+// ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
+func ReturnFromExile(g *Game, id ObjectID) ObjectID {
+	return g.moveObject(id, zoneBattlefield, g.owner(id))
+}

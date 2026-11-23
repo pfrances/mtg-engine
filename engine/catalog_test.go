@@ -407,3 +407,117 @@ func TestEzuriDrawsACardWheneverItsControllerProliferates(t *testing.T) {
 		t.Errorf("Stack() after player 1 proliferated = %q, want empty", got)
 	}
 }
+
+// TestDrownInIchorWeakensTargetCreatureThenProliferates checks Drown in Ichor: its target, Colossal Dreadmaw, 6/6 with a -1/-1 counter, gets -4/-4 until end of turn,
+// then its caster proliferates, giving it a second -1/-1 counter: at 0/0, it dies (704.5f).
+func TestDrownInIchorWeakensTargetCreatureThenProliferates(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	engine.PutCounters(g, dreadmaw, engine.CounterKindMinusOneMinusOne, 1)
+
+	mustCastWith(t, g, 0, "Drown in Ichor", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(dreadmaw)}}, engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Colossal Dreadmaw"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{3, 3}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant, not targeted = %v, want %v", got, want)
+	}
+}
+
+// TestToxicDelugeCostsXLifeAndGivesAllCreaturesMinusXMinusX checks Toxic Deluge: as an additional cost to cast it, its caster pays X life,
+// the value they announce (601.2b, 118.8, 119.4); as it resolves, all creatures get -X/-X until end of turn, the caster's own included.
+func TestToxicDelugeCostsXLifeAndGivesAllCreaturesMinusXMinusX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	dreadmaw := engine.PutOntoBattlefield(g, 2, "Colossal Dreadmaw")
+
+	mustCastWith(t, g, 0, "Toxic Deluge", engine.CastChoices{X: 3}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	if got := g.Life(0); got != 37 {
+		t.Errorf("Life(0) once Toxic Deluge is cast with X=3 = %d, want 37", got)
+	}
+	passAll(g)
+
+	if controls(g, 0, bears) || controls(g, 1, giant) {
+		t.Errorf("Permanents(0), Permanents(1) = %q, %q, want neither Grizzly Bears nor Hill Giant, which got -3/-3", permanentNames(g, 0), permanentNames(g, 1))
+	}
+	if got, want := [2]int{g.Power(dreadmaw), g.Toughness(dreadmaw)}, [2]int{3, 3}; got != want {
+		t.Errorf("Power, Toughness of Colossal Dreadmaw = %v, want %v", got, want)
+	}
+}
+
+// TestToxicDelugeCantBeCastPayingMoreLifeThanItsCasterHas checks 119.4, 601.2h: a player can't announce for X more life than their life total to pay Toxic Deluge's
+// additional cost, nor a negative X (107.1b); the casting is illegal, and the card stays in their hand.
+func TestToxicDelugeCantBeCastPayingMoreLifeThanItsCasterHas(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		x    int
+		want error
+	}{
+		{name: "more_than_life", x: 41, want: engine.ErrNotEnoughLife},
+		{name: "negative", x: -1, want: engine.ErrIllegalX},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			deluge := engine.PutInHand(g, 0, "Toxic Deluge")[0]
+			for range 3 {
+				engine.AddMana(g, 0, engine.ColorBlack)
+			}
+
+			if err := g.CastSpell(0, deluge, engine.CastChoices{X: tc.x}); !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Toxic Deluge, X=%d) with 40 life error = %v, want %v", tc.x, err, tc.want)
+			}
+			if !slices.Contains(g.Hand(0), deluge) || g.Life(0) != 40 {
+				t.Errorf("Hand(0), Life(0) = %q, %d, want Toxic Deluge still in hand and 40 life", names(g, g.Hand(0)), g.Life(0))
+			}
+		})
+	}
+}
+
+// TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters checks Phyresis Outbreak: each opponent gets a poison counter,
+// then each creature an opponent controls gets -1/-1 until end of turn for each poison counter its controller has, then: 3, 1 and 5 here.
+// Its caster's creature is unaffected.
+func TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	otherGiant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
+	dreadmaw := engine.PutOntoBattlefield(g, 3, "Colossal Dreadmaw")
+	engine.GivePoisonCounters(g, 1, 2)
+	engine.GivePoisonCounters(g, 3, 4)
+
+	mustCastWithFloatingMana(t, g, 0, "Phyresis Outbreak", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+
+	if controls(g, 1, giant) {
+		t.Errorf("Permanents(1) = %q, want no Hill Giant, which got -3/-3", permanentNames(g, 1))
+	}
+	creatures := []struct {
+		name string
+		id   engine.ObjectID
+		want [2]int
+	}{
+		{name: "player 0's Grizzly Bears", id: bears, want: [2]int{2, 2}},
+		{name: "player 2's Hill Giant", id: otherGiant, want: [2]int{2, 2}},
+		{name: "player 3's Colossal Dreadmaw", id: dreadmaw, want: [2]int{1, 1}},
+	}
+	for _, c := range creatures {
+		if got := [2]int{g.Power(c.id), g.Toughness(c.id)}; got != c.want {
+			t.Errorf("Power, Toughness of %s = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
