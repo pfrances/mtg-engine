@@ -1,6 +1,8 @@
 package engine_test
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -14,8 +16,8 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 	g := mustNewGame(t, 4)
 	passAll(g) // player 0 draws from an empty library and loses
 
-	if got := g.PriorityPlayer(); got != 1 {
-		t.Fatalf("PriorityPlayer() in the draw step after player 0 lost = %d, want 1", got)
+	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+		t.Fatalf("PriorityPlayer() in the draw step after player 0 lost = %d, %t, want 1, true", got, ok)
 	}
 	for range 3 { // the three players left pass
 		g.PassPriority()
@@ -23,8 +25,8 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 	if got := g.Step(); got != engine.StepPrecombatMain {
 		t.Errorf("Step() after the three remaining players passed = %v, want %v", got, engine.StepPrecombatMain)
 	}
-	if got := g.PriorityPlayer(); got != 1 {
-		t.Errorf("PriorityPlayer() at the start of %v = %d, want 1", g.Step(), got)
+	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+		t.Errorf("PriorityPlayer() at the start of %v = %d, %t, want 1, true", g.Step(), got, ok)
 	}
 }
 
@@ -72,5 +74,155 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	}
 	if winner != 0 {
 		t.Errorf("Winner() = %d, want 0", winner)
+	}
+}
+
+// TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions.
+func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGame(t, 4)
+	for _, p := range []int{1, 2, 3} {
+		engine.PutOnTopOfLibrary(g, p, "Island")
+	}
+	island := engine.PutOntoBattlefield(g, 0, "Island")
+	engine.PutInHand(g, 0, "Forest", "Opt")
+	passAll(g) // player 0 draws from an empty library and loses
+
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrLeftGame) {
+		t.Errorf("TapForMana(0, Island) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+	passRound(g) // the draw step ends; player 0's main phase goes on without them
+	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrLeftGame) {
+		t.Errorf("PlayLand(0, Forest) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrLeftGame) {
+		t.Errorf("CastSpell(0, Opt) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+}
+
+// TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem checks 800.4a: as soon as a player leaves the game, every object they own leaves it too,
+// from the battlefield, the stack, their hand, library and graveyard, and the command zone.
+func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	tomb := engine.PutOntoBattlefield(g, 1, "Ancient Tomb")
+	engine.PutInHand(g, 1, "Opt", "Opt", "Forest")
+	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.SetLife(g, 1, 2)
+	g.PassPriority() // player 0
+	mustCast(t, g, 1, "Opt")
+	passAll(g) // the first Opt resolves into player 1's graveyard, and player 0 receives priority
+	g.PassPriority()
+	mustCast(t, g, 1, "Opt") // the second Opt stays on the stack
+
+	mustTapForMana(t, g, 1, tomb) // Ancient Tomb deals player 1 their last 2 life
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) after Ancient Tomb dealt 2 damage at 2 life = false, want true")
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty: player 1's Opt left the game", got)
+	}
+	if got := permanentNames(g, 1); len(got) != 0 {
+		t.Errorf("Permanents(1) = %q, want empty", got)
+	}
+	if got := g.Hand(1); len(got) != 0 {
+		t.Errorf("Hand(1) = %q, want empty", got)
+	}
+	if got := g.Graveyard(1); len(got) != 0 {
+		t.Errorf("Graveyard(1) = %q, want empty", got)
+	}
+	if got := g.LibrarySize(1); got != 0 {
+		t.Errorf("LibrarySize(1) = %d, want 0", got)
+	}
+	if got := g.CommandZone(1); len(got) != 0 {
+		t.Errorf("CommandZone(1) = %q, want empty", got)
+	}
+}
+
+// TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled checks 800.4a, 110.2: a permanent the player owns leaves the game with them even under another player's control,
+// and one they control without owning it is exiled.
+func TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Hill Giant")
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+	if got := permanentNames(g, 0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %q, want empty: player 1's Grizzly Bears left the game", got)
+	}
+	if got := permanentNames(g, 1); len(got) != 0 {
+		t.Errorf("Permanents(1) = %q, want empty", got)
+	}
+	if got, want := g.Exile(), []string{"Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+}
+
+// TestRule800_4a_CreaturesOfAPlayerWhoLeftLeaveCombat checks 800.4a, 506.4: the attacking creatures of a player who leaves the game leave the battlefield with them,
+// so they're removed from combat and deal no combat damage.
+func TestRule800_4a_CreaturesOfAPlayerWhoLeftLeaveCombat(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
+	engine.SetLife(g, 0, 2)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+	mustTapForMana(t, g, 0, tomb) // Ancient Tomb deals player 0 their last 2 life
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if !g.HasLost(0) {
+		t.Fatalf("HasLost(0) after Ancient Tomb dealt 2 damage at 2 life = false, want true")
+	}
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) after combat = %d, want 40: player 0's Grizzly Bears left combat with them", got)
+	}
+}
+
+// TestRule104_1_NoActionsOnceTheGameIsOver checks 104.1: a game ends immediately when a player wins, so not even the winner acts afterward.
+func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGame(t, 2)
+	engine.PutOnTopOfLibrary(g, 0, "Island")
+	island := engine.PutOntoBattlefield(g, 0, "Island")
+	engine.PutInHand(g, 0, "Forest", "Opt")
+	for g.ActivePlayer() == 0 || g.Step() != engine.StepDraw {
+		passAll(g)
+	}
+	if winner, ok := g.Winner(); !ok || winner != 0 {
+		t.Fatalf("Winner() after player 1 drew from an empty library = %d, %t, want 0, true", winner, ok)
+	}
+
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("TapForMana(0, Island) after the game ended error = %v, want %v", err, engine.ErrGameOver)
+	}
+	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("PlayLand(0, Forest) after the game ended error = %v, want %v", err, engine.ErrGameOver)
+	}
+	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("CastSpell(0, Opt) after the game ended error = %v, want %v", err, engine.ErrGameOver)
+	}
+}
+
+// mustCast has the player cast the named card from their hand.
+func mustCast(t *testing.T, g *engine.Game, p int, name string) {
+	t.Helper()
+
+	if err := g.CastSpell(p, name); err != nil {
+		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }

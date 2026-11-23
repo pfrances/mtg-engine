@@ -8,15 +8,15 @@ import (
 )
 
 // TestRule500_StepsProceedInOrderWhenAllPlayersPass checks 500.1, 500.2: a turn goes through its steps in a fixed order, and a step ends once every player passes in succession with an empty stack.
-// 502.4, 514.3: nobody receives priority during untap and cleanup, so they are never observed.
+// 502.4, 514.3: nobody receives priority during untap and cleanup, so they are never observed; 508.8: with no attackers, the declare blockers and combat damage steps are skipped.
 func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 	t.Parallel()
 
-	g := newStockedGame(t, 4)
+	g := newStockedGame(t)
 
 	want := []engine.Step{
 		engine.StepUpkeep, engine.StepDraw, engine.StepPrecombatMain,
-		engine.StepBeginningOfCombat, engine.StepDeclareAttackers, engine.StepDeclareBlockers, engine.StepCombatDamage, engine.StepEndOfCombat,
+		engine.StepBeginningOfCombat, engine.StepDeclareAttackers, engine.StepEndOfCombat,
 		engine.StepPostcombatMain, engine.StepEnd,
 	}
 	for _, s := range want {
@@ -44,10 +44,10 @@ func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	t.Parallel()
 
-	g := newStockedGame(t, 4)
+	g := newStockedGame(t)
 	for _, p := range []int{0, 1, 2, 3} {
-		if got := g.PriorityPlayer(); got != p {
-			t.Fatalf("PriorityPlayer() = %d, want %d", got, p)
+		if got, ok := g.PriorityPlayer(); !ok || got != p {
+			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}
 		g.PassPriority()
 	}
@@ -55,8 +55,8 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	if got := g.Step(); got != engine.StepDraw {
 		t.Errorf("Step() after 4 passes = %v, want %v", got, engine.StepDraw)
 	}
-	if got := g.PriorityPlayer(); got != 0 {
-		t.Errorf("PriorityPlayer() after 4 passes = %d, want 0", got)
+	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+		t.Errorf("PriorityPlayer() after 4 passes = %d, %t, want 0, true", got, ok)
 	}
 }
 
