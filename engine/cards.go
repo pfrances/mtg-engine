@@ -400,6 +400,12 @@ func catalogCards() []*CardDef {
 			Name: "Darksteel Myr", Cost: ManaCost{Generic: 3}, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature), Subtypes: []string{"Myr"},
 			Keywords: NewKeywordSet(KeywordIndestructible), Power: 0, Toughness: 1,
 		},
+		{
+			// Trample. Toxic 1. Whenever Bloated Contaminator deals combat damage to a player, proliferate.
+			Name: "Bloated Contaminator", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{phyrexian, "Rhino"},
+			Keywords: NewKeywordSet(KeywordTrample), Toxic: 1, Power: 4, Toughness: 4,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{
 			// Flying, vigilance, deathtouch, lifelink. At the beginning of your end step, proliferate.

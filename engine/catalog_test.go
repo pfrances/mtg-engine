@@ -344,3 +344,26 @@ func TestContagionEngineDefaultChooserTargetsAnOpponent(t *testing.T) {
 		t.Errorf("Counters(Hill Giant of player 1, -1/-1) = %d, want 1", got)
 	}
 }
+
+// TestBloatedContaminatorTramplesPoisonsAndProliferates checks Bloated Contaminator (4/4, trample, toxic 1): blocked by Grizzly Bears, it tramples over for 2 (702.19b),
+// its combat damage gives the player a poison counter (702.164c), and its "whenever it deals combat damage to a player" ability proliferates, giving them a second one.
+func TestBloatedContaminatorTramplesPoisonsAndProliferates(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	contaminator := engine.PutOntoBattlefield(g, 0, "Bloated Contaminator")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: contaminator, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: contaminator})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) = %d, want 38", got)
+	}
+	if got := g.PoisonCounters(1); got != 2 {
+		t.Errorf("PoisonCounters(1) = %d, want 2", got)
+	}
+}
