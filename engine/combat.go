@@ -57,7 +57,9 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
 	for _, a := range attacks {
-		g.permanent(a.Attacker).tapped = true // 508.1f; TODO(#10): unless it has vigilance
+		if !g.characteristics(a.Attacker).keywords.Has(KeywordVigilance) { // 702.20b
+			g.permanent(a.Attacker).tapped = true // 508.1f
+		}
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil

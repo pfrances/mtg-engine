@@ -38,3 +38,18 @@ func TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_20b_VigilanceAttacksWithoutTapping checks 702.20b, 508.1f: attacking doesn't cause a creature with vigilance to tap.
+func TestRule702_20b_VigilanceAttacksWithoutTapping(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
+	mustReachDeclareAttackers(t, g)
+
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: angel, Defender: 1})
+
+	if tapped, ok := g.IsTapped(angel); tapped || !ok {
+		t.Errorf("IsTapped(Serra Angel) after attacking = %t, %t, want false, true", tapped, ok)
+	}
+}
