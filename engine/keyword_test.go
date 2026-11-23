@@ -437,3 +437,19 @@ func TestRule702_12b_IndestructibleIsntDestroyedByDamage(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_12b_IndestructibleIsntDestroyedByAnEffect checks 702.12b, 701.8a: a permanent with indestructible isn't destroyed by an effect that destroys it,
+// so Assassin's Trophy leaves Darksteel Myr on the battlefield, its controller still searching for a basic land.
+func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(myr)}}, engine.ColorBlack, engine.ColorGreen)
+	passAll(g)
+
+	if got, want := permanentNames(g, 1), []string{"Darksteel Myr", "Island"}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(1) names = %q, want %q", got, want)
+	}
+}
