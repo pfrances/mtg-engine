@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"testing"
 
 	"mtg-engine/engine"
@@ -54,5 +55,70 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	passAll(g)
 	if got := g.PoisonCounters(1); got != 3 {
 		t.Errorf("PoisonCounters(1) after the ability resolved = %d, want 3", got)
+	}
+}
+
+// TestRule602_2_IllegalActivationIsUndone checks 602.2, 117.1b, 601.2h, 107.5, 602.1: a player activates an ability of a permanent they control, with priority,
+// paying its whole cost; an activation that breaks one of these is illegal and undone (734): nothing goes on the stack, the mana stays in the pool and nothing is tapped.
+// A mana ability is activated by [engine.Game.TapForMana] instead (605.3a).
+func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		setup   func(g *engine.Game) (engine.ObjectID, int) // returns the permanent and the index of the ability player 0 activates
+		mana    int                                         // the colorless mana in player 0's pool
+		wantErr error
+	}{
+		{name: "not_enough_mana", mana: 3, wantErr: engine.ErrNotEnoughMana, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), contagionEngineProliferate
+		}},
+		{name: "already_tapped", mana: 4, wantErr: engine.ErrTapped, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
+			engine.Tap(g, contagion)
+			return contagion, contagionEngineProliferate
+		}},
+		{name: "opponents_permanent", mana: 4, wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 1, "Contagion Engine"), contagionEngineProliferate
+		}},
+		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 0
+		}},
+		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 2
+		}},
+		{name: "mana_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Sol Ring"), 0
+		}},
+		{name: "without_priority", mana: 4, wantErr: engine.ErrNoPriority, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
+			g.PassPriority()
+			return contagion, contagionEngineProliferate
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id, ability := tc.setup(g)
+			for range tc.mana {
+				engine.AddMana(g, 0, engine.ColorColorless)
+			}
+			tappedBefore, _ := g.IsTapped(id)
+
+			if err := g.ActivateAbility(0, id, ability, engine.CastChoices{}); !errors.Is(err, tc.wantErr) {
+				t.Errorf("ActivateAbility(0, %s, %d) error = %v, want %v", g.Name(id), ability, err, tc.wantErr)
+			}
+			if got := names(g, g.Stack()); len(got) != 0 {
+				t.Errorf("Stack() = %q, want empty", got)
+			}
+			if got := g.ManaInPool(0, engine.ColorColorless); got != tc.mana {
+				t.Errorf("ManaInPool(0, C) = %d, want %d", got, tc.mana)
+			}
+			if tapped, _ := g.IsTapped(id); tapped != tappedBefore {
+				t.Errorf("IsTapped(%s) = %t, want %t", g.Name(id), tapped, tappedBefore)
+			}
+		})
 	}
 }
