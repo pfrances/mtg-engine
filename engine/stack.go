@@ -33,6 +33,9 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
+	if err := g.checkTargets(g.targetSpecs(id), choices.Targets); err != nil {
+		return fmt.Errorf("casting %s: %w", g.Name(id), err)
+	}
 	g.putOnStack(p, id, cost, choices)
 	return nil
 }
@@ -94,13 +97,25 @@ func (g *Game) resolveTop() {
 }
 
 // spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2): its ability that is neither a mana ability nor a triggered ability.
-// It returns nil for a spell without one.
+// It returns nil for a spell without one, and for a permanent spell, which has none (113.3a).
 func (g *Game) spellAbility(id ObjectID) *Ability {
-	abilities := g.characteristics(id).abilities
+	c := g.characteristics(id)
+	if !c.types.Has(CardTypeInstant) && !c.types.Has(CardTypeSorcery) {
+		return nil
+	}
+	abilities := c.abilities
 	for i := range abilities {
 		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 {
 			return &abilities[i]
 		}
+	}
+	return nil
+}
+
+// targetSpecs returns what the spell targets (115.1a): the target specs of its spell ability, if it has one.
+func (g *Game) targetSpecs(id ObjectID) []TargetSpec {
+	if ability := g.spellAbility(id); ability != nil {
+		return ability.Targets
 	}
 	return nil
 }

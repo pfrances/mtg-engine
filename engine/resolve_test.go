@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -56,5 +57,51 @@ func TestRule601_2c_SpellTargetsWhatItsCasterChooses(t *testing.T) {
 	}
 	if got := permanentNames(g, 2); len(got) != 1 {
 		t.Errorf("Permanents(2) = %q, want the Grizzly Bears that wasn't targeted", got)
+	}
+}
+
+// TestRule601_2c_CantCastWithoutLegalTargets checks 601.2c, 115.1, 601.2: the caster must choose one legal target for each instance of the word "target",
+// here a creature on the battlefield for Swords to Plowshares; otherwise the casting is illegal and the game returns to the moment before it (734): the card stays in hand and no mana is spent.
+func TestRule601_2c_CantCastWithoutLegalTargets(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		targets func(g *engine.Game) []engine.Target
+		want    error
+	}{
+		{name: "no_target", targets: func(*engine.Game) []engine.Target { return nil }, want: engine.ErrWrongNumberOfTargets},
+		{name: "two_targets", targets: func(g *engine.Game) []engine.Target {
+			bears := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+			return []engine.Target{bears, bears}
+		}, want: engine.ErrWrongNumberOfTargets},
+		{name: "not_a_creature", targets: func(g *engine.Game) []engine.Target {
+			return []engine.Target{engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Sol Ring"))}
+		}, want: engine.ErrIllegalTarget},
+		{name: "creature_card_in_hand", targets: func(g *engine.Game) []engine.Target {
+			return []engine.Target{engine.TargetObject(engine.PutInHand(g, 1, "Grizzly Bears")[0])}
+		}, want: engine.ErrIllegalTarget},
+		{name: "a_player", targets: func(*engine.Game) []engine.Target { return []engine.Target{engine.TargetPlayer(1)} }, want: engine.ErrIllegalTarget},
+		{name: "no_such_object", targets: func(*engine.Game) []engine.Target { return []engine.Target{engine.TargetObject(9999)} }, want: engine.ErrIllegalTarget},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			targets := tc.targets(g)
+			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+			engine.AddMana(g, 0, engine.ColorWhite)
+
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: targets}); !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Swords to Plowshares, %v) error = %v, want %v", targets, err, tc.want)
+			}
+			if got := names(g, g.Hand(0)); !slices.Contains(got, "Swords to Plowshares") {
+				t.Errorf("Hand(0) = %q, want it to hold Swords to Plowshares", got)
+			}
+			if got := g.ManaInPool(0, engine.ColorWhite); got != 1 {
+				t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorWhite, got)
+			}
+		})
 	}
 }

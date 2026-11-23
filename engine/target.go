@@ -1,6 +1,9 @@
 package engine
 
-import "slices"
+import (
+	"errors"
+	"slices"
+)
 
 // Target is an object or a player a spell or ability targets (115.1).
 type Target struct {
@@ -35,6 +38,41 @@ type TargetSpec struct {
 type ObjectFilter struct {
 	// Types holds the card types an object must have at least one of; the empty set allows any.
 	Types TypeSet
+}
+
+// matches reports whether the object matches the filter.
+func (g *Game) matches(f ObjectFilter, id ObjectID) bool {
+	return f.Types == 0 || g.characteristics(id).types&f.Types != 0
+}
+
+// ErrWrongNumberOfTargets is returned when a player casts a spell choosing more or fewer targets than its text has instances of the word "target" (601.2c).
+var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
+
+// ErrIllegalTarget is returned when a player casts a spell choosing a target that doesn't fit what it can target (115.1, 601.2c).
+var ErrIllegalTarget = errors.New("illegal target")
+
+// checkTargets returns why the targets chosen for a spell or ability with the specs aren't legal (601.2c), if they aren't:
+// there must be one target for each spec, which it fits.
+func (g *Game) checkTargets(specs []TargetSpec, targets []Target) error {
+	if len(targets) != len(specs) {
+		return ErrWrongNumberOfTargets
+	}
+	for i, spec := range specs {
+		if !g.isLegalTarget(spec, targets[i]) {
+			return ErrIllegalTarget
+		}
+	}
+	return nil
+}
+
+// isLegalTarget reports whether the target fits the spec (115.1).
+func (g *Game) isLegalTarget(spec TargetSpec, t Target) bool {
+	switch spec.Kind {
+	case TargetKindPermanent:
+		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object)
+	default:
+		return false
+	}
 }
 
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
