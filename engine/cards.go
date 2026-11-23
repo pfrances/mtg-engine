@@ -629,6 +629,14 @@ func catalogCards() []*CardDef {
 				{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
 			}}},
 		},
+		// Target creature gets -4/-4 until end of turn. Proliferate.
+		{
+			Name: "Drown in Ichor", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
+				Effects: []Effect{{Kind: EffectKindModifyPT, Amount: Fixed(4), PT: PTChange{Power: -1, Toughness: -1}}, {Kind: EffectKindProliferate}},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

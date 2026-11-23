@@ -407,3 +407,24 @@ func TestEzuriDrawsACardWheneverItsControllerProliferates(t *testing.T) {
 		t.Errorf("Stack() after player 1 proliferated = %q, want empty", got)
 	}
 }
+
+// TestDrownInIchorWeakensTargetCreatureThenProliferates checks Drown in Ichor: its target, Colossal Dreadmaw, 6/6 with a -1/-1 counter, gets -4/-4 until end of turn,
+// then its caster proliferates, giving it a second -1/-1 counter: at 0/0, it dies (704.5f).
+func TestDrownInIchorWeakensTargetCreatureThenProliferates(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	engine.PutCounters(g, dreadmaw, engine.CounterKindMinusOneMinusOne, 1)
+
+	mustCastWith(t, g, 0, "Drown in Ichor", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(dreadmaw)}}, engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Colossal Dreadmaw"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{3, 3}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant, not targeted = %v, want %v", got, want)
+	}
+}
