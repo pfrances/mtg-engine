@@ -57,6 +57,11 @@ func (g *Game) modifyPT(affected []ObjectID, power, toughness int) {
 	g.addContinuousEffect(continuousEffect{layer: layerPTModify, affected: affected, power: power, toughness: toughness, duration: durationEndOfTurn})
 }
 
+// endEffects ends the continuous effects of the duration (611.2a).
+func (g *Game) endEffects(d duration) {
+	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool { return e.duration == d })
+}
+
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
 // it applies every layer in order, the continuous effects of each in timestamp order (613.7), and, in layer 7c, counters (613.4c).
 // Each layer applies to the whole table before the next one does.

@@ -390,9 +390,11 @@ func (g *Game) turnBasedActions(s Step) {
 		g.beginDamageStep()  // 510.4
 		g.dealCombatDamage() // 510.1, 510.2
 	case StepCleanup:
+		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
 		for _, id := range g.battlefield {
-			g.objects[id].damage = 0 // 514.2
+			g.objects[id].damage = 0
 		}
+		g.endEffects(durationEndOfTurn)
 	case StepUpkeep, StepPrecombatMain, StepBeginningOfCombat, StepEndOfCombat, StepPostcombatMain, StepEnd:
 		// none the engine performs
 	}

@@ -36,3 +36,37 @@ func TestRule613_4c_EffectModifiesTargetsPowerAndToughness(t *testing.T) {
 		t.Errorf("Power, Toughness of the other Hill Giant = %v, want %v", got, want)
 	}
 }
+
+// TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved checks 514.2, 611.2a: in the cleanup step, the damage marked on permanents is removed
+// and the effects that last until end of turn end, both at once. Grizzly Bears given +2/+2 and dealt 3 damage is still 4/4 in the end step,
+// and survives the cleanup step, going back to 2/2 without damage.
+func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastTestSpell(t, g, engine.Ability{
+		Targets: targetCreature(),
+		Effects: []engine.Effect{
+			{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(2), PT: engine.PTChange{Power: 1, Toughness: 1}},
+			{Kind: engine.EffectKindCustom, Resolve: func(ctx *engine.ResolveCtx) { ctx.DealDamage(ctx.Object(), ctx.Target(0), 3) }},
+		},
+	}, bears)
+	passAll(g)
+
+	mustPassUntil(t, g, 1, engine.StepEnd)
+	if got, want := [2]int{g.Power(bears), g.Toughness(bears)}, [2]int{4, 4}; got != want {
+		t.Errorf("Power, Toughness of Grizzly Bears in the end step = %v, want %v", got, want)
+	}
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+
+	if !controls(g, 1, bears) {
+		t.Fatalf("Permanents(1) = %q, want Grizzly Bears, which survived the cleanup step", permanentNames(g, 1))
+	}
+	if got, want := [2]int{g.Power(bears), g.Toughness(bears)}, [2]int{2, 2}; got != want {
+		t.Errorf("Power, Toughness of Grizzly Bears on the next turn = %v, want %v", got, want)
+	}
+	if got := g.Damage(bears); got != 0 {
+		t.Errorf("Damage(Grizzly Bears) on the next turn = %d, want 0", got)
+	}
+}
