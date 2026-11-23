@@ -453,3 +453,31 @@ func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
 		t.Errorf("Permanents(1) names = %q, want %q", got, want)
 	}
 }
+
+// TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps checks 510.4, 603.3: an ability triggered by combat damage in the first combat damage step goes on the stack
+// as players receive priority in that step, before the second one, so it resolves before the creatures without first strike deal their damage.
+func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	striker := mustCastDef(t, g, &engine.CardDef{
+		Name: "Test Striker", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike, engine.KeywordHaste), Power: 1, Toughness: 1,
+		Abilities: []engine.Ability{{
+			Trigger: engine.Trigger{Kind: engine.TriggerKindDealsCombatDamageToAPlayer},
+			Effects: []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersEachOpponent, Amount: engine.Fixed(1)}},
+		}},
+	}, engine.ColorGreen)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: striker, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+	if got, want := names(g, g.Stack()), []string{"Test Striker"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() in the first combat damage step = %q, want %q", got, want)
+	}
+	passAll(g) // the ability resolves
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) before the second combat damage step = %d, want 38", got)
+	}
+}
