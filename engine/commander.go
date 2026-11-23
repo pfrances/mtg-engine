@@ -51,7 +51,7 @@ func (g *Game) CastCommander(p PlayerID, id ObjectID) error {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	c.commandZoneCasts++
-	g.putOnStack(p, id, cost)
+	g.putOnStack(p, id, cost, CastChoices{})
 	return nil
 }
 

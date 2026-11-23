@@ -197,6 +197,9 @@ func (g *Game) Clone() *Game {
 	}
 	c.cards = slices.Clone(g.cards)
 	c.objects = slices.Clone(g.objects)
+	for i := range c.objects {
+		c.objects[i].targets = slices.Clone(c.objects[i].targets)
+	}
 	c.battlefield = slices.Clone(g.battlefield)
 	c.stack = slices.Clone(g.stack)
 	c.exile = slices.Clone(g.exile)

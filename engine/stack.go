@@ -12,8 +12,14 @@ var ErrCantCastNow = errors.New("can't cast this spell now")
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = errors.New("a land can't be cast")
 
-// CastSpell has the player cast a card from their hand (601.2).
-func (g *Game) CastSpell(p PlayerID, id ObjectID) error {
+// CastChoices holds the choices a player makes as they cast a spell (601.2b-c); its zero value makes none, which is all a spell without targets needs.
+type CastChoices struct {
+	// Targets are the targets the player chooses for the spell (601.2c), one for each of its target specs, in order.
+	Targets []Target
+}
+
+// CastSpell has the player cast a card from their hand (601.2) with the choices they make for it.
+func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
@@ -27,7 +33,7 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID) error {
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	g.putOnStack(p, id, cost)
+	g.putOnStack(p, id, cost, choices)
 	return nil
 }
 
@@ -49,9 +55,10 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional int) (ManaCost,
 	return cost, nil
 }
 
-// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a) and has them pay its cost (601.2h); they then receive priority (117.3c).
-func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
-	g.moveObject(id, zoneStack, p)
+// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h); they then receive priority (117.3c).
+func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost, choices CastChoices) {
+	spell := g.moveObject(id, zoneStack, p)
+	g.objects[spell].targets = slices.Clone(choices.Targets) // 601.2c
 	g.pay(p, cost)
 	g.retainPriority()
 }

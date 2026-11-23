@@ -125,6 +125,8 @@ type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
 	Trigger Trigger
+	// Targets describe what the ability targets, one spec for each instance of the word "target" in its text, in order (115.1).
+	Targets []TargetSpec
 	// Effects are the instructions the ability follows as it resolves, in order (608.2c): a triggered ability,
 	// or the spell ability of an instant or sorcery (113.3a), which is its ability that is neither a mana ability nor a triggered ability.
 	Effects []Effect
@@ -272,6 +274,14 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Steady Progress", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2}, Types: instant,
 			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindDraw, Amount: Fixed(1)}}}},
+		},
+		// Exile target creature. Its controller gains life equal to its power.
+		{
+			Name: "Swords to Plowshares", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
+				Effects: []Effect{{Kind: EffectKindExile}, {Kind: EffectKindGainLife, Players: PlayersTargetController, Amount: PowerOfTarget(0)}},
+			}},
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},

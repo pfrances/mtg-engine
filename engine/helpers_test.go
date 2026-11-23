@@ -103,13 +103,22 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) {
 	t.Helper()
 
+	mustCastWith(t, g, p, name, engine.CastChoices{}, mana...)
+}
+
+// mustCastWith puts the card in the player's hand and the mana in their pool, then has them cast it with the choices, and returns the spell it becomes.
+func mustCastWith(t *testing.T, g *engine.Game, p engine.PlayerID, name string, choices engine.CastChoices, mana ...engine.Color) engine.ObjectID {
+	t.Helper()
+
 	id := engine.PutInHand(g, p, name)[0]
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.CastSpell(p, id); err != nil {
-		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
+	if err := g.CastSpell(p, id, choices); err != nil {
+		t.Fatalf("CastSpell(%d, %s, %+v) returned unexpected error: %v", p, name, choices, err)
 	}
+	stack := g.Stack()
+	return stack[len(stack)-1]
 }
 
 // mustPassUntil plays on until the step of the turn begins: every player passes priority, and declares no attackers or blockers when the game waits on them.
