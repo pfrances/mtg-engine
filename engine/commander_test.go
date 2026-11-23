@@ -235,8 +235,8 @@ func TestRule903_4_ArcaneSignetAddsAColorOfTheCommandersIdentity(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
 
-	if err := g.TapForManaOfColor(0, signet, engine.ColorBlack); err != nil {
-		t.Fatalf("TapForManaOfColor(0, Arcane Signet, %v) returned unexpected error: %v", engine.ColorBlack, err)
+	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Arcane Signet, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
 	}
 
 	if tapped, ok := g.IsTapped(signet); !tapped || !ok {
@@ -249,7 +249,7 @@ func TestRule903_4_ArcaneSignetAddsAColorOfTheCommandersIdentity(t *testing.T) {
 
 // TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen checks 903.4, 105.2c: Arcane Signet can't add a color outside its controller's commander's color identity,
 // nor colorless mana, which has no color; the illegal activation is undone (605.3a, 734), so it stays untapped.
-// A permanent without that ability can't be tapped for it either.
+// A permanent without a mana ability can't be tapped for mana at all.
 func TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen(t *testing.T) {
 	t.Parallel()
 
@@ -261,7 +261,7 @@ func TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen(t *testing.T) {
 	}{
 		{name: "color_outside_identity", card: "Arcane Signet", color: engine.ColorRed, wantErr: engine.ErrColorNotInIdentity},
 		{name: "colorless", card: "Arcane Signet", color: engine.ColorColorless, wantErr: engine.ErrColorNotInIdentity},
-		{name: "no_such_ability", card: "Island", color: engine.ColorBlue, wantErr: engine.ErrNoManaAbility},
+		{name: "no_mana_ability", card: "Grizzly Bears", color: engine.ColorGreen, wantErr: engine.ErrNoManaAbility},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -270,8 +270,8 @@ func TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen(t *testing.T) {
 			g := mustNewCommanderGameInMainPhase(t)
 			id := engine.PutOntoBattlefield(g, 0, tc.card)
 
-			if err := g.TapForManaOfColor(0, id, tc.color); !errors.Is(err, tc.wantErr) {
-				t.Errorf("TapForManaOfColor(0, %s, %v) error = %v, want %v", tc.card, tc.color, err, tc.wantErr)
+			if err := g.TapForMana(0, id, engine.ManaChoice{Color: tc.color}); !errors.Is(err, tc.wantErr) {
+				t.Errorf("TapForMana(0, %s, {Color: %v}) error = %v, want %v", tc.card, tc.color, err, tc.wantErr)
 			}
 			if tapped, _ := g.IsTapped(id); tapped {
 				t.Errorf("IsTapped(%s) after an illegal activation = true, want false", tc.card)
@@ -283,6 +283,22 @@ func TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen(t *testing.T) {
 	}
 }
 
+// TestRule605_3b_ArcaneSignetNeedsAColorChoice checks 605.3b, 903.4: Arcane Signet's controller chooses the color of the mana as its ability resolves,
+// so activating it without choosing one is illegal and is undone (605.3a, 734); it stays untapped.
+func TestRule605_3b_ArcaneSignetNeedsAColorChoice(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
+
+	if err := g.TapForMana(0, signet, engine.ManaChoice{}); !errors.Is(err, engine.ErrNoColorChosen) {
+		t.Errorf("TapForMana(0, Arcane Signet, {}) error = %v, want %v", err, engine.ErrNoColorChosen)
+	}
+	if tapped, _ := g.IsTapped(signet); tapped {
+		t.Errorf("IsTapped(Arcane Signet) after an illegal activation = true, want false")
+	}
+}
+
 // TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander checks 903.4f: without a commander, the color identity Arcane Signet refers to is undefined,
 // so its ability can still be activated, tapping it, but adds no mana.
 func TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander(t *testing.T) {
@@ -291,8 +307,8 @@ func TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
 
-	if err := g.TapForManaOfColor(0, signet, engine.ColorBlue); err != nil {
-		t.Fatalf("TapForManaOfColor(0, Arcane Signet, %v) without a commander returned unexpected error: %v", engine.ColorBlue, err)
+	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: engine.ColorBlue}); err != nil {
+		t.Fatalf("TapForMana(0, Arcane Signet, {Color: %v}) without a commander returned unexpected error: %v", engine.ColorBlue, err)
 	}
 
 	if tapped, ok := g.IsTapped(signet); !tapped || !ok {
@@ -354,5 +370,30 @@ func mustHitWithCommander(t *testing.T, g *engine.Game, defender int) {
 func addManaToPlayer0(g *engine.Game, mana ...engine.Color) {
 	for _, c := range mana {
 		engine.AddMana(g, 0, c)
+	}
+}
+
+// TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone checks 800.4a, 903.9a: a commander controlled by a player who leaves the game,
+// but owned by another, is exiled, then its owner puts it into the command zone the next time state-based actions are checked.
+func TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	engine.PutCommanderOntoBattlefield(g, 0, 1)
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+	if got, want := g.CommandZone(0), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(0) after player 1 left = %q, want %q", got, want)
+	}
+	if got := g.Exile(); len(got) != 0 {
+		t.Errorf("Exile() after player 1 left = %q, want empty", got)
+	}
+	if got := permanentNames(g, 1); len(got) != 0 {
+		t.Errorf("Permanents(1) after player 1 left = %q, want empty", got)
 	}
 }

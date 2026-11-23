@@ -89,7 +89,7 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	engine.PutInHand(g, 0, "Forest", "Opt")
 	passAll(g) // player 0 draws from an empty library and loses
 
-	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrLeftGame) {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("TapForMana(0, Island) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
 	passRound(g) // the draw step ends; player 0's main phase goes on without them
@@ -207,7 +207,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 		t.Fatalf("Winner() after player 1 drew from an empty library = %d, %t, want 0, true", winner, ok)
 	}
 
-	if err := g.TapForMana(0, island); !errors.Is(err, engine.ErrGameOver) {
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("TapForMana(0, Island) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
 	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrGameOver) {

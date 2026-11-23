@@ -48,13 +48,13 @@ type Attack struct {
 // An empty declaration attacks with nothing. The active player then receives priority (508.2).
 func (g *Game) DeclareAttackers(p int, attacks []Attack) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("declare attackers: %w", err)
+		return fmt.Errorf("declaring attackers: %w", err)
 	}
 	if q, ok := g.DeclaringPlayer(); !ok || q != p || g.step != StepDeclareAttackers {
-		return fmt.Errorf("declare attackers: %w", ErrCantDeclareNow)
+		return fmt.Errorf("declaring attackers: %w", ErrCantDeclareNow)
 	}
 	if err := g.checkAttacks(p, attacks); err != nil {
-		return fmt.Errorf("declare attackers: %w", err) // 508.1: the illegal declaration is undone
+		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
 	pl := &g.players[p]
 	for _, a := range attacks {
@@ -72,16 +72,16 @@ func (g *Game) checkAttacks(p int, attacks []Attack) error {
 	for i, a := range attacks {
 		perm := pl.permanent(a.Attacker)
 		if perm == nil {
-			return fmt.Errorf("attack with %d: %w", a.Attacker, ErrNoSuchPermanent)
+			return fmt.Errorf("attacking with %d: %w", a.Attacker, ErrNoSuchPermanent)
 		}
 		if !g.canAttack(*perm) {
-			return fmt.Errorf("attack with %s: %w", perm.Name, ErrCantAttack) // 506.3, 508.1a
+			return fmt.Errorf("attacking with %s: %w", perm.Name, ErrCantAttack) // 506.3, 508.1a
 		}
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
-			return fmt.Errorf("attack twice with %s: %w", perm.Name, ErrCantAttack)
+			return fmt.Errorf("attacking twice with %s: %w", perm.Name, ErrCantAttack)
 		}
 		if a.Defender == p || a.Defender < 0 || a.Defender >= len(g.players) || g.players[a.Defender].lost {
-			return fmt.Errorf("attack player %d with %s: %w", a.Defender, perm.Name, ErrNotDefending) // 802.2, 800.4a
+			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, perm.Name, ErrNotDefending) // 802.2, 800.4a
 		}
 	}
 	return nil
@@ -111,13 +111,13 @@ type Block struct {
 // Once the last of them has declared, the active player receives priority (509.2).
 func (g *Game) DeclareBlockers(p int, blocks []Block) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("declare blockers: %w", err)
+		return fmt.Errorf("declaring blockers: %w", err)
 	}
 	if q, ok := g.DeclaringPlayer(); !ok || q != p || g.step != StepDeclareBlockers {
-		return fmt.Errorf("declare blockers: %w", ErrCantDeclareNow)
+		return fmt.Errorf("declaring blockers: %w", ErrCantDeclareNow)
 	}
 	if err := g.checkBlocks(p, blocks); err != nil {
-		return fmt.Errorf("declare blockers: %w", err) // 509.1: the illegal declaration is undone
+		return fmt.Errorf("declaring blockers: %w", err) // 509.1: the illegal declaration is undone
 	}
 	g.combat.blocks = append(g.combat.blocks, blocks...)
 	g.combat.declaring = g.combat.declaring[1:]
@@ -133,16 +133,16 @@ func (g *Game) checkBlocks(p int, blocks []Block) error {
 	for i, b := range blocks {
 		perm := pl.permanent(b.Blocker)
 		if perm == nil {
-			return fmt.Errorf("block with %d: %w", b.Blocker, ErrNoSuchPermanent)
+			return fmt.Errorf("blocking with %d: %w", b.Blocker, ErrNoSuchPermanent)
 		}
 		if !canBlock(*perm) {
-			return fmt.Errorf("block with %s: %w", perm.Name, ErrCantBlock) // 506.3, 509.1a
+			return fmt.Errorf("blocking with %s: %w", perm.Name, ErrCantBlock) // 506.3, 509.1a
 		}
 		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
-			return fmt.Errorf("block twice with %s: %w", perm.Name, ErrCantBlock) // 509.1a: one creature for it to block
+			return fmt.Errorf("blocking twice with %s: %w", perm.Name, ErrCantBlock) // 509.1a: one creature for it to block
 		}
 		if !slices.Contains(g.combat.attacks, Attack{Attacker: b.Attacker, Defender: p}) {
-			return fmt.Errorf("block %d with %s: %w", b.Attacker, perm.Name, ErrCantBlock) // 802.4a
+			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, perm.Name, ErrCantBlock) // 802.4a
 		}
 	}
 	return nil

@@ -58,7 +58,7 @@ func TestRule302_6_SummoningSickCreatureCantTapForMana(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	elves := mustCastCreature(t, g, "Llanowar Elves")
 
-	if err := g.TapForMana(0, elves); !errors.Is(err, engine.ErrSummoningSick) {
+	if err := g.TapForMana(0, elves, engine.ManaChoice{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("TapForMana(0, Llanowar Elves) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
 	}
 
@@ -66,7 +66,7 @@ func TestRule302_6_SummoningSickCreatureCantTapForMana(t *testing.T) {
 	for range 3 { // players 1, 2 and 3 pass, so player 0 has priority
 		g.PassPriority()
 	}
-	if err := g.TapForMana(0, elves); !errors.Is(err, engine.ErrSummoningSick) {
+	if err := g.TapForMana(0, elves, engine.ManaChoice{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("TapForMana(0, Llanowar Elves) on player 1's turn error = %v, want %v", err, engine.ErrSummoningSick)
 	}
 	if tapped, _ := g.IsTapped(elves); tapped {
@@ -82,7 +82,7 @@ func TestRule302_6_CreatureTapsForManaOnItsControllersNextTurn(t *testing.T) {
 	elves := mustCastCreature(t, g, "Llanowar Elves")
 	mustPassUntil(t, g, 5, engine.StepUpkeep) // player 0's next turn
 
-	if err := g.TapForMana(0, elves); err != nil {
+	if err := g.TapForMana(0, elves, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Llanowar Elves) on player 0's next turn returned unexpected error: %v", err)
 	}
 

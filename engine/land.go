@@ -55,27 +55,26 @@ func (perm Permanent) toughness() int { return perm.card().toughness - perm.Minu
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
 func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if err := g.checkInGame(p); err != nil {
-		return 0, fmt.Errorf("play %s: %w", name, err)
+		return 0, fmt.Errorf("playing %s: %w", name, err)
 	}
 	if !g.hasPriority(p) || !g.canActAtSorcerySpeed(p) {
-		return 0, fmt.Errorf("play %s: %w", name, ErrCantPlayLandNow)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrCantPlayLandNow)
 	}
 	pl := &g.players[p]
 	if pl.landsPlayed > 0 {
-		return 0, fmt.Errorf("play %s: %w", name, ErrLandAlreadyPlayed)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrLandAlreadyPlayed)
 	}
-	i := slices.Index(pl.hand, name)
-	if i < 0 {
-		return 0, fmt.Errorf("play %s: %w", name, ErrNotInHand)
+	if !slices.Contains(pl.hand, name) {
+		return 0, fmt.Errorf("playing %s: %w", name, ErrNotInHand)
 	}
 	c, ok := cardNamed(name)
 	if !ok {
-		return 0, fmt.Errorf("play %s: %w", name, ErrUnknownCard)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrUnknownCard)
 	}
 	if c.cardType != cardTypeLand {
-		return 0, fmt.Errorf("play %s: %w", name, ErrNotALand)
+		return 0, fmt.Errorf("playing %s: %w", name, ErrNotALand)
 	}
-	pl.hand = slices.Delete(pl.hand, i, i+1)
+	removeCard(&pl.hand, name)
 	pl.landsPlayed++
 	id := g.putOntoBattlefield(p, p, name)
 	g.retainPriority() // 117.3c: playing a land is a special action (116.2a)

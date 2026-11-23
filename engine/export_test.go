@@ -20,11 +20,20 @@ func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
 }
 
 // PutOntoBattlefieldOwnedBy puts the owner's named card onto the battlefield, untapped, under the controller's control, and returns the permanent it becomes.
-// It is as if the controller had cast the owner's card, so that no control-changing effect gives it to them (110.2).
+// It is as if the controller had cast the owner's card before the game began, so that no control-changing effect gives it to them (110.2)
+// and they have controlled it continuously since their most recent turn began (302.6).
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller int, name string) ObjectID {
-	g.lastID++
-	g.players[controller].battlefield = append(g.players[controller].battlefield, Permanent{ID: g.lastID, Name: name, owner: owner})
-	return g.lastID
+	id := g.putOntoBattlefield(owner, controller, name)
+	g.players[controller].permanent(id).enteredTurn = 0
+	return id
+}
+
+// PutCommanderOntoBattlefield moves the owner's commander from their command zone onto the battlefield, untapped, under the controller's control,
+// and returns the permanent it becomes; see [PutOntoBattlefieldOwnedBy].
+func PutCommanderOntoBattlefield(g *Game, owner, controller int) ObjectID {
+	commander := g.players[owner].commander
+	removeCard(&g.players[owner].commandZone, commander)
+	return PutOntoBattlefieldOwnedBy(g, owner, controller, commander)
 }
 
 // AddMana puts one mana of the color in the player's mana pool, as if they had activated a mana ability earlier in the step.

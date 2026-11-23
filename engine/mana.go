@@ -87,8 +87,11 @@ var ErrNoPriority = errors.New("player doesn't have priority")
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
 var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
 
-// ErrNoManaAbility is returned when a player taps for mana a permanent that has no mana ability of the kind they activate.
-var ErrNoManaAbility = errors.New("permanent has no such mana ability")
+// ErrNoManaAbility is returned when a player taps for mana a permanent that has no "{T}: Add ..." mana ability (605.1a).
+var ErrNoManaAbility = errors.New("permanent has no mana ability")
+
+// ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color they choose without choosing one (605.3b).
+var ErrNoColorChosen = errors.New("no color chosen for the mana")
 
 // ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).
 var ErrTapped = errors.New("permanent is already tapped")
@@ -96,18 +99,53 @@ var ErrTapped = errors.New("permanent is already tapped")
 // ErrSummoningSick is returned when a player activates the {T} ability of a creature they haven't controlled continuously since their most recent turn began (302.6).
 var ErrSummoningSick = errors.New("creature hasn't been under its controller's control since their most recent turn began")
 
-// TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a): it taps the permanent and adds the mana to the player's pool at once (605.3b).
-func (g *Game) TapForMana(p int, id ObjectID) error {
+// ManaChoice holds the choices a player makes as their mana ability resolves (605.3b); its zero value makes none, which is all a fixed ability such as a basic land's needs.
+type ManaChoice struct {
+	// Color is the color the player chooses for an ability that adds one mana of a color of their choice,
+	// such as Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4); an ability that makes no choice ignores it.
+	Color Color
+}
+
+// TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a), with the choices it needs:
+// it taps the permanent and adds the mana to the player's pool at once (605.3b).
+func (g *Game) TapForMana(p int, id ObjectID, choice ManaChoice) error {
 	perm, err := g.manaSource(p, id)
 	if err != nil {
-		return fmt.Errorf("tap %d for mana: %w", id, err)
+		return fmt.Errorf("tapping %d for mana: %w", id, err)
 	}
-	c := perm.card()
-	if c.tapsFor == (manaPool{}) {
-		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrNoManaAbility)
+	ability := perm.card().tapsFor
+	if !ability.exists() {
+		return fmt.Errorf("tapping %s for mana: %w", perm.Name, ErrNoManaAbility)
 	}
-	g.activateManaAbility(p, perm, c.tapsFor)
+	mana, err := g.manaAdded(p, ability, choice)
+	if err != nil {
+		return fmt.Errorf("tapping %s for mana: %w", perm.Name, err)
+	}
+	g.activateManaAbility(p, perm, mana, ability.damage)
 	return nil
+}
+
+// manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
+func (g *Game) manaAdded(p int, ability manaAbility, choice ManaChoice) (manaPool, error) {
+	var mana manaPool
+	switch ability.kind {
+	case manaAbilityFixed:
+		mana = ability.mana
+	case manaAbilityCommanderIdentity:
+		name := g.players[p].commander
+		if name == "" {
+			return manaPool{}, nil // 903.4f: without a commander, the ability adds nothing
+		}
+		if choice.Color == 0 {
+			return manaPool{}, ErrNoColorChosen
+		}
+		commander, _ := cardNamed(name) // NewCommanderGame took only catalogued commanders
+		if !commander.inColorIdentity(choice.Color) {
+			return manaPool{}, ErrColorNotInIdentity
+		}
+		mana[choice.Color] = 1
+	}
+	return mana, nil
 }
 
 // manaSource returns the permanent player p taps to activate one of its mana abilities, or why they can't.
@@ -132,13 +170,13 @@ func (g *Game) manaSource(p int, id ObjectID) (*Permanent, error) {
 	return perm, nil
 }
 
-// activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), along with any damage the ability deals them;
+// activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the ability deals them the damage;
 // they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p int, perm *Permanent, mana manaPool) {
+func (g *Game) activateManaAbility(p int, perm *Permanent, mana manaPool, damage int) {
 	pl := &g.players[p]
 	perm.Tapped = true
 	pl.pool.add(mana)
-	pl.life -= perm.card().tapDamage // 120.3a
+	pl.life -= damage // 120.3a
 	g.retainPriority()
 }
 

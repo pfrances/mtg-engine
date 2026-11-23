@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Step is a step of the turn, or a phase that has no steps (rule 500).
@@ -92,23 +93,26 @@ type Game struct {
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
-func NewGame(n int) (*Game, error) {
-	if n < 2 {
-		return nil, fmt.Errorf("start a game of %d players: %w", n, ErrTooFewPlayers)
-	}
-	g := newGame(n)
-	g.beginStep(StepUntap)
-	return g, nil
-}
+func NewGame(n int) (*Game, error) { return newGame(n, nil) }
 
-// newGame sets up a game for n players, ready for its first step to begin.
-func newGame(n int) *Game {
+// newGame starts a game for n players, player 0 taking the first turn: player p's commander is commanders[p], which starts in their command zone (903.6),
+// or no player has one if commanders is nil.
+func newGame(n int, commanders []string) (*Game, error) {
+	if n < 2 {
+		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
+	}
 	g := &Game{players: make([]player, n), turn: 1}
 	for p := range g.players {
-		g.players[p].life = startingLife
-		g.players[p].commanderDamage = make([]int, n)
+		pl := &g.players[p]
+		pl.life = startingLife
+		pl.commanderDamage = make([]int, n)
+		if commanders != nil {
+			pl.commander = commanders[p]
+			pl.commandZone = []string{commanders[p]}
+		}
 	}
-	return g
+	g.beginStep(StepUntap)
+	return g, nil
 }
 
 func (g *Game) PlayerCount() int  { return len(g.players) }
@@ -290,6 +294,16 @@ func (g *Game) draw(p int) {
 	top := pl.library[len(pl.library)-1]
 	pl.library = pl.library[:len(pl.library)-1]
 	pl.hand = append(pl.hand, top)
+}
+
+// removeCard removes the card from the zone and reports whether it was there.
+func removeCard[T comparable](zone *[]T, c T) bool {
+	i := slices.Index(*zone, c)
+	if i < 0 {
+		return false
+	}
+	*zone = slices.Delete(*zone, i, i+1)
+	return true
 }
 
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).

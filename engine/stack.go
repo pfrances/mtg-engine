@@ -22,21 +22,20 @@ type spell struct {
 // CastSpell has the player cast the named card from their hand (601.2).
 func (g *Game) CastSpell(p int, name string) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("cast %s: %w", name, err)
+		return fmt.Errorf("casting %s: %w", name, err)
 	}
 	if !g.hasPriority(p) {
-		return fmt.Errorf("cast %s: %w", name, ErrNoPriority) // 117.1
+		return fmt.Errorf("casting %s: %w", name, ErrNoPriority) // 117.1
 	}
 	pl := &g.players[p]
-	i := slices.Index(pl.hand, name)
-	if i < 0 {
-		return fmt.Errorf("cast %s: %w", name, ErrNotInHand)
+	if !slices.Contains(pl.hand, name) {
+		return fmt.Errorf("casting %s: %w", name, ErrNotInHand)
 	}
 	cost, err := g.checkCastable(p, name, 0)
 	if err != nil {
-		return fmt.Errorf("cast %s: %w", name, err)
+		return fmt.Errorf("casting %s: %w", name, err)
 	}
-	pl.hand = slices.Delete(pl.hand, i, i+1)
+	removeCard(&pl.hand, name)
 	g.putOnStack(p, name, cost)
 	return nil
 }

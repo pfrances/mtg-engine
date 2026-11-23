@@ -182,7 +182,7 @@ func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
 	t.Helper()
 
-	if err := g.TapForMana(p, id); err != nil {
+	if err := g.TapForMana(p, id, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(%d, %d) returned unexpected error: %v", p, id, err)
 	}
 }
