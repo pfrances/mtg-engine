@@ -141,3 +141,22 @@ func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.
 		}
 	}
 }
+
+// TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad checks 608.2h, 113.7a: a creature that has left the battlefield keeps the power and toughness
+// it last had there, as modified by an effect, even once that effect has ended. Hill Giant given -1/-1, then destroyed, stays 2/2 on the next turn.
+func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	ability := targetGetsMinusOne(1)
+	ability.Effects = append(ability.Effects, engine.Effect{Kind: engine.EffectKindDestroy})
+	mustCastTestSpell(t, g, ability, giant)
+	passAll(g)
+
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
+		t.Errorf("Power, Toughness of the destroyed Hill Giant = %v, want %v", got, want)
+	}
+}

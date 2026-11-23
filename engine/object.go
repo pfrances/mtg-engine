@@ -60,6 +60,9 @@ type object struct {
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
+	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
+	// Nothing changes it once it is taken, so a clone of the game shares it.
+	lastKnown *characteristics
 	// timestamp is the permanent's timestamp, given as it entered the battlefield (613.7d); 0 for an object in another zone.
 	timestamp int
 }
@@ -128,6 +131,9 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 	if o.ability != nil {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return characteristics{name: g.characteristics(o.source).name}
+	}
+	if o.lastKnown != nil {
+		return *o.lastKnown
 	}
 	c := g.printed(id)
 	table := [1]layeredRow{{id: id, c: &c}}
@@ -280,8 +286,13 @@ func (g *Game) removeObject(id ObjectID) {
 	g.record(event{kind: eventKindZoneChange, object: id, from: from})
 }
 
-// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4).
+// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4),
+// and what it was as it left is kept as its last known information (608.2h), so that the effects that applied to it no longer change it once they end.
 func (g *Game) takeOut(id ObjectID) {
+	if g.objects[id].zone == zoneBattlefield {
+		c := g.characteristics(id)
+		g.objects[id].lastKnown = &c
+	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))
 	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
