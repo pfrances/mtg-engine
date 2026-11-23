@@ -11,6 +11,8 @@ type Cost struct {
 	Mana ManaCost
 	// Tap reports whether the cost has the tap symbol {T}: tapping the permanent whose ability it is (107.5).
 	Tap bool
+	// Life is the life the cost has its controller pay (119.4).
+	Life int
 }
 
 // isZero reports whether the cost is the zero value, no cost.
@@ -19,6 +21,9 @@ func (c Cost) isZero() bool { return c == Cost{} }
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
 // or that is a mana ability, which [Game.TapForMana] activates instead (605.3a).
 var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
+
+// ErrNotEnoughLife is returned when a player activates an ability whose cost has them pay more life than their life total (119.4).
+var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
 // or while the stack isn't empty (602.5d).
@@ -62,6 +67,7 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 	if a.Cost.Tap {
 		g.setTapped(source, true)
 	}
+	g.loseLife(p, a.Cost.Life) // 119.4: paying life is losing it
 	g.retainPriority()
 }
 
@@ -75,6 +81,9 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost) error {
 	}
 	if !g.players[p].pool.canPay(c.Mana) {
 		return ErrNotEnoughMana // 118.3
+	}
+	if c.Life > 0 && g.players[p].life < c.Life {
+		return ErrNotEnoughLife // 119.4
 	}
 	return nil
 }

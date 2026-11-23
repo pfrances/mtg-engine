@@ -11,15 +11,16 @@ import (
 // contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", after its enters ability.
 const contagionEngineProliferate = 1
 
-// mustActivate puts the mana in the player's pool, then has them activate the ability of the permanent with the choices.
-func mustActivate(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID, ability int, choices engine.CastChoices, mana ...engine.Color) {
+// mustActivate puts the mana in the pool of the permanent's controller, then has them activate its ability, which has no target.
+func mustActivate(t *testing.T, g *engine.Game, id engine.ObjectID, ability int, mana ...engine.Color) {
 	t.Helper()
 
+	p, _ := g.Controller(id)
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.ActivateAbility(p, id, ability, choices); err != nil {
-		t.Fatalf("ActivateAbility(%d, %s, %d, %+v) returned unexpected error: %v", p, g.Name(id), ability, choices, err)
+	if err := g.ActivateAbility(p, id, ability, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(%d, %s, %d) returned unexpected error: %v", p, g.Name(id), ability, err)
 	}
 }
 
@@ -38,7 +39,7 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 	engine.GivePoisonCounters(g, 1, 1)
 
-	mustActivate(t, g, 0, contagion, contagionEngineProliferate, engine.CastChoices{}, fourColorless()...)
+	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
 
 	stack := g.Stack()
 	if len(stack) != 1 || g.Source(stack[0]) != contagion {
@@ -163,7 +164,7 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("ActivateAbility(0, Test Healer) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
 	}
-	mustActivate(t, g, 0, contagion, contagionEngineProliferate, engine.CastChoices{}, fourColorless()...)
+	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
 }
 
 // TestRule602_5d_ActivateOnlyAsASorcery checks 602.5d, 307.1: an ability that reads "Activate only as a sorcery" follows the timing of a sorcery,
@@ -180,7 +181,7 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	totem := mustCastDef(t, g, def)
 
-	mustActivate(t, g, 0, totem, 0, engine.CastChoices{}, engine.ColorColorless) // in their main phase, with an empty stack
+	mustActivate(t, g, totem, 0, engine.ColorColorless) // in their main phase, with an empty stack
 	engine.AddMana(g, 0, engine.ColorColorless)
 	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Test Totem) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
@@ -189,5 +190,34 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	passAll(g) // the main phase ends
 	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Test Totem) in the beginning of combat step error = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+}
+
+// artifactWithCost returns the definition of an artifact, outside the catalog, with the activated ability "[cost]: Draw a card".
+func artifactWithCost(c engine.Cost) *engine.CardDef {
+	return &engine.CardDef{
+		Name: "Test Relic", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{Cost: c, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}}},
+	}
+}
+
+// TestRule119_4_PayingLifeNeedsThatMuchLife checks 119.4, 118.3b, 601.2h: paying life as a cost subtracts it from the player's life total,
+// and a player can pay it only with a life total at least as large.
+func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: 2}))
+
+	mustActivate(t, g, relic, 0)
+	if got := g.Life(0); got != 38 {
+		t.Errorf("Life(0) after paying 2 life = %d, want 38", got)
+	}
+	engine.SetLife(g, 0, 1)
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("ActivateAbility(0, Test Relic) with 1 life error = %v, want %v", err, engine.ErrNotEnoughLife)
+	}
+	if got := g.Life(0); got != 1 {
+		t.Errorf("Life(0) after a refused activation = %d, want 1", got)
 	}
 }
