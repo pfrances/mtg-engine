@@ -397,3 +397,17 @@ func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_18a_ShroudCantBeTargeted checks 702.18a, 115.1, 601.2c: a permanent with shroud can't be the target of spells or abilities, not even its controller's.
+func TestRule702_18a_ShroudCantBeTargeted(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	swallower := engine.PutOntoBattlefield(g, 0, "Simic Sky Swallower")
+	id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+	engine.AddMana(g, 0, engine.ColorWhite)
+
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(swallower)}}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(0, Swords to Plowshares, its own Simic Sky Swallower) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+}

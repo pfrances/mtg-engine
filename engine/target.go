@@ -112,11 +112,11 @@ func (g *Game) checkTargets(specs []TargetSpec, targets []Target, you PlayerID) 
 }
 
 // isLegalTarget reports whether the target fits the spec of a spell or ability player you controls (115.1),
-// and isn't a permanent with hexproof that an opponent of you controls (702.11b).
+// and isn't a permanent that can't be its target: one with shroud (702.18a), or with hexproof that an opponent of you controls (702.11b).
 func (g *Game) isLegalTarget(spec TargetSpec, t Target, you PlayerID) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
-		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object, you) && (!g.hasKeyword(t.Object, KeywordHexproof) || g.controller(t.Object) == you)
+		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object, you) && g.canBeTargetedBy(t.Object, you)
 	case TargetKindPlayer:
 		return t.Object == 0 && g.isPlayer(t.Player) && !g.players[t.Player].lost && spec.Filter.Controller.allows(t.Player, you)
 	case TargetKindSpell:
@@ -124,6 +124,15 @@ func (g *Game) isLegalTarget(spec TargetSpec, t Target, you PlayerID) bool {
 	default:
 		return false
 	}
+}
+
+// canBeTargetedBy reports whether the permanent can be the target of a spell or ability player you controls:
+// not if it has shroud (702.18a), nor if it has hexproof and an opponent of you controls it (702.11b).
+func (g *Game) canBeTargetedBy(id ObjectID, you PlayerID) bool {
+	if g.hasKeyword(id, KeywordShroud) {
+		return false
+	}
+	return !g.hasKeyword(id, KeywordHexproof) || g.controller(id) == you
 }
 
 // targetCandidates returns, for each spec of a spell or ability the controller controls, the legal targets for it (115.1): players in turn order,
