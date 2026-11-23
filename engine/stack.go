@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
@@ -10,15 +11,6 @@ var ErrCantCastNow = errors.New("can't cast this spell now")
 
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = errors.New("a land can't be cast")
-
-// stackObject is an object on the stack (405.1): a spell, or an activated or triggered ability.
-type stackObject struct {
-	id ObjectID
-	// source is the object it comes from: for a spell, the spell itself; for an ability, the object that has it (113.7).
-	source ObjectID
-	// ability is the ability the stack object is, or nil for a spell.
-	ability *Ability
-}
 
 // CastSpell has the player cast a card from their hand (601.2).
 func (g *Game) CastSpell(p PlayerID, id ObjectID) error {
@@ -77,11 +69,10 @@ func (g *Game) pay(p PlayerID, cost ManaCost) {
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
-	s := g.stack[len(g.stack)-1]
-	top := s.id
+	top := g.stack[len(g.stack)-1]
 	switch {
-	case s.ability != nil:
-		g.removeObject(top) // 608.2n: an ability ceases to exist; no ability the engine knows uses the stack yet
+	case g.isAbility(top):
+		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.isPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 	default:
@@ -92,10 +83,17 @@ func (g *Game) resolveTop() {
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
-func (g *Game) Stack() []ObjectID {
-	ids := make([]ObjectID, 0, len(g.stack))
-	for _, s := range g.stack {
-		ids = append(ids, s.id)
+// A triggered ability on the stack is an object of its own (113.1c), named after its source; see [Game.Source].
+func (g *Game) Stack() []ObjectID { return slices.Clone(g.stack) }
+
+// Source returns the source of the object (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since;
+// for any other object, the object itself. It returns 0 for an ID no object has had.
+func (g *Game) Source(id ObjectID) ObjectID {
+	if !g.known(id) {
+		return 0
 	}
-	return ids
+	if g.isAbility(id) {
+		return g.objects[id].source
+	}
+	return id
 }

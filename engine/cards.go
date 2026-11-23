@@ -111,6 +111,22 @@ func (c *CardDef) inColorIdentity(color Color) bool {
 // Ability is an ability a card has (113.1).
 type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
+	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
+	Trigger Trigger
+}
+
+// TriggerKind is what a triggered ability triggers on (603.1).
+type TriggerKind int
+
+const (
+	// TriggerKindCreatureYouControlDies triggers whenever a creature its controller controls dies (700.4), the ability's source included:
+	// "Whenever [this creature] or another creature you control dies". It looks back in time (603.10a).
+	TriggerKindCreatureYouControlDies TriggerKind = iota + 1
+)
+
+// Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
+type Trigger struct {
+	Kind TriggerKind
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -193,6 +209,11 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},
 			Supertypes: legendary, Types: creature, Subtypes: []string{"Human", "Advisor"}, Power: 4, Toughness: 4,
+		},
+		{
+			// Whenever Zulaport Cutthroat or another creature you control dies, each opponent loses 1 life and you gain 1 life.
+			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Human", "Rogue", "Ally"},
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies}}}, Power: 1, Toughness: 1,
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},

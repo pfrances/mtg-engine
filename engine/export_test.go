@@ -81,6 +81,11 @@ func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
 	g.players[p].addCommanderDamage(commander, n)
 }
 
+// PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.
+func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
+	g.addCounters(id, kind, n)
+}
+
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
 	g.moveObject(id, zoneExile, g.owner(id))

@@ -96,12 +96,16 @@ type Game struct {
 	objects []object
 	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1).
 	battlefield []ObjectID
-	stack       []stackObject // the top of the stack is the last element
-	exile       []ObjectID    // in the order the cards were exiled
+	stack       []ObjectID // the spells and abilities on the stack (405.1); the top of the stack is the last element
+	exile       []ObjectID // in the order the cards were exiled
 	combat      combat
-	chooser     Chooser
-	pcg         *rand.PCG  // the state of rng, which Clone copies
-	rng         *rand.Rand // the game's only random source, seeded from the Config
+	// events lists what happened since triggered abilities were last checked (603.2), in order; batch numbers the next one, and inBatch holds it while events are simultaneous.
+	events  []event
+	batch   int
+	inBatch bool
+	chooser Chooser
+	pcg     *rand.PCG  // the state of rng, which Clone copies
+	rng     *rand.Rand // the game's only random source, seeded from the Config
 }
 
 // Config describes a game to start.
@@ -194,6 +198,7 @@ func (g *Game) Clone() *Game {
 	c.battlefield = slices.Clone(g.battlefield)
 	c.stack = slices.Clone(g.stack)
 	c.exile = slices.Clone(g.exile)
+	c.events = slices.Clone(g.events)
 	c.combat = combat{
 		declaring: slices.Clone(g.combat.declaring),
 		attacks:   slices.Clone(g.combat.attacks),
@@ -363,7 +368,7 @@ func (g *Game) turnBasedActions(s Step) {
 // if p has left it by then (800.4a, 800.4j).
 func (g *Game) givePriority(p PlayerID) {
 	if g.beforePriority() {
-		// A player left, so the passes so far no longer tell whether everyone left has passed in succession.
+		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
 		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
 		g.passes = 0
 	}

@@ -2,17 +2,21 @@ package engine
 
 import "slices"
 
-// beforePriority does what the game does each time a player would receive priority (117.5), and reports whether a player left the game meanwhile:
-// it performs state-based actions until none applies (704.3), then would put triggered abilities on the stack, repeating both until neither happens.
+// beforePriority does what the game does each time a player would receive priority (117.5):
+// it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
+// It reports whether the passes so far no longer tell whether everyone has passed in succession: a player left the game, or an ability went on the stack.
 // Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
-func (g *Game) beforePriority() (left bool) {
+func (g *Game) beforePriority() (restart bool) {
 	for {
 		performed, playerLeft := g.performStateBasedActions()
-		left = left || playerLeft
+		restart = restart || playerLeft
 		if performed {
 			continue // 704.3: the check is repeated
 		}
-		// 117.5: triggered abilities waiting to be put on the stack go here, once the engine has any; if one was, the loop repeats.
+		if g.putTriggersOnStack() {
+			restart = true
+			continue // 603.3b: the game checks state-based actions again
+		}
 		break
 	}
 	switch g.playersInGame() {
@@ -26,7 +30,7 @@ func (g *Game) beforePriority() (left bool) {
 			}
 		}
 	}
-	return left
+	return restart
 }
 
 // performStateBasedActions finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
@@ -52,17 +56,19 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		pl.drewFromEmpty = false
 	}
 
-	for _, id := range commanders {
-		g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
-	}
-	for _, id := range dying {
-		// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
-		g.moveObject(id, zoneGraveyard, g.owner(id))
-	}
-	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
-	for _, p := range losing {
-		g.leave(p)
-	}
+	g.simultaneously(func() {
+		for _, id := range commanders {
+			g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
+		}
+		for _, id := range dying {
+			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
+			g.moveObject(id, zoneGraveyard, g.owner(id))
+		}
+		// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
+		for _, p := range losing {
+			g.leave(p)
+		}
+	})
 	left = len(losing) > 0
 	return len(commanders) > 0 || len(dying) > 0 || left, left
 }
