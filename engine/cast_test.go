@@ -255,3 +255,17 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 		})
 	}
 }
+
+// TestRule305_1_LandsArePlayedNotCast checks 305.1, 305.9: playing a land is a special action that doesn't use the stack, so a land card can't be cast as a spell.
+func TestRule305_1_LandsArePlayedNotCast(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t) // player 0 holds the Island they drew
+
+	if err := g.CastSpell(0, "Island"); !errors.Is(err, engine.ErrCantCastLand) {
+		t.Errorf("CastSpell(0, Island) error = %v, want %v", err, engine.ErrCantCastLand)
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %v, want empty", got)
+	}
+}

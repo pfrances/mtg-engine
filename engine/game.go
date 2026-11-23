@@ -243,6 +243,11 @@ func (g *Game) checkInGame(p int) error {
 	return nil
 }
 
+// canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
+func (g *Game) canActAtSorcerySpeed(p int) bool {
+	return p == g.active && g.step.isMain() && len(g.stack) == 0
+}
+
 type player struct {
 	library   []string // the top of the library is the last element
 	hand      []string

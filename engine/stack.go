@@ -9,6 +9,9 @@ import (
 // ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
 var ErrCantCastNow = errors.New("can't cast this spell now")
 
+// ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
+var ErrCantCastLand = errors.New("a land can't be cast")
+
 // spell is a card on the stack (112.1).
 type spell struct {
 	id         ObjectID
@@ -31,6 +34,9 @@ func (g *Game) CastSpell(p int, name string) error {
 		return fmt.Errorf("cast %s: %w", name, ErrNotInHand)
 	}
 	c := cardNamed(name)
+	if c.cardType == cardTypeLand {
+		return fmt.Errorf("cast %s: %w", name, ErrCantCastLand)
+	}
 	if c.cardType != cardTypeInstant && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("cast %s: %w", name, ErrCantCastNow) // 117.1a, 304.1
 	}
@@ -44,11 +50,6 @@ func (g *Game) CastSpell(p int, name string) error {
 	g.stack = append(g.stack, spell{id: g.lastID, name: name, owner: p, controller: p}) // 601.2a
 	g.passes = 0                                                                        // 117.3c: the caster keeps priority; 117.4: the passes start over
 	return nil
-}
-
-// canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 307.1).
-func (g *Game) canActAtSorcerySpeed(p int) bool {
-	return p == g.active && g.step.isMain() && len(g.stack) == 0
 }
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).

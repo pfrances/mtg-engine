@@ -12,7 +12,7 @@ var ErrNotInHand = errors.New("card not in hand")
 // ErrNotALand is returned when a player tries to play a card that isn't a land as a land (305.1).
 var ErrNotALand = errors.New("not a land card")
 
-// ErrCantPlayLandNow is returned when a player tries to play a land outside a main phase of their turn or without priority (505.6b).
+// ErrCantPlayLandNow is returned when a player tries to play a land outside a main phase of their turn, without priority or while the stack isn't empty (305.1, 505.6b).
 var ErrCantPlayLandNow = errors.New("can't play a land now")
 
 // ErrLandAlreadyPlayed is returned when a player tries to play a land after playing one this turn (305.2).
@@ -32,7 +32,7 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if err := g.checkInGame(p); err != nil {
 		return 0, fmt.Errorf("play %s: %w", name, err)
 	}
-	if p != g.active || p != g.priority || !g.step.isMain() {
+	if p != g.priority || !g.canActAtSorcerySpeed(p) {
 		return 0, fmt.Errorf("play %s: %w", name, ErrCantPlayLandNow)
 	}
 	pl := &g.players[p]
