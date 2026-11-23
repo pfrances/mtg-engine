@@ -43,8 +43,15 @@ func passAll(g *engine.Game) {
 func newStockedGame(t *testing.T) *engine.Game {
 	t.Helper()
 
+	return newStockedGameWith(t, nil)
+}
+
+// newStockedGameWith is [newStockedGame] for a game whose players choose with the chooser; nil is DefaultChooser.
+func newStockedGameWith(t *testing.T, chooser engine.Chooser) *engine.Game {
+	t.Helper()
+
 	islands := []string{"Island", "Island", "Island", "Island", "Island"}
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4)}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Chooser: chooser}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = islands
 	}
@@ -64,7 +71,14 @@ func passRound(g *engine.Game) {
 func mustNewGameInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	g := newStockedGame(t)
+	return mustNewGameInMainPhaseWith(t, nil)
+}
+
+// mustNewGameInMainPhaseWith is [mustNewGameInMainPhase] for a game whose players choose with the chooser.
+func mustNewGameInMainPhaseWith(t *testing.T, chooser engine.Chooser) *engine.Game {
+	t.Helper()
+
+	g := newStockedGameWith(t, chooser)
 	passAll(g) // upkeep
 	passAll(g) // draw
 	if got := g.Step(); got != engine.StepPrecombatMain {

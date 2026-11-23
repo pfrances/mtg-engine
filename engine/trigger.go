@@ -5,11 +5,11 @@ import (
 	"slices"
 )
 
-// pendingTrigger is a triggered ability that has triggered and waits to be put on the stack (603.3).
-type pendingTrigger struct {
-	source     ObjectID // the object whose ability triggered (113.7)
-	ability    *Ability
-	controller PlayerID // the player who controlled the source as it triggered (603.3a)
+// TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3).
+// It is controlled by the player who controlled its source as it triggered (603.3a).
+type TriggeredAbility struct {
+	Source  ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
+	Ability int      // the index of the ability among the source's abilities
 }
 
 // putTriggersOnStack checks the events recorded since the last check for the triggered abilities they trigger (603.2), forgets them,
@@ -23,12 +23,19 @@ func (g *Game) putTriggersOnStack() bool {
 		if g.players[p].lost {
 			continue // 800.4a: an ability its controller would control after leaving the game ceases to exist
 		}
+		var theirs []TriggeredAbility
 		for _, t := range triggered {
-			if t.controller == p {
-				g.putAbility(t.source, t.ability, t.controller)
-				put = true
+			if g.controller(t.Source) == p {
+				theirs = append(theirs, t)
 			}
 		}
+		if len(theirs) == 0 {
+			continue
+		}
+		for _, t := range g.chooser.OrderTriggers(g, p, theirs) {
+			g.putAbility(t.Source, &g.characteristics(t.Source).abilities[t.Ability], p)
+		}
+		put = true
 	}
 	return put
 }
@@ -36,19 +43,18 @@ func (g *Game) putTriggersOnStack() bool {
 // triggered returns the triggered abilities the recorded events trigger, in the order the events happened, then by source.
 // The sources checked for an event are the permanents on the battlefield immediately after it (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
-func (g *Game) triggered() []pendingTrigger {
+func (g *Game) triggered() []TriggeredAbility {
 	if len(g.events) == 0 {
 		return nil
 	}
 	sources := g.possibleSources()
-	var triggered []pendingTrigger
+	var triggered []TriggeredAbility
 	for _, e := range g.events {
 		for _, s := range sources {
 			abilities := g.characteristics(s.id).abilities
-			for i := range abilities {
-				a := &abilities[i]
+			for i, a := range abilities {
 				if g.triggersOn(a.Trigger, s, e) {
-					triggered = append(triggered, pendingTrigger{source: s.id, ability: a, controller: g.controller(s.id)})
+					triggered = append(triggered, TriggeredAbility{Source: s.id, Ability: i})
 				}
 			}
 		}

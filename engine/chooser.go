@@ -14,6 +14,9 @@ type Chooser interface {
 	CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) []int
 	// ReturnCommander reports whether the owner of the commander, which is in a graveyard or in exile, puts it into the command zone (903.9a).
 	ReturnCommander(g *Game, commander ObjectID) bool
+	// OrderTriggers returns the triggered abilities player p controls, which triggered since a player last received priority, in the order p puts them on the stack (603.3b):
+	// the first one goes on the stack first, so resolves last. It returns each of them once.
+	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -51,3 +54,8 @@ func (DefaultChooser) CombatDamage(g *Game, _ ObjectID, blockers []ObjectID, amo
 // ReturnCommander always puts the commander into the command zone.
 // TODO(#16): let the owner leave it there.
 func (DefaultChooser) ReturnCommander(*Game, ObjectID) bool { return true }
+
+// OrderTriggers keeps the order the engine gives them in: by trigger event, in the order the events happened, then by source, in the order the sources became objects.
+func (DefaultChooser) OrderTriggers(_ *Game, _ PlayerID, triggered []TriggeredAbility) []TriggeredAbility {
+	return triggered
+}

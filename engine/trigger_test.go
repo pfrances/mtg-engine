@@ -105,3 +105,50 @@ func TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder(t *testing.T) {
 		t.Errorf("sources of Stack() = %v, want %v: player 0's ability first, at the bottom", sources, want)
 	}
 }
+
+// reversingChooser puts the triggered abilities each player controls on the stack in the reverse of the order it is given them, and chooses everything else as DefaultChooser does.
+type reversingChooser struct{ engine.DefaultChooser }
+
+func (reversingChooser) OrderTriggers(_ *engine.Game, _ engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+	reversed := slices.Clone(triggered)
+	slices.Reverse(reversed)
+	return reversed
+}
+
+// TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose checks 603.3b: each player puts the triggered abilities they control on the stack in any order they choose.
+func TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		chooser engine.Chooser
+		want    []int // the sources of the abilities on the stack, from the bottom up, by their index among the two Zulaport Cutthroats
+	}{
+		{name: "default, by death then by source", chooser: engine.DefaultChooser{}, want: []int{0, 1, 0, 1}},
+		{name: "reversed", chooser: reversingChooser{}, want: []int{1, 0, 1, 0}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, tc.chooser)
+			zulaports := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat"), engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")}
+			engine.PutCounters(g, zulaports[0], engine.CounterKindMinusOneMinusOne, 1)
+			engine.PutCounters(g, zulaports[1], engine.CounterKindMinusOneMinusOne, 1)
+
+			g.PassPriority() // both die simultaneously, and each one's ability triggers twice
+
+			var sources []engine.ObjectID
+			for _, id := range g.Stack() {
+				sources = append(sources, g.Source(id))
+			}
+			var want []engine.ObjectID
+			for _, i := range tc.want {
+				want = append(want, zulaports[i])
+			}
+			if !slices.Equal(sources, want) {
+				t.Errorf("sources of Stack() = %v, want %v", sources, want)
+			}
+		})
+	}
+}
