@@ -319,6 +319,11 @@ func catalogCards() []*CardDef {
 			Name: "Three Visits", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
 			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
 		},
+		// Search your library for a card, put that card into your hand, then shuffle.
+		{
+			Name: "Demonic Tutor", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToHand}}}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

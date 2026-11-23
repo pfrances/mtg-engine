@@ -92,3 +92,45 @@ func TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped(t *testin
 		})
 	}
 }
+
+// namedSearchChooser finds the first card with its name when it searches, recording whether it was allowed to find none, and chooses everything else as DefaultChooser does.
+type namedSearchChooser struct {
+	engine.DefaultChooser
+
+	name        string
+	mayFindNone *[]bool
+}
+
+func (c namedSearchChooser) Search(g *engine.Game, _ engine.PlayerID, found []engine.ObjectID, mayFindNone bool) engine.ObjectID {
+	*c.mayFindNone = append(*c.mayFindNone, mayFindNone)
+	for _, id := range found {
+		if g.Name(id) == c.name {
+			return id
+		}
+	}
+	return 0
+}
+
+// TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses checks 701.23a, 701.23d: Demonic Tutor has its caster search their library for a card, any one they choose,
+// which they must find since the search is for a quantity of cards, and put it into their hand.
+func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
+	t.Parallel()
+
+	var mayFindNone []bool
+	g := mustNewGameInMainPhaseWith(t, namedSearchChooser{name: "Sol Ring", mayFindNone: &mayFindNone})
+	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Island")
+	before := g.LibrarySize(0)
+
+	mustCastWithFloatingMana(t, g, 0, "Demonic Tutor", engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+
+	if got := names(g, g.Hand(0)); !slices.Contains(got, "Sol Ring") {
+		t.Errorf("Hand(0) = %q, want it to hold Sol Ring", got)
+	}
+	if got, want := g.LibrarySize(0), before-1; got != want {
+		t.Errorf("LibrarySize(0) = %d, want %d", got, want)
+	}
+	if want := []bool{false}; !slices.Equal(mayFindNone, want) {
+		t.Errorf("Search called with mayFindNone %v, want %v", mayFindNone, want)
+	}
+}

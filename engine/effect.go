@@ -19,6 +19,9 @@ const (
 	// EffectKindSearchToBattlefield has each of the effect's players search their library for a card matching the effect's filter (701.23),
 	// put the card they find onto the battlefield under their control, tapped if the effect says so, then shuffle (701.24).
 	EffectKindSearchToBattlefield
+	// EffectKindSearchToHand has each of the effect's players search their library for a card matching the effect's filter (701.23),
+	// put the card they find into their hand, then shuffle (701.24).
+	EffectKindSearchToHand
 )
 
 // Effect is an instruction a spell or ability follows as it resolves (608.2c). Which fields mean something depends on its kind.
@@ -121,9 +124,14 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindCounter:
 		id := ctx.Targets[e.Target].Object
 		g.moveObject(id, zoneGraveyard, g.owner(id))
-	case EffectKindSearchToBattlefield:
+	case EffectKindSearchToBattlefield, EffectKindSearchToHand:
 		for _, p := range g.affected(e, ctx) {
-			if found := g.search(p, e.Filter); found != 0 {
+			found := g.search(p, e.Filter)
+			switch {
+			case found == 0:
+			case e.Kind == EffectKindSearchToHand:
+				g.moveObject(found, zoneHand, p)
+			default:
 				g.putOntoBattlefield(found, p, e.Tapped)
 			}
 			g.shuffle(p)
