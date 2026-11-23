@@ -114,3 +114,41 @@ func permanentOf(g *engine.Game, p int, id engine.ObjectID) (perm engine.Permane
 	}
 	return engine.Permanent{}, false
 }
+
+// mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
+func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	passAll(g) // precombat main
+	passAll(g) // beginning of combat
+	if got := g.Step(); got != engine.StepDeclareAttackers {
+		t.Fatalf("Step() = %v, want %v", got, engine.StepDeclareAttackers)
+	}
+}
+
+// mustDeclareAttackers has the active player declare the attacks.
+func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack) {
+	t.Helper()
+
+	if err := g.DeclareAttackers(g.ActivePlayer(), attacks); err != nil {
+		t.Fatalf("DeclareAttackers(%d, %+v) returned unexpected error: %v", g.ActivePlayer(), attacks, err)
+	}
+}
+
+// mustDeclareBlockers has the defending player declare the blocks.
+func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.Block) {
+	t.Helper()
+
+	if err := g.DeclareBlockers(p, blocks); err != nil {
+		t.Fatalf("DeclareBlockers(%d, %+v) returned unexpected error: %v", p, blocks, err)
+	}
+}
+
+// permanentNames returns the names of the permanents the player controls.
+func permanentNames(g *engine.Game, p int) []string {
+	var names []string
+	for _, perm := range g.Permanents(p) {
+		names = append(names, perm.Name)
+	}
+	return names
+}

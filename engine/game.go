@@ -68,6 +68,12 @@ var ErrGameOver = errors.New("the game is over")
 // ErrLeftGame is returned when a player who has left the game tries to act (800.4).
 var ErrLeftGame = errors.New("player has left the game")
 
+// startingLife is the life total each player starts a Commander game with (903.7).
+const startingLife = 40
+
+// poisonToLose is the number of poison counters that makes a player lose (704.5c).
+const poisonToLose = 10
+
 type Game struct {
 	players  []player
 	active   int
@@ -86,9 +92,6 @@ type Game struct {
 	attacks   []Attack // the attacking creatures, in the order they were declared
 	blocks    []Block  // the blocking creatures, in the order they were declared
 }
-
-// startingLife is the life total each player starts a Commander game with (903.7).
-const startingLife = 40
 
 // NewGame starts a game for n players; player 0 takes the first turn.
 func NewGame(n int) (*Game, error) {
@@ -283,7 +286,7 @@ func (g *Game) checkStateBasedActions() (left bool) {
 			continue
 		}
 		// 704.5a, 704.5b, 704.5c; TODO(#2): the objects they own leave the game too.
-		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= 10 {
+		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= poisonToLose {
 			pl.lost = true
 			left = true
 		}

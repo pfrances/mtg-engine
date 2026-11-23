@@ -144,12 +144,3 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 		t.Errorf("Step() = %v, want %v: the stack wasn't empty, so the passes resolved Sol Ring instead", got, engine.StepPrecombatMain)
 	}
 }
-
-// permanentNames returns the names of the permanents the player controls.
-func permanentNames(g *engine.Game, p int) []string {
-	var names []string
-	for _, perm := range g.Permanents(p) {
-		names = append(names, perm.Name)
-	}
-	return names
-}

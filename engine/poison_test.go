@@ -65,8 +65,11 @@ func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) 
 	if !ok {
 		t.Fatalf("Permanents(1) = %+v, want Hill Giant %d still there", g.Permanents(1), giant)
 	}
-	if perm.MinusOneCounters != 1 || perm.Damage != 0 {
-		t.Errorf("Hill Giant after blocking Glistener Elf: MinusOneCounters, Damage = %d, %d, want 1, 0", perm.MinusOneCounters, perm.Damage)
+	if perm.MinusOneCounters != 1 {
+		t.Errorf("permanentOf(1, Hill Giant).MinusOneCounters = %d, want 1", perm.MinusOneCounters)
+	}
+	if perm.Damage != 0 {
+		t.Errorf("permanentOf(1, Hill Giant).Damage = %d, want 0: infect damage isn't marked", perm.Damage)
 	}
 }
 

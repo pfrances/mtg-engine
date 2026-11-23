@@ -254,7 +254,7 @@ func TestRule510_1c_BlockedAttackerAndBlockerDamageEachOther(t *testing.T) {
 		t.Errorf("Life(1) after blocking = %d, want 40", got)
 	}
 	if got, ok := damageOn(g, 1, giant); !ok || got != 2 {
-		t.Errorf("damage on the blocking Hill Giant = %d, %t, want 2, true", got, ok)
+		t.Errorf("damageOn(1, Hill Giant) = %d, %t, want 2, true", got, ok)
 	}
 	if got, want := g.Graveyard(0), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %v, want %v: the blocker dealt 3 damage to it", got, want)
@@ -274,14 +274,14 @@ func TestRule704_5g_LethalDamageDestroysTheCreature(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: giant})
 	passAll(g)
 
-	if _, ok := g.IsTapped(bears); ok {
-		t.Errorf("IsTapped(Grizzly Bears) after 3 damage: ok = true, want false: it left the battlefield")
+	if got := permanentNames(g, 1); len(got) != 0 {
+		t.Errorf("Permanents(1) names after its Grizzly Bears took 3 damage = %v, want empty", got)
 	}
 	if got, want := g.Graveyard(1), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %v, want %v", got, want)
 	}
 	if got, ok := damageOn(g, 0, giant); !ok || got != 2 {
-		t.Errorf("damage on Hill Giant = %d, %t, want 2, true", got, ok)
+		t.Errorf("damageOn(0, Hill Giant) = %d, %t, want 2, true", got, ok)
 	}
 }
 
@@ -299,11 +299,11 @@ func TestRule510_1c_LethalDamageToEachBlockerInTurn(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: giant}, engine.Block{Blocker: second, Attacker: giant})
 	passAll(g)
 
-	if _, ok := damageOn(g, 1, first); ok {
-		t.Errorf("first blocking Grizzly Bears still on the battlefield, want it destroyed by 2 damage")
+	if got, want := g.Graveyard(1), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %v, want %v: the first blocker took lethal damage", got, want)
 	}
 	if got, ok := damageOn(g, 1, second); !ok || got != 1 {
-		t.Errorf("damage on the second blocking Grizzly Bears = %d, %t, want 1, true", got, ok)
+		t.Errorf("damageOn(1, second Grizzly Bears) = %d, %t, want 1, true", got, ok)
 	}
 	if got, want := g.Graveyard(0), []string{"Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %v, want %v: the blockers dealt 4 damage to it", got, want)
@@ -327,11 +327,11 @@ func TestRule514_2_DamageWearsOffInCleanup(t *testing.T) {
 	passAll(g) // postcombat main
 
 	if got, ok := damageOn(g, 1, giant); !ok || got != 2 {
-		t.Errorf("damage on Hill Giant in the end step = %d, %t, want 2, true", got, ok)
+		t.Errorf("damageOn(1, Hill Giant) in the end step = %d, %t, want 2, true", got, ok)
 	}
 	passAll(g) // end step, then cleanup
 	if got, ok := damageOn(g, 1, giant); !ok || got != 0 {
-		t.Errorf("damage on Hill Giant after cleanup = %d, %t, want 0, true", got, ok)
+		t.Errorf("damageOn(1, Hill Giant) after cleanup = %d, %t, want 0, true", got, ok)
 	}
 }
 
@@ -372,32 +372,26 @@ func TestRule508_8_NoAttackersSkipsBlockersAndDamage(t *testing.T) {
 	}
 }
 
-// mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
-func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
-	t.Helper()
+// TestRule800_4e_NoCombatDamageToAPlayerWhoLeft checks 800.4e: combat damage that would be assigned to a player who has left the game isn't assigned.
+// Player 1 leaves during the declare attackers step, after being attacked, by tapping Ancient Tomb at 2 life.
+func TestRule800_4e_NoCombatDamageToAPlayerWhoLeft(t *testing.T) {
+	t.Parallel()
 
-	passAll(g) // precombat main
-	passAll(g) // beginning of combat
-	if got := g.Step(); got != engine.StepDeclareAttackers {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepDeclareAttackers)
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	tomb := engine.PutOntoBattlefield(g, 1, "Ancient Tomb")
+	engine.SetLife(g, 1, 2)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	g.PassPriority() // player 0
+	mustTapForMana(t, g, 1, tomb)
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) after tapping Ancient Tomb at 2 life = false, want true")
 	}
-}
-
-// mustDeclareAttackers has the active player declare the attacks.
-func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack) {
-	t.Helper()
-
-	if err := g.DeclareAttackers(g.ActivePlayer(), attacks); err != nil {
-		t.Fatalf("DeclareAttackers(%d, %+v) returned unexpected error: %v", g.ActivePlayer(), attacks, err)
-	}
-}
-
-// mustDeclareBlockers has the defending player declare the blocks.
-func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.Block) {
-	t.Helper()
-
-	if err := g.DeclareBlockers(p, blocks); err != nil {
-		t.Fatalf("DeclareBlockers(%d, %+v) returned unexpected error: %v", p, blocks, err)
+	if got := g.Life(1); got != 0 {
+		t.Errorf("Life(1) after combat damage = %d, want 0: the Grizzly Bears' damage isn't assigned", got)
 	}
 }
 
