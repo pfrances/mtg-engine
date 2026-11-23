@@ -249,3 +249,25 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlayer(t *testing.T) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
 }
+
+// TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer checks 702.19e, 506.4: a creature with trample whose blockers have all left combat
+// assigns all its combat damage to the player it attacks, while a blocked creature without trample assigns none (509.1h, 510.1c).
+func TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw, giant := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 1}, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: dreadmaw}, engine.Block{Blocker: second, Attacker: giant})
+	engine.ExilePermanent(g, first)
+	engine.ExilePermanent(g, second)
+
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 34 {
+		t.Errorf("Life(1) = %d, want 34", got)
+	}
+}
