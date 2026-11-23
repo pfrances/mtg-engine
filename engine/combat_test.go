@@ -356,6 +356,22 @@ func TestRule511_3_CreaturesLeaveCombatAsItEnds(t *testing.T) {
 	}
 }
 
+// TestRule508_8_NoAttackersSkipsBlockersAndDamage checks 508.8, 506.1: if no creatures are declared as attackers, the declare blockers and combat damage steps are skipped.
+func TestRule508_8_NoAttackersSkipsBlockersAndDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g)
+
+	passAll(g)
+
+	if got := g.Step(); got != engine.StepEndOfCombat {
+		t.Errorf("Step() after a declare attackers step with no attackers = %v, want %v", got, engine.StepEndOfCombat)
+	}
+}
+
 // mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
 func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 	t.Helper()

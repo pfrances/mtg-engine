@@ -8,7 +8,7 @@ import (
 )
 
 // TestRule500_StepsProceedInOrderWhenAllPlayersPass checks 500.1, 500.2: a turn goes through its steps in a fixed order, and a step ends once every player passes in succession with an empty stack.
-// 502.4, 514.3: nobody receives priority during untap and cleanup, so they are never observed.
+// 502.4, 514.3: nobody receives priority during untap and cleanup, so they are never observed; 508.8: with no attackers, the declare blockers and combat damage steps are skipped.
 func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 	t.Parallel()
 
@@ -16,7 +16,7 @@ func TestRule500_StepsProceedInOrderWhenAllPlayersPass(t *testing.T) {
 
 	want := []engine.Step{
 		engine.StepUpkeep, engine.StepDraw, engine.StepPrecombatMain,
-		engine.StepBeginningOfCombat, engine.StepDeclareAttackers, engine.StepDeclareBlockers, engine.StepCombatDamage, engine.StepEndOfCombat,
+		engine.StepBeginningOfCombat, engine.StepDeclareAttackers, engine.StepEndOfCombat,
 		engine.StepPostcombatMain, engine.StepEnd,
 	}
 	for _, s := range want {

@@ -182,6 +182,9 @@ func (g *Game) beginStep(s Step) {
 		g.players[g.active].landsPlayed = 0
 		s = StepUntap
 	}
+	if s == StepDeclareBlockers && len(g.attacks) == 0 {
+		s = StepEndOfCombat // 508.8
+	}
 	g.step = s
 	g.passes = 0
 	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
