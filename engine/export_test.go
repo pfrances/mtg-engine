@@ -112,3 +112,8 @@ var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge
 
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
 func PerformStateBasedActions(g *Game) { g.performStateBasedActions() }
+
+// ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
+func ReturnFromExile(g *Game, id ObjectID) ObjectID {
+	return g.moveObject(id, zoneBattlefield, g.owner(id))
+}

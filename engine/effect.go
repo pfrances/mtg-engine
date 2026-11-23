@@ -37,6 +37,10 @@ const (
 	// EffectKindModifyPT has the effect's target, a creature, get a change to its power and toughness until end of turn (611.2a, 613.4c):
 	// its PT for each one of its amount, as in "target creature gets -4/-4 until end of turn".
 	EffectKindModifyPT
+	// EffectKindModifyEachPT has each permanent matching the effect's filter that one of the effect's players controls get a change to its power and toughness
+	// until end of turn (611.2a, 613.4c), as [EffectKindModifyPT] does: "all creatures get -X/-X until end of turn".
+	// The permanents it affects are those as it resolves; one that enters the battlefield later doesn't get the change (611.2c).
+	EffectKindModifyEachPT
 	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
 	EffectKindCustom
 )
@@ -51,7 +55,7 @@ type Effect struct {
 	// Target is the index, among the targets of the spell or ability, of the one the effect acts on or refers to:
 	// the object it exiles, or the object whose controller [PlayersTargetController] designates.
 	Target int
-	// Filter is what a card searched for must be, a permanent the effect puts counters on, or a permanent its players sacrifice.
+	// Filter is what a card searched for must be, a permanent the effect puts counters on or modifies, or a permanent its players sacrifice.
 	Filter ObjectFilter
 	// Tapped reports whether a permanent the effect puts onto the battlefield enters tapped.
 	Tapped bool
@@ -252,6 +256,9 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindModifyPT:
 		n := g.amount(e.Amount, ctx)
 		g.modifyPT([]ObjectID{ctx.targets[e.Target].Object}, n*e.PT.Power, n*e.PT.Toughness)
+	case EffectKindModifyEachPT:
+		n := g.amount(e.Amount, ctx)
+		g.modifyPT(g.permanentsAffected(e, ctx), n*e.PT.Power, n*e.PT.Toughness)
 	case EffectKindCustom:
 		e.Resolve(ctx)
 	}
@@ -266,13 +273,22 @@ func (g *Game) destroy(id ObjectID) {
 
 // putCountersOnEach puts the effect's counters on each permanent matching its filter that one of its players controls (122.6), all at once.
 func (g *Game) putCountersOnEach(e Effect, ctx *ResolveCtx) {
-	players := g.affected(e, ctx)
 	n := g.amount(e.Amount, ctx)
+	for _, id := range g.permanentsAffected(e, ctx) {
+		g.addCounters(id, e.Counter, n)
+	}
+}
+
+// permanentsAffected returns the permanents matching the effect's filter that one of its players controls, in the order they entered the battlefield.
+func (g *Game) permanentsAffected(e Effect, ctx *ResolveCtx) []ObjectID {
+	players := g.affected(e, ctx)
+	var ids []ObjectID
 	for _, id := range g.battlefield {
 		if slices.Contains(players, g.controller(id)) && g.matches(e.Filter, id, ctx.controller) {
-			g.addCounters(id, e.Counter, n)
+			ids = append(ids, id)
 		}
 	}
+	return ids
 }
 
 // amount returns the amount as the effect is applied (608.2h); a calculation that yields a negative number gives 0 instead (107.1b),

@@ -107,3 +107,37 @@ func TestRule613_4c_CountersAndEffectsAddUp(t *testing.T) {
 		t.Errorf("Power, Toughness of Hill Giant = %v, want %v", got, want)
 	}
 }
+
+// TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan checks 611.2c, 400.7: an effect from a resolved spell that modifies the power and toughness
+// of all creatures affects only those on the battlefield as it resolved: neither a creature that enters later, nor one that leaves and comes back, a new object.
+func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	flickered := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastTestSpell(t, g, engine.Ability{Effects: []engine.Effect{{
+		Kind: engine.EffectKindModifyEachPT, Players: engine.PlayersEachPlayer, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)},
+		Amount: engine.Fixed(1), PT: engine.PTChange{Power: -1, Toughness: -1},
+	}}})
+	passAll(g)
+
+	later := engine.PutOntoBattlefield(g, 2, "Hill Giant")
+	engine.ExilePermanent(g, flickered)
+	returned := engine.ReturnFromExile(g, g.Exile()[0])
+
+	creatures := []struct {
+		name string
+		id   engine.ObjectID
+		want [2]int
+	}{
+		{name: "Hill Giant on the battlefield as the spell resolved", id: giant, want: [2]int{2, 2}},
+		{name: "Hill Giant that entered later", id: later, want: [2]int{3, 3}},
+		{name: "Hill Giant that left and came back", id: returned, want: [2]int{3, 3}},
+	}
+	for _, c := range creatures {
+		if got := [2]int{g.Power(c.id), g.Toughness(c.id)}; got != c.want {
+			t.Errorf("Power, Toughness of the %s = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
