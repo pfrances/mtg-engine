@@ -55,3 +55,24 @@ func TestInfectiousBiteHasACreatureYouControlDealDamageAndPoisonsEachOpponent(t 
 		}
 	}
 }
+
+// TestInfectiousBiteWithOneIllegalTargetStillPoisons checks 608.2b on Infectious Bite: once the creature it would damage has left the battlefield,
+// one of its two targets is still legal, so it resolves, but deals no damage, which needs both; each opponent still gets a poison counter.
+func TestInfectiousBiteWithOneIllegalTargetStillPoisons(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(elf), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+	engine.ExilePermanent(g, bears)
+
+	passAll(g)
+
+	if got := g.PoisonCounters(1); got != 1 {
+		t.Errorf("PoisonCounters(1) = %d, want 1", got)
+	}
+	if got := g.Damage(elf); got != 0 {
+		t.Errorf("Damage(Glistener Elf) = %d, want 0", got)
+	}
+}
