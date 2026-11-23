@@ -216,7 +216,7 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	return g.putObject(object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
 }
 
-// putAbility puts the triggered ability of the source on top of the stack under the controller's control (603.3), as an object without any card (405.1), and returns its ID.
+// putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID) ObjectID {
 	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn})
 }

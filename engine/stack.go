@@ -119,7 +119,8 @@ func (g *Game) resolveTop() {
 	g.givePriority(g.active) // 117.3b
 }
 
-// spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2): its ability that is neither a mana ability nor a triggered ability.
+// spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):
+// its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
 // It returns nil for a spell without one, and for a permanent spell, which has none (113.3a).
 func (g *Game) spellAbility(id ObjectID) *Ability {
 	c := g.characteristics(id)
@@ -128,7 +129,7 @@ func (g *Game) spellAbility(id ObjectID) *Ability {
 	}
 	abilities := c.abilities
 	for i := range abilities {
-		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 {
+		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && abilities[i].Cost.isZero() {
 			return &abilities[i]
 		}
 	}

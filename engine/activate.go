@@ -1,0 +1,59 @@
+package engine
+
+import (
+	"errors"
+	"fmt"
+)
+
+// Cost is the activation cost of an activated ability (602.1a), everything before the colon; its zero value is no cost, the mark of an ability that isn't an activated one.
+type Cost struct {
+	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
+	Mana ManaCost
+	// Tap reports whether the cost has the tap symbol {T}: tapping the permanent whose ability it is (107.5).
+	Tap bool
+}
+
+// isZero reports whether the cost is the zero value, no cost.
+func (c Cost) isZero() bool { return c == Cost{} }
+
+// ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
+// or that is a mana ability, which [Game.TapForMana] activates instead (605.3a).
+var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
+
+// ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
+// its targets and the value of X (601.2b-c, 602.2b): the ability goes on the stack as an object that isn't a card (602.2a),
+// they pay its cost (601.2h), and they receive priority again (117.3c).
+// An illegal activation is undone (602.2, 734): the game is as it was before.
+func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
+	if err := g.checkInGame(p); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.label(id), err)
+	}
+	if !g.hasPriority(p) {
+		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoPriority) // 602.2, 117.1b
+	}
+	if g.permanentControlledBy(p, id) == nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
+	}
+	abilities := g.characteristics(id).abilities
+	if ability < 0 || ability >= len(abilities) || abilities[ability].Cost.isZero() {
+		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
+	}
+	a := &abilities[ability]
+	if !g.players[p].pool.canPay(a.Cost.Mana) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotEnoughMana)
+	}
+	g.activate(p, id, a, choices)
+	return nil
+}
+
+// activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
+// they then receive priority again (117.3c).
+func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastChoices) {
+	id := g.putAbility(source, a, p)
+	g.setTargets(id, choices.Targets)
+	g.pay(p, a.Cost.Mana)
+	if a.Cost.Tap {
+		g.setTapped(source, true)
+	}
+	g.retainPriority()
+}
