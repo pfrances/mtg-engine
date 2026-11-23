@@ -129,24 +129,6 @@ type Ability struct {
 	Effects []Effect
 }
 
-// EffectKind is what an instruction of an ability does as it resolves (608.2c).
-type EffectKind int
-
-const (
-	// EffectKindEachOpponentLosesLife has each opponent of the ability's controller lose life of the effect's amount (119.3).
-	EffectKindEachOpponentLosesLife EffectKind = iota + 1
-	// EffectKindGainLife has the ability's controller gain life of the effect's amount (119.3).
-	EffectKindGainLife
-	// EffectKindProliferate has the ability's controller proliferate (701.34).
-	EffectKindProliferate
-)
-
-// Effect is an instruction an ability follows as it resolves (608.2c).
-type Effect struct {
-	Kind   EffectKind
-	Amount int // the amount of life of an EffectKindEachOpponentLosesLife or EffectKindGainLife effect
-}
-
 // TriggerKind is what a triggered ability triggers on (603.1).
 type TriggerKind int
 
@@ -281,7 +263,7 @@ func catalogCards() []*CardDef {
 			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Human", "Rogue", "Ally"},
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies},
-				Effects: []Effect{{Kind: EffectKindEachOpponentLosesLife, Amount: 1}, {Kind: EffectKindGainLife, Amount: 1}},
+				Effects: []Effect{{Kind: EffectKindLoseLife, Players: PlayersEachOpponent, Amount: Fixed(1)}, {Kind: EffectKindGainLife, Amount: Fixed(1)}},
 			}},
 			Power: 1, Toughness: 1,
 		},

@@ -1,21 +1,81 @@
 package engine
 
+// EffectKind is what an instruction of a spell or ability does as it resolves (608.2c).
+type EffectKind int
+
+const (
+	// EffectKindLoseLife has each of the effect's players lose life of the effect's amount (119.3).
+	EffectKindLoseLife EffectKind = iota + 1
+	// EffectKindGainLife has each of the effect's players gain life of the effect's amount (119.3).
+	EffectKindGainLife
+	// EffectKindProliferate has the controller of the spell or ability proliferate (701.34).
+	EffectKindProliferate
+)
+
+// Effect is an instruction a spell or ability follows as it resolves (608.2c). Which fields mean something depends on its kind.
+type Effect struct {
+	Kind EffectKind
+	// Amount is how much the effect does: the life lost or gained.
+	Amount Amount
+	// Players are the players the effect affects, for an effect that affects players.
+	Players PlayerRef
+}
+
+// PlayerRef designates the players an effect affects, relative to the spell or ability that has the effect.
+type PlayerRef int
+
+const (
+	// PlayersYou is the controller of the spell or ability (109.5), whom its text calls "you"; it is the zero value, so an effect affects them unless it says otherwise.
+	PlayersYou PlayerRef = iota
+	// PlayersEachOpponent is each opponent of the controller still in the game (102.3, 800.4a).
+	PlayersEachOpponent
+)
+
+// Amount is a number an effect uses (107.1), worked out as the effect is applied (608.2h); its zero value is the number 0.
+type Amount struct {
+	n int
+}
+
+// Fixed returns the amount n, the same each time.
+func Fixed(n int) Amount { return Amount{n: n} }
+
+// value returns the amount as the effect is applied.
+func (a Amount) value() int { return a.n }
+
 // resolveAbility has the ability on the stack follow its instructions, in order (608.2c), for its controller (109.5).
 func (g *Game) resolveAbility(id ObjectID) {
 	controller := g.controller(id)
 	for _, e := range g.objects[id].ability.Effects {
 		switch e.Kind {
-		case EffectKindEachOpponentLosesLife:
-			for p := range g.playerCount() {
-				if p != controller && !g.players[p].lost { // 102.3, 800.4a: a player who left is no longer an opponent
-					g.loseLife(p, e.Amount)
-				}
+		case EffectKindLoseLife:
+			for _, p := range g.affected(e.Players, controller) {
+				g.loseLife(p, e.Amount.value())
 			}
 		case EffectKindGainLife:
-			g.gainLife(controller, e.Amount)
+			for _, p := range g.affected(e.Players, controller) {
+				g.gainLife(p, e.Amount.value())
+			}
 		case EffectKindProliferate:
 			g.proliferate(controller)
 		}
+	}
+}
+
+// affected returns the players the reference designates for an effect of a spell or ability the controller controls, in turn order.
+func (g *Game) affected(ref PlayerRef, controller PlayerID) []PlayerID {
+	switch ref {
+	case PlayersYou:
+		return []PlayerID{controller}
+	case PlayersEachOpponent:
+		var opponents []PlayerID
+		for p := range g.playerCount() {
+			if p != controller && !g.players[p].lost { // 102.3, 800.4a: a player who left is no longer an opponent
+				opponents = append(opponents, p)
+			}
+		}
+		return opponents
+	default:
+		return nil
 	}
 }
 
