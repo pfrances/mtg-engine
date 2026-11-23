@@ -1,5 +1,7 @@
 package engine
 
+import "slices"
+
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
@@ -10,6 +12,9 @@ func mustLookupCard(name string) *CardDef {
 	}
 	return def
 }
+
+// Library returns the objects in the player's library, from the bottom up: the last one is on top.
+func Library(g *Game, p PlayerID) []ObjectID { return slices.Clone(g.players[p].library) }
 
 // PutOnTopOfLibrary puts new cards the player owns on their library one at a time, so the last one given ends up on top.
 func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {

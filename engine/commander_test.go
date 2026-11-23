@@ -13,10 +13,7 @@ func TestRule903_6_CommanderStartsInTheCommandZone(t *testing.T) {
 	t.Parallel()
 
 	commanders := []string{"Atraxa, Praetors' Voice", "Tobias Andrion"}
-	g, err := engine.NewCommanderGame(commanders)
-	if err != nil {
-		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
-	}
+	g := mustNewGameFrom(t, commanderConfig(commanders...))
 
 	if got := g.PlayerCount(); got != 2 {
 		t.Errorf("PlayerCount() = %d, want 2", got)
@@ -51,8 +48,8 @@ func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if _, err := engine.NewCommanderGame(tc.commanders); !errors.Is(err, tc.wantErr) {
-				t.Errorf("NewCommanderGame(%q) error = %v, want %v", tc.commanders, err, tc.wantErr)
+			if _, err := engine.NewGame(commanderConfig(tc.commanders...)); !errors.Is(err, tc.wantErr) {
+				t.Errorf("NewGame with commanders %q error = %v, want %v", tc.commanders, err, tc.wantErr)
 			}
 		})
 	}
@@ -109,7 +106,7 @@ func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	noCommander := mustNewGameInMainPhase(t)
 	island := inHand(t, noCommander, 0, "Island")
 	if err := noCommander.CastCommander(0, island); !errors.Is(err, engine.ErrNotInCommandZone) {
-		t.Errorf("CastCommander(0, Island) in a game started with NewGame error = %v, want %v", err, engine.ErrNotInCommandZone)
+		t.Errorf("CastCommander(0, Island) in a game without commanders error = %v, want %v", err, engine.ErrNotInCommandZone)
 	}
 }
 

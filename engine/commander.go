@@ -6,28 +6,13 @@ import (
 	"slices"
 )
 
-// ErrCantBeCommander is returned by NewCommanderGame for a commander that isn't a legendary creature card (903.3).
+// ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3).
 var ErrCantBeCommander = errors.New("card can't be a commander")
-
-// NewCommanderGame starts a game of Commander with one player per commander: player p's commander is commanders[p], and it starts in their command zone (903.6).
-// Player 0 takes the first turn. A game started with [NewGame] instead is one where no player has a commander (903.4f).
-func NewCommanderGame(commanders []string) (*Game, error) {
-	for _, name := range commanders {
-		c, ok := lookupCard(name)
-		if !ok {
-			return nil, fmt.Errorf("starting a game with commander %s: %w", name, ErrUnknownCard)
-		}
-		if !c.Supertypes.Has(SupertypeLegendary) || !c.Types.Has(CardTypeCreature) { // 903.3
-			return nil, fmt.Errorf("starting a game with commander %s: %w", name, ErrCantBeCommander)
-		}
-	}
-	return newGame(len(commanders), commanders)
-}
 
 // CommandZone returns the objects the player owns in the command zone (408.1).
 func (g *Game) CommandZone(p PlayerID) []ObjectID { return slices.Clone(g.players[p].commandZone) }
 
-// Commanders returns the player's commanders (903.3); none in a game started with [NewGame].
+// Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
 func (g *Game) Commanders(p PlayerID) []CardID {
 	var commanders []CardID
 	for c, cd := range g.cards {

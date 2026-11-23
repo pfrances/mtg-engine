@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"slices"
 )
 
@@ -99,27 +100,107 @@ type Game struct {
 	exile       []ObjectID    // in the order the cards were exiled
 	combat      combat
 	chooser     Chooser
+	pcg         *rand.PCG  // the state of rng, which Clone copies
+	rng         *rand.Rand // the game's only random source, seeded from the Config
 }
 
-// NewGame starts a game for n players; player 0 takes the first turn.
-func NewGame(n int) (*Game, error) { return newGame(n, nil) }
+// Config describes a game to start.
+type Config struct {
+	// Seed seeds the game's random source, so that the same configuration plays out the same game.
+	Seed uint64
+	// Players lists the players in turn order: player 0 takes the first turn (101.4).
+	Players []PlayerConfig
+	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
+	Chooser Chooser
+}
 
-// newGame starts a game for n players, player 0 taking the first turn: player p's commander is commanders[p], which starts in their command zone (903.6),
-// or no player has one if commanders is nil.
-func newGame(n int, commanders []string) (*Game, error) {
-	if n < 2 {
-		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
+// PlayerConfig describes a player's cards as the game starts.
+type PlayerConfig struct {
+	// Commanders names the player's commanders, which start in their command zone (903.6); none for a game without commanders (903.4f).
+	Commanders []string
+	// Library names the cards of the player's library, which is shuffled as the game starts (103.3).
+	Library []string
+}
+
+// NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), then player 0 begins their first turn.
+// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and [ErrCantBeCommander] for a commander that can't be one.
+func NewGame(cfg Config) (*Game, error) {
+	if len(cfg.Players) < 2 {
+		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
 	}
-	g := &Game{players: make([]player, n), turn: 1, objects: make([]object, 1), chooser: DefaultChooser{}}
+	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
+	g := &Game{
+		players: make([]player, len(cfg.Players)),
+		turn:    1,
+		objects: make([]object, 1),
+		chooser: cfg.Chooser,
+		pcg:     pcg,
+		rng:     rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
+	}
+	if g.chooser == nil {
+		g.chooser = DefaultChooser{}
+	}
 	for p := range g.playerCount() {
 		g.players[p].life = startingLife
-		if commanders != nil {
-			def, _ := lookupCard(commanders[p]) // NewCommanderGame took only catalogued commanders
-			g.putCard(g.newCard(def, p, true), zoneCommand, p)
+		if err := g.setUpPlayer(p, cfg.Players[p]); err != nil {
+			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
 	g.beginStep(StepUntap)
 	return g, nil
+}
+
+// setUpPlayer puts player p's commanders in their command zone (903.6) and their cards in their library, which it shuffles (103.3).
+func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
+	for _, name := range cfg.Commanders {
+		def, ok := lookupCard(name)
+		if !ok {
+			return fmt.Errorf("commander %s: %w", name, ErrUnknownCard)
+		}
+		if !def.Supertypes.Has(SupertypeLegendary) || !def.Types.Has(CardTypeCreature) { // 903.3
+			return fmt.Errorf("commander %s: %w", name, ErrCantBeCommander)
+		}
+		g.putCard(g.newCard(def, p, true), zoneCommand, p)
+	}
+	for _, name := range cfg.Library {
+		def, ok := lookupCard(name)
+		if !ok {
+			return fmt.Errorf("library card %s: %w", name, ErrUnknownCard)
+		}
+		g.putCard(g.newCard(def, p, false), zoneLibrary, p)
+	}
+	library := g.players[p].library
+	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
+	return nil
+}
+
+// Clone returns a copy of the game that shares nothing with it but the card definitions, which never change, and the chooser:
+// what happens in one game, including what its random source returns, doesn't happen in the other.
+func (g *Game) Clone() *Game {
+	c := *g
+	c.players = make([]player, len(g.players))
+	for p, pl := range g.players {
+		pl.library = slices.Clone(pl.library)
+		pl.hand = slices.Clone(pl.hand)
+		pl.graveyard = slices.Clone(pl.graveyard)
+		pl.commandZone = slices.Clone(pl.commandZone)
+		pl.commanderDamage = slices.Clone(pl.commanderDamage)
+		c.players[p] = pl
+	}
+	c.cards = slices.Clone(g.cards)
+	c.objects = slices.Clone(g.objects)
+	c.battlefield = slices.Clone(g.battlefield)
+	c.stack = slices.Clone(g.stack)
+	c.exile = slices.Clone(g.exile)
+	c.combat = combat{
+		declaring: slices.Clone(g.combat.declaring),
+		attacks:   slices.Clone(g.combat.attacks),
+		blocks:    slices.Clone(g.combat.blocks),
+	}
+	pcg := *g.pcg
+	c.pcg = &pcg
+	c.rng = rand.New(c.pcg) //nolint:gosec // the clone continues the original's reproducible random sequence
+	return &c
 }
 
 func (g *Game) PlayerCount() int       { return len(g.players) }

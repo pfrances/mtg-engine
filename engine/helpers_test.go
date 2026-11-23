@@ -10,11 +10,26 @@ import (
 func mustNewGame(t *testing.T, n int) *engine.Game {
 	t.Helper()
 
-	g, err := engine.NewGame(n)
+	return mustNewGameFrom(t, engine.Config{Players: make([]engine.PlayerConfig, n)})
+}
+
+func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
+	g, err := engine.NewGame(cfg)
 	if err != nil {
-		t.Fatalf("NewGame(%d) returned unexpected error: %v", n, err)
+		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
+}
+
+// commanderConfig returns the configuration of a game with one player per commander, each with no library.
+func commanderConfig(commanders ...string) engine.Config {
+	var cfg engine.Config
+	for _, name := range commanders {
+		cfg.Players = append(cfg.Players, engine.PlayerConfig{Commanders: []string{name}})
+	}
+	return cfg
 }
 
 // passAll has every player pass priority once, in turn order.
@@ -28,11 +43,12 @@ func passAll(g *engine.Game) {
 func newStockedGame(t *testing.T) *engine.Game {
 	t.Helper()
 
-	g := mustNewGame(t, 4)
-	for p := range engine.PlayerID(g.PlayerCount()) {
-		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
+	islands := []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4)}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = islands
 	}
-	return g
+	return mustNewGameFrom(t, cfg)
 }
 
 // passRound has every player still in the game pass priority once, which ends the current step.
@@ -180,14 +196,11 @@ func atraxaCost() []engine.Color {
 func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	commanders := []string{atraxa, atraxa, atraxa, atraxa}
-	g, err := engine.NewCommanderGame(commanders)
-	if err != nil {
-		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
+	cfg := commanderConfig(atraxa, atraxa, atraxa, atraxa)
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	for p := range engine.PlayerID(g.PlayerCount()) {
-		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
-	}
+	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g
 }
