@@ -10,12 +10,14 @@ const (
 	EffectKindGainLife
 	// EffectKindProliferate has the controller of the spell or ability proliferate (701.34).
 	EffectKindProliferate
+	// EffectKindDraw has each of the effect's players draw cards of the effect's amount (121.1).
+	EffectKindDraw
 )
 
 // Effect is an instruction a spell or ability follows as it resolves (608.2c). Which fields mean something depends on its kind.
 type Effect struct {
 	Kind EffectKind
-	// Amount is how much the effect does: the life lost or gained.
+	// Amount is how much the effect does: the life lost or gained, the cards drawn.
 	Amount Amount
 	// Players are the players the effect affects, for an effect that affects players.
 	Players PlayerRef
@@ -42,10 +44,10 @@ func Fixed(n int) Amount { return Amount{n: n} }
 // value returns the amount as the effect is applied.
 func (a Amount) value() int { return a.n }
 
-// resolveAbility has the ability on the stack follow its instructions, in order (608.2c), for its controller (109.5).
-func (g *Game) resolveAbility(id ObjectID) {
+// resolve has the spell or ability on the stack follow the instructions of the ability, in order (608.2c), for its controller (109.5).
+func (g *Game) resolve(id ObjectID, ability *Ability) {
 	controller := g.controller(id)
-	for _, e := range g.objects[id].ability.Effects {
+	for _, e := range ability.Effects {
 		switch e.Kind {
 		case EffectKindLoseLife:
 			for _, p := range g.affected(e.Players, controller) {
@@ -57,6 +59,12 @@ func (g *Game) resolveAbility(id ObjectID) {
 			}
 		case EffectKindProliferate:
 			g.proliferate(controller)
+		case EffectKindDraw:
+			for _, p := range g.affected(e.Players, controller) {
+				for range e.Amount.value() {
+					g.draw(p)
+				}
+			}
 		}
 	}
 }

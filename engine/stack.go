@@ -72,15 +72,30 @@ func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
 	switch {
 	case g.isAbility(top):
-		g.resolveAbility(top)
+		g.resolve(top, g.objects[top].ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.isPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 	default:
+		if ability := g.spellAbility(top); ability != nil {
+			g.resolve(top, ability)
+		}
 		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}
 	g.passes = 0
 	g.givePriority(g.active) // 117.3b
+}
+
+// spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2): its ability that is neither a mana ability nor a triggered ability.
+// It returns nil for a spell without one.
+func (g *Game) spellAbility(id ObjectID) *Ability {
+	abilities := g.characteristics(id).abilities
+	for i := range abilities {
+		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 {
+			return &abilities[i]
+		}
+	}
+	return nil
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
