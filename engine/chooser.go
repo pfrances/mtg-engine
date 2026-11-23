@@ -24,6 +24,9 @@ type Chooser interface {
 	// Search returns the card player p finds as they search their library (701.23a), among the cards found there that match what they search for, which it lists from the bottom up.
 	// When mayFindNone is true, the search is for a card with a stated quality, and it may return 0 to find none (701.23b); otherwise it returns one of them (701.23d).
 	Search(g *Game, p PlayerID, found []ObjectID, mayFindNone bool) ObjectID
+	// Targets returns the targets player p chooses for the triggered ability as it is put on the stack (603.3d), one for each of its targets,
+	// among the legal candidates the engine lists for each of them, which it never leaves empty.
+	Targets(g *Game, p PlayerID, ability ObjectID, candidates [][]Target) []Target
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -93,3 +96,12 @@ func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, p
 
 // Search finds the first card it is given.
 func (DefaultChooser) Search(_ *Game, _ PlayerID, found []ObjectID, _ bool) ObjectID { return found[0] }
+
+// Targets chooses the first candidate for each target.
+func (DefaultChooser) Targets(_ *Game, _ PlayerID, _ ObjectID, candidates [][]Target) []Target {
+	chosen := make([]Target, len(candidates))
+	for i, legal := range candidates {
+		chosen[i] = legal[0]
+	}
+	return chosen
+}

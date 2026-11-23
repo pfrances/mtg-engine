@@ -143,12 +143,17 @@ const (
 	TriggerKindBeginningOfYourStep
 	// TriggerKindDealsCombatDamageToAPlayer triggers whenever its source deals combat damage to a player (510.2): "Whenever [this creature] deals combat damage to a player".
 	TriggerKindDealsCombatDamageToAPlayer
+	// TriggerKindBecomesTargetOfSpell triggers whenever an object matching the trigger's filter becomes the target of a spell (601.2c, 603.2e):
+	// "Whenever a creature you control becomes the target of a spell".
+	TriggerKindBecomesTargetOfSpell
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
 type Trigger struct {
 	Kind TriggerKind
 	Step Step // the step a TriggerKindBeginningOfYourStep ability triggers at
+	// Filter is what the object of the trigger event must be, relative to the ability's controller, for a kind that says so.
+	Filter ObjectFilter
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -352,6 +357,16 @@ func catalogCards() []*CardDef {
 			Abilities: []Ability{{
 				Targets: []TargetSpec{{Kind: TargetKindPlayer}},
 				Effects: []Effect{{Kind: EffectKindDraw, Players: PlayersTarget, Amount: ValueOfX()}},
+			}},
+		},
+		// Toxic 1. Whenever a creature you control becomes the target of a spell, target opponent gets a poison counter.
+		{
+			Name: "Venerated Rotpriest", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, "Druid"},
+			Toxic: 1, Power: 1, Toughness: 2,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindBecomesTargetOfSpell, Filter: ObjectFilter{Types: creature, Controller: ControllerYou}},
+				Targets: []TargetSpec{{Kind: TargetKindPlayer, Filter: ObjectFilter{Controller: ControllerOpponent}}},
+				Effects: []Effect{{Kind: EffectKindGetCounters, Players: PlayersTarget, Counter: CounterKindPoison, Amount: Fixed(1)}},
 			}},
 		},
 		// TODO(#7): scry 1, then draw a card.

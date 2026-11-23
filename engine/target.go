@@ -134,6 +134,35 @@ func (g *Game) anyLegalTarget(specs []TargetSpec, targets []Target, you PlayerID
 	return false
 }
 
+// targetCandidates returns, for each spec of a spell or ability the controller controls, the legal targets for it (115.1): players in turn order,
+// permanents in the order they entered the battlefield, and spells from the bottom of the stack up.
+func (g *Game) targetCandidates(specs []TargetSpec, controller PlayerID) [][]Target {
+	candidates := make([][]Target, len(specs))
+	for i, spec := range specs {
+		var all []Target
+		switch spec.Kind {
+		case TargetKindPlayer:
+			for p := range g.playerCount() {
+				all = append(all, TargetPlayer(p))
+			}
+		case TargetKindPermanent:
+			for _, id := range g.battlefield {
+				all = append(all, TargetObject(id))
+			}
+		case TargetKindSpell:
+			for _, id := range g.stack {
+				all = append(all, TargetObject(id))
+			}
+		}
+		for _, t := range all {
+			if g.isLegalTarget(spec, t, controller) {
+				candidates[i] = append(candidates[i], t)
+			}
+		}
+	}
+	return candidates
+}
+
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
 // nil for an object that isn't on the stack or has no target.
 func (g *Game) Targets(id ObjectID) []Target {

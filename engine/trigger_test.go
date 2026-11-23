@@ -293,3 +293,52 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 		t.Errorf("PoisonCounters(1) = %d, want 2", got)
 	}
 }
+
+// lastTargetChooser chooses the last legal target it is offered for each target of a triggered ability, recording what it was offered,
+// and chooses everything else as DefaultChooser does.
+type lastTargetChooser struct {
+	engine.DefaultChooser
+
+	offered *[][][]engine.Target
+}
+
+func (c lastTargetChooser) Targets(_ *engine.Game, _ engine.PlayerID, _ engine.ObjectID, candidates [][]engine.Target) []engine.Target {
+	*c.offered = append(*c.offered, candidates)
+	var chosen []engine.Target
+	for _, legal := range candidates {
+		chosen = append(chosen, legal[len(legal)-1])
+	}
+	return chosen
+}
+
+// TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses checks 603.3d, 601.2c, 603.2e: a creature Venerated Rotpriest's controller controls becoming the target of a spell
+// triggers its ability, whose controller chooses its target, an opponent, as it is put on the stack; as it resolves, that opponent gets a poison counter.
+func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T) {
+	t.Parallel()
+
+	var offered [][][]engine.Target
+	g := mustNewGameInMainPhaseWith(t, lastTargetChooser{offered: &offered})
+	rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(rotpriest), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+
+	stack := g.Stack()
+	if len(stack) != 2 || g.Source(stack[1]) != rotpriest {
+		t.Fatalf("Stack() = %q, want Infectious Bite under Venerated Rotpriest's ability: only the creature player 0 controls triggers it", names(g, stack))
+	}
+	opponents := []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(2), engine.TargetPlayer(3)}
+	if len(offered) != 1 || len(offered[0]) != 1 || !slices.Equal(offered[0][0], opponents) {
+		t.Errorf("Targets offered %v, want [[%v]]", offered, opponents)
+	}
+	if got, want := g.Targets(stack[1]), []engine.Target{engine.TargetPlayer(3)}; !slices.Equal(got, want) {
+		t.Errorf("Targets(the ability) = %v, want %v", got, want)
+	}
+	passAll(g) // the ability resolves
+	if got := g.PoisonCounters(3); got != 1 {
+		t.Errorf("PoisonCounters(3) = %d, want 1", got)
+	}
+	if got := g.PoisonCounters(1); got != 0 {
+		t.Errorf("PoisonCounters(1) = %d, want 0", got)
+	}
+}
