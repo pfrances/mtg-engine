@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // Color is one of the five colors of mana (106.1a), or colorless (106.1b).
@@ -151,22 +150,18 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 
 // manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
 func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Mana, error) {
-	var mana Mana
 	switch ability.Kind {
 	case ManaAbilityKindFixed:
-		mana = ability.Mana
+		return ability.Mana, nil
 	case ManaAbilityKindCommanderIdentity:
-		commanders := g.Commanders(p)
-		if len(commanders) == 0 {
+		if len(g.Commanders(p)) == 0 {
 			return Mana{}, nil // 903.4f: without a commander, the ability adds nothing
 		}
-		if choice.Color == 0 {
-			return Mana{}, ErrNoColorChosen
-		}
-		if !slices.ContainsFunc(commanders, func(c CardID) bool { return g.cards[c].def.inColorIdentity(choice.Color) }) {
+		mana, err := oneOf(g.commanderIdentityColors(p), choice.Color)
+		if errors.Is(err, ErrColorCantBeAdded) {
 			return Mana{}, ErrColorNotInIdentity
 		}
-		mana[choice.Color] = 1
+		return mana, err
 	case ManaAbilityKindAnyColor:
 		return oneOf(allFiveColors(), choice.Color)
 	case ManaAbilityKindOpponentLandColor:
@@ -181,7 +176,7 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 		}
 		return oneOf(colors, choice.Color)
 	}
-	return mana, nil
+	return Mana{}, nil
 }
 
 // oneOf returns one mana of the chosen color, for an ability that adds one mana of a color among those of the set (605.3b), or why the choice is illegal.
@@ -208,11 +203,18 @@ func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 		case ManaAbilityKindAnyColor:
 			colors |= allFiveColors()
 		case ManaAbilityKindCommanderIdentity:
-			for _, commander := range g.Commanders(g.controller(id)) {
-				colors |= colorsWhere(g.cards[commander].def.inColorIdentity)
-			}
+			colors |= g.commanderIdentityColors(g.controller(id))
 		case ManaAbilityKindOpponentLandColor:
 		}
+	}
+	return colors
+}
+
+// commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).
+func (g *Game) commanderIdentityColors(p PlayerID) colorSet {
+	var colors colorSet
+	for _, commander := range g.Commanders(p) {
+		colors |= colorsWhere(g.cards[commander].def.inColorIdentity)
 	}
 	return colors
 }
