@@ -83,3 +83,25 @@ func TestRule603_10a_DiesTriggersLookBackInTime(t *testing.T) {
 		t.Errorf("Life(1) after both abilities resolved = %d, want 38", got)
 	}
 }
+
+// TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder checks 603.3b, 101.4: the abilities that triggered since a player last received priority go on the stack
+// in APNAP order: the active player puts theirs first, so the last player's resolve first.
+func TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	nonactive := engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
+	active := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	engine.PutCounters(g, nonactive, engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, active, engine.CounterKindMinusOneMinusOne, 1)
+
+	g.PassPriority() // both die simultaneously
+
+	var sources []engine.ObjectID
+	for _, id := range g.Stack() {
+		sources = append(sources, g.Source(id))
+	}
+	if want := []engine.ObjectID{active, nonactive}; !slices.Equal(sources, want) {
+		t.Errorf("sources of Stack() = %v, want %v: player 0's ability first, at the bottom", sources, want)
+	}
+}

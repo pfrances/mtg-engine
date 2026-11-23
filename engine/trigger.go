@@ -13,17 +13,22 @@ type pendingTrigger struct {
 }
 
 // putTriggersOnStack checks the events recorded since the last check for the triggered abilities they trigger (603.2), forgets them,
-// and puts those abilities on the stack (603.3). It reports whether it put any.
+// and puts those abilities on the stack, each player in APNAP order putting the ones they control (603.3b). It reports whether it put any.
 func (g *Game) putTriggersOnStack() bool {
 	triggered := g.triggered()
 	g.events = nil
 	put := false
-	for _, t := range triggered {
-		if g.players[t.controller].lost {
+	for i := range g.playerCount() {
+		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
+		if g.players[p].lost {
 			continue // 800.4a: an ability its controller would control after leaving the game ceases to exist
 		}
-		g.putAbility(t.source, t.ability, t.controller)
-		put = true
+		for _, t := range triggered {
+			if t.controller == p {
+				g.putAbility(t.source, t.ability, t.controller)
+				put = true
+			}
+		}
 	}
 	return put
 }
