@@ -176,8 +176,7 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 		}
 		g.putCard(g.newCard(def, p, false), zoneLibrary, p)
 	}
-	library := g.players[p].library
-	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
+	g.shuffle(p)
 	return nil
 }
 
@@ -197,6 +196,9 @@ func (g *Game) Clone() *Game {
 	}
 	c.cards = slices.Clone(g.cards)
 	c.objects = slices.Clone(g.objects)
+	for i := range c.objects {
+		c.objects[i].targets = slices.Clone(c.objects[i].targets)
+	}
 	c.battlefield = slices.Clone(g.battlefield)
 	c.stack = slices.Clone(g.stack)
 	c.exile = slices.Clone(g.exile)
@@ -435,7 +437,7 @@ func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 // untap untaps the permanents player p controls (502.3).
 func (g *Game) untap(p PlayerID) {
 	for _, id := range g.permanentsControlledBy(p) {
-		g.objects[id].tapped = false
+		g.setTapped(id, false)
 	}
 }
 

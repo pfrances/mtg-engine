@@ -1,6 +1,9 @@
 package engine
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // CardType is a card type (300.1).
 type CardType int
@@ -125,26 +128,11 @@ type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
 	Trigger Trigger
-	// Effects are the instructions a triggered ability follows as it resolves, in order (608.2c).
+	// Targets describe what the ability targets, one spec for each instance of the word "target" in its text, in order (115.1).
+	Targets []TargetSpec
+	// Effects are the instructions the ability follows as it resolves, in order (608.2c): a triggered ability,
+	// or the spell ability of an instant or sorcery (113.3a), which is its ability that is neither a mana ability nor a triggered ability.
 	Effects []Effect
-}
-
-// EffectKind is what an instruction of an ability does as it resolves (608.2c).
-type EffectKind int
-
-const (
-	// EffectKindEachOpponentLosesLife has each opponent of the ability's controller lose life of the effect's amount (119.3).
-	EffectKindEachOpponentLosesLife EffectKind = iota + 1
-	// EffectKindGainLife has the ability's controller gain life of the effect's amount (119.3).
-	EffectKindGainLife
-	// EffectKindProliferate has the ability's controller proliferate (701.34).
-	EffectKindProliferate
-)
-
-// Effect is an instruction an ability follows as it resolves (608.2c).
-type Effect struct {
-	Kind   EffectKind
-	Amount int // the amount of life of an EffectKindEachOpponentLosesLife or EffectKindGainLife effect
 }
 
 // TriggerKind is what a triggered ability triggers on (603.1).
@@ -158,12 +146,24 @@ const (
 	TriggerKindBeginningOfYourStep
 	// TriggerKindDealsCombatDamageToAPlayer triggers whenever its source deals combat damage to a player (510.2): "Whenever [this creature] deals combat damage to a player".
 	TriggerKindDealsCombatDamageToAPlayer
+	// TriggerKindBecomesTargetOfSpell triggers whenever a permanent matching the trigger's filter becomes the target of a spell (601.2c, 603.2e):
+	// "Whenever a creature you control becomes the target of a spell".
+	TriggerKindBecomesTargetOfSpell
+	// TriggerKindEnters triggers whenever a permanent enters the battlefield (603.6a): the ability's source itself if the trigger says so, "When [this] enters",
+	// or else one matching the trigger's filter, "Whenever a land you control enters".
+	TriggerKindEnters
+	// TriggerKindYouCastSpell triggers whenever its controller casts a spell matching the trigger's filter (601.2i): "Whenever you cast a noncreature spell".
+	TriggerKindYouCastSpell
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
 type Trigger struct {
 	Kind TriggerKind
 	Step Step // the step a TriggerKindBeginningOfYourStep ability triggers at
+	// Filter is what the object of the trigger event must be, relative to the ability's controller, for a kind that says so.
+	Filter ObjectFilter
+	// Self reports whether the object of the trigger event must be the ability's source, for a kind that says so.
+	Self bool
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -191,7 +191,7 @@ func (a ManaAbility) exists() bool { return a.Kind != 0 }
 
 // catalog holds every card the engine knows, by name.
 // It is a read-only lookup table built once, so it stays at package level (docs/go-style-guide/type-design.md#injecting-a-dependency).
-var catalog = indexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
+var catalog = mustIndexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
 
 // lookupCard returns the definition of the named card; ok is false for a card the catalog doesn't hold.
 func lookupCard(name string) (def *CardDef, ok bool) {
@@ -199,13 +199,56 @@ func lookupCard(name string) (def *CardDef, ok bool) {
 	return def, ok
 }
 
-// indexByName indexes the card definitions by name.
-func indexByName(defs []*CardDef) map[string]*CardDef {
+// mustIndexByName indexes the card definitions by name, checking each one once there, so that the engine trusts them afterwards.
+// It panics on a malformed definition: the catalog's definitions are literals, so a malformed one fails every build, and every test, the same way.
+func mustIndexByName(defs []*CardDef) map[string]*CardDef {
 	byName := make(map[string]*CardDef, len(defs))
 	for _, def := range defs {
+		if err := checkDefinition(def); err != nil {
+			panic("malformed card definition in the catalog: " + err.Error()) //nolint:forbidigo // a static-arg Must helper: the catalog's definitions are literals
+		}
 		byName[def.Name] = def
 	}
 	return byName
+}
+
+// checkDefinition returns why the card definition is malformed, if it is: an effect of one of its abilities uses a target the ability doesn't have,
+// or one of a kind that doesn't fit what the effect does with it.
+func checkDefinition(def *CardDef) error {
+	for i := range def.Abilities {
+		a := &def.Abilities[i]
+		for j, e := range a.Effects {
+			if err := checkEffectTargets(e, a.Targets); err != nil {
+				return fmt.Errorf("card %s: ability %d: effect %d: %w", def.Name, i, j, err)
+			}
+		}
+	}
+	return nil
+}
+
+// checkEffectTargets returns why the effect doesn't fit the target specs of its ability, if it doesn't: each target it uses, by its Target field or by its amount,
+// must be one of the ability's, and of the kind it uses: an object or a player.
+func checkEffectTargets(e Effect, specs []TargetSpec) error {
+	if e.Amount.kind == amountPowerOfTarget {
+		if err := checkTargetUse(specs, e.Amount.target, targetUseObject); err != nil {
+			return fmt.Errorf("its amount: %w", err)
+		}
+	}
+	if use := e.targetUse(); use != targetUseNone {
+		return checkTargetUse(specs, e.Target, use)
+	}
+	return nil
+}
+
+// checkTargetUse returns why the target of the index, among the specs, can't be used as an object or a player, as the use says, if it can't.
+func checkTargetUse(specs []TargetSpec, i int, use targetUse) error {
+	if i < 0 || i >= len(specs) {
+		return fmt.Errorf("target %d of an ability with %d targets", i, len(specs))
+	}
+	if isPlayer := specs[i].Kind == TargetKindPlayer; isPlayer != (use == targetUsePlayer) {
+		return fmt.Errorf("target %d, of kind %d, used as the wrong kind of target", i, specs[i].Kind)
+	}
+	return nil
 }
 
 // catalogCards returns the definition of every card the engine knows.
@@ -216,25 +259,28 @@ func catalogCards() []*CardDef {
 	creature := NewTypeSet(CardTypeCreature)
 	artifact := NewTypeSet(CardTypeArtifact)
 	instant := NewTypeSet(CardTypeInstant)
+	sorcery := NewTypeSet(CardTypeSorcery)
 	legendary := NewSupertypeSet(SupertypeLegendary)
-	const phyrexian = "Phyrexian" // a creature type (205.3m) the catalog's Phyrexians share
+	const phyrexian, elf, druid, human = "Phyrexian", "Elf", "Druid", "Human" // creature types (205.3m) several cards of the catalog share
+	// The basic land types (205.3i), each the name of the basic land that has it too.
+	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
-		{Name: "Plains", Supertypes: basicLand, Types: land, Subtypes: []string{"Plains"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
-		{Name: "Island", Supertypes: basicLand, Types: land, Subtypes: []string{"Island"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
-		{Name: "Swamp", Supertypes: basicLand, Types: land, Subtypes: []string{"Swamp"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
-		{Name: "Mountain", Supertypes: basicLand, Types: land, Subtypes: []string{"Mountain"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
-		{Name: "Forest", Supertypes: basicLand, Types: land, Subtypes: []string{"Forest"}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
+		{Name: plains, Supertypes: basicLand, Types: land, Subtypes: []string{plains}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
+		{Name: island, Supertypes: basicLand, Types: land, Subtypes: []string{island}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
+		{Name: swamp, Supertypes: basicLand, Types: land, Subtypes: []string{swamp}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
+		{Name: mountain, Supertypes: basicLand, Types: land, Subtypes: []string{mountain}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
+		{Name: forest, Supertypes: basicLand, Types: land, Subtypes: []string{forest}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
 		// {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
 		{Name: "Ancient Tomb", Types: land, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindFixed, Mana: Mana{ColorColorless: 2}, Damage: 2}}}},
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, "Elf", "Warrior"},
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, "Warrior"},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Elf", "Druid"},
+			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{elf, druid},
 			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
@@ -274,22 +320,197 @@ func catalogCards() []*CardDef {
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},
-			Supertypes: legendary, Types: creature, Subtypes: []string{"Human", "Advisor"}, Power: 4, Toughness: 4,
+			Supertypes: legendary, Types: creature, Subtypes: []string{human, "Advisor"}, Power: 4, Toughness: 4,
 		},
 		{
 			// Whenever Zulaport Cutthroat or another creature you control dies, each opponent loses 1 life and you gain 1 life.
-			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Human", "Rogue", "Ally"},
+			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Rogue", "Ally"},
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies},
-				Effects: []Effect{{Kind: EffectKindEachOpponentLosesLife, Amount: 1}, {Kind: EffectKindGainLife, Amount: 1}},
+				Effects: []Effect{{Kind: EffectKindLoseLife, Players: PlayersEachOpponent, Amount: Fixed(1)}, {Kind: EffectKindGainLife, Amount: Fixed(1)}},
 			}},
 			Power: 1, Toughness: 1,
+		},
+		// Proliferate. Draw a card.
+		{
+			Name: "Steady Progress", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2}, Types: instant,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindDraw, Amount: Fixed(1)}}}},
+		},
+		// Exile target creature. Its controller gains life equal to its power.
+		{
+			Name: "Swords to Plowshares", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
+				Effects: []Effect{{Kind: EffectKindExile}, {Kind: EffectKindGainLife, Players: PlayersTargetController, Amount: PowerOfTarget(0)}},
+			}},
+		},
+		// Counter target spell.
+		{
+			Name: "Counterspell", Cost: ManaCost{Symbols: Mana{ColorBlue: 2}}, Types: instant,
+			Abilities: []Ability{{Targets: []TargetSpec{{Kind: TargetKindSpell}}, Effects: []Effect{{Kind: EffectKindCounter}}}},
+		},
+		// Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+		{
+			Name: "Path to Exile", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
+				Effects: []Effect{
+					{Kind: EffectKindExile},
+					{Kind: EffectKindSearchToBattlefield, Players: PlayersTargetController, Filter: ObjectFilter{Types: land, Supertypes: basicLand}, Tapped: true},
+				},
+			}},
+		},
+		// Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
+		{
+			Name: "Farseek", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{
+				Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{plains, island, swamp, mountain}}, Tapped: true,
+			}}}},
+		},
+		// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+		{
+			Name: "Nature's Lore", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
+		},
+		// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
+		{
+			Name: "Three Visits", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
+		},
+		// Search your library for a card, put that card into your hand, then shuffle.
+		{
+			Name: "Demonic Tutor", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToHand}}}},
+		},
+		// At the beginning of your upkeep, you draw a card and you lose 1 life.
+		{
+			Name: "Phyrexian Arena", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: NewTypeSet(CardTypeEnchantment),
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepUpkeep},
+				Effects: []Effect{{Kind: EffectKindDraw, Amount: Fixed(1)}, {Kind: EffectKindLoseLife, Amount: Fixed(1)}},
+			}},
+		},
+		// Target creature you control deals damage equal to its power to target creature you don't control. Each opponent gets a poison counter.
+		{
+			Name: "Infectious Bite", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{
+					{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature, Controller: ControllerYou}},
+					{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature, Controller: ControllerOpponent}},
+				},
+				Effects: []Effect{
+					{Kind: EffectKindCustom, Resolve: resolveBite},
+					{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+				},
+			}},
+		},
+		// Target player draws X cards.
+		{
+			Name: "Stroke of Genius", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2, X: 1}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPlayer}},
+				Effects: []Effect{{Kind: EffectKindDraw, Players: PlayersTarget, Amount: ValueOfX()}},
+			}},
+		},
+		// Toxic 1. Whenever a creature you control becomes the target of a spell, target opponent gets a poison counter.
+		{
+			Name: "Venerated Rotpriest", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, druid},
+			Toxic: 1, Power: 1, Toughness: 2,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindBecomesTargetOfSpell, Filter: ObjectFilter{Types: creature, Controller: ControllerYou}},
+				Targets: []TargetSpec{{Kind: TargetKindPlayer, Filter: ObjectFilter{Controller: ControllerOpponent}}},
+				Effects: []Effect{{Kind: EffectKindGetCounters, Players: PlayersTarget, Counter: CounterKindPoison, Amount: Fixed(1)}},
+			}},
+		},
+		// Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.
+		{
+			Name: "Assassin's Trophy", Cost: ManaCost{Symbols: Mana{ColorBlack: 1, ColorGreen: 1}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Controller: ControllerOpponent}}},
+				Effects: []Effect{
+					{Kind: EffectKindDestroy},
+					{Kind: EffectKindSearchToBattlefield, Players: PlayersTargetController, Filter: ObjectFilter{Types: land, Supertypes: basicLand}},
+				},
+			}},
+		},
+		// Exile target nonland permanent. You lose 3 life.
+		{
+			Name: "Anguished Unmaking", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlack: 2}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{ExcludedTypes: land}}},
+				Effects: []Effect{{Kind: EffectKindExile}, {Kind: EffectKindLoseLife, Amount: Fixed(3)}},
+			}},
+		},
+		// Counter target spell if its controller is poisoned. Proliferate.
+		{
+			Name: "Corrupted Resolve", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindSpell}},
+				Effects: []Effect{{Kind: EffectKindCustom, Resolve: resolveCounterIfPoisoned}, {Kind: EffectKindProliferate}},
+			}},
+		},
+		// Infect. When Ichor Rats enters, each player gets a poison counter.
+		{
+			Name: "Ichor Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Rat"},
+			Keywords: NewKeywordSet(KeywordInfect), Power: 2, Toughness: 1,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindEnters, Self: true},
+				Effects: []Effect{{Kind: EffectKindGetCounters, Players: PlayersEachPlayer, Counter: CounterKindPoison, Amount: Fixed(1)}},
+			}},
+		},
+		// Landfall — Whenever a land you control enters, proliferate.
+		{
+			Name: "Evolution Sage", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{elf, druid},
+			Power: 3, Toughness: 2,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindEnters, Filter: ObjectFilter{Types: land, Controller: ControllerYou}},
+				Effects: []Effect{{Kind: EffectKindProliferate}},
+			}},
+		},
+		// Whenever you cast a noncreature spell, proliferate.
+		{
+			Name: "Flux Channeler", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2}, Types: creature, Subtypes: []string{human, "Wizard"},
+			Power: 2, Toughness: 2,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindYouCastSpell, Filter: ObjectFilter{ExcludedTypes: creature}},
+				Effects: []Effect{{Kind: EffectKindProliferate}},
+			}},
+		},
+		// Whenever you cast a spell, proliferate.
+		{
+			Name: "Inexorable Tide", Cost: ManaCost{Symbols: Mana{ColorBlue: 2}, Generic: 3}, Types: NewTypeSet(CardTypeEnchantment),
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindYouCastSpell}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
+		},
+		// Draw a card for each creature you control.
+		{
+			Name: "Collective Unconscious", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 4}, Types: sorcery,
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindDraw, Amount: CountOf(ObjectFilter{Types: creature, Controller: ControllerYou})}}}},
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
 		{Name: "Mana Leak", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: instant},
 		// TODO(#7): look at the top three cards, then draw a card.
-		{Name: "Ponder", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: NewTypeSet(CardTypeSorcery)},
+		{Name: "Ponder", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: sorcery},
+	}
+}
+
+// resolveBite has the spell's first target, a creature, deal damage equal to its power to its second target (Infectious Bite):
+// nothing happens unless both are still legal, since the damage needs both (608.2b).
+func resolveBite(ctx *ResolveCtx) {
+	if !ctx.Legal(0) || !ctx.Legal(1) {
+		return
+	}
+	biter := ctx.Target(0).Object
+	ctx.DealDamage(biter, ctx.Target(1), ctx.Power(biter))
+}
+
+// resolveCounterIfPoisoned counters the spell's target, a spell, if its controller is poisoned, having a poison counter (122.1f) (Corrupted Resolve).
+func resolveCounterIfPoisoned(ctx *ResolveCtx) {
+	if !ctx.Legal(0) {
+		return
+	}
+	if p, _ := ctx.ControllerOf(ctx.Target(0).Object); ctx.PoisonCounters(p) > 0 {
+		ctx.Apply(Effect{Kind: EffectKindCounter})
 	}
 }

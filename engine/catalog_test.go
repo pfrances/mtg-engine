@@ -1,0 +1,295 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+// TestPhyrexianArenaDrawsAndLosesLifeInItsControllersUpkeep checks Phyrexian Arena: at the beginning of its controller's upkeep (603.2b), they draw a card and lose 1 life;
+// it doesn't trigger in another player's upkeep.
+func TestPhyrexianArenaDrawsAndLosesLifeInItsControllersUpkeep(t *testing.T) {
+	t.Parallel()
+
+	g := newStockedGame(t)
+	engine.PutOntoBattlefield(g, 0, "Phyrexian Arena")
+	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	hand := len(g.Hand(0))
+
+	passAll(g) // the ability resolves
+
+	if got := g.Life(0); got != 39 {
+		t.Errorf("Life(0) = %d, want 39: the ability triggered in player 0's upkeep only", got)
+	}
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+}
+
+// TestInfectiousBiteHasACreatureYouControlDealDamageAndPoisonsEachOpponent checks Infectious Bite: the targeted creature its caster controls, Glistener Elf,
+// deals damage equal to its power to the targeted creature they don't control, Grizzly Bears, as -1/-1 counters since the Elf has infect (120.3d);
+// then each opponent gets a poison counter.
+func TestInfectiousBiteHasACreatureYouControlDealDamageAndPoisonsEachOpponent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(elf), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+	passAll(g)
+
+	if got := g.Counters(bears, engine.CounterKindMinusOneMinusOne); got != 1 {
+		t.Errorf("Counters(Grizzly Bears, -1/-1) = %d, want 1", got)
+	}
+	if got := g.Damage(elf); got != 0 {
+		t.Errorf("Damage(Glistener Elf) = %d, want 0: it doesn't fight", got)
+	}
+	for p := range engine.PlayerID(4) {
+		want := 1
+		if p == 0 {
+			want = 0
+		}
+		if got := g.PoisonCounters(p); got != want {
+			t.Errorf("PoisonCounters(%d) = %d, want %d", p, got, want)
+		}
+	}
+}
+
+// TestRule608_2b_SpellWithOneOfTwoTargetsIllegalStillResolves checks 608.2b on Infectious Bite: once the creature it would damage has left the battlefield,
+// one of its two targets is still legal, so it resolves, but deals no damage, which needs both; each opponent still gets a poison counter.
+func TestRule608_2b_SpellWithOneOfTwoTargetsIllegalStillResolves(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(elf), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+	engine.ExilePermanent(g, bears)
+
+	passAll(g)
+
+	if got := g.PoisonCounters(1); got != 1 {
+		t.Errorf("PoisonCounters(1) = %d, want 1", got)
+	}
+	if got := g.Damage(elf); got != 0 {
+		t.Errorf("Damage(Glistener Elf) = %d, want 0", got)
+	}
+}
+
+// TestAssassinsTrophyDestroysAndCompensatesWithABasicLand checks Assassin's Trophy: it destroys its target, a permanent an opponent controls,
+// putting it into its owner's graveyard (701.8a); its controller then searches for a basic land card and puts it onto the battlefield untapped.
+func TestAssassinsTrophyDestroysAndCompensatesWithABasicLand(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlack, engine.ColorGreen)
+	passAll(g)
+
+	if got, want := names(g, g.Graveyard(1)), []string{"Sol Ring"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	lands := g.Permanents(1)
+	if got, want := names(g, lands), []string{"Island"}; !slices.Equal(got, want) {
+		t.Fatalf("Permanents(1) = %q, want %q", got, want)
+	}
+	if tapped, _ := g.IsTapped(lands[0]); tapped {
+		t.Errorf("IsTapped(Island) = true, want false")
+	}
+}
+
+// TestAssassinsTrophyCantTargetYourOwnPermanent checks Assassin's Trophy's target restriction (115.1): a permanent an opponent controls.
+func TestAssassinsTrophyCantTargetYourOwnPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Sol Ring"))
+	id := engine.PutInHand(g, 0, "Assassin's Trophy")[0]
+	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, engine.ColorGreen)
+
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{ring}}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(0, Assassin's Trophy, its own Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+}
+
+// TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife checks Anguished Unmaking: it exiles its target, a nonland permanent, then its caster loses 3 life;
+// a land can't be its target (115.1).
+func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	island := engine.PutOntoBattlefield(g, 1, "Island")
+	id := engine.PutInHand(g, 0, "Anguished Unmaking")[0]
+	for _, c := range []engine.Color{engine.ColorWhite, engine.ColorBlack, engine.ColorBlack} {
+		engine.AddMana(g, 0, c)
+	}
+
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(island)}}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(0, Anguished Unmaking, Island) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}); err != nil {
+		t.Fatalf("CastSpell(0, Anguished Unmaking, Sol Ring) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got, want := names(g, g.Exile()), []string{"Sol Ring"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+	if got := g.Life(0); got != 37 {
+		t.Errorf("Life(0) = %d, want 37", got)
+	}
+}
+
+// TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell checks Corrupted Resolve, whose effect is custom: it counters its target spell only if that spell's controller
+// is poisoned, having one or more poison counters (122.1f), then its caster proliferates either way.
+func TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		poison    int // player 0's poison counters as they cast Sol Ring
+		countered bool
+	}{
+		{name: "poisoned", poison: 1, countered: true},
+		{name: "not_poisoned", poison: 0, countered: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.GivePoisonCounters(g, 0, tc.poison)
+			ring := mustCastWith(t, g, 0, "Sol Ring", engine.CastChoices{}, engine.ColorColorless)
+			g.PassPriority()
+			mustCastWith(t, g, 1, "Corrupted Resolve", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlue, engine.ColorBlue)
+
+			passAll(g) // Corrupted Resolve resolves
+
+			if got := slices.Contains(names(g, g.Graveyard(0)), "Sol Ring"); got != tc.countered {
+				t.Errorf("Sol Ring in Graveyard(0) = %t, want %t", got, tc.countered)
+			}
+			if got, want := g.PoisonCounters(0), 2*tc.poison; got != want {
+				t.Errorf("PoisonCounters(0) = %d, want %d: player 1 proliferates", got, want)
+			}
+		})
+	}
+}
+
+// TestIchorRatsPoisonsEachPlayerAsItEnters checks Ichor Rats: as it enters the battlefield, its "when it enters" ability triggers (603.6a),
+// and every player, its controller included, gets a poison counter.
+func TestIchorRatsPoisonsEachPlayerAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Ichor Rats") // already on the battlefield, so it doesn't trigger
+	mustCastWithFloatingMana(t, g, 0, "Ichor Rats", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+
+	passAll(g) // Ichor Rats resolves, and its ability triggers
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want Ichor Rats' ability alone", got)
+	}
+	passAll(g)
+
+	for p := range engine.PlayerID(4) {
+		if got := g.PoisonCounters(p); got != 1 {
+			t.Errorf("PoisonCounters(%d) = %d, want 1", p, got)
+		}
+	}
+}
+
+// TestEvolutionSageProliferatesWhenALandYouControlEnters checks Evolution Sage's landfall ability (603.6a): a land its controller controls entering triggers it,
+// and it proliferates; neither Evolution Sage itself entering nor a land another player controls entering triggers it.
+func TestEvolutionSageProliferatesWhenALandYouControlEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.GivePoisonCounters(g, 1, 1)
+	mustCastWithFloatingMana(t, g, 0, "Evolution Sage", engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	passAll(g) // Evolution Sage resolves
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Fatalf("Stack() after Evolution Sage entered = %q, want empty", got)
+	}
+
+	mustPlayIsland(t, g)
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) after playing an Island = %d, want 1", got)
+	}
+	passAll(g)
+
+	if got := g.PoisonCounters(1); got != 2 {
+		t.Fatalf("PoisonCounters(1) = %d, want 2", got)
+	}
+
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlack, engine.ColorGreen)
+	passAll(g) // player 1 puts an Island onto the battlefield
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() after a land player 1 controls entered = %q, want empty", got)
+	}
+}
+
+// TestFluxChannelerProliferatesWhenItsControllerCastsANoncreatureSpell checks Flux Channeler: its controller casting a noncreature spell triggers it (601.2i, 603.2),
+// so its ability goes on the stack above that spell; their casting a creature spell, or another player casting a noncreature spell, doesn't.
+func TestFluxChannelerProliferatesWhenItsControllerCastsANoncreatureSpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Flux Channeler")
+
+	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() after casting Grizzly Bears = %q, want %q", got, want)
+	}
+	passAll(g)
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+	if got, want := names(g, g.Stack()), []string{"Sol Ring", "Flux Channeler"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() after casting Sol Ring = %q, want %q", got, want)
+	}
+	g.PassPriority()
+	mustCastWithFloatingMana(t, g, 1, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	if got, want := names(g, g.Stack()), []string{"Sol Ring", "Flux Channeler", "Steady Progress"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() after player 1 cast Steady Progress = %q, want %q", got, want)
+	}
+}
+
+// TestInexorableTideProliferatesWhenItsControllerCastsAnySpell checks Inexorable Tide: its controller casting a spell, even a creature spell, triggers it (601.2i, 603.2).
+func TestInexorableTideProliferatesWhenItsControllerCastsAnySpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Inexorable Tide")
+	engine.GivePoisonCounters(g, 2, 1)
+
+	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+	passAll(g) // the ability resolves
+
+	if got := g.PoisonCounters(2); got != 2 {
+		t.Errorf("PoisonCounters(2) = %d, want 2", got)
+	}
+}
+
+// TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl checks Collective Unconscious: its caster draws a card for each creature they control,
+// counted as it resolves (608.2h): not the creatures other players control, nor their noncreature permanents.
+func TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	hand := len(g.Hand(0))
+
+	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	passAll(g)
+
+	if got, want := len(g.Hand(0)), hand+2; got != want {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+}

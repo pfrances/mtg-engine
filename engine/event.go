@@ -10,13 +10,17 @@ const (
 	eventKindStepBegins
 	// eventKindDamage is damage dealt (120.1).
 	eventKindDamage
+	// eventKindBecomesTarget is an object becoming the target of a spell or ability (115.1, 601.2c).
+	eventKindBecomesTarget
+	// eventKindCast is a spell becoming cast (601.2i); object is the spell.
+	eventKindCast
 )
 
 // event is something that happened in the game, as triggered abilities see it (603.2). Which fields mean something depends on its kind.
 type event struct {
 	kind eventKind
 
-	object    ObjectID // for a zone change, the object that left its zone
+	object    ObjectID // for a zone change, the object that left its zone; for an object becoming a target, the object
 	newObject ObjectID // for a zone change, the object it became (400.7); 0 if it ceased to exist
 	from, to  zone     // for a zone change, the zone it left and the one it went to; to is 0 if it ceased to exist
 
@@ -24,6 +28,8 @@ type event struct {
 	active PlayerID // for a step beginning, the player whose turn it is
 
 	damage damage // for damage, the damage dealt
+
+	targeting ObjectID // for an object becoming a target, the spell or ability it is a target of; object is the object
 }
 
 // record adds the event to the batch of events happening now.

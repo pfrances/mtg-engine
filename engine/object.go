@@ -42,6 +42,9 @@ type object struct {
 	source ObjectID
 	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [CardDef], so it is read-only.
 	ability *Ability
+	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
+	targets []Target
+	x       int  // the value announced for X of a spell on the stack (107.3a)
 	zone    zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone bool
@@ -84,6 +87,15 @@ func (g *Game) Toughness(id ObjectID) int {
 		return 0
 	}
 	return g.characteristics(id).toughness
+}
+
+// Controller returns the player who controls the object (108.4); an object that has ceased to exist keeps the controller it last had.
+// ok is false for an ID no object has had.
+func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
+	if !g.known(id) {
+		return 0, false
+	}
+	return g.controller(id), true
 }
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
@@ -221,7 +233,11 @@ func (g *Game) putObject(o object) ObjectID {
 // moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
 // Every zone change goes through it, and it records the zone change as an event. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
 // A permanent that leaves the battlefield leaves combat (506.4).
+// An object that has ceased to exist can't move, its card being another object now (400.7): moveObject does nothing for it and returns 0.
 func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
+	if !g.exists(id) {
+		return 0
+	}
 	from := g.objects[id].zone
 	g.takeOut(id)
 	moved := g.putCard(g.objects[id].card, to, controller)
@@ -270,6 +286,9 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 		return nil
 	}
 }
+
+// setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
+func (g *Game) setTapped(id ObjectID, tapped bool) { g.objects[id].tapped = tapped }
 
 // permanent returns the permanent with the ID, or nil if no object with that ID is on the battlefield.
 func (g *Game) permanent(id ObjectID) *object {

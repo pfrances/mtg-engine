@@ -62,6 +62,7 @@ func (mp *Mana) canPay(c ManaCost) bool {
 type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
 	Generic int  // paid with any type of mana (107.4b)
+	X       int  // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
 }
 
 // ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
@@ -160,7 +161,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the permanent deals them the damage, if any;
 // they then receive priority again (117.3c).
 func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount int) {
-	g.objects[id].tapped = true
+	g.setTapped(id, true)
 	g.players[p].pool.add(mana)
 	g.dealDamage([]damage{{source: id, amount: amount, player: p}})
 	g.retainPriority()

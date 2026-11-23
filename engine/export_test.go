@@ -23,6 +23,18 @@ func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 	}
 }
 
+// PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
+// a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
+func PutCardInHand(g *Game, p PlayerID, def *CardDef) ObjectID {
+	return g.putCard(g.newCard(def, p, false), zoneHand, p)
+}
+
+// PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
+// and returns the object it becomes; see [PutCardInHand].
+func PutCommanderInCommandZone(g *Game, p PlayerID, def *CardDef) ObjectID {
+	return g.putCard(g.newCard(def, p, true), zoneCommand, p)
+}
+
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
 func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	ids := make([]ObjectID, 0, len(cards))
@@ -71,7 +83,7 @@ func SetLife(g *Game, p PlayerID, life int) {
 
 // Tap taps the permanent, as if it had been tapped earlier in the turn.
 func Tap(g *Game, id ObjectID) {
-	g.permanent(id).tapped = true
+	g.setTapped(id, true)
 }
 
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
@@ -94,3 +106,6 @@ func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 func ExilePermanent(g *Game, id ObjectID) {
 	g.moveObject(id, zoneExile, g.owner(id))
 }
+
+// CheckDefinition returns why the card definition is malformed, if it is, as the catalog checks each of its definitions as it is built.
+var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge to an internal leaf, the stdlib's export_test.go shape

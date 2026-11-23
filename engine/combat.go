@@ -58,7 +58,7 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	}
 	for _, a := range attacks {
 		if !g.hasKeyword(a.Attacker, KeywordVigilance) { // 702.20b
-			g.permanent(a.Attacker).tapped = true // 508.1f
+			g.setTapped(a.Attacker, true) // 508.1f
 		}
 	}
 	g.combat.attacks = slices.Clone(attacks)

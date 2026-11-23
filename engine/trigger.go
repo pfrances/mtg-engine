@@ -46,10 +46,30 @@ func (g *Game) putTriggersOnStack() bool {
 	g.pending = nil
 	for _, o := range orders {
 		for _, t := range o.triggered {
-			g.putAbility(t.Source, abilityOf(pending, t), o.player)
+			g.putTrigger(t.Source, abilityOf(pending, t), o.player)
 		}
 	}
 	return len(orders) > 0
+}
+
+// putTrigger puts the triggered ability of the source on the stack under the controller's control (603.3), who chooses its targets, if it has any (603.3d);
+// an ability for one of whose targets there is no legal choice is removed from the stack instead, and so is one for which the [Chooser] returns targets that aren't legal.
+func (g *Game) putTrigger(source ObjectID, ability *Ability, controller PlayerID) {
+	id := g.putAbility(source, ability, controller)
+	if len(ability.Targets) == 0 {
+		return
+	}
+	candidates := g.targetCandidates(ability.Targets, controller)
+	if slices.ContainsFunc(candidates, func(legal []Target) bool { return len(legal) == 0 }) {
+		g.removeObject(id) // 603.3d
+		return
+	}
+	targets := g.chooser.Targets(g, controller, id, candidates)
+	if g.checkTargets(ability.Targets, targets, controller) != nil {
+		g.removeObject(id)
+		return
+	}
+	g.setTargets(id, targets)
 }
 
 // abilityOf returns the ability of the source the triggered ability is, as it triggered; the pending triggers hold it.
@@ -131,9 +151,26 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 		return dies && s.sawLookingBack() && g.isCreature(e.object) && g.controller(e.object) == g.controller(s.id)
 	case TriggerKindDealsCombatDamageToAPlayer:
 		return e.kind == eventKindDamage && e.damage.combat && e.damage.permanent == 0 && e.damage.source == s.id && s.saw()
+	case TriggerKindBecomesTargetOfSpell:
+		return g.becameTargetOfSpell(t, s, e)
+	case TriggerKindEnters:
+		enters := e.kind == eventKindZoneChange && e.to == zoneBattlefield
+		if t.Self {
+			return enters && e.newObject == s.id
+		}
+		return enters && s.saw() && g.matches(t.Filter, e.newObject, g.controller(s.id))
+	case TriggerKindYouCastSpell:
+		return e.kind == eventKindCast && g.controller(e.object) == g.controller(s.id) && g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
 	case TriggerKindBeginningOfYourStep:
 		return e.kind == eventKindStepBegins && e.step == t.Step && e.active == g.controller(s.id) && s.saw()
 	default:
 		return false // not a triggered ability
 	}
+}
+
+// becameTargetOfSpell reports whether the event is a permanent matching the trigger's filter, relative to the source's controller, becoming the target of a spell,
+// with the source on the battlefield (603.2e). A creature spell isn't a creature (109.2), so it doesn't count.
+func (g *Game) becameTargetOfSpell(t Trigger, s possibleSource, e event) bool {
+	return e.kind == eventKindBecomesTarget && !g.isAbility(e.targeting) && g.permanent(e.object) != nil &&
+		g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
 }

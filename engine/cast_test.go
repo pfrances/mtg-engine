@@ -17,7 +17,7 @@ func TestRule601_2a_CastingPutsTheCardOnTheStack(t *testing.T) {
 	engine.PutInHand(g, 0, "Sol Ring")
 	mustTapForMana(t, g, 0, mustPlayIsland(t, g))
 
-	if err := g.CastSpell(0, inHand(t, g, 0, "Sol Ring")); err != nil {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Sol Ring"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Sol Ring) returned unexpected error: %v", err)
 	}
 
@@ -43,7 +43,7 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 	g.PassPriority()                       // player 1
 	g.PassPriority()                       // player 2
 
-	if err := g.CastSpell(3, inHand(t, g, 3, "Opt")); err != nil {
+	if err := g.CastSpell(3, inHand(t, g, 3, "Opt"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(3, Opt) returned unexpected error: %v", err)
 	}
 	g.PassPriority() // player 3
@@ -70,7 +70,7 @@ func TestRule601_2h_CastingPaysTheManaCost(t *testing.T) {
 	engine.AddMana(g, 0, engine.ColorBlue)
 	engine.AddMana(g, 0, engine.ColorBlue)
 
-	if err := g.CastSpell(0, inHand(t, g, 0, "Opt")); err != nil {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Opt"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Opt) returned unexpected error: %v", err)
 	}
 
@@ -103,7 +103,7 @@ func TestRule118_3_CantCastWithoutTheMana(t *testing.T) {
 				engine.AddMana(g, 0, c)
 			}
 
-			if err := g.CastSpell(0, inHand(t, g, 0, tc.card)); !errors.Is(err, engine.ErrNotEnoughMana) {
+			if err := g.CastSpell(0, inHand(t, g, 0, tc.card), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 				t.Errorf("CastSpell(0, %s) with %v in pool error = %v, want %v", tc.card, tc.pool, err, engine.ErrNotEnoughMana)
 			}
 			if got := names(g, g.Hand(0)); !slices.Contains(got, tc.card) {
@@ -144,7 +144,7 @@ func TestRule107_4b_GenericManaIsPaidWithAnyType(t *testing.T) {
 				engine.AddMana(g, 0, c)
 			}
 
-			if err := g.CastSpell(0, inHand(t, g, 0, tc.card)); err != nil {
+			if err := g.CastSpell(0, inHand(t, g, 0, tc.card), engine.CastChoices{}); err != nil {
 				t.Fatalf("CastSpell(0, %s) with %v in pool returned unexpected error: %v", tc.card, tc.pool, err)
 			}
 			for _, c := range allColors() {
@@ -190,7 +190,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 			engine.PutInHand(g, tc.player, tc.card)
 			engine.AddMana(g, tc.player, engine.ColorBlue)
 
-			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, tc.card)); !errors.Is(err, engine.ErrCantCastNow) {
+			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, tc.card), engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastNow) {
 				t.Errorf("CastSpell(%d, %s) error = %v, want %v", tc.player, tc.card, err, engine.ErrCantCastNow)
 			}
 			if got := names(g, g.Hand(tc.player)); !slices.Contains(got, tc.card) {
@@ -212,7 +212,7 @@ func TestRule117_1_SpellsNeedPriority(t *testing.T) {
 	engine.AddMana(g, 0, engine.ColorBlue)
 	g.PassPriority() // player 1 has priority
 
-	if err := g.CastSpell(0, inHand(t, g, 0, "Opt")); !errors.Is(err, engine.ErrNoPriority) {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Opt"), engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("CastSpell(0, Opt) without priority error = %v, want %v", err, engine.ErrNoPriority)
 	}
 	if got := names(g, g.Stack()); len(got) != 0 {
@@ -249,7 +249,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 			engine.PutInHand(g, tc.player, "Opt")
 			engine.AddMana(g, tc.player, engine.ColorBlue)
 
-			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, "Opt")); err != nil {
+			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, "Opt"), engine.CastChoices{}); err != nil {
 				t.Errorf("CastSpell(%d, Opt) returned unexpected error: %v", tc.player, err)
 			}
 		})
@@ -262,7 +262,7 @@ func TestRule305_1_LandsArePlayedNotCast(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t) // player 0 holds the Island they drew
 
-	if err := g.CastSpell(0, inHand(t, g, 0, "Island")); !errors.Is(err, engine.ErrCantCastLand) {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Island"), engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(0, Island) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 	if got := names(g, g.Stack()); len(got) != 0 {

@@ -92,7 +92,7 @@ func TestRule117_3c_StateBasedActionsBeforeTheActorGetsPriorityBack(t *testing.T
 			engine.SetLife(g, 0, 0)
 			engine.PutInHand(g, 0, "Sol Ring")
 			engine.AddMana(g, 0, engine.ColorColorless)
-			return g.CastSpell(0, inHand(t, g, 0, "Sol Ring"))
+			return g.CastSpell(0, inHand(t, g, 0, "Sol Ring"), engine.CastChoices{})
 		}},
 	}
 	for _, tc := range tests {

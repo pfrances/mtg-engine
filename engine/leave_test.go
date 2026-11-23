@@ -96,7 +96,7 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	if _, err := g.PlayLand(0, hand[0]); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("PlayLand(0, Forest) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
-	if err := g.CastSpell(0, hand[1]); !errors.Is(err, engine.ErrLeftGame) {
+	if err := g.CastSpell(0, hand[1], engine.CastChoices{}); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("CastSpell(0, Opt) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
 }
@@ -213,7 +213,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	if _, err := g.PlayLand(0, hand[0]); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("PlayLand(0, Forest) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
-	if err := g.CastSpell(0, hand[1]); !errors.Is(err, engine.ErrGameOver) {
+	if err := g.CastSpell(0, hand[1], engine.CastChoices{}); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("CastSpell(0, Opt) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
 }
@@ -222,7 +222,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 func mustCast(t *testing.T, g *engine.Game, p engine.PlayerID, name string) {
 	t.Helper()
 
-	if err := g.CastSpell(p, inHand(t, g, p, name)); err != nil {
+	if err := g.CastSpell(p, inHand(t, g, p, name), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }

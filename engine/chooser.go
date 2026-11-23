@@ -2,7 +2,7 @@ package engine
 
 // Chooser makes the choices players make while the game performs something, such as a spell's cost being paid or combat damage being assigned,
 // as opposed to the decisions the game waits on, which players make through the methods of [Game] (priority actions, declarations of attackers and blockers).
-// Each method receives the game to look at, and must not change it. What a method returns must be a legal choice: the engine doesn't check it.
+// Each method receives the game to look at, and must not change it. What a method returns must be a legal choice: the engine doesn't check it, unless the method says so.
 //
 // [Game.Clone] gives the clone the same Chooser, so a Chooser shared by clones must hold no mutable state that affects its answers,
 // or what is chosen in one game would depend on what was chosen in the other: a randomized policy should be stateless (drawing from nothing it owns), or be created per game.
@@ -18,9 +18,17 @@ type Chooser interface {
 	// the first one goes on the stack first, so resolves last. It returns each of them once.
 	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
 	// Proliferate returns the permanents and the players that player p chooses as they proliferate (701.34a), among those with a counter, each at most once.
-	// Unlike the other choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
+	// Unlike most choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
 	// and a returned player who doesn't exist or has left the game (800.4a).
 	Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID)
+	// Search returns the card player p finds as they search their library (701.23a), among the cards found there that match what they search for, which it lists from the bottom up.
+	// When mayFindNone is true, the search is for a card with a stated quality, and it may return 0 to find none (701.23b); otherwise it returns one of them (701.23d).
+	Search(g *Game, p PlayerID, found []ObjectID, mayFindNone bool) ObjectID
+	// Targets returns the targets player p chooses for the triggered ability as it is put on the stack (603.3d), one for each of its targets,
+	// among the legal candidates the engine lists for each of them, which it never leaves empty.
+	// Like Proliferate, the engine checks this choice: it removes from the stack an ability for which the targets returned aren't legal,
+	// as it does one for which no legal choice exists.
+	Targets(g *Game, p PlayerID, ability ObjectID, candidates [][]Target) []Target
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -86,4 +94,16 @@ func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, p
 		}
 	}
 	return permanents, players
+}
+
+// Search finds the first card it is given.
+func (DefaultChooser) Search(_ *Game, _ PlayerID, found []ObjectID, _ bool) ObjectID { return found[0] }
+
+// Targets chooses the first candidate for each target.
+func (DefaultChooser) Targets(_ *Game, _ PlayerID, _ ObjectID, candidates [][]Target) []Target {
+	chosen := make([]Target, len(candidates))
+	for i, legal := range candidates {
+		chosen[i] = legal[0]
+	}
+	return chosen
 }

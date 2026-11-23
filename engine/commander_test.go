@@ -63,7 +63,7 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	addManaToPlayer0(g, atraxaCost()...)
 
-	if err := g.CastCommander(0, g.CommandZone(0)[0]); err != nil {
+	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
 	}
 
@@ -93,19 +93,19 @@ func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	addManaToPlayer0(g, atraxaCost()...)
 	addManaToPlayer0(g, atraxaCost()...)
 	commander := g.CommandZone(0)[0]
-	if err := g.CastCommander(0, commander); err != nil {
+	if err := g.CastCommander(0, commander, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander(0, Atraxa) returned unexpected error: %v", err)
 	}
-	if err := g.CastCommander(0, commander); !errors.Is(err, engine.ErrNotInCommandZone) {
+	if err := g.CastCommander(0, commander, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInCommandZone) {
 		t.Errorf("CastCommander(0, Atraxa) with the commander on the stack error = %v, want %v", err, engine.ErrNotInCommandZone)
 	}
-	if err := g.CastCommander(0, g.CommandZone(1)[0]); !errors.Is(err, engine.ErrNotInCommandZone) {
+	if err := g.CastCommander(0, g.CommandZone(1)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotInCommandZone) {
 		t.Errorf("CastCommander(0, player 1's commander) error = %v, want %v", err, engine.ErrNotInCommandZone)
 	}
 
 	noCommander := mustNewGameInMainPhase(t)
 	island := inHand(t, noCommander, 0, "Island")
-	if err := noCommander.CastCommander(0, island); !errors.Is(err, engine.ErrNotInCommandZone) {
+	if err := noCommander.CastCommander(0, island, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInCommandZone) {
 		t.Errorf("CastCommander(0, Island) in a game without commanders error = %v, want %v", err, engine.ErrNotInCommandZone)
 	}
 }
@@ -163,11 +163,11 @@ func TestRule903_8_CommanderTax(t *testing.T) {
 	addManaToPlayer0(g, atraxaCost()...)
 	addManaToPlayer0(g, engine.ColorColorless)
 
-	if err := g.CastCommander(0, g.CommandZone(0)[0]); !errors.Is(err, engine.ErrNotEnoughMana) {
+	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 	addManaToPlayer0(g, engine.ColorColorless)
-	if err := g.CastCommander(0, g.CommandZone(0)[0]); err != nil {
+	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
 	}
 	if got, want := names(g, g.Stack()), []string{atraxa}; !slices.Equal(got, want) {
@@ -331,7 +331,7 @@ func mustCastCommander(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
-	if err := g.CastCommander(p, g.CommandZone(p)[0]); err != nil {
+	if err := g.CastCommander(p, g.CommandZone(p)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander(%d) returned unexpected error: %v", p, err)
 	}
 	passAll(g)
@@ -372,6 +372,39 @@ func mustHitWithCommander(t *testing.T, g *engine.Game, defender engine.PlayerID
 
 // commanderOf returns the commander of player p, who has one.
 func commanderOf(g *engine.Game, p engine.PlayerID) engine.CardID { return g.Commanders(p)[0] }
+
+// TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell checks 903.8, 601.2b-c, 107.3a: a player casting their commander makes the choices they make for any spell:
+// they announce X, which adds to its total cost, here of a test-only commander costing {X}{G}, and choose one target for each of its instances of the word "target", here none.
+func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		choices engine.CastChoices
+		want    error
+	}{
+		{name: "x_paid", choices: engine.CastChoices{X: 2}},
+		{name: "x_too_large", choices: engine.CastChoices{X: 3}, want: engine.ErrNotEnoughMana},
+		{name: "x_negative", choices: engine.CastChoices{X: -1}, want: engine.ErrIllegalX},
+		{name: "a_target", choices: engine.CastChoices{X: 2, Targets: []engine.Target{engine.TargetPlayer(1)}}, want: engine.ErrWrongNumberOfTargets},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			commander := engine.PutCommanderInCommandZone(g, 0, &engine.CardDef{
+				Name: "Test Commander", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}, X: 1},
+				Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
+			})
+			addManaToPlayer0(g, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+
+			if err := g.CastCommander(0, commander, tc.choices); !errors.Is(err, tc.want) {
+				t.Errorf("CastCommander(0, Test Commander, %+v) with 3 mana error = %v, want %v", tc.choices, err, tc.want)
+			}
+		})
+	}
+}
 
 // addManaToPlayer0 puts the mana in player 0's mana pool.
 func addManaToPlayer0(g *engine.Game, mana ...engine.Color) {

@@ -107,7 +107,7 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 	// Floating mana pays for Sol Ring, which goes from hand to the stack, then resolves onto the battlefield.
 	engine.AddMana(g, 0, engine.ColorColorless)
 	inHandRing := engine.PutInHand(g, 0, "Sol Ring")[0]
-	if err := g.CastSpell(0, inHandRing); err != nil {
+	if err := g.CastSpell(0, inHandRing, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Sol Ring) returned unexpected error: %v", err)
 	}
 	onStack := g.Stack()[0]
@@ -122,7 +122,7 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 			t.Errorf("ID %d is still in a zone, want in none", old)
 		}
 	}
-	if err := g.CastSpell(0, inHandRing); !errors.Is(err, engine.ErrNotInHand) {
+	if err := g.CastSpell(0, inHandRing, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInHand) {
 		t.Errorf("CastSpell(0, %d) with Sol Ring's ID in hand error = %v, want %v", inHandRing, err, engine.ErrNotInHand)
 	}
 	if err := g.TapForMana(0, onStack, engine.ManaChoice{}); !errors.Is(err, engine.ErrNoSuchPermanent) {
