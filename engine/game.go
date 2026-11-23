@@ -325,6 +325,7 @@ func (g *Game) beginStep(s Step) {
 		g.beginStep(StepPrecombatMain)
 		return
 	}
+	g.record(event{kind: eventKindStepBegins, step: s, active: g.active})
 	g.turnBasedActions(s)
 	if len(g.combat.declaring) > 0 {
 		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority

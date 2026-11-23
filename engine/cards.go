@@ -140,11 +140,14 @@ const (
 	// TriggerKindCreatureYouControlDies triggers whenever a creature its controller controls dies (700.4), the ability's source included:
 	// "Whenever [this creature] or another creature you control dies". It looks back in time (603.10a).
 	TriggerKindCreatureYouControlDies TriggerKind = iota + 1
+	// TriggerKindBeginningOfYourStep triggers as the trigger's step of its controller's turn begins (603.2b): "At the beginning of your [step]".
+	TriggerKindBeginningOfYourStep
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
 type Trigger struct {
 	Kind TriggerKind
+	Step Step // the step a TriggerKindBeginningOfYourStep ability triggers at
 }
 
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
@@ -219,10 +222,12 @@ func catalogCards() []*CardDef {
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
-		// TODO(#10): flying, vigilance, deathtouch, lifelink. TODO(#15): at the beginning of your end step, proliferate.
+		// TODO(#10): flying, vigilance, deathtouch, lifelink. TODO(#15): proliferate.
 		{
+			// At the beginning of your end step, proliferate.
 			Name: "Atraxa, Praetors' Voice", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1, ColorBlack: 1, ColorGreen: 1}},
 			Supertypes: legendary, Types: creature, Subtypes: []string{"Phyrexian", "Angel", "Horror"}, Power: 4, Toughness: 4,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}}},
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},

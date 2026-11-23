@@ -199,3 +199,28 @@ func TestRule800_4a_AbilityTriggeringAsItsControllerLeavesCeasesToExist(t *testi
 		t.Errorf("Stack() = %q, want empty", got)
 	}
 }
+
+// TestRule603_2b_AtTheBeginningOfYourEndStepTriggers checks 603.2b: as its controller's end step begins, Atraxa's "at the beginning of your end step" ability triggers;
+// it goes on the stack before the active player receives priority in that step (603.3), and doesn't trigger as another player's end step begins.
+func TestRule603_2b_AtTheBeginningOfYourEndStepTriggers(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	perm := engine.PutOntoBattlefield(g, 0, atraxa)
+
+	mustPassUntil(t, g, 1, engine.StepEnd)
+
+	var sources []engine.ObjectID
+	for _, id := range g.Stack() {
+		sources = append(sources, g.Source(id))
+	}
+	if want := []engine.ObjectID{perm}; !slices.Equal(sources, want) {
+		t.Errorf("sources of Stack() as player 0's end step begins = %v, want %v", sources, want)
+	}
+
+	mustPassUntil(t, g, 2, engine.StepEnd)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() as player 1's end step begins = %q, want empty", got)
+	}
+}

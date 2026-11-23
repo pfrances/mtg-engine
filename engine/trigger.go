@@ -99,10 +99,15 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 	case TriggerKindCreatureYouControlDies:
 		dies := e.kind == eventKindZoneChange && e.from == zoneBattlefield && e.to == zoneGraveyard // 700.4
 		return dies && s.sawLookingBack(e) && g.isCreature(e.object) && g.controller(e.object) == g.controller(s.id)
+	case TriggerKindBeginningOfYourStep:
+		return e.kind == eventKindStepBegins && e.step == t.Step && e.active == g.controller(s.id) && s.saw(e)
 	default:
 		return false // not a triggered ability
 	}
 }
+
+// saw reports whether the permanent was on the battlefield immediately after the event (603.10).
+func (s possibleSource) saw(e event) bool { return s.entered <= e.batch && e.batch < s.left }
 
 // sawLookingBack reports whether the permanent was on the battlefield immediately before the event (603.10a).
 func (s possibleSource) sawLookingBack(e event) bool { return s.entered < e.batch && e.batch <= s.left }
