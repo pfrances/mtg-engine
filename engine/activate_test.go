@@ -239,9 +239,15 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	wand := mustCastDef(t, g, def)
 
-	for _, targets := range [][]engine.Target{nil, {engine.TargetPlayer(0)}} {
-		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: targets}); err == nil {
-			t.Errorf("ActivateAbility(0, Test Wand, targets %v) = nil, want an error", targets)
+	for _, tc := range []struct {
+		targets []engine.Target
+		wantErr error
+	}{
+		{targets: nil, wantErr: engine.ErrWrongNumberOfTargets},
+		{targets: []engine.Target{engine.TargetPlayer(0)}, wantErr: engine.ErrIllegalTarget},
+	} {
+		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: tc.targets}); !errors.Is(err, tc.wantErr) {
+			t.Errorf("ActivateAbility(0, Test Wand, targets %v) error = %v, want %v", tc.targets, err, tc.wantErr)
 		}
 	}
 	if tapped, _ := g.IsTapped(wand); tapped {
