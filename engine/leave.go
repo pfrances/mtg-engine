@@ -12,20 +12,13 @@ func (g *Game) leave(p PlayerID) {
 	pl := &g.players[p]
 	pl.lost = true
 
-	for _, z := range []zone{zoneLibrary, zoneHand, zoneGraveyard, zoneCommand} {
-		for _, id := range *g.zoneList(z, p) {
-			g.objects[id].gone = true
-		}
-		*g.zoneList(z, p) = nil
-	}
-	for _, id := range slices.Concat(g.battlefield, g.stack, g.exile) {
+	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.stack, g.exile) {
 		if g.owner(id) == p {
 			g.removeObject(id)
 		}
 	}
 
 	for _, id := range g.permanentsControlledBy(p) { // only permanents they don't own are left
-		g.removeObject(id)
-		g.putCard(g.objects[id].card, zoneExile, g.owner(id))
+		g.moveObject(id, zoneExile, g.owner(id))
 	}
 }

@@ -120,8 +120,8 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 	return CardID(len(g.cards) - 1)
 }
 
-// putCard puts the card into the zone, on top of it, as a new object under the controller's control (400.7), and returns its ID.
-// For a zone each player has their own of, it is the owner's.
+// putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
+// For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.moveObject].
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	g.objects = append(g.objects, object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
 	id := ObjectID(len(g.objects) - 1)
@@ -130,7 +130,16 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	return id
 }
 
-// removeObject takes the object out of its zone, so that it ceases to exist (400.7); a permanent leaves combat too (506.4).
+// moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
+// Every zone change goes through it. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
+// A permanent that leaves the battlefield leaves combat (506.4).
+func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
+	g.removeObject(id)
+	return g.putCard(g.objects[id].card, to, controller)
+}
+
+// removeObject takes the object out of its zone, so that it ceases to exist (400.7): it moves to another zone through [Game.moveObject], or leaves the game (800.4a).
+// A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))

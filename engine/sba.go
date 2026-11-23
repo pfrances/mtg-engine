@@ -47,8 +47,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 				continue
 			}
 			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
-			g.removeObject(id)
-			g.putCard(g.objects[id].card, zoneGraveyard, g.owner(id))
+			g.moveObject(id, zoneGraveyard, g.owner(id))
 			performed = true
 		}
 	}

@@ -51,8 +51,7 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional int) (ManaCost,
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a) and has them pay its cost (601.2h); they then receive priority (117.3c).
 func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
-	g.removeObject(id)
-	g.putCard(g.objects[id].card, zoneStack, p)
+	g.moveObject(id, zoneStack, p)
 	g.players[p].pool.pay(cost)
 	g.retainPriority()
 }
@@ -60,12 +59,10 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
-	o := g.objects[top]
-	g.removeObject(top)
 	if g.def(top).Types.isPermanent() {
-		g.putCard(o.card, zoneBattlefield, o.controller) // 608.3a
+		g.moveObject(top, zoneBattlefield, g.objects[top].controller) // 608.3a
 	} else {
-		g.putCard(o.card, zoneGraveyard, g.owner(top)) // 608.2n
+		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}
 	g.passes = 0
 	g.giveActivePlayerPriority() // 117.3b

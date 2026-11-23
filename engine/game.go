@@ -301,8 +301,7 @@ func (g *Game) draw(p PlayerID) {
 		return
 	}
 	top := pl.library[len(pl.library)-1]
-	g.removeObject(top)
-	g.putCard(g.objects[top].card, zoneHand, p)
+	g.moveObject(top, zoneHand, p)
 }
 
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).

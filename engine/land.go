@@ -36,8 +36,7 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
 		return 0, fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
 	pl.landsPlayed++
-	g.removeObject(id)
-	perm := g.putCard(g.objects[id].card, zoneBattlefield, p)
+	perm := g.moveObject(id, zoneBattlefield, p)
 	g.retainPriority() // 117.3c: playing a land is a special action (116.2a)
 	return perm, nil
 }

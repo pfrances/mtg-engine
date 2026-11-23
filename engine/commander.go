@@ -74,8 +74,7 @@ func (g *Game) returnCommanders() bool {
 	for p := range g.playerCount() {
 		for _, id := range slices.Concat(g.players[p].graveyard, g.exile) {
 			if g.isCommander(id) && g.owner(id) == p {
-				g.removeObject(id)
-				g.putCard(g.objects[id].card, zoneCommand, p)
+				g.moveObject(id, zoneCommand, p)
 				moved = true
 			}
 		}

@@ -45,8 +45,7 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string)
 // and returns the permanent it becomes; see [PutOntoBattlefieldOwnedBy].
 func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 	commander := g.players[owner].commandZone[0]
-	g.removeObject(commander)
-	id := g.putCard(g.objects[commander].card, zoneBattlefield, controller)
+	id := g.moveObject(commander, zoneBattlefield, controller)
 	g.objects[id].enteredTurn = 0
 	return id
 }
@@ -79,6 +78,5 @@ func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
 
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
-	g.removeObject(id)
-	g.putCard(g.objects[id].card, zoneExile, g.owner(id))
+	g.moveObject(id, zoneExile, g.owner(id))
 }
