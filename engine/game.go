@@ -101,6 +101,9 @@ func (g *Game) LibrarySize(p int) int { return len(g.players[p].library) }
 // Hand returns a copy of the player's hand.
 func (g *Game) Hand(p int) []string { return append([]string(nil), g.players[p].hand...) }
 
+// Graveyard returns a copy of the player's graveyard, from the bottom up: the last card is on top (404.1).
+func (g *Game) Graveyard(p int) []string { return append([]string(nil), g.players[p].graveyard...) }
+
 func (g *Game) HasLost(p int) bool { return g.players[p].lost }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
@@ -241,8 +244,9 @@ func (g *Game) checkInGame(p int) error {
 }
 
 type player struct {
-	library []string // the top of the library is the last element
-	hand    []string
+	library   []string // the top of the library is the last element
+	hand      []string
+	graveyard []string // the top of the graveyard is the last element
 
 	battlefield []permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn

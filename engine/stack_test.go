@@ -64,3 +64,33 @@ func TestRule405_5_LastInFirstOut(t *testing.T) {
 		t.Errorf("Battlefield(0) = %v, want no Sol Ring: it hasn't resolved yet", got)
 	}
 }
+
+// TestRule608_2n_InstantsAndSorceriesGoToTheGraveyard checks 608.2n, 404.1: as the final part of its resolution, an instant or sorcery spell is put into its owner's graveyard.
+func TestRule608_2n_InstantsAndSorceriesGoToTheGraveyard(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		card string
+	}{
+		{name: "instant", card: "Opt"},
+		{name: "sorcery", card: "Ponder"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			mustCastWithFloatingMana(t, g, 0, tc.card, engine.ColorBlue)
+
+			passAll(g)
+
+			if got, want := g.Graveyard(0), []string{tc.card}; !slices.Equal(got, want) {
+				t.Errorf("Graveyard(0) = %v, want %v", got, want)
+			}
+			if got := g.Battlefield(0); len(got) != 0 {
+				t.Errorf("Battlefield(0) = %v, want empty", got)
+			}
+		})
+	}
+}

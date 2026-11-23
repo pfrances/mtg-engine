@@ -9,6 +9,7 @@ import (
 type spell struct {
 	id         ObjectID
 	name       string
+	owner      int
 	controller int
 }
 
@@ -19,15 +20,15 @@ func (g *Game) CastSpell(p int, name string) error {
 	if i < 0 {
 		return fmt.Errorf("cast %s: %w", name, ErrNotInHand)
 	}
-	cost := cardManaCost(name)
+	cost := cardNamed(name).cost
 	if !pl.pool.canPay(cost) {
 		return fmt.Errorf("cast %s: %w", name, ErrNotEnoughMana) // 601.2h: unpayable costs can't be paid
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)
 	pl.pool.pay(cost) // 601.2h
 	g.lastID++
-	g.stack = append(g.stack, spell{id: g.lastID, name: name, controller: p}) // 601.2a
-	g.passes = 0                                                              // 117.3c: the caster keeps priority; 117.4: the passes start over
+	g.stack = append(g.stack, spell{id: g.lastID, name: name, owner: p, controller: p}) // 601.2a
+	g.passes = 0                                                                        // 117.3c: the caster keeps priority; 117.4: the passes start over
 	return nil
 }
 
@@ -35,9 +36,14 @@ func (g *Game) CastSpell(p int, name string) error {
 func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
 	g.stack = g.stack[:len(g.stack)-1]
-	g.lastID++ // 400.7: the permanent is a new object
-	pl := &g.players[top.controller]
-	pl.battlefield = append(pl.battlefield, permanent{id: g.lastID, name: top.name}) // 608.3a
+	if cardNamed(top.name).cardType.isPermanent() {
+		g.lastID++ // 400.7: the permanent is a new object
+		pl := &g.players[top.controller]
+		pl.battlefield = append(pl.battlefield, permanent{id: g.lastID, name: top.name}) // 608.3a
+	} else {
+		owner := &g.players[top.owner]
+		owner.graveyard = append(owner.graveyard, top.name) // 608.2n
+	}
 	g.passes = 0
 	// TODO(#1): check state-based actions before the active player receives priority.
 	g.priority = g.active
