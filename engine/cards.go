@@ -213,7 +213,7 @@ func catalogCards() []*CardDef {
 	instant := NewTypeSet(CardTypeInstant)
 	sorcery := NewTypeSet(CardTypeSorcery)
 	legendary := NewSupertypeSet(SupertypeLegendary)
-	const phyrexian = "Phyrexian" // a creature type (205.3m) the catalog's Phyrexians share
+	const phyrexian, elf, druid = "Phyrexian", "Elf", "Druid" // creature types (205.3m) several cards of the catalog share
 	// The basic land types (205.3i), each the name of the basic land that has it too.
 	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
@@ -228,11 +228,11 @@ func catalogCards() []*CardDef {
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
 		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, "Elf", "Warrior"},
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, "Warrior"},
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Elf", "Druid"},
+			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{elf, druid},
 			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
@@ -366,7 +366,7 @@ func catalogCards() []*CardDef {
 		},
 		// Toxic 1. Whenever a creature you control becomes the target of a spell, target opponent gets a poison counter.
 		{
-			Name: "Venerated Rotpriest", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, "Druid"},
+			Name: "Venerated Rotpriest", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, druid},
 			Toxic: 1, Power: 1, Toughness: 2,
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindBecomesTargetOfSpell, Filter: ObjectFilter{Types: creature, Controller: ControllerYou}},
@@ -408,6 +408,15 @@ func catalogCards() []*CardDef {
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindEnters, Self: true},
 				Effects: []Effect{{Kind: EffectKindGetCounters, Players: PlayersEachPlayer, Counter: CounterKindPoison, Amount: Fixed(1)}},
+			}},
+		},
+		// Landfall — Whenever a land you control enters, proliferate.
+		{
+			Name: "Evolution Sage", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{elf, druid},
+			Power: 3, Toughness: 2,
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindEnters, Filter: ObjectFilter{Types: land, Controller: ControllerYou}},
+				Effects: []Effect{{Kind: EffectKindProliferate}},
 			}},
 		},
 		// TODO(#7): scry 1, then draw a card.

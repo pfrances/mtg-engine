@@ -202,3 +202,34 @@ func TestIchorRatsPoisonsEachPlayerAsItEnters(t *testing.T) {
 		}
 	}
 }
+
+// TestEvolutionSageProliferatesWhenALandYouControlEnters checks Evolution Sage's landfall ability (603.6a): a land its controller controls entering triggers it,
+// and it proliferates; neither Evolution Sage itself entering nor a land another player controls entering triggers it.
+func TestEvolutionSageProliferatesWhenALandYouControlEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.GivePoisonCounters(g, 1, 1)
+	mustCastWithFloatingMana(t, g, 0, "Evolution Sage", engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	passAll(g) // Evolution Sage resolves
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Fatalf("Stack() after Evolution Sage entered = %q, want empty", got)
+	}
+
+	mustPlayIsland(t, g)
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) after playing an Island = %d, want 1", got)
+	}
+	passAll(g)
+
+	if got := g.PoisonCounters(1); got != 2 {
+		t.Fatalf("PoisonCounters(1) = %d, want 2", got)
+	}
+
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlack, engine.ColorGreen)
+	passAll(g) // player 1 puts an Island onto the battlefield
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() after a land player 1 controls entered = %q, want empty", got)
+	}
+}
