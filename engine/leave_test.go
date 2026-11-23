@@ -76,8 +76,7 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	}
 }
 
-// TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions, even with a permanent still on the battlefield
-// (removing their objects, 800.4a, is issue #2).
+// TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions.
 func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()
 
@@ -98,6 +97,48 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	}
 	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("CastSpell(0, Opt) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
+	}
+}
+
+// TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem checks 800.4a: as soon as a player leaves the game, every object they own leaves it too,
+// from the battlefield, the stack, their hand, library and graveyard, and the command zone.
+func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	tomb := engine.PutOntoBattlefield(g, 1, "Ancient Tomb")
+	engine.PutInHand(g, 1, "Opt", "Opt", "Forest")
+	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.SetLife(g, 1, 2)
+	g.PassPriority() // player 0
+	mustCast(t, g, 1, "Opt")
+	passAll(g) // the first Opt resolves into player 1's graveyard, and player 0 receives priority
+	g.PassPriority()
+	mustCast(t, g, 1, "Opt") // the second Opt stays on the stack
+
+	mustTapForMana(t, g, 1, tomb) // Ancient Tomb deals player 1 their last 2 life
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) after Ancient Tomb dealt 2 damage at 2 life = false, want true")
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty: player 1's Opt left the game", got)
+	}
+	if got := permanentNames(g, 1); len(got) != 0 {
+		t.Errorf("Permanents(1) = %q, want empty", got)
+	}
+	if got := g.Hand(1); len(got) != 0 {
+		t.Errorf("Hand(1) = %q, want empty", got)
+	}
+	if got := g.Graveyard(1); len(got) != 0 {
+		t.Errorf("Graveyard(1) = %q, want empty", got)
+	}
+	if got := g.LibrarySize(1); got != 0 {
+		t.Errorf("LibrarySize(1) = %d, want 0", got)
+	}
+	if got := g.CommandZone(1); len(got) != 0 {
+		t.Errorf("CommandZone(1) = %q, want empty", got)
 	}
 }
 
@@ -124,5 +165,14 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	}
 	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("CastSpell(0, Opt) after the game ended error = %v, want %v", err, engine.ErrGameOver)
+	}
+}
+
+// mustCast has the player cast the named card from their hand.
+func mustCast(t *testing.T, g *engine.Game, p int, name string) {
+	t.Helper()
+
+	if err := g.CastSpell(p, name); err != nil {
+		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }

@@ -36,9 +36,9 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		if pl.lost {
 			continue
 		}
-		// 704.5a, 704.5b, 704.5c, 704.6c; TODO(#2): the objects they own leave the game too.
+		// 704.5a, 704.5b, 704.5c, 704.6c
 		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= poisonToLose || slices.ContainsFunc(pl.commanderDamage, func(n int) bool { return n >= commanderDamageToLose }) {
-			pl.lost = true
+			g.leave(p)
 			left = true
 		}
 		pl.drewFromEmpty = false
