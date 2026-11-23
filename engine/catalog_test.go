@@ -323,3 +323,24 @@ func mustController(g *engine.Game, id engine.ObjectID) engine.PlayerID {
 	p, _ := g.Controller(id)
 	return p
 }
+
+// TestContagionEngineDefaultChooserTargetsAnOpponent checks that DefaultChooser has Contagion Engine's enters ability target an opponent, not its own controller,
+// whose creatures it would weaken otherwise.
+func TestContagionEngineDefaultChooserTargetsAnOpponent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	theirs := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
+
+	passAll(g) // Contagion Engine resolves, and its ability triggers
+	passAll(g) // the ability resolves
+
+	if got := g.Counters(mine, engine.CounterKindMinusOneMinusOne); got != 0 {
+		t.Errorf("Counters(Grizzly Bears of player 0, -1/-1) = %d, want 0", got)
+	}
+	if got := g.Counters(theirs, engine.CounterKindMinusOneMinusOne); got != 1 {
+		t.Errorf("Counters(Hill Giant of player 1, -1/-1) = %d, want 1", got)
+	}
+}

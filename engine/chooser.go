@@ -103,11 +103,16 @@ func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, p
 // Search finds the first card it is given.
 func (DefaultChooser) Search(_ *Game, _ PlayerID, found []ObjectID, _ bool) ObjectID { return found[0] }
 
-// Targets chooses the first candidate for each target.
-func (DefaultChooser) Targets(_ *Game, _ PlayerID, _ ObjectID, candidates [][]Target) []Target {
+// Targets chooses the first candidate for each target, except that it chooses p only if no other candidate is legal:
+// among the players, it prefers the first of p's opponents, all still in the game since they are legal targets (800.4a),
+// as what a player targets with an ability usually harms that player.
+func (DefaultChooser) Targets(_ *Game, p PlayerID, _ ObjectID, candidates [][]Target) []Target {
 	chosen := make([]Target, len(candidates))
 	for i, legal := range candidates {
 		chosen[i] = legal[0]
+		if chosen[i] == TargetPlayer(p) && len(legal) > 1 {
+			chosen[i] = legal[1]
+		}
 	}
 	return chosen
 }
