@@ -34,6 +34,9 @@ const (
 	// EffectKindSacrifice has each of the effect's players sacrifice permanents they control matching the effect's filter, as many as its amount, which they choose (701.21a):
 	// "each opponent sacrifices a creature or planeswalker of their choice". Each player chooses in APNAP order (101.4), then all of them are sacrificed at once.
 	EffectKindSacrifice
+	// EffectKindModifyPT has the effect's target, a creature, get a change to its power and toughness until end of turn (611.2a, 613.4c):
+	// its PT for each one of its amount, as in "target creature gets -4/-4 until end of turn".
+	EffectKindModifyPT
 	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
 	EffectKindCustom
 )
@@ -54,9 +57,16 @@ type Effect struct {
 	Tapped bool
 	// Counter is the kind of counters the effect gives.
 	Counter CounterKind
+	// PT is the change to power and toughness an effect that modifies them gives for each one of its amount: -1/-1 for "gets -X/-X".
+	PT PTChange
 	// Resolve is what an EffectKindCustom effect does. It reads and changes the game only through ctx, so that every change goes through the engine's paths;
 	// it must keep no state of its own between calls, as [Game.Clone] shares it.
 	Resolve func(ctx *ResolveCtx)
+}
+
+// PTChange is a change to a creature's power and toughness (613.4c), written +Power/+Toughness.
+type PTChange struct {
+	Power, Toughness int
 }
 
 // PlayerRef designates the players an effect affects, relative to the spell or ability that has the effect.
@@ -239,6 +249,9 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		g.putCountersOnEach(e, ctx)
 	case EffectKindSacrifice:
 		g.sacrificeEach(g.affected(e, ctx), e.Filter, g.amount(e.Amount, ctx))
+	case EffectKindModifyPT:
+		n := g.amount(e.Amount, ctx)
+		g.modifyPT([]ObjectID{ctx.targets[e.Target].Object}, n*e.PT.Power, n*e.PT.Toughness)
 	case EffectKindCustom:
 		e.Resolve(ctx)
 	}
@@ -299,7 +312,7 @@ type targetUse int
 const (
 	// targetUseNone is an effect that uses no target by its Target field.
 	targetUseNone targetUse = iota
-	// targetUseObject is an effect that uses an object: the one it exiles, destroys or counters, or the one whose controller is the player it affects.
+	// targetUseObject is an effect that uses an object: the one it exiles, destroys, counters or modifies, or the one whose controller is the player it affects.
 	targetUseObject
 	// targetUsePlayer is an effect that uses a player: the one it affects.
 	targetUsePlayer
@@ -308,7 +321,7 @@ const (
 // targetUse returns how the effect uses the target its Target field designates.
 func (e Effect) targetUse() targetUse {
 	switch {
-	case e.Kind == EffectKindExile, e.Kind == EffectKindCounter, e.Kind == EffectKindDestroy, e.Players == PlayersTargetController:
+	case e.Kind == EffectKindExile, e.Kind == EffectKindCounter, e.Kind == EffectKindDestroy, e.Kind == EffectKindModifyPT, e.Players == PlayersTargetController:
 		return targetUseObject
 	case e.Players == PlayersTarget:
 		return targetUsePlayer

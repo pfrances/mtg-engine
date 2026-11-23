@@ -60,6 +60,8 @@ type object struct {
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
+	// timestamp is the permanent's timestamp, given as it entered the battlefield (613.7d); 0 for an object in another zone.
+	timestamp int
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -114,15 +116,28 @@ type characteristics struct {
 	toughness    int
 }
 
-// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness modified by its +1/+1 and -1/-1 counters (122.1a, 613.4c).
+// characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
+// modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Game.applyLayers].
 // An object that has ceased to exist keeps the ones it last had (608.2h).
+//
+// The table the layers apply to holds the object alone: every continuous effect the engine generates affects a set of objects locked in as it began (611.2c),
+// so no permanent's characteristics depend on another's. An effect whose set does, such as a static ability's (611.3a, 613.6), needs the whole battlefield in the table;
+// computing it on each read makes reading every permanent's characteristics about 150 times slower (see BenchmarkCharacteristics), so it waits for such an effect.
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return characteristics{name: g.characteristics(o.source).name}
 	}
-	def := g.cards[o.card].def
+	c := g.printed(id)
+	table := [1]layeredRow{{id: id, c: &c}}
+	g.applyLayers(table[:])
+	return c
+}
+
+// printed returns the characteristics printed on the object's card (109.3).
+func (g *Game) printed(id ObjectID) characteristics {
+	def := g.cards[g.objects[id].card].def
 	return characteristics{
 		name:         def.Name,
 		cost:         def.Cost,
@@ -133,8 +148,8 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		toxic:        def.Toxic,
 		restrictions: def.Restrictions,
 		abilities:    def.Abilities,
-		power:        def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
-		toughness:    def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
+		power:        def.Power,
+		toughness:    def.Toughness,
 	}
 }
 
@@ -232,6 +247,9 @@ func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
+	if o.zone == zoneBattlefield {
+		o.timestamp = g.newTimestamp() // 613.7d
+	}
 	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
