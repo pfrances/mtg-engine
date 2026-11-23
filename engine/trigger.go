@@ -20,30 +20,36 @@ type pendingTrigger struct {
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
 // each player in APNAP order puts the ones they control (603.3b). It reports whether it put any.
+// Every player orders theirs before any goes on the stack, so that each [Chooser.OrderTriggers] call sees the same game, every ability still waiting.
 func (g *Game) putTriggersOnStack() bool {
-	pending := g.pending
-	g.pending = nil
-	put := false
+	type ordered struct {
+		player    PlayerID
+		triggered []TriggeredAbility
+	}
+	var orders []ordered
 	for i := range g.playerCount() {
 		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
 		if g.players[p].lost {
 			continue // 800.4a: an ability its controller would control after leaving the game ceases to exist
 		}
 		var theirs []TriggeredAbility
-		for _, t := range pending {
+		for _, t := range g.pending {
 			if t.controller == p {
 				theirs = append(theirs, t.TriggeredAbility)
 			}
 		}
-		if len(theirs) == 0 {
-			continue
+		if len(theirs) > 0 {
+			orders = append(orders, ordered{p, g.chooser.OrderTriggers(g, p, theirs)})
 		}
-		for _, t := range g.chooser.OrderTriggers(g, p, theirs) {
-			g.putAbility(t.Source, abilityOf(pending, t), p)
-		}
-		put = true
 	}
-	return put
+	pending := g.pending
+	g.pending = nil
+	for _, o := range orders {
+		for _, t := range o.triggered {
+			g.putAbility(t.Source, abilityOf(pending, t), o.player)
+		}
+	}
+	return len(orders) > 0
 }
 
 // abilityOf returns the ability of the source the triggered ability is, as it triggered; the pending triggers hold it.

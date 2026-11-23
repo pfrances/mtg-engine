@@ -106,6 +106,49 @@ func TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder(t *testing.T) {
 	}
 }
 
+// cloningChooser clones the game each time a player orders their triggered abilities, keeping the clones, and chooses everything as DefaultChooser does.
+type cloningChooser struct {
+	engine.DefaultChooser
+
+	clones *[]*engine.Game
+}
+
+func (c cloningChooser) OrderTriggers(g *engine.Game, p engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+	*c.clones = append(*c.clones, g.Clone())
+	return c.DefaultChooser.OrderTriggers(g, p, triggered)
+}
+
+// TestRule603_3b_GameClonedWhileOrderingTriggersKeepsThemWaiting checks 603.3b: a chooser that clones the game while a player orders their triggered abilities
+// gets a game in which every ability that triggered still waits to be put on the stack, whichever player is choosing, so that playing the clone on puts them all there.
+func TestRule603_3b_GameClonedWhileOrderingTriggersKeepsThemWaiting(t *testing.T) {
+	t.Parallel()
+
+	var clones []*engine.Game
+	g := mustNewGameInMainPhaseWith(t, cloningChooser{clones: &clones})
+	nonactive := engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
+	active := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	engine.PutCounters(g, nonactive, engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, active, engine.CounterKindMinusOneMinusOne, 1)
+
+	g.PassPriority() // both die simultaneously; players 0 then 1 order their ability
+
+	if len(clones) != 2 {
+		t.Fatalf("OrderTriggers called %d times, want 2", len(clones))
+	}
+	ordering := slices.Clone(clones) // playing a clone on orders triggers again, which adds clones
+	for p, clone := range ordering {
+		clone.PassPriority() // player 0 passes again in the clone, and the abilities go on the stack before player 1 receives priority
+
+		var sources []engine.ObjectID
+		for _, id := range clone.Stack() {
+			sources = append(sources, clone.Source(id))
+		}
+		if want := []engine.ObjectID{active, nonactive}; !slices.Equal(sources, want) {
+			t.Errorf("sources of Stack() in the clone taken as player %d ordered = %v, want %v", p, sources, want)
+		}
+	}
+}
+
 // reversingChooser puts the triggered abilities each player controls on the stack in the reverse of the order it is given them, and chooses everything else as DefaultChooser does.
 type reversingChooser struct{ engine.DefaultChooser }
 
