@@ -35,7 +35,7 @@ func TestRule800_4k_PlayerWhoLeftTakesNoMoreTurns(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	for _, p := range []int{0, 2, 3} {
+	for _, p := range []engine.PlayerID{0, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island")
 	}
 
@@ -82,21 +82,21 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	for _, p := range []int{1, 2, 3} {
+	for _, p := range []engine.PlayerID{1, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island")
 	}
 	island := engine.PutOntoBattlefield(g, 0, "Island")
-	engine.PutInHand(g, 0, "Forest", "Opt")
+	hand := engine.PutInHand(g, 0, "Forest", "Opt")
 	passAll(g) // player 0 draws from an empty library and loses
 
 	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("TapForMana(0, Island) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
 	passRound(g) // the draw step ends; player 0's main phase goes on without them
-	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrLeftGame) {
+	if _, err := g.PlayLand(0, hand[0]); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("PlayLand(0, Forest) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
-	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrLeftGame) {
+	if err := g.CastSpell(0, hand[1]); !errors.Is(err, engine.ErrLeftGame) {
 		t.Errorf("CastSpell(0, Opt) after player 0 lost error = %v, want %v", err, engine.ErrLeftGame)
 	}
 }
@@ -123,22 +123,22 @@ func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) after Ancient Tomb dealt 2 damage at 2 life = false, want true")
 	}
-	if got := g.Stack(); len(got) != 0 {
+	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %q, want empty: player 1's Opt left the game", got)
 	}
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) = %q, want empty", got)
 	}
-	if got := g.Hand(1); len(got) != 0 {
+	if got := names(g, g.Hand(1)); len(got) != 0 {
 		t.Errorf("Hand(1) = %q, want empty", got)
 	}
-	if got := g.Graveyard(1); len(got) != 0 {
+	if got := names(g, g.Graveyard(1)); len(got) != 0 {
 		t.Errorf("Graveyard(1) = %q, want empty", got)
 	}
 	if got := g.LibrarySize(1); got != 0 {
 		t.Errorf("LibrarySize(1) = %d, want 0", got)
 	}
-	if got := g.CommandZone(1); len(got) != 0 {
+	if got := names(g, g.CommandZone(1)); len(got) != 0 {
 		t.Errorf("CommandZone(1) = %q, want empty", got)
 	}
 }
@@ -164,7 +164,7 @@ func TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled(t *testing.T) {
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) = %q, want empty", got)
 	}
-	if got, want := g.Exile(), []string{"Hill Giant"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Exile()), []string{"Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Exile() = %q, want %q", got, want)
 	}
 }
@@ -199,7 +199,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	g := mustNewGame(t, 2)
 	engine.PutOnTopOfLibrary(g, 0, "Island")
 	island := engine.PutOntoBattlefield(g, 0, "Island")
-	engine.PutInHand(g, 0, "Forest", "Opt")
+	hand := engine.PutInHand(g, 0, "Forest", "Opt")
 	for g.ActivePlayer() == 0 || g.Step() != engine.StepDraw {
 		passAll(g)
 	}
@@ -210,19 +210,46 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("TapForMana(0, Island) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
-	if _, err := g.PlayLand(0, "Forest"); !errors.Is(err, engine.ErrGameOver) {
+	if _, err := g.PlayLand(0, hand[0]); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("PlayLand(0, Forest) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
-	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrGameOver) {
+	if err := g.CastSpell(0, hand[1]); !errors.Is(err, engine.ErrGameOver) {
 		t.Errorf("CastSpell(0, Opt) after the game ended error = %v, want %v", err, engine.ErrGameOver)
 	}
 }
 
 // mustCast has the player cast the named card from their hand.
-func mustCast(t *testing.T, g *engine.Game, p int, name string) {
+func mustCast(t *testing.T, g *engine.Game, p engine.PlayerID, name string) {
 	t.Helper()
 
-	if err := g.CastSpell(p, name); err != nil {
+	if err := g.CastSpell(p, inHand(t, g, p, name)); err != nil {
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
+	}
+}
+
+// TestRule704_3_StateBasedActionsAreSimultaneous checks 704.3, 800.4a, 704.5g: state-based actions are performed simultaneously, as a single event.
+// Player 1 drops to 0 life as the creature they control but player 2 owns takes lethal damage, so it is destroyed at the same time as player 1 loses:
+// it goes to player 2's graveyard instead of being exiled as player 1 leaves the game.
+func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears, giant := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	blocker := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
+	engine.SetLife(g, 1, 2)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: bears})
+	passAll(g) // combat damage: Hill Giant deals player 1 their last 2 life, and Grizzly Bears deal lethal damage to the blocker
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) after 3 combat damage at 2 life = false, want true")
+	}
+	if got, want := names(g, g.Graveyard(2)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(2) = %q, want %q: the blocker was destroyed as player 1 lost", got, want)
+	}
+	if got := names(g, g.Exile()); len(got) != 0 {
+		t.Errorf("Exile() = %q, want empty", got)
 	}
 }

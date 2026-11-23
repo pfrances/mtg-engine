@@ -1,0 +1,38 @@
+package engine
+
+// damage is an amount of damage a source deals to a player or a permanent (120.1).
+type damage struct {
+	source    ObjectID // the object dealing it (120.1)
+	amount    int
+	player    PlayerID // the player dealt it, if it isn't dealt to a permanent
+	permanent ObjectID // the permanent dealt it; 0 for damage dealt to the player: no object has ID 0
+	combat    bool     // it is combat damage (510.2)
+}
+
+// dealDamage deals the damage all at once (120.2, 510.2), the only way the engine deals damage. Following 120.3:
+// damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
+// damage to a permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
+// Combat damage a commander deals a player also counts toward 21 (903.10a).
+func (g *Game) dealDamage(dealt []damage) {
+	for _, d := range dealt {
+		toPlayer := d.permanent == 0
+		pl := &g.players[d.player]
+		if d.amount <= 0 || (toPlayer && pl.lost) {
+			continue // 120.8, 800.4e
+		}
+		if toPlayer && d.combat && g.isCommander(d.source) {
+			pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
+		}
+		infect := g.characteristics(d.source).keywords.Has(KeywordInfect)
+		switch {
+		case toPlayer && infect:
+			g.addPlayerCounters(d.player, CounterKindPoison, d.amount) // 120.3b, 702.90b
+		case toPlayer:
+			pl.life -= d.amount // 120.3a
+		case infect:
+			g.addCounters(d.permanent, CounterKindMinusOneMinusOne, d.amount) // 120.3d, 702.90c
+		default:
+			g.permanent(d.permanent).damage += d.amount // 120.3e
+		}
+	}
+}

@@ -20,13 +20,13 @@ func TestRule504_1_ActivePlayerDrawsInDrawStep_EvenOnFirstTurn(t *testing.T) {
 	if got := g.Step(); got != engine.StepDraw {
 		t.Fatalf("Step() = %v, want %v", got, engine.StepDraw)
 	}
-	if got, want := g.Hand(0), []string{"Island"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Hand(0)), []string{"Island"}; !slices.Equal(got, want) {
 		t.Errorf("Hand(0) = %v, want %v", got, want)
 	}
 	if got := g.LibrarySize(0); got != 1 {
 		t.Errorf("LibrarySize(0) = %d, want 1", got)
 	}
-	if got := g.Hand(1); len(got) != 0 {
+	if got := names(g, g.Hand(1)); len(got) != 0 {
 		t.Errorf("Hand(1) during player 0's draw step = %v, want empty", got)
 	}
 }
@@ -59,7 +59,7 @@ func TestRule103_8a_TwoPlayerStarterSkipsFirstDraw(t *testing.T) {
 	if got := g.Step(); got != engine.StepPrecombatMain {
 		t.Errorf("Step() after the starting player's first upkeep = %v, want %v", got, engine.StepPrecombatMain)
 	}
-	if got := g.Hand(0); len(got) != 0 {
+	if got := names(g, g.Hand(0)); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty: the starting player skips the first draw", got)
 	}
 }

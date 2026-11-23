@@ -45,7 +45,7 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	t.Parallel()
 
 	g := newStockedGame(t)
-	for _, p := range []int{0, 1, 2, 3} {
+	for _, p := range []engine.PlayerID{0, 1, 2, 3} {
 		if got, ok := g.PriorityPlayer(); !ok || got != p {
 			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}
@@ -64,7 +64,19 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 func TestNewGameRejectsFewerThanTwoPlayers(t *testing.T) {
 	t.Parallel()
 
-	if _, err := engine.NewGame(1); !errors.Is(err, engine.ErrTooFewPlayers) {
-		t.Errorf("NewGame(1) error = %v, want %v", err, engine.ErrTooFewPlayers)
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 1)}
+	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrTooFewPlayers) {
+		t.Errorf("NewGame(%+v) error = %v, want %v", cfg, err, engine.ErrTooFewPlayers)
+	}
+}
+
+// TestRule109_3_CardsOutsideTheCatalogCantStartTheGame checks 109.3: the engine doesn't know the characteristics of a card outside its catalog,
+// so a game can't start with one in a library.
+func TestRule109_3_CardsOutsideTheCatalogCantStartTheGame(t *testing.T) {
+	t.Parallel()
+
+	cfg := engine.Config{Players: []engine.PlayerConfig{{Library: []string{"Island", "Black Lotus"}}, {}}}
+	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrUnknownCard) {
+		t.Errorf("NewGame(%+v) error = %v, want %v", cfg, err, engine.ErrUnknownCard)
 	}
 }

@@ -152,14 +152,32 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 }
 
 // mustFindPermanent returns the ID of a permanent with the name that the player controls.
-func mustFindPermanent(t *testing.T, g *engine.Game, p int, name string) engine.ObjectID {
+func mustFindPermanent(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
 	t.Helper()
 
-	for _, perm := range g.Permanents(p) {
-		if perm.Name == name {
-			return perm.ID
+	for _, id := range g.Permanents(p) {
+		if g.Name(id) == name {
+			return id
 		}
 	}
-	t.Fatalf("Permanents(%d) = %+v, want a %s", p, g.Permanents(p), name)
+	t.Fatalf("Permanents(%d) = %q, want a %s", p, permanentNames(g, p), name)
 	return 0
+}
+
+// TestRule605_1a_ManaChoiceNamesAManaAbility checks 605.1a, 605.3a: a mana ability is activated by naming it among the permanent's abilities,
+// so naming one the permanent doesn't have is illegal and is undone (605.3a, 734); the permanent stays untapped.
+func TestRule605_1a_ManaChoiceNamesAManaAbility(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	island := mustPlayIsland(t, g)
+
+	for _, ability := range []int{1, -1} {
+		if err := g.TapForMana(0, island, engine.ManaChoice{Ability: ability}); !errors.Is(err, engine.ErrNoManaAbility) {
+			t.Errorf("TapForMana(0, Island, {Ability: %d}) error = %v, want %v", ability, err, engine.ErrNoManaAbility)
+		}
+	}
+	if tapped, _ := g.IsTapped(island); tapped {
+		t.Errorf("IsTapped(Island) after an illegal activation = true, want false")
+	}
 }

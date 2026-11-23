@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
@@ -12,82 +11,91 @@ var ErrCantCastNow = errors.New("can't cast this spell now")
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = errors.New("a land can't be cast")
 
-// spell is a card on the stack (112.1).
-type spell struct {
-	name       string
-	owner      int
-	controller int
+// stackObject is an object on the stack (405.1): a spell, or an activated or triggered ability.
+type stackObject struct {
+	id ObjectID
+	// source is the object it comes from: for a spell, the spell itself; for an ability, the object that has it (113.7).
+	source ObjectID
+	// ability is the ability the stack object is, or nil for a spell.
+	ability *Ability
 }
 
-// CastSpell has the player cast the named card from their hand (601.2).
-func (g *Game) CastSpell(p int, name string) error {
+// CastSpell has the player cast a card from their hand (601.2).
+func (g *Game) CastSpell(p PlayerID, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("casting %s: %w", name, err)
+		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	if !g.hasPriority(p) {
-		return fmt.Errorf("casting %s: %w", name, ErrNoPriority) // 117.1
+		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1
 	}
-	pl := &g.players[p]
-	if !slices.Contains(pl.hand, name) {
-		return fmt.Errorf("casting %s: %w", name, ErrNotInHand)
+	if !g.inZone(id, zoneHand, p) {
+		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
 	}
-	cost, err := g.checkCastable(p, name, 0)
+	cost, err := g.checkCastable(p, id, 0)
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", name, err)
+		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	removeCard(&pl.hand, name)
-	g.putOnStack(p, name, cost)
+	g.putOnStack(p, id, cost)
 	return nil
 }
 
-// checkCastable returns the total cost for player p to cast the named card, its mana cost plus the additional generic mana (601.2f),
-// or why they can't cast it now: it isn't in the catalog, it's a land, it isn't the right time, or they can't pay the cost.
-func (g *Game) checkCastable(p int, name string, additional int) (manaCost, error) {
-	c, ok := cardNamed(name)
-	if !ok {
-		return manaCost{}, ErrUnknownCard
+// checkCastable returns the total cost for player p to cast the object, its mana cost plus the additional generic mana (601.2f),
+// or why they can't cast it now: it's a land, it isn't the right time, or they can't pay the cost.
+func (g *Game) checkCastable(p PlayerID, id ObjectID, additional int) (ManaCost, error) {
+	c := g.characteristics(id)
+	if c.types.Has(CardTypeLand) {
+		return ManaCost{}, ErrCantCastLand
 	}
-	if c.cardType == cardTypeLand {
-		return manaCost{}, ErrCantCastLand
-	}
-	if c.cardType != cardTypeInstant && !g.canActAtSorcerySpeed(p) {
-		return manaCost{}, ErrCantCastNow // 117.1a, 304.1
+	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
+		return ManaCost{}, ErrCantCastNow // 117.1a, 304.1
 	}
 	cost := c.cost
-	cost.generic += additional
+	cost.Generic += additional
 	if !g.players[p].pool.canPay(cost) {
-		return manaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
+		return ManaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
 	}
 	return cost, nil
 }
 
-// putOnStack has player p pay the cost of the named card they cast (601.2h) and puts it on top of the stack as their spell (601.2a); they then receive priority (117.3c).
-func (g *Game) putOnStack(p int, name string, cost manaCost) {
-	g.players[p].pool.pay(cost)
-	g.stack = append(g.stack, spell{name: name, owner: p, controller: p})
+// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a) and has them pay its cost (601.2h); they then receive priority (117.3c).
+func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
+	g.moveObject(id, zoneStack, p)
+	g.pay(p, cost)
 	g.retainPriority()
+}
+
+// pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
+func (g *Game) pay(p PlayerID, cost ManaCost) {
+	pool := &g.players[p].pool
+	for color, n := range cost.Symbols {
+		pool[color] -= n
+	}
+	for color, n := range g.chooser.GenericMana(g, p, *pool, cost.Generic) {
+		pool[color] -= n
+	}
 }
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
-	top := g.stack[len(g.stack)-1]
-	g.stack = g.stack[:len(g.stack)-1]
-	c, _ := cardNamed(top.name) // CastSpell put only catalogued cards on the stack
-	if c.cardType.isPermanent() {
-		g.putOntoBattlefield(top.owner, top.controller, top.name) // 608.3a
-	} else {
-		owner := &g.players[top.owner]
-		owner.graveyard = append(owner.graveyard, top.name) // 608.2n
+	s := g.stack[len(g.stack)-1]
+	top := s.id
+	switch {
+	case s.ability != nil:
+		g.removeObject(top) // 608.2n: an ability ceases to exist; no ability the engine knows uses the stack yet
+	case g.characteristics(top).types.isPermanent():
+		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
+	default:
+		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}
 	g.passes = 0
-	g.giveActivePlayerPriority() // 117.3b
+	g.givePriority(g.active) // 117.3b
 }
 
-// Stack returns the names of the objects on the stack, from the bottom up: the last one is on top (405.2).
-func (g *Game) Stack() []string {
-	names := make([]string, 0, len(g.stack))
+// Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
+func (g *Game) Stack() []ObjectID {
+	ids := make([]ObjectID, 0, len(g.stack))
 	for _, s := range g.stack {
-		names = append(names, s.name)
+		ids = append(ids, s.id)
 	}
-	return names
+	return ids
 }

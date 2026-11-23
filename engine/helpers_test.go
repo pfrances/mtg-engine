@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -9,11 +10,26 @@ import (
 func mustNewGame(t *testing.T, n int) *engine.Game {
 	t.Helper()
 
-	g, err := engine.NewGame(n)
+	return mustNewGameFrom(t, engine.Config{Players: make([]engine.PlayerConfig, n)})
+}
+
+func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
+	g, err := engine.NewGame(cfg)
 	if err != nil {
-		t.Fatalf("NewGame(%d) returned unexpected error: %v", n, err)
+		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
+}
+
+// commanderConfig returns the configuration of a game with one player per commander, each with no library.
+func commanderConfig(commanders ...string) engine.Config {
+	var cfg engine.Config
+	for _, name := range commanders {
+		cfg.Players = append(cfg.Players, engine.PlayerConfig{Commanders: []string{name}})
+	}
+	return cfg
 }
 
 // passAll has every player pass priority once, in turn order.
@@ -27,16 +43,17 @@ func passAll(g *engine.Game) {
 func newStockedGame(t *testing.T) *engine.Game {
 	t.Helper()
 
-	g := mustNewGame(t, 4)
-	for p := range g.PlayerCount() {
-		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
+	islands := []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4)}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = islands
 	}
-	return g
+	return mustNewGameFrom(t, cfg)
 }
 
 // passRound has every player still in the game pass priority once, which ends the current step.
 func passRound(g *engine.Game) {
-	for p := range g.PlayerCount() {
+	for p := range engine.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
 			g.PassPriority()
 		}
@@ -61,7 +78,7 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
-	id, err := g.PlayLand(p, "Island")
+	id, err := g.PlayLand(p, inHand(t, g, p, "Island"))
 	if err != nil {
 		t.Fatalf("PlayLand(%d, Island) returned unexpected error: %v", p, err)
 	}
@@ -69,14 +86,14 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 }
 
 // mustCastWithFloatingMana puts the card in the player's hand and the mana in their pool, then has them cast it.
-func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p int, name string, mana ...engine.Color) {
+func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) {
 	t.Helper()
 
-	engine.PutInHand(g, p, name)
+	id := engine.PutInHand(g, p, name)[0]
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.CastSpell(p, name); err != nil {
+	if err := g.CastSpell(p, id); err != nil {
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }
@@ -105,14 +122,31 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
 	}
 }
 
-// permanentOf returns the permanent player p controls with the ID; ok is false if they control no such permanent.
-func permanentOf(g *engine.Game, p int, id engine.ObjectID) (perm engine.Permanent, ok bool) {
-	for _, perm := range g.Permanents(p) {
-		if perm.ID == id {
-			return perm, true
+// controls reports whether player p controls the permanent.
+func controls(g *engine.Game, p engine.PlayerID, id engine.ObjectID) bool {
+	return slices.Contains(g.Permanents(p), id)
+}
+
+// names returns the names of the objects.
+func names(g *engine.Game, ids []engine.ObjectID) []string {
+	var names []string
+	for _, id := range ids {
+		names = append(names, g.Name(id))
+	}
+	return names
+}
+
+// inHand returns an object with the name in the player's hand.
+func inHand(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+	t.Helper()
+
+	for _, id := range g.Hand(p) {
+		if g.Name(id) == name {
+			return id
 		}
 	}
-	return engine.Permanent{}, false
+	t.Fatalf("Hand(%d) = %q, want a %s", p, names(g, g.Hand(p)), name)
+	return 0
 }
 
 // mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
@@ -136,7 +170,7 @@ func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack
 }
 
 // mustDeclareBlockers has the defending player declare the blocks.
-func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.Block) {
+func mustDeclareBlockers(t *testing.T, g *engine.Game, p engine.PlayerID, blocks ...engine.Block) {
 	t.Helper()
 
 	if err := g.DeclareBlockers(p, blocks); err != nil {
@@ -145,12 +179,8 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.B
 }
 
 // permanentNames returns the names of the permanents the player controls.
-func permanentNames(g *engine.Game, p int) []string {
-	var names []string
-	for _, perm := range g.Permanents(p) {
-		names = append(names, perm.Name)
-	}
-	return names
+func permanentNames(g *engine.Game, p engine.PlayerID) []string {
+	return names(g, g.Permanents(p))
 }
 
 // atraxa is player 0's commander in the games mustNewCommanderGameInMainPhase starts.
@@ -166,20 +196,17 @@ func atraxaCost() []engine.Color {
 func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	commanders := []string{atraxa, atraxa, atraxa, atraxa}
-	g, err := engine.NewCommanderGame(commanders)
-	if err != nil {
-		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
+	cfg := commanderConfig(atraxa, atraxa, atraxa, atraxa)
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	for p := range g.PlayerCount() {
-		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
-	}
+	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g
 }
 
 // mustTapForMana has the player tap the permanent for mana.
-func mustTapForMana(t *testing.T, g *engine.Game, p int, id engine.ObjectID) {
+func mustTapForMana(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID) {
 	t.Helper()
 
 	if err := g.TapForMana(p, id, engine.ManaChoice{}); err != nil {

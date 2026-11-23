@@ -61,15 +61,14 @@ func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) 
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: elf})
 	mustPassUntil(t, g, 2, engine.StepUpkeep)
 
-	perm, ok := permanentOf(g, 1, giant)
-	if !ok {
-		t.Fatalf("Permanents(1) = %+v, want Hill Giant %d still there", g.Permanents(1), giant)
+	if !controls(g, 1, giant) {
+		t.Fatalf("Permanents(1) = %q, want Hill Giant %d still there", permanentNames(g, 1), giant)
 	}
-	if perm.MinusOneCounters != 1 {
-		t.Errorf("permanentOf(1, Hill Giant).MinusOneCounters = %d, want 1", perm.MinusOneCounters)
+	if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != 1 {
+		t.Errorf("Counters(Hill Giant, %v) = %d, want 1", engine.CounterKindMinusOneMinusOne, got)
 	}
-	if perm.Damage != 0 {
-		t.Errorf("permanentOf(1, Hill Giant).Damage = %d, want 0: infect damage isn't marked", perm.Damage)
+	if got := g.Damage(giant); got != 0 {
+		t.Errorf("Damage(Hill Giant) = %d, want 0: infect damage isn't marked", got)
 	}
 }
 
@@ -86,8 +85,8 @@ func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: elf})
 	passAll(g)
 
-	for p := range 2 {
-		if got, want := g.Graveyard(p), []string{"Glistener Elf"}; !slices.Equal(got, want) {
+	for p := range engine.PlayerID(2) {
+		if got, want := names(g, g.Graveyard(p)), []string{"Glistener Elf"}; !slices.Equal(got, want) {
 			t.Errorf("Graveyard(%d) = %v, want %v", p, got, want)
 		}
 	}

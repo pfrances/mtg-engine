@@ -17,14 +17,14 @@ func TestRule601_2a_CastingPutsTheCardOnTheStack(t *testing.T) {
 	engine.PutInHand(g, 0, "Sol Ring")
 	mustTapForMana(t, g, 0, mustPlayIsland(t, g))
 
-	if err := g.CastSpell(0, "Sol Ring"); err != nil {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Sol Ring")); err != nil {
 		t.Fatalf("CastSpell(0, Sol Ring) returned unexpected error: %v", err)
 	}
 
-	if got, want := g.Stack(), []string{"Sol Ring"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Stack()), []string{"Sol Ring"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %v, want %v", got, want)
 	}
-	if got := g.Hand(0); len(got) != 0 {
+	if got := names(g, g.Hand(0)); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty", got)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
@@ -43,7 +43,7 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 	g.PassPriority()                       // player 1
 	g.PassPriority()                       // player 2
 
-	if err := g.CastSpell(3, "Opt"); err != nil {
+	if err := g.CastSpell(3, inHand(t, g, 3, "Opt")); err != nil {
 		t.Fatalf("CastSpell(3, Opt) returned unexpected error: %v", err)
 	}
 	g.PassPriority() // player 3
@@ -56,7 +56,7 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 	if got, ok := g.PriorityPlayer(); !ok || got != 2 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 2, true: player 2 hasn't passed since player 3 cast Opt", got, ok)
 	}
-	if got, want := g.Stack(), []string{"Opt"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.Stack()), []string{"Opt"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %v, want %v", got, want)
 	}
 }
@@ -70,7 +70,7 @@ func TestRule601_2h_CastingPaysTheManaCost(t *testing.T) {
 	engine.AddMana(g, 0, engine.ColorBlue)
 	engine.AddMana(g, 0, engine.ColorBlue)
 
-	if err := g.CastSpell(0, "Opt"); err != nil {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Opt")); err != nil {
 		t.Fatalf("CastSpell(0, Opt) returned unexpected error: %v", err)
 	}
 
@@ -103,13 +103,13 @@ func TestRule118_3_CantCastWithoutTheMana(t *testing.T) {
 				engine.AddMana(g, 0, c)
 			}
 
-			if err := g.CastSpell(0, tc.card); !errors.Is(err, engine.ErrNotEnoughMana) {
+			if err := g.CastSpell(0, inHand(t, g, 0, tc.card)); !errors.Is(err, engine.ErrNotEnoughMana) {
 				t.Errorf("CastSpell(0, %s) with %v in pool error = %v, want %v", tc.card, tc.pool, err, engine.ErrNotEnoughMana)
 			}
-			if got := g.Hand(0); !slices.Contains(got, tc.card) {
+			if got := names(g, g.Hand(0)); !slices.Contains(got, tc.card) {
 				t.Errorf("Hand(0) = %v, want it to hold %s", got, tc.card)
 			}
-			if got := g.Stack(); len(got) != 0 {
+			if got := names(g, g.Stack()); len(got) != 0 {
 				t.Errorf("Stack() = %v, want empty", got)
 			}
 			for _, c := range allColors() {
@@ -144,7 +144,7 @@ func TestRule107_4b_GenericManaIsPaidWithAnyType(t *testing.T) {
 				engine.AddMana(g, 0, c)
 			}
 
-			if err := g.CastSpell(0, tc.card); err != nil {
+			if err := g.CastSpell(0, inHand(t, g, 0, tc.card)); err != nil {
 				t.Fatalf("CastSpell(0, %s) with %v in pool returned unexpected error: %v", tc.card, tc.pool, err)
 			}
 			for _, c := range allColors() {
@@ -164,7 +164,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 	tests := []struct {
 		name   string
 		card   string
-		player int
+		player engine.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "sorcery_in_upkeep", card: "Ponder", player: 0, setup: func(*testing.T, *engine.Game) {}},
@@ -190,10 +190,10 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 			engine.PutInHand(g, tc.player, tc.card)
 			engine.AddMana(g, tc.player, engine.ColorBlue)
 
-			if err := g.CastSpell(tc.player, tc.card); !errors.Is(err, engine.ErrCantCastNow) {
+			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, tc.card)); !errors.Is(err, engine.ErrCantCastNow) {
 				t.Errorf("CastSpell(%d, %s) error = %v, want %v", tc.player, tc.card, err, engine.ErrCantCastNow)
 			}
-			if got := g.Hand(tc.player); !slices.Contains(got, tc.card) {
+			if got := names(g, g.Hand(tc.player)); !slices.Contains(got, tc.card) {
 				t.Errorf("Hand(%d) = %v, want it to hold %s", tc.player, got, tc.card)
 			}
 			if got := g.ManaInPool(tc.player, engine.ColorBlue); got != 1 {
@@ -212,10 +212,10 @@ func TestRule117_1_SpellsNeedPriority(t *testing.T) {
 	engine.AddMana(g, 0, engine.ColorBlue)
 	g.PassPriority() // player 1 has priority
 
-	if err := g.CastSpell(0, "Opt"); !errors.Is(err, engine.ErrNoPriority) {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Opt")); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("CastSpell(0, Opt) without priority error = %v, want %v", err, engine.ErrNoPriority)
 	}
-	if got := g.Stack(); len(got) != 0 {
+	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %v, want empty", got)
 	}
 }
@@ -226,7 +226,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		player int
+		player engine.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "in_upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
@@ -249,7 +249,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 			engine.PutInHand(g, tc.player, "Opt")
 			engine.AddMana(g, tc.player, engine.ColorBlue)
 
-			if err := g.CastSpell(tc.player, "Opt"); err != nil {
+			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, "Opt")); err != nil {
 				t.Errorf("CastSpell(%d, Opt) returned unexpected error: %v", tc.player, err)
 			}
 		})
@@ -262,29 +262,10 @@ func TestRule305_1_LandsArePlayedNotCast(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t) // player 0 holds the Island they drew
 
-	if err := g.CastSpell(0, "Island"); !errors.Is(err, engine.ErrCantCastLand) {
+	if err := g.CastSpell(0, inHand(t, g, 0, "Island")); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(0, Island) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
-	if got := g.Stack(); len(got) != 0 {
-		t.Errorf("Stack() = %v, want empty", got)
-	}
-}
-
-// TestRule109_3_CardsOutsideTheCatalogCantBeCast checks 109.3, 202.1, 601.2h: the engine doesn't know the characteristics of a card outside its catalog, so not its mana cost either,
-// and it refuses to cast that card rather than cast it for free.
-func TestRule109_3_CardsOutsideTheCatalogCantBeCast(t *testing.T) {
-	t.Parallel()
-
-	g := mustNewGameInMainPhase(t)
-	engine.PutInHand(g, 0, "Black Lotus")
-
-	if err := g.CastSpell(0, "Black Lotus"); !errors.Is(err, engine.ErrUnknownCard) {
-		t.Errorf("CastSpell(0, Black Lotus) error = %v, want %v", err, engine.ErrUnknownCard)
-	}
-	if got := g.Hand(0); !slices.Contains(got, "Black Lotus") {
-		t.Errorf("Hand(0) = %v, want it to hold Black Lotus", got)
-	}
-	if got := g.Stack(); len(got) != 0 {
+	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() = %v, want empty", got)
 	}
 }
