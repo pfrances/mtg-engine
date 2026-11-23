@@ -495,7 +495,12 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Contagion Engine", Cost: ManaCost{Generic: 6}, Types: artifact,
 			Abilities: []Ability{
-				{Trigger: Trigger{Kind: TriggerKindEnters, Self: true}, Targets: []TargetSpec{{Kind: TargetKindPlayer}}},
+				{
+					Trigger: Trigger{Kind: TriggerKindEnters, Self: true}, Targets: []TargetSpec{{Kind: TargetKindPlayer}},
+					Effects: []Effect{{
+						Kind: EffectKindPutCounters, Players: PlayersTarget, Filter: ObjectFilter{Types: creature}, Counter: CounterKindMinusOneMinusOne, Amount: Fixed(1),
+					}},
+				},
 				{Cost: Cost{Mana: ManaCost{Generic: 4}, Tap: true}, Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindProliferate}}},
 			},
 		},

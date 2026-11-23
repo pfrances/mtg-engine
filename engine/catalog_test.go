@@ -293,3 +293,33 @@ func TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl(t *testing.T) 
 		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
 	}
 }
+
+// TestContagionEngineWeakensEachCreatureOfTheTargetPlayerAsItEnters checks Contagion Engine's enters ability: a -1/-1 counter on each creature the targeted player controls,
+// and none on another player's or on a noncreature permanent.
+func TestContagionEngineWeakensEachCreatureOfTheTargetPlayerAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, fixedTargetsChooser{targets: []engine.Target{engine.TargetPlayer(1)}})
+	bears, giant := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	solRing := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	other := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
+
+	passAll(g) // Contagion Engine resolves, and its ability triggers
+	passAll(g) // the ability resolves
+
+	for _, tc := range []struct {
+		id   engine.ObjectID
+		want int
+	}{{bears, 1}, {giant, 1}, {solRing, 0}, {other, 0}} {
+		if got := g.Counters(tc.id, engine.CounterKindMinusOneMinusOne); got != tc.want {
+			t.Errorf("Counters(%s of player %d, -1/-1) = %d, want %d", g.Name(tc.id), mustController(g, tc.id), got, tc.want)
+		}
+	}
+}
+
+// mustController returns the controller of the object.
+func mustController(g *engine.Game, id engine.ObjectID) engine.PlayerID {
+	p, _ := g.Controller(id)
+	return p
+}

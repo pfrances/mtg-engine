@@ -28,6 +28,9 @@ const (
 	EffectKindGetCounters
 	// EffectKindDestroy destroys the effect's target, a permanent, moving it to its owner's graveyard (701.8a).
 	EffectKindDestroy
+	// EffectKindPutCounters puts counters of the effect's kind, as many as its amount, on each permanent matching the effect's filter that one of the effect's players controls (122.6):
+	// "put a -1/-1 counter on each creature target player controls".
+	EffectKindPutCounters
 	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
 	EffectKindCustom
 )
@@ -42,7 +45,7 @@ type Effect struct {
 	// Target is the index, among the targets of the spell or ability, of the one the effect acts on or refers to:
 	// the object it exiles, or the object whose controller [PlayersTargetController] designates.
 	Target int
-	// Filter is what a card searched for must be.
+	// Filter is what a card searched for must be, or a permanent the effect puts counters on.
 	Filter ObjectFilter
 	// Tapped reports whether a permanent the effect puts onto the battlefield enters tapped.
 	Tapped bool
@@ -129,7 +132,7 @@ func (ctx *ResolveCtx) Controller() PlayerID { return ctx.controller }
 // which may have ceased to exist, in which case the getters read its last known information (608.2h).
 func (ctx *ResolveCtx) Source() ObjectID { return ctx.source }
 
-// X returns the value announced for X as the spell was cast (107.3a); 0 for a spell without X and for an ability.
+// X returns the value announced for X as the spell was cast or the ability activated (107.3a); 0 for one without X, and for a triggered ability.
 func (ctx *ResolveCtx) X() int { return ctx.x }
 
 // Target returns the target of the index, as chosen when the spell or ability was put on the stack (601.2c, 603.3d), in the order of its target specs;
@@ -227,8 +230,21 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		for _, p := range g.affected(e, ctx) {
 			g.addPlayerCounters(p, e.Counter, g.amount(e.Amount, ctx))
 		}
+	case EffectKindPutCounters:
+		g.putCountersOnEach(e, ctx)
 	case EffectKindCustom:
 		e.Resolve(ctx)
+	}
+}
+
+// putCountersOnEach puts the effect's counters on each permanent matching its filter that one of its players controls (122.6), all at once.
+func (g *Game) putCountersOnEach(e Effect, ctx *ResolveCtx) {
+	players := g.affected(e, ctx)
+	n := g.amount(e.Amount, ctx)
+	for _, id := range g.battlefield {
+		if slices.Contains(players, g.controller(id)) && g.matches(e.Filter, id, ctx.controller) {
+			g.addCounters(id, e.Counter, n)
+		}
 	}
 }
 
