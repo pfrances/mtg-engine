@@ -2,6 +2,8 @@
 
 Rules engine for Magic: The Gathering, built to simulate games for deckbuilding, in every format: multiplayer and duel Commander (one or two commanders, partner and the like), and formats without commanders, from 2 players up. Special variants such as Archenemy, Planechase or Two-Headed Giant are out of scope.
 
+Current state and next steps: issue #45 (roadmap and handoff); keep it up to date. The backlog is the open issues.
+
 The target deck, its variants, the opponents' decks and the Forge results used for calibration are in the private repo `pfrances/mtg-deck`. Its `atraxa-poison-b3.txt` is the reference deck list.
 
 ## How we work
