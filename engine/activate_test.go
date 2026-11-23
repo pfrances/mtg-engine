@@ -362,3 +362,22 @@ func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
 		t.Errorf("IsTapped(Test Talisman) = true, want false")
 	}
 }
+
+// TestRule107_3_NoXForAnAbilityWithoutX checks 107.3, 602.2b: a player announces a value for X only for an ability with {X} in its cost,
+// so activating "{1}: Draw a card" with an X other than 0 is illegal, even with the mana it would cost.
+func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Mana: engine.ManaCost{Generic: 1}}))
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
+
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{X: 2}); !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("ActivateAbility(0, Test Relic, X=2) error = %v, want %v", err, engine.ErrIllegalX)
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+}

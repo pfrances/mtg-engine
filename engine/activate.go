@@ -62,8 +62,8 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
 	}
-	if choices.X < 0 {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 107.3a, 107.1b
+	if !a.Cost.Mana.legalX(choices.X) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 107.3
 	}
 	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)

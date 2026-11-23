@@ -65,6 +65,9 @@ type ManaCost struct {
 	X       int  // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
 }
 
+// legalX reports whether x is a legal value to announce for X in the cost (107.3): one that isn't negative (107.1b), and 0 unless the cost has {X} (107.3a).
+func (c ManaCost) legalX(x int) bool { return x >= 0 && (x == 0 || c.X > 0) }
+
 // withX returns the cost with the value x announced for X: each {X} is generic mana of that value (107.3a).
 func (c ManaCost) withX(x int) ManaCost {
 	c.Generic += x * c.X
