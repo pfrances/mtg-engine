@@ -109,3 +109,6 @@ func ExilePermanent(g *Game, id ObjectID) {
 
 // CheckDefinition returns why the card definition is malformed, if it is, as the catalog checks each of its definitions as it is built.
 var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge to an internal leaf, the stdlib's export_test.go shape
+
+// PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
+func PerformStateBasedActions(g *Game) { g.performStateBasedActions() }
