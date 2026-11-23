@@ -14,7 +14,7 @@ func targetCreature() []engine.TargetSpec { return twoCreatures()[:1] }
 func targetGetsMinusOne(n int) engine.Ability {
 	return engine.Ability{
 		Targets: targetCreature(),
-		Effects: []engine.Effect{{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(n), PT: engine.PTChange{Power: -1, Toughness: -1}}},
+		Effects: []engine.Effect{{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(1), PT: engine.PTChange{Power: -n, Toughness: -n}}},
 	}
 }
 
@@ -49,7 +49,7 @@ func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
 	mustCastTestSpell(t, g, engine.Ability{
 		Targets: targetCreature(),
 		Effects: []engine.Effect{
-			{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(2), PT: engine.PTChange{Power: 1, Toughness: 1}},
+			{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(1), PT: engine.PTChange{Power: 2, Toughness: 2}},
 			{Kind: engine.EffectKindCustom, Resolve: func(ctx *engine.ResolveCtx) { ctx.DealDamage(ctx.Object(), ctx.Target(0), 3) }},
 		},
 	}, bears)

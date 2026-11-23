@@ -273,7 +273,8 @@ func mustIndexByName(defs []*CardDef) map[string]*CardDef {
 }
 
 // checkDefinition returns why the card definition is malformed, if it is: an effect of one of its abilities uses a target the ability doesn't have,
-// or one of a kind that doesn't fit what the effect does with it, or has an amount that reads the permanent it modifies while it modifies none;
+// or one of a kind that doesn't fit what the effect does with it, or has an amount that reads the permanent it modifies while it modifies none,
+// or modifies power and toughness with a fixed amount other than 1 (see [Effect.PT]);
 // or a cost has life to pay other than a fixed number or X, or the spell's additional cost acts on the permanent whose ability it would be.
 func checkDefinition(def *CardDef) error {
 	if err := checkCostLife(def.AdditionalCost); err != nil {
@@ -293,6 +294,9 @@ func checkDefinition(def *CardDef) error {
 			}
 			if e.Amount.readsIt() && !e.modifiesPermanents() {
 				return fmt.Errorf("card %s: ability %d: effect %d: its amount reads the permanent it modifies, and it modifies none", def.Name, i, j)
+			}
+			if e.modifiesPT() && e.Amount.kind == amountFixed && e.Amount.n != 1 {
+				return fmt.Errorf("card %s: ability %d: effect %d: a change to power and toughness of fixed amount %d, not 1 with the whole change", def.Name, i, j, e.Amount.n)
 			}
 		}
 	}
@@ -659,7 +663,7 @@ func catalogCards() []*CardDef {
 			Name: "Drown in Ichor", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: sorcery,
 			Abilities: []Ability{{
 				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
-				Effects: []Effect{{Kind: EffectKindModifyPT, Amount: Fixed(4), PT: PTChange{Power: -1, Toughness: -1}}, {Kind: EffectKindProliferate}},
+				Effects: []Effect{{Kind: EffectKindModifyPT, Amount: Fixed(1), PT: PTChange{Power: -4, Toughness: -4}}, {Kind: EffectKindProliferate}},
 			}},
 		},
 		// As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of turn.

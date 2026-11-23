@@ -110,3 +110,37 @@ func TestCheckDefinitionRejectsACostThatDoesntFitWhatItIsTheCostOf(t *testing.T)
 		})
 	}
 }
+
+// TestCheckDefinitionRejectsAChangeToPowerAndToughnessNotInItsCanonicalForm checks that a card definition is malformed when an effect modifying power and toughness
+// has a fixed amount other than 1: a fixed change is written whole with the amount 1, "gets -4/-4" being Fixed(1) with -4/-4,
+// so an effect without an amount, which would change nothing, isn't one.
+func TestCheckDefinitionRejectsAChangeToPowerAndToughnessNotInItsCanonicalForm(t *testing.T) {
+	t.Parallel()
+
+	permanent := []engine.TargetSpec{{Kind: engine.TargetKindPermanent}}
+	minusFour := engine.PTChange{Power: -4, Toughness: -4}
+	minusOne := engine.PTChange{Power: -1, Toughness: -1}
+	tests := []struct {
+		name    string
+		targets []engine.TargetSpec
+		effect  engine.Effect
+		wantErr bool
+	}{
+		{name: "fixed_change_whole", targets: permanent, effect: engine.Effect{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(1), PT: minusFour}},
+		{name: "x_times_the_change", effect: engine.Effect{Kind: engine.EffectKindModifyEachPT, Amount: engine.ValueOfX(), PT: minusOne}},
+		{name: "no_amount", targets: permanent, effect: engine.Effect{Kind: engine.EffectKindModifyPT, PT: minusFour}, wantErr: true},
+		{name: "each_without_an_amount", effect: engine.Effect{Kind: engine.EffectKindModifyEachPT, PT: minusOne}, wantErr: true},
+		{name: "fixed_amount_of_4", targets: permanent, effect: engine.Effect{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(4), PT: minusOne}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			def := &engine.CardDef{Name: "Test Spell", Types: engine.NewTypeSet(engine.CardTypeInstant), Abilities: []engine.Ability{{Targets: tc.targets, Effects: []engine.Effect{tc.effect}}}}
+
+			if err := engine.CheckDefinition(def); (err != nil) != tc.wantErr {
+				t.Errorf("CheckDefinition(%+v) = %v, want error presence = %t", tc.effect, err, tc.wantErr)
+			}
+		})
+	}
+}

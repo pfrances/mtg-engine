@@ -61,7 +61,9 @@ type Effect struct {
 	Tapped bool
 	// Counter is the kind of counters the effect gives.
 	Counter CounterKind
-	// PT is the change to power and toughness an effect that modifies them gives for each one of its amount: -1/-1 for "gets -X/-X".
+	// PT is the change to power and toughness an effect that modifies them gives for each one of its amount. A fixed change is written whole with the amount 1,
+	// "gets -4/-4" being Fixed(1) with -4/-4; a change that varies is written for one with the amount that varies, "gets -X/-X" being ValueOfX() with -1/-1.
+	// [checkDefinition] rejects any other fixed amount, 0 included.
 	PT PTChange
 	// Resolve is what an EffectKindCustom effect does. It reads and changes the game only through ctx, so that every change goes through the engine's paths;
 	// it must keep no state of its own between calls, as [Game.Clone] shares it.
@@ -362,6 +364,11 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx, it ObjectID) int {
 
 // readsIt reports whether the amount reads the permanent the effect it is the amount of modifies: "its controller".
 func (a Amount) readsIt() bool { return a.kind == amountPoisonOfItsController }
+
+// modifiesPT reports whether the effect changes power and toughness (613.4c).
+func (e Effect) modifiesPT() bool {
+	return e.Kind == EffectKindModifyPT || e.Kind == EffectKindModifyEachPT
+}
 
 // modifiesPermanents reports whether the effect modifies permanents, working its amount out for each one it modifies (608.2h).
 func (e Effect) modifiesPermanents() bool {
