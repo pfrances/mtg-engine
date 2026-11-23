@@ -63,8 +63,6 @@ type object struct {
 	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	lastKnown *characteristics
-	// timestamp is the permanent's timestamp, given as it entered the battlefield (613.7d); 0 for an object in another zone.
-	timestamp int
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -253,9 +251,6 @@ func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
-	if o.zone == zoneBattlefield {
-		o.timestamp = g.newTimestamp() // 613.7d
-	}
 	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
