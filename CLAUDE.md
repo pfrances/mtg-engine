@@ -2,11 +2,27 @@
 
 Rules engine for Magic: The Gathering, built to simulate games for deckbuilding, in every format: multiplayer and duel Commander (one or two commanders, partner and the like), and formats without commanders, from 2 players up. Special variants such as Archenemy, Planechase or Two-Headed Giant are out of scope.
 
+The target deck, its variants, the opponents' decks and the Forge results used for calibration are in the private repo `pfrances/mtg-deck`. Its `atraxa-poison-b3.txt` is the reference deck list.
+
 ## How we work
 
+- Talk with the user in French. Code, commits, PRs and issues are in English.
 - Test-driven: one rule per red → green cycle, then cards one by one (most-played Commander cards first), adjusting the engine as cards require it.
 - Rule tests are named after the Comprehensive Rules number they cover, e.g. `TestRule704_5c_TenPoisonCountersLose`.
 - Tests go through the public API of `engine` (`package engine_test`).
+- One branch and one PR per feature. Each commit message is one sentence that describes the behaviour, with the rule numbers in parentheses. No attribution lines in commits or PRs.
+- After each feature, run two reviews in parallel: standards (style guide, idioms, API) and rules (Comprehensive Rules, Oracle text). Fix only what matters, not nits.
+- Then open the PR. Once a feature is reviewed and fixed, Claude merges it into `main` itself, as a merge commit. The PR body describes the architecture: the bodies of #21, #28, #36, #37, #39 and #43 are the design record.
+- Track deferred work as GitHub issues, and close the issues a PR finishes (`Closes #N`).
+- Surface real design decisions to the user, with a recommendation. Make the simplest sound choice for everything else.
+- Keep the main context small: delegate to subagents (builder → two reviewers in parallel → fixer). The main agent coordinates, verifies and merges.
+- No new ADRs: decisions go in PR bodies and issues.
+
+## Tooling notes
+
+- `task` may not be installed. Then run `golangci-lint run ./...` and `go test -race ./...` directly.
+- `gh issue view` and `gh pr edit --base` fail on this repo (Projects classic GraphQL deprecation). Use `gh api repos/pfrances/mtg-engine/issues/N --jq .body`, and `gh api -X PATCH repos/pfrances/mtg-engine/pulls/N -f base=main` to retarget a PR.
+- gopls "undefined: Game" diagnostics are workspace noise. Trust `go test` and the linter.
 
 ## Go style guide
 
