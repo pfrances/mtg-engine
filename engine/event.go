@@ -15,8 +15,6 @@ const (
 // event is something that happened in the game, as triggered abilities see it (603.2). Which fields mean something depends on its kind.
 type event struct {
 	kind eventKind
-	// batch numbers the events in the order they happened; events that happened simultaneously, such as state-based actions (704.3) or damage dealt at once (120.2), share it.
-	batch int
 
 	object    ObjectID // for a zone change, the object that left its zone
 	newObject ObjectID // for a zone change, the object it became (400.7); 0 if it ceased to exist
@@ -28,17 +26,16 @@ type event struct {
 	damage damage // for damage, the damage dealt
 }
 
-// record adds the event to the events since triggered abilities were last checked (603.2).
-// It happens on its own, as a batch of its own, unless it is recorded between [Game.beginSimultaneous] and [Game.endSimultaneous].
+// record adds the event to the batch of events happening now.
+// The batch is the event alone, and closes at once, unless it is recorded between [Game.beginSimultaneous] and [Game.endSimultaneous].
 func (g *Game) record(e event) {
-	e.batch = g.batch
 	g.events = append(g.events, e)
 	if g.simultaneousDepth == 0 {
-		g.batch++
+		g.closeBatch()
 	}
 }
 
-// beginSimultaneous starts a single event (704.3): every event recorded until the matching [Game.endSimultaneous] shares one batch,
+// beginSimultaneous starts a single event (704.3): every event recorded until the matching [Game.endSimultaneous] is part of one batch,
 // so that each triggered ability looking back in time sees them all (603.10a).
 // Simultaneous actions begun inside other simultaneous actions are part of the same event.
 func (g *Game) beginSimultaneous() { g.simultaneousDepth++ }
@@ -47,6 +44,13 @@ func (g *Game) beginSimultaneous() { g.simultaneousDepth++ }
 func (g *Game) endSimultaneous() {
 	g.simultaneousDepth--
 	if g.simultaneousDepth == 0 {
-		g.batch++
+		g.closeBatch()
 	}
+}
+
+// closeBatch checks the batch of events that just happened for the triggered abilities they trigger (603.2), which wait to be put on the stack, then forgets the events.
+// Checking as the batch closes, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10).
+func (g *Game) closeBatch() {
+	g.pending = append(g.pending, g.triggered()...)
+	g.events = g.events[:0]
 }
