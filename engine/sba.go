@@ -4,17 +4,19 @@ import "slices"
 
 // beforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
-// It reports whether the passes so far no longer tell whether everyone has passed in succession: a player left the game, or an ability went on the stack.
+// It reports whether it performed any state-based action or put any ability on the stack, and whether the passes so far no longer tell
+// whether everyone has passed in succession: a player left the game, or an ability went on the stack.
 // Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
-func (g *Game) beforePriority() (restart bool) {
+func (g *Game) beforePriority() (acted, restart bool) {
 	for {
 		performed, playerLeft := g.performStateBasedActions()
+		acted = acted || performed
 		restart = restart || playerLeft
 		if performed {
 			continue // 704.3: the check is repeated
 		}
 		if g.putTriggersOnStack() {
-			restart = true
+			acted, restart = true, true
 			continue // 603.3b: the game checks state-based actions again
 		}
 		break
@@ -30,7 +32,7 @@ func (g *Game) beforePriority() (restart bool) {
 			}
 		}
 	}
-	return restart
+	return acted, restart
 }
 
 // performStateBasedActions finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).

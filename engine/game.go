@@ -298,6 +298,10 @@ func (g *Game) PassPriority() {
 		return
 	}
 	g.endStep()
+	if g.step == StepCleanup {
+		g.beginStep(StepCleanup) // 514.3a: another cleanup step
+		return
+	}
 	g.beginStep(g.step + 1)
 }
 
@@ -333,8 +337,18 @@ func (g *Game) beginStep(s Step) {
 	if len(g.combat.declaring) > 0 {
 		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority
 	}
-	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
-	// TODO(#12): 514.3a: check state-based actions during cleanup, and give priority if any are performed.
+	// 502.4, 514.3: no player receives priority during the untap and cleanup steps; what happens during the untap step waits for the upkeep,
+	// but players receive priority during the cleanup step if state-based actions are performed or abilities trigger in it (514.3a).
+	if s == StepCleanup {
+		acted, _ := g.beforePriority()
+		if g.over {
+			return
+		}
+		if acted {
+			g.givePriority(g.active)
+			return
+		}
+	}
 	if s == StepUntap || s == StepCleanup {
 		g.endStep()
 		g.beginStep(s + 1)
@@ -371,7 +385,7 @@ func (g *Game) turnBasedActions(s Step) {
 // givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
 // if p has left it by then (800.4a, 800.4j).
 func (g *Game) givePriority(p PlayerID) {
-	if g.beforePriority() {
+	if _, restart := g.beforePriority(); restart {
 		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
 		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
 		g.passes = 0
