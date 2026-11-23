@@ -271,3 +271,29 @@ func TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T)
 		t.Errorf("Life(1) = %d, want 34", got)
 	}
 }
+
+// TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker checks 702.19c, 702.2c: for a creature with trample and deathtouch, 1 damage is lethal to each blocker,
+// so a 3/3 blocked by two Grizzly Bears assigns 1 to each and tramples over for 1.
+func TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	trampler := mustCastDef(t, g, &engine.CardDef{
+		Name: "Test Trampler", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Keywords: engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDeathtouch, engine.KeywordHaste), Power: 3, Toughness: 3,
+	}, engine.ColorGreen)
+	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: trampler, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: trampler}, engine.Block{Blocker: second, Attacker: trampler})
+
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears", "Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}
