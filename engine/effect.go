@@ -60,6 +60,8 @@ const (
 	// PlayersTargetController is the controller of the effect's target, an object: "its controller".
 	// For an object that has left its zone, the controller it last had (608.2h).
 	PlayersTargetController
+	// PlayersTarget is the effect's target, a player.
+	PlayersTarget
 )
 
 // amountKind is how an [Amount] is worked out.
@@ -70,6 +72,8 @@ const (
 	amountFixed amountKind = iota
 	// amountPowerOfTarget is the power of a target, an object.
 	amountPowerOfTarget
+	// amountX is the value of X announced for the spell (107.3a).
+	amountX
 )
 
 // Amount is a number an effect uses (107.1), worked out as the effect is applied (608.2h); its zero value is the number 0.
@@ -86,12 +90,17 @@ func Fixed(n int) Amount { return Amount{n: n} }
 // For an object that has left its zone, it is the power it last had (608.2h).
 func PowerOfTarget(target int) Amount { return Amount{kind: amountPowerOfTarget, target: target} }
 
+// ValueOfX returns the amount that is X, as announced for the spell as it was cast (107.3a).
+func ValueOfX() Amount { return Amount{kind: amountX} }
+
 // ResolveCtx is what a spell or ability resolving knows about itself (608.2).
 type ResolveCtx struct {
 	// Object is the spell or ability resolving.
 	Object ObjectID
 	// Controller is the player who controls it (109.5).
 	Controller PlayerID
+	// X is the value announced for X as it was cast (107.3a); 0 for a spell without X and for an ability.
+	X int
 	// Targets are its targets, as chosen when it was put on the stack (601.2c, 603.3d), in the order of its target specs; see [ResolveCtx.Legal].
 	Targets []Target
 
@@ -113,7 +122,8 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 // resolve has the spell or ability on the stack follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b).
 func (g *Game) resolve(id ObjectID, ability *Ability) {
-	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Targets: g.objects[id].targets, g: g, specs: ability.Targets}
+	o := &g.objects[id]
+	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), X: o.x, Targets: o.targets, g: g, specs: ability.Targets}
 	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets, ctx.Controller) {
 		return
 	}
@@ -175,6 +185,8 @@ func (g *Game) amount(a Amount, ctx *ResolveCtx) int {
 		return a.n
 	case amountPowerOfTarget:
 		return g.characteristics(ctx.Targets[a.target].Object).power
+	case amountX:
+		return ctx.X
 	default:
 		return 0
 	}
@@ -193,6 +205,8 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 			}
 		}
 		return opponents
+	case PlayersTarget:
+		return []PlayerID{ctx.Targets[e.Target].Player}
 	case PlayersTargetController:
 		return []PlayerID{g.controller(ctx.Targets[e.Target].Object)}
 	default:

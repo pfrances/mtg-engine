@@ -346,6 +346,14 @@ func catalogCards() []*CardDef {
 				},
 			}},
 		},
+		// Target player draws X cards.
+		{
+			Name: "Stroke of Genius", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2, X: 1}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPlayer}},
+				Effects: []Effect{{Kind: EffectKindDraw, Players: PlayersTarget, Amount: ValueOfX()}},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.

@@ -188,3 +188,53 @@ func TestRule115_1_TargetRestrictedByWhoControlsIt(t *testing.T) {
 		})
 	}
 }
+
+// TestRule107_3a_CasterChoosesXAndPaysIt checks 107.3a, 601.2b, 601.2f, 115.1: the caster of Stroke of Genius, {X}{2}{U}, announces the value of X as they cast it
+// and targets a player; X is part of its total cost, and stays the value announced while it resolves: the player it targets draws X cards.
+func TestRule107_3a_CasterChoosesXAndPaysIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	hand := len(g.Hand(1))
+	blue := []engine.Color{engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue}
+
+	mustCastWith(t, g, 0, "Stroke of Genius", engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(1)}, X: 2}, blue...)
+	if got := g.ManaInPool(0, engine.ColorBlue); got != 0 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 0: X=2 adds {2} to the cost", engine.ColorBlue, got)
+	}
+	passAll(g)
+
+	if got, want := len(g.Hand(1)), hand+2; got != want {
+		t.Errorf("len(Hand(1)) = %d, want %d", got, want)
+	}
+}
+
+// TestRule107_3a_CantPayForX checks 107.3a, 601.2f, 118.3: X is part of the total cost, so a caster can't announce an X they can't pay for, nor a negative X.
+func TestRule107_3a_CantPayForX(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		x    int
+		want error
+	}{
+		{name: "too_large", x: 3, want: engine.ErrNotEnoughMana},
+		{name: "negative", x: -1, want: engine.ErrIllegalX},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id := engine.PutInHand(g, 0, "Stroke of Genius")[0]
+			for range 5 {
+				engine.AddMana(g, 0, engine.ColorBlue)
+			}
+			choices := engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(1)}, X: tc.x}
+
+			if err := g.CastSpell(0, id, choices); !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Stroke of Genius, %+v) with 5 mana error = %v, want %v", choices, err, tc.want)
+			}
+		})
+	}
+}
