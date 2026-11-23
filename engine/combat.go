@@ -40,7 +40,7 @@ func (g *Game) DeclareAttackers(p int, attacks []Attack) error {
 	}
 	pl := &g.players[p]
 	for _, a := range attacks {
-		pl.permanent(a.Attacker).Tapped = true // 508.1f
+		pl.permanent(a.Attacker).Tapped = true // 508.1f; TODO(#10): unless it has vigilance
 	}
 	g.attacks = slices.Clone(attacks)
 	g.declaring = nil
@@ -71,6 +71,7 @@ func (g *Game) checkAttacks(p int, attacks []Attack) error {
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a),
 // and under their control continuously since their most recent turn began, which is the current turn (302.6).
+// TODO(#10): haste lifts the second condition.
 func (g *Game) canAttack(perm Permanent) bool {
 	c, _ := cardNamed(perm.Name)
 	return c.cardType == cardTypeCreature && !perm.Tapped && perm.enteredTurn < g.turn
@@ -151,6 +152,7 @@ func canBlock(perm Permanent) bool {
 }
 
 // dealCombatDamage has each attacking and blocking creature assign its combat damage (510.1), then deals it all at once (510.2).
+// TODO(#11): track the combat damage each commander deals to each player.
 func (g *Game) dealCombatDamage() {
 	var dealt []damage
 	for _, a := range g.attacks {
