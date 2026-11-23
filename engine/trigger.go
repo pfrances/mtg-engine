@@ -12,6 +12,13 @@ type TriggeredAbility struct {
 	Ability int      // the index of the ability among the source's abilities
 }
 
+// pendingTrigger is a triggered ability waiting to be put on the stack, with the player who controlled its source as it triggered, who controls it (603.3a, 109.4b).
+type pendingTrigger struct {
+	TriggeredAbility
+
+	controller PlayerID
+}
+
 // putTriggersOnStack checks the events recorded since the last check for the triggered abilities they trigger (603.2), forgets them,
 // and puts those abilities on the stack, each player in APNAP order putting the ones they control (603.3b). It reports whether it put any.
 func (g *Game) putTriggersOnStack() bool {
@@ -25,8 +32,8 @@ func (g *Game) putTriggersOnStack() bool {
 		}
 		var theirs []TriggeredAbility
 		for _, t := range triggered {
-			if g.controller(t.Source) == p {
-				theirs = append(theirs, t)
+			if t.controller == p {
+				theirs = append(theirs, t.TriggeredAbility)
 			}
 		}
 		if len(theirs) == 0 {
@@ -43,18 +50,18 @@ func (g *Game) putTriggersOnStack() bool {
 // triggered returns the triggered abilities the recorded events trigger, in the order the events happened, then by source.
 // The sources checked for an event are the permanents on the battlefield immediately after it (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
-func (g *Game) triggered() []TriggeredAbility {
+func (g *Game) triggered() []pendingTrigger {
 	if len(g.events) == 0 {
 		return nil
 	}
 	sources := g.possibleSources()
-	var triggered []TriggeredAbility
+	var triggered []pendingTrigger
 	for _, e := range g.events {
 		for _, s := range sources {
 			abilities := g.characteristics(s.id).abilities
 			for i, a := range abilities {
 				if g.triggersOn(a.Trigger, s, e) {
-					triggered = append(triggered, TriggeredAbility{Source: s.id, Ability: i})
+					triggered = append(triggered, pendingTrigger{TriggeredAbility{Source: s.id, Ability: i}, g.controller(s.id)})
 				}
 			}
 		}
@@ -67,6 +74,12 @@ type possibleSource struct {
 	id            ObjectID
 	entered, left int
 }
+
+// saw reports whether the permanent was on the battlefield immediately after the event (603.10).
+func (s possibleSource) saw(e event) bool { return s.entered <= e.batch && e.batch < s.left }
+
+// sawLookingBack reports whether the permanent was on the battlefield immediately before the event (603.10a).
+func (s possibleSource) sawLookingBack(e event) bool { return s.entered < e.batch && e.batch <= s.left }
 
 // possibleSources returns the permanents on the battlefield now or that left it during the recorded events, in the order they became objects.
 func (g *Game) possibleSources() []possibleSource {
@@ -107,9 +120,3 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 		return false // not a triggered ability
 	}
 }
-
-// saw reports whether the permanent was on the battlefield immediately after the event (603.10).
-func (s possibleSource) saw(e event) bool { return s.entered <= e.batch && e.batch < s.left }
-
-// sawLookingBack reports whether the permanent was on the battlefield immediately before the event (603.10a).
-func (s possibleSource) sawLookingBack(e event) bool { return s.entered < e.batch && e.batch <= s.left }
