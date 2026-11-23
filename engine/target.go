@@ -91,10 +91,10 @@ func (f ControllerFilter) allows(p, you PlayerID) bool {
 	}
 }
 
-// ErrWrongNumberOfTargets is returned when a player casts a spell choosing more or fewer targets than its text has instances of the word "target" (601.2c).
+// ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than its text has instances of the word "target" (601.2c).
 var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
 
-// ErrIllegalTarget is returned when a player casts a spell choosing a target that doesn't fit what it can target (115.1, 601.2c).
+// ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c).
 var ErrIllegalTarget = errors.New("illegal target")
 
 // checkTargets returns why the targets chosen for a spell or ability with the specs, which player you controls, aren't legal (601.2c), if they aren't:

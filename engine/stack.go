@@ -16,11 +16,12 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 type CastChoices struct {
 	// Targets are the targets the player chooses for the spell (601.2c), one for each of its target specs, in order.
 	Targets []Target
-	// X is the value the player announces for X in the spell's mana cost (107.3a, 601.2b); a spell without one ignores it.
+	// X is the value the player announces for X in the spell's mana cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
 }
 
-// ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b).
+// ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b),
+// or a value other than 0 for a spell or ability without {X} in its cost (107.3).
 var ErrIllegalX = errors.New("illegal value for X")
 
 // CastSpell has the player cast a card from their hand (601.2) with the choices they make for it.
@@ -46,7 +47,7 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 }
 
 // checkCastable returns the total cost for player p to cast the object, its mana cost with the value x announced for X, plus the additional generic mana (601.2f),
-// or why they can't cast it now: it's a land, it isn't the right time, X is negative, or they can't pay the cost.
+// or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the cost.
 func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCost, error) {
 	c := g.characteristics(id)
 	if c.types.Has(CardTypeLand) {
@@ -55,12 +56,11 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (ManaCo
 	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
 		return ManaCost{}, ErrCantCastNow // 117.1a, 304.1
 	}
-	if x < 0 {
-		return ManaCost{}, ErrIllegalX
+	if !c.cost.legalX(x) {
+		return ManaCost{}, ErrIllegalX // 107.3
 	}
-	cost := c.cost
-	cost.Generic += additional + x*cost.X // 107.3a: {X} is generic mana of the value announced
-	cost.X = 0
+	cost := c.cost.withX(x) // 107.3a
+	cost.Generic += additional
 	if !g.players[p].pool.canPay(cost) {
 		return ManaCost{}, ErrNotEnoughMana // 601.2h: unpayable costs can't be paid
 	}
@@ -119,7 +119,8 @@ func (g *Game) resolveTop() {
 	g.givePriority(g.active) // 117.3b
 }
 
-// spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2): its ability that is neither a mana ability nor a triggered ability.
+// spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):
+// its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
 // It returns nil for a spell without one, and for a permanent spell, which has none (113.3a).
 func (g *Game) spellAbility(id ObjectID) *Ability {
 	c := g.characteristics(id)
@@ -128,7 +129,7 @@ func (g *Game) spellAbility(id ObjectID) *Ability {
 	}
 	abilities := c.abilities
 	for i := range abilities {
-		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 {
+		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && !abilities[i].Activated {
 			return &abilities[i]
 		}
 	}

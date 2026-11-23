@@ -239,6 +239,25 @@ func TestRule107_3a_CantPayForX(t *testing.T) {
 	}
 }
 
+// TestRule107_3_NoXForASpellWithoutX checks 107.3, 601.2b: a player announces a value for X only for a spell with {X} in its cost,
+// so casting Grizzly Bears with an X other than 0 is illegal, even with the mana it would cost.
+func TestRule107_3_NoXForASpellWithoutX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+	for range 4 {
+		engine.AddMana(g, 0, engine.ColorGreen)
+	}
+
+	if err := g.CastSpell(0, id, engine.CastChoices{X: 2}); !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("CastSpell(0, Grizzly Bears, X=2) error = %v, want %v", err, engine.ErrIllegalX)
+	}
+	if got := g.ManaInPool(0, engine.ColorGreen); got != 4 {
+		t.Errorf("ManaInPool(0, G) = %d, want 4", got)
+	}
+}
+
 // TestRule107_1b_NegativeAmountCountsAsZero checks 107.1b, 208.1: Giant Spider, a 2/4 with three -1/-1 counters, has power -1, so Swords to Plowshares
 // has its controller gain 0 life, not lose 1: a calculation that determines the result of an effect and yields a negative number gives 0 instead.
 func TestRule107_1b_NegativeAmountCountsAsZero(t *testing.T) {

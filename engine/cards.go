@@ -128,10 +128,17 @@ type Ability struct {
 	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
 	Trigger Trigger
+	// Activated reports whether the ability is an activated ability (113.3b, 602.1), one with a cost and an effect, written "[Cost]: [Effect.]".
+	// It is false for a "{T}: Add ..." mana ability whose cost Mana describes, though it is an activated ability too (605.1a).
+	Activated bool
+	// Cost is the activation cost of the activated ability the ability is (602.1a), which may be {0}, its zero value; the zero value if it isn't an activated ability.
+	Cost Cost
+	// SorcerySpeed reports whether the activated ability reads "Activate only as a sorcery" (602.5d).
+	SorcerySpeed bool
 	// Targets describe what the ability targets, one spec for each instance of the word "target" in its text, in order (115.1).
 	Targets []TargetSpec
-	// Effects are the instructions the ability follows as it resolves, in order (608.2c): a triggered ability,
-	// or the spell ability of an instant or sorcery (113.3a), which is its ability that is neither a mana ability nor a triggered ability.
+	// Effects are the instructions the ability follows as it resolves, in order (608.2c): a triggered or activated ability,
+	// or the spell ability of an instant or sorcery (113.3a), which is its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
 	Effects []Effect
 }
 
@@ -485,6 +492,27 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Collective Unconscious", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 4}, Types: sorcery,
 			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindDraw, Amount: CountOf(ObjectFilter{Types: creature, Controller: ControllerYou})}}}},
+		},
+		// When Contagion Engine enters, put a -1/-1 counter on each creature target player controls. {4}, {T}: Proliferate twice.
+		{
+			Name: "Contagion Engine", Cost: ManaCost{Generic: 6}, Types: artifact,
+			Abilities: []Ability{
+				{
+					Trigger: Trigger{Kind: TriggerKindEnters, Self: true}, Targets: []TargetSpec{{Kind: TargetKindPlayer}},
+					Effects: []Effect{{
+						Kind: EffectKindPutCounters, Players: PlayersTarget, Filter: ObjectFilter{Types: creature}, Counter: CounterKindMinusOneMinusOne, Amount: Fixed(1),
+					}},
+				},
+				{Activated: true, Cost: Cost{Mana: ManaCost{Generic: 4}, Tap: true}, Effects: []Effect{{Kind: EffectKindProliferate}, {Kind: EffectKindProliferate}}},
+			},
+		},
+		// Each opponent sacrifices a creature or planeswalker of their choice and gets a poison counter.
+		{
+			Name: "Vraska's Fall", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 2}, Types: instant,
+			Abilities: []Ability{{Effects: []Effect{
+				{Kind: EffectKindSacrifice, Players: PlayersEachOpponent, Filter: ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker)}, Amount: Fixed(1)},
+				{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+			}}},
 		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},

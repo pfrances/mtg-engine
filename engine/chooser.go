@@ -29,6 +29,10 @@ type Chooser interface {
 	// Like Proliferate, the engine checks this choice: it removes from the stack an ability for which the targets returned aren't legal,
 	// as it does one for which no legal choice exists.
 	Targets(g *Game, p PlayerID, ability ObjectID, candidates [][]Target) []Target
+	// Sacrifice returns the n permanents player p chooses to sacrifice (701.21a), among the candidates, which number more than n, in the order they entered the battlefield.
+	// The engine checks this choice: it ignores what isn't a candidate, or returned twice, and makes up any shortfall with the first candidates not chosen,
+	// since sacrificing them isn't optional.
+	Sacrifice(g *Game, p PlayerID, candidates []ObjectID, n int) []ObjectID
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -99,11 +103,21 @@ func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, p
 // Search finds the first card it is given.
 func (DefaultChooser) Search(_ *Game, _ PlayerID, found []ObjectID, _ bool) ObjectID { return found[0] }
 
-// Targets chooses the first candidate for each target.
-func (DefaultChooser) Targets(_ *Game, _ PlayerID, _ ObjectID, candidates [][]Target) []Target {
+// Targets chooses the first candidate for each target, except that it chooses p only if no other candidate is legal:
+// among the players, it prefers the first of p's opponents, all still in the game since they are legal targets (800.4a),
+// as what a player targets with an ability usually harms that player.
+func (DefaultChooser) Targets(_ *Game, p PlayerID, _ ObjectID, candidates [][]Target) []Target {
 	chosen := make([]Target, len(candidates))
 	for i, legal := range candidates {
 		chosen[i] = legal[0]
+		if chosen[i] == TargetPlayer(p) && len(legal) > 1 {
+			chosen[i] = legal[1]
+		}
 	}
 	return chosen
+}
+
+// Sacrifice chooses the first n candidates, those that have been on the battlefield the longest.
+func (DefaultChooser) Sacrifice(_ *Game, _ PlayerID, candidates []ObjectID, n int) []ObjectID {
+	return candidates[:n]
 }

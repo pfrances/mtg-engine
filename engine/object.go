@@ -44,7 +44,7 @@ type object struct {
 	ability *Ability
 	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
 	targets []Target
-	x       int  // the value announced for X of a spell on the stack (107.3a)
+	x       int  // the value announced for X of a spell or activated ability on the stack (107.3a)
 	zone    zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone bool
@@ -162,6 +162,12 @@ func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristic
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
 
+// isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
+// so that it can't attack nor pay a {T} cost (302.6).
+func (g *Game) isSummoningSick(id ObjectID) bool {
+	return g.isCreature(id) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
+}
+
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
 // one with toughness 0 or less (704.5f), with lethal damage marked on it (704.5g), or dealt damage by a source with deathtouch (704.5h).
 func (g *Game) dies(id ObjectID) bool {
@@ -216,7 +222,7 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	return g.putObject(object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
 }
 
-// putAbility puts the triggered ability of the source on top of the stack under the controller's control (603.3), as an object without any card (405.1), and returns its ID.
+// putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID) ObjectID {
 	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn})
 }

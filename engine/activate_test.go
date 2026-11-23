@@ -1,0 +1,471 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+// contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", after its enters ability.
+const contagionEngineProliferate = 1
+
+// mustActivate puts the mana in the pool of the permanent's controller, then has them activate its ability, which has no target.
+func mustActivate(t *testing.T, g *engine.Game, id engine.ObjectID, ability int, mana ...engine.Color) {
+	t.Helper()
+
+	p, _ := g.Controller(id)
+	for _, c := range mana {
+		engine.AddMana(g, p, c)
+	}
+	if err := g.ActivateAbility(p, id, ability, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(%d, %s, %d) returned unexpected error: %v", p, g.Name(id), ability, err)
+	}
+}
+
+// fourColorless returns the mana that pays {4}.
+func fourColorless() []engine.Color {
+	return []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless}
+}
+
+// TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves checks 602.2a, 602.2b, 601.2h, 608.2c: activating Contagion Engine's "{4}, {T}: Proliferate twice"
+// creates the ability on the stack as an object that isn't a card, its controller pays its cost, mana and tapping, and keeps priority (117.3c);
+// once every player passes, the ability resolves: an opponent with a poison counter gets two more.
+func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
+	engine.GivePoisonCounters(g, 1, 1)
+
+	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
+
+	stack := g.Stack()
+	if len(stack) != 1 || g.Source(stack[0]) != contagion {
+		t.Fatalf("Stack() = %q, want Contagion Engine's ability", names(g, stack))
+	}
+	if tapped, _ := g.IsTapped(contagion); !tapped {
+		t.Errorf("IsTapped(Contagion Engine) = false, want true: {T} is paid")
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+		t.Errorf("ManaInPool(0, C) = %d, want 0: {4} is paid", got)
+	}
+	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
+	}
+	passAll(g)
+	if got := g.PoisonCounters(1); got != 3 {
+		t.Errorf("PoisonCounters(1) after the ability resolved = %d, want 3", got)
+	}
+}
+
+// TestRule602_2_IllegalActivationIsUndone checks 602.2, 117.1b, 601.2h, 107.5, 602.1: a player activates an ability of a permanent they control, with priority,
+// paying its whole cost; an activation that breaks one of these is illegal and undone (734): nothing goes on the stack, the mana stays in the pool and nothing is tapped.
+// A mana ability is activated by [engine.Game.TapForMana] instead (605.3a).
+func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		setup   func(g *engine.Game) (engine.ObjectID, int) // returns the permanent and the index of the ability player 0 activates
+		mana    int                                         // the colorless mana in player 0's pool
+		wantErr error
+	}{
+		{name: "not_enough_mana", mana: 3, wantErr: engine.ErrNotEnoughMana, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), contagionEngineProliferate
+		}},
+		{name: "already_tapped", mana: 4, wantErr: engine.ErrTapped, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
+			engine.Tap(g, contagion)
+			return contagion, contagionEngineProliferate
+		}},
+		{name: "opponents_permanent", mana: 4, wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 1, "Contagion Engine"), contagionEngineProliferate
+		}},
+		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 0
+		}},
+		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 2
+		}},
+		{name: "mana_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			return engine.PutOntoBattlefield(g, 0, "Sol Ring"), 0
+		}},
+		{name: "without_priority", mana: 4, wantErr: engine.ErrNoPriority, setup: func(g *engine.Game) (engine.ObjectID, int) {
+			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
+			g.PassPriority()
+			return contagion, contagionEngineProliferate
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id, ability := tc.setup(g)
+			for range tc.mana {
+				engine.AddMana(g, 0, engine.ColorColorless)
+			}
+			tappedBefore, _ := g.IsTapped(id)
+
+			if err := g.ActivateAbility(0, id, ability, engine.CastChoices{}); !errors.Is(err, tc.wantErr) {
+				t.Errorf("ActivateAbility(0, %s, %d) error = %v, want %v", g.Name(id), ability, err, tc.wantErr)
+			}
+			if got := names(g, g.Stack()); len(got) != 0 {
+				t.Errorf("Stack() = %q, want empty", got)
+			}
+			if got := g.ManaInPool(0, engine.ColorColorless); got != tc.mana {
+				t.Errorf("ManaInPool(0, C) = %d, want %d", got, tc.mana)
+			}
+			if tapped, _ := g.IsTapped(id); tapped != tappedBefore {
+				t.Errorf("IsTapped(%s) = %t, want %t", g.Name(id), tapped, tappedBefore)
+			}
+		})
+	}
+}
+
+// healerDef returns the definition of a creature, outside the catalog, with the activated ability "{T}: You gain 1 life".
+func healerDef() *engine.CardDef {
+	return &engine.CardDef{
+		Name: "Test Healer", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Power: 1, Toughness: 1,
+		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}}}},
+	}
+}
+
+// mustCastDef has the active player cast a new card of the definition with the mana, and every player pass so that it resolves; it returns the permanent it becomes.
+func mustCastDef(t *testing.T, g *engine.Game, def *engine.CardDef, mana ...engine.Color) engine.ObjectID {
+	t.Helper()
+
+	p := g.ActivePlayer()
+	for _, c := range mana {
+		engine.AddMana(g, p, c)
+	}
+	if err := g.CastSpell(p, engine.PutCardInHand(g, p, def), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, def.Name, err)
+	}
+	passAll(g)
+	perms := g.Permanents(p)
+	return perms[len(perms)-1]
+}
+
+// TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility checks 302.6, 602.5a: a creature's ability with {T} in its cost can't be activated
+// unless its controller has controlled it continuously since their most recent turn began, as they have on their next turn;
+// a noncreature permanent's can, such as Contagion Engine's.
+func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	healer := mustCastDef(t, g, healerDef(), engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
+	passAll(g)
+	contagion := mustFindPermanent(t, g, 0, "Contagion Engine")
+
+	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrSummoningSick) {
+		t.Errorf("ActivateAbility(0, Test Healer) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
+	}
+	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
+
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
+	mustActivate(t, g, healer, 0)
+}
+
+// TestRule602_5d_ActivateOnlyAsASorcery checks 602.5d, 307.1: an ability that reads "Activate only as a sorcery" follows the timing of a sorcery,
+// activated only in a main phase of its controller's turn with an empty stack.
+func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Totem", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	totem := mustCastDef(t, g, def)
+
+	mustActivate(t, g, totem, 0, engine.ColorColorless) // in their main phase, with an empty stack
+	engine.AddMana(g, 0, engine.ColorColorless)
+	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
+		t.Errorf("ActivateAbility(0, Test Totem) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+	passAll(g) // the ability resolves
+	passAll(g) // the main phase ends
+	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
+		t.Errorf("ActivateAbility(0, Test Totem) in the beginning of combat step error = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+}
+
+// artifactWithCost returns the definition of an artifact, outside the catalog, with the activated ability "[cost]: Draw a card".
+func artifactWithCost(c engine.Cost) *engine.CardDef {
+	return &engine.CardDef{
+		Name: "Test Relic", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{Activated: true, Cost: c, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}}},
+	}
+}
+
+// TestRule119_4_PayingLifeNeedsThatMuchLife checks 119.4, 118.3b, 601.2h: paying life as a cost subtracts it from the player's life total,
+// and a player can pay it only with a life total at least as large.
+func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: 2}))
+
+	mustActivate(t, g, relic, 0)
+	if got := g.Life(0); got != 38 {
+		t.Errorf("Life(0) after paying 2 life = %d, want 38", got)
+	}
+	engine.SetLife(g, 0, 1)
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("ActivateAbility(0, Test Relic) with 1 life error = %v, want %v", err, engine.ErrNotEnoughLife)
+	}
+	if got := g.Life(0); got != 1 {
+		t.Errorf("Life(0) after a refused activation = %d, want 1", got)
+	}
+}
+
+// TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses checks 602.2b, 601.2c, 115.1: the player activating an ability chooses its targets as they activate it,
+// one legal target for each instance of the word "target"; an activation without them is illegal and undone, its cost unpaid.
+func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Wand", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Activated: true,
+			Cost:      engine.Cost{Tap: true},
+			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
+			Effects:   []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	wand := mustCastDef(t, g, def)
+
+	for _, tc := range []struct {
+		targets []engine.Target
+		wantErr error
+	}{
+		{targets: nil, wantErr: engine.ErrWrongNumberOfTargets},
+		{targets: []engine.Target{engine.TargetPlayer(0)}, wantErr: engine.ErrIllegalTarget},
+	} {
+		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: tc.targets}); !errors.Is(err, tc.wantErr) {
+			t.Errorf("ActivateAbility(0, Test Wand, targets %v) error = %v, want %v", tc.targets, err, tc.wantErr)
+		}
+	}
+	if tapped, _ := g.IsTapped(wand); tapped {
+		t.Fatalf("IsTapped(Test Wand) after refused activations = true, want false")
+	}
+	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(2)}}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Wand, targeting player 2) returned unexpected error: %v", err)
+	}
+	passAll(g)
+	if got := g.Life(2); got != 39 {
+		t.Errorf("Life(2) = %d, want 39", got)
+	}
+}
+
+// TestRule701_21a_SacrificingTheSourceAsACost checks 701.21a, 601.2h, 608.2h: a cost "Sacrifice [this]" moves the permanent from the battlefield to its owner's graveyard
+// as the ability is activated; the ability, independent of its source (113.7a), still resolves.
+func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{SacrificeSelf: true}))
+	hand := len(g.Hand(0))
+
+	mustActivate(t, g, relic, 0)
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Test Relic"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+	passAll(g)
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) after the ability resolved = %d, want %d", got, want)
+	}
+}
+
+// TestRule118_3_RemovingCountersAsACost checks 118.1, 118.3, 601.2h: a cost "Remove N [kind] counters from [this]" removes them as the ability is activated,
+// and can't be paid unless the permanent has that many.
+func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{RemoveCounters: engine.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 2}}))
+	engine.PutCounters(g, relic, engine.CounterKindPlusOnePlusOne, 3)
+
+	mustActivate(t, g, relic, 0)
+	if got := g.Counters(relic, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Counters(Test Relic, +1/+1) after the activation = %d, want 1", got)
+	}
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughCounters) {
+		t.Errorf("ActivateAbility(0, Test Relic) with 1 counter error = %v, want %v", err, engine.ErrNotEnoughCounters)
+	}
+}
+
+// TestRule107_3a_ActivatedAbilityWithX checks 107.3a, 602.2b, 601.2b: the player activating an ability with {X} in its cost, here "{X}{1}: You gain X life",
+// announces the value of X and pays it as generic mana on top of the rest of the cost, and the ability uses that value as it resolves; a negative X is illegal.
+func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Font", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.ValueOfX()}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	font := mustCastDef(t, g, def)
+	for range 4 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
+
+	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: -1}); !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("ActivateAbility(0, Test Font, X=-1) error = %v, want %v", err, engine.ErrIllegalX)
+	}
+	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: 4}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("ActivateAbility(0, Test Font, X=4) with 4 mana error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: 2}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Font, X=2) returned unexpected error: %v", err)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 1 {
+		t.Errorf("ManaInPool(0, C) after paying {2}{1} = %d, want 1", got)
+	}
+	passAll(g)
+	if got := g.Life(0); got != 42 {
+		t.Errorf("Life(0) = %d, want 42", got)
+	}
+}
+
+// TestRule602_1a_AbilityWithAZeroCostIsActivated checks 602.1a, 118.5: an activated ability's cost is everything before the colon, and may be {0},
+// which its controller pays by doing nothing; the ability still goes on the stack and resolves.
+func TestRule602_1a_AbilityWithAZeroCostIsActivated(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{}))
+	hand := len(g.Hand(0))
+
+	mustActivate(t, g, relic, 0)
+	passAll(g)
+
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) after the {0} ability resolved = %d, want %d", got, want)
+	}
+}
+
+// TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities checks 605.3a-b: a mana ability, even one whose cost is {T}, doesn't use the stack,
+// so [engine.Game.ActivateAbility] refuses it, leaving the permanent untapped; [engine.Game.TapForMana] activates it instead.
+func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Mana: engine.AddsMana(engine.Mana{engine.ColorGreen: 1})}},
+	}
+	g := mustNewGameInMainPhase(t)
+	talisman := mustCastDef(t, g, def)
+
+	if err := g.ActivateAbility(0, talisman, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNoActivatedAbility) {
+		t.Errorf("ActivateAbility(0, Test Talisman, its mana ability) error = %v, want %v", err, engine.ErrNoActivatedAbility)
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+	if tapped, _ := g.IsTapped(talisman); tapped {
+		t.Errorf("IsTapped(Test Talisman) = true, want false")
+	}
+}
+
+// TestRule107_3_NoXForAnAbilityWithoutX checks 107.3, 602.2b: a player announces a value for X only for an ability with {X} in its cost,
+// so activating "{1}: Draw a card" with an X other than 0 is illegal, even with the mana it would cost.
+func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Mana: engine.ManaCost{Generic: 1}}))
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
+
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{X: 2}); !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("ActivateAbility(0, Test Relic, X=2) error = %v, want %v", err, engine.ErrIllegalX)
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+}
+
+// TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing checks 608.2b, 601.2h: an activated ability whose only target is illegal as it tries to resolve
+// doesn't resolve, so its effects do nothing, and its cost stays paid: the mana spent and its source tapped.
+func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Activated: true,
+			Cost:      engine.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
+			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPermanent, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}}},
+			Effects:   []engine.Effect{{Kind: engine.EffectKindDestroy}, {Kind: engine.EffectKindGainLife, Amount: engine.Fixed(3)}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	rod := mustCastDef(t, g, def)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.AddMana(g, 0, engine.ColorColorless)
+	if err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Rod, targeting Grizzly Bears) returned unexpected error: %v", err)
+	}
+
+	engine.ExilePermanent(g, bears)
+	passAll(g)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty: the ability left it", got)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40: the ability didn't resolve", got)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+		t.Errorf("ManaInPool(0, C) = %d, want 0: the mana stays spent", got)
+	}
+	if tapped, _ := g.IsTapped(rod); !tapped {
+		t.Errorf("IsTapped(Test Rod) = false, want true: it stays tapped")
+	}
+}
+
+// TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility checks 701.21a, 603.10a, 603.3, 602.2: a creature sacrificed to pay the cost of its own ability dies,
+// which triggers its "When this creature dies" ability; that ability is put on the stack the next time a player would receive priority, after the activation,
+// so above the activated ability, and resolves first.
+func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Martyr", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []engine.Ability{
+			{Activated: true, Cost: engine.Cost{SacrificeSelf: true}, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}},
+			{Trigger: engine.Trigger{Kind: engine.TriggerKindCreatureYouControlDies}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(2)}}},
+		},
+	}
+	g := mustNewGameInMainPhase(t)
+	martyr := mustCastDef(t, g, def, engine.ColorBlack)
+	hand := len(g.Hand(0))
+
+	mustActivate(t, g, martyr, 0)
+
+	stack := g.Stack()
+	if len(stack) != 2 || g.Source(stack[0]) != martyr || g.Source(stack[1]) != martyr {
+		t.Fatalf("Stack() = %q, want Test Martyr's activated ability under its dies trigger", names(g, stack))
+	}
+	passAll(g) // the dies trigger resolves
+	if got, want := len(g.Hand(0)), hand; got != want || g.Life(0) != 42 {
+		t.Errorf("after the top of the stack resolved, len(Hand(0)) = %d, Life(0) = %d, want %d, 42: the trigger resolves first", got, g.Life(0), want)
+	}
+	passAll(g) // the activated ability resolves
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) after both resolved = %d, want %d", got, want)
+	}
+}

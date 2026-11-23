@@ -527,3 +527,15 @@ type commanderDamage struct {
 	commander CardID
 	amount    int
 }
+
+// apnap returns the players, those among them still in the game, in APNAP order (101.4): the active player first, then the others in turn order.
+func (g *Game) apnap(players []PlayerID) []PlayerID {
+	var ordered []PlayerID
+	for i := range g.playerCount() {
+		p := (g.active + i) % g.playerCount()
+		if slices.Contains(players, p) && !g.players[p].lost {
+			ordered = append(ordered, p)
+		}
+	}
+	return ordered
+}
