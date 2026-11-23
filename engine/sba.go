@@ -37,10 +37,13 @@ func (g *Game) beforePriority() (restart bool) {
 // It reports whether it performed any, and whether a player left the game.
 func (g *Game) performStateBasedActions() (performed, left bool) {
 	commanders := g.commandersToReturn()
-	var dying []ObjectID
+	var dying, annihilating []ObjectID
 	for _, id := range g.battlefield {
 		if g.dies(id) {
 			dying = append(dying, id)
+		}
+		if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
+			annihilating = append(annihilating, id)
 		}
 	}
 	var losing []PlayerID
@@ -57,6 +60,12 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	}
 
 	g.simultaneously(func() {
+		for _, id := range annihilating {
+			c := &g.objects[id].counters // 704.5q
+			n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])
+			c[CounterKindPlusOnePlusOne] -= n
+			c[CounterKindMinusOneMinusOne] -= n
+		}
 		for _, id := range commanders {
 			g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
 		}
@@ -70,5 +79,5 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		}
 	})
 	left = len(losing) > 0
-	return len(commanders) > 0 || len(dying) > 0 || left, left
+	return len(commanders) > 0 || len(dying) > 0 || len(annihilating) > 0 || left, left
 }
