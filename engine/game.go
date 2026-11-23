@@ -156,8 +156,6 @@ func (g *Game) Exile() []ObjectID { return slices.Clone(g.exile) }
 
 func (g *Game) Life(p PlayerID) int { return g.players[p].life }
 
-func (g *Game) PoisonCounters(p PlayerID) int { return g.players[p].poison }
-
 func (g *Game) HasLost(p PlayerID) bool { return g.players[p].lost }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
@@ -367,7 +365,7 @@ type player struct {
 	landsPlayed int // lands played this turn
 	pool        Mana
 	life        int
-	poison      int // poison counters (122.1f)
+	counters    counters
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
 	commanderDamage []commanderDamage
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)

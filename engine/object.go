@@ -45,8 +45,7 @@ type object struct {
 	controller PlayerID
 	tapped     bool
 	damage     int // the damage marked on it (120.3e), until the cleanup step (120.6)
-	// minusOneCounters is the number of -1/-1 counters on it, each subtracting 1 from its power and toughness (122.1a).
-	minusOneCounters int
+	counters   counters
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
@@ -81,8 +80,8 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		subtypes:   def.Subtypes,
 		keywords:   def.Keywords,
 		tapsFor:    def.TapsFor,
-		power:      def.Power - o.minusOneCounters,
-		toughness:  def.Toughness - o.minusOneCounters,
+		power:      def.Power - o.counters[CounterKindMinusOneMinusOne],
+		toughness:  def.Toughness - o.counters[CounterKindMinusOneMinusOne],
 	}
 }
 

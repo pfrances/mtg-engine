@@ -64,8 +64,8 @@ func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) 
 	if !controls(g, 1, giant) {
 		t.Fatalf("Permanents(1) = %q, want Hill Giant %d still there", permanentNames(g, 1), giant)
 	}
-	if got := g.MinusOneCounters(giant); got != 1 {
-		t.Errorf("MinusOneCounters(Hill Giant) = %d, want 1", got)
+	if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != 1 {
+		t.Errorf("Counters(Hill Giant, %v) = %d, want 1", engine.CounterKindMinusOneMinusOne, got)
 	}
 	if got := g.Damage(giant); got != 0 {
 		t.Errorf("Damage(Hill Giant) = %d, want 0: infect damage isn't marked", got)

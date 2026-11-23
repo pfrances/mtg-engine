@@ -187,11 +187,11 @@ func (g *Game) dealCombatDamage() {
 		infect := g.characteristics(d.source).keywords.Has(KeywordInfect)
 		switch {
 		case d.permanent == 0 && infect:
-			pl.poison += d.amount // 120.3b, 702.90b
+			g.addPlayerCounters(d.player, CounterKindPoison, d.amount) // 120.3b, 702.90b
 		case d.permanent == 0:
 			pl.life -= d.amount // 120.3a
 		case infect:
-			g.permanent(d.permanent).minusOneCounters += d.amount // 120.3d, 702.90c
+			g.addCounters(d.permanent, CounterKindMinusOneMinusOne, d.amount) // 120.3d, 702.90c
 		default:
 			g.permanent(d.permanent).damage += d.amount // 120.3e
 		}

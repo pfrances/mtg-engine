@@ -67,7 +67,7 @@ func Tap(g *Game, id ObjectID) {
 
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p PlayerID, n int) {
-	g.players[p].poison += n
+	g.addPlayerCounters(p, CounterKindPoison, n)
 }
 
 // DealCommanderDamage records n combat damage dealt to player p by the commander, as if it had dealt it earlier in the game.

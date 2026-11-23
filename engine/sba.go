@@ -37,7 +37,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 			continue
 		}
 		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c.
-		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= poisonToLose || slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose }) {
+		if pl.life <= 0 || pl.drewFromEmpty || pl.counters[CounterKindPoison] >= poisonToLose || slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose }) {
 			g.leave(p)
 			left = true
 		}
