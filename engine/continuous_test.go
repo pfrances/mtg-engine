@@ -87,3 +87,23 @@ func TestRule704_5f_EffectReducingToughnessToZeroKillsCreature(t *testing.T) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
 }
+
+// TestRule613_4c_CountersAndEffectsAddUp checks 613.4c: counters and effects that modify power and toughness apply in the same layer, so their changes add up.
+// Hill Giant, 3/3 with two +1/+1 counters, given -4/-4 is 1/1 and survives.
+func TestRule613_4c_CountersAndEffectsAddUp(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	engine.PutCounters(g, giant, engine.CounterKindPlusOnePlusOne, 2)
+	mustCastTestSpell(t, g, targetGetsMinusOne(4), giant)
+
+	passAll(g)
+
+	if !controls(g, 1, giant) {
+		t.Fatalf("Permanents(1) = %q, want Hill Giant, at 1/1", permanentNames(g, 1))
+	}
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{1, 1}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant = %v, want %v", got, want)
+	}
+}
