@@ -169,6 +169,29 @@ func TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled(t *testing.T) {
 	}
 }
 
+// TestRule800_4a_CreaturesOfAPlayerWhoLeftLeaveCombat checks 800.4a, 506.4: the attacking creatures of a player who leaves the game leave the battlefield with them,
+// so they're removed from combat and deal no combat damage.
+func TestRule800_4a_CreaturesOfAPlayerWhoLeftLeaveCombat(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
+	engine.SetLife(g, 0, 2)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+	mustTapForMana(t, g, 0, tomb) // Ancient Tomb deals player 0 their last 2 life
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if !g.HasLost(0) {
+		t.Fatalf("HasLost(0) after Ancient Tomb dealt 2 damage at 2 life = false, want true")
+	}
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) after combat = %d, want 40: player 0's Grizzly Bears left combat with them", got)
+	}
+}
+
 // TestRule104_1_NoActionsOnceTheGameIsOver checks 104.1: a game ends immediately when a player wins, so not even the winner acts afterward.
 func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	t.Parallel()
