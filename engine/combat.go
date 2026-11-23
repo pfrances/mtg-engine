@@ -243,7 +243,8 @@ func (g *Game) creaturesInCombat() []ObjectID {
 	return ids
 }
 
-// assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c).
+// assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
+// and, for an attacker with trample, the player it attacks (702.19b).
 func (g *Game) assignToBlockers(a Attack) []damage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
@@ -254,10 +255,10 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 	if len(blockers) == 0 {
 		return nil // 510.1c: no damage at all if no creature is blocking it anymore
 	}
-	assigned := g.chooser.CombatDamage(g, a.Attacker, blockers, g.characteristics(a.Attacker).power)
-	dealt := make([]damage, 0, len(blockers))
+	assigned, toPlayer := g.chooser.CombatDamage(g, a.Attacker, blockers, g.characteristics(a.Attacker).power)
+	dealt := make([]damage, 0, len(blockers)+1)
 	for i, id := range blockers {
 		dealt = append(dealt, damage{source: a.Attacker, amount: assigned[i], permanent: id, combat: true})
 	}
-	return dealt
+	return append(dealt, damage{source: a.Attacker, amount: toPlayer, player: a.Defender, combat: true}) // 702.19b
 }

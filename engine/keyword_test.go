@@ -226,3 +226,26 @@ func TestRule702_4b_DoubleStrikeDealsDamageInBothSteps(t *testing.T) {
 		t.Errorf("Life(1) after the second combat damage step = %d, want 36", got)
 	}
 }
+
+// TestRule702_19b_TrampleAssignsTheExcessToThePlayer checks 702.19b, 510.1c: a blocked creature with trample assigns lethal damage to its blockers
+// and the rest of its damage to the player it attacks, so Colossal Dreadmaw (6/6) blocked by Grizzly Bears (2/2) deals 2 to them and 4 to the player.
+func TestRule702_19b_TrampleAssignsTheExcessToThePlayer(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: dreadmaw})
+
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 36 {
+		t.Errorf("Life(1) = %d, want 36", got)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}

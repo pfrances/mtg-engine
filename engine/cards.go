@@ -87,6 +87,8 @@ const (
 	KeywordFirstStrike
 	// KeywordDoubleStrike has the creature deal its combat damage both in the combat damage step of creatures with first strike and in the regular one (702.4).
 	KeywordDoubleStrike
+	// KeywordTrample lets the blocked creature assign the combat damage beyond what is lethal to its blockers to the player it attacks (702.19).
+	KeywordTrample
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -330,6 +332,10 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Fencing Ace", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Soldier"},
 			Keywords: NewKeywordSet(KeywordDoubleStrike), Power: 1, Toughness: 1,
+		},
+		{
+			Name: "Colossal Dreadmaw", Cost: ManaCost{Symbols: Mana{ColorGreen: 2}, Generic: 4}, Types: creature, Subtypes: []string{"Dinosaur"},
+			Keywords: NewKeywordSet(KeywordTrample), Power: 6, Toughness: 6,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{
