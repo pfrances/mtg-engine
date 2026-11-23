@@ -381,3 +381,75 @@ func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
 		t.Errorf("Stack() = %q, want empty", got)
 	}
 }
+
+// TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing checks 608.2b, 601.2h: an activated ability whose only target is illegal as it tries to resolve
+// doesn't resolve, so its effects do nothing, and its cost stays paid: the mana spent and its source tapped.
+func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Activated: true,
+			Cost:      engine.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
+			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPermanent, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}}},
+			Effects:   []engine.Effect{{Kind: engine.EffectKindDestroy}, {Kind: engine.EffectKindGainLife, Amount: engine.Fixed(3)}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	rod := mustCastDef(t, g, def)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.AddMana(g, 0, engine.ColorColorless)
+	if err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Rod, targeting Grizzly Bears) returned unexpected error: %v", err)
+	}
+
+	engine.ExilePermanent(g, bears)
+	passAll(g)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty: the ability left it", got)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40: the ability didn't resolve", got)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+		t.Errorf("ManaInPool(0, C) = %d, want 0: the mana stays spent", got)
+	}
+	if tapped, _ := g.IsTapped(rod); !tapped {
+		t.Errorf("IsTapped(Test Rod) = false, want true: it stays tapped")
+	}
+}
+
+// TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility checks 701.21a, 603.10a, 603.3, 602.2: a creature sacrificed to pay the cost of its own ability dies,
+// which triggers its "When this creature dies" ability; that ability is put on the stack the next time a player would receive priority, after the activation,
+// so above the activated ability, and resolves first.
+func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Martyr", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []engine.Ability{
+			{Activated: true, Cost: engine.Cost{SacrificeSelf: true}, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}},
+			{Trigger: engine.Trigger{Kind: engine.TriggerKindCreatureYouControlDies}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(2)}}},
+		},
+	}
+	g := mustNewGameInMainPhase(t)
+	martyr := mustCastDef(t, g, def, engine.ColorBlack)
+	hand := len(g.Hand(0))
+
+	mustActivate(t, g, martyr, 0)
+
+	stack := g.Stack()
+	if len(stack) != 2 || g.Source(stack[0]) != martyr || g.Source(stack[1]) != martyr {
+		t.Fatalf("Stack() = %q, want Test Martyr's activated ability under its dies trigger", names(g, stack))
+	}
+	passAll(g) // the dies trigger resolves
+	if got, want := len(g.Hand(0)), hand; got != want || g.Life(0) != 42 {
+		t.Errorf("after the top of the stack resolved, len(Hand(0)) = %d, Life(0) = %d, want %d, 42: the trigger resolves first", got, g.Life(0), want)
+	}
+	passAll(g) // the activated ability resolves
+	if got, want := len(g.Hand(0)), hand+1; got != want {
+		t.Errorf("len(Hand(0)) after both resolved = %d, want %d", got, want)
+	}
+}
