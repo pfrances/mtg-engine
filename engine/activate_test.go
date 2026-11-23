@@ -221,3 +221,36 @@ func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
 		t.Errorf("Life(0) after a refused activation = %d, want 1", got)
 	}
 }
+
+// TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses checks 602.2b, 601.2c, 115.1: the player activating an ability chooses its targets as they activate it,
+// one legal target for each instance of the word "target"; an activation without them is illegal and undone, its cost unpaid.
+func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Wand", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Cost:    engine.Cost{Tap: true},
+			Targets: []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
+			Effects: []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	wand := mustCastDef(t, g, def)
+
+	for _, targets := range [][]engine.Target{nil, {engine.TargetPlayer(0)}} {
+		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: targets}); err == nil {
+			t.Errorf("ActivateAbility(0, Test Wand, targets %v) = nil, want an error", targets)
+		}
+	}
+	if tapped, _ := g.IsTapped(wand); tapped {
+		t.Fatalf("IsTapped(Test Wand) after refused activations = true, want false")
+	}
+	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(2)}}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Wand, targeting player 2) returned unexpected error: %v", err)
+	}
+	passAll(g)
+	if got := g.Life(2); got != 39 {
+		t.Errorf("Life(2) = %d, want 39", got)
+	}
+}

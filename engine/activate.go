@@ -54,6 +54,9 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err := g.checkCost(p, id, a.Cost); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
+	if err := g.checkTargets(a.Targets, choices.Targets, p); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2c
+	}
 	g.activate(p, id, a, choices)
 	return nil
 }
