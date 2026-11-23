@@ -12,6 +12,9 @@ type Chooser interface {
 	// CombatDamage returns how the attacking creature, blocked by the creatures in the order given, divides its combat damage of the amount among them (510.1c):
 	// the amount assigned to each, in the same order, and the amount assigned to the player it attacks, adding up to the amount.
 	// Only an attacker with trample assigns any to the player, and only once it assigns lethal damage to every blocker (702.19b).
+	// Lethal damage accounts for the damage already marked on the blocker, and 1 damage is lethal from an attacker with deathtouch (120.6, 702.2c, 702.19c).
+	// The engine corrects part of this choice: it takes DefaultChooser's assignment if the amounts returned for the blockers don't number as many as the blockers,
+	// and ignores toPlayer for an attacker without trample.
 	CombatDamage(g *Game, attacker ObjectID, blockers []ObjectID, amount int) (toBlockers []int, toPlayer int)
 	// ReturnCommander reports whether the owner of the commander, which is in a graveyard or in exile, puts it into the command zone (903.9a).
 	ReturnCommander(g *Game, commander ObjectID) bool

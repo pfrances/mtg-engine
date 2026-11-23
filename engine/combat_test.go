@@ -459,3 +459,53 @@ func TestRule509_1b_OnlyPlayersWhoCanBlockDeclareBlockers(t *testing.T) {
 		})
 	}
 }
+
+// fixedCombatDamageChooser assigns combat damage as it holds, whatever the attacker and its blockers, and chooses everything else as DefaultChooser does.
+type fixedCombatDamageChooser struct {
+	engine.DefaultChooser
+
+	toBlockers []int
+	toPlayer   int
+}
+
+func (c fixedCombatDamageChooser) CombatDamage(*engine.Game, engine.ObjectID, []engine.ObjectID, int) (toBlockers []int, toPlayer int) {
+	return c.toBlockers, c.toPlayer
+}
+
+// TestRule510_1c_CombatDamageChoiceIsCorrected checks the engine's correction of [engine.Chooser.CombatDamage] for a Grizzly Bears (2/2) blocked by Giant Spider (2/4):
+// an assignment that doesn't give an amount to each blocker is replaced by DefaultChooser's, so the blocker is dealt 2,
+// and an attacker without trample assigns no combat damage to the player it attacks, whatever the chooser says (510.1c, 702.19b).
+func TestRule510_1c_CombatDamageChoiceIsCorrected(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		chooser     fixedCombatDamageChooser
+		wantBlocker int
+	}{
+		{name: "no_amount_per_blocker", chooser: fixedCombatDamageChooser{toPlayer: 2}, wantBlocker: 2},
+		{name: "too_many_amounts", chooser: fixedCombatDamageChooser{toBlockers: []int{1, 1}}, wantBlocker: 2},
+		{name: "to_player_without_trample", chooser: fixedCombatDamageChooser{toBlockers: []int{1}, toPlayer: 1}, wantBlocker: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, tc.chooser)
+			attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			blocker := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			passAll(g)
+			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+			passAll(g) // declare blockers
+
+			if got := g.Life(1); got != 40 {
+				t.Errorf("Life(1) after combat damage = %d, want 40", got)
+			}
+			if got, ok := damageOn(g, 1, blocker); !ok || got != tc.wantBlocker {
+				t.Errorf("damageOn(1, blocking Giant Spider) = %d, %t, want %d, true", got, ok, tc.wantBlocker)
+			}
+		})
+	}
+}
