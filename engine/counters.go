@@ -8,10 +8,12 @@ const (
 	CounterKindMinusOneMinusOne CounterKind = iota + 1
 	// CounterKindPoison is a counter a player has; ten or more make them lose (122.1f, 704.5c).
 	CounterKindPoison
+	// CounterKindPlusOnePlusOne adds 1 to the power and toughness of the creature it's on (122.1a).
+	CounterKindPlusOnePlusOne
 )
 
 // counterKindCount is one more than the last kind of counter, so that every kind indexes [counters].
-const counterKindCount = CounterKindPoison + 1
+const counterKindCount = CounterKindPlusOnePlusOne + 1
 
 // counters counts the counters an object or a player has, indexed by kind (122.1). Its zero value is no counters.
 type counters [counterKindCount]int

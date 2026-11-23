@@ -66,6 +66,24 @@ func (g *Game) Name(id ObjectID) string {
 	return g.characteristics(id).name
 }
 
+// Power returns the object's power (208.1), counters included (122.1a); an object that has ceased to exist keeps the power it last had.
+// It returns 0 for an ID no object has had.
+func (g *Game) Power(id ObjectID) int {
+	if !g.known(id) {
+		return 0
+	}
+	return g.characteristics(id).power
+}
+
+// Toughness returns the object's toughness (208.1), counters included (122.1a); an object that has ceased to exist keeps the toughness it last had.
+// It returns 0 for an ID no object has had.
+func (g *Game) Toughness(id ObjectID) int {
+	if !g.known(id) {
+		return 0
+	}
+	return g.characteristics(id).toughness
+}
+
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 // Its subtypes and abilities are the slices of the card's [CardDef], which every copy of the card shares: they are read-only, so copy one before modifying it.
 type characteristics struct {
@@ -80,7 +98,7 @@ type characteristics struct {
 	toughness  int
 }
 
-// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness less its -1/-1 counters (122.1a, 613.4c).
+// characteristics returns the object's characteristics, the only way the engine reads them: its card's (109.3), its power and toughness modified by its +1/+1 and -1/-1 counters (122.1a, 613.4c).
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
@@ -97,8 +115,8 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 		subtypes:   def.Subtypes,
 		keywords:   def.Keywords,
 		abilities:  def.Abilities,
-		power:      def.Power - o.counters[CounterKindMinusOneMinusOne],
-		toughness:  def.Toughness - o.counters[CounterKindMinusOneMinusOne],
+		power:      def.Power + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
+		toughness:  def.Toughness + o.counters[CounterKindPlusOnePlusOne] - o.counters[CounterKindMinusOneMinusOne],
 	}
 }
 
