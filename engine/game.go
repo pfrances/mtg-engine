@@ -175,7 +175,7 @@ func (g *Game) PassPriority() {
 	}
 	g.passes++
 	if g.passes < g.playersInGame() {
-		g.giveNextPlayerPriority()
+		g.givePriority(g.nextInGame(g.priority)) // 117.3d
 		return
 	}
 	if len(g.stack) > 0 {
@@ -224,7 +224,7 @@ func (g *Game) beginStep(s Step) {
 		g.beginStep(s + 1)
 		return
 	}
-	g.giveActivePlayerPriority() // 117.3a
+	g.givePriority(g.active) // 117.3a
 }
 
 // turnBasedActions performs the turn-based actions of the step as it begins (703.4).
@@ -252,22 +252,10 @@ func (g *Game) turnBasedActions(s Step) {
 	}
 }
 
-// giveActivePlayerPriority checks state-based actions (704.3), then gives priority to the active player,
-// or to the next player in turn order if the active player has left the game (800.4j).
-func (g *Game) giveActivePlayerPriority() {
-	g.checkStateBasedActions()
-	if g.over {
-		return
-	}
-	g.priority = g.active
-	if g.players[g.priority].lost {
-		g.priority = g.nextInGame(g.priority)
-	}
-}
-
-// giveNextPlayerPriority checks state-based actions (704.3), then gives priority to the next player in turn order still in the game (117.3d).
-func (g *Game) giveNextPlayerPriority() {
-	if g.checkStateBasedActions() {
+// givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
+// if p has left it by then (800.4a, 800.4j).
+func (g *Game) givePriority(p PlayerID) {
+	if g.beforePriority() {
 		// A player left, so the passes so far no longer tell whether everyone left has passed in succession.
 		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
 		g.passes = 0
@@ -275,20 +263,16 @@ func (g *Game) giveNextPlayerPriority() {
 	if g.over {
 		return
 	}
-	g.priority = g.nextInGame(g.priority)
+	g.priority = p
+	if g.players[p].lost {
+		g.priority = g.nextInGame(p)
+	}
 }
 
 // retainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).
-// State-based actions are checked first (704.3); if the player left the game, priority passes to the next player in turn order who's still in it (800.4a).
 func (g *Game) retainPriority() {
 	g.passes = 0
-	g.checkStateBasedActions()
-	if g.over {
-		return
-	}
-	if g.players[g.priority].lost {
-		g.priority = g.nextInGame(g.priority)
-	}
+	g.givePriority(g.priority)
 }
 
 // draw moves the top card of the player's library to their hand (121.1).

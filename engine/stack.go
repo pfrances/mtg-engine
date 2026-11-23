@@ -65,7 +65,7 @@ func (g *Game) resolveTop() {
 		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}
 	g.passes = 0
-	g.giveActivePlayerPriority() // 117.3b
+	g.givePriority(g.active) // 117.3b
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).

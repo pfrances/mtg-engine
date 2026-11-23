@@ -226,3 +226,30 @@ func mustCast(t *testing.T, g *engine.Game, p engine.PlayerID, name string) {
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 	}
 }
+
+// TestRule704_3_StateBasedActionsAreSimultaneous checks 704.3, 800.4a, 704.5g: state-based actions are performed simultaneously, as a single event.
+// Player 1 drops to 0 life as the creature they control but player 2 owns takes lethal damage, so it is destroyed at the same time as player 1 loses:
+// it goes to player 2's graveyard instead of being exiled as player 1 leaves the game.
+func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears, giant := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	blocker := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
+	engine.SetLife(g, 1, 2)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: bears})
+	passAll(g) // combat damage: Hill Giant deals player 1 their last 2 life, and Grizzly Bears deal lethal damage to the blocker
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) after 3 combat damage at 2 life = false, want true")
+	}
+	if got, want := names(g, g.Graveyard(2)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(2) = %q, want %q: the blocker was destroyed as player 1 lost", got, want)
+	}
+	if got := names(g, g.Exile()); len(got) != 0 {
+		t.Errorf("Exile() = %q, want empty", got)
+	}
+}

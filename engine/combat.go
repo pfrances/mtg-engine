@@ -61,7 +61,7 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil
-	g.giveActivePlayerPriority() // 508.2
+	g.givePriority(g.active) // 508.2
 	return nil
 }
 
@@ -119,7 +119,7 @@ func (g *Game) DeclareBlockers(p PlayerID, blocks []Block) error {
 	g.combat.blocks = append(g.combat.blocks, blocks...)
 	g.combat.declaring = g.combat.declaring[1:]
 	if len(g.combat.declaring) == 0 {
-		g.giveActivePlayerPriority() // 509.2
+		g.givePriority(g.active) // 509.2
 	}
 	return nil
 }
