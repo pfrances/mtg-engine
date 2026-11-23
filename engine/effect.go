@@ -22,6 +22,10 @@ const (
 	// EffectKindSearchToHand has each of the effect's players search their library for a card matching the effect's filter (701.23),
 	// put the card they find into their hand, then shuffle (701.24).
 	EffectKindSearchToHand
+	// EffectKindGetCounters has each of the effect's players get counters of the effect's kind, as many as its amount (122.6), such as poison counters.
+	EffectKindGetCounters
+	// EffectKindCustom follows the effect's own resolver, for an instruction the other kinds don't describe.
+	EffectKindCustom
 )
 
 // Effect is an instruction a spell or ability follows as it resolves (608.2c). Which fields mean something depends on its kind.
@@ -38,6 +42,11 @@ type Effect struct {
 	Filter ObjectFilter
 	// Tapped reports whether a permanent the effect puts onto the battlefield enters tapped.
 	Tapped bool
+	// Counter is the kind of counters the effect gives.
+	Counter CounterKind
+	// Resolve is what an EffectKindCustom effect does. It reads the game through g's exported methods, and changes it only through ctx,
+	// so that every change goes through the engine's paths; it must keep no state of its own between calls, as [Game.Clone] shares it.
+	Resolve func(g *Game, ctx *ResolveCtx)
 }
 
 // PlayerRef designates the players an effect affects, relative to the spell or ability that has the effect.
@@ -83,14 +92,28 @@ type ResolveCtx struct {
 	Object ObjectID
 	// Controller is the player who controls it (109.5).
 	Controller PlayerID
-	// Targets are its targets, as chosen when it was put on the stack (601.2c, 603.3d).
+	// Targets are its targets, as chosen when it was put on the stack (601.2c, 603.3d), in the order of its target specs; see [ResolveCtx.Legal].
 	Targets []Target
+
+	g     *Game
+	specs []TargetSpec // what each of its targets must be
+}
+
+// Legal reports whether the target of the index is still legal as the spell or ability resolves (608.2b):
+// an effect doesn't act on an illegal target, nor get any information from it.
+func (ctx *ResolveCtx) Legal(target int) bool {
+	return ctx.g.isLegalTarget(ctx.specs[target], ctx.Targets[target])
+}
+
+// DealDamage has the source deal damage of the amount to the target, a player or a permanent (120.1), as the spell or ability resolving directs.
+func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
+	ctx.g.dealDamage([]damage{{source: source, amount: amount, player: to.Player, permanent: to.Object}})
 }
 
 // resolve has the spell or ability on the stack follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b).
 func (g *Game) resolve(id ObjectID, ability *Ability) {
-	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Targets: g.objects[id].targets}
+	ctx := &ResolveCtx{Object: id, Controller: g.controller(id), Targets: g.objects[id].targets, g: g, specs: ability.Targets}
 	if len(ctx.Targets) > 0 && !g.anyLegalTarget(ability.Targets, ctx.Targets) {
 		return
 	}
@@ -136,6 +159,12 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 			}
 			g.shuffle(p)
 		}
+	case EffectKindGetCounters:
+		for _, p := range g.affected(e, ctx) {
+			g.addPlayerCounters(p, e.Counter, g.amount(e.Amount, ctx))
+		}
+	case EffectKindCustom:
+		e.Resolve(g, ctx)
 	}
 }
 

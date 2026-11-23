@@ -44,10 +44,26 @@ type ObjectFilter struct {
 	Supertypes SupertypeSet
 	// Subtypes holds the subtypes an object must have at least one of, such as "a Forest or Island card"; nil allows any.
 	Subtypes []string
+	// Controller is whom an object must be controlled by, relative to the controller of the spell or ability; the zero value allows anyone.
+	Controller ControllerFilter
 }
 
+// ControllerFilter restricts the player controlling an object, relative to the player the spell or ability's text calls "you" (109.5).
+type ControllerFilter int
+
+const (
+	// ControllerAny allows any controller; it is the zero value, so a filter allows any controller unless it says otherwise.
+	ControllerAny ControllerFilter = iota
+	// ControllerYou is "you control".
+	ControllerYou
+	// ControllerOpponent is "an opponent controls", the same as "you don't control" in a game where every other player is an opponent (102.3).
+	ControllerOpponent
+)
+
 // isZero reports whether the filter is the zero value, which matches every object.
-func (f ObjectFilter) isZero() bool { return f.Types == 0 && f.Supertypes == 0 && len(f.Subtypes) == 0 }
+func (f ObjectFilter) isZero() bool {
+	return f.Types == 0 && f.Supertypes == 0 && len(f.Subtypes) == 0 && f.Controller == ControllerAny
+}
 
 // matches reports whether the object matches the filter.
 func (g *Game) matches(f ObjectFilter, id ObjectID) bool {

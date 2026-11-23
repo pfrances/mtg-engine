@@ -332,6 +332,20 @@ func catalogCards() []*CardDef {
 				Effects: []Effect{{Kind: EffectKindDraw, Amount: Fixed(1)}, {Kind: EffectKindLoseLife, Amount: Fixed(1)}},
 			}},
 		},
+		// Target creature you control deals damage equal to its power to target creature you don't control. Each opponent gets a poison counter.
+		{
+			Name: "Infectious Bite", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{
+					{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature, Controller: ControllerYou}},
+					{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature, Controller: ControllerOpponent}},
+				},
+				Effects: []Effect{
+					{Kind: EffectKindCustom, Resolve: resolveBite},
+					{Kind: EffectKindGetCounters, Players: PlayersEachOpponent, Counter: CounterKindPoison, Amount: Fixed(1)},
+				},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
@@ -339,4 +353,14 @@ func catalogCards() []*CardDef {
 		// TODO(#7): look at the top three cards, then draw a card.
 		{Name: "Ponder", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: sorcery},
 	}
+}
+
+// resolveBite has the spell's first target, a creature, deal damage equal to its power to its second target (Infectious Bite):
+// nothing happens unless both are still legal, since the damage needs both (608.2b).
+func resolveBite(g *Game, ctx *ResolveCtx) {
+	if !ctx.Legal(0) || !ctx.Legal(1) {
+		return
+	}
+	biter := ctx.Targets[0].Object
+	ctx.DealDamage(biter, ctx.Targets[1], g.Power(biter))
 }
