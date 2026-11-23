@@ -108,6 +108,29 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 // Has reports whether the set holds the keyword.
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
+// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), other than a keyword's; the catalog holds only the ones the engine applies.
+type Restriction int
+
+const (
+	// RestrictionCantBeBlocked is "[this] can't be blocked".
+	RestrictionCantBeBlocked Restriction = iota + 1
+)
+
+// RestrictionSet is a set of restrictions; its zero value is the empty set.
+type RestrictionSet uint16
+
+// NewRestrictionSet returns the set of the restrictions.
+func NewRestrictionSet(restrictions ...Restriction) RestrictionSet {
+	var s RestrictionSet
+	for _, r := range restrictions {
+		s |= 1 << r
+	}
+	return s
+}
+
+// Has reports whether the set holds the restriction.
+func (s RestrictionSet) Has(r Restriction) bool { return s&(1<<r) != 0 }
+
 // ErrUnknownCard is returned when a card the engine's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
 var ErrUnknownCard = errors.New("card not in the catalog")
 
@@ -121,10 +144,12 @@ type CardDef struct {
 	Subtypes   []string
 	Keywords   KeywordSet
 	// Toxic is the card's total toxic value, the sum of the N of its toxic N abilities (702.164b); 0 for a card without toxic.
-	Toxic     int
-	Abilities []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
-	Power     int       // a creature's power (208.1)
-	Toughness int       // a creature's toughness (208.1)
+	Toxic int
+	// Restrictions are its static abilities that restrict how it blocks or is blocked (509.1b), such as "[this] can't be blocked".
+	Restrictions RestrictionSet
+	Abilities    []Ability // in the order printed; a basic land's intrinsic mana ability counts (305.6)
+	Power        int       // a creature's power (208.1)
+	Toughness    int       // a creature's toughness (208.1)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
@@ -342,6 +367,11 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Boggart Brute", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 2}, Types: creature, Subtypes: []string{"Goblin", "Warrior"},
 			Keywords: NewKeywordSet(KeywordMenace), Power: 3, Toughness: 2,
+		},
+		{
+			// Infect. Blighted Agent can't be blocked.
+			Name: "Blighted Agent", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, human, "Rogue"},
+			Keywords: NewKeywordSet(KeywordInfect), Restrictions: NewRestrictionSet(RestrictionCantBeBlocked), Power: 1, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{

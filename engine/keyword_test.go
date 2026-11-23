@@ -330,3 +330,21 @@ func TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures(t *testing.T) {
 		})
 	}
 }
+
+// TestRule509_1b_CreatureThatCantBeBlocked checks 509.1b: a creature whose static ability reads "[this] can't be blocked", such as Blighted Agent, can't be blocked,
+// not even by a creature with flying or reach.
+func TestRule509_1b_CreatureThatCantBeBlocked(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	agent := engine.PutOntoBattlefield(g, 0, "Blighted Agent")
+	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: agent, Defender: 1})
+	passAll(g)
+
+	blocks := []engine.Block{{Blocker: spider, Attacker: agent}}
+	if err := g.DeclareBlockers(1, blocks); !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(1, Giant Spider blocking Blighted Agent) error = %v, want %v", err, engine.ErrCantBlock)
+	}
+}

@@ -182,8 +182,11 @@ func (g *Game) blockingPlayers() []PlayerID {
 }
 
 // canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):
-// a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
+// a creature that can't be blocked can't be, and a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
 func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
+	if g.characteristics(attacker).restrictions.Has(RestrictionCantBeBlocked) {
+		return false
+	}
 	return !g.hasKeyword(attacker, KeywordFlying) || g.hasKeyword(blocker, KeywordFlying) || g.hasKeyword(blocker, KeywordReach)
 }
 
