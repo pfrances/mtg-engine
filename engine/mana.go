@@ -93,6 +93,9 @@ var ErrNoManaAbility = errors.New("permanent has no mana ability")
 // ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).
 var ErrTapped = errors.New("permanent is already tapped")
 
+// ErrSummoningSick is returned when a player activates the {T} ability of a creature they haven't controlled continuously since their most recent turn began (302.6).
+var ErrSummoningSick = errors.New("creature hasn't been under its controller's control since their most recent turn began")
+
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a): it taps the permanent and adds the mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p int, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
@@ -109,15 +112,17 @@ func (g *Game) TapForMana(p int, id ObjectID) error {
 	if perm.Tapped {
 		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrTapped)
 	}
-	c, _ := cardNamed(perm.Name) // a permanent without a catalog entry has no mana ability
-	mana := c.tapsFor
-	if mana == (manaPool{}) {
+	c := perm.card()
+	if c.tapsFor == (manaPool{}) {
 		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrNoManaAbility)
 	}
+	if perm.isCreature() && !pl.controlledSinceTurnBegan(*perm) {
+		return fmt.Errorf("tap %s for mana: %w", perm.Name, ErrSummoningSick) // 302.6
+	}
 	perm.Tapped = true
-	pl.pool.add(mana)
+	pl.pool.add(c.tapsFor)
 	pl.life -= c.tapDamage // 120.3a
-	g.passes = 0           // 117.4: an action breaks the succession of passes
+	g.retainPriority()     // 117.3c
 	return nil
 }
 

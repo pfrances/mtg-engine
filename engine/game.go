@@ -4,7 +4,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // Step is a step of the turn, or a phase that has no steps (rule 500).
@@ -85,12 +84,7 @@ type Game struct {
 	winner   int // meaningful only once over; -1 for a draw
 	lastID   ObjectID
 	stack    []spell // the top of the stack is the last element
-
-	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
-	// No player has priority while it isn't empty.
-	declaring []int
-	attacks   []Attack // the attacking creatures, in the order they were declared
-	blocks    []Block  // the blocking creatures, in the order they were declared
+	combat   combat
 }
 
 // NewGame starts a game for n players; player 0 takes the first turn.
@@ -113,7 +107,7 @@ func (g *Game) Turn() int         { return g.turn }
 
 // PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers.
 func (g *Game) PriorityPlayer() (p int, ok bool) {
-	if g.over || len(g.declaring) > 0 {
+	if g.over || len(g.combat.declaring) > 0 {
 		return 0, false
 	}
 	return g.priority, true
@@ -122,10 +116,10 @@ func (g *Game) PriorityPlayer() (p int, ok bool) {
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
 func (g *Game) DeclaringPlayer() (p int, ok bool) {
-	if g.over || len(g.declaring) == 0 {
+	if g.over || len(g.combat.declaring) == 0 {
 		return 0, false
 	}
-	return g.declaring[0], true
+	return g.combat.declaring[0], true
 }
 
 func (g *Game) LibrarySize(p int) int { return len(g.players[p].library) }
@@ -187,7 +181,7 @@ func (g *Game) beginStep(s Step) {
 		g.players[g.active].landsPlayed = 0
 		s = StepUntap
 	}
-	if s == StepDeclareBlockers && len(g.attacks) == 0 {
+	if s == StepDeclareBlockers && len(g.combat.attacks) == 0 {
 		s = StepEndOfCombat // 508.8
 	}
 	g.step = s
@@ -197,37 +191,43 @@ func (g *Game) beginStep(s Step) {
 		g.beginStep(StepPrecombatMain)
 		return
 	}
-	if s == StepUntap {
-		g.players[g.active].untap() // 502.3
-	}
-	if s == StepDraw {
-		g.draw(g.active) // 504.1
-	}
-	if s == StepDeclareAttackers && g.canDeclareAttackers() {
-		g.declaring = []int{g.active} // 508.1: the active player declares attackers before anyone receives priority
-		return
-	}
-	if s == StepDeclareBlockers {
-		g.declaring = g.blockingPlayers() // 509.1, 802.4
-		if len(g.declaring) > 0 {
-			return
-		}
-	}
-	if s == StepCombatDamage {
-		g.dealCombatDamage() // 510.1, 510.2
-	}
-	if s == StepCleanup {
-		for p := range g.players {
-			g.players[p].removeDamage() // 514.2
-		}
+	g.turnBasedActions(s)
+	if len(g.combat.declaring) > 0 {
+		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority
 	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps.
+	// TODO(#12): 514.3a: check state-based actions during cleanup, and give priority if any are performed.
 	if s == StepUntap || s == StepCleanup {
 		g.endStep()
 		g.beginStep(s + 1)
 		return
 	}
 	g.giveActivePlayerPriority() // 117.3a
+}
+
+// turnBasedActions performs the turn-based actions of the step as it begins (703.4).
+func (g *Game) turnBasedActions(s Step) {
+	switch s {
+	case StepUntap:
+		g.players[g.active].turnBegan = g.turn // the active player's most recent turn is now this one (302.6)
+		g.players[g.active].untap()            // 502.3
+	case StepDraw:
+		g.draw(g.active) // 504.1
+	case StepDeclareAttackers:
+		if g.canDeclareAttackers() {
+			g.combat.declaring = []int{g.active} // 508.1
+		}
+	case StepDeclareBlockers:
+		g.combat.declaring = g.blockingPlayers() // 509.1, 802.4
+	case StepCombatDamage:
+		g.dealCombatDamage() // 510.1, 510.2
+	case StepCleanup:
+		for p := range g.players {
+			g.players[p].removeDamage() // 514.2
+		}
+	case StepUpkeep, StepPrecombatMain, StepBeginningOfCombat, StepEndOfCombat, StepPostcombatMain, StepEnd:
+		// none the engine performs
+	}
 }
 
 // giveActivePlayerPriority checks state-based actions (704.3), then gives priority to the active player,
@@ -256,6 +256,19 @@ func (g *Game) giveNextPlayerPriority() {
 	g.priority = g.nextInGame(g.priority)
 }
 
+// retainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).
+// State-based actions are checked first (704.3); if the player left the game, priority passes to the next player in turn order who's still in it (800.4a).
+func (g *Game) retainPriority() {
+	g.passes = 0
+	g.checkStateBasedActions()
+	if g.over {
+		return
+	}
+	if g.players[g.priority].lost {
+		g.priority = g.nextInGame(g.priority)
+	}
+}
+
 // draw moves the top card of the player's library to their hand (121.1).
 func (g *Game) draw(p int) {
 	pl := &g.players[p]
@@ -274,46 +287,8 @@ func (g *Game) endStep() {
 		g.players[p].emptyPool()
 	}
 	if g.step == StepEndOfCombat {
-		g.attacks, g.blocks = nil, nil
+		g.combat = combat{}
 	}
-}
-
-// checkStateBasedActions runs whenever a player would receive priority (704.3); it reports whether a player left the game.
-func (g *Game) checkStateBasedActions() (left bool) {
-	for p := range g.players {
-		pl := &g.players[p]
-		if pl.lost {
-			continue
-		}
-		// 704.5a, 704.5b, 704.5c; TODO(#2): the objects they own leave the game too.
-		if pl.life <= 0 || pl.drewFromEmpty || pl.poison >= poisonToLose {
-			pl.lost = true
-			left = true
-		}
-		pl.drewFromEmpty = false
-		pl.battlefield = slices.DeleteFunc(pl.battlefield, func(perm Permanent) bool {
-			c, _ := cardNamed(perm.Name)
-			if c.cardType != cardTypeCreature || (perm.toughness() > 0 && perm.Damage < perm.toughness()) {
-				return false
-			}
-			// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard,
-			// and a permanent's owner is its controller until control can change (TODO(#3)).
-			pl.graveyard = append(pl.graveyard, perm.Name)
-			return true
-		})
-	}
-	switch g.playersInGame() {
-	case 0: // 104.4a: everyone left lost at once
-		g.over, g.winner = true, -1
-	case 1: // 104.2a
-		g.over = true
-		for p, pl := range g.players {
-			if !pl.lost {
-				g.winner = p
-			}
-		}
-	}
-	return left
 }
 
 // nextInGame returns the player after p in turn order who hasn't left the game.
@@ -359,6 +334,7 @@ type player struct {
 	pool        manaPool
 	life        int
 	poison      int // poison counters (122.1f)
+	turnBegan   int // the turn number of their most recent turn; 0 before their first turn (302.6)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)
@@ -371,6 +347,12 @@ func (pl *player) permanent(id ObjectID) *Permanent {
 		}
 	}
 	return nil
+}
+
+// controlledSinceTurnBegan reports whether the player has controlled the permanent continuously since their most recent turn began (302.6).
+// A permanent set up as there since before the game began counts as controlled since before any turn began.
+func (pl *player) controlledSinceTurnBegan(perm Permanent) bool {
+	return perm.enteredTurn == 0 || perm.enteredTurn < pl.turnBegan
 }
 
 func (pl *player) untap() {

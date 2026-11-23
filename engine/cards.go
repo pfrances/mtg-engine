@@ -60,6 +60,8 @@ func cardNamed(name string) (c card, ok bool) {
 		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}, true
 	case "Glistener Elf":
 		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}}, power: 1, toughness: 1, infect: true}, true
+	case "Llanowar Elves": // {T}: Add {G}.
+		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}}, tapsFor: manaPool{ColorGreen: 1}, power: 1, toughness: 1}, true
 	case "Grizzly Bears":
 		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}, generic: 1}, power: 2, toughness: 2}, true
 	case "Hill Giant":

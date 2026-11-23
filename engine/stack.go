@@ -48,8 +48,7 @@ func (g *Game) CastSpell(p int, name string) error {
 	pl.hand = slices.Delete(pl.hand, i, i+1)
 	pl.pool.pay(c.cost)                                                   // 601.2h
 	g.stack = append(g.stack, spell{name: name, owner: p, controller: p}) // 601.2a
-	// 117.3c: the caster keeps priority; 117.4: the passes start over.
-	g.passes = 0
+	g.retainPriority()                                                    // 117.3c
 	return nil
 }
 

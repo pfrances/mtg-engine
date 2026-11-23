@@ -35,17 +35,20 @@ type Permanent struct {
 	enteredTurn int
 }
 
-// power returns the permanent's power: its card's, less its -1/-1 counters (122.1a, 613.4c).
-func (perm Permanent) power() int {
+// card returns the characteristics printed on the permanent's card (109.3); a permanent the catalog doesn't hold has none.
+func (perm Permanent) card() card {
 	c, _ := cardNamed(perm.Name)
-	return c.power - perm.MinusOneCounters
+	return c
 }
 
+// isCreature reports whether the permanent is a creature (302).
+func (perm Permanent) isCreature() bool { return perm.card().cardType == cardTypeCreature }
+
+// power returns the permanent's power: its card's, less its -1/-1 counters (122.1a, 613.4c).
+func (perm Permanent) power() int { return perm.card().power - perm.MinusOneCounters }
+
 // toughness returns the permanent's toughness: its card's, less its -1/-1 counters (122.1a, 613.4c).
-func (perm Permanent) toughness() int {
-	c, _ := cardNamed(perm.Name)
-	return c.toughness - perm.MinusOneCounters
-}
+func (perm Permanent) toughness() int { return perm.card().toughness - perm.MinusOneCounters }
 
 // PlayLand has the player play the named land card from their hand (305.1) and returns the permanent it becomes.
 func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
@@ -73,7 +76,7 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	pl.hand = slices.Delete(pl.hand, i, i+1)
 	pl.landsPlayed++
 	id := g.putOntoBattlefield(p, name)
-	g.passes = 0 // 117.4: an action breaks the succession of passes
+	g.retainPriority() // 117.3c: playing a land is a special action (116.2a)
 	return id, nil
 }
 
