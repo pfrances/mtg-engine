@@ -160,3 +160,23 @@ func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.
 		t.Errorf("Power, Toughness of the destroyed Hill Giant = %v, want %v", got, want)
 	}
 }
+
+// TestCloneKeepsContinuousEffectsOfItsOwn checks that the continuous effects of a game's clone are its own: one ending in the clone still applies in the game.
+func TestCloneKeepsContinuousEffectsOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastTestSpell(t, g, targetGetsMinusOne(1), giant)
+	passAll(g)
+	clone := g.Clone()
+
+	mustPassUntil(t, clone, 2, engine.StepUpkeep)
+
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant in the original = %v, want %v", got, want)
+	}
+	if got, want := [2]int{clone.Power(giant), clone.Toughness(giant)}, [2]int{3, 3}; got != want {
+		t.Errorf("Power, Toughness of Hill Giant in the clone, on the next turn = %v, want %v", got, want)
+	}
+}
