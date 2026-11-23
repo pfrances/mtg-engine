@@ -39,6 +39,12 @@ func (c Color) String() string {
 // manaPool holds the unspent mana of a player, indexed by color (106.4).
 type manaPool [ColorColorless + 1]int
 
+func (mp *manaPool) add(mana manaPool) {
+	for c, n := range mana {
+		mp[c] += n
+	}
+}
+
 // canPay reports whether the pool holds the mana to pay the cost in full (118.3).
 func (mp *manaPool) canPay(c manaCost) bool {
 	left := 0
@@ -87,7 +93,7 @@ var ErrNoManaAbility = errors.New("permanent has no mana ability")
 // ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).
 var ErrTapped = errors.New("permanent is already tapped")
 
-// TapForMana activates the mana ability of a basic land the player controls (305.6): it taps the land and adds its mana to the player's pool at once (605.3b).
+// TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls (305.6, 605.1a): it taps the permanent and adds the mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p int, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("tap %d for mana: %w", id, err)
@@ -103,12 +109,12 @@ func (g *Game) TapForMana(p int, id ObjectID) error {
 	if perm.tapped {
 		return fmt.Errorf("tap %s for mana: %w", perm.name, ErrTapped)
 	}
-	c, ok := basicLandMana(perm.name)
-	if !ok {
+	mana := cardNamed(perm.name).tapsFor
+	if mana == (manaPool{}) {
 		return fmt.Errorf("tap %s for mana: %w", perm.name, ErrNoManaAbility)
 	}
 	perm.tapped = true
-	pl.addMana(c)
+	pl.pool.add(mana)
 	g.passes = 0 // 117.4: an action breaks the succession of passes
 	return nil
 }

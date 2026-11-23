@@ -26,15 +26,25 @@ func (t cardType) isPermanent() bool {
 type card struct {
 	cardType cardType
 	cost     manaCost
+	tapsFor  manaPool // the mana its "{T}: Add ..." mana ability adds (605.1a); empty if it has none
 }
 
 // cardNamed returns the characteristics printed on the named card; a card the catalog doesn't hold has none.
 func cardNamed(name string) card {
 	switch name {
-	case "Plains", "Island", "Swamp", "Mountain", "Forest":
-		return card{cardType: cardTypeLand}
+	// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
+	case "Plains":
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorWhite: 1}}
+	case "Island":
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorBlue: 1}}
+	case "Swamp":
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorBlack: 1}}
+	case "Mountain":
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorRed: 1}}
+	case "Forest":
+		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorGreen: 1}}
 	case "Sol Ring":
-		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}}
+		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}
 	case "Opt": // TODO(#7): scry 1, then draw a card.
 		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}
 	case "Mana Leak": // TODO(#7): counter target spell unless its controller pays {3}.
@@ -44,27 +54,4 @@ func cardNamed(name string) card {
 	default:
 		return card{}
 	}
-}
-
-// basicLandMana returns the mana a basic land produces through its intrinsic mana ability (305.6); ok is false for any other card.
-func basicLandMana(name string) (c Color, ok bool) {
-	switch name {
-	case "Plains":
-		return ColorWhite, true
-	case "Island":
-		return ColorBlue, true
-	case "Swamp":
-		return ColorBlack, true
-	case "Mountain":
-		return ColorRed, true
-	case "Forest":
-		return ColorGreen, true
-	default:
-		return 0, false
-	}
-}
-
-func isBasicLand(name string) bool {
-	_, ok := basicLandMana(name)
-	return ok
 }

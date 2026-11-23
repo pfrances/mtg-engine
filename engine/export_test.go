@@ -21,5 +21,5 @@ func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
 
 // AddMana puts one mana of the color in the player's mana pool, as if they had activated a mana ability earlier in the step.
 func AddMana(g *Game, p int, c Color) {
-	g.players[p].addMana(c)
+	g.players[p].pool[c]++
 }

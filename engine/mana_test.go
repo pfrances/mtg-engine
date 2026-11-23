@@ -129,3 +129,22 @@ func TestRule117_4_ActivatingAManaAbilityRestartsThePasses(t *testing.T) {
 		t.Errorf("PriorityPlayer() = %d, want 0", got)
 	}
 }
+
+// TestRule605_1a_ArtifactTapsForMana checks 605.1a, 106.1b: a nonland permanent can have a mana ability too; Sol Ring's "{T}: Add {C}{C}" adds two colorless mana.
+func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	solRing := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+
+	if err := g.TapForMana(0, solRing); err != nil {
+		t.Fatalf("TapForMana(0, Sol Ring) returned unexpected error: %v", err)
+	}
+
+	if tapped, ok := g.IsTapped(solRing); !tapped || !ok {
+		t.Errorf("IsTapped(Sol Ring) = %t, %t, want true, true", tapped, ok)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 2", engine.ColorColorless, got)
+	}
+}

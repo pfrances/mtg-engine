@@ -43,7 +43,7 @@ func (g *Game) PlayLand(p int, name string) (ObjectID, error) {
 	if i < 0 {
 		return 0, fmt.Errorf("play %s: %w", name, ErrNotInHand)
 	}
-	if !isBasicLand(name) {
+	if cardNamed(name).cardType != cardTypeLand {
 		return 0, fmt.Errorf("play %s: %w", name, ErrNotALand)
 	}
 	pl.hand = slices.Delete(pl.hand, i, i+1)

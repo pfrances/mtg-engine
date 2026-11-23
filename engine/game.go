@@ -277,5 +277,3 @@ func (pl *player) untap() {
 }
 
 func (pl *player) emptyPool() { pl.pool = manaPool{} }
-
-func (pl *player) addMana(c Color) { pl.pool[c]++ }
