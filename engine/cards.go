@@ -324,6 +324,14 @@ func catalogCards() []*CardDef {
 			Name: "Demonic Tutor", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: sorcery,
 			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToHand}}}},
 		},
+		// At the beginning of your upkeep, you draw a card and you lose 1 life.
+		{
+			Name: "Phyrexian Arena", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: NewTypeSet(CardTypeEnchantment),
+			Abilities: []Ability{{
+				Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepUpkeep},
+				Effects: []Effect{{Kind: EffectKindDraw, Amount: Fixed(1)}, {Kind: EffectKindLoseLife, Amount: Fixed(1)}},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
