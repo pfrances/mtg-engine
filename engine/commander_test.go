@@ -62,7 +62,7 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
 
 	if err := g.CastCommander(0); err != nil {
 		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
@@ -91,8 +91,8 @@ func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, atraxaCost()...)
-	addMana(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
 	if err := g.CastCommander(0); err != nil {
 		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T)
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
 	commander := mustCastCommander(t, g)
 
 	mustLoseInCombat(t, g, commander)
@@ -134,7 +134,7 @@ func TestRule903_9a_CommanderInExileReturnsToTheCommandZone(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
 	commander := mustCastCommander(t, g)
 	engine.ExilePermanent(g, commander)
 
@@ -153,16 +153,16 @@ func TestRule903_8_CommanderTax(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	addMana(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
 	mustLoseInCombat(t, g, mustCastCommander(t, g))
 	mustPassUntil(t, g, 5, engine.StepPostcombatMain)
-	addMana(g, atraxaCost()...)
-	addMana(g, engine.ColorColorless)
+	addManaToPlayer0(g, atraxaCost()...)
+	addManaToPlayer0(g, engine.ColorColorless)
 
 	if err := g.CastCommander(0); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
-	addMana(g, engine.ColorColorless)
+	addManaToPlayer0(g, engine.ColorColorless)
 	if err := g.CastCommander(0); err != nil {
 		t.Fatalf("CastCommander(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
 	}
@@ -343,40 +343,15 @@ func mustLoseInCombat(t *testing.T, g *engine.Game, creature engine.ObjectID) {
 func mustHitWithCommander(t *testing.T, g *engine.Game, defender int) {
 	t.Helper()
 
-	addMana(g, atraxaCost()...)
+	addManaToPlayer0(g, atraxaCost()...)
 	commander := mustCastCommander(t, g)
 	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: commander, Defender: defender})
 	mustPassUntil(t, g, 5, engine.StepCombatDamage)
 }
 
-// atraxa is player 0's commander in the games mustNewCommanderGameInMainPhase starts.
-const atraxa = "Atraxa, Praetors' Voice"
-
-// atraxaCost returns the mana that pays Atraxa's mana cost, {G}{W}{U}{B}.
-func atraxaCost() []engine.Color {
-	return []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlack}
-}
-
-// mustNewCommanderGameInMainPhase starts a four-player Commander game in which every player has a library to draw from and Atraxa as their commander,
-// and moves it to player 0's first precombat main phase.
-func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
-	t.Helper()
-
-	commanders := []string{atraxa, atraxa, atraxa, atraxa}
-	g, err := engine.NewCommanderGame(commanders)
-	if err != nil {
-		t.Fatalf("NewCommanderGame(%q) returned unexpected error: %v", commanders, err)
-	}
-	for p := range g.PlayerCount() {
-		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island", "Island", "Island")
-	}
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	return g
-}
-
-// addMana puts the mana in player 0's mana pool.
-func addMana(g *engine.Game, mana ...engine.Color) {
+// addManaToPlayer0 puts the mana in player 0's mana pool.
+func addManaToPlayer0(g *engine.Game, mana ...engine.Color) {
 	for _, c := range mana {
 		engine.AddMana(g, 0, c)
 	}
