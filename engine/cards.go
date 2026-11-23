@@ -131,6 +131,8 @@ type Ability struct {
 	// Cost is the activation cost of the activated ability the ability is (113.3b, 602.1a); the zero value if it isn't an activated ability, or if it is a mana ability,
 	// whose cost Mana describes.
 	Cost Cost
+	// SorcerySpeed reports whether the activated ability reads "Activate only as a sorcery" (602.5d).
+	SorcerySpeed bool
 	// Targets describe what the ability targets, one spec for each instance of the word "target" in its text, in order (115.1).
 	Targets []TargetSpec
 	// Effects are the instructions the ability follows as it resolves, in order (608.2c): a triggered or activated ability,

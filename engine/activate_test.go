@@ -165,3 +165,29 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	}
 	mustActivate(t, g, 0, contagion, contagionEngineProliferate, engine.CastChoices{}, fourColorless()...)
 }
+
+// TestRule602_5d_ActivateOnlyAsASorcery checks 602.5d, 307.1: an ability that reads "Activate only as a sorcery" follows the timing of a sorcery,
+// activated only in a main phase of its controller's turn with an empty stack.
+func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Totem", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}},
+		}},
+	}
+	g := mustNewGameInMainPhase(t)
+	totem := mustCastDef(t, g, def)
+
+	mustActivate(t, g, 0, totem, 0, engine.CastChoices{}, engine.ColorColorless) // in their main phase, with an empty stack
+	engine.AddMana(g, 0, engine.ColorColorless)
+	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
+		t.Errorf("ActivateAbility(0, Test Totem) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+	passAll(g) // the ability resolves
+	passAll(g) // the main phase ends
+	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
+		t.Errorf("ActivateAbility(0, Test Totem) in the beginning of combat step error = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+}

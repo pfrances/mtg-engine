@@ -20,6 +20,10 @@ func (c Cost) isZero() bool { return c == Cost{} }
 // or that is a mana ability, which [Game.TapForMana] activates instead (605.3a).
 var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
 
+// ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
+// or while the stack isn't empty (602.5d).
+var ErrCantActivateNow = errors.New("can't activate this ability now")
+
 // ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
 // its targets and the value of X (601.2b-c, 602.2b): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
@@ -39,6 +43,9 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	a := &abilities[ability]
+	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
+	}
 	if err := g.checkCost(p, id, a.Cost); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
