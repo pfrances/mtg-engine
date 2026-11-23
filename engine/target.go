@@ -40,11 +40,14 @@ type TargetSpec struct {
 type ObjectFilter struct {
 	// Types holds the card types an object must have at least one of; the empty set allows any.
 	Types TypeSet
+	// Supertypes holds the supertypes an object must have every one of, such as basic: "basic land card".
+	Supertypes SupertypeSet
 }
 
 // matches reports whether the object matches the filter.
 func (g *Game) matches(f ObjectFilter, id ObjectID) bool {
-	return f.Types == 0 || g.characteristics(id).types&f.Types != 0
+	c := g.characteristics(id)
+	return (f.Types == 0 || c.types&f.Types != 0) && c.supertypes&f.Supertypes == f.Supertypes
 }
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell choosing more or fewer targets than its text has instances of the word "target" (601.2c).

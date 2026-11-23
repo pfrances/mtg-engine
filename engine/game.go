@@ -176,8 +176,7 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 		}
 		g.putCard(g.newCard(def, p, false), zoneLibrary, p)
 	}
-	library := g.players[p].library
-	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
+	g.shuffle(p)
 	return nil
 }
 

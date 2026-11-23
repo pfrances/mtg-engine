@@ -16,6 +16,9 @@ const (
 	EffectKindExile
 	// EffectKindCounter counters the effect's target, a spell, putting it into its owner's graveyard (701.6a).
 	EffectKindCounter
+	// EffectKindSearchToBattlefield has each of the effect's players search their library for a card matching the effect's filter (701.23),
+	// put the card they find onto the battlefield under their control, tapped if the effect says so, then shuffle (701.24).
+	EffectKindSearchToBattlefield
 )
 
 // Effect is an instruction a spell or ability follows as it resolves (608.2c). Which fields mean something depends on its kind.
@@ -28,6 +31,10 @@ type Effect struct {
 	// Target is the index, among the targets of the spell or ability, of the one the effect acts on or refers to:
 	// the object it exiles, or the object whose controller [PlayersTargetController] designates.
 	Target int
+	// Filter is what a card searched for must be.
+	Filter ObjectFilter
+	// Tapped reports whether a permanent the effect puts onto the battlefield enters tapped.
+	Tapped bool
 }
 
 // PlayerRef designates the players an effect affects, relative to the spell or ability that has the effect.
@@ -114,6 +121,13 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindCounter:
 		id := ctx.Targets[e.Target].Object
 		g.moveObject(id, zoneGraveyard, g.owner(id))
+	case EffectKindSearchToBattlefield:
+		for _, p := range g.affected(e, ctx) {
+			if found := g.search(p, e.Filter); found != 0 {
+				g.putOntoBattlefield(found, p, e.Tapped)
+			}
+			g.shuffle(p)
+		}
 	}
 }
 
@@ -147,6 +161,37 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 	default:
 		return nil
 	}
+}
+
+// search has player p search their library for a card matching the filter (701.23a) and returns the one they find; 0 if they find none.
+// A search for a card with a stated quality may find none even if the library holds one (701.23b); a search for any card finds one if there is any (701.23d).
+func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
+	var found []ObjectID
+	for _, id := range g.players[p].library {
+		if g.matches(f, id) {
+			found = append(found, id)
+		}
+	}
+	if len(found) == 0 {
+		return 0
+	}
+	return g.chooser.Search(g, p, found, f != ObjectFilter{})
+}
+
+// putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b), and returns the permanent it becomes.
+// It is tapped as it enters, before the batch of events closes, so that triggered abilities see it tapped.
+func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) ObjectID {
+	g.beginSimultaneous()
+	perm := g.moveObject(id, zoneBattlefield, p)
+	g.objects[perm].tapped = tapped
+	g.endSimultaneous()
+	return perm
+}
+
+// shuffle randomizes the order of player p's library (701.24a).
+func (g *Game) shuffle(p PlayerID) {
+	library := g.players[p].library
+	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
 }
 
 // proliferate has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a).

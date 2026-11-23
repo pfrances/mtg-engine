@@ -21,6 +21,9 @@ type Chooser interface {
 	// Unlike the other choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
 	// and a returned player who doesn't exist or has left the game (800.4a).
 	Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID)
+	// Search returns the card player p finds as they search their library (701.23a), among the cards found there that match what they search for, which it lists from the bottom up.
+	// When mayFindNone is true, the search is for a card with a stated quality, and it may return 0 to find none (701.23b); otherwise it returns one of them (701.23d).
+	Search(g *Game, p PlayerID, found []ObjectID, mayFindNone bool) ObjectID
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -87,3 +90,6 @@ func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, p
 	}
 	return permanents, players
 }
+
+// Search finds the first card it is given.
+func (DefaultChooser) Search(_ *Game, _ PlayerID, found []ObjectID, _ bool) ObjectID { return found[0] }

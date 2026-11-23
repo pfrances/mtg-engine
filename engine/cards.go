@@ -288,6 +288,17 @@ func catalogCards() []*CardDef {
 			Name: "Counterspell", Cost: ManaCost{Symbols: Mana{ColorBlue: 2}}, Types: instant,
 			Abilities: []Ability{{Targets: []TargetSpec{{Kind: TargetKindSpell}}, Effects: []Effect{{Kind: EffectKindCounter}}}},
 		},
+		// Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+		{
+			Name: "Path to Exile", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Types: instant,
+			Abilities: []Ability{{
+				Targets: []TargetSpec{{Kind: TargetKindPermanent, Filter: ObjectFilter{Types: creature}}},
+				Effects: []Effect{
+					{Kind: EffectKindExile},
+					{Kind: EffectKindSearchToBattlefield, Players: PlayersTargetController, Filter: ObjectFilter{Types: land, Supertypes: basicLand}, Tapped: true},
+				},
+			}},
+		},
 		// TODO(#7): scry 1, then draw a card.
 		{Name: "Opt", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}}, Types: instant},
 		// TODO(#7): counter target spell unless its controller pays {3}.
