@@ -179,3 +179,23 @@ func TestRule800_4a_AbilitiesThePlayerControlsCeaseToExist(t *testing.T) {
 		t.Errorf("Life(0) = %d, want 40: the ability ceased to exist without resolving", got)
 	}
 }
+
+// TestRule800_4a_AbilityTriggeringAsItsControllerLeavesCeasesToExist checks 800.4a, 603.3a, 704.3: Zulaport Cutthroat dies in the same state-based action event
+// that has its controller lose, so its ability, which they would control, ceases to exist instead of going on the stack.
+func TestRule800_4a_AbilityTriggeringAsItsControllerLeavesCeasesToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	zulaport := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Zulaport Cutthroat")
+	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1)
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority() // Zulaport Cutthroat dies as player 1 loses
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+}
