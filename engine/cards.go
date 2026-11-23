@@ -95,6 +95,8 @@ const (
 	KeywordHexproof
 	// KeywordShroud keeps the permanent from being the target of any spell or ability (702.18).
 	KeywordShroud
+	// KeywordIndestructible keeps the permanent from being destroyed (702.12).
+	KeywordIndestructible
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -393,6 +395,10 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Simic Sky Swallower", Cost: ManaCost{Symbols: Mana{ColorGreen: 2, ColorBlue: 1}, Generic: 5}, Types: creature, Subtypes: []string{"Leviathan"},
 			Keywords: NewKeywordSet(KeywordFlying, KeywordTrample, KeywordShroud), Power: 6, Toughness: 6,
+		},
+		{
+			Name: "Darksteel Myr", Cost: ManaCost{Generic: 3}, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature), Subtypes: []string{"Myr"},
+			Keywords: NewKeywordSet(KeywordIndestructible), Power: 0, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{

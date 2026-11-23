@@ -171,11 +171,12 @@ func (g *Game) isSummoningSick(id ObjectID) bool {
 }
 
 // dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
-// one with toughness 0 or less (704.5f), with lethal damage marked on it (704.5g), or dealt damage by a source with deathtouch (704.5h).
+// one with toughness 0 or less (704.5f), or one without indestructible (702.12b) with lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h).
 func (g *Game) dies(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects[id]
-	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || o.damage >= c.toughness || o.deathtouched)
+	destroyed := !c.keywords.Has(KeywordIndestructible) && (o.damage >= c.toughness || o.deathtouched)
+	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || destroyed)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

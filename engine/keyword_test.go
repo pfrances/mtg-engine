@@ -411,3 +411,29 @@ func TestRule702_18a_ShroudCantBeTargeted(t *testing.T) {
 		t.Errorf("CastSpell(0, Swords to Plowshares, its own Simic Sky Swallower) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 }
+
+// TestRule702_12b_IndestructibleIsntDestroyedByDamage checks 702.12b, 704.5g, 704.5h: a permanent with indestructible isn't destroyed by lethal damage,
+// nor by damage from a source with deathtouch, so Darksteel Myr (0/1) survives blocking Grizzly Bears or Typhoid Rats.
+func TestRule702_12b_IndestructibleIsntDestroyedByDamage(t *testing.T) {
+	t.Parallel()
+
+	for _, attacker := range []string{"Grizzly Bears", "Typhoid Rats"} {
+		t.Run(attacker, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id := engine.PutOntoBattlefield(g, 0, attacker)
+			myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: id, Defender: 1})
+			passAll(g)
+			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: myr, Attacker: id})
+
+			passAll(g) // combat damage
+
+			if !controls(g, 1, myr) {
+				t.Errorf("Permanents(1) names after %s dealt damage to Darksteel Myr = %q, want Darksteel Myr", attacker, permanentNames(g, 1))
+			}
+		})
+	}
+}
