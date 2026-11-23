@@ -7,6 +7,7 @@ type cardType int
 
 const (
 	cardTypeArtifact cardType = iota + 1
+	cardTypeCreature
 	cardTypeInstant
 	cardTypeLand
 	cardTypeSorcery
@@ -15,7 +16,7 @@ const (
 // isPermanent reports whether a card of this type becomes a permanent when it resolves (110.4).
 func (t cardType) isPermanent() bool {
 	switch t {
-	case cardTypeArtifact, cardTypeLand:
+	case cardTypeArtifact, cardTypeCreature, cardTypeLand:
 		return true
 	case cardTypeInstant, cardTypeSorcery:
 		return false
@@ -34,6 +35,8 @@ type card struct {
 	tapsFor  manaPool // the mana its "{T}: Add ..." mana ability adds (605.1a); empty if it has none
 	// tapDamage is the damage its mana ability deals to its controller as it adds the mana.
 	tapDamage int
+	power     int // a creature's power (208.1)
+	toughness int // a creature's toughness (208.1)
 }
 
 // cardNamed returns the characteristics printed on the named card; ok is false for a card the catalog doesn't hold.
@@ -54,6 +57,8 @@ func cardNamed(name string) (c card, ok bool) {
 		return card{cardType: cardTypeLand, tapsFor: manaPool{ColorColorless: 2}, tapDamage: 2}, true
 	case "Sol Ring":
 		return card{cardType: cardTypeArtifact, cost: manaCost{generic: 1}, tapsFor: manaPool{ColorColorless: 2}}, true
+	case "Grizzly Bears":
+		return card{cardType: cardTypeCreature, cost: manaCost{symbols: manaPool{ColorGreen: 1}, generic: 1}, power: 2, toughness: 2}, true
 	case "Opt": // TODO(#7): scry 1, then draw a card.
 		return card{cardType: cardTypeInstant, cost: manaCost{symbols: manaPool{ColorBlue: 1}}}, true
 	case "Mana Leak": // TODO(#7): counter target spell unless its controller pays {3}.
