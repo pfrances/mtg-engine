@@ -23,3 +23,8 @@ func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
 func AddMana(g *Game, p int, c Color) {
 	g.players[p].pool[c]++
 }
+
+// SetLife sets the player's life total, as if they had gained or lost life earlier in the game.
+func SetLife(g *Game, p, life int) {
+	g.players[p].life = life
+}

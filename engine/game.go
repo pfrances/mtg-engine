@@ -80,12 +80,18 @@ type Game struct {
 	stack    []spell // the top of the stack is the last element
 }
 
+// startingLife is the life total each player starts a Commander game with (903.7).
+const startingLife = 40
+
 // NewGame starts a game for n players; player 0 takes the first turn.
 func NewGame(n int) (*Game, error) {
 	if n < 2 {
 		return nil, fmt.Errorf("start a game of %d players: %w", n, ErrTooFewPlayers)
 	}
 	g := &Game{players: make([]player, n), turn: 1}
+	for p := range g.players {
+		g.players[p].life = startingLife
+	}
 	g.beginStep(StepUntap)
 	return g, nil
 }
@@ -103,6 +109,8 @@ func (g *Game) Hand(p int) []string { return append([]string(nil), g.players[p].
 
 // Graveyard returns a copy of the player's graveyard, from the bottom up: the last card is on top (404.1).
 func (g *Game) Graveyard(p int) []string { return append([]string(nil), g.players[p].graveyard...) }
+
+func (g *Game) Life(p int) int { return g.players[p].life }
 
 func (g *Game) HasLost(p int) bool { return g.players[p].lost }
 
@@ -213,6 +221,9 @@ func (g *Game) checkStateBasedActions() {
 			pl.lost = true // 704.5b; TODO(#2): the objects they own leave the game too.
 			pl.drewFromEmpty = false
 		}
+		if pl.life <= 0 {
+			pl.lost = true // 704.5a
+		}
 	}
 	switch g.playersInGame() {
 	case 0: // 104.4a: everyone left lost at once
@@ -262,6 +273,7 @@ type player struct {
 	battlefield []Permanent // the permanents the player controls
 	landsPlayed int         // lands played this turn
 	pool        manaPool
+	life        int
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	lost          bool // lost the game, so has left it (800.4)
