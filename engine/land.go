@@ -26,6 +26,7 @@ type Permanent struct {
 	ID     ObjectID
 	Name   string
 	Tapped bool
+	Damage int // the damage marked on it (120.3e), until the cleanup step (120.6)
 
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.

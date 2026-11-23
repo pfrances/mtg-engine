@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -213,6 +214,102 @@ func TestRule509_1a_BlockersAreUntappedCreaturesBlockingAttackersOfTheirControll
 	}
 }
 
+// TestRule510_1b_UnblockedAttackerDamagesThePlayerItAttacks checks 510.1a, 510.1b, 510.2, 120.3a: as the combat damage step begins, each unblocked attacking creature
+// deals damage equal to its power to the player it attacks, who loses that much life.
+func TestRule510_1b_UnblockedAttackerDamagesThePlayerItAttacks(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears, giant := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: giant, Defender: 3})
+	passAll(g) // declare attackers
+	passAll(g) // declare blockers: nobody could block
+
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() = %v, want %v", got, engine.StepCombatDamage)
+	}
+	for p, want := range []int{40, 38, 40, 37} {
+		if got := g.Life(p); got != want {
+			t.Errorf("Life(%d) = %d, want %d", p, got, want)
+		}
+	}
+}
+
+// TestRule510_1c_BlockedAttackerAndBlockerDamageEachOther checks 510.1c, 510.1d, 120.3e: a blocked creature deals its combat damage to the creature blocking it, and not to the player,
+// while the blocker deals its damage to the attacker; damage dealt to a creature is marked on it.
+func TestRule510_1c_BlockedAttackerAndBlockerDamageEachOther(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: bears})
+	passAll(g)
+
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) after blocking = %d, want 40", got)
+	}
+	if got, ok := damageOn(g, 1, giant); !ok || got != 2 {
+		t.Errorf("damage on the blocking Hill Giant = %d, %t, want 2, true", got, ok)
+	}
+	if got, want := g.Graveyard(0), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %v, want %v: the blocker dealt 3 damage to it", got, want)
+	}
+}
+
+// TestRule704_5g_LethalDamageDestroysTheCreature checks 704.5g, 701.8a: a creature with damage marked on it equal to or greater than its toughness is destroyed, put into its owner's graveyard.
+func TestRule704_5g_LethalDamageDestroysTheCreature(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: giant})
+	passAll(g)
+
+	if _, ok := g.IsTapped(bears); ok {
+		t.Errorf("IsTapped(Grizzly Bears) after 3 damage: ok = true, want false: it left the battlefield")
+	}
+	if got, want := g.Graveyard(1), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %v, want %v", got, want)
+	}
+	if got, ok := damageOn(g, 0, giant); !ok || got != 2 {
+		t.Errorf("damage on Hill Giant = %d, %t, want 2, true", got, ok)
+	}
+}
+
+// TestRule510_1c_LethalDamageToEachBlockerInTurn checks 510.1c: a creature blocked by several creatures divides its combat damage among them.
+// The engine's division (issue #9) assigns lethal damage to each blocker in the order they were declared, and the rest to the last one.
+func TestRule510_1c_LethalDamageToEachBlockerInTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: giant}, engine.Block{Blocker: second, Attacker: giant})
+	passAll(g)
+
+	if _, ok := damageOn(g, 1, first); ok {
+		t.Errorf("first blocking Grizzly Bears still on the battlefield, want it destroyed by 2 damage")
+	}
+	if got, ok := damageOn(g, 1, second); !ok || got != 1 {
+		t.Errorf("damage on the second blocking Grizzly Bears = %d, %t, want 1, true", got, ok)
+	}
+	if got, want := g.Graveyard(0), []string{"Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %v, want %v: the blockers dealt 4 damage to it", got, want)
+	}
+}
+
 // mustReachDeclareAttackers passes priority from the active player's precombat main phase until the declare attackers step begins.
 func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 	t.Helper()
@@ -240,4 +337,14 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, p int, blocks ...engine.B
 	if err := g.DeclareBlockers(p, blocks); err != nil {
 		t.Fatalf("DeclareBlockers(%d, %+v) returned unexpected error: %v", p, blocks, err)
 	}
+}
+
+// damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
+func damageOn(g *engine.Game, p int, id engine.ObjectID) (dmg int, ok bool) {
+	for _, perm := range g.Permanents(p) {
+		if perm.ID == id {
+			return perm.Damage, true
+		}
+	}
+	return 0, false
 }

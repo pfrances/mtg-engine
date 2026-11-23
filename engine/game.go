@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Step is a step of the turn, or a phase that has no steps (rule 500).
@@ -198,6 +199,9 @@ func (g *Game) beginStep(s Step) {
 		g.declaring = []int{g.active} // 508.1: the active player declares attackers before anyone receives priority
 		return
 	}
+	if s == StepCombatDamage {
+		g.dealCombatDamage() // 510.1, 510.2
+	}
 	if s == StepDeclareBlockers {
 		g.declaring = g.blockingPlayers() // 509.1, 802.4
 		if len(g.declaring) > 0 {
@@ -271,6 +275,15 @@ func (g *Game) checkStateBasedActions() (left bool) {
 			left = true
 		}
 		pl.drewFromEmpty = false
+		pl.battlefield = slices.DeleteFunc(pl.battlefield, func(perm Permanent) bool {
+			c, _ := cardNamed(perm.Name)
+			if c.cardType != cardTypeCreature || c.toughness <= 0 || perm.Damage < c.toughness {
+				return false
+			}
+			// 704.5g, 701.8a: destroyed, so put into its owner's graveyard; a permanent's owner is its controller until control can change (TODO(#3)).
+			pl.graveyard = append(pl.graveyard, perm.Name)
+			return true
+		})
 	}
 	switch g.playersInGame() {
 	case 0: // 104.4a: everyone left lost at once
