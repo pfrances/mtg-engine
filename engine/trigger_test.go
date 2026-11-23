@@ -224,3 +224,29 @@ func TestRule603_2b_AtTheBeginningOfYourEndStepTriggers(t *testing.T) {
 		t.Errorf("Stack() as player 1's end step begins = %q, want empty", got)
 	}
 }
+
+// TestRule603_2_CombatDamageToAPlayerTriggers checks 603.2, 510.2: Thrummingbird's "whenever it deals combat damage to a player" ability triggers as it deals its combat damage,
+// and proliferates as it resolves, giving the player it hit another poison counter.
+func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bird := engine.PutOntoBattlefield(g, 0, "Thrummingbird")
+	engine.GivePoisonCounters(g, 1, 1)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bird, Defender: 1})
+	passAll(g) // declare attackers
+	passAll(g) // declare blockers: nobody could block
+
+	var sources []engine.ObjectID
+	for _, id := range g.Stack() {
+		sources = append(sources, g.Source(id))
+	}
+	if want := []engine.ObjectID{bird}; !slices.Equal(sources, want) {
+		t.Fatalf("sources of Stack() after combat damage = %v, want %v", sources, want)
+	}
+	passAll(g) // the ability resolves
+	if got := g.PoisonCounters(1); got != 2 {
+		t.Errorf("PoisonCounters(1) = %d, want 2", got)
+	}
+}

@@ -8,6 +8,8 @@ const (
 	eventKindZoneChange eventKind = iota + 1
 	// eventKindStepBegins is a step, or a phase without steps, beginning (603.2b).
 	eventKindStepBegins
+	// eventKindDamage is damage dealt (120.1).
+	eventKindDamage
 )
 
 // event is something that happened in the game, as triggered abilities see it (603.2). Which fields mean something depends on its kind.
@@ -22,6 +24,8 @@ type event struct {
 
 	step   Step     // for a step beginning, the step
 	active PlayerID // for a step beginning, the player whose turn it is
+
+	damage damage // for damage, the damage dealt
 }
 
 // record adds the event to the events since triggered abilities were last checked (603.2).
@@ -35,9 +39,13 @@ func (g *Game) record(e event) {
 }
 
 // simultaneously performs the actions as a single event (704.3): every event they record shares one batch, so that each triggered ability looking back in time sees them all (603.10a).
+// Actions it performs inside other simultaneous actions are part of the same event.
 func (g *Game) simultaneously(actions func()) {
+	outer := g.inBatch
 	g.inBatch = true
 	actions()
-	g.inBatch = false
-	g.batch++
+	g.inBatch = outer
+	if !outer {
+		g.batch++
+	}
 }

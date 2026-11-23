@@ -156,6 +156,8 @@ const (
 	TriggerKindCreatureYouControlDies TriggerKind = iota + 1
 	// TriggerKindBeginningOfYourStep triggers as the trigger's step of its controller's turn begins (603.2b): "At the beginning of your [step]".
 	TriggerKindBeginningOfYourStep
+	// TriggerKindDealsCombatDamageToAPlayer triggers whenever its source deals combat damage to a player (510.2): "Whenever [this creature] deals combat damage to a player".
+	TriggerKindDealsCombatDamageToAPlayer
 )
 
 // Trigger is the trigger condition of a triggered ability (603.1); its zero value is no trigger condition.
@@ -255,6 +257,12 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Pestilent Syphoner", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Insect"},
 			Keywords: NewKeywordSet(KeywordFlying), Toxic: 1, Power: 1, Toughness: 1,
+		},
+		{
+			// Flying. Whenever Thrummingbird deals combat damage to a player, proliferate.
+			Name: "Thrummingbird", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bird", "Horror"},
+			Keywords: NewKeywordSet(KeywordFlying), Power: 1, Toughness: 1,
+			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
 		{

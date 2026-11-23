@@ -99,6 +99,8 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
 	case TriggerKindCreatureYouControlDies:
 		dies := e.kind == eventKindZoneChange && e.from == zoneBattlefield && e.to == zoneGraveyard // 700.4
 		return dies && s.sawLookingBack(e) && g.isCreature(e.object) && g.controller(e.object) == g.controller(s.id)
+	case TriggerKindDealsCombatDamageToAPlayer:
+		return e.kind == eventKindDamage && e.damage.combat && e.damage.permanent == 0 && e.damage.source == s.id && s.saw(e)
 	case TriggerKindBeginningOfYourStep:
 		return e.kind == eventKindStepBegins && e.step == t.Step && e.active == g.controller(s.id) && s.saw(e)
 	default:
