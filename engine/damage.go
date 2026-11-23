@@ -12,6 +12,7 @@ type damage struct {
 // dealDamage deals the damage all at once (120.2, 510.2), the only way the engine deals damage. Following 120.3:
 // damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
 // damage to a permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
+// Damage from a source with lifelink makes its controller gain that much life at the same time (120.3f).
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a commander deals a player also counts toward 21 (903.10a).
 func (g *Game) dealDamage(dealt []damage) {
@@ -28,6 +29,9 @@ func (g *Game) dealDamage(dealt []damage) {
 		infect := keywords.Has(KeywordInfect)
 		if !toPlayer && keywords.Has(KeywordDeathtouch) {
 			g.objects[d.permanent].deathtouched = true // 702.2b
+		}
+		if keywords.Has(KeywordLifelink) && !g.players[g.controller(d.source)].lost {
+			g.players[g.controller(d.source)].life += d.amount // 702.15b, 120.3f
 		}
 		switch {
 		case toPlayer && infect:

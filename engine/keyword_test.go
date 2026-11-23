@@ -94,3 +94,23 @@ func TestRule702_2c_DeathtouchAssignsOneLethalDamageToEachBlocker(t *testing.T) 
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
 }
+
+// TestRule702_15b_LifelinkGainsAsMuchLifeAsTheDamageDealt checks 702.15b, 120.3f: damage dealt by a source with lifelink makes its controller gain that much life,
+// in addition to the damage's other results.
+func TestRule702_15b_LifelinkGainsAsMuchLifeAsTheDamageDealt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) = %d, want 38", got)
+	}
+	if got := g.Life(0); got != 42 {
+		t.Errorf("Life(0) = %d, want 42", got)
+	}
+}
