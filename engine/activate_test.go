@@ -125,11 +125,11 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 	}
 }
 
-// pingerDef returns the definition of a creature, outside the catalog, with the activated ability "{T}: You gain 1 life", and the keywords.
-func pingerDef(keywords ...engine.Keyword) *engine.CardDef {
+// healerDef returns the definition of a creature, outside the catalog, with the activated ability "{T}: You gain 1 life".
+func healerDef() *engine.CardDef {
 	return &engine.CardDef{
 		Name: "Test Healer", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
-		Keywords: engine.NewKeywordSet(keywords...), Power: 1, Toughness: 1,
+		Power: 1, Toughness: 1,
 		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}}}},
 	}
 }
@@ -157,7 +157,7 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	healer := mustCastDef(t, g, pingerDef(), engine.ColorGreen)
+	healer := mustCastDef(t, g, healerDef(), engine.ColorGreen)
 	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
 	passAll(g)
 	contagion := mustFindPermanent(t, g, 0, "Contagion Engine")

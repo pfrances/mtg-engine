@@ -48,7 +48,7 @@ type Effect struct {
 	// Target is the index, among the targets of the spell or ability, of the one the effect acts on or refers to:
 	// the object it exiles, or the object whose controller [PlayersTargetController] designates.
 	Target int
-	// Filter is what a card searched for must be, or a permanent the effect puts counters on.
+	// Filter is what a card searched for must be, a permanent the effect puts counters on, or a permanent its players sacrifice.
 	Filter ObjectFilter
 	// Tapped reports whether a permanent the effect puts onto the battlefield enters tapped.
 	Tapped bool
