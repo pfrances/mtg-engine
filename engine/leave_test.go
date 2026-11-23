@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -139,6 +140,32 @@ func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
 	}
 	if got := g.CommandZone(1); len(got) != 0 {
 		t.Errorf("CommandZone(1) = %q, want empty", got)
+	}
+}
+
+// TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled checks 800.4a, 110.2: a permanent the player owns leaves the game with them even under another player's control,
+// and one they control without owning it is exiled.
+func TestRule800_4a_PermanentsTheyControlButDontOwnAreExiled(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Hill Giant")
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority() // state-based actions are checked as player 1 would receive priority
+
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+	if got := permanentNames(g, 0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %q, want empty: player 1's Grizzly Bears left the game", got)
+	}
+	if got := permanentNames(g, 1); len(got) != 0 {
+		t.Errorf("Permanents(1) = %q, want empty", got)
+	}
+	if got, want := g.Exile(), []string{"Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
 	}
 }
 

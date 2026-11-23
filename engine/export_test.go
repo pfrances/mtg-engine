@@ -14,8 +14,14 @@ func PutInHand(g *Game, p int, cards ...string) {
 
 // PutOntoBattlefield puts the named card onto the battlefield under the player's control, untapped, and returns the permanent it becomes.
 func PutOntoBattlefield(g *Game, p int, name string) ObjectID {
+	return PutOntoBattlefieldOwnedBy(g, p, p, name)
+}
+
+// PutOntoBattlefieldOwnedBy puts the owner's named card onto the battlefield, untapped, under the controller's control, and returns the permanent it becomes.
+// It is as if the controller had cast the owner's card, so that no control-changing effect gives it to them (110.2).
+func PutOntoBattlefieldOwnedBy(g *Game, owner, controller int, name string) ObjectID {
 	g.lastID++
-	g.players[p].battlefield = append(g.players[p].battlefield, Permanent{ID: g.lastID, Name: name, owner: p})
+	g.players[controller].battlefield = append(g.players[controller].battlefield, Permanent{ID: g.lastID, Name: name, owner: owner})
 	return g.lastID
 }
 

@@ -87,6 +87,7 @@ type Game struct {
 	winner   int // meaningful only once over; -1 for a draw
 	lastID   ObjectID
 	stack    []spell // the top of the stack is the last element
+	exile    []exiledCard
 	combat   combat
 }
 
