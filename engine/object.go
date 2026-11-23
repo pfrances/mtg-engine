@@ -148,6 +148,10 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	g.objects = append(g.objects, object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
 	id := ObjectID(len(g.objects) - 1)
+	if z == zoneStack {
+		g.stack = append(g.stack, stackObject{id: id, source: id}) // a spell is its own source
+		return id
+	}
 	list := g.zoneList(z, g.cards[c].owner)
 	*list = append(*list, id)
 	return id
@@ -165,8 +169,12 @@ func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
 // A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
 	o := &g.objects[id]
-	list := g.zoneList(o.zone, g.owner(id))
-	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
+	if o.zone == zoneStack {
+		g.stack = slices.DeleteFunc(g.stack, func(s stackObject) bool { return s.id == id })
+	} else {
+		list := g.zoneList(o.zone, g.owner(id))
+		*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
+	}
 	o.gone = true
 	if o.zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
@@ -188,7 +196,7 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	case zoneBattlefield:
 		return &g.battlefield
 	case zoneStack:
-		return &g.stack
+		return nil // the stack holds stack objects, which putCard and removeObject handle themselves
 	case zoneExile:
 		return &g.exile
 	default:

@@ -95,8 +95,8 @@ type Game struct {
 	objects []object
 	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1).
 	battlefield []ObjectID
-	stack       []ObjectID // the top of the stack is the last element
-	exile       []ObjectID // in the order the cards were exiled
+	stack       []stackObject // the top of the stack is the last element
+	exile       []ObjectID    // in the order the cards were exiled
 	combat      combat
 }
 

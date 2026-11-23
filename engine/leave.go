@@ -12,7 +12,7 @@ func (g *Game) leave(p PlayerID) {
 	pl := &g.players[p]
 	pl.lost = true
 
-	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.stack, g.exile) {
+	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.Stack(), g.exile) {
 		if g.owner(id) == p {
 			g.removeObject(id)
 		}

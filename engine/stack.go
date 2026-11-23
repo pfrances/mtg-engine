@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
@@ -11,6 +10,15 @@ var ErrCantCastNow = errors.New("can't cast this spell now")
 
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = errors.New("a land can't be cast")
+
+// stackObject is an object on the stack (405.1): a spell, or an activated or triggered ability.
+type stackObject struct {
+	id ObjectID
+	// source is the object it comes from: for a spell, the spell itself; for an ability, the object that has it (113.7).
+	source ObjectID
+	// ability is the ability the stack object is, or nil for a spell.
+	ability *Ability
+}
 
 // CastSpell has the player cast a card from their hand (601.2).
 func (g *Game) CastSpell(p PlayerID, id ObjectID) error {
@@ -58,10 +66,14 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost ManaCost) {
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
-	top := g.stack[len(g.stack)-1]
-	if g.characteristics(top).types.isPermanent() {
+	s := g.stack[len(g.stack)-1]
+	top := s.id
+	switch {
+	case s.ability != nil:
+		g.removeObject(top) // 608.2n: an ability ceases to exist; no ability the engine knows uses the stack yet
+	case g.characteristics(top).types.isPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
-	} else {
+	default:
 		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}
 	g.passes = 0
@@ -69,4 +81,10 @@ func (g *Game) resolveTop() {
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
-func (g *Game) Stack() []ObjectID { return slices.Clone(g.stack) }
+func (g *Game) Stack() []ObjectID {
+	ids := make([]ObjectID, 0, len(g.stack))
+	for _, s := range g.stack {
+		ids = append(ids, s.id)
+	}
+	return ids
+}

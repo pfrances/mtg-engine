@@ -108,6 +108,11 @@ func (c *CardDef) inColorIdentity(color Color) bool {
 	return color != ColorColorless && c.Cost.Symbols[color] > 0 // 105.2c: colorless mana has no color
 }
 
+// Ability is an ability a card has (113.1).
+type Ability struct {
+	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is
+}
+
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
 type ManaAbilityKind int
 
