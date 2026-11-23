@@ -148,15 +148,76 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 		}
 		mana[choice.Color] = 1
 	case ManaAbilityKindAnyColor:
-		if choice.Color == 0 {
-			return Mana{}, ErrNoColorChosen
+		return oneOf(allFiveColors(), choice.Color)
+	case ManaAbilityKindOpponentLandColor:
+		var colors colorSet
+		for _, id := range g.battlefield {
+			if g.controller(id) != p && g.characteristics(id).types.Has(CardTypeLand) {
+				colors |= g.colorsCouldProduce(id)
+			}
 		}
-		if choice.Color < ColorWhite || choice.Color > ColorGreen {
-			return Mana{}, ErrColorCantBeAdded // 106.1a, 106.1b: colorless isn't a color
+		if colors == 0 {
+			return Mana{}, nil // 106.7: no land could produce a color, so the ability adds nothing
 		}
-		mana[choice.Color] = 1
+		return oneOf(colors, choice.Color)
 	}
 	return mana, nil
+}
+
+// colorSet is a set of colors (105.1); its zero value is the empty set.
+type colorSet uint8
+
+// allFiveColors returns the set of the five colors (105.1); colorless isn't one (105.2c).
+func allFiveColors() colorSet {
+	var s colorSet
+	for c := ColorWhite; c <= ColorGreen; c++ {
+		s |= 1 << c
+	}
+	return s
+}
+
+// has reports whether the set holds the color.
+func (s colorSet) has(c Color) bool { return c >= 0 && c <= ColorColorless && s&(1<<c) != 0 }
+
+// oneOf returns one mana of the chosen color, for an ability that adds one mana of a color among those of the set (605.3b), or why the choice is illegal.
+func oneOf(colors colorSet, chosen Color) (Mana, error) {
+	if chosen == 0 {
+		return Mana{}, ErrNoColorChosen
+	}
+	if !colors.has(chosen) {
+		return Mana{}, ErrColorCantBeAdded
+	}
+	var mana Mana
+	mana[chosen] = 1
+	return mana, nil
+}
+
+// colorsCouldProduce returns the colors of mana the permanent's mana abilities could add, whatever their costs and whether they can be activated now (106.7).
+// An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
+func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
+	var colors colorSet
+	for _, a := range g.characteristics(id).abilities {
+		switch a.Mana.Kind {
+		case ManaAbilityKindFixed:
+			for c := ColorWhite; c <= ColorGreen; c++ {
+				if a.Mana.Mana[c] > 0 {
+					colors |= 1 << c
+				}
+			}
+		case ManaAbilityKindAnyColor:
+			colors |= allFiveColors()
+		case ManaAbilityKindCommanderIdentity:
+			for _, commander := range g.Commanders(g.controller(id)) {
+				for c := ColorWhite; c <= ColorGreen; c++ {
+					if g.cards[commander].def.inColorIdentity(c) {
+						colors |= 1 << c
+					}
+				}
+			}
+		case ManaAbilityKindOpponentLandColor:
+		}
+	}
+	return colors
 }
 
 // checkManaSource returns why player p can't tap the permanent to activate one of its mana abilities, if they can't.

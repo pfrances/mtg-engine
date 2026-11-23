@@ -226,6 +226,8 @@ const (
 	ManaAbilityKindCommanderIdentity
 	// ManaAbilityKindAnyColor adds one mana of any color, which its controller chooses (106.1a).
 	ManaAbilityKindAnyColor
+	// ManaAbilityKindOpponentLandColor adds one mana of any color that a land an opponent of its controller controls could produce, which its controller chooses (106.7).
+	ManaAbilityKindOpponentLandColor
 )
 
 // ManaAbility is a card's "{T}: Add ..." mana ability (605.1a); its zero value is no mana ability.
@@ -331,6 +333,9 @@ func catalogCards() []*CardDef {
 			// {T}: Add one mana of any color.
 			// TODO(#30): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
 			Name: "Chromatic Lantern", Cost: ManaCost{Generic: 3}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}},
+		},
+		{
+			Name: "Fellwar Stone", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindOpponentLandColor}}},
 		},
 		{
 			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, "Warrior"},

@@ -215,3 +215,46 @@ func TestRule106_1a_AnyColorIsOneOfTheFive(t *testing.T) {
 		})
 	}
 }
+
+// TestRule106_7_ManaOfAColorALandAnOpponentControlsCouldProduce checks 106.7, 605.3b: Fellwar Stone's "{T}: Add one mana of any color that a land an opponent controls could produce"
+// adds one of the colors the mana abilities of those lands could add, which its controller chooses; with no such color, it adds no mana.
+// Player 0 controls a Mountain, and its opponents an Island and a Swamp.
+func TestRule106_7_ManaOfAColorALandAnOpponentControlsCouldProduce(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name           string
+		opponentsLands bool
+		color          engine.Color
+		wantErr        error
+		want           int // the mana of the color in player 0's pool afterwards
+	}{
+		{name: "color_of_an_opponents_land", opponentsLands: true, color: engine.ColorBlack, want: 1},
+		{name: "color_of_your_own_land", opponentsLands: true, color: engine.ColorRed, wantErr: engine.ErrColorCantBeAdded},
+		{name: "no_choice", opponentsLands: true, wantErr: engine.ErrNoColorChosen},
+		{name: "opponents_without_lands", color: engine.ColorBlack},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			stone := engine.PutOntoBattlefield(g, 0, "Fellwar Stone")
+			engine.PutOntoBattlefield(g, 0, "Mountain")
+			if tc.opponentsLands {
+				engine.PutOntoBattlefield(g, 1, "Island")
+				engine.PutOntoBattlefield(g, 3, "Swamp")
+			}
+
+			if err := g.TapForMana(0, stone, engine.ManaChoice{Color: tc.color}); !errors.Is(err, tc.wantErr) {
+				t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) error = %v, want %v", tc.color, err, tc.wantErr)
+			}
+			if tc.color == 0 {
+				return
+			}
+			if got := g.ManaInPool(0, tc.color); got != tc.want {
+				t.Errorf("ManaInPool(0, %v) = %d, want %d", tc.color, got, tc.want)
+			}
+		})
+	}
+}
