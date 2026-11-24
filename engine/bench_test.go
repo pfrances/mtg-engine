@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // boardPermanents are the 15 permanents each player controls on the board the benchmarks play on: lands, mana rocks and creatures,
@@ -157,6 +158,55 @@ func BenchmarkTriggers(b *testing.B) {
 					g.Clone()
 				}
 			})
+		})
+	}
+}
+
+// BenchmarkResolve has an ability resolve that gains a life and, or not, has a player choose one of two objects, on the board of [BenchmarkClone], the graveyards holding 30 cards each:
+// with what a replay needs kept or not, choosing at once or waiting and answering.
+func BenchmarkResolve(b *testing.B) {
+	for name, test := range map[string]struct {
+		chooser      engine.Chooser
+		unreplayable bool
+		asks         bool
+	}{
+		"plain/unreplayable":  {unreplayable: true},
+		"plain/replayable":    {},
+		"asking/unreplayable": {unreplayable: true, asks: true},
+		"asking/replayable":   {asks: true},
+		"asking/waiting":      {chooser: waiter{}, asks: true},
+	} {
+		b.Run(name, func(b *testing.B) {
+			effect := model.Do(func(ctx model.Ctx) {
+				ctx.GainLife(1, ctx.You())
+				if test.asks {
+					ctx.Choose(ctx.You(), model.Purpose{}, []model.ObjectID{1, 2})
+				}
+			})
+			g, err := engine.NewGame(engine.Config{
+				Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b, instant("Spell", effect)), Chooser: test.chooser, Unreplayable: test.unreplayable,
+			})
+			if err != nil {
+				b.Fatal(err)
+			}
+			for p := range engine.PlayerID(4) {
+				for _, name := range boardPermanents {
+					engine.PutOntoBattlefield(g, p, name)
+				}
+				for range 30 {
+					engine.PutInGraveyard(g, p, "Grizzly Bears")
+				}
+			}
+			again := engine.Resolving(g, "Spell")
+			b.ReportAllocs()
+			for b.Loop() {
+				again()
+				if _, ok := g.Waiting(); ok {
+					if err := g.Answer([]int{1}); err != nil {
+						b.Fatal(err)
+					}
+				}
+			}
 		})
 	}
 }

@@ -166,3 +166,15 @@ func Draw(g *Game, p PlayerID) { g.draw(p) }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) { g.moveObject(id, zoneHand, g.owner(id)) }
+
+// Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
+func Resolving(g *Game, name string) (again func()) {
+	ability := &mustLookupCard(g, name).Abilities[0]
+	source, n := g.battlefield[0], len(g.objects)
+	return func() {
+		g.objects = g.objects[:n] // the object it was is forgotten, so that the game doesn't grow
+		id := g.putAbility(source, ability, 0)
+		g.objects[id].modes = []int{0}
+		g.resolveTop()
+	}
+}

@@ -98,8 +98,10 @@ func (g *Game) askChoice(c Choice) []int {
 	asked.Options = slices.Clone(c.Options)
 	chosen, now := g.chooser.Choose(g, asked)
 	if !now && g.replay.start != nil {
-		g.waitsAt = g.Clone()
-		g.vain = true
+		w := &Game{}
+		g.copyTo(w)
+		w.waiting, w.replay = g.waiting, g.replay
+		g.waitsAt, g.vain = w, true
 	}
 	g.waiting = nil
 	if g.vain || !now {
@@ -128,7 +130,7 @@ func (g *Game) Answer(chosen []int) error {
 		return ErrIllegalChoice
 	}
 	r := g.replay
-	*g = *r.start.Clone()
+	r.start.copyTo(g) // what it holds is its own: a game that waits is a copy
 	g.spare = r.start
 	g.replay = replay{start: r.start, do: r.do, answers: append(slices.Clip(r.answers), answer{chosen: slices.Clone(chosen)})}
 	g.run(r.do)
