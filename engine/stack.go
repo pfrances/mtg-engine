@@ -78,12 +78,13 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoice
 	g.retainPriority()
 }
 
-// setTargets makes the objects and players chosen the targets of the spell or ability on the stack (601.2c, 603.3d), recording each object becoming a target as an event.
+// setTargets makes the objects and players chosen the targets of the spell or ability on the stack (601.2c, 603.3d), recording each object becoming a target as an event,
+// once for an object chosen for several targets.
 func (g *Game) setTargets(id ObjectID, targets []Target) {
 	g.objects[id].targets = slices.Clone(targets)
 	g.beginSimultaneous()
-	for _, t := range targets {
-		if t.Object != 0 {
+	for i, t := range targets {
+		if t.Object != 0 && !slices.Contains(targets[:i], t) {
 			g.record(model.BecameTarget{Object: t.Object, Of: id})
 		}
 	}

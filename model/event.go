@@ -55,7 +55,7 @@ type SpellCast struct {
 	Spell ObjectID
 }
 
-// Proliferated is a player proliferating (701.34a), whatever they chose.
+// Proliferated is a player having proliferated (701.34a), whatever they chose.
 type Proliferated struct {
 	Player PlayerID
 }

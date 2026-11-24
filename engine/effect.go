@@ -478,8 +478,8 @@ func (g *Game) shuffle(p PlayerID) {
 // proliferate has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a).
 // It skips a chosen object that isn't a permanent, and a chosen player who isn't in the game.
 func (g *Game) proliferate(p PlayerID) {
-	g.record(model.Proliferated{Player: p})
 	permanents, players := g.chooser.Proliferate(g, p)
+	g.beginSimultaneous()
 	for _, id := range permanents {
 		if !g.inZone(id, zoneBattlefield, p) {
 			continue
@@ -496,4 +496,6 @@ func (g *Game) proliferate(p PlayerID) {
 			g.addPlayerCounters(q, kind, 1)
 		}
 	}
+	g.record(model.Proliferated{Player: p})
+	g.endSimultaneous()
 }

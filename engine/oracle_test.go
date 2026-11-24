@@ -355,3 +355,43 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 		t.Errorf("the clause was given a Ctx %d times, want 0", got)
 	}
 }
+
+// TestRule701_34a_ProliferatingIsSeenOnceDone checks 701.34a, 603.10: an ability that triggers when a player proliferates sees the game once they have.
+func TestRule701_34a_ProliferatingIsSeenOnceDone(t *testing.T) {
+	t.Parallel()
+
+	watcher := testCreature("Watcher", model.Whenever(onEach(func(v model.View, _ model.Proliferated) bool {
+		return v.PoisonCounters(1) == 2
+	}), func(ctx model.Ctx, _ model.Proliferated) { ctx.GainLife(ctx.You(), 1) }))
+	g := mustNewGameFrom(t, testConfig(watcher))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Watcher")
+	engine.GivePoisonCounters(g, 1, 1)
+
+	mustCastWithFloatingMana(t, g, 0, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+
+	if got := len(g.Stack()); got != 1 {
+		t.Errorf("len(Stack()) = %d, want 1: player 1 has two poison counters once player 0 has proliferated", got)
+	}
+}
+
+// TestRule601_2c_AnObjectBecomesATargetOnce checks 601.2c: an object chosen for two instances of the word "target" becomes a target of the spell once.
+func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
+	t.Parallel()
+
+	permanent := model.TargetSpec{Kind: model.TargetKindPermanent}
+	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.NewSpellAbility(func(model.Ctx) {}).Targeting(permanent, permanent))
+	skittish := testCreature("Skittish", model.Whenever(onEach(func(v model.View, e model.BecameTarget) bool {
+		return e.Object == v.Source()
+	}), func(ctx model.Ctx, _ model.BecameTarget) { ctx.GainLife(ctx.You(), 1) }))
+	g := mustNewGameFrom(t, testConfig(twice, skittish))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	target := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Skittish"))
+
+	mustCastWith(t, g, 0, "Twice", engine.CastChoices{Targets: []engine.Target{target, target}})
+
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("len(Stack()) = %d, want 2: the spell and one ability", got)
+	}
+}
