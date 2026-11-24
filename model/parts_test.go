@@ -36,7 +36,7 @@ type twice struct {
 
 func (twice) Resolve(ctx model.Ctx, _ model.StepBegan) { ctx.Draw(1, ctx.You()) }
 
-// drawing and dealing are effects, the second one deeper once embedded beside the first one.
+// drawing and losing are effects, losing the deeper one.
 type drawing struct{}
 
 func (drawing) Resolve(ctx model.Ctx, _ model.StepBegan) { ctx.Draw(1, ctx.You()) }
@@ -47,11 +47,17 @@ type losingOne struct{}
 
 func (losingOne) Resolve(ctx model.Ctx, _ model.StepBegan) { ctx.LoseLife(1, ctx.You()) }
 
+// loses is an ability whose effect is losing.
+type loses struct {
+	model.BeginningOfYour[model.Upkeep]
+	losing
+}
+
 // twoEffects has two effects: the compiler takes drawing, the shallower one.
 type twoEffects struct {
 	model.BeginningOfYour[model.Upkeep]
 	drawing
-	losing
+	losing //nolint:unused // which the linter sees too
 }
 
 // twoSpells embeds two spell abilities, one deeper.
@@ -75,6 +81,7 @@ func TestCheckRejectsWhatEmbeddingHides(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "helper", card: creature(model.NewTriggeredAbility(helped{}))},
+		{name: "embedded_effect", card: creature(model.NewTriggeredAbility(loses{}))},
 		{name: "misspelt", card: creature(model.NewTriggeredAbility(misspelt{})), wantErr: true},
 		{name: "misspelt_in_a_spell", card: model.Instant(model.CopiableValues{Name: "Test Spell"}, misspeltSpell{}), wantErr: true},
 		{name: "two_trigger_conditions", card: creature(model.NewTriggeredAbility(twice{})), wantErr: true},

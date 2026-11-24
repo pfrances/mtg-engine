@@ -93,6 +93,31 @@ func checkParts(a any, parts reflect.Type) error {
 	case t.Kind() != reflect.Struct:
 		return fmt.Errorf("%s: not a struct: an ability is a type that embeds its common parts", t)
 	}
+	for m := range t.Methods() {
+		if _, ok := parts.MethodByName(m.Name); !ok {
+			return fmt.Errorf("%s: method %s is no part of an ability", t, m.Name)
+		}
+	}
+	return checkEmbedded(t)
+}
+
+// checkEmbedded returns why the types the struct embeds don't each have parts of their own, if they don't: where two have the same one, Go takes the shallower, silently.
+func checkEmbedded(t reflect.Type) error {
+	from := map[string]reflect.Type{}
+	for f := range t.Fields() {
+		if !f.Anonymous || f.Type.Kind() != reflect.Struct {
+			continue
+		}
+		for m := range f.Type.Methods() {
+			if other, ok := from[m.Name]; ok {
+				return fmt.Errorf("%s: %s of both %s and %s", t, m.Name, other, f.Type)
+			}
+			from[m.Name] = f.Type
+		}
+		if err := checkEmbedded(f.Type); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
