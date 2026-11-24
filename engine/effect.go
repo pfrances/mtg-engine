@@ -441,7 +441,7 @@ func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
 	if len(found) == 0 {
 		return 0
 	}
-	return g.chooser.Search(g, p, found, !f.isZero())
+	return g.chooser.Search(g, p, found, !f.IsZero())
 }
 
 // putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b), and returns the permanent it becomes.

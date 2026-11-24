@@ -106,7 +106,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 	if c.Tap && g.isSummoningSick(id) {
 		return ErrSummoningSick // 302.6, 602.5a
 	}
-	if !g.players[p].pool.canPay(c.Mana.withX(x)) {
+	if !g.players[p].pool.CanPay(c.Mana.WithX(x)) {
 		return ErrNotEnoughMana // 118.3
 	}
 	if life := c.life(x); life > 0 && g.players[p].life < life {
@@ -121,7 +121,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 // payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
-	g.pay(p, c.Mana.withX(x))
+	g.pay(p, c.Mana.WithX(x))
 	if c.Tap {
 		g.setTapped(id, true)
 	}

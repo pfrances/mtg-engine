@@ -5,58 +5,6 @@ import (
 	"fmt"
 )
 
-// Color is one of the five colors of mana (106.1a), or colorless (106.1b).
-type Color int
-
-const (
-	ColorWhite Color = iota + 1
-	ColorBlue
-	ColorBlack
-	ColorRed
-	ColorGreen
-	ColorColorless
-)
-
-func (c Color) String() string {
-	switch c {
-	case ColorWhite:
-		return "W"
-	case ColorBlue:
-		return "U"
-	case ColorBlack:
-		return "B"
-	case ColorRed:
-		return "R"
-	case ColorGreen:
-		return "G"
-	case ColorColorless:
-		return "C"
-	default:
-		return fmt.Sprintf("Color(%d)", int(c))
-	}
-}
-
-// Mana counts mana by type, indexed by color: a player's unspent mana (106.4), the mana symbols of a cost (107.4), or the mana an ability adds (106.3).
-type Mana [ColorColorless + 1]int
-
-func (mp *Mana) add(mana Mana) {
-	for c, n := range mana {
-		mp[c] += n
-	}
-}
-
-// canPay reports whether the pool holds the mana to pay the cost in full (118.3).
-func (mp *Mana) canPay(c ManaCost) bool {
-	left := 0
-	for color, n := range c.Symbols {
-		if mp[color] < n {
-			return false
-		}
-		left += mp[color] - n
-	}
-	return left >= c.Generic
-}
-
 // colorSet is a set of colors (105.1); its zero value is the empty set.
 type colorSet uint8
 
@@ -76,28 +24,6 @@ func allFiveColors() colorSet { return colorsWhere(func(Color) bool { return tru
 
 // has reports whether the set holds the color, one of the five.
 func (s colorSet) has(c Color) bool { return s&(1<<c) != 0 }
-
-// ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
-type ManaCost struct {
-	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
-	Generic int  // paid with any type of mana (107.4b)
-	X       int  // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
-}
-
-// plus returns the cost with the other's mana symbols, generic mana and {X} added to it (601.2f).
-func (c ManaCost) plus(other ManaCost) ManaCost {
-	c.Symbols.add(other.Symbols)
-	c.Generic += other.Generic
-	c.X += other.X
-	return c
-}
-
-// withX returns the cost with the value x announced for X: each {X} is generic mana of that value (107.3a).
-func (c ManaCost) withX(x int) ManaCost {
-	c.Generic += x * c.X
-	c.X = 0
-	return c
-}
 
 // ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
 var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
@@ -249,7 +175,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 // they then receive priority again (117.3c).
 func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount int) {
 	g.setTapped(id, true)
-	g.players[p].pool.add(mana)
+	g.players[p].pool.Add(mana)
 	g.dealDamage([]damage{{source: id, amount: amount, player: p}})
 	g.retainPriority()
 }

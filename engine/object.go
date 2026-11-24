@@ -5,9 +5,6 @@ import (
 	"slices"
 )
 
-// CardID identifies a physical card for the whole game, whichever zone it is in and however many objects it has been (400.7).
-type CardID int
-
 // card is a physical card in the game, indexed by its ID in [Game.cards].
 type card struct {
 	def       *CardDef
@@ -16,23 +13,6 @@ type card struct {
 	// commandZoneCasts is the number of times its owner cast it from the command zone this game, for the commander tax (903.8).
 	commandZoneCasts int
 }
-
-// zone is a zone of the game (400.1).
-type zone int
-
-const (
-	zoneLibrary zone = iota + 1
-	zoneHand
-	zoneBattlefield
-	zoneGraveyard
-	zoneStack
-	zoneExile
-	zoneCommand
-)
-
-// ObjectID identifies an object in the game. A card that changes zones becomes a new object with a new ID (400.7), and no ID is ever used twice.
-// No object has ID 0.
-type ObjectID int
 
 // object is an object in the game (109.1), indexed by its ID in [Game.objects].
 // An object stays in the table once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
@@ -217,19 +197,7 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 	if !g.exists(id) || g.objects[id].zone != z {
 		return false
 	}
-	return !z.isOwned() || g.owner(id) == p
-}
-
-// isOwned reports whether each player has their own zone of this kind, which holds only the cards they own (400.1, 404.2, 408.1).
-func (z zone) isOwned() bool {
-	switch z {
-	case zoneLibrary, zoneHand, zoneGraveyard, zoneCommand:
-		return true
-	case zoneBattlefield, zoneStack, zoneExile:
-		return false
-	default:
-		return false
-	}
+	return !z.IsOwned() || g.owner(id) == p
 }
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.

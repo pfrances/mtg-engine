@@ -8,61 +8,6 @@ import (
 	"slices"
 )
 
-// Step is a step of the turn, or a phase that has no steps (rule 500).
-// The constants are declared in turn order, and the engine relies on that order to move from one step to the next.
-type Step int
-
-const (
-	StepUntap Step = iota + 1
-	StepUpkeep
-	StepDraw
-	StepPrecombatMain
-	StepBeginningOfCombat
-	StepDeclareAttackers
-	StepDeclareBlockers
-	StepCombatDamage
-	StepEndOfCombat
-	StepPostcombatMain
-	StepEnd
-	StepCleanup
-)
-
-func (s Step) String() string {
-	switch s {
-	case StepUntap:
-		return "Untap"
-	case StepUpkeep:
-		return "Upkeep"
-	case StepDraw:
-		return "Draw"
-	case StepPrecombatMain:
-		return "PrecombatMain"
-	case StepBeginningOfCombat:
-		return "BeginningOfCombat"
-	case StepDeclareAttackers:
-		return "DeclareAttackers"
-	case StepDeclareBlockers:
-		return "DeclareBlockers"
-	case StepCombatDamage:
-		return "CombatDamage"
-	case StepEndOfCombat:
-		return "EndOfCombat"
-	case StepPostcombatMain:
-		return "PostcombatMain"
-	case StepEnd:
-		return "End"
-	case StepCleanup:
-		return "Cleanup"
-	default:
-		return fmt.Sprintf("Step(%d)", int(s))
-	}
-}
-
-func (s Step) isMain() bool { return s == StepPrecombatMain || s == StepPostcombatMain }
-
-// PlayerID identifies a player by their seat: player 0 takes the first turn, and turn order follows the IDs (101.4).
-type PlayerID int
-
 // ErrTooFewPlayers is returned by NewGame for a game with fewer than two players.
 var ErrTooFewPlayers = errors.New("a game needs at least two players")
 
@@ -483,7 +428,7 @@ func (g *Game) hasPriority(p PlayerID) bool {
 
 // canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
 func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
-	return p == g.active && g.step.isMain() && len(g.stack) == 0
+	return p == g.active && g.step.IsMain() && len(g.stack) == 0
 }
 
 type player struct {

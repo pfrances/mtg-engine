@@ -1,0 +1,118 @@
+package engine
+
+import "mtg-engine/model"
+
+// The vocabulary that moved to model, under the names the engine and its tests know it by until they use model themselves.
+
+type (
+	CardID           = model.CardID
+	ObjectID         = model.ObjectID
+	PlayerID         = model.PlayerID
+	zone             = model.Zone
+	Step             = model.Step
+	Color            = model.Color
+	Mana             = model.Mana
+	ManaCost         = model.ManaCost
+	CardType         = model.CardType
+	TypeSet          = model.TypeSet
+	Supertype        = model.Supertype
+	SupertypeSet     = model.SupertypeSet
+	Keyword          = model.Keyword
+	KeywordSet       = model.KeywordSet
+	Restriction      = model.Restriction
+	RestrictionSet   = model.RestrictionSet
+	CounterKind      = model.CounterKind
+	Target           = model.Target
+	TargetKind       = model.TargetKind
+	TargetSpec       = model.TargetSpec
+	ObjectFilter     = model.ObjectFilter
+	ControllerFilter = model.ControllerFilter
+)
+
+const (
+	zoneLibrary                 = model.ZoneLibrary
+	zoneHand                    = model.ZoneHand
+	zoneBattlefield             = model.ZoneBattlefield
+	zoneGraveyard               = model.ZoneGraveyard
+	zoneStack                   = model.ZoneStack
+	zoneExile                   = model.ZoneExile
+	zoneCommand                 = model.ZoneCommand
+	StepUntap                   = model.StepUntap
+	StepUpkeep                  = model.StepUpkeep
+	StepDraw                    = model.StepDraw
+	StepPrecombatMain           = model.StepPrecombatMain
+	StepBeginningOfCombat       = model.StepBeginningOfCombat
+	StepDeclareAttackers        = model.StepDeclareAttackers
+	StepDeclareBlockers         = model.StepDeclareBlockers
+	StepCombatDamage            = model.StepCombatDamage
+	StepEndOfCombat             = model.StepEndOfCombat
+	StepPostcombatMain          = model.StepPostcombatMain
+	StepEnd                     = model.StepEnd
+	StepCleanup                 = model.StepCleanup
+	ColorWhite                  = model.ColorWhite
+	ColorBlue                   = model.ColorBlue
+	ColorBlack                  = model.ColorBlack
+	ColorRed                    = model.ColorRed
+	ColorGreen                  = model.ColorGreen
+	ColorColorless              = model.ColorColorless
+	CardTypeArtifact            = model.CardTypeArtifact
+	CardTypeBattle              = model.CardTypeBattle
+	CardTypeCreature            = model.CardTypeCreature
+	CardTypeEnchantment         = model.CardTypeEnchantment
+	CardTypeInstant             = model.CardTypeInstant
+	CardTypeKindred             = model.CardTypeKindred
+	CardTypeLand                = model.CardTypeLand
+	CardTypePlaneswalker        = model.CardTypePlaneswalker
+	CardTypeSorcery             = model.CardTypeSorcery
+	SupertypeBasic              = model.SupertypeBasic
+	SupertypeLegendary          = model.SupertypeLegendary
+	SupertypeSnow               = model.SupertypeSnow
+	SupertypeWorld              = model.SupertypeWorld
+	KeywordInfect               = model.KeywordInfect
+	KeywordFlying               = model.KeywordFlying
+	KeywordReach                = model.KeywordReach
+	KeywordVigilance            = model.KeywordVigilance
+	KeywordDeathtouch           = model.KeywordDeathtouch
+	KeywordLifelink             = model.KeywordLifelink
+	KeywordHaste                = model.KeywordHaste
+	KeywordFirstStrike          = model.KeywordFirstStrike
+	KeywordDoubleStrike         = model.KeywordDoubleStrike
+	KeywordTrample              = model.KeywordTrample
+	KeywordMenace               = model.KeywordMenace
+	KeywordHexproof             = model.KeywordHexproof
+	KeywordShroud               = model.KeywordShroud
+	KeywordIndestructible       = model.KeywordIndestructible
+	RestrictionCantBeBlocked    = model.RestrictionCantBeBlocked
+	RestrictionCantBlock        = model.RestrictionCantBlock
+	CounterKindMinusOneMinusOne = model.CounterKindMinusOneMinusOne
+	CounterKindPoison           = model.CounterKindPoison
+	CounterKindPlusOnePlusOne   = model.CounterKindPlusOnePlusOne
+	TargetKindPermanent         = model.TargetKindPermanent
+	TargetKindSpell             = model.TargetKindSpell
+	TargetKindPlayer            = model.TargetKindPlayer
+	ControllerAny               = model.ControllerAny
+	ControllerYou               = model.ControllerYou
+	ControllerOpponent          = model.ControllerOpponent
+)
+
+// NewTypeSet is [model.NewTypeSet].
+func NewTypeSet(types ...CardType) TypeSet { return model.NewTypeSet(types...) }
+
+// NewSupertypeSet is [model.NewSupertypeSet].
+func NewSupertypeSet(supertypes ...Supertype) SupertypeSet {
+	return model.NewSupertypeSet(supertypes...)
+}
+
+// NewKeywordSet is [model.NewKeywordSet].
+func NewKeywordSet(keywords ...Keyword) KeywordSet { return model.NewKeywordSet(keywords...) }
+
+// NewRestrictionSet is [model.NewRestrictionSet].
+func NewRestrictionSet(restrictions ...Restriction) RestrictionSet {
+	return model.NewRestrictionSet(restrictions...)
+}
+
+// TargetObject is [model.TargetObject].
+func TargetObject(id ObjectID) Target { return model.TargetObject(id) }
+
+// TargetPlayer is [model.TargetPlayer].
+func TargetPlayer(p PlayerID) Target { return model.TargetPlayer(p) }

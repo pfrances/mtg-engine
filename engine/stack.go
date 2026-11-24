@@ -57,7 +57,7 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, 
 		return Cost{}, ErrCantCastNow // 117.1a, 304.1
 	}
 	cost := g.cards[g.objects[id].card].def.AdditionalCost
-	cost.Mana = cost.Mana.plus(c.cost)
+	cost.Mana = cost.Mana.Plus(c.cost)
 	cost.Mana.Generic += additional
 	if err := g.checkCost(p, id, cost, x); err != nil {
 		return Cost{}, err
@@ -106,7 +106,7 @@ func (g *Game) resolveTop() {
 	case g.isAbility(top):
 		g.resolve(top, g.objects[top].ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
-	case g.characteristics(top).types.isPermanent():
+	case g.characteristics(top).types.IsPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 	default:
 		if ability := g.spellAbility(top); ability != nil {

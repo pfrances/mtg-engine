@@ -1,0 +1,75 @@
+package model
+
+// Keyword is a keyword ability (702); the catalog holds only the ones the engine applies.
+type Keyword int
+
+const (
+	// KeywordInfect has the object deal its damage as poison counters to players and as -1/-1 counters to creatures (702.90).
+	KeywordInfect Keyword = iota + 1
+	// KeywordFlying has the creature blocked only by creatures with flying or reach (702.9).
+	KeywordFlying
+	// KeywordReach lets the creature block creatures with flying (702.17).
+	KeywordReach
+	// KeywordVigilance has the creature attack without tapping (702.20).
+	KeywordVigilance
+	// KeywordDeathtouch makes any damage the object deals to a creature destroy it (702.2).
+	KeywordDeathtouch
+	// KeywordLifelink has its controller gain as much life as the damage the object deals (702.15).
+	KeywordLifelink
+	// KeywordHaste lets the creature attack and pay {T} costs even if its controller hasn't controlled it since their most recent turn began (702.10).
+	KeywordHaste
+	// KeywordFirstStrike has the creature deal its combat damage in a combat damage step of its own, before creatures without first strike (702.7).
+	KeywordFirstStrike
+	// KeywordDoubleStrike has the creature deal its combat damage both in the combat damage step of creatures with first strike and in the regular one (702.4).
+	KeywordDoubleStrike
+	// KeywordTrample lets the blocked creature assign the combat damage beyond what is lethal to its blockers to the player it attacks (702.19).
+	KeywordTrample
+	// KeywordMenace has the creature blocked only by two or more creatures (702.111).
+	KeywordMenace
+	// KeywordHexproof keeps the permanent from being the target of spells or abilities its controller's opponents control (702.11).
+	KeywordHexproof
+	// KeywordShroud keeps the permanent from being the target of any spell or ability (702.18).
+	KeywordShroud
+	// KeywordIndestructible keeps the permanent from being destroyed (702.12).
+	KeywordIndestructible
+)
+
+// KeywordSet is a set of keyword abilities; its zero value is the empty set.
+type KeywordSet uint64
+
+// NewKeywordSet returns the set of the keywords.
+func NewKeywordSet(keywords ...Keyword) KeywordSet {
+	var s KeywordSet
+	for _, k := range keywords {
+		s |= 1 << k
+	}
+	return s
+}
+
+// Has reports whether the set holds the keyword.
+func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
+
+// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), other than a keyword's; the catalog holds only the ones the engine applies.
+type Restriction int
+
+const (
+	// RestrictionCantBeBlocked is "[this] can't be blocked".
+	RestrictionCantBeBlocked Restriction = iota + 1
+	// RestrictionCantBlock is "[this] can't block".
+	RestrictionCantBlock
+)
+
+// RestrictionSet is a set of restrictions; its zero value is the empty set.
+type RestrictionSet uint16
+
+// NewRestrictionSet returns the set of the restrictions.
+func NewRestrictionSet(restrictions ...Restriction) RestrictionSet {
+	var s RestrictionSet
+	for _, r := range restrictions {
+		s |= 1 << r
+	}
+	return s
+}
+
+// Has reports whether the set holds the restriction.
+func (s RestrictionSet) Has(r Restriction) bool { return s&(1<<r) != 0 }
