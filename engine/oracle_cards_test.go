@@ -186,9 +186,8 @@ func exiled(g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
 func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 	t.Parallel()
 
-	pointer := testCreature("Pointer", model.WheneverThat(model.Each(func(_ model.View, e model.Proliferated) bool { return true }),
-		func(model.Ctx, model.Proliferated) {}).Targeting(model.TargetSpec{Kind: model.TargetKindPermanent}))
-	cfg := testConfig(t, pointer)
+	pointerCard := testCreature("Pointer", model.NewTriggeredAbility(pointer{}))
+	cfg := testConfig(t, pointerCard)
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
@@ -214,7 +213,7 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 	t.Parallel()
 
-	watcher := testCreature("Watcher", model.WheneverThat(model.Each(func(v model.View, e model.LeftZone) bool {
+	watcher := testCreature("Watcher", wheneverThat(model.Each(func(v model.View, e model.LeftZone) bool {
 		return e.Dies() && v.PoisonCounters(v.You()) == 0
 	}), func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }))
 	cfg := testConfig(t, watcher)

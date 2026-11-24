@@ -2,46 +2,77 @@ package cards
 
 import "mtg-engine/model"
 
-// What several cards say of objects.
+// What several cards say of objects, as types: they are given to a trigger condition as its type argument, and to what takes a filter as their Filter().
 
-func this() model.ObjectFilter { return model.ObjectFilter{This: true} }
+// this is "this [object]", or the card's own name (201.5).
+type this struct{}
 
-func creature() model.ObjectFilter {
+func (this) Filter() model.ObjectFilter { return model.ObjectFilter{This: true} }
+
+// creature is "creature".
+type creature struct{}
+
+func (creature) Filter() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 }
 
-func land() model.ObjectFilter {
+// land is "land".
+type land struct{}
+
+func (land) Filter() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}
 }
 
-func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
+// creatureYouControl is "creature you control".
+type creatureYouControl struct{ youControl[creature] }
 
 // youControl is what the filter says, "you control".
-func youControl(f model.ObjectFilter) model.ObjectFilter {
+type youControl[F model.Filter] struct{}
+
+func (youControl[F]) Filter() model.ObjectFilter {
+	f := filter[F]()
 	f.Controller = model.ControllerYou
 	return f
 }
 
-// another is "another" and what the filter says.
-func another(f model.ObjectFilter) model.ObjectFilter {
-	f.Another = true
-	return f
-}
-
 // anOpponentControls is what the filter says, "an opponent controls".
-func anOpponentControls(f model.ObjectFilter) model.ObjectFilter {
+type anOpponentControls[F model.Filter] struct{}
+
+func (anOpponentControls[F]) Filter() model.ObjectFilter {
+	f := filter[F]()
 	f.Controller = model.ControllerOpponent
 	return f
 }
 
+// another is "another" and what the filter says.
+type another[F model.Filter] struct{}
+
+func (another[F]) Filter() model.ObjectFilter {
+	f := filter[F]()
+	f.Another = true
+	return f
+}
+
 // nontoken is "nontoken" and what the filter says.
-func nontoken(f model.ObjectFilter) model.ObjectFilter {
+type nontoken[F model.Filter] struct{}
+
+func (nontoken[F]) Filter() model.ObjectFilter {
+	f := filter[F]()
 	f.Nontoken = true
 	return f
 }
 
 // withDeathtouch is what the filter says, "with deathtouch".
-func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
+type withDeathtouch[F model.Filter] struct{}
+
+func (withDeathtouch[F]) Filter() model.ObjectFilter {
+	f := filter[F]()
 	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)
 	return f
+}
+
+// filter returns what the type says, as data.
+func filter[F model.Filter]() model.ObjectFilter {
+	var f F
+	return f.Filter()
 }

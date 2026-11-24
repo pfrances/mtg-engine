@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 )
 
@@ -25,7 +26,7 @@ func (v *CopiableValues) check() error {
 		return err
 	}
 	if v.isSpell {
-		if err := v.spell.check(); err != nil {
+		if err := checkSpell(v.spell); err != nil {
 			return err
 		}
 	}
@@ -63,11 +64,14 @@ func (c *Characteristics) check() error {
 	return nil
 }
 
-func (a SpellAbility) check() error {
-	if a.instructions == nil {
-		return errors.New("a spell ability without instructions") // 113.3a
+func checkSpell(a SpellAbility) error {
+	if a == nil {
+		return errors.New("no spell ability") // 113.3a
 	}
-	return checkTargets(a.targets)
+	if err := checkParts(a, reflect.TypeFor[SpellAbility]()); err != nil {
+		return err
+	}
+	return checkTargets(a.Targets())
 }
 
 func (a TriggeredAbility) check() error {
@@ -78,6 +82,18 @@ func (a TriggeredAbility) check() error {
 		return errors.New("none")
 	}
 	return checkTargets(a.targets)
+}
+
+// checkParts returns why the value doesn't describe an ability with the parts, the methods of the interface, if it doesn't: what the compiler can't refuse.
+func checkParts(a any, parts reflect.Type) error {
+	t := reflect.TypeOf(a)
+	switch {
+	case t == nil:
+		return errors.New("a nil ability")
+	case t.Kind() != reflect.Struct:
+		return fmt.Errorf("%s: not a struct: an ability is a type that embeds its common parts", t)
+	}
+	return nil
 }
 
 // checkZones returns why an ability can't function in the zones (113.6), if it can't.

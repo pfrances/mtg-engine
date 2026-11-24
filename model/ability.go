@@ -1,7 +1,5 @@
 package model
 
-import "slices"
-
 // Resolver is what the engine has resolve: a spell's instructions, or an ability's effect (608.2c). What surrounds them is the engine's:
 // checking the targets first (608.2b), putting the spell into a graveyard or removing the ability from the stack last (608.2n).
 // Resolve keeps no state of its own and is deterministic, as every game shares it: the choices it has players make go through ctx.
@@ -9,27 +7,21 @@ type Resolver interface {
 	Resolve(ctx Ctx)
 }
 
-// SpellAbility is the spell ability of an instant or sorcery (113.3a): the instructions followed as it resolves. [NewSpellAbility] builds it;
-// its zero value, which has no instructions, isn't one.
-type SpellAbility struct {
-	instructions func(Ctx)
-	targets      []TargetSpec
+// SpellAbility is the spell ability of an instant or sorcery (113.3a) as a card writes it: a type that embeds [Spell] and has the instructions followed as it resolves.
+type SpellAbility interface {
+	Resolver
+	// Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
+	Targets() []TargetSpec
+
+	spell()
 }
 
-var _ Resolver = SpellAbility{}
+// Spell is embedded by a spell ability. It targets nothing.
+type Spell struct{}
 
-// NewSpellAbility returns the spell ability with the instructions, which targets nothing.
-func NewSpellAbility(instructions func(Ctx)) SpellAbility {
-	return SpellAbility{instructions: instructions}
-}
+// Targets returns none: the text doesn't have the word "target" (115.1).
+func (Spell) Targets() []TargetSpec { return nil }
 
-// Targeting returns the ability with the targets, one for each instance of the word "target" in its text, in order (115.1).
-func (a SpellAbility) Targeting(targets ...TargetSpec) SpellAbility {
-	a.targets = slices.Clone(targets)
-	return a
-}
+func (Spell) spell() {}
 
-// Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
-func (a SpellAbility) Targets() []TargetSpec { return slices.Clone(a.targets) }
-
-func (a SpellAbility) Resolve(ctx Ctx) { a.instructions(ctx) }
+var _ interface{ spell() } = Spell{} // which every [SpellAbility] has from it

@@ -2,18 +2,17 @@ package model
 
 import "errors"
 
-// TriggerCondition is the trigger condition of a triggered ability (603.1), with its intervening "if" clause (603.4), if it has one.
+// TriggerCondition is the trigger condition of a triggered ability (603.1).
 // T is what an occurrence of its trigger event determines: the event itself, or what the text goes on calling "that player".
-// It is what the event determined, which stays; what the "if" clause asks about the game, it asks the [View], as it holds or not at the time.
+// It is what the event determined, which stays; what an intervening "if" clause asks about the game, it asks the [View], as it holds or not at the time.
 //
-// [Each], [EachThat], [OncePer] and [InGroups] build it, or a constructor named after a wording of the rules, such as [Dies], made of them.
+// [Each], [EachThat], [OncePer] and [InGroups] build it; a type named after a wording of the rules, such as [Dies], is embedded in the abilities that have it.
 // Its zero value, which nothing triggers, isn't one. The functions it is built from keep no state of their own and are deterministic, as every game shares them.
 type TriggerCondition[T any] struct {
 	kinds       EventKinds
 	zones       ZoneSet
 	text        string
 	occurrences func(v View, b Batch) []occurrence[T]
-	onlyIf      func(v View, determined T) bool
 	err         error // why it isn't a trigger condition, if it isn't
 }
 
@@ -140,19 +139,6 @@ func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K
 
 // errNoMatch is why a trigger condition built without a function that says what matches isn't one.
 var errNoMatch = errors.New("a trigger condition without what its trigger event is")
-
-// If returns the trigger condition with the intervening "if" clause (603.4), "[trigger event], if [condition]",
-// which the engine checks as the trigger event occurs and again as the ability resolves. A trigger condition has only one.
-func (c TriggerCondition[T]) If(holds func(v View, determined T) bool) TriggerCondition[T] {
-	switch {
-	case holds == nil:
-		c = c.failing(errors.New("an \"if\" clause without a condition"))
-	case c.onlyIf != nil:
-		c = c.failing(errors.New("two \"if\" clauses"))
-	}
-	c.onlyIf = holds
-	return c
-}
 
 // TriggeringFrom returns the trigger condition functioning in the zones it can trigger from, none of which is the battlefield (113.6k).
 func (c TriggerCondition[T]) TriggeringFrom(zones ...Zone) TriggerCondition[T] {

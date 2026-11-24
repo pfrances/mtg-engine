@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying, vigilance, deathtouch, lifelink. At the beginning of your end step, proliferate.
+// Flying, vigilance, deathtouch, lifelink.
 func atraxaPraetorsVoice() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name:       "Atraxa, Praetors' Voice",
@@ -11,8 +11,12 @@ func atraxaPraetorsVoice() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Angel", "Horror"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance, model.KeywordDeathtouch, model.KeywordLifelink),
 		Power:    4, Toughness: 4,
-		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.BeginningOfYour(model.StepEnd), model.Ctx.Proliferate),
-		},
+		Triggered: []model.TriggeredAbility{model.NewTriggeredAbility(atraxaProliferates{})},
 	})
+}
+
+// At the beginning of your end step, proliferate.
+type atraxaProliferates struct {
+	model.BeginningOfYour[model.EndStep]
+	proliferates[model.StepBegan]
 }
