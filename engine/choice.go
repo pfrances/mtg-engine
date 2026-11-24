@@ -107,12 +107,10 @@ func (g *Game) chosen(c Choice) []int {
 		}
 		return chosen
 	}
-	asked := c
-	asked.Options = slices.Clone(c.Options)
-	chosen, _ := g.chooser.Choose(g, asked)
-	if !c.legal(chosen) {
-		chosen, _ = DefaultChooser{}.Choose(g, c)
+	if chosen := g.askChoice(c); c.legal(chosen) {
+		return chosen
 	}
+	chosen, _ := DefaultChooser{}.Choose(g, c)
 	return chosen
 }
 

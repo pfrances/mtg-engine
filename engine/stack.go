@@ -109,14 +109,27 @@ func (g *Game) pay(p PlayerID, cost ManaCost) {
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
+	ability := g.objects[top].ability
+	if ability == nil {
+		ability = g.spellAbility(top)
+	}
+	if ability != nil && ability.canAsk(&g.objects[top]) {
+		g.perform(func(g *Game) { g.resolveObject(top, ability) })
+	} else {
+		g.resolveObject(top, ability)
+	}
+}
+
+// resolveObject has the object on top of the stack resolve, following the instructions of the ability if it has one, then the active player receives priority (117.3b).
+func (g *Game) resolveObject(top ObjectID, ability *Ability) {
 	switch {
 	case g.isAbility(top):
-		g.resolve(top, g.objects[top].ability)
+		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.IsPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 	default:
-		if ability := g.spellAbility(top); ability != nil {
+		if ability != nil {
 			g.resolve(top, ability)
 		}
 		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n

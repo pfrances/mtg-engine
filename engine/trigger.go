@@ -58,7 +58,7 @@ func (g *Game) putTriggersOnStack() bool {
 			}
 		}
 		if len(theirs) > 0 {
-			orders = append(orders, ordered{p, g.chooser.OrderTriggers(g, p, theirs)})
+			orders = append(orders, ordered{p, g.ask(func(c Chooser) answer { return answer{ordered: c.OrderTriggers(g, p, theirs)} }).ordered})
 		}
 	}
 	pending := g.pending

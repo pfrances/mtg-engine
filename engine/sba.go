@@ -4,10 +4,15 @@ import "slices"
 
 // beforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
-// It reports whether it performed any state-based action or put any ability on the stack, and whether the passes so far no longer tell
-// whether everyone has passed in succession: a player left the game, or an ability went on the stack.
+// Then it has the game go on as given: that is told whether any state-based action was performed or any ability put on the stack, and whether the passes so far no longer tell
+// whether everyone has passed in succession: a player left the game, or an ability went on the stack. Nothing comes after it, and it isn't about another game than the one it is given.
 // Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
-func (g *Game) beforePriority() (acted, restart bool) {
+func (g *Game) beforePriority(then func(g *Game, acted, restart bool)) {
+	g.keepBeforePriority(false, false, then)
+}
+
+// keepBeforePriority goes on with what [Game.beforePriority] does.
+func (g *Game) keepBeforePriority(acted, restart bool, then func(g *Game, acted, restart bool)) {
 	for {
 		performed, playerLeft := g.performStateBasedActions()
 		acted = acted || performed
@@ -15,11 +20,17 @@ func (g *Game) beforePriority() (acted, restart bool) {
 		if performed {
 			continue // 704.3: the check is repeated
 		}
-		if g.putTriggersOnStack() {
-			acted, restart = true, true
-			continue // 603.3b: the game checks state-based actions again
+		if slices.ContainsFunc(g.pending, func(t pendingTrigger) bool { return t.asks() }) {
+			g.perform(func(g *Game) {
+				put := g.putTriggersOnStack()
+				g.keepBeforePriority(acted || put, restart || put, then) // 603.3b: the game checks state-based actions again
+			})
+			return
 		}
-		break
+		if !g.putTriggersOnStack() {
+			break
+		}
+		acted, restart = true, true // 603.3b: the game checks state-based actions again
 	}
 	switch g.playersInGame() {
 	case 0: // 104.4a: everyone left lost at once
@@ -32,7 +43,7 @@ func (g *Game) beforePriority() (acted, restart bool) {
 			}
 		}
 	}
-	return acted, restart
+	then(g, acted, restart)
 }
 
 // performStateBasedActions finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).

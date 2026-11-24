@@ -63,6 +63,19 @@ type Game struct {
 	chooser Chooser
 	pcg     *rand.PCG  // the state of rng, which Clone copies
 	rng     *rand.Rand // the game's only random source, seeded from the Config
+
+	// unreplayable reports whether the game keeps nothing to do an action again from; see [Config.Unreplayable].
+	unreplayable bool
+	// replay is the action being done, or the one a choice is waited for in, as it can be done again; spare is what it keeps the game in, for the next one.
+	replay replay
+	spare  *Game
+	// waiting is the choice being made, or waited for; nil if there is none.
+	waiting *Choice
+	// performing counts the nesting of the actions being done.
+	performing int
+	// waitsAt is the game as it waits for a choice, while the action it is in goes on in vain; nil if it doesn't.
+	waitsAt *Game
+	vain    bool
 }
 
 // Config describes a game to start.
@@ -75,6 +88,9 @@ type Config struct {
 	Catalog *Catalog
 	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
 	Chooser Chooser
+	// Unreplayable has the game not keep what it takes to be cloned in the middle of a choice, or to wait for one: each choice is made at once, and a clone made during one can't go on.
+	// It is for playing games out fast.
+	Unreplayable bool
 }
 
 // PlayerConfig describes a player's cards as the game starts.
@@ -100,7 +116,10 @@ func NewGame(cfg Config) (*Game, error) {
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
 		pcg:     pcg,
-		rng:     rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
+
+		unreplayable: cfg.Unreplayable,
+
+		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}
 	if g.chooser == nil {
 		g.chooser = DefaultChooser{}
@@ -141,46 +160,71 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 // Clone returns a copy of the game that shares nothing with it but the catalog, which never changes, and the chooser:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
+// A clone made by [Chooser.Choose] is the game as it is then, waiting for that choice (see [Game.Waiting]). One made by another method of the chooser isn't waiting:
+// what was being done in the middle of which it was called is lost, unless the method says otherwise.
 func (g *Game) Clone() *Game {
-	c := *g
-	c.players = make([]player, len(g.players))
-	for p, pl := range g.players {
-		pl.library = slices.Clone(pl.library)
-		pl.hand = slices.Clone(pl.hand)
-		pl.graveyard = slices.Clone(pl.graveyard)
-		pl.commandZone = slices.Clone(pl.commandZone)
-		pl.commanderDamage = slices.Clone(pl.commanderDamage)
-		c.players[p] = pl
+	c := &Game{}
+	g.copyTo(c)
+	if g.waiting != nil {
+		c.waiting = g.waiting // which nothing changes
+		if g.replay.start != nil {
+			start := &Game{}
+			g.replay.start.copyTo(start)
+			c.replay = replay{start: start, do: g.replay.do, answers: slices.Clone(g.replay.answers), next: g.replay.next}
+		}
 	}
-	c.cards = slices.Clone(g.cards)
-	c.objects = slices.Clone(g.objects)
-	c.battlefield = slices.Clone(g.battlefield)
-	c.stack = slices.Clone(g.stack)
-	c.exile = slices.Clone(g.exile)
-	c.events = slices.Clone(g.events)
-	c.pending = slices.Clone(g.pending)
-	c.effects = slices.Clone(g.effects) // their affected slices are shared, as nothing changes an effect once it is created
-	c.combat = combat{
-		declaring:   slices.Clone(g.combat.declaring),
-		attacks:     slices.Clone(g.combat.attacks),
-		blocks:      slices.Clone(g.combat.blocks),
-		damageStep:  g.combat.damageStep,
-		struckFirst: slices.Clone(g.combat.struckFirst),
-	}
-	pcg := *g.pcg
-	c.pcg = &pcg
-	c.rng = rand.New(c.pcg) //nolint:gosec // the clone continues the original's reproducible random sequence
-	return &c
+	return c
 }
+
+// copyTo makes the other game a copy of the game, without a choice waited for or an action being done, in what the other holds already when it is large enough.
+func (g *Game) copyTo(c *Game) {
+	old := *c
+	*c = *g
+	c.players = slices.Grow(old.players[:0], len(g.players))[:len(g.players)]
+	for p, pl := range g.players {
+		was := &c.players[p]
+		pl.library = refill(was.library, pl.library)
+		pl.hand = refill(was.hand, pl.hand)
+		pl.graveyard = refill(was.graveyard, pl.graveyard)
+		pl.commandZone = refill(was.commandZone, pl.commandZone)
+		pl.commanderDamage = refill(was.commanderDamage, pl.commanderDamage)
+		*was = pl
+	}
+	c.cards = refill(old.cards, g.cards)
+	c.objects = refill(old.objects, g.objects)
+	c.battlefield = refill(old.battlefield, g.battlefield)
+	c.stack = refill(old.stack, g.stack)
+	c.exile = refill(old.exile, g.exile)
+	c.events = refill(old.events, g.events)
+	c.pending = refill(old.pending, g.pending)
+	c.effects = refill(old.effects, g.effects) // their affected slices are shared, as nothing changes an effect once it is created
+	c.combat = combat{
+		declaring:   refill(old.combat.declaring, g.combat.declaring),
+		attacks:     refill(old.combat.attacks, g.combat.attacks),
+		blocks:      refill(old.combat.blocks, g.combat.blocks),
+		damageStep:  g.combat.damageStep,
+		struckFirst: refill(old.combat.struckFirst, g.combat.struckFirst),
+	}
+	c.pcg, c.rng = old.pcg, old.rng
+	if c.pcg == nil {
+		c.pcg = &rand.PCG{}
+		c.rng = rand.New(c.pcg) //nolint:gosec // the copy continues the original's reproducible random sequence
+	}
+	*c.pcg = *g.pcg
+	c.replay, c.spare, c.waiting, c.performing, c.waitsAt, c.vain = replay{}, nil, nil, 0, nil, false
+}
+
+// refill returns a copy of the slice, in the one given if it is large enough.
+func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 
 func (g *Game) PlayerCount() int       { return len(g.players) }
 func (g *Game) ActivePlayer() PlayerID { return g.active }
 func (g *Game) Step() Step             { return g.step }
 func (g *Game) Turn() int              { return g.turn }
 
-// PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers.
+// PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers, or on a choice ([Game.Waiting]).
 func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
-	if g.over || len(g.combat.declaring) > 0 {
+	if g.over || g.waiting != nil || len(g.combat.declaring) > 0 {
 		return 0, false
 	}
 	return g.priority, true
@@ -189,7 +233,7 @@ func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
 func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
-	if g.over || len(g.combat.declaring) == 0 {
+	if g.over || g.waiting != nil || len(g.combat.declaring) == 0 {
 		return 0, false
 	}
 	return g.combat.declaring[0], true
@@ -242,7 +286,7 @@ func (g *Game) Winner() (p PlayerID, ok bool) {
 }
 
 // PassPriority passes priority to the next player in turn order (117.3d).
-// It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]).
+// It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
 	if _, ok := g.PriorityPlayer(); !ok {
@@ -306,16 +350,19 @@ func (g *Game) beginStep(s Step) {
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps; what happens during the untap step waits for the upkeep,
 	// but players receive priority during the cleanup step if state-based actions are performed or abilities trigger in it (514.3a).
 	if s == StepCleanup {
-		acted, _ := g.beforePriority()
-		if g.over {
-			return
-		}
-		if acted {
-			g.givePriority(g.active)
-			return
-		}
+		g.beforePriority(func(g *Game, acted, _ bool) {
+			switch {
+			case g.over:
+			case acted:
+				g.givePriority(g.active)
+			default:
+				g.endStep()
+				g.beginStep(StepCleanup + 1)
+			}
+		})
+		return
 	}
-	if s == StepUntap || s == StepCleanup {
+	if s == StepUntap {
 		g.endStep()
 		g.beginStep(s + 1)
 		return
@@ -354,18 +401,20 @@ func (g *Game) turnBasedActions(s Step) {
 // givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
 // if p has left it by then (800.4a, 800.4j).
 func (g *Game) givePriority(p PlayerID) {
-	if _, restart := g.beforePriority(); restart {
-		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
-		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
-		g.passes = 0
-	}
-	if g.over {
-		return
-	}
-	g.priority = p
-	if g.players[p].lost {
-		g.priority = g.nextInGame(p)
-	}
+	g.beforePriority(func(g *Game, _, restart bool) {
+		if restart {
+			// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
+			// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
+			g.passes = 0
+		}
+		if g.over {
+			return
+		}
+		g.priority = p
+		if g.players[p].lost {
+			g.priority = g.nextInGame(p)
+		}
+	})
 }
 
 // retainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).

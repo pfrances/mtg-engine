@@ -70,7 +70,7 @@ func (g *Game) commandersToReturn() []ObjectID {
 			if !g.isCommander(id) || g.owner(id) != p || o.stayedOutOfCommandZone {
 				continue
 			}
-			if g.chooser.ReturnCommander(g, id) {
+			if g.ask(func(c Chooser) answer { return answer{returns: c.ReturnCommander(g, id)} }).returns {
 				commanders = append(commanders, id)
 			} else {
 				o.stayedOutOfCommandZone = true
