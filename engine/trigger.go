@@ -188,7 +188,7 @@ func (b *batch) seenBy(s possibleSource) model.List[model.Event] {
 	}
 	if !b.split {
 		for _, e := range b.all {
-			if e, ok := e.(model.LeftZone); ok && looksBack(e) {
+			if left, ok := e.(model.LeftZone); ok && looksBack(left) {
 				b.back = append(b.back, e)
 			} else {
 				b.ahead = append(b.ahead, e)
