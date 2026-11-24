@@ -187,9 +187,7 @@ func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 }
 
 func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
-	return r.move(ids, zoneGraveyard, func(id ObjectID) bool {
-		return r.g.objects[id].zone == zoneStack && !r.g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered)
-	})
+	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {

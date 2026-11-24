@@ -1,0 +1,441 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// mustNewMainPhaseWith starts a two-player game with the cards and the chooser, in player 0's first precombat main phase.
+func mustNewMainPhaseWith(t *testing.T, chooser engine.Chooser, cards ...*model.OracleCard) *engine.Game {
+	t.Helper()
+
+	cfg := testConfig(t, cards...)
+	cfg.Chooser = chooser
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	return g
+}
+
+// instant returns an instant that costs nothing and has the effect.
+func instant(name string, effect model.Effect) *model.OracleCard {
+	return model.Instant(model.CopiableValues{Name: name}, effect)
+}
+
+// castError puts the card in player 0's hand and returns why they can't cast it with the choices.
+func castError(g *engine.Game, name string, choices engine.CastChoices) error {
+	return g.CastSpell(0, engine.PutInHand(g, 0, name)[0], choices)
+}
+
+func anyPermanent() model.Targets[model.ObjectID] { return model.TargetPermanent(model.ObjectFilter{}) }
+
+// destroyOrGain returns the effect "choose one — destroy target creature; or you gain 1 life".
+func destroyOrGain() model.Effect {
+	return model.ChooseOne(
+		model.NewMode("Destroy target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+			func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) })),
+		model.NewMode("You gain 1 life.", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })),
+	)
+}
+
+// TestRule601_2b_ModeIsChosenAsTheSpellIsCast checks 601.2b, 700.2a, 700.2d: the modes of a modal spell are chosen as it is cast, as many as it says, each once,
+// and it has the effects of those only.
+func TestRule601_2b_ModeIsChosenAsTheSpellIsCast(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		modes []int
+		want  error
+	}{
+		"one": {modes: []int{1}}, "none": {want: engine.ErrIllegalModes}, "two": {modes: []int{0, 1}, want: engine.ErrIllegalModes},
+		"not_a_mode": {modes: []int{2}, want: engine.ErrIllegalModes}, "negative": {modes: []int{-1}, want: engine.ErrIllegalModes},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMainPhaseWith(t, nil, instant("Charm", destroyOrGain()))
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+			err := castError(g, "Charm", engine.CastChoices{Modes: test.modes})
+
+			if !errors.Is(err, test.want) {
+				t.Fatalf("CastSpell() error = %v, want %v", err, test.want)
+			}
+			if err != nil {
+				return
+			}
+			if got := g.Modes(g.Stack()[0]); !slices.Equal(got, test.modes) {
+				t.Errorf("Modes() = %v, want %v", got, test.modes)
+			}
+			passAll(g)
+			if got := g.Life(0); got != 41 || !controls(g, 1, bears) {
+				t.Errorf("Life(0) = %d, creature still there %t, want 41, true", got, controls(g, 1, bears))
+			}
+		})
+	}
+}
+
+// TestRule700_2d_ModesChosenMoreThanOnce checks 700.2d: without "You may choose the same mode more than once" a mode is chosen once; with it,
+// the spell is as if the mode appeared that many times in sequence, in the order printed, with the same target or others.
+func TestRule700_2d_ModesChosenMoreThanOnce(t *testing.T) {
+	t.Parallel()
+
+	put := model.NewMode("Put a +1/+1 counter on target permanent.", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) {
+		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
+	}))
+	double := model.NewMode("Proliferate.", model.Do(model.Ctx.Proliferate))
+	g := mustNewMainPhaseWith(t, nil, instant("Once", model.Choose(2, 2, put, double)), instant("Again", model.Choose(3, 3, put, double).MoreThanOnce()))
+	bears, giant := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")), engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Hill Giant"))
+
+	if err := castError(g, "Once", engine.CastChoices{Modes: []int{0, 0}, Targets: oneEach(bears, bears)}); !errors.Is(err, engine.ErrIllegalModes) {
+		t.Errorf("CastSpell(Once) with a mode twice: error = %v, want %v", err, engine.ErrIllegalModes)
+	}
+	if err := castError(g, "Again", engine.CastChoices{Modes: []int{0, 1, 0}, Targets: oneEach(bears, bears)}); !errors.Is(err, engine.ErrIllegalModes) {
+		t.Errorf("CastSpell(Again) with modes out of order: error = %v, want %v", err, engine.ErrIllegalModes)
+	}
+	mustCastWith(t, g, 0, "Again", engine.CastChoices{Modes: []int{0, 0, 1}, Targets: oneEach(bears, bears)})
+	passAll(g)
+	mustCastWith(t, g, 0, "Again", engine.CastChoices{Modes: []int{0, 0, 0}, Targets: oneEach(bears, giant, giant)})
+	passAll(g)
+
+	if got := g.Counters(bears.Object, engine.CounterKindPlusOnePlusOne); got != 4 {
+		t.Errorf("counters on the Bears = %d, want 4: two put, then one more by proliferating, then one put", got)
+	}
+	if got := g.Counters(giant.Object, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("counters on the Giant = %d, want 2", got)
+	}
+}
+
+// TestRule603_3c_ModeOfATriggeredAbility checks 603.3c, 700.2b: the modes of a triggered ability are chosen as it is put on the stack, among those with a legal choice of targets;
+// it is removed from the stack if none is chosen.
+func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		effect   model.Effect
+		creature bool
+		pick     []int
+		offered  []string
+		stack    int
+	}{
+		"both can be chosen":    {effect: destroyOrGain(), creature: true, pick: []int{1}, offered: []string{"Destroy target creature.", "You gain 1 life."}, stack: 1},
+		"one must be chosen":    {effect: destroyOrGain(), creature: true, pick: []int{}, offered: []string{"Destroy target creature.", "You gain 1 life."}, stack: 1},
+		"only one can be":       {effect: destroyOrGain(), stack: 1},
+		"up to one, none":       {effect: model.ChooseUpToOne(model.NewMode("You gain 1 life.", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))), pick: []int{}, offered: []string{"You gain 1 life."}},
+		"none can be":           {effect: model.ChooseOne(model.NewMode("Destroy target artifact.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}), func(model.Ctx, model.ObjectID) {})))},
+		"no target for its own": {effect: model.OnTarget(model.TargetSpell(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var offered []string
+			bell := model.Permanent(model.CopiableValues{
+				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
+				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepPostcombatMain), test.effect)},
+			})
+			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				if c.Purpose.Action != model.ActionChooseMode {
+					return nil
+				}
+				for _, o := range c.Options {
+					offered = append(offered, o.Text)
+				}
+				return test.pick
+			}}, bell)
+			engine.PutOntoBattlefield(g, 0, "Bell")
+			if test.creature {
+				engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			}
+
+			mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+
+			if !slices.Equal(offered, test.offered) {
+				t.Errorf("modes offered = %q, want %q", offered, test.offered)
+			}
+			if got := len(g.Stack()); got != test.stack {
+				t.Errorf("len(Stack()) = %d, want %d", got, test.stack)
+			}
+		})
+	}
+}
+
+// TestRule115_3_UpToSoManyTargets checks 115.3, 115.6, 601.2c: an instance of the word "target" with a variable number of targets has any legal number of them, each once;
+// the effect is given those still legal (608.2b).
+func TestRule115_3_UpToSoManyTargets(t *testing.T) {
+	t.Parallel()
+
+	shrink := instant("Shrink", model.OnTarget(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
+		ctx.PutCounters(model.CounterKindMinusOneMinusOne, 1, ids...)
+		ctx.GainLife(len(ids), ctx.You())
+	}))
+	for name, test := range map[string]struct {
+		targets []int // the permanents, by index
+		leaves  bool  // the first one leaves before the spell resolves
+		want    error
+		life    int
+	}{
+		"none": {life: 40}, "one": {targets: []int{0}, life: 41}, "two": {targets: []int{0, 1}, life: 42},
+		"three": {targets: []int{0, 1, 2}, want: engine.ErrWrongNumberOfTargets}, "one twice": {targets: []int{1, 1}, want: engine.ErrIllegalTarget},
+		"one leaves": {targets: []int{0, 1}, leaves: true, life: 41}, "all leave": {targets: []int{0}, leaves: true, life: 40},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMainPhaseWith(t, nil, shrink)
+			var permanents []engine.ObjectID
+			for range 3 {
+				permanents = append(permanents, engine.PutOntoBattlefield(g, 1, "Hill Giant"))
+			}
+			var targets []engine.Target
+			for _, i := range test.targets {
+				targets = append(targets, engine.TargetObject(permanents[i]))
+			}
+
+			err := castError(g, "Shrink", engine.CastChoices{Targets: [][]engine.Target{targets}})
+
+			if !errors.Is(err, test.want) {
+				t.Fatalf("CastSpell() error = %v, want %v", err, test.want)
+			}
+			if err != nil {
+				return
+			}
+			if test.leaves {
+				engine.ExilePermanent(g, permanents[0])
+			}
+			passAll(g)
+			if got := g.Life(0); got != test.life {
+				t.Errorf("Life(0) = %d, want %d", got, test.life)
+			}
+		})
+	}
+}
+
+// TestRule608_2b_PartsAboutAnIllegalTargetDontHappen checks 608.2b: an effect gets no information about an illegal target, and what it says of it doesn't happen;
+// the parts that don't need it do, in the same mode and in others.
+func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
+	t.Parallel()
+
+	var known []bool
+	gain := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	drain := instant("Drain", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) {
+		ctx.GainLife(10, ctx.You())
+	}).Then(gain).Then(model.OnTwo(anyPermanent(), anyPermanent(), func(_ model.Ctx, first, second model.LegalTarget[model.ObjectID]) {
+		for _, l := range []model.LegalTarget[model.ObjectID]{first, second} {
+			id, ok := l.Get()
+			known = append(known, ok, id != 0)
+		}
+	})))
+	g := mustNewMainPhaseWith(t, nil, drain)
+	leaving, staying := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Targets: oneEach(leaving, leaving, staying)})
+	engine.ExilePermanent(g, leaving.Object)
+
+	passAll(g)
+
+	if got := g.Life(0); got != 41 {
+		t.Errorf("Life(0) = %d, want 41: only the part without a target", got)
+	}
+	if want := []bool{false, false, true, true}; !slices.Equal(known, want) {
+		t.Errorf("targets known = %v, want %v", known, want)
+	}
+}
+
+// TestRule115_1_WhatATargetCanBe checks 115.1, 115.2, 115.5: a target is of the kind the text says, or one of those it says: player or permanent, spell or permanent,
+// activated or triggered ability, card in a graveyard; the ability itself is never one.
+func TestRule115_1_WhatATargetCanBe(t *testing.T) {
+	t.Parallel()
+
+	var hit []model.Recipient
+	bolt := instant("Bolt", model.OnTarget(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, r model.Recipient) { hit = append(hit, r) }))
+	raise := instant("Raise", model.OnTarget(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+		func(ctx model.Ctx, id model.ObjectID) { ctx.PutOntoBattlefield(id) }))
+	stifler := testCreature("Stifler", model.Whenever(model.YouProliferate(), model.OnTarget(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
+	proliferate := instant("Progress", model.Do(model.Ctx.Proliferate))
+	g := mustNewMainPhaseWith(t, nil, bolt, raise, stifler, proliferate)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutInGraveyard(g, 1, "Hill Giant")
+	engine.PutInGraveyard(g, 1, "Sol Ring")
+	ring := engine.TargetObject(g.Graveyard(1)[1])
+
+	mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+	passAll(g)
+	mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))})
+	passAll(g)
+	if want := []model.Recipient{model.RecipientObject(bears), model.RecipientPlayer(1)}; !slices.Equal(hit, want) {
+		t.Errorf("targets = %v, want %v", hit, want)
+	}
+	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(ring)}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(Raise, Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	mustCastWith(t, g, 0, "Raise", engine.CastChoices{Targets: oneEach(engine.TargetObject(g.Graveyard(1)[0]))})
+	passAll(g)
+	if got, want := permanentNames(g, 0), []string{"Grizzly Bears", "Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(0) = %q, want %q", got, want)
+	}
+
+	engine.PutOntoBattlefield(g, 0, "Stifler")
+	mustCastWith(t, g, 0, "Progress", engine.CastChoices{})
+	passAll(g)
+	if got := len(g.Stack()); got != 0 {
+		t.Errorf("len(Stack()) = %d, want 0: the ability can't target itself", got)
+	}
+}
+
+// TestRule107_3a_WhatCanBeTargetedDependsOnX checks 107.3a, 601.2b-c: X is announced before the targets are chosen, so what can be one can depend on it, then and on resolution.
+func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
+	t.Parallel()
+
+	small := model.ObjectFilter{Where: func(v model.View, o model.Object) bool { return o.Power <= v.X() }}
+	zap := model.Instant(model.CopiableValues{Name: "Zap", ManaCost: model.ManaCost{X: 1}}, model.OnTarget(model.TargetPermanent(small), func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) }))
+	g := mustNewMainPhaseWith(t, nil, zap)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	for range 5 {
+		engine.AddMana(g, 0, engine.ColorRed)
+	}
+	card := engine.PutInHand(g, 0, "Zap")[0]
+	if got := len(g.CastOptions(0, card, 2).Modes); got != 0 {
+		t.Errorf("modes that can be chosen with X = 2: %d, want 0", got)
+	}
+
+	if err := g.CastSpell(0, card, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(giant))}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell() with X = 2: error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	mustCastWith(t, g, 0, "Zap", engine.CastChoices{X: 3, Targets: oneEach(engine.TargetObject(giant))})
+	passAll(g)
+
+	if controls(g, 1, giant) {
+		t.Error("the Hill Giant is still there, want it destroyed")
+	}
+}
+
+// TestRule608_2c_WhatHappenedThisWay checks 608.2c, 608.2f: an action returns what happened, which "this way" refers to: not what was asked for but didn't.
+func TestRule608_2c_WhatHappenedThisWay(t *testing.T) {
+	t.Parallel()
+
+	wrath := instant("Wrath", model.Do(func(ctx model.Ctx) {
+		ctx.Draw(len(ctx.Destroy(ctx.Permanents(model.ObjectFilter{})...)), ctx.You())
+		ctx.GainLife(ctx.LoseLife(2, ctx.Opponents()...), ctx.You())
+	}))
+	g := mustNewMainPhaseWith(t, nil, wrath)
+	engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Wrath", engine.CastChoices{})
+	hand := len(g.Hand(0))
+
+	passAll(g)
+
+	if drawn, life := len(g.Hand(0))-hand, g.Life(0); drawn != 2 || life != 42 {
+		t.Errorf("drawn %d, Life(0) %d, want 2, 42: one has indestructible", drawn, life)
+	}
+}
+
+// TestRule118_12_IfYouDoIsAboutTheChoice checks 118.12, 119.4: "if you do" checks whether the player chose to pay, and they can't choose to pay what they can't.
+func TestRule118_12_IfYouDoIsAboutTheChoice(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		life, want int
+		pick       []int
+	}{"pays": {40, 2, []int{0}}, "doesn't": {40, 0, []int{}}, "can't": {1, 0, []int{0}}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			bargain := instant("Bargain", model.Do(func(ctx model.Ctx) {
+				if ctx.MayPayLife(ctx.You(), 2) {
+					ctx.Draw(2, ctx.You())
+				}
+			}))
+			g := mustNewMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int { return test.pick }}, bargain)
+			engine.SetLife(g, 0, test.life)
+			mustCastWith(t, g, 0, "Bargain", engine.CastChoices{})
+			hand := len(g.Hand(0))
+
+			passAll(g)
+
+			if drawn, life := len(g.Hand(0))-hand, g.Life(0); drawn != test.want || life != test.life-test.want {
+				t.Errorf("drawn %d, Life(0) %d, want %d, %d", drawn, life, test.want, test.life-test.want)
+			}
+		})
+	}
+}
+
+// TestRule603_12_WhenYouDo checks 603.12, 603.12a, 603.3c-d: a reflexive triggered ability triggers once for each time its trigger event happened during the resolution that created it,
+// and its modes and targets are chosen as it is put on the stack, once that is over.
+func TestRule603_12_WhenYouDo(t *testing.T) {
+	t.Parallel()
+
+	offering := instant("Offering", model.Do(func(ctx model.Ctx) {
+		for range ctx.SacrificeChosen(2, model.ObjectFilter{}, ctx.You()) {
+			ctx.Reflexive("when you do", destroyOrGain())
+		}
+		ctx.Reflexive("never", model.Effect{}) // isn't an effect
+	}))
+	var modes, targets int
+	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionTarget {
+			targets++
+			return []int{1}
+		}
+		if c.Purpose.Action == model.ActionChooseMode {
+			modes++
+		}
+		return nil
+	}}, offering)
+	engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastWith(t, g, 0, "Offering", engine.CastChoices{})
+
+	passAll(g)
+
+	if len(g.Stack()) != 2 || modes != 2 || targets != 2 {
+		t.Fatalf("len(Stack()) = %d, modes chosen %d times, targets %d times, want 2 each", len(g.Stack()), modes, targets)
+	}
+	passAll(g)
+	if controls(g, 1, giant) {
+		t.Error("the Hill Giant targeted is still there, want it destroyed")
+	}
+}
+
+// TestRule608_2d_ChoicesOfAResolution checks 608.2d, 105.4, 107.1c, 701.38b: the choices of a resolution are made by the player the text says, among what it says, for what it says.
+func TestRule608_2d_ChoicesOfAResolution(t *testing.T) {
+	t.Parallel()
+
+	var got []any
+	ask := instant("Ask", model.Do(func(ctx model.Ctx) {
+		it := model.Purpose{Action: model.ActionExile}
+		permanents := ctx.Permanents(model.ObjectFilter{})
+		p, _ := ctx.ChoosePlayer(1, it, []model.PlayerID{0, 1})
+		got = append(got, len(ctx.ChooseSome(1, it, 0, 2, permanents)), p, ctx.ChooseNumber(1, it, 3, 7), ctx.ChooseColor(1, it),
+			ctx.ChooseOption(1, it, "death", "taxes"), ctx.Order(1, it, permanents)[0] == permanents[2], ctx.May(1, it))
+	}))
+	var asked []int
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Player != 1 || c.Purpose.Action != model.ActionExile {
+			t.Errorf("choice of player %d for %v, want player 1, %v", c.Player, c.Purpose.Action, model.ActionExile)
+		}
+		asked = append(asked, len(c.Options))
+		if c.Ordered {
+			return []int{2, 1, 0}
+		}
+		return []int{len(c.Options) - 1}
+	}}, ask)
+	for range 3 {
+		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	}
+	mustCastWith(t, g, 0, "Ask", engine.CastChoices{})
+
+	passAll(g)
+
+	if want := []any{1, model.PlayerID(1), 7, model.ColorGreen, 1, true, true}; !slices.Equal(got, want) {
+		t.Errorf("chosen = %v, want %v", got, want)
+	}
+	if want := []int{2, 3, 5, 5, 2, 3, 1}; !slices.Equal(asked, want) {
+		t.Errorf("numbers of options = %v, want %v", asked, want)
+	}
+}

@@ -277,7 +277,9 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		g.moveObject(id, zoneExile, g.owner(id))
 	case EffectKindCounter: // 701.6a
 		id := ctx.targets[e.Target].Object
-		g.moveObject(id, zoneGraveyard, g.owner(id))
+		if g.canBeCountered(id) {
+			g.moveObject(id, zoneGraveyard, g.owner(id))
+		}
 	case EffectKindDestroy:
 		g.destroy(ctx.targets[e.Target].Object)
 	case EffectKindSearchToBattlefield, EffectKindSearchToHand:
@@ -309,6 +311,11 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindCustom:
 		e.Resolve(ctx)
 	}
+}
+
+// canBeCountered reports whether the object is a spell or ability (701.6a) without "can't be countered" (113.6g).
+func (g *Game) canBeCountered(id ObjectID) bool {
+	return g.objects[id].zone == zoneStack && !g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered)
 }
 
 // destroy moves the permanent from the battlefield to its owner's graveyard (701.8a), unless it has indestructible (702.12b).
