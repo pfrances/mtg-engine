@@ -75,3 +75,12 @@ func (c ManaCost) WithX(x int) ManaCost {
 	c.X = 0
 	return c
 }
+
+// ManaValue returns the total amount of mana in the cost (202.3), with X being 0 (202.3e).
+func (c ManaCost) ManaValue() int {
+	value := c.Generic
+	for _, n := range c.Symbols {
+		value += n
+	}
+	return value
+}

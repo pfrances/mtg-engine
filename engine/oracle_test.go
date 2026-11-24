@@ -509,3 +509,80 @@ func TestCatalogIsShared(t *testing.T) {
 		})
 	}
 }
+
+// TestRule109_1_WhatAnObjectIs checks 109.1, 108.3, 108.4a, 110.1, 111.1, 112.1, 113.1c, 122.1, 202.3, 202.3e: what a card sees of an object:
+// its kind, zone, owner, controller, counters and mana value, as they are or as they last were.
+func TestRule109_1_WhatAnObjectIs(t *testing.T) {
+	t.Parallel()
+
+	var seen model.Object
+	probe := model.Instant(
+		model.CopiableValues{Name: "Probe", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1, X: 2}},
+		model.NewSpellAbility(func(ctx model.Ctx) { seen = ctx.Object(ctx.Source()) }),
+	)
+	var ability model.Object
+	target := model.TargetSpec{Kind: model.TargetKindPermanent}
+	targeted := testCreature("Targeted", model.Whenever(onEach(func(v model.View, e model.BecameTarget) bool {
+		ability = v.Object(e.Of)
+		return false
+	}), func(model.Ctx, model.BecameTarget) {}))
+	pointer := testCreature("Pointer", model.Whenever(onEach(func(_ model.View, e model.Proliferated) bool { return true }),
+		func(model.Ctx, model.Proliferated) {}).Targeting(target))
+	var objects []model.Object
+	var ids []model.ObjectID
+	look := model.Instant(model.CopiableValues{Name: "Look"}, model.NewSpellAbility(func(ctx model.Ctx) {
+		for _, id := range ids {
+			objects = append(objects, ctx.Object(id))
+		}
+	}))
+	g := mustNewGameFrom(t, testConfig(t, probe, targeted, pointer, look))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{X: 3}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue,
+		engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+	if seen.Kind != model.ObjectKindSpell || seen.Zone != model.ZoneStack || seen.X != 3 || seen.ManaValue() != 8 {
+		t.Errorf("spell = kind %v, zone %v, X %d, mana value %d, want a spell on the stack with X 3 and mana value 8", seen.Kind, seen.Zone, seen.X, seen.ManaValue())
+	}
+
+	engine.PutOntoBattlefield(g, 0, "Targeted")
+	engine.PutOntoBattlefield(g, 0, "Pointer")
+	mustCastWithFloatingMana(t, g, 0, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+	if ability.Kind != model.ObjectKindAbility || ability.Controller != 0 || ability.ManaValue() != 0 {
+		t.Errorf("ability = kind %v, controller %d, mana value %d, want an ability player 0 controls, of mana value 0", ability.Kind, ability.Controller, ability.ManaValue())
+	}
+	passAll(g)
+
+	stolen := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	engine.PutCounters(g, stolen, engine.CounterKindPlusOnePlusOne, 2)
+	token := engine.PutTokenOntoBattlefield(g, 1, "Grizzly Bears")
+	gone := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.ExilePermanent(g, gone)
+	inGraveyard := g.Graveyard(0)[0] // the Probe
+	ids = []model.ObjectID{stolen, token, gone, inGraveyard, 0, 9999, -1}
+	mustCastWith(t, g, 0, "Look", engine.CastChoices{})
+	passAll(g)
+
+	tests := []struct {
+		name              string
+		kind              model.ObjectKind
+		token, creature   bool
+		zone              model.Zone
+		owner, controller model.PlayerID
+		counters, value   int
+	}{
+		{name: "permanent another player owns", kind: model.ObjectKindPermanent, creature: true, zone: model.ZoneBattlefield, owner: 1, counters: 2, value: 2},
+		{name: "token", kind: model.ObjectKindPermanent, token: true, creature: true, zone: model.ZoneBattlefield, owner: 1, controller: 1, value: 2},
+		{name: "permanent that left", kind: model.ObjectKindPermanent, creature: true, zone: model.ZoneBattlefield, owner: 1, controller: 1, value: 2},
+		{name: "card in a graveyard", kind: model.ObjectKindCard, zone: model.ZoneGraveyard, value: 2},
+		{name: "object 0"}, {name: "object never made"}, {name: "negative object"},
+	}
+	for i, tc := range tests {
+		o := objects[i]
+		if o.Kind != tc.kind || o.Token != tc.token || o.Is(model.CardTypeCreature) != tc.creature || o.Zone != tc.zone || o.Owner != tc.owner || o.Controller != tc.controller ||
+			o.Counters[model.CounterKindPlusOnePlusOne] != tc.counters || o.ManaValue() != tc.value {
+			t.Errorf("%s = %+v, want %+v", tc.name, o, tc)
+		}
+	}
+}

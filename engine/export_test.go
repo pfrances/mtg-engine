@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
@@ -55,6 +59,15 @@ func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string) ObjectID {
 	id := g.putCard(g.newCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
 	g.objects[id].enteredTurn = 0
+	return id
+}
+
+// PutTokenOntoBattlefield puts a token that is as the named card onto the battlefield under the player's control, as an effect would create it (111.1), and returns the permanent it is.
+func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
+	c := g.newCard(mustLookupCard(g, name), p, false)
+	g.cards[c].token = true
+	id := g.putCard(c, zoneBattlefield, p)
+	g.record(model.EnteredZone{Object: id, To: zoneBattlefield})
 	return id
 }
 

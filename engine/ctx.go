@@ -16,11 +16,16 @@ func (v *view) Source() ObjectID              { return v.source }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
 func (v *view) Object(id ObjectID) model.Object {
+	if !v.g.known(id) {
+		return model.Object{}
+	}
 	c := v.g.characteristics(id)
+	o := &v.g.objects[id]
 	return model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: model.ListOf(c.subtypes...),
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
-		ID: id, Controller: v.g.controller(id),
+		ID: id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
+		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), X: o.x,
 	}
 }
 

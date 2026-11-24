@@ -1,10 +1,9 @@
 package engine
 
-// counterKindCount is one more than the last kind of counter, so that every kind indexes [counters].
-const counterKindCount = CounterKindPlusOnePlusOne + 1
+import "mtg-engine/model"
 
-// counters counts the counters an object or a player has, indexed by kind (122.1). Its zero value is no counters.
-type counters [counterKindCount]int
+// counters is [model.Counters], with what only the engine does with them.
+type counters model.Counters
 
 // kinds returns the kinds of counters there is at least one of, which proliferating adds one more of (701.34a).
 func (c *counters) kinds() []CounterKind {

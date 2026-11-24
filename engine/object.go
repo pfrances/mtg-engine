@@ -7,11 +7,14 @@ import (
 	"mtg-engine/model"
 )
 
-// card is a physical card in the game, indexed by its ID in [Game.cards].
+// card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in [Game.cards].
 type card struct {
 	def       *CardDef
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
+	// token reports whether it is a token (111.1).
+	// TODO: let effects create tokens (701.7), which cease to exist anywhere but on the battlefield (704.5d).
+	token bool
 	// triggerZones are the zones a triggered ability of its definition functions in (113.6).
 	triggerZones model.ZoneSet
 	// commandZoneCasts is the number of times its owner cast it from the command zone this game, for the commander tax (903.8).
@@ -159,6 +162,20 @@ func (g *Game) owner(id ObjectID) PlayerID {
 
 // isAbility reports whether the object is an ability on the stack (113.1c) rather than a card.
 func (g *Game) isAbility(id ObjectID) bool { return g.objects[id].ability != nil }
+
+// kind returns what the object is (109.1), or last was.
+func (g *Game) kind(id ObjectID) model.ObjectKind {
+	switch o := &g.objects[id]; {
+	case o.ability != nil:
+		return model.ObjectKindAbility
+	case o.zone == zoneBattlefield:
+		return model.ObjectKindPermanent
+	case o.zone == zoneStack:
+		return model.ObjectKindSpell
+	default:
+		return model.ObjectKindCard
+	}
+}
 
 // isCommander reports whether the object is its owner's commander (903.3).
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }

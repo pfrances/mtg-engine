@@ -68,7 +68,7 @@ func aCreatureYouControlDies() model.TriggerCondition[model.LeftZone] {
 			return false
 		}
 		creature := v.Object(e.Object) // as it last was on the battlefield
-		return creature.Types.Has(model.CardTypeCreature) && creature.Controller == v.You()
+		return creature.Is(model.CardTypeCreature) && creature.Controller == v.You()
 	})
 }
 

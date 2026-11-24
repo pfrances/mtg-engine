@@ -1,13 +1,5 @@
 package model
 
-// Object is what an object is (109.3) and who controls it (108.4), as a [View] sees it.
-type Object struct {
-	Characteristics
-
-	ID         ObjectID
-	Controller PlayerID
-}
-
 // View is the game as an ability sees it: from its source (113.7), for its controller (109.5). It changes nothing.
 type View interface {
 	// You returns the controller of the ability or spell, whom its text calls "you" (109.5).

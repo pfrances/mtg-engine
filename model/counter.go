@@ -11,3 +11,6 @@ const (
 	// CounterKindPlusOnePlusOne adds 1 to the power and toughness of the creature it's on (122.1a).
 	CounterKindPlusOnePlusOne
 )
+
+// Counters counts the counters an object or a player has, indexed by kind (122.1). Its zero value is no counters.
+type Counters [CounterKindPlusOnePlusOne + 1]int
