@@ -3,6 +3,8 @@ package engine
 import (
 	"errors"
 	"fmt"
+
+	"mtg-engine/model"
 )
 
 // ErrUnknownCard is returned when a card the engine's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
@@ -53,6 +55,11 @@ type Ability struct {
 	// Effects are the instructions the ability follows as it resolves, in order (608.2c): a triggered or activated ability,
 	// or the spell ability of an instant or sorcery (113.3a), which is its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
 	Effects []Effect
+
+	// triggered is the triggered ability of a card of the [Config] the ability is; nil if it is none.
+	triggered model.TriggeredAbility
+	// resolver is what a triggered ability or the spell ability of a card of the [Config] does as it resolves, instead of Effects.
+	resolver model.Resolver
 }
 
 // TriggerKind is what a triggered ability triggers on (603.1).
@@ -119,8 +126,11 @@ func (a ManaAbility) exists() bool { return a.Kind != 0 }
 // It is a read-only lookup table built once, so it stays at package level (docs/go-style-guide/type-design.md#injecting-a-dependency).
 var catalog = mustIndexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
 
-// lookupCard returns the definition of the named card; ok is false for a card the catalog doesn't hold.
-func lookupCard(name string) (def *CardDef, ok bool) {
+// lookupCard returns the definition of the named card, from the cards of the [Config] or else the catalog; ok is false for a card neither holds.
+func (g *Game) lookupCard(name string) (def *CardDef, ok bool) {
+	if def, ok := g.defs[name]; ok {
+		return def, true
+	}
 	def, ok = catalog[name]
 	return def, ok
 }

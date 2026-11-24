@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // EffectKind is what an instruction of a spell or ability does as it resolves (608.2c).
 type EffectKind int
@@ -204,6 +208,14 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 		ctx.legal[i] = g.isLegalTarget(spec, ctx.targets[i], ctx.controller)
 	}
 	if len(ctx.targets) > 0 && !slices.Contains(ctx.legal, true) {
+		return
+	}
+	if ability.resolver != nil {
+		c := &resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx, event: o.event}
+		if t := ability.triggered; t != nil && !t.If(c, c.event) {
+			return // 603.4
+		}
+		ability.resolver.Resolve(c)
 		return
 	}
 	for _, e := range ability.Effects {
@@ -463,7 +475,7 @@ func (g *Game) shuffle(p PlayerID) {
 // proliferate has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a).
 // It skips a chosen object that isn't a permanent, and a chosen player who isn't in the game.
 func (g *Game) proliferate(p PlayerID) {
-	g.record(event{kind: eventKindProliferate, player: p})
+	g.record(model.Proliferated{Player: p})
 	permanents, players := g.chooser.Proliferate(g, p)
 	for _, id := range permanents {
 		if !g.inZone(id, zoneBattlefield, p) {

@@ -5,8 +5,8 @@ import "slices"
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
-func mustLookupCard(name string) *CardDef {
-	def, ok := lookupCard(name)
+func mustLookupCard(g *Game, name string) *CardDef {
+	def, ok := g.lookupCard(name)
 	if !ok {
 		panic("test names a card the catalog doesn't hold: " + name) //nolint:forbidigo // a static-arg Must helper of the test bridges: a misspelt card name is a bug in the test
 	}
@@ -19,7 +19,7 @@ func Library(g *Game, p PlayerID) []ObjectID { return slices.Clone(g.players[p].
 // PutOnTopOfLibrary puts new cards the player owns on their library one at a time, so the last one given ends up on top.
 func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 	for _, name := range cards {
-		g.putCard(g.newCard(mustLookupCard(name), p, false), zoneLibrary, p)
+		g.putCard(g.newCard(mustLookupCard(g, name), p, false), zoneLibrary, p)
 	}
 }
 
@@ -39,7 +39,7 @@ func PutCommanderInCommandZone(g *Game, p PlayerID, def *CardDef) ObjectID {
 func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	ids := make([]ObjectID, 0, len(cards))
 	for _, name := range cards {
-		ids = append(ids, g.putCard(g.newCard(mustLookupCard(name), p, false), zoneHand, p))
+		ids = append(ids, g.putCard(g.newCard(mustLookupCard(g, name), p, false), zoneHand, p))
 	}
 	return ids
 }
@@ -53,7 +53,7 @@ func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 // It is as if the controller had cast the owner's card before the game began, so that no control-changing effect gives it to them (110.2)
 // and they have controlled it continuously since their most recent turn began (302.6).
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string) ObjectID {
-	id := g.putCard(g.newCard(mustLookupCard(name), owner, false), zoneBattlefield, controller)
+	id := g.putCard(g.newCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
 	g.objects[id].enteredTurn = 0
 	return id
 }

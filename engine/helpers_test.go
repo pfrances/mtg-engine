@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/cards"
 	"mtg-engine/engine"
 )
 
@@ -13,9 +14,11 @@ func mustNewGame(t *testing.T, n int) *engine.Game {
 	return mustNewGameFrom(t, engine.Config{Players: make([]engine.PlayerConfig, n)})
 }
 
+// mustNewGameFrom starts the game as configured, with the cards of package cards: they prevail over those of the engine's own catalog with the same name.
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()
 
+	cfg.Cards = append(cards.All(), cfg.Cards...)
 	g, err := engine.NewGame(cfg)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)

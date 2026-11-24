@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
@@ -72,7 +74,7 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoice
 	g.setTargets(spell, choices.Targets) // 601.2c
 	g.objects[spell].x = choices.X       // 107.3a
 	g.payCost(p, spell, cost, choices.X)
-	g.record(event{kind: eventKindCast, object: spell}) // 601.2i
+	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	g.retainPriority()
 }
 
@@ -82,7 +84,7 @@ func (g *Game) setTargets(id ObjectID, targets []Target) {
 	g.beginSimultaneous()
 	for _, t := range targets {
 		if t.Object != 0 {
-			g.record(event{kind: eventKindBecomesTarget, object: t.Object, targeting: id})
+			g.record(model.BecameTarget{Object: t.Object, Of: id})
 		}
 	}
 	g.endSimultaneous()
@@ -128,7 +130,7 @@ func (g *Game) spellAbility(id ObjectID) *Ability {
 	}
 	abilities := c.abilities
 	for i := range abilities {
-		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && !abilities[i].Activated {
+		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && abilities[i].triggered == nil && !abilities[i].Activated {
 			return &abilities[i]
 		}
 	}

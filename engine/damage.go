@@ -1,5 +1,7 @@
 package engine
 
+import "mtg-engine/model"
+
 // damage is an amount of damage a source deals to a player or a permanent (120.1).
 type damage struct {
 	source    ObjectID // the object dealing it (120.1)
@@ -30,7 +32,7 @@ func (g *Game) dealOne(d damage) {
 	if d.amount <= 0 || (toPlayer && pl.lost) {
 		return // 120.8, 800.4e
 	}
-	g.record(event{kind: eventKindDamage, damage: d})
+	g.record(model.DamageDealt{Source: d.source, Amount: d.amount, Permanent: d.permanent, Player: d.player, Combat: d.combat})
 	if toPlayer && d.combat && g.isCommander(d.source) {
 		pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 	}

@@ -3,6 +3,8 @@ package engine
 import (
 	"fmt"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // card is a physical card in the game, indexed by its ID in [Game.cards].
@@ -24,8 +26,10 @@ type object struct {
 	ability *Ability
 	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
 	targets []Target
-	x       int  // the value announced for X of a spell or activated ability on the stack (107.3a)
-	zone    zone // the zone it is in, or was last in once gone
+	// event is the event a triggered ability on the stack triggered on (603.2); nil for anything else.
+	event model.Event
+	x     int  // the value announced for X of a spell or activated ability on the stack (107.3a)
+	zone  zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone bool
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).
@@ -227,7 +231,7 @@ func (g *Game) putObject(o object) ObjectID {
 }
 
 // moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
-// Every zone change goes through it, and it records the zone change as an event. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
+// Every zone change goes through it, and it records the zone change as two events of one batch, one for the object that left and one for the object it became. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
 // A permanent that leaves the battlefield leaves combat (506.4).
 // An object that has ceased to exist can't move, its card being another object now (400.7): moveObject does nothing for it and returns 0.
 func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
@@ -237,7 +241,10 @@ func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
 	from := g.objects[id].zone
 	g.takeOut(id)
 	moved := g.putCard(g.objects[id].card, to, controller)
-	g.record(event{kind: eventKindZoneChange, object: id, newObject: moved, from: from, to: to})
+	g.beginSimultaneous()
+	g.record(model.LeftZone{Object: id, Became: moved, From: from, To: to})
+	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
+	g.endSimultaneous()
 	return moved
 }
 
@@ -246,7 +253,7 @@ func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
 func (g *Game) removeObject(id ObjectID) {
 	from := g.objects[id].zone
 	g.takeOut(id)
-	g.record(event{kind: eventKindZoneChange, object: id, from: from})
+	g.record(model.LeftZone{Object: id, From: from})
 }
 
 // takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4),
