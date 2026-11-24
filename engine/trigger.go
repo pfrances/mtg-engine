@@ -129,11 +129,20 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 	if len(found) == 0 {
 		return nil
 	}
-	slices.SortStableFunc(found, func(a, b foundTrigger) int { return cmp.Compare(a.event, b.event) })
+	next := make([]int, len(events)+1) // where the next ability each event triggers goes, once the abilities of the events before it are counted
+	for _, f := range found {
+		next[f.event+1]++
+	}
+	for e := range events {
+		next[e+1] += next[e]
+	}
 	triggered := make([]pendingTrigger, len(found))
-	for i, f := range found {
+	for _, f := range found {
+		triggered[next[f.event]] = f.pendingTrigger
+		next[f.event]++
+	}
+	for i := range triggered {
 		g.triggerings++
-		triggered[i] = f.pendingTrigger
 		triggered[i].ID = g.triggerings
 	}
 	return triggered
