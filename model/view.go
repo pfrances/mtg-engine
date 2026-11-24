@@ -10,6 +10,12 @@ type View interface {
 	Object(id ObjectID) Object
 	// Opponents returns your opponents still in the game, in turn order (102.3).
 	Opponents() []PlayerID
+	// Life returns the life total of the player (119.1).
+	Life(p PlayerID) int
+	// PermanentsControlledBy returns the permanents the player controls (110.2), in the order they entered the battlefield.
+	PermanentsControlledBy(p PlayerID) []ObjectID
+	// Hand returns the objects in the player's hand (402.1).
+	Hand(p PlayerID) []ObjectID
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
 }
@@ -25,6 +31,11 @@ type Ctx interface {
 	Target(i int) Target
 	// Legal reports whether the target of the index was still legal as the resolution began (608.2b); with a single target, it always was.
 	Legal(i int) bool
+
+	// Choose has the player choose one of the objects as the spell or ability resolves (608.2d); ok is false if there is none.
+	Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
+	// MayChoose has the player choose one of the objects or none as the spell or ability resolves (608.2d); ok is false if they choose none.
+	MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
 
 	// The actions, each on all the players or objects given at once (608.2f), as a single event: what triggers on it sees it done to all of them (603.10a).
 	// A negative number is 0 instead (107.1b). A player who has left the game (800.4a), an object that has ceased to exist (400.7)
@@ -44,6 +55,11 @@ type Ctx interface {
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
+	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be.
+	PutOntoBattlefield(ids ...ObjectID)
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
 	ReturnToHand(ids ...ObjectID)
+	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, or all of them if there are fewer (701.21a):
+	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
+	SacrificeChosen(n int, matches func(Object) bool, players ...PlayerID)
 }

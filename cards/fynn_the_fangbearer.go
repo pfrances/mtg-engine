@@ -7,7 +7,7 @@ func fynnTheFangbearer() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Fynn, the Fangbearer", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Warrior"),
+		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Warrior"),
 		Keywords: model.NewKeywordSet(model.KeywordDeathtouch), Power: 1, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(each(func(v model.View, e model.DamageDealt) bool {

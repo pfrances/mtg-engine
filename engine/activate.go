@@ -134,15 +134,15 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 	}
 }
 
-// sacrificeEach has each of the players sacrifice n permanents they control matching the filter, relative to them (701.21a), as they choose:
+// sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
 // each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
 // A player who controls fewer such permanents sacrifices each of them.
-func (g *Game) sacrificeEach(players []PlayerID, f ObjectFilter, n int) {
+func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int) {
 	var chosen []ObjectID
 	for _, p := range g.apnap(players) {
 		var candidates []ObjectID
 		for _, id := range g.permanentsControlledBy(p) {
-			if g.matches(f, id, p) {
+			if matches(p, id) {
 				candidates = append(candidates, id)
 			}
 		}

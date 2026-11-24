@@ -104,3 +104,20 @@ func aPlayerAttacks() model.TriggerCondition[attack] {
 		return []model.Occurrence[attack]{{Events: events, Determined: attack{player, model.ListOf(attacked...)}}}
 	}
 }
+
+// attackOn is a player attacking another (508.3e): what "a player attacks [a player]" determines.
+type attackOn struct{ attacking, attacked model.PlayerID }
+
+// aPlayerAttacksOneOfYourOpponents is "whenever a player attacks one of your opponents": once for each opponent they attack (508.3e).
+func aPlayerAttacksOneOfYourOpponents() model.TriggerCondition[attackOn] {
+	return oncePer(func(v model.View, e model.AttackerDeclared) (attackOn, bool) {
+		return attackOn{e.Player, e.Attacked}, slices.Contains(v.Opponents(), e.Attacked)
+	})
+}
+
+// controlled returns the permanents of the card type the player controls.
+func controlled(v model.View, p model.PlayerID, t model.CardType) []model.ObjectID {
+	return slices.DeleteFunc(v.PermanentsControlledBy(p), func(id model.ObjectID) bool {
+		return !v.Object(id).Is(t)
+	})
+}

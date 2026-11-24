@@ -6,7 +6,7 @@ import "mtg-engine/model"
 func zulaportCutthroat() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Zulaport Cutthroat", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Rogue", "Ally"), Power: 1, Toughness: 1,
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Rogue", "Ally"), Power: 1, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(aCreatureYouControlDies(), func(ctx model.Ctx, _ model.LeftZone) {
 				ctx.LoseLife(1, ctx.Opponents()...)

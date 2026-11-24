@@ -17,7 +17,11 @@ var _ model.View = (*view)(nil)
 
 func (v *view) You() PlayerID                 { return v.you }
 func (v *view) Source() ObjectID              { return v.source }
+func (v *view) Life(p PlayerID) int           { return v.g.Life(p) }
+func (v *view) Hand(p PlayerID) []ObjectID    { return v.g.Hand(p) }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
+
+func (v *view) PermanentsControlledBy(p PlayerID) []ObjectID { return v.g.permanentsControlledBy(p) }
 
 func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
@@ -55,6 +59,30 @@ var _ model.Ctx = (*resolution)(nil)
 func (r *resolution) X() int              { return r.ctx.x }
 func (r *resolution) Target(i int) Target { return r.ctx.Target(i) }
 func (r *resolution) Legal(i int) bool    { return r.ctx.Legal(i) }
+
+func (r *resolution) Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
+	return r.choose(p, among, false)
+}
+
+func (r *resolution) MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
+	return r.choose(p, among, true)
+}
+
+// choose returns the object [Chooser.Choose] returns for the player, if it is one of those to choose among; or else none if they may choose none, or the first one.
+func (r *resolution) choose(p PlayerID, among []ObjectID, mayChooseNone bool) (chosen ObjectID, ok bool) {
+	if len(among) == 0 || !r.g.isPlayer(p) || r.g.players[p].lost {
+		return 0, false
+	}
+	chosen = r.g.chooser.Choose(r.g, p, r.ctx.object, slices.Clone(among), mayChooseNone)
+	switch {
+	case slices.Contains(among, chosen):
+		return chosen, true
+	case mayChooseNone:
+		return 0, false
+	default:
+		return among[0], true
+	}
+}
 
 func (r *resolution) Draw(n int, players ...PlayerID) {
 	for _, p := range r.g.apnap(players) {
@@ -96,8 +124,20 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	})
 }
 
+func (r *resolution) PutOntoBattlefield(ids ...ObjectID) {
+	r.together(ids, func(id ObjectID) {
+		if r.g.permanent(id) == nil && r.g.characteristics(id).types.IsPermanent() {
+			r.g.putOntoBattlefield(id, r.you, false)
+		}
+	})
+}
+
 func (r *resolution) ReturnToHand(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) { r.g.moveObject(id, zoneHand, r.g.owner(id)) })
+}
+
+func (r *resolution) SacrificeChosen(n int, matches func(model.Object) bool, players ...PlayerID) {
+	r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return matches(r.Object(id)) }, max(n, 0))
 }
 
 // together does the action to all the objects at once (608.2f), once each, as one event, leaving out those that don't exist anymore, and abilities.

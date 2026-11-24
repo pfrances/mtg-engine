@@ -276,7 +276,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindPutCounters:
 		g.putCountersOnEach(e, ctx)
 	case EffectKindSacrifice:
-		g.sacrificeEach(g.affected(e, ctx), e.Filter, g.amount(e.Amount, ctx))
+		g.sacrificeEach(g.affected(e, ctx), func(p PlayerID, id ObjectID) bool { return g.matches(e.Filter, id, p) }, g.amount(e.Amount, ctx))
 	case EffectKindModifyPT:
 		id := ctx.targets[e.Target].Object
 		n := g.amountFor(e.Amount, ctx, id)
@@ -459,14 +459,13 @@ func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
 	return g.chooser.Search(g, p, found, !f.IsZero())
 }
 
-// putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b), and returns the permanent it becomes.
+// putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b).
 // It is tapped as it enters, before the batch of events closes, so that triggered abilities see it tapped.
-func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) ObjectID {
+func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) {
 	g.beginSimultaneous()
 	perm := g.moveObject(id, zoneBattlefield, p)
 	g.setTapped(perm, tapped)
 	g.endSimultaneous()
-	return perm
 }
 
 // shuffle randomizes the order of player p's library (701.24a).

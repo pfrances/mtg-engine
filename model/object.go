@@ -34,10 +34,10 @@ const (
 )
 
 // Is reports whether it is what a text that names the card type alone means, without "card" or "spell": a permanent of that type (109.2).
-func (o *Object) Is(t CardType) bool { return o.Kind == ObjectKindPermanent && o.Types.Has(t) }
+func (o Object) Is(t CardType) bool { return o.Kind == ObjectKindPermanent && o.Types.Has(t) }
 
 // ManaValue returns the mana value of the object (202.3), X being 0 except on the stack (202.3e).
-func (o *Object) ManaValue() int {
+func (o Object) ManaValue() int {
 	value := o.ManaCost.ManaValue()
 	if o.Zone == ZoneStack {
 		value += o.X * o.ManaCost.X
