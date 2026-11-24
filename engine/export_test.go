@@ -189,3 +189,17 @@ func AllAttacks(g *Game, p, defender PlayerID) []Attack {
 	}
 	return attacks
 }
+
+// Leave has the player leave the game.
+func Leave(g *Game, p PlayerID) { g.leave(p) }
+
+// Affect has a continuous effect make the changes to the object, as a spell or ability resolving would.
+func Affect(g *Game, id ObjectID, d model.Duration, changes ...model.Change) {
+	g.affect(g.view(id, g.controller(id)), d, []ObjectID{id}, changes)
+}
+
+// EndOfTurn ends the effects that last until end of turn.
+func EndOfTurn(g *Game) { g.endEffects(model.DurationEndOfTurn) }
+
+// CountMatching returns the number of permanents that match, as the player sees them.
+func CountMatching(g *Game, p PlayerID, f ObjectFilter) int { return len(g.view(0, p).Permanents(f)) }

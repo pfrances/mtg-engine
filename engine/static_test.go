@@ -539,3 +539,283 @@ func TestRule613_7a_StaticAbilityGivenApplies(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Humility")
 	wantPT(t, g, follower, 1, 1)
 }
+
+// TestRule613_5_ChangesAreInstantaneous checks 613.5, 611.3a: a static ability that counts something, read before and after each thing it can read changes, is as it is now.
+func TestRule613_5_ChangesAreInstantaneous(t *testing.T) {
+	t.Parallel()
+
+	you := func(v model.View) model.PlayerID { return v.You() }
+	life := func(v model.View, _ model.ObjectID) int { return v.Life(you(v)) }
+	poison := func(v model.View, _ model.ObjectID) int { return v.PoisonCounters(you(v)) }
+	opponents := func(v model.View, _ model.ObjectID) int { return len(v.Opponents()) }
+	hand := func(v model.View, _ model.ObjectID) int { return len(v.Hand(you(v), model.ObjectFilter{})) }
+	creatureCount := func(v model.View, _ model.ObjectID) int { return len(v.Permanents(creatures())) }
+	power := func(v model.View, _ model.ObjectID) int {
+		total := 0
+		for _, id := range v.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Bear")}) {
+			total += v.Object(id).Power
+		}
+		return total
+	}
+	tests := map[string]struct {
+		count  func(model.View, model.ObjectID) int
+		change func(g *engine.Game, bears engine.ObjectID)
+		want   int // the change
+	}{
+		"life_gained":         {life, func(g *engine.Game, _ engine.ObjectID) { engine.SetLife(g, 0, 45) }, 5},
+		"life_lost":           {life, func(g *engine.Game, _ engine.ObjectID) { engine.SetLife(g, 0, 38) }, -2},
+		"poison":              {poison, func(g *engine.Game, _ engine.ObjectID) { engine.GivePoisonCounters(g, 0, 3) }, 3},
+		"opponent_left":       {opponents, func(g *engine.Game, _ engine.ObjectID) { engine.Leave(g, 1) }, -1},
+		"card_in_hand":        {hand, func(g *engine.Game, _ engine.ObjectID) { engine.PutInHand(g, 0, "Island") }, 1},
+		"creature_entered":    {creatureCount, func(g *engine.Game, _ engine.ObjectID) { engine.PutOntoBattlefield(g, 1, "Hill Giant") }, 1},
+		"creature_left":       {creatureCount, func(g *engine.Game, id engine.ObjectID) { engine.ExilePermanent(g, id) }, -1},
+		"player_takes_theirs": {creatureCount, func(g *engine.Game, _ engine.ObjectID) { engine.Leave(g, 2) }, -1},
+		"counter": {power, func(g *engine.Game, id engine.ObjectID) {
+			engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 2)
+		}, 2},
+		"effect": {power, func(g *engine.Game, id engine.ObjectID) {
+			engine.Affect(g, id, model.DurationEndOfTurn, model.HasBasePT(6, 6))
+		}, 4},
+		"effect_ended": {power, func(g *engine.Game, _ engine.ObjectID) { engine.EndOfTurn(g) }, -3},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// Base power and toughness 0/0, and a toughness no count changes: what is counted is the power.
+			counter := testCreature("Counter", model.Continuously(model.ObjectFilter{This: true}, model.GetsForEach(1, 0, tc.count)))
+			cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, counter)}
+			g := mustNewGameFrom(t, cfg)
+			id, bears := engine.PutOntoBattlefield(g, 0, "Counter"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.PutOntoBattlefield(g, 2, "Hill Giant")
+			engine.Affect(g, bears, model.DurationEndOfTurn, model.Gets(3, 0))
+			before := g.Power(id)
+
+			tc.change(g, bears)
+
+			if got := g.Power(id) - before; got != tc.want {
+				t.Errorf("power changed by %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule205_1_TypesSetOrAdded checks 205.1a-b, 613.1d: "becomes" replaces the card types and the subtypes, and "in addition" keeps them.
+func TestRule205_1_TypesSetOrAdded(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		change               model.Change
+		creature, goblinLord int // the number of creatures, and the power the Chieftain leaves Boggart Brute with
+	}{
+		"set":   {model.Becomes(model.NewTypeSet(model.CardTypeArtifact), "Treasure"), 1, 3},
+		"added": {model.IsAlso(model.NewTypeSet(model.CardTypeArtifact), "Treasure"), 2, 4},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartMain(t)
+			engine.PutOntoBattlefield(g, 0, "Goblin Chieftain")
+			brute := engine.PutOntoBattlefield(g, 0, "Boggart Brute")
+			wantPT(t, g, brute, 4, 3)
+			engine.Affect(g, brute, model.DurationEndOfTurn, tc.change)
+
+			if got := engine.CountMatching(g, 0, creatures()); got != tc.creature {
+				t.Errorf("creatures = %d, want %d", got, tc.creature)
+			}
+			if got := engine.CountMatching(g, 0, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Treasure")}); got != 1 {
+				t.Errorf("Treasure artifacts = %d, want 1", got)
+			}
+			if got := g.Power(brute); got != tc.goblinLord {
+				t.Errorf("Power(Boggart Brute) = %d, want %d", got, tc.goblinLord)
+			}
+		})
+	}
+}
+
+// TestRule613_8a_DependencyOnWhatEachPartReads checks 613.8a: an effect with an earlier timestamp waits for another if what it applies to, by a keyword, a card type or a function,
+// or what it counts, is changed by the other in the same layer; an effect that only reads what the other doesn't change applies first.
+func TestRule613_8a_DependencyOnWhatEachPartReads(t *testing.T) {
+	t.Parallel()
+
+	creature := model.NewTypeSet(model.CardTypeCreature)
+	flyers, strong := creatures(), creatures()
+	flyers.Keywords = model.NewKeywordSet(model.KeywordFlying)
+	flying := creatures()
+	flying.Where = func(_ model.View, o model.Object) bool { return o.Abilities.Has(model.KeywordFlying) }
+	strong.Where = func(_ model.View, o model.Object) bool { return o.Power >= 4 }
+	total := func(v model.View, _ model.ObjectID) int {
+		n := 0
+		for _, id := range v.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Bear")}) {
+			n += v.Object(id).Power
+		}
+		return n
+	}
+	wings := model.Continuously(creatures(), model.Has(model.KeywordFlying))
+	tests := map[string]struct {
+		first, second model.StaticAbility
+		power         int
+	}{
+		"keyword":              {model.Continuously(flyers, model.Has(model.KeywordTrample), model.Gets(1, 0)), wings, 3},
+		"function":             {model.Continuously(flying, model.Has(model.KeywordTrample), model.Gets(1, 0)), wings, 3},
+		"power_in_7c":          {model.Continuously(strong, model.Gets(10, 0)), model.Continuously(creatures(), model.Gets(2, 0)), 14},
+		"count":                {model.Continuously(creatures(), model.GetsForEach(1, 0, total)), model.Continuously(model.ObjectFilter{Subtypes: model.ListOf("Bear")}, model.Gets(2, 0)), 8},
+		"card_type":            {model.Continuously(noncreatureArtifacts(), model.IsAlso(creature), model.HasBasePT(5, 5)), model.Continuously(artifacts(), model.IsAlso(creature)), 2},
+		"nothing_of_the_other": {model.Continuously(flyers, model.Gets(1, 0)), model.Continuously(creatures(), model.Gets(1, 0)), 3},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartMain(t, enchantment("First", tc.first), enchantment("Second", tc.second))
+			engine.PutOntoBattlefield(g, 0, "First")
+			engine.PutOntoBattlefield(g, 0, "Second")
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+			if got := g.Power(bears); got != tc.power {
+				t.Errorf("Power(Grizzly Bears) = %d, want %d", got, tc.power)
+			}
+			if name == "card_type" {
+				ring := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+				wantPT(t, g, ring, 0, 0) // a creature already, by the effect it waits for
+			}
+		})
+	}
+}
+
+// TestRule613_7a_TimestampOfAStaticAbilityGiven checks 613.7a: the effect of a static ability an effect gave has the later timestamp of the two, be it that of the effect or of the object.
+func TestRule613_7a_TimestampOfAStaticAbilityGiven(t *testing.T) {
+	t.Parallel()
+
+	setting := func(n int) model.StaticAbility { return model.Continuously(creatures(), model.HasBasePT(n, n)) }
+	g := mustStartMain(t, enchantment("Two", setting(2)), enchantment("Three", setting(3)),
+		enchantment("Granter", model.Continuously(model.ObjectFilter{Subtypes: model.ListOf("Bear")}, model.Has(setting(5)))))
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.PutOntoBattlefield(g, 0, "Two")
+	engine.PutOntoBattlefield(g, 0, "Granter")
+	wantPT(t, g, giant, 5, 5) // the giving is later than Two
+
+	engine.PutOntoBattlefield(g, 0, "Three")
+	wantPT(t, g, giant, 3, 3)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	wantPT(t, g, giant, 5, 5) // given to a Bear that is later than Three
+}
+
+// TestRule613_1f_TriggeredAbilityAResolutionGivesTriggers checks 613.1f, 603.2: a triggered ability a resolution gives triggers on an event its source takes no part in, directly or through
+// a static ability given.
+func TestRule613_1f_TriggeredAbilityAResolutionGivesTriggers(t *testing.T) {
+	t.Parallel()
+
+	upkeep := model.Whenever(model.BeginningOfYour(model.StepUpkeep), func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	for name, given := range map[string]model.Ability{
+		"directly":         upkeep,
+		"through_a_static": model.Continuously(model.ObjectFilter{This: true}, model.Has(upkeep)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartMain(t)
+			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+			engine.Affect(g, giant, model.DurationEndOfGame, model.Has(given))
+			mustPassUntil(t, g, 2, engine.StepUpkeep)
+			passAll(g)
+
+			if got := g.Life(1); got != 41 {
+				t.Errorf("Life(1) = %d, want 41", got)
+			}
+		})
+	}
+}
+
+// TestRule608_2h_LastKnownInformationIsOfItsOwnBatch checks 608.2h: what leaves in a batch of events is known as it was before that batch, not an earlier one.
+func TestRule608_2h_LastKnownInformationIsOfItsOwnBatch(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartMain(t)
+	chieftain, brute, giant := engine.PutOntoBattlefield(g, 0, "Goblin Chieftain"), engine.PutOntoBattlefield(g, 0, "Boggart Brute"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.Simultaneously(g, func() { engine.PutIntoGraveyard(g, chieftain) })
+	engine.PutCounters(g, giant, engine.CounterKindPlusOnePlusOne, 1)
+	engine.Simultaneously(g, func() {
+		engine.PutIntoGraveyard(g, brute)
+		engine.PutIntoGraveyard(g, giant)
+	})
+
+	wantPT(t, g, brute, 3, 2)
+	wantPT(t, g, giant, 4, 4)
+}
+
+// TestAffectWithWhatIsNoChangeDoesNothing checks that an effect of changes that aren't ones, among them a spell ability given (113.3a), does nothing,
+// and that one keeps no hold on the list of objects it was given.
+func TestAffectWithWhatIsNoChangeDoesNothing(t *testing.T) {
+	t.Parallel()
+
+	for name, change := range map[string]model.Change{
+		"nil":           nil,
+		"spell_ability": model.Has(model.NewSpellAbility(func(model.Ctx) {})),
+		"no_count":      model.GetsForEach(1, 1, nil),
+		"no_keyword":    model.Loses(0),
+		"no_type":       model.Becomes(0),
+		"restriction":   model.Restricted{},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartMain(t)
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.Affect(g, bears, model.DurationEndOfTurn, model.Gets(1, 1), change)
+			wantPT(t, g, bears, 2, 2)
+		})
+	}
+
+	grow := sorcery("Grow", func(ctx model.Ctx) {
+		ids := ctx.Permanents(creatures())
+		ctx.Affect(model.DurationEndOfTurn, ids, model.Gets(1, 1))
+		ids[0] = 0
+	})
+	g := mustStartMain(t, grow)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustResolve(t, g, "Grow")
+	wantPT(t, g, bears, 3, 3)
+}
+
+// TestRule613_8a_AbilityEndsOnlyIfItsSourceIsAffected checks 613.8a, 613.1f: a static ability stays if what removes abilities applies to others, or doesn't apply as what it applies as long as doesn't hold.
+func TestRule613_8a_AbilityEndsOnlyIfItsSourceIsAffected(t *testing.T) {
+	t.Parallel()
+
+	never := func(model.View) bool { return false }
+	g := mustStartMain(t, enchantment("Idle", model.Continuously(creatures(), model.LosesAllAbilities()).AsLongAs(never)))
+	engine.PutOntoBattlefield(g, 0, "Goblin Chieftain")
+	brute := engine.PutOntoBattlefield(g, 0, "Boggart Brute")
+	engine.PutOntoBattlefield(g, 0, "Idle")
+	wantPT(t, g, brute, 4, 3)
+
+	engine.Affect(g, brute, model.DurationEndOfTurn, model.LosesAllAbilities(), model.Has(model.KeywordFlying))
+
+	wantPT(t, g, brute, 4, 3)
+	wantKeyword(t, g, brute, engine.KeywordMenace, false)
+	wantKeyword(t, g, brute, engine.KeywordFlying, true)
+}
+
+// TestRule611_3a_ThisFulfillsTheRestOfTheFilter checks 611.3a: "this" affects its source only if it is what the rest of the filter says.
+func TestRule611_3a_ThisFulfillsTheRestOfTheFilter(t *testing.T) {
+	t.Parallel()
+
+	flyer := model.ObjectFilter{This: true, Keywords: model.NewKeywordSet(model.KeywordFlying)}
+	g := mustStartMain(t, testCreature("Glider", model.Continuously(flyer, model.Gets(2, 2))))
+	glider := engine.PutOntoBattlefield(g, 0, "Glider")
+	wantPT(t, g, glider, 1, 1)
+
+	engine.Affect(g, glider, model.DurationEndOfTurn, model.Has(model.KeywordFlying))
+	wantPT(t, g, glider, 3, 3)
+}
+
+// TestRule113_6b_StaticAbilityGivenThatFunctionsElsewhereDoesNothing checks 113.6b: a static ability given to a permanent that functions in a graveyard only does nothing on the battlefield.
+func TestRule113_6b_StaticAbilityGivenThatFunctionsElsewhereDoesNothing(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartMain(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.Affect(g, bears, model.DurationEndOfTurn, model.Has(model.Continuously(creatures(), model.Gets(1, 1)).FunctioningIn(model.ZoneGraveyard)))
+	wantPT(t, g, bears, 2, 2)
+}

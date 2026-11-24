@@ -277,16 +277,17 @@ func (l *layering) effectOf(s *staticAbility, id ObjectID) appliedEffect {
 	return appliedEffect{effect: &s.effect, timestamp: l.g.objects[id].timestamp, static: s, source: l.g.view(id, l.g.controller(id))}
 }
 
-// apply applies the layer to the table: the effects with a part in it, in timestamp order, then, in layer 7c, counters, which no order with them changes.
+// apply applies the layer to the table: the effects with a part in it, in timestamp order. In layer 7c, counters come first, whatever their timestamps (613.7c):
+// they add up with the other effects of the layer in any order, and one that counts power or toughness depends on them, if counters are effects for 613.8.
 func (l *layering) apply(layer model.Layer) {
-	if l.layers.has(layer) {
-		for i := l.next(layer); i >= 0; i = l.next(layer) { // an effect can add others, and end some
-			l.applyEffect(i, layer)
-		}
-	}
 	if layer == model.LayerPTModify {
 		for i := range l.table.rows {
 			l.g.applyCounters(l.table.rows[i].id, &l.table.rows[i].c)
+		}
+	}
+	if l.layers.has(layer) {
+		for i := l.next(layer); i >= 0; i = l.next(layer) { // an effect can add others, and end some
+			l.applyEffect(i, layer)
 		}
 	}
 }
