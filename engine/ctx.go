@@ -1,10 +1,6 @@
 package engine
 
-import (
-	"slices"
-
-	"mtg-engine/model"
-)
+import "mtg-engine/model"
 
 // View is the game as an ability sees it: from its source (113.7), for its controller (109.5). It changes nothing, and leads to nothing that does:
 // the [Game] isn't reachable from it. Its zero value is a view of a game without players or objects.
@@ -121,30 +117,42 @@ func (c Ctx) Target(i int) Target { return c.resolution().Target(i) }
 // Legal reports whether the target of the index was still legal as the resolution began (608.2b); with a single target, it always was.
 func (c Ctx) Legal(i int) bool { return c.resolution().Legal(i) }
 
-// Choose has the player, or another for one who has left the game (800.4g), choose one of the objects as the spell or ability resolves (608.2d); ok is false if there is none.
-func (c Ctx) Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
+// Choosable is what a player can be had choose among as a spell or ability resolves (608.2d).
+type Choosable interface{ ObjectID | PlayerID }
+
+// Choose has the player, or another for one who has left the game (800.4g), choose one of those given as the spell or ability resolves (608.2d); ok is false if there is none.
+func (c Ctx) Choose[T Choosable](p PlayerID, among []T) (chosen T, ok bool) {
 	return c.choose(p, among, false)
 }
 
-// MayChoose has the player, or another for one who has left the game (800.4g), choose one of the objects or none as the spell or ability resolves (608.2d);
+// MayChoose has the player, or another for one who has left the game (800.4g), choose one of those given or none as the spell or ability resolves (608.2d);
 // ok is false if they choose none.
-func (c Ctx) MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
+func (c Ctx) MayChoose[T Choosable](p PlayerID, among []T) (chosen T, ok bool) {
 	return c.choose(p, among, true)
 }
 
-// choose returns the object [Chooser.Choose] returns for the player, if it is one of those to choose among; or else none if they may choose none, or the first one.
-func (c Ctx) choose(p PlayerID, among []ObjectID, mayChooseNone bool) (chosen ObjectID, ok bool) {
+// choose returns the one whose index [Chooser.Choose] returns for the player, if it is the index of one; or else none if they may choose none, or the first one.
+func (c Ctx) choose[T Choosable](p PlayerID, among []T, mayChooseNone bool) (chosen T, ok bool) {
 	p, ok = c.whoChooses(p)
 	if len(among) == 0 || !ok {
-		return 0, false
+		return chosen, false
 	}
 	g := c.game()
-	chosen = g.chooser.Choose(g, p, c.resolution().object, slices.Clone(among), mayChooseNone)
+	options := make([]Option, len(among))
+	for i, o := range among {
+		switch o := any(o).(type) {
+		case ObjectID:
+			options[i].Object = o
+		case PlayerID:
+			options[i].Player = o
+		}
+	}
+	i := g.chooser.Choose(g, p, c.resolution().object, options, mayChooseNone)
 	switch {
-	case slices.Contains(among, chosen):
-		return chosen, true
+	case i >= 0 && i < len(among):
+		return among[i], true
 	case mayChooseNone:
-		return 0, false
+		return chosen, false
 	default:
 		return among[0], true
 	}

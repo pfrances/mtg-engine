@@ -37,9 +37,15 @@ type Chooser interface {
 	// The engine checks this choice: it ignores what isn't a candidate, or returned twice, and makes up any shortfall with the first candidates not chosen,
 	// since sacrificing them isn't optional.
 	Sacrifice(g *Game, p PlayerID, candidates []ObjectID, n int) []ObjectID
-	// Choose returns the object player p chooses among those given, at least one, as the spell or ability resolves (608.2d), or 0 to choose none when mayChooseNone is true.
-	// The engine checks this choice: anything else is none when it may be, or else the first object.
-	Choose(g *Game, p PlayerID, resolving ObjectID, among []ObjectID, mayChooseNone bool) ObjectID
+	// Choose returns the index of the option player p chooses, among at least one, as the spell or ability resolves (608.2d), or -1 to choose none when mayChooseNone is true.
+	// The engine checks this choice: anything else is none when it may be, or else the first option.
+	Choose(g *Game, p PlayerID, resolving ObjectID, options []Option, mayChooseNone bool) int
+}
+
+// Option is an object or a player that a player can choose as a spell or ability resolves (608.2d), which doesn't make it a target (115.10).
+type Option struct {
+	Object ObjectID // 0 for a player
+	Player PlayerID // the player, if it isn't an object
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -131,7 +137,5 @@ func (DefaultChooser) Sacrifice(_ *Game, _ PlayerID, candidates []ObjectID, n in
 	return candidates[:n]
 }
 
-// Choose chooses the first object.
-func (DefaultChooser) Choose(_ *Game, _ PlayerID, _ ObjectID, among []ObjectID, _ bool) ObjectID {
-	return among[0]
-}
+// Choose chooses the first option.
+func (DefaultChooser) Choose(*Game, PlayerID, ObjectID, []Option, bool) int { return 0 }

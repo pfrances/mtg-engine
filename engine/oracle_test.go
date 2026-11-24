@@ -853,6 +853,59 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	}
 }
 
+// TestRule608_2d_APlayerChoosesAPlayer checks 608.2d: a player chooses a player as they choose an object, only one they may, or the first one, or none if they may choose none.
+func TestRule608_2d_APlayerChoosesAPlayer(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		index  int
+		may    bool
+		poison [3]int
+	}{
+		"second":                    {index: 1, poison: [3]int{0, 0, 1}},
+		"none when one is required": {index: -1, poison: [3]int{0, 1, 0}},
+		"not one of them":           {index: 2, poison: [3]int{0, 1, 0}},
+		"none":                      {index: -1, may: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			curse := engine.Sorcery(engine.CopiableValues{Name: "Curse"}, engine.NewSpellAbility(func(ctx engine.Ctx) {
+				choose := ctx.Choose[model.PlayerID]
+				if tc.may {
+					choose = ctx.MayChoose[model.PlayerID]
+				}
+				if opponent, ok := choose(ctx.You(), ctx.Opponents()); ok {
+					ctx.GetCounters(model.CounterKindPoison, 1, opponent)
+				}
+			}))
+			cfg := testConfig(t, curse)
+			cfg.Players = append(cfg.Players, cfg.Players[0])
+			cfg.Chooser = indexChooser{index: tc.index}
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustCastWith(t, g, 0, "Curse", engine.CastChoices{})
+			passAll(g)
+
+			if got := [3]int{g.PoisonCounters(0), g.PoisonCounters(1), g.PoisonCounters(2)}; got != tc.poison {
+				t.Errorf("poison counters = %v, want %v", got, tc.poison)
+			}
+		})
+	}
+}
+
+// indexChooser chooses the option of the index as a spell or ability resolves, and everything else as DefaultChooser does.
+type indexChooser struct {
+	engine.DefaultChooser
+
+	index int
+}
+
+func (c indexChooser) Choose(*engine.Game, engine.PlayerID, engine.ObjectID, []engine.Option, bool) int {
+	return c.index
+}
+
 // TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft checks 800.4g, 800.4a: another opponent of the controller makes a choice required of one who has left the game,
 // who isn't an opponent anymore and no action is done to.
 func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {

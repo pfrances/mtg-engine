@@ -8,15 +8,19 @@ import (
 	"mtg-engine/model"
 )
 
-// choosingChooser chooses what its function returns as a spell or ability resolves, and everything else as DefaultChooser does.
+// choosingChooser chooses the object its function returns as a spell or ability resolves, and everything else as DefaultChooser does.
 type choosingChooser struct {
 	engine.DefaultChooser
 
 	choose func(p engine.PlayerID, among []engine.ObjectID, mayChooseNone bool) engine.ObjectID
 }
 
-func (c choosingChooser) Choose(_ *engine.Game, p engine.PlayerID, _ engine.ObjectID, among []engine.ObjectID, mayChooseNone bool) engine.ObjectID {
-	return c.choose(p, among, mayChooseNone)
+func (c choosingChooser) Choose(_ *engine.Game, p engine.PlayerID, _ engine.ObjectID, options []engine.Option, mayChooseNone bool) int {
+	among := make([]engine.ObjectID, len(options))
+	for i, o := range options {
+		among[i] = o.Object
+	}
+	return slices.Index(options, engine.Option{Object: c.choose(p, among, mayChooseNone)})
 }
 
 // TestBreenaTheDemagogue checks Breena and 508.3e, 603.2c, 603.4: she triggers once for each opponent of her controller that a player attacks, whatever the number of creatures,
