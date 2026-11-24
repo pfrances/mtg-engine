@@ -313,7 +313,7 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 		return e.Step == model.StepUpkeep
 	}).If(func(v model.View, _ model.StepBegan) bool {
 		asked.Add(1)
-		if _, ok := v.(model.Ctx); ok {
+		if _, ok := any(v).(model.Ctx); ok {
 			acts.Add(1)
 		}
 		return true
@@ -717,7 +717,7 @@ func TestRule608_2n_ACtxIsDeadOnceItsResolutionIsOver(t *testing.T) {
 			ctx.GainLife(1, ctx.You())
 		}),
 		model.Whenever(model.Each(func(v model.View, e model.StepBegan) bool {
-			if kept != nil && e.Step == model.StepDraw {
+			if kept != (model.Ctx{}) && e.Step == model.StepDraw {
 				act(kept, v.Source())
 			}
 			return false
@@ -762,7 +762,7 @@ func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) 
 
 	var resolving model.Ctx
 	rebel := testCreature("Rebel", model.Whenever(model.Each(func(v model.View, _ model.LeftZone) bool {
-		if resolving != nil {
+		if resolving != (model.Ctx{}) {
 			resolving.GainLife(1, v.You())
 		}
 		return false

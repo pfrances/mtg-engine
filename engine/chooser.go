@@ -1,5 +1,7 @@
 package engine
 
+import "mtg-engine/model"
+
 // Chooser makes the choices players make while the game performs something, such as a spell's cost being paid or combat damage being assigned,
 // as opposed to the decisions the game waits on, which players make through the methods of [Game] (priority actions, declarations of attackers and blockers).
 // Each method receives the game to look at, and must not change it. What a method returns must be a legal choice: the engine doesn't check it, unless the method says so.
@@ -39,7 +41,7 @@ type Chooser interface {
 	Sacrifice(g *Game, p PlayerID, candidates []ObjectID, n int) []ObjectID
 	// Choose returns the object player p chooses among those given, at least one, as the spell or ability resolves (608.2d), or 0 to choose none when mayChooseNone is true.
 	// The engine checks this choice: anything else is none when it may be, or else the first object.
-	Choose(g *Game, p PlayerID, resolving ObjectID, among []ObjectID, mayChooseNone bool) ObjectID
+	Choose(g *Game, p PlayerID, resolving ObjectID, options []model.Option, mayChooseNone bool) int
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -132,6 +134,4 @@ func (DefaultChooser) Sacrifice(_ *Game, _ PlayerID, candidates []ObjectID, n in
 }
 
 // Choose chooses the first object.
-func (DefaultChooser) Choose(_ *Game, _ PlayerID, _ ObjectID, among []ObjectID, _ bool) ObjectID {
-	return among[0]
-}
+func (DefaultChooser) Choose(*Game, PlayerID, ObjectID, []model.Option, bool) int { return 0 }

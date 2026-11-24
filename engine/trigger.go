@@ -172,7 +172,7 @@ func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTri
 	if s.entered && s.left {
 		return nil // it was in its zone neither immediately before nor immediately after the batch
 	}
-	v := g.view(t.Source, t.controller)
+	v := model.NewView(g.view(t.Source, t.controller))
 	triggerings := t.ability.triggered.Triggers(v, b.seenBy(s))
 	var found []foundTrigger
 	for i := range triggerings {

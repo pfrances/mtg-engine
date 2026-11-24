@@ -15,8 +15,12 @@ type choosingChooser struct {
 	choose func(p engine.PlayerID, among []engine.ObjectID, mayChooseNone bool) engine.ObjectID
 }
 
-func (c choosingChooser) Choose(_ *engine.Game, p engine.PlayerID, _ engine.ObjectID, among []engine.ObjectID, mayChooseNone bool) engine.ObjectID {
-	return c.choose(p, among, mayChooseNone)
+func (c choosingChooser) Choose(_ *engine.Game, p engine.PlayerID, _ engine.ObjectID, options []model.Option, mayChooseNone bool) int {
+	among := make([]engine.ObjectID, len(options))
+	for i, o := range options {
+		among[i] = o.Object
+	}
+	return slices.Index(options, model.Option{Object: c.choose(p, among, mayChooseNone)})
 }
 
 // TestBreenaTheDemagogue checks Breena and 508.3e, 603.2c, 603.4: she triggers once for each opponent of her controller that a player attacks, whatever the number of creatures,

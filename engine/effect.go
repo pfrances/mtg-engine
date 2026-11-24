@@ -204,7 +204,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
 	resolver := ability.resolver
 	if t := o.triggering; t != nil {
-		if !t.If(g.view(g.Source(id), g.controller(id))) {
+		if !t.If(model.NewView(g.view(g.Source(id), g.controller(id)))) {
 			return // 608.2a, 603.4
 		}
 		resolver = t
@@ -219,7 +219,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	}
 	if resolver != nil {
 		r := &resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx}
-		resolver.Resolve(r)
+		resolver.Resolve(model.NewCtx(r, r))
 		r.end()
 		return
 	}

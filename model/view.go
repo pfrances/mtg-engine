@@ -1,7 +1,63 @@
 package model
 
-// View is the game as an ability sees it: from its source (113.7), for its controller (109.5). It changes nothing.
-type View interface {
+// View is the game as an ability sees it: from its source (113.7), for its controller (109.5). It changes nothing. Its methods are those of [Seen].
+type View struct{ seen }
+
+// Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game. Its methods are those of [Seen] and [Resolving].
+type Ctx struct {
+	View
+	resolving
+}
+
+type (
+	seen      = Seen
+	resolving = Resolving
+)
+
+// NewView returns the view of what the engine shows.
+func NewView(s Seen) View { return View{s} }
+
+// NewCtx returns the Ctx of what the engine shows and does.
+func NewCtx(s Seen, r Resolving) Ctx { return Ctx{View{s}, r} }
+
+// Choosable is what a player can be had choose among (608.2d).
+type Choosable interface{ ObjectID | PlayerID }
+
+// Choose has the player choose one of those given as the spell or ability resolves (608.2d).
+func (c Ctx) Choose[T Choosable](p PlayerID, among []T) (chosen T, ok bool) {
+	return c.choose(p, among, false)
+}
+
+// MayChoose has the player choose one of those given or none.
+func (c Ctx) MayChoose[T Choosable](p PlayerID, among []T) (chosen T, ok bool) {
+	return c.choose(p, among, true)
+}
+
+func (c Ctx) choose[T Choosable](p PlayerID, among []T, mayChooseNone bool) (chosen T, ok bool) {
+	options := make([]Option, len(among))
+	for i, o := range among {
+		switch o := any(o).(type) {
+		case ObjectID:
+			options[i].Object = o
+		case PlayerID:
+			options[i].Player = o
+		}
+	}
+	i, ok := c.ChooseIndex(p, options, mayChooseNone)
+	if !ok {
+		return chosen, false
+	}
+	return among[i], true
+}
+
+// Option is an object or a player that a player can choose as a spell or ability resolves (608.2d).
+type Option struct {
+	Object ObjectID // 0 for a player
+	Player PlayerID
+}
+
+// Seen is what the engine shows a card.
+type Seen interface {
 	// You returns the controller of the ability or spell, whom its text calls "you" (109.5).
 	You() PlayerID
 	// Source returns the source of the ability (113.7), or the spell itself, which may have ceased to exist.
@@ -20,11 +76,8 @@ type View interface {
 	PoisonCounters(p PlayerID) int
 }
 
-// Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
-// Every choice made during the resolution is made through it. Once the resolution is over, it acts on nothing.
-type Ctx interface {
-	View
-
+// Resolving is what the engine does for a card.
+type Resolving interface {
 	// X returns the value announced for X (107.3a); for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m);
 	// 0 for any other triggered ability.
 	X() int
@@ -33,10 +86,8 @@ type Ctx interface {
 	// Legal reports whether the target of the index was still legal as the resolution began (608.2b); with a single target, it always was.
 	Legal(i int) bool
 
-	// Choose has the player, or another for one who has left the game (800.4g), choose one of the objects as the spell or ability resolves (608.2d); ok is false if there is none.
-	Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
-	// MayChoose has the player, or another for one who has left the game (800.4g), choose one of the objects or none as the spell or ability resolves (608.2d); ok is false if they choose none.
-	MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
+	// ChooseIndex has the player choose one of the options, or none if they may; see [Ctx.Choose].
+	ChooseIndex(p PlayerID, options []Option, mayChooseNone bool) (i int, ok bool)
 
 	// The actions, each on all the players or objects given at once (608.2f), as a single event: what triggers on it sees it done to all of them (603.10a).
 	// One given twice, as a target chosen for two instances of the word "target" (115.3), is acted on twice.

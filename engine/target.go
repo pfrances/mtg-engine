@@ -3,10 +3,14 @@ package engine
 import (
 	"errors"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // matches reports whether the object matches the filter, as the source and player of the view see it.
-func (v *view) matches(f *ObjectFilter, id ObjectID) bool { return f.Matches(v, v.Object(id)) }
+func (v *view) matches(f *ObjectFilter, id ObjectID) bool {
+	return f.Matches(model.NewView(v), v.Object(id))
+}
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than its text has instances of the word "target" (601.2c).
 var ErrWrongNumberOfTargets = errors.New("wrong number of targets")

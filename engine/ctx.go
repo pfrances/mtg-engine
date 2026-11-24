@@ -1,10 +1,6 @@
 package engine
 
-import (
-	"slices"
-
-	"mtg-engine/model"
-)
+import "mtg-engine/model"
 
 // view is the game as an ability of the source sees it, for its controller.
 type view struct {
@@ -13,7 +9,7 @@ type view struct {
 	you    PlayerID
 }
 
-var _ model.View = (*view)(nil)
+var _ model.Seen = (*view)(nil)
 
 func (g *Game) view(source ObjectID, you PlayerID) *view {
 	return &view{g: g, source: source, you: you}
@@ -70,7 +66,7 @@ type resolution struct {
 	ctx *ResolveCtx
 }
 
-var _ model.Ctx = (*resolution)(nil)
+var _ model.Resolving = (*resolution)(nil)
 
 // end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
 func (r *resolution) end() {
@@ -81,28 +77,20 @@ func (r *resolution) X() int              { return r.ctx.x }
 func (r *resolution) Target(i int) Target { return r.ctx.Target(i) }
 func (r *resolution) Legal(i int) bool    { return r.ctx.Legal(i) }
 
-func (r *resolution) Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
-	return r.choose(p, among, false)
-}
-
-func (r *resolution) MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
-	return r.choose(p, among, true)
-}
-
-// choose returns the object [Chooser.Choose] returns for the player, if it is one of those to choose among; or else none if they may choose none, or the first one.
-func (r *resolution) choose(p PlayerID, among []ObjectID, mayChooseNone bool) (chosen ObjectID, ok bool) {
+// ChooseIndex returns the index [Chooser.Choose] returns for the player, if it is the index of one; or else none if they may choose none, or the first one.
+func (r *resolution) ChooseIndex(p PlayerID, options []model.Option, mayChooseNone bool) (i int, ok bool) {
 	p, ok = r.whoChooses(p)
-	if len(among) == 0 || !ok {
+	if len(options) == 0 || !ok {
 		return 0, false
 	}
-	chosen = r.g.chooser.Choose(r.g, p, r.ctx.object, slices.Clone(among), mayChooseNone)
+	i = r.g.chooser.Choose(r.g, p, r.ctx.object, options, mayChooseNone)
 	switch {
-	case slices.Contains(among, chosen):
-		return chosen, true
+	case i >= 0 && i < len(options):
+		return i, true
 	case mayChooseNone:
 		return 0, false
 	default:
-		return among[0], true
+		return 0, true
 	}
 }
 

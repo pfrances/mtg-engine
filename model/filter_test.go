@@ -7,7 +7,7 @@ import (
 )
 
 // watching is a view from object 1, of player 0.
-type watching struct{ model.View }
+type watching struct{ model.Seen }
 
 func (watching) You() model.PlayerID    { return 0 }
 func (watching) Source() model.ObjectID { return 1 }
@@ -56,13 +56,13 @@ func TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := tc.filter.Matches(watching{}, bird); got != tc.bird {
+			if got := tc.filter.Matches(model.NewView(watching{}), bird); got != tc.bird {
 				t.Errorf("Matches(bird) = %t, want %t", got, tc.bird)
 			}
-			if got := tc.filter.Matches(watching{}, spell); got != tc.spell {
+			if got := tc.filter.Matches(model.NewView(watching{}), spell); got != tc.spell {
 				t.Errorf("Matches(spell) = %t, want %t", got, tc.spell)
 			}
-			if tc.filter.Matches(watching{}, model.Object{}) {
+			if tc.filter.Matches(model.NewView(watching{}), model.Object{}) {
 				t.Error("Matches(no object) = true, want false")
 			}
 			if got, want := tc.filter.IsZero(), tc.name == "any"; got != want {
