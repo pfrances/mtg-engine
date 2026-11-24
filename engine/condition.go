@@ -1,39 +1,43 @@
-package model
+package engine
 
-import "errors"
+import (
+	"errors"
+
+	"mtg-engine/model"
+)
 
 // TriggerCondition is the trigger condition of a triggered ability (603.1), with its intervening "if" clause (603.4), if it has one.
 // T is what an occurrence of its trigger event determines: the event itself, or what the text goes on calling "that player".
 // It is what the event determined, which stays; what the "if" clause asks about the game, it asks the [View], as it holds or not at the time.
 //
-// [Each], [EachThat], [OncePer] and [InGroups] build it, or a constructor named after a wording of the rules, such as [Dies], made of them.
+// [Each], [EachThat], [OncePer] and [InGroups] build it, or a constructor named after a wording of the rules, made of them, as package trigger has.
 // Its zero value, which nothing triggers, isn't one. The functions it is built from keep no state of their own and are deterministic, as every game shares them.
 type TriggerCondition[T any] struct {
-	kinds       EventKinds
-	zones       ZoneSet
+	kinds       model.EventKinds
+	zones       model.ZoneSet
 	text        string
-	occurrences func(v View, b Batch) []occurrence[T]
+	occurrences func(v View, b seenBatch) []occurrence[T]
 	onlyIf      func(v View, determined T) bool
 	err         error // why it isn't a trigger condition, if it isn't
 }
 
 // occurrence is one occurrence of a trigger event (603.2c), for which the ability triggers once.
 type occurrence[T any] struct {
-	first      int     // the index in the batch of the first of its causes
-	causes     []Event // the events that cause the ability to trigger (603.2d): one, or several for "one or more"
+	first      int           // the index in the batch of the first of its causes
+	causes     []model.Event // the events that cause the ability to trigger (603.2d): one, or several for "one or more"
 	determined T
 }
 
-// Batch is the events that happened at once (603.2), as a source sees them. Nothing changes the events once they happened.
-type Batch struct {
-	Events []Event
-	Hidden []bool // whether the source doesn't see the event of the index; nil if it sees them all
+// seenBatch is the events that happened at once (603.2), as a source sees them. Nothing changes the events once they happened.
+type seenBatch struct {
+	events []model.Event
+	hidden []bool // whether the source doesn't see the event of the index; nil if it sees them all
 }
 
 // seen yields the events the source sees, with their indexes.
-func (b Batch) seen(yield func(int, Event) bool) {
-	for i, e := range b.Events {
-		if (b.Hidden == nil || !b.Hidden[i]) && !yield(i, e) {
+func (b seenBatch) seen(yield func(int, model.Event) bool) {
+	for i, e := range b.events {
+		if (b.hidden == nil || !b.hidden[i]) && !yield(i, e) {
 			return
 		}
 	}
@@ -41,7 +45,7 @@ func (b Batch) seen(yield func(int, Event) bool) {
 
 // comparableEvent is an event a copy of which shares nothing with it.
 type comparableEvent interface {
-	Event
+	model.Event
 	comparable
 }
 
@@ -59,7 +63,7 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 	if determine == nil {
 		return TriggerCondition[T]{err: errNoMatch}
 	}
-	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b Batch) []occurrence[T] {
+	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b seenBatch) []occurrence[T] {
 		var occurrences []occurrence[T]
 		for i, e := range b.seen {
 			e, ok := e.(E)
@@ -67,7 +71,7 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 				continue
 			}
 			if t, ok := determine(v, e); ok {
-				occurrences = append(occurrences, occurrence[T]{first: i, causes: b.Events[i : i+1 : i+1], determined: t})
+				occurrences = append(occurrences, occurrence[T]{first: i, causes: b.events[i : i+1 : i+1], determined: t})
 			}
 		}
 		return occurrences
@@ -93,7 +97,7 @@ func OncePer[E comparableEvent, K comparable](key func(View, E) (K, bool)) Trigg
 // Group is what the events of an occurrence have in common, and what each of them says, in order.
 type Group[K, M comparable] struct {
 	Key     K
-	Members List[M]
+	Members model.List[M]
 }
 
 // InGroups is the trigger condition the events of the type with the same key are one occurrence of, as [OncePer], which determines the key with what each of the events says:
@@ -102,11 +106,11 @@ func InGroups[E comparableEvent, K, M comparable](member func(View, E) (K, M, bo
 	if member == nil {
 		return TriggerCondition[Group[K, M]]{err: errNoMatch}
 	}
-	return inGroups(member, func(k K, members []M) Group[K, M] { return Group[K, M]{k, ListOf(members...)} })
+	return inGroups(member, func(k K, members []M) Group[K, M] { return Group[K, M]{k, model.ListOf(members...)} })
 }
 
 func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K, M, bool), determine func(K, []M) T) TriggerCondition[T] {
-	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b Batch) []occurrence[T] {
+	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b seenBatch) []occurrence[T] {
 		var occurrences []occurrence[T]
 		var members [][]M
 		index := map[K]int{}
@@ -155,11 +159,11 @@ func (c TriggerCondition[T]) If(holds func(v View, determined T) bool) TriggerCo
 }
 
 // TriggeringFrom returns the trigger condition functioning in the zones it can trigger from, none of which is the battlefield (113.6k).
-func (c TriggerCondition[T]) TriggeringFrom(zones ...Zone) TriggerCondition[T] {
+func (c TriggerCondition[T]) TriggeringFrom(zones ...model.Zone) TriggerCondition[T] {
 	if err := checkZones(zones); err != nil {
 		c = c.failing(err)
 	}
-	c.zones = NewZoneSet(zones...)
+	c.zones = model.NewZoneSet(zones...)
 	return c
 }
 
@@ -175,4 +179,13 @@ func (c TriggerCondition[T]) failing(err error) TriggerCondition[T] {
 		c.err = err
 	}
 	return c
+}
+
+// kindsOf returns the kind of the events of the type; all of them for [model.Event] itself.
+func kindsOf[E model.Event]() model.EventKinds {
+	var e E
+	if any(e) == nil {
+		return ^model.EventKinds(0)
+	}
+	return model.KindsOf(e)
 }

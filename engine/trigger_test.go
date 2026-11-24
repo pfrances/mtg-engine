@@ -113,7 +113,7 @@ type cloningChooser struct {
 	clones *[]*engine.Game
 }
 
-func (c cloningChooser) OrderTriggers(g *engine.Game, p engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+func (c cloningChooser) OrderTriggers(g *engine.Game, p engine.PlayerID, triggered []engine.WaitingTrigger) []engine.WaitingTrigger {
 	*c.clones = append(*c.clones, g.Clone())
 	return c.DefaultChooser.OrderTriggers(g, p, triggered)
 }
@@ -152,7 +152,7 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersKeepsThemWaiting(t *testing.T
 // reversingChooser puts the triggered abilities each player controls on the stack in the reverse of the order it is given them, and chooses everything else as DefaultChooser does.
 type reversingChooser struct{ engine.DefaultChooser }
 
-func (reversingChooser) OrderTriggers(_ *engine.Game, _ engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+func (reversingChooser) OrderTriggers(_ *engine.Game, _ engine.PlayerID, triggered []engine.WaitingTrigger) []engine.WaitingTrigger {
 	reversed := slices.Clone(triggered)
 	slices.Reverse(reversed)
 	return reversed

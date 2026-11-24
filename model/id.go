@@ -1,5 +1,5 @@
-// Package model is the domain model: the vocabulary of the Comprehensive Rules, what is printed on cards, the events of a game,
-// and the contracts between the cards and the engine. Nothing in it changes during a game: the state of a game is the engine's.
+// Package model is the vocabulary of the Comprehensive Rules: what objects, players and zones are called, what an object is, and the events of a game.
+// Nothing in it changes during a game, nor asks anything of one: it knows neither the engine nor the cards.
 package model
 
 // CardID identifies a physical card for the whole game, whichever zone it is in and however many objects it has been (400.7).

@@ -5,28 +5,25 @@ import "mtg-engine/model"
 // The vocabulary that moved to model, under the names the engine and its tests know it by until they use model themselves.
 
 type (
-	CardID           = model.CardID
-	ObjectID         = model.ObjectID
-	PlayerID         = model.PlayerID
-	zone             = model.Zone
-	Step             = model.Step
-	Color            = model.Color
-	Mana             = model.Mana
-	ManaCost         = model.ManaCost
-	CardType         = model.CardType
-	TypeSet          = model.TypeSet
-	Supertype        = model.Supertype
-	SupertypeSet     = model.SupertypeSet
-	Keyword          = model.Keyword
-	KeywordSet       = model.KeywordSet
-	Restriction      = model.Restriction
-	RestrictionSet   = model.RestrictionSet
-	CounterKind      = model.CounterKind
-	Target           = model.Target
-	TargetKind       = model.TargetKind
-	TargetSpec       = model.TargetSpec
-	ObjectFilter     = model.ObjectFilter
-	ControllerFilter = model.ControllerFilter
+	CardID         = model.CardID
+	ObjectID       = model.ObjectID
+	PlayerID       = model.PlayerID
+	zone           = model.Zone
+	Step           = model.Step
+	Color          = model.Color
+	Mana           = model.Mana
+	ManaCost       = model.ManaCost
+	CardType       = model.CardType
+	TypeSet        = model.TypeSet
+	Supertype      = model.Supertype
+	SupertypeSet   = model.SupertypeSet
+	Keyword        = model.Keyword
+	KeywordSet     = model.KeywordSet
+	Restriction    = model.Restriction
+	RestrictionSet = model.RestrictionSet
+	CounterKind    = model.CounterKind
+	Target         = model.Target
+	TargetKind     = model.TargetKind
 )
 
 const (
@@ -90,9 +87,6 @@ const (
 	TargetKindPermanent         = model.TargetKindPermanent
 	TargetKindSpell             = model.TargetKindSpell
 	TargetKindPlayer            = model.TargetKindPlayer
-	ControllerAny               = model.ControllerAny
-	ControllerYou               = model.ControllerYou
-	ControllerOpponent          = model.ControllerOpponent
 )
 
 // NewTypeSet is [model.NewTypeSet].

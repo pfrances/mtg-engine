@@ -1,13 +1,13 @@
-// Package cards holds the cards, written against the domain model alone: it doesn't know the engine, and the engine knows none of them.
+// Package cards holds the cards, written against what the engine exports; the engine knows none of them.
 package cards
 
-import "mtg-engine/model"
+import "mtg-engine/engine"
 
 const phyrexian, human, druid = "Phyrexian", "Human", "Druid" // creature types (205.3m) several cards share
 
 // All returns every card, built anew by each call.
-func All() []*model.OracleCard {
-	return []*model.OracleCard{
+func All() []*engine.OracleCard {
+	return []*engine.OracleCard{
 		atraxaPraetorsVoice(),
 		breenaTheDemagogue(),
 		contaminantGrafter(),

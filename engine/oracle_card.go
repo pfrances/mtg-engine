@@ -1,35 +1,20 @@
-package model
+package engine
 
-import "slices"
+import (
+	"slices"
 
-// Characteristics are the characteristics of an object other than its abilities (109.3).
-type Characteristics struct {
-	Name         string
-	ManaCost     ManaCost
-	Supertypes   SupertypeSet
-	Types        TypeSet
-	Subtypes     List[string]
-	Keywords     KeywordSet
-	Toxic        int // the total toxic value (702.164b)
-	Restrictions RestrictionSet
-	Power        int
-	Toughness    int
-}
+	"mtg-engine/model"
+)
 
 // CopiableValues are what is printed on a face of a card (707.2), or what defines a token (111.3). Nothing changes them once built.
 type CopiableValues struct {
-	Characteristics
+	model.Characteristics
 
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
 	spell   SpellAbility
 	isSpell bool // it is built as an instant or sorcery
-}
-
-// Spell returns the spell ability (113.3a); ok is false for what isn't an instant or sorcery.
-func (v *CopiableValues) Spell() (spell SpellAbility, ok bool) {
-	return v.spell, v.isSpell
 }
 
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.

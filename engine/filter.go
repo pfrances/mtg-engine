@@ -1,4 +1,8 @@
-package model
+package engine
+
+import (
+	"mtg-engine/model"
+)
 
 // ObjectFilter is what a text says of an object, as data: "another nontoken creature you control". Its zero value matches every object.
 // It says nothing of where the object is, which the text says with "card", "spell" or neither (109.2): what it is a filter of does,
@@ -9,7 +13,7 @@ type ObjectFilter struct {
 	// Supertypes holds the supertypes an object must have every one of, such as basic, and ExcludedSupertypes those it must have none of: "nonlegendary".
 	Supertypes, ExcludedSupertypes SupertypeSet
 	// Subtypes holds the subtypes an object must have at least one of, as "a Forest or Island card", and ExcludedSubtypes those it must have none of: "non-Human". The empty list allows any.
-	Subtypes, ExcludedSubtypes List[string]
+	Subtypes, ExcludedSubtypes model.List[string]
 	// Keywords holds the keyword abilities an object must have every one of, "with flying", and ExcludedKeywords those it must have none of: "without flying".
 	Keywords, ExcludedKeywords KeywordSet
 	// Token is "token", and Nontoken "nontoken" (111.1).
@@ -19,7 +23,7 @@ type ObjectFilter struct {
 	// Controller is whom an object must be controlled by, relative to the controller of the spell or ability; the zero value allows anyone.
 	Controller ControllerFilter
 	// Where is what the rest of the filter can't say, which an object must fulfill too; nil for nothing. It keeps no state of its own and is deterministic.
-	Where func(v View, o Object) bool
+	Where func(v View, o model.Object) bool
 }
 
 // IsZero reports whether the filter is the zero value, which matches every object.
@@ -29,12 +33,12 @@ func (f ObjectFilter) IsZero() bool {
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
-func (f ObjectFilter) Matches(v View, o Object) bool {
+func (f ObjectFilter) Matches(v View, o model.Object) bool {
 	switch {
 	case o.Kind == 0,
 		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
 		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
-		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
+		f.Subtypes.Len() > 0 && !o.Subtypes.HasAny(f.Subtypes), o.Subtypes.HasAny(f.ExcludedSubtypes),
 		o.Keywords&f.Keywords != f.Keywords, o.Keywords&f.ExcludedKeywords != 0,
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),

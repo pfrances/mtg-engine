@@ -25,10 +25,3 @@ const (
 	// TargetKindPlayer is "target player", a player still in the game (800.4a); its filter's controller restricts who, such as "target opponent".
 	TargetKindPlayer
 )
-
-// TargetSpec describes what one instance of the word "target" in a spell or ability's text can target (115.1).
-type TargetSpec struct {
-	Kind TargetKind
-	// Filter is what the target must be, such as a creature: "target creature".
-	Filter ObjectFilter
-}

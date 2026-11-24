@@ -23,7 +23,7 @@ func (l List[T]) All(yield func(T) bool) {
 
 func (l List[T]) Has(e T) bool { return slices.Contains(l.elems, e) }
 
-// hasAny reports whether the list has one of the elements of the other.
-func (l List[T]) hasAny(other List[T]) bool {
+// HasAny reports whether the list has one of the elements of the other.
+func (l List[T]) HasAny(other List[T]) bool {
 	return slices.ContainsFunc(other.elems, l.Has)
 }

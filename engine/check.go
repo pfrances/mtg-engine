@@ -1,9 +1,11 @@
-package model
+package engine
 
 import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // Check returns why the card isn't one the rules know, if it isn't; the zero value isn't one. A catalog checks each of its cards once, as it is built,
@@ -21,7 +23,7 @@ func (c *OracleCard) Check() error {
 }
 
 func (v *CopiableValues) check() error {
-	if err := v.Characteristics.check(); err != nil {
+	if err := checkCharacteristics(&v.Characteristics); err != nil {
 		return err
 	}
 	if v.isSpell {
@@ -35,7 +37,7 @@ func (v *CopiableValues) check() error {
 	if v.Types.Has(CardTypeInstant) && v.Types.Has(CardTypeSorcery) {
 		return errors.New("both an instant and a sorcery")
 	}
-	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
+	if v.Types&^model.AllTypes != 0 || v.Supertypes&^model.AllSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
 	}
 	for i := range v.Triggered {
@@ -46,7 +48,7 @@ func (v *CopiableValues) check() error {
 	return nil
 }
 
-func (c *Characteristics) check() error {
+func checkCharacteristics(c *model.Characteristics) error {
 	if c.Name == "" {
 		return errors.New("no name") // 201.1
 	}
@@ -81,12 +83,12 @@ func (a TriggeredAbility) check() error {
 }
 
 // checkZones returns why an ability can't function in the zones (113.6), if it can't.
-func checkZones(zones []Zone) error {
+func checkZones(zones []model.Zone) error {
 	if len(zones) == 0 {
 		return errors.New("an ability that functions in no zone")
 	}
 	for _, z := range zones {
-		if z < ZoneLibrary || z > ZoneCommand {
+		if z < model.ZoneLibrary || z > model.ZoneCommand {
 			return fmt.Errorf("an ability that functions in zone %d, which isn't one", z)
 		}
 	}

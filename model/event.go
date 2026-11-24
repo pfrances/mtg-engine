@@ -1,7 +1,7 @@
 package model
 
 // Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
-// It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
+// It holds the IDs of the objects it is about, whose characteristics the game gives, as they are or as they last were (608.2h).
 // It holds comparable values only, so that a copy shares nothing with it.
 type Event interface {
 	// kind returns its kind, alone in the set.
@@ -95,13 +95,4 @@ func KindsOf(events ...Event) EventKinds {
 		kinds |= e.kind()
 	}
 	return kinds
-}
-
-// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
-func kindsOf[E Event]() EventKinds {
-	var e E
-	if any(e) == nil {
-		return ^EventKinds(0)
-	}
-	return e.kind()
 }

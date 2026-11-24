@@ -186,8 +186,8 @@ func exiled(g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
 func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 	t.Parallel()
 
-	pointer := testCreature("Pointer", model.WheneverThat(model.Each(func(_ model.View, e model.Proliferated) bool { return true }),
-		func(model.Ctx, model.Proliferated) {}).Targeting(model.TargetSpec{Kind: model.TargetKindPermanent}))
+	pointer := testCreature("Pointer", engine.WheneverThat(engine.Each(func(_ engine.View, e model.Proliferated) bool { return true }),
+		func(engine.Ctx, model.Proliferated) {}).Targeting(engine.TargetSpec{Kind: model.TargetKindPermanent}))
 	cfg := testConfig(t, pointer)
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -214,9 +214,9 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 	t.Parallel()
 
-	watcher := testCreature("Watcher", model.WheneverThat(model.Each(func(v model.View, e model.LeftZone) bool {
+	watcher := testCreature("Watcher", engine.WheneverThat(engine.Each(func(v engine.View, e model.LeftZone) bool {
 		return e.Dies() && v.PoisonCounters(v.You()) == 0
-	}), func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }))
+	}), func(ctx engine.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }))
 	cfg := testConfig(t, watcher)
 	cfg.Players = append(cfg.Players, cfg.Players[0])
 	g := mustNewGameFrom(t, cfg)

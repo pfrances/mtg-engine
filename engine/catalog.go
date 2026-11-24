@@ -13,9 +13,9 @@ type Catalog struct {
 	defs map[string]*CardDef // by name
 }
 
-// NewCatalog returns the catalog of the cards. It returns an error for a card that isn't one the rules know ([model.OracleCard.Check]), two cards with the same name,
+// NewCatalog returns the catalog of the cards. It returns an error for a card that isn't one the rules know ([OracleCard.Check]), two cards with the same name,
 // or a card with a triggered ability that functions in a hand or library, which the engine doesn't look through (603.2f).
-func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
+func NewCatalog(cards ...*OracleCard) (*Catalog, error) {
 	c := &Catalog{defs: make(map[string]*CardDef, len(cards))}
 	for _, card := range cards {
 		if err := card.Check(); err != nil {
@@ -48,7 +48,7 @@ func (c *Catalog) lookup(name string) (def *CardDef, ok bool) {
 
 // definition returns the engine's definition of what the copiable values describe.
 // It lasts until the engine reads the copiable values themselves, once none of its own cards is left.
-func definition(v model.CopiableValues) *CardDef {
+func definition(v CopiableValues) *CardDef {
 	def := &CardDef{
 		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes,
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
@@ -59,10 +59,10 @@ func definition(v model.CopiableValues) *CardDef {
 	}
 	for i := range v.Triggered {
 		a := &v.Triggered[i]
-		def.Abilities = append(def.Abilities, Ability{Targets: a.Targets(), triggered: a, zones: cmp.Or(a.Zones(), usual)})
+		def.Abilities = append(def.Abilities, Ability{Targets: a.targets, triggered: a, zones: cmp.Or(a.functionsIn(), usual)})
 	}
-	if s, ok := v.Spell(); ok {
-		def.Abilities = append(def.Abilities, Ability{Targets: s.Targets(), resolver: s})
+	if v.isSpell {
+		def.Abilities = append(def.Abilities, Ability{Targets: v.spell.targets, resolver: v.spell})
 	}
 	return def
 }

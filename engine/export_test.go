@@ -166,3 +166,6 @@ func Draw(g *Game, p PlayerID) { g.draw(p) }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) { g.moveObject(id, zoneHand, g.owner(id)) }
+
+// SeenFrom returns the view of no game from the source, of the player.
+func SeenFrom(source ObjectID, you PlayerID) View { return (*Game)(nil).view(source, you) }

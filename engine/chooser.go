@@ -20,7 +20,7 @@ type Chooser interface {
 	ReturnCommander(g *Game, commander ObjectID) bool
 	// OrderTriggers returns the triggered abilities player p controls, which triggered since a player last received priority, in the order p puts them on the stack (603.3b):
 	// the first one goes on the stack first, so resolves last. It returns each of them once.
-	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
+	OrderTriggers(g *Game, p PlayerID, triggered []WaitingTrigger) []WaitingTrigger
 	// Proliferate returns the permanents and the players that player p chooses as they proliferate (701.34a), among those with a counter, each at most once.
 	// Unlike most choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
 	// and a returned player who doesn't exist or has left the game (800.4a).
@@ -86,7 +86,7 @@ func (DefaultChooser) CombatDamage(g *Game, attacker ObjectID, blockers []Object
 func (DefaultChooser) ReturnCommander(*Game, ObjectID) bool { return true }
 
 // OrderTriggers keeps the order the engine gives them in: by trigger event, in the order the events happened, then by source, in the order the sources became objects.
-func (DefaultChooser) OrderTriggers(_ *Game, _ PlayerID, triggered []TriggeredAbility) []TriggeredAbility {
+func (DefaultChooser) OrderTriggers(_ *Game, _ PlayerID, triggered []WaitingTrigger) []WaitingTrigger {
 	return triggered
 }
 

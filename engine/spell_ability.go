@@ -1,12 +1,12 @@
-package model
+package engine
 
 import "slices"
 
-// Resolver is what the engine has resolve: a spell's instructions, or an ability's effect (608.2c). What surrounds them is the engine's:
+// resolver is what the engine has resolve: a spell's instructions, or an ability's effect (608.2c). What surrounds them is the engine's:
 // checking the targets first (608.2b), putting the spell into a graveyard or removing the ability from the stack last (608.2n).
-// Resolve keeps no state of its own and is deterministic, as every game shares it: the choices it has players make go through ctx.
-type Resolver interface {
-	Resolve(ctx Ctx)
+// resolve keeps no state of its own and is deterministic, as every game shares it: the choices it has players make go through ctx.
+type resolver interface {
+	resolve(ctx Ctx)
 }
 
 // SpellAbility is the spell ability of an instant or sorcery (113.3a): the instructions followed as it resolves. [NewSpellAbility] builds it;
@@ -16,7 +16,7 @@ type SpellAbility struct {
 	targets      []TargetSpec
 }
 
-var _ Resolver = SpellAbility{}
+var _ resolver = SpellAbility{}
 
 // NewSpellAbility returns the spell ability with the instructions, which targets nothing.
 func NewSpellAbility(instructions func(Ctx)) SpellAbility {
@@ -29,7 +29,4 @@ func (a SpellAbility) Targeting(targets ...TargetSpec) SpellAbility {
 	return a
 }
 
-// Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
-func (a SpellAbility) Targets() []TargetSpec { return slices.Clone(a.targets) }
-
-func (a SpellAbility) Resolve(ctx Ctx) { a.instructions(ctx) }
+func (a SpellAbility) resolve(ctx Ctx) { a.instructions(ctx) }

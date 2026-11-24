@@ -204,7 +204,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
 	resolver := ability.resolver
 	if t := o.triggering; t != nil {
-		if !t.If(g.view(g.Source(id), g.controller(id))) {
+		if !t.holds(g.view(g.Source(id), g.controller(id))) {
 			return // 608.2a, 603.4
 		}
 		resolver = t
@@ -218,9 +218,9 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 		return
 	}
 	if resolver != nil {
-		r := &resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx}
-		resolver.Resolve(r)
-		r.end()
+		c, end := newCtx(ctx)
+		resolver.resolve(c)
+		end()
 		return
 	}
 	for _, e := range ability.Effects {

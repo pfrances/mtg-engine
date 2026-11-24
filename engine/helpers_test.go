@@ -7,7 +7,6 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
-	"mtg-engine/model"
 )
 
 func mustNewGame(t *testing.T, n int) *engine.Game {
@@ -20,7 +19,7 @@ func mustNewGame(t *testing.T, n int) *engine.Game {
 var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
 
 // mustCatalog returns the catalog of package cards, with the test's own cards.
-func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
+func mustCatalog(tb testing.TB, own ...*engine.OracleCard) *engine.Catalog {
 	tb.Helper()
 
 	build := sharedCatalog

@@ -57,18 +57,18 @@ type Ability struct {
 	Effects []Effect
 
 	// triggered is the triggered ability of a card of a [Catalog] the ability is; nil if it is none.
-	triggered *model.TriggeredAbility
+	triggered *TriggeredAbility
 	// zones are the zones the triggered ability of a card of a [Catalog] functions in (113.6).
 	zones model.ZoneSet
 	// resolver is the spell ability of a card of a [Catalog]; nil if the ability isn't one. It resolves instead of Effects.
-	resolver model.Resolver
+	resolver resolver
 }
 
 // triggersIn returns the zones the ability functions in as a triggered ability (113.6), and the kinds of events it can trigger on; none if it isn't one.
 func (a *Ability) triggersIn() (model.ZoneSet, model.EventKinds) {
 	switch {
 	case a.triggered != nil:
-		return a.zones, a.triggered.Kinds()
+		return a.zones, a.triggered.kinds
 	case a.Trigger.Kind != 0:
 		return model.NewZoneSet(zoneBattlefield), a.Trigger.Kind.eventKinds()
 	default:

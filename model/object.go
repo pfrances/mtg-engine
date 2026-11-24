@@ -1,6 +1,6 @@
 package model
 
-// Object is an object (109.1) as a [View] sees it: as it is, or as it last was if it has ceased to exist (608.2h).
+// Object is an object (109.1) as an ability sees it: as it is, or as it last was if it has ceased to exist (608.2h).
 type Object struct {
 	Characteristics
 
@@ -40,4 +40,18 @@ func (o Object) ManaValue() int {
 		value += o.X * o.ManaCost.X
 	}
 	return value
+}
+
+// Characteristics are the characteristics of an object other than its abilities (109.3).
+type Characteristics struct {
+	Name         string
+	ManaCost     ManaCost
+	Supertypes   SupertypeSet
+	Types        TypeSet
+	Subtypes     List[string]
+	Keywords     KeywordSet
+	Toxic        int // the total toxic value (702.164b)
+	Restrictions RestrictionSet
+	Power        int
+	Toughness    int
 }

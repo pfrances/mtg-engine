@@ -5,8 +5,15 @@ import (
 	"slices"
 )
 
+// TargetSpec describes what one instance of the word "target" in a spell or ability's text can target (115.1).
+type TargetSpec struct {
+	Kind TargetKind
+	// Filter is what the target must be, such as a creature: "target creature".
+	Filter ObjectFilter
+}
+
 // matches reports whether the object matches the filter, as the source and player of the view see it.
-func (v *view) matches(f *ObjectFilter, id ObjectID) bool { return f.Matches(v, v.Object(id)) }
+func (v View) matches(f *ObjectFilter, id ObjectID) bool { return f.Matches(v, v.Object(id)) }
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than its text has instances of the word "target" (601.2c).
 var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
@@ -16,7 +23,7 @@ var ErrIllegalTarget = errors.New("illegal target")
 
 // checkTargets returns why the targets chosen for a spell or ability with the specs, as its source and controller see them, aren't legal (601.2c), if they aren't:
 // there must be one target for each spec, which it fits.
-func (g *Game) checkTargets(specs []TargetSpec, targets []Target, v *view) error {
+func (g *Game) checkTargets(specs []TargetSpec, targets []Target, v View) error {
 	if len(targets) != len(specs) {
 		return ErrWrongNumberOfTargets
 	}
@@ -30,7 +37,7 @@ func (g *Game) checkTargets(specs []TargetSpec, targets []Target, v *view) error
 
 // isLegalTarget reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
 // and isn't a permanent that can't be its target: one with shroud (702.18a), or with hexproof that an opponent of its controller controls (702.11b).
-func (g *Game) isLegalTarget(spec TargetSpec, t Target, v *view) bool {
+func (g *Game) isLegalTarget(spec TargetSpec, t Target, v View) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
 		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.you)
@@ -54,7 +61,7 @@ func (g *Game) canBeTargetedBy(id ObjectID, you PlayerID) bool {
 
 // targetCandidates returns, for each spec of a spell or ability, as its source and controller see it, the legal targets for it (115.1): players in turn order,
 // permanents in the order they entered the battlefield, and spells from the bottom of the stack up.
-func (g *Game) targetCandidates(specs []TargetSpec, v *view) [][]Target {
+func (g *Game) targetCandidates(specs []TargetSpec, v View) [][]Target {
 	candidates := make([][]Target, len(specs))
 	for i, spec := range specs {
 		var all []Target

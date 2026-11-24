@@ -7,9 +7,9 @@ import (
 	"mtg-engine/model"
 )
 
-// TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3).
+// WaitingTrigger is a triggered ability that has triggered and waits to be put on the stack (603.3).
 // It is controlled by the player who controlled its source as it triggered (603.3a).
-type TriggeredAbility struct {
+type WaitingTrigger struct {
 	Source  ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
 	Ability int      // the index of the ability among the source's abilities
 	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
@@ -21,11 +21,11 @@ type TriggeredAbility struct {
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:
 // the player who controlled its source then, who controls it (603.3a, 109.4b), and the ability of the source it is.
 type pendingTrigger struct {
-	TriggeredAbility
+	WaitingTrigger
 
 	controller PlayerID
-	ability    *Ability          // points into the source's [CardDef], so it is read-only
-	triggering *model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
+	ability    *Ability    // points into the source's [CardDef], so it is read-only
+	triggering *triggering // what this triggering determined; nil for an ability of one of the engine's own cards
 }
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
@@ -34,7 +34,7 @@ type pendingTrigger struct {
 func (g *Game) putTriggersOnStack() bool {
 	type ordered struct {
 		player    PlayerID
-		triggered []TriggeredAbility
+		triggered []WaitingTrigger
 	}
 	var orders []ordered
 	for i := range g.playerCount() {
@@ -42,10 +42,10 @@ func (g *Game) putTriggersOnStack() bool {
 		if g.players[p].lost {
 			continue // 800.4a: an ability its controller would control after leaving the game ceases to exist
 		}
-		var theirs []TriggeredAbility
+		var theirs []WaitingTrigger
 		for _, t := range g.pending {
 			if t.controller == p {
-				theirs = append(theirs, t.TriggeredAbility)
+				theirs = append(theirs, t.WaitingTrigger)
 			}
 		}
 		if len(theirs) > 0 {
@@ -92,7 +92,7 @@ func (g *Game) xAsEntered(t pendingTrigger) int {
 	if t.triggering == nil {
 		return 0
 	}
-	for _, e := range t.triggering.Causes() {
+	for _, e := range t.triggering.causes {
 		if e, ok := e.(model.EnteredZone); ok && e.Object == t.Source && e.To == zoneBattlefield && e.From == zoneStack {
 			return g.objects[e.Was].x
 		}
@@ -173,13 +173,13 @@ func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTri
 		return nil // it was in its zone neither immediately before nor immediately after the batch
 	}
 	v := g.view(t.Source, t.controller)
-	triggerings := t.ability.triggered.Triggers(v, b.seenBy(s))
+	triggerings := t.ability.triggered.triggers(v, b.seenBy(s))
 	var found []foundTrigger
 	for i := range triggerings {
-		if triggerings[i].If(v) {
+		if triggerings[i].holds(v) {
 			t.triggering = &triggerings[i]
-			t.Condition = t.ability.triggered.String()
-			found = append(found, foundTrigger{t, t.triggering.First()})
+			t.Condition = t.ability.triggered.text
+			found = append(found, foundTrigger{t, t.triggering.first})
 		}
 	}
 	return found
@@ -195,9 +195,9 @@ type batch struct {
 
 // seenBy returns the events the source sees: all of them if it is in its zone immediately before and after the batch,
 // or else those that are looked back on if it left (603.10a), or the others if it entered (603.10).
-func (b *batch) seenBy(s possibleSource) model.Batch {
+func (b *batch) seenBy(s possibleSource) seenBatch {
 	if !s.entered && !s.left {
-		return model.Batch{Events: b.events}
+		return seenBatch{events: b.events}
 	}
 	if b.hiddenAhead == nil {
 		b.hiddenAhead, b.hiddenBack = make([]bool, len(b.events)), make([]bool, len(b.events))
@@ -208,9 +208,9 @@ func (b *batch) seenBy(s possibleSource) model.Batch {
 		}
 	}
 	if s.left {
-		return model.Batch{Events: b.events, Hidden: b.hiddenBack}
+		return seenBatch{events: b.events, hidden: b.hiddenBack}
 	}
-	return model.Batch{Events: b.events, Hidden: b.hiddenAhead}
+	return seenBatch{events: b.events, hidden: b.hiddenAhead}
 }
 
 // possibleSource is an object with a triggered ability functioning in the zone it was in immediately before or immediately after the batch of events.
