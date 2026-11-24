@@ -36,11 +36,10 @@ func APlayerAttacksOneOfYourOpponents() TriggerCondition[PlayerAttacked] {
 	}).Described("whenever a player attacks one of your opponents")
 }
 
-// APlayerAttacks is "whenever a player attacks", once for all the creatures they attack with (508.3d): the group has the attacking player, and what each creature attacks.
-func APlayerAttacks() TriggerCondition[Group[PlayerID, Recipient]] {
-	return InGroups(func(_ View, e AttackerDeclared) (attacking PlayerID, attacked Recipient, ok bool) {
-		return e.Player, e.Attacked, true
-	}).Described("whenever a player attacks")
+// APlayerAttacks is "whenever a player attacks", once for all the creatures they attack with (508.3d), which determines the attacking player.
+// Who is being attacked may change (506.4, 508.6): that is the view's to say.
+func APlayerAttacks() TriggerCondition[PlayerID] {
+	return OncePer(func(_ View, e AttackerDeclared) (attacking PlayerID, ok bool) { return e.Player, true }).Described("whenever a player attacks")
 }
 
 // PlayerDamaged is damage dealt to a player (120.1).
