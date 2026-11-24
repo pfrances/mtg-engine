@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // TriggerCondition is the trigger condition of a triggered ability (603.1): it returns each occurrence of its trigger event (603.2c), in order,
 // among the events its source sees of a batch that happened at once. T is what an occurrence determines.
 // Like an effect, it keeps no state of its own and is deterministic.
@@ -44,7 +46,7 @@ func (a Triggered[T]) FunctioningIn(zones ...Zone) Triggered[T] {
 
 // Targeting returns the ability with the targets, one for each instance of the word "target" in its text, in order (115.1).
 func (a Triggered[T]) Targeting(targets ...TargetSpec) Triggered[T] {
-	a.targets = cloneTargets(targets)
+	a.targets = slices.Clone(targets)
 	return a
 }
 
@@ -75,7 +77,7 @@ type Triggering interface {
 var _ TriggeredAbility = Triggered[Event]{}
 
 func (a Triggered[T]) Zones() ZoneSet        { return a.zones }
-func (a Triggered[T]) Targets() []TargetSpec { return cloneTargets(a.targets) }
+func (a Triggered[T]) Targets() []TargetSpec { return slices.Clone(a.targets) }
 
 func (a Triggered[T]) Triggers(v View, batch List[Event]) []Triggering {
 	occurrences := a.condition(v, batch)

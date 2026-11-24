@@ -37,7 +37,7 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 	greeter := testCreature("Greeter", model.Whenever(onEach(func(v model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneBattlefield && e.Object != v.Source()
 	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) }))
-	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome"}, model.NewSpellAbility(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You())...) }))
+	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome"}, model.NewSpellAbility(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) }))
 	g := mustNewGameFrom(t, testConfig(t, greeter, welcome))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutInHand(g, 0, "Greeter", "Greeter")

@@ -18,7 +18,7 @@ func breenaTheDemagogue() *model.OracleCard {
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(aPlayerAttacksOneOfYourOpponents(), func(ctx model.Ctx, a attackOn) {
 				ctx.Draw(1, a.attacking)
-				if creature, ok := ctx.Choose(ctx.You(), controlled(ctx, ctx.You(), model.CardTypeCreature)); ok {
+				if creature, ok := ctx.Choose(ctx.You(), ctx.Permanents(creatureYouControl())); ok {
 					ctx.PutCounters(model.CounterKindPlusOnePlusOne, 2, creature)
 				}
 			}).If(func(v model.View, a attackOn) bool {

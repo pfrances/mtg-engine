@@ -11,8 +11,7 @@ func fynnTheFangbearer() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordDeathtouch), Power: 1, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(each(func(v model.View, e model.DamageDealt) bool {
-				source := v.Object(e.Source)
-				return e.Combat && isPlayer(e.To) && source.Is(model.CardTypeCreature) && source.Controller == v.You() && source.Keywords.Has(model.KeywordDeathtouch)
+				return e.Combat && isPlayer(e.To) && withDeathtouch(creatureYouControl()).Matches(v, v.Object(e.Source))
 			}), func(ctx model.Ctx, e model.DamageDealt) {
 				if p, ok := e.To.Player(); ok {
 					ctx.GetCounters(model.CounterKindPoison, 2, p)

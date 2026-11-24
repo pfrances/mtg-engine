@@ -16,13 +16,11 @@ func contaminantGrafter() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordTrample), Toxic: 1, Power: 5, Toughness: 5,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(oncePer(func(v model.View, e model.DamageDealt) (struct{}, bool) {
-				source := v.Object(e.Source)
-				return struct{}{}, e.Combat && isPlayer(e.To) && source.Is(model.CardTypeCreature) && source.Controller == v.You()
+				return struct{}{}, e.Combat && isPlayer(e.To) && creatureYouControl().Matches(v, v.Object(e.Source))
 			}), func(ctx model.Ctx, _ struct{}) { ctx.Proliferate() }),
 			model.Whenever(yourStep(model.StepEnd), func(ctx model.Ctx, _ model.StepBegan) {
 				ctx.Draw(1, ctx.You())
-				lands := slices.DeleteFunc(ctx.Hand(ctx.You()), func(id model.ObjectID) bool { return !ctx.Object(id).Types.Has(model.CardTypeLand) })
-				if land, ok := ctx.MayChoose(ctx.You(), lands); ok {
+				if land, ok := ctx.MayChoose(ctx.You(), ctx.Hand(ctx.You(), land())); ok {
 					ctx.PutOntoBattlefield(land)
 				}
 			}).If(func(v model.View, _ model.StepBegan) bool {

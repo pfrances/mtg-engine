@@ -3,7 +3,6 @@ package engine
 import (
 	"cmp"
 	"fmt"
-	"slices"
 
 	"mtg-engine/model"
 )
@@ -51,7 +50,7 @@ func (c *Catalog) lookup(name string) (def *CardDef, ok bool) {
 // It lasts until the engine reads the copiable values themselves, once none of its own cards is left.
 func definition(v model.CopiableValues) *CardDef {
 	def := &CardDef{
-		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: slices.Collect(v.Subtypes.All),
+		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes,
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
 	}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6

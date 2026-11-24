@@ -5,13 +5,8 @@ import (
 	"slices"
 )
 
-// matches reports whether the object matches the filter, for a spell or ability player you controls.
-func (g *Game) matches(f ObjectFilter, id ObjectID, you PlayerID) bool {
-	c := g.characteristics(id)
-	return (f.Types == 0 || c.types&f.Types != 0) && c.types&f.ExcludedTypes == 0 && c.supertypes&f.Supertypes == f.Supertypes &&
-		(len(f.Subtypes) == 0 || slices.ContainsFunc(f.Subtypes, func(s string) bool { return slices.Contains(c.subtypes, s) })) &&
-		f.Controller.Allows(g.controller(id), you)
-}
+// matches reports whether the object matches the filter, as the source and player of the view see it.
+func (v *view) matches(f *ObjectFilter, id ObjectID) bool { return f.Matches(v, v.Object(id)) }
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than its text has instances of the word "target" (601.2c).
 var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
@@ -19,30 +14,30 @@ var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
 // ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c).
 var ErrIllegalTarget = errors.New("illegal target")
 
-// checkTargets returns why the targets chosen for a spell or ability with the specs, which player you controls, aren't legal (601.2c), if they aren't:
+// checkTargets returns why the targets chosen for a spell or ability with the specs, as its source and controller see them, aren't legal (601.2c), if they aren't:
 // there must be one target for each spec, which it fits.
-func (g *Game) checkTargets(specs []TargetSpec, targets []Target, you PlayerID) error {
+func (g *Game) checkTargets(specs []TargetSpec, targets []Target, v *view) error {
 	if len(targets) != len(specs) {
 		return ErrWrongNumberOfTargets
 	}
 	for i, spec := range specs {
-		if !g.isLegalTarget(spec, targets[i], you) {
+		if !g.isLegalTarget(spec, targets[i], v) {
 			return ErrIllegalTarget
 		}
 	}
 	return nil
 }
 
-// isLegalTarget reports whether the target fits the spec of a spell or ability player you controls (115.1),
-// and isn't a permanent that can't be its target: one with shroud (702.18a), or with hexproof that an opponent of you controls (702.11b).
-func (g *Game) isLegalTarget(spec TargetSpec, t Target, you PlayerID) bool {
+// isLegalTarget reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
+// and isn't a permanent that can't be its target: one with shroud (702.18a), or with hexproof that an opponent of its controller controls (702.11b).
+func (g *Game) isLegalTarget(spec TargetSpec, t Target, v *view) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
-		return g.permanent(t.Object) != nil && g.matches(spec.Filter, t.Object, you) && g.canBeTargetedBy(t.Object, you)
+		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.you)
 	case TargetKindPlayer:
-		return t.Object == 0 && g.isPlayer(t.Player) && !g.players[t.Player].lost && spec.Filter.Controller.Allows(t.Player, you)
+		return t.Object == 0 && g.isPlayer(t.Player) && !g.players[t.Player].lost && spec.Filter.Controller.Allows(t.Player, v.you)
 	case TargetKindSpell:
-		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && g.matches(spec.Filter, t.Object, you)
+		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	default:
 		return false
 	}
@@ -57,9 +52,9 @@ func (g *Game) canBeTargetedBy(id ObjectID, you PlayerID) bool {
 	return !g.hasKeyword(id, KeywordHexproof) || g.controller(id) == you
 }
 
-// targetCandidates returns, for each spec of a spell or ability the controller controls, the legal targets for it (115.1): players in turn order,
+// targetCandidates returns, for each spec of a spell or ability, as its source and controller see it, the legal targets for it (115.1): players in turn order,
 // permanents in the order they entered the battlefield, and spells from the bottom of the stack up.
-func (g *Game) targetCandidates(specs []TargetSpec, controller PlayerID) [][]Target {
+func (g *Game) targetCandidates(specs []TargetSpec, v *view) [][]Target {
 	candidates := make([][]Target, len(specs))
 	for i, spec := range specs {
 		var all []Target
@@ -78,7 +73,7 @@ func (g *Game) targetCandidates(specs []TargetSpec, controller PlayerID) [][]Tar
 			}
 		}
 		for _, t := range all {
-			if g.isLegalTarget(spec, t, controller) {
+			if g.isLegalTarget(spec, t, v) {
 				candidates[i] = append(candidates[i], t)
 			}
 		}

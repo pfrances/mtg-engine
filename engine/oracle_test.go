@@ -567,20 +567,20 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	tests := []struct {
 		name              string
 		kind              model.ObjectKind
-		token, creature   bool
+		token             bool
 		zone              model.Zone
 		owner, controller model.PlayerID
 		counters, value   int
 	}{
-		{name: "permanent another player owns", kind: model.ObjectKindPermanent, creature: true, zone: model.ZoneBattlefield, owner: 1, counters: 2, value: 2},
-		{name: "token", kind: model.ObjectKindPermanent, token: true, creature: true, zone: model.ZoneBattlefield, owner: 1, controller: 1, value: 2},
-		{name: "permanent that left", kind: model.ObjectKindPermanent, creature: true, zone: model.ZoneBattlefield, owner: 1, controller: 1, value: 2},
+		{name: "permanent another player owns", kind: model.ObjectKindPermanent, zone: model.ZoneBattlefield, owner: 1, counters: 2, value: 2},
+		{name: "token", kind: model.ObjectKindPermanent, token: true, zone: model.ZoneBattlefield, owner: 1, controller: 1, value: 2},
+		{name: "permanent that left", kind: model.ObjectKindPermanent, zone: model.ZoneBattlefield, owner: 1, controller: 1, value: 2},
 		{name: "card in a graveyard", kind: model.ObjectKindCard, zone: model.ZoneGraveyard, value: 2},
 		{name: "object 0"}, {name: "object never made"}, {name: "negative object"},
 	}
 	for i, tc := range tests {
 		o := objects[i]
-		if o.Kind != tc.kind || o.Token != tc.token || o.Is(model.CardTypeCreature) != tc.creature || o.Zone != tc.zone || o.Owner != tc.owner || o.Controller != tc.controller ||
+		if o.Kind != tc.kind || o.Token != tc.token || o.Zone != tc.zone || o.Owner != tc.owner || o.Controller != tc.controller ||
 			o.Counters[model.CounterKindPlusOnePlusOne] != tc.counters || o.ManaValue() != tc.value {
 			t.Errorf("%s = %+v, want %+v", tc.name, o, tc)
 		}

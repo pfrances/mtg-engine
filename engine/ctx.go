@@ -15,13 +15,29 @@ type view struct {
 
 var _ model.View = (*view)(nil)
 
+func (g *Game) view(source ObjectID, you PlayerID) *view {
+	return &view{g: g, source: source, you: you}
+}
+
 func (v *view) You() PlayerID                 { return v.you }
 func (v *view) Source() ObjectID              { return v.source }
 func (v *view) Life(p PlayerID) int           { return v.g.Life(p) }
-func (v *view) Hand(p PlayerID) []ObjectID    { return v.g.Hand(p) }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
-func (v *view) PermanentsControlledBy(p PlayerID) []ObjectID { return v.g.permanentsControlledBy(p) }
+func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.battlefield, &f) }
+
+func (v *view) Hand(p PlayerID, f ObjectFilter) []ObjectID { return v.matching(v.g.Hand(p), &f) }
+
+// matching returns the objects that match the filter, in a slice of its own.
+func (v *view) matching(ids []ObjectID, f *ObjectFilter) []ObjectID {
+	var matching []ObjectID
+	for _, id := range ids {
+		if v.matches(f, id) {
+			matching = append(matching, id)
+		}
+	}
+	return matching
+}
 
 func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
@@ -30,7 +46,7 @@ func (v *view) Object(id ObjectID) model.Object {
 	c := v.g.characteristics(id)
 	o := &v.g.objects[id]
 	return model.Object{
-		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: model.ListOf(c.subtypes...),
+		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
 		ID: id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
 		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), X: o.x,
@@ -136,8 +152,8 @@ func (r *resolution) ReturnToHand(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) { r.g.moveObject(id, zoneHand, r.g.owner(id)) })
 }
 
-func (r *resolution) SacrificeChosen(n int, matches func(model.Object) bool, players ...PlayerID) {
-	r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return matches(r.Object(id)) }, max(n, 0))
+func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) {
+	r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0))
 }
 
 // together does the action to all the objects at once (608.2f), once each, as one event, leaving out those that don't exist anymore, and abilities.

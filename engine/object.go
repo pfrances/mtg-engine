@@ -91,13 +91,13 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 }
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
-// Its subtypes and abilities are the slices of the card's [CardDef], which every copy of the card shares: they are read-only, so copy one before modifying it.
+// Its abilities are the slice of the card's [CardDef], which every copy of the card shares: it is read-only, so copy it before modifying it.
 type characteristics struct {
 	name         string
 	cost         ManaCost
 	supertypes   SupertypeSet
 	types        TypeSet
-	subtypes     []string
+	subtypes     model.List[string]
 	keywords     KeywordSet
 	toxic        int // the total toxic value (702.164b)
 	restrictions RestrictionSet

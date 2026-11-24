@@ -67,8 +67,7 @@ func aCreatureYouControlDies() model.TriggerCondition[model.LeftZone] {
 		if !e.Dies() {
 			return false
 		}
-		creature := v.Object(e.Object) // as it last was on the battlefield
-		return creature.Is(model.CardTypeCreature) && creature.Controller == v.You()
+		return creatureYouControl().Matches(v, v.Object(e.Object)) // as it last was on the battlefield
 	})
 }
 
@@ -113,13 +112,6 @@ func aPlayerAttacksOneOfYourOpponents() model.TriggerCondition[attackOn] {
 	return oncePer(func(v model.View, e model.AttackerDeclared) (attackOn, bool) {
 		attacked, ok := e.Attacked.Player()
 		return attackOn{e.Player, attacked}, ok && slices.Contains(v.Opponents(), attacked)
-	})
-}
-
-// controlled returns the permanents of the card type the player controls.
-func controlled(v model.View, p model.PlayerID, t model.CardType) []model.ObjectID {
-	return slices.DeleteFunc(v.PermanentsControlledBy(p), func(id model.ObjectID) bool {
-		return !v.Object(id).Is(t)
 	})
 }
 

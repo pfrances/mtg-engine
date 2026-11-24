@@ -204,7 +204,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
 	resolver := ability.resolver
 	if t := o.triggering; t != nil {
-		if !t.If(&view{g: g, source: g.Source(id), you: g.controller(id)}) {
+		if !t.If(g.view(g.Source(id), g.controller(id))) {
 			return // 608.2a, 603.4
 		}
 		resolver = t
@@ -212,7 +212,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	ctx := &ResolveCtx{g: g, object: id, controller: g.controller(id), source: g.Source(id), x: o.x, targets: slices.Clone(o.targets)}
 	ctx.legal = make([]bool, len(ability.Targets))
 	for i, spec := range ability.Targets {
-		ctx.legal[i] = g.isLegalTarget(spec, ctx.targets[i], ctx.controller)
+		ctx.legal[i] = g.isLegalTarget(spec, ctx.targets[i], g.view(ctx.source, ctx.controller))
 	}
 	if len(ctx.targets) > 0 && !slices.Contains(ctx.legal, true) {
 		return
@@ -276,7 +276,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindPutCounters:
 		g.putCountersOnEach(e, ctx)
 	case EffectKindSacrifice:
-		g.sacrificeEach(g.affected(e, ctx), func(p PlayerID, id ObjectID) bool { return g.matches(e.Filter, id, p) }, g.amount(e.Amount, ctx))
+		g.sacrificeEach(g.affected(e, ctx), func(p PlayerID, id ObjectID) bool { return g.view(ctx.source, p).matches(&e.Filter, id) }, g.amount(e.Amount, ctx))
 	case EffectKindModifyPT:
 		id := ctx.targets[e.Target].Object
 		n := g.amountFor(e.Amount, ctx, id)
@@ -330,7 +330,7 @@ func (g *Game) permanentsAffected(e Effect, ctx *ResolveCtx) []ObjectID {
 	players := g.affected(e, ctx)
 	var ids []ObjectID
 	for _, id := range g.battlefield {
-		if slices.Contains(players, g.controller(id)) && g.matches(e.Filter, id, ctx.controller) {
+		if slices.Contains(players, g.controller(id)) && g.view(ctx.source, ctx.controller).matches(&e.Filter, id) {
 			ids = append(ids, id)
 		}
 	}
@@ -362,7 +362,7 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx, it ObjectID) int {
 	case amountCount:
 		n := 0
 		for _, id := range g.battlefield {
-			if g.matches(a.filter, id, ctx.controller) {
+			if g.view(ctx.source, ctx.controller).matches(&a.filter, id) {
 				n++
 			}
 		}
@@ -449,7 +449,7 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
 	var found []ObjectID
 	for _, id := range g.players[p].library {
-		if g.matches(f, id, p) {
+		if g.view(0, p).matches(&f, id) {
 			found = append(found, id)
 		}
 	}

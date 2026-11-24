@@ -51,7 +51,7 @@ func (g *Game) CastCommander(p PlayerID, id ObjectID, choices CastChoices) error
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	if err := g.checkTargets(g.targetSpecs(id), choices.Targets, p); err != nil {
+	if err := g.checkTargets(g.targetSpecs(id), choices.Targets, g.view(id, p)); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	c.commandZoneCasts++

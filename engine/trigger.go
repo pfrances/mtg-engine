@@ -70,13 +70,14 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 	if len(ability.Targets) == 0 {
 		return
 	}
-	candidates := g.targetCandidates(ability.Targets, controller)
+	v := g.view(t.Source, controller)
+	candidates := g.targetCandidates(ability.Targets, v)
 	if slices.ContainsFunc(candidates, func(legal []Target) bool { return len(legal) == 0 }) {
 		g.removeObject(id) // 603.3d
 		return
 	}
 	targets := g.chooser.Targets(g, controller, id, candidates)
-	if g.checkTargets(ability.Targets, targets, controller) != nil {
+	if g.checkTargets(ability.Targets, targets, v) != nil {
 		g.removeObject(id)
 		return
 	}
@@ -144,7 +145,7 @@ func (g *Game) triggers(seen model.List[model.Event], t pendingTrigger) []foundT
 	if seen.Len() == 0 {
 		return nil
 	}
-	v := &view{g: g, source: t.Source, you: t.controller}
+	v := g.view(t.Source, t.controller)
 	var found []foundTrigger
 	event := 0
 	for _, tr := range t.ability.triggered.Triggers(v, seen) {
@@ -293,7 +294,7 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e model.Event) bool {
 	case model.BecameTarget:
 		return t.Kind == TriggerKindBecomesTargetOfSpell && g.becameTargetOfSpell(t, s, e)
 	case model.SpellCast:
-		return t.Kind == TriggerKindYouCastSpell && g.controller(e.Spell) == g.controller(s.id) && g.matches(t.Filter, e.Spell, g.controller(s.id)) && s.saw()
+		return t.Kind == TriggerKindYouCastSpell && g.controller(e.Spell) == g.controller(s.id) && g.view(s.id, g.controller(s.id)).matches(&t.Filter, e.Spell) && s.saw()
 	case model.Proliferated:
 		return t.Kind == TriggerKindYouProliferate && e.Player == g.controller(s.id) && s.saw()
 	case model.StepBegan:
@@ -308,13 +309,13 @@ func (g *Game) entersFor(t Trigger, s possibleSource, entering ObjectID) bool {
 	if t.Self {
 		return entering == s.id
 	}
-	return s.saw() && g.matches(t.Filter, entering, g.controller(s.id))
+	return s.saw() && g.view(s.id, g.controller(s.id)).matches(&t.Filter, entering)
 }
 
 // becameTargetOfSpell reports whether the event is a permanent matching the trigger's filter, relative to the source's controller, becoming the target of a spell,
 // with the source on the battlefield (603.2e). A creature spell isn't a creature (109.2), so it doesn't count.
 func (g *Game) becameTargetOfSpell(t Trigger, s possibleSource, e model.BecameTarget) bool {
-	return !g.isAbility(e.Of) && g.permanent(e.Object) != nil && g.matches(t.Filter, e.Object, g.controller(s.id)) && s.saw()
+	return !g.isAbility(e.Of) && g.permanent(e.Object) != nil && g.view(s.id, g.controller(s.id)).matches(&t.Filter, e.Object) && s.saw()
 }
 
 func isPlayer(r model.Recipient) bool {

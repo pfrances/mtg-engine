@@ -12,10 +12,10 @@ type View interface {
 	Opponents() []PlayerID
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
-	// PermanentsControlledBy returns the permanents the player controls (110.2), in the order they entered the battlefield.
-	PermanentsControlledBy(p PlayerID) []ObjectID
-	// Hand returns the objects in the player's hand (402.1).
-	Hand(p PlayerID) []ObjectID
+	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".
+	Permanents(f ObjectFilter) []ObjectID
+	// Hand returns the cards in the player's hand that match (402.1): "land cards".
+	Hand(p PlayerID, f ObjectFilter) []ObjectID
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
 }
@@ -59,7 +59,7 @@ type Ctx interface {
 	PutOntoBattlefield(ids ...ObjectID)
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
 	ReturnToHand(ids ...ObjectID)
-	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, or all of them if there are fewer (701.21a):
+	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, for you, or all of them if there are fewer (701.21a):
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
-	SacrificeChosen(n int, matches func(Object) bool, players ...PlayerID)
+	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID)
 }

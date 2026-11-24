@@ -9,8 +9,7 @@ func metastaticEvangel() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, human, "Cleric"), Power: 3, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(each(func(v model.View, e model.EnteredZone) bool {
-				entering := v.Object(e.Object)
-				return e.Object != v.Source() && entering.Is(model.CardTypeCreature) && !entering.Token && entering.Controller == v.You()
+				return e.To == model.ZoneBattlefield && another(nontoken(creatureYouControl())).Matches(v, v.Object(e.Object))
 			}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.Proliferate() }),
 		},
 	})

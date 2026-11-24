@@ -11,7 +11,7 @@ func nornsDecree() *model.OracleCard {
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(oncePer(func(v model.View, e model.DamageDealt) (opponent model.PlayerID, ok bool) {
 				source := v.Object(e.Source)
-				return source.Controller, e.Combat && e.To.Is(v.You()) && source.Is(model.CardTypeCreature) && source.Controller != v.You()
+				return source.Controller, e.Combat && e.To.Is(v.You()) && anOpponentControls(creature()).Matches(v, source)
 			}), func(ctx model.Ctx, opponent model.PlayerID) {
 				ctx.GetCounters(model.CounterKindPoison, 1, opponent)
 			}),

@@ -17,7 +17,7 @@ type CardDef struct {
 	Cost       ManaCost
 	Supertypes SupertypeSet
 	Types      TypeSet
-	Subtypes   []string
+	Subtypes   model.List[string]
 	Keywords   KeywordSet
 	// Toxic is the card's total toxic value, the sum of the N of its toxic N abilities (702.164b); 0 for a card without toxic.
 	Toxic int
@@ -232,11 +232,11 @@ func catalogCards() []*CardDef {
 	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
-		{Name: plains, Supertypes: basicLand, Types: land, Subtypes: []string{plains}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
-		{Name: island, Supertypes: basicLand, Types: land, Subtypes: []string{island}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
-		{Name: swamp, Supertypes: basicLand, Types: land, Subtypes: []string{swamp}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
-		{Name: mountain, Supertypes: basicLand, Types: land, Subtypes: []string{mountain}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
-		{Name: forest, Supertypes: basicLand, Types: land, Subtypes: []string{forest}, Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
+		{Name: plains, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(plains), Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
+		{Name: island, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(island), Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
+		{Name: swamp, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(swamp), Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
+		{Name: mountain, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(mountain), Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
+		{Name: forest, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(forest), Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
 		// {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
 		{Name: "Ancient Tomb", Types: land, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindFixed, Mana: Mana{ColorColorless: 2}, Damage: 2}}}},
 		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
@@ -250,59 +250,59 @@ func catalogCards() []*CardDef {
 			Name: "Fellwar Stone", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindOpponentLandColor}}},
 		},
 		{
-			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, elf, warrior},
+			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf(phyrexian, elf, warrior),
 			Keywords: NewKeywordSet(KeywordInfect), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{elf, druid},
+			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf(elf, druid),
 			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
-		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bear"}, Power: 2, Toughness: 2},
+		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf("Bear"), Power: 2, Toughness: 2},
 		{
-			Name: "Serra Angel", Cost: ManaCost{Symbols: Mana{ColorWhite: 2}, Generic: 3}, Types: creature, Subtypes: []string{"Angel"},
+			Name: "Serra Angel", Cost: ManaCost{Symbols: Mana{ColorWhite: 2}, Generic: 3}, Types: creature, Subtypes: model.ListOf("Angel"),
 			Keywords: NewKeywordSet(KeywordFlying, KeywordVigilance), Power: 4, Toughness: 4,
 		},
 		{
-			Name: "Giant Spider", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Spider"},
+			Name: "Giant Spider", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 3}, Types: creature, Subtypes: model.ListOf("Spider"),
 			Keywords: NewKeywordSet(KeywordReach), Power: 2, Toughness: 4,
 		},
 		{
-			Name: "Vampire Nighthawk", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{"Vampire", "Shaman"},
+			Name: "Vampire Nighthawk", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: model.ListOf("Vampire", "Shaman"),
 			Keywords: NewKeywordSet(KeywordFlying, KeywordDeathtouch, KeywordLifelink), Power: 2, Toughness: 3,
 		},
 		{
-			Name: "Typhoid Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}}, Types: creature, Subtypes: []string{"Rat"},
+			Name: "Typhoid Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}}, Types: creature, Subtypes: model.ListOf("Rat"),
 			Keywords: NewKeywordSet(KeywordDeathtouch), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Pestilent Syphoner", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Insect"},
+			Name: "Pestilent Syphoner", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf(phyrexian, "Insect"),
 			Keywords: NewKeywordSet(KeywordFlying), Toxic: 1, Power: 1, Toughness: 1,
 		},
 		{
 			// Flying. Whenever Thrummingbird deals combat damage to a player, proliferate.
-			Name: "Thrummingbird", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{"Bird", "Horror"},
+			Name: "Thrummingbird", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf("Bird", "Horror"),
 			Keywords: NewKeywordSet(KeywordFlying), Power: 1, Toughness: 1,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		{
-			Name: "Youthful Knight", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Knight"},
+			Name: "Youthful Knight", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf(human, "Knight"),
 			Keywords: NewKeywordSet(KeywordFirstStrike), Power: 2, Toughness: 1,
 		},
 		{
-			Name: "Fencing Ace", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Soldier"},
+			Name: "Fencing Ace", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf(human, "Soldier"),
 			Keywords: NewKeywordSet(KeywordDoubleStrike), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Colossal Dreadmaw", Cost: ManaCost{Symbols: Mana{ColorGreen: 2}, Generic: 4}, Types: creature, Subtypes: []string{"Dinosaur"},
+			Name: "Colossal Dreadmaw", Cost: ManaCost{Symbols: Mana{ColorGreen: 2}, Generic: 4}, Types: creature, Subtypes: model.ListOf("Dinosaur"),
 			Keywords: NewKeywordSet(KeywordTrample), Power: 6, Toughness: 6,
 		},
 		{
-			Name: "Boggart Brute", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 2}, Types: creature, Subtypes: []string{"Goblin", warrior},
+			Name: "Boggart Brute", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 2}, Types: creature, Subtypes: model.ListOf("Goblin", warrior),
 			Keywords: NewKeywordSet(KeywordMenace), Power: 3, Toughness: 2,
 		},
 		{
 			// Infect. Blighted Agent can't be blocked.
-			Name: "Blighted Agent", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, human, "Rogue"},
+			Name: "Blighted Agent", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf(phyrexian, human, "Rogue"),
 			Keywords: NewKeywordSet(KeywordInfect), Restrictions: NewRestrictionSet(RestrictionCantBeBlocked), Power: 1, Toughness: 1,
 		},
 		{
@@ -310,36 +310,36 @@ func catalogCards() []*CardDef {
 			// TODO(#38): {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
 			// It can't be blocked by creatures of that color this turn. It needs Phyrexian mana (#31) and effects granting abilities until end of turn, applied in layers (613).
 			Name: "Skrelv, Defector Mite", Cost: ManaCost{Symbols: Mana{ColorWhite: 1}}, Supertypes: legendary, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature),
-			Subtypes: []string{phyrexian, "Mite"}, Toxic: 1, Restrictions: NewRestrictionSet(RestrictionCantBlock), Power: 1, Toughness: 1,
+			Subtypes: model.ListOf(phyrexian, "Mite"), Toxic: 1, Restrictions: NewRestrictionSet(RestrictionCantBlock), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Gladecover Scout", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{elf, "Scout"},
+			Name: "Gladecover Scout", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf(elf, "Scout"),
 			Keywords: NewKeywordSet(KeywordHexproof), Power: 1, Toughness: 1,
 		},
 		{
-			Name: "Simic Sky Swallower", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 5}, Types: creature, Subtypes: []string{"Leviathan"},
+			Name: "Simic Sky Swallower", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 5}, Types: creature, Subtypes: model.ListOf("Leviathan"),
 			Keywords: NewKeywordSet(KeywordFlying, KeywordTrample, KeywordShroud), Power: 6, Toughness: 6,
 		},
 		{
-			Name: "Darksteel Myr", Cost: ManaCost{Generic: 3}, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature), Subtypes: []string{"Myr"},
+			Name: "Darksteel Myr", Cost: ManaCost{Generic: 3}, Types: NewTypeSet(CardTypeArtifact, CardTypeCreature), Subtypes: model.ListOf("Myr"),
 			Keywords: NewKeywordSet(KeywordIndestructible), Power: 0, Toughness: 1,
 		},
 		{
 			// Trample. Toxic 1. Whenever Bloated Contaminator deals combat damage to a player, proliferate.
-			Name: "Bloated Contaminator", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{phyrexian, "Rhino"},
+			Name: "Bloated Contaminator", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: model.ListOf(phyrexian, "Rhino"),
 			Keywords: NewKeywordSet(KeywordTrample), Toxic: 1, Power: 4, Toughness: 4,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindDealsCombatDamageToAPlayer}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
 		{
 			// Flying. {T}: Add one mana of any color.
-			Name: "Birds of Paradise", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{"Bird"},
+			Name: "Birds of Paradise", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf("Bird"),
 			Keywords: NewKeywordSet(KeywordFlying), Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}}, Power: 0, Toughness: 1,
 		},
-		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: []string{"Giant"}, Power: 3, Toughness: 3},
+		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: model.ListOf("Giant"), Power: 3, Toughness: 3},
 		{
 			// Flying, vigilance, deathtouch, lifelink. At the beginning of your end step, proliferate.
 			Name: "Atraxa, Praetors' Voice", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1, ColorBlack: 1, ColorGreen: 1}},
-			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, "Angel", "Horror"}, Power: 4, Toughness: 4,
+			Supertypes: legendary, Types: creature, Subtypes: model.ListOf(phyrexian, "Angel", "Horror"), Power: 4, Toughness: 4,
 			Keywords:  NewKeywordSet(KeywordFlying, KeywordVigilance, KeywordDeathtouch, KeywordLifelink),
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindBeginningOfYourStep, Step: StepEnd}, Effects: []Effect{{Kind: EffectKindProliferate}}}},
 		},
@@ -347,16 +347,16 @@ func catalogCards() []*CardDef {
 			// Whenever you proliferate, draw a card.
 			// TODO(#25): When Ezuri enters, you may pay {3}. If you do, proliferate twice. It needs a cost paid optionally as a triggered ability resolves.
 			Name: "Ezuri, Stalker of Spheres", Cost: ManaCost{Symbols: Mana{ColorGreen: 1, ColorBlue: 1}, Generic: 2},
-			Supertypes: legendary, Types: creature, Subtypes: []string{phyrexian, elf, warrior}, Power: 3, Toughness: 3,
+			Supertypes: legendary, Types: creature, Subtypes: model.ListOf(phyrexian, elf, warrior), Power: 3, Toughness: 3,
 			Abilities: []Ability{{Trigger: Trigger{Kind: TriggerKindYouProliferate}, Effects: []Effect{{Kind: EffectKindDraw, Amount: Fixed(1)}}}},
 		},
 		{
 			Name: "Tobias Andrion", Cost: ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, Generic: 3},
-			Supertypes: legendary, Types: creature, Subtypes: []string{human, "Advisor"}, Power: 4, Toughness: 4,
+			Supertypes: legendary, Types: creature, Subtypes: model.ListOf(human, "Advisor"), Power: 4, Toughness: 4,
 		},
 		{
 			// Whenever Zulaport Cutthroat or another creature you control dies, each opponent loses 1 life and you gain 1 life.
-			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: []string{human, "Rogue", "Ally"},
+			Name: "Zulaport Cutthroat", Cost: ManaCost{Symbols: Mana{ColorBlack: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf(human, "Rogue", "Ally"),
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindCreatureYouControlDies},
 				Effects: []Effect{{Kind: EffectKindLoseLife, Players: PlayersEachOpponent, Amount: Fixed(1)}, {Kind: EffectKindGainLife, Amount: Fixed(1)}},
@@ -396,18 +396,18 @@ func catalogCards() []*CardDef {
 		{
 			Name: "Farseek", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
 			Abilities: []Ability{{Effects: []Effect{{
-				Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{plains, island, swamp, mountain}}, Tapped: true,
+				Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: model.ListOf(plains, island, swamp, mountain)}, Tapped: true,
 			}}}},
 		},
 		// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
 		{
 			Name: "Nature's Lore", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
-			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: model.ListOf(forest)}}}}},
 		},
 		// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
 		{
 			Name: "Three Visits", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: sorcery,
-			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: []string{forest}}}}}},
+			Abilities: []Ability{{Effects: []Effect{{Kind: EffectKindSearchToBattlefield, Filter: ObjectFilter{Subtypes: model.ListOf(forest)}}}}},
 		},
 		// Search your library for a card, put that card into your hand, then shuffle.
 		{
@@ -446,7 +446,7 @@ func catalogCards() []*CardDef {
 		},
 		// Toxic 1. Whenever a creature you control becomes the target of a spell, target opponent gets a poison counter.
 		{
-			Name: "Venerated Rotpriest", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: []string{phyrexian, druid},
+			Name: "Venerated Rotpriest", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf(phyrexian, druid),
 			Toxic: 1, Power: 1, Toughness: 2,
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindBecomesTargetOfSpell, Filter: ObjectFilter{Types: creature, Controller: ControllerYou}},
@@ -483,7 +483,7 @@ func catalogCards() []*CardDef {
 		},
 		// Infect. When Ichor Rats enters, each player gets a poison counter.
 		{
-			Name: "Ichor Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: []string{phyrexian, "Rat"},
+			Name: "Ichor Rats", Cost: ManaCost{Symbols: Mana{ColorBlack: 2}, Generic: 1}, Types: creature, Subtypes: model.ListOf(phyrexian, "Rat"),
 			Keywords: NewKeywordSet(KeywordInfect), Power: 2, Toughness: 1,
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindEnters, Self: true},
@@ -492,7 +492,7 @@ func catalogCards() []*CardDef {
 		},
 		// Landfall — Whenever a land you control enters, proliferate.
 		{
-			Name: "Evolution Sage", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: []string{elf, druid},
+			Name: "Evolution Sage", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 2}, Types: creature, Subtypes: model.ListOf(elf, druid),
 			Power: 3, Toughness: 2,
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindEnters, Filter: ObjectFilter{Types: land, Controller: ControllerYou}},
@@ -501,7 +501,7 @@ func catalogCards() []*CardDef {
 		},
 		// Whenever you cast a noncreature spell, proliferate.
 		{
-			Name: "Flux Channeler", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2}, Types: creature, Subtypes: []string{human, "Wizard"},
+			Name: "Flux Channeler", Cost: ManaCost{Symbols: Mana{ColorBlue: 1}, Generic: 2}, Types: creature, Subtypes: model.ListOf(human, "Wizard"),
 			Power: 2, Toughness: 2,
 			Abilities: []Ability{{
 				Trigger: Trigger{Kind: TriggerKindYouCastSpell, Filter: ObjectFilter{ExcludedTypes: creature}},
