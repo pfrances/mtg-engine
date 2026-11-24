@@ -8,7 +8,7 @@ func nornsDecree() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Norn's Decree", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 		Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Triggered: []model.TriggeredAbility{
+		Abilities: model.AbilitiesOf(
 			model.WheneverThat(
 				model.OncePer(func(v model.View, e model.DamageDealt) (opponent model.PlayerID, ok bool) {
 					source := v.Object(e.Source)
@@ -28,6 +28,6 @@ func nornsDecree() *model.OracleCard {
 				}),
 				func(ctx model.Ctx, attack model.Group[model.PlayerID, model.Recipient]) { ctx.Draw(1, attack.Key) },
 			),
-		},
+		),
 	})
 }

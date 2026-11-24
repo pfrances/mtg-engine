@@ -69,7 +69,7 @@ func (DefaultChooser) CombatDamage(g *Game, attacker ObjectID, blockers []Object
 	for i, id := range blockers {
 		n := amount
 		if trample || i < len(blockers)-1 {
-			lethal := max(g.characteristics(id).toughness-g.objects[id].damage, 0) // lethal damage (120.6)
+			lethal := max(g.characteristics(id).Toughness-g.objects[id].damage, 0) // lethal damage (120.6)
 			if deathtouch && lethal > 0 {
 				lethal = 1 // 702.2c
 			}

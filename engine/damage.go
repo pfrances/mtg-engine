@@ -41,10 +41,10 @@ func (g *Game) dealOne(d damage) {
 		pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 	}
 	source := g.characteristics(d.source)
-	keywords := source.keywords
+	keywords := source.Abilities.Keywords()
 	infect := keywords.Has(KeywordInfect)
 	if toPlayer && d.combat {
-		g.addPlayerCounters(d.player, CounterKindPoison, source.toxic) // 702.164c, 120.3g
+		g.addPlayerCounters(d.player, CounterKindPoison, source.Abilities.ToxicValue()) // 702.164c, 120.3g
 	}
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b

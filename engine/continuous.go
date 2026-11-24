@@ -66,8 +66,8 @@ func (g *Game) applyLayers(table []layeredRow) {
 			for i := range table {
 				c := &g.objects[table[i].id].counters
 				n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
-				table[i].c.power += n
-				table[i].c.toughness += n
+				table[i].c.Power += n
+				table[i].c.Toughness += n
 			}
 		}
 	}
@@ -81,8 +81,8 @@ func applyEffect(e *continuousEffect, table []layeredRow) {
 			continue
 		}
 		if e.layer == layerPTModify { // the engine generates effects of no other layer yet
-			r.c.power += e.power
-			r.c.toughness += e.toughness
+			r.c.Power += e.power
+			r.c.Toughness += e.toughness
 		}
 	}
 }

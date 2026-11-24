@@ -13,8 +13,9 @@ func contaminantGrafter() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Contaminant Grafter", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 4},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, druid),
-		Keywords: model.NewKeywordSet(model.KeywordTrample), Toxic: 1, Power: 5, Toughness: 5,
-		Triggered: []model.TriggeredAbility{
+		Power: 5, Toughness: 5,
+		Abilities: model.AbilitiesOf(
+			model.KeywordTrample, model.Toxic(1),
 			model.Whenever(
 				model.OncePer(func(v model.View, e model.DamageDealt) (struct{}, bool) {
 					_, toPlayer := e.To.Player()
@@ -33,6 +34,6 @@ func contaminantGrafter() *model.OracleCard {
 					}
 				},
 			),
-		},
+		),
 	})
 }

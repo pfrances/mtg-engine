@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"fmt"
 
 	"mtg-engine/model"
@@ -25,9 +24,9 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 		if _, ok := c.defs[def.Name]; ok {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", def.Name)
 		}
-		for i := range def.Abilities {
-			if zones := def.Abilities[i].zones; zones.Has(zoneLibrary) || zones.Has(zoneHand) {
-				return nil, fmt.Errorf("building a catalog: card %s: triggered ability %d functions in a hand or library", def.Name, i)
+		for i, a := range def.compiled.All() {
+			if a, ok := a.(*Ability); ok && (a.zones.Has(zoneLibrary) || a.zones.Has(zoneHand)) {
+				return nil, fmt.Errorf("building a catalog: card %s: ability %d functions in a hand or library", def.Name, i)
 			}
 		}
 		c.defs[def.Name] = def
@@ -49,20 +48,12 @@ func (c *Catalog) lookup(name string) (def *CardDef, ok bool) {
 // definition returns the engine's definition of what the copiable values describe.
 // It lasts until the engine reads the copiable values themselves, once none of its own cards is left.
 func definition(v model.CopiableValues) *CardDef {
-	def := &CardDef{
-		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes,
-		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
-	}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)
 	}
-	for i := range v.Triggered {
-		a := &v.Triggered[i]
-		def.Abilities = append(def.Abilities, Ability{Targets: a.Targets(), triggered: a, zones: cmp.Or(a.Zones(), usual)})
+	return &CardDef{
+		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes, Power: v.Power, Toughness: v.Toughness,
+		compiled: compileAll(v.Abilities, usual),
 	}
-	if s, ok := v.Spell(); ok {
-		def.Abilities = append(def.Abilities, Ability{Targets: s.Targets(), resolver: s})
-	}
-	return def
 }

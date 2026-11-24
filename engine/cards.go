@@ -30,6 +30,9 @@ type CardDef struct {
 	AdditionalCost Cost
 	Power          int // a creature's power (208.1)
 	Toughness      int // a creature's toughness (208.1)
+
+	// compiled are the abilities of a card of a [Catalog], which the definition has instead of those above.
+	compiled model.Abilities
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).

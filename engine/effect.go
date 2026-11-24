@@ -358,7 +358,7 @@ func (g *Game) calculate(a Amount, ctx *ResolveCtx, it ObjectID) int {
 		if !ctx.Legal(a.target) {
 			return 0 // 608.2b: an effect gets no information from an illegal target
 		}
-		return g.characteristics(ctx.targets[a.target].Object).power
+		return g.characteristics(ctx.targets[a.target].Object).Power
 	case amountX:
 		return ctx.x
 	case amountCount:

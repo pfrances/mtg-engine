@@ -1,6 +1,7 @@
 package model
 
-// Keyword is a keyword ability (702); the catalog holds only the ones the engine applies.
+// Keyword is a keyword ability (702.1), which the keyword says all of: "flying". One with a number or a quality has a type of its own, as [Toxic].
+// The list holds only the ones the engine applies.
 type Keyword int
 
 const (
@@ -32,7 +33,51 @@ const (
 	KeywordShroud
 	// KeywordIndestructible keeps the permanent from being destroyed (702.12).
 	KeywordIndestructible
+	// KeywordToxic is what every [Toxic] ability has, whatever its number: "with toxic" (702.1d, 702.164). It isn't an ability by itself.
+	KeywordToxic
 )
+
+// Category returns the category of the ability, static for every keyword of the list: 702.11a for hexproof, say.
+func (k Keyword) Category() AbilityCategory { return AbilityCategoryStatic }
+
+// Toxic is the keyword ability "toxic N", the number being N (702.164a).
+type Toxic int
+
+// Category returns the category of the ability (702.164a).
+func (n Toxic) Category() AbilityCategory { return AbilityCategoryStatic }
+
+// keywordOf returns the keyword of a keyword ability; 0 for another ability.
+func keywordOf(a Ability) Keyword {
+	switch a := a.(type) {
+	case Keyword:
+		return a
+	case Toxic:
+		return KeywordToxic
+	default:
+		return 0
+	}
+}
+
+func keywordsOf(abilities []Ability) KeywordSet {
+	var s KeywordSet
+	for _, a := range abilities {
+		if k := keywordOf(a); k != 0 {
+			s |= NewKeywordSet(k)
+		}
+	}
+	return s
+}
+
+// toxicOf returns the total toxic value (702.164b).
+func toxicOf(abilities []Ability) int {
+	total := 0
+	for _, a := range abilities {
+		if n, ok := a.(Toxic); ok {
+			total += int(n)
+		}
+	}
+	return total
+}
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64
@@ -49,7 +94,7 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 // Has reports whether the set holds the keyword.
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
-// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), other than a keyword's; the catalog holds only the ones the engine applies.
+// Restriction restricts how a creature blocks or is blocked (509.1b), which isn't a characteristic of it (109.3, 113.12); the list holds only the ones the engine applies.
 type Restriction int
 
 const (

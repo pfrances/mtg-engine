@@ -32,7 +32,7 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
 	if !g.inZone(id, zoneHand, p) {
 		return 0, fmt.Errorf("playing %s: %w", g.label(id), ErrNotInHand)
 	}
-	if !g.characteristics(id).types.Has(CardTypeLand) {
+	if !g.characteristics(id).Types.Has(CardTypeLand) {
 		return 0, fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
 	pl.landsPlayed++

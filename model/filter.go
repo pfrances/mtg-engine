@@ -35,7 +35,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
 		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
 		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
-		o.Keywords&f.Keywords != f.Keywords, o.Keywords&f.ExcludedKeywords != 0,
+		o.Abilities.keywords&f.Keywords != f.Keywords, o.Abilities.keywords&f.ExcludedKeywords != 0,
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
 		!f.Controller.Allows(o.Controller, v.You()):

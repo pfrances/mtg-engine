@@ -14,7 +14,8 @@ type card struct {
 	commander bool     // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1).
 	// TODO: let effects create tokens (701.7), which cease to exist anywhere but on the battlefield (704.5d).
-	token bool
+	token     bool
+	abilities model.Abilities // those of its definition, as the engine has them
 	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.
 	triggerZones model.ZoneSet
 	triggerKinds model.EventKinds
@@ -28,7 +29,7 @@ type object struct {
 	card CardID // 0, no card, for an ability on the stack (405.1)
 	// source is the object an ability on the stack comes from (113.7); 0 for a card.
 	source ObjectID
-	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [CardDef], so it is read-only.
+	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's abilities, so it is read-only.
 	ability *Ability
 	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
 	targets []Target
@@ -61,7 +62,7 @@ func (g *Game) Name(id ObjectID) string {
 	if !g.known(id) {
 		return ""
 	}
-	return g.characteristics(id).name
+	return g.characteristics(id).Name
 }
 
 // Power returns the object's power (208.1), counters included (122.1a); an object that has ceased to exist keeps the power it last had.
@@ -70,7 +71,7 @@ func (g *Game) Power(id ObjectID) int {
 	if !g.known(id) {
 		return 0
 	}
-	return g.characteristics(id).power
+	return g.characteristics(id).Power
 }
 
 // Toughness returns the object's toughness (208.1), counters included (122.1a); an object that has ceased to exist keeps the toughness it last had.
@@ -79,7 +80,7 @@ func (g *Game) Toughness(id ObjectID) int {
 	if !g.known(id) {
 		return 0
 	}
-	return g.characteristics(id).toughness
+	return g.characteristics(id).Toughness
 }
 
 // Controller returns the player who controls the object (108.4); an object that has ceased to exist keeps the controller it last had.
@@ -92,19 +93,11 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 }
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
-// Its abilities are the slice of the card's [CardDef], which every copy of the card shares: it is read-only, so copy it before modifying it.
+// Each ability is one of the engine's, which [compile] builds, or a keyword ability of the model.
 type characteristics struct {
-	name         string
-	cost         ManaCost
-	supertypes   SupertypeSet
-	types        TypeSet
-	subtypes     model.List[string]
-	keywords     KeywordSet
-	toxic        int // the total toxic value (702.164b)
-	restrictions RestrictionSet
-	abilities    []Ability
-	power        int
-	toughness    int
+	model.Characteristics
+
+	restrictions RestrictionSet // how it blocks or is blocked, which isn't a characteristic but is worked out after them (613.11)
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
@@ -118,7 +111,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
-		return characteristics{name: g.characteristics(o.source).name}
+		return characteristics{Name: g.characteristics(o.source).Name}
 	}
 	if o.lastKnown != nil {
 		return *o.lastKnown
@@ -131,19 +124,18 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 
 // printed returns the characteristics printed on the object's card (109.3).
 func (g *Game) printed(id ObjectID) characteristics {
-	def := g.cards[g.objects[id].card].def
+	c := &g.cards[g.objects[id].card]
 	return characteristics{
-		name:         def.Name,
-		cost:         def.Cost,
-		supertypes:   def.Supertypes,
-		types:        def.Types,
-		subtypes:     def.Subtypes,
-		keywords:     def.Keywords,
-		toxic:        def.Toxic,
-		restrictions: def.Restrictions,
-		abilities:    def.Abilities,
-		power:        def.Power,
-		toughness:    def.Toughness,
+		Name:       c.def.Name,
+		ManaCost:   c.def.Cost,
+		Supertypes: c.def.Supertypes,
+		Types:      c.def.Types,
+		Subtypes:   c.def.Subtypes,
+		Abilities:  c.abilities,
+		Power:      c.def.Power,
+		Toughness:  c.def.Toughness,
+
+		restrictions: c.def.Restrictions,
 	}
 }
 
@@ -182,10 +174,10 @@ func (g *Game) kind(id ObjectID) model.ObjectKind {
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }
 
 // hasKeyword reports whether the object has the keyword ability (702).
-func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
+func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).Abilities.Has(k) }
 
 // isCreature reports whether the object is a creature (302).
-func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }
+func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }
 
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
@@ -198,8 +190,8 @@ func (g *Game) isSummoningSick(id ObjectID) bool {
 func (g *Game) dies(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects[id]
-	destroyed := !c.keywords.Has(KeywordIndestructible) && (o.damage >= c.toughness || o.deathtouched)
-	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || destroyed)
+	destroyed := !c.Abilities.Has(KeywordIndestructible) && (o.damage >= c.Toughness || o.deathtouched)
+	return c.Types.Has(CardTypeCreature) && (c.Toughness <= 0 || destroyed)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.
@@ -226,9 +218,13 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
-	c := card{def: def, owner: owner, commander: commander}
-	for i := range def.Abilities {
-		zones, kinds := def.Abilities[i].triggersIn()
+	c := card{def: def, owner: owner, commander: commander, abilities: def.abilityList()}
+	for _, a := range c.abilities.All() {
+		a, ok := a.(*Ability)
+		if !ok {
+			continue
+		}
+		zones, kinds := a.triggersIn()
 		c.triggerZones |= zones
 		c.triggerKinds |= kinds
 		for z := range model.Zone(len(g.triggerKinds)) {

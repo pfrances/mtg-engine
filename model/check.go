@@ -24,12 +24,11 @@ func (v *CopiableValues) check() error {
 	if err := v.Characteristics.check(); err != nil {
 		return err
 	}
-	if v.isSpell {
-		if err := v.spell.check(); err != nil {
-			return err
-		}
+	if err := v.Abilities.check(); err != nil {
+		return err
 	}
-	if isSpell := v.Types.Has(CardTypeInstant) || v.Types.Has(CardTypeSorcery); isSpell != v.isSpell || isSpell == v.Types.IsPermanent() {
+	_, hasSpell := v.Spell()
+	if isSpell := v.Types.Has(CardTypeInstant) || v.Types.Has(CardTypeSorcery); isSpell != hasSpell || isSpell == v.Types.IsPermanent() {
 		return errors.New("the card types don't fit: an instant or sorcery can't be a permanent, and any other card is one") // 110.4, 308.1
 	}
 	if v.Types.Has(CardTypeInstant) && v.Types.Has(CardTypeSorcery) {
@@ -37,11 +36,6 @@ func (v *CopiableValues) check() error {
 	}
 	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
-	}
-	for i := range v.Triggered {
-		if err := v.Triggered[i].check(); err != nil {
-			return fmt.Errorf("triggered ability %d: %w", i, err)
-		}
 	}
 	return nil
 }
@@ -55,12 +49,50 @@ func (c *Characteristics) check() error {
 			return errors.New("an empty subtype")
 		}
 	}
-	for _, n := range append(c.ManaCost.Symbols[:], c.ManaCost.Generic, c.ManaCost.X, c.Toxic) {
+	for _, n := range append(c.ManaCost.Symbols[:], c.ManaCost.Generic, c.ManaCost.X) {
 		if n < 0 {
-			return errors.New("a negative number in the mana cost or the toxic value") // 107.1b
+			return errors.New("a negative number in the mana cost") // 107.1b
 		}
 	}
 	return nil
+}
+
+// check returns why one of the abilities isn't one a card has (113.3), if one isn't.
+func (a Abilities) check() error {
+	spells := 0
+	for i, b := range a.list {
+		if err := checkAbility(b); err != nil {
+			return fmt.Errorf("ability %d: %w", i, err)
+		}
+		if b.Category() == AbilityCategorySpell {
+			spells++
+		}
+	}
+	if spells > 1 {
+		return errors.New("several spell abilities")
+	}
+	return nil
+}
+
+func checkAbility(a Ability) error {
+	switch a := a.(type) {
+	case SpellAbility:
+		return a.check()
+	case TriggeredAbility:
+		return a.check()
+	case Keyword:
+		if a < KeywordInfect || a >= KeywordToxic {
+			return fmt.Errorf("keyword %d, which isn't an ability", int(a))
+		}
+		return nil
+	case Toxic:
+		if a < 0 {
+			return errors.New("a negative number in toxic") // 107.1b
+		}
+		return nil
+	default:
+		return fmt.Errorf("a %T, which isn't an ability of one of the four categories", a) // 113.3
+	}
 }
 
 func (a SpellAbility) check() error {

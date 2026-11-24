@@ -21,7 +21,7 @@ func TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs(t *testing.T) {
 	legendary := model.NewSupertypeSet(model.SupertypeLegendary)
 	flying, trample := model.NewKeywordSet(model.KeywordFlying), model.NewKeywordSet(model.KeywordTrample)
 	bird := model.Object{
-		ID: 1, Kind: model.ObjectKindPermanent, Types: creature, Supertypes: legendary, Subtypes: model.ListOf("Bird", "Wizard"), Keywords: flying, Token: true,
+		ID: 1, Kind: model.ObjectKindPermanent, Types: creature, Supertypes: legendary, Subtypes: model.ListOf("Bird", "Wizard"), Abilities: model.AbilitiesOf(model.KeywordFlying), Token: true,
 	}
 	spell := model.Object{ID: 2, Kind: model.ObjectKindSpell, Types: creature, Controller: 1}
 	tests := []struct {

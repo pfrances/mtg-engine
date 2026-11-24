@@ -80,6 +80,8 @@ func (a TriggeredAbility) Targeting(targets ...TargetSpec) TriggeredAbility {
 	return a
 }
 
+func (a TriggeredAbility) Category() AbilityCategory { return AbilityCategoryTriggered }
+
 // String returns a short description of its trigger condition.
 func (a TriggeredAbility) String() string { return a.text }
 

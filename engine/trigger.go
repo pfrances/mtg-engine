@@ -111,9 +111,11 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 	var found []foundTrigger
 	b := batch{events: events, kinds: model.KindsOf(events...)}
 	for _, s := range g.possibleSources(&b) {
-		abilities := g.characteristics(s.id).abilities
-		for i := range abilities {
-			a := &abilities[i]
+		for i, a := range g.characteristics(s.id).Abilities.All() {
+			a, ok := a.(*Ability)
+			if !ok {
+				continue
+			}
 			zones, kinds := a.triggersIn()
 			if !zones.Has(s.zone) || kinds&b.kinds == 0 { // 113.6
 				continue

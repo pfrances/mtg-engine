@@ -14,8 +14,9 @@ func breenaTheDemagogue() *model.OracleCard {
 		Name: "Breena, the Demagogue", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird", "Warlock"),
-		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 3,
-		Triggered: []model.TriggeredAbility{
+		Power: 1, Toughness: 3,
+		Abilities: model.AbilitiesOf(
+			model.KeywordFlying,
 			model.WheneverThat(
 				model.APlayerAttacksOneOfYourOpponents().If(func(v model.View, a model.PlayerAttacked) bool {
 					return slices.ContainsFunc(v.Opponents(), func(another model.PlayerID) bool { return v.Life(a.Attacked) > v.Life(another) })
@@ -27,6 +28,6 @@ func breenaTheDemagogue() *model.OracleCard {
 					}
 				},
 			),
-		},
+		),
 	})
 }

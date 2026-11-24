@@ -11,9 +11,12 @@ func draw() model.TriggerCondition[model.StepBegan] { return model.BeginningOfYo
 
 func holds(model.View, model.StepBegan) bool { return true }
 
-func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
-	return model.Permanent(model.CopiableValues{Name: "Test Creature", Types: model.NewTypeSet(model.CardTypeCreature), Triggered: triggered})
+func creature(abilities ...model.Ability) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: "Test Creature", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: model.AbilitiesOf(abilities...)})
 }
+
+// foreign is an ability the engine doesn't know.
+type foreign struct{ model.Ability }
 
 func nothing(model.Ctx) {}
 
@@ -36,6 +39,14 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 			card: model.Sorcery(model.CopiableValues{Name: "Test Kindred", Types: model.NewTypeSet(model.CardTypeKindred)}, spell),
 		},
 		{name: "triggered_ability", card: creature(model.Whenever(draw().If(holds), nothing).FunctioningIn(model.ZoneGraveyard))},
+		{name: "keywords", card: creature(model.KeywordFlying, model.Toxic(2))},
+		{name: "unknown_keyword", card: creature(model.Keyword(0)), wantErr: true},
+		{name: "toxic_without_number", card: creature(model.KeywordToxic), wantErr: true},
+		{name: "negative_toxic", card: creature(model.Toxic(-1)), wantErr: true},
+		{name: "nil_ability", card: creature(nil), wantErr: true},
+		{name: "pointer_to_an_ability", card: creature(new(model.TriggeredAbility)), wantErr: true},
+		{name: "ability_of_another_package", card: creature(foreign{model.KeywordFlying}), wantErr: true},
+		{name: "two_spell_abilities", card: model.Instant(model.Instant(named, spell).Front(), spell), wantErr: true},
 		{name: "nil", wantErr: true},
 		{name: "no_face", card: &model.OracleCard{}, wantErr: true},
 		{name: "no_name", card: model.Instant(model.CopiableValues{}, spell), wantErr: true},

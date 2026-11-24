@@ -43,12 +43,10 @@ func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
 		return model.Object{}
 	}
-	c := v.g.characteristics(id)
 	o := &v.g.objects[id]
 	return model.Object{
-		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
-		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
-		ID: id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
+		Characteristics: v.g.characteristics(id).Characteristics,
+		ID:              id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
 		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), X: o.x,
 	}
 }
@@ -172,7 +170,7 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
-		if r.g.permanent(id) == nil && r.g.characteristics(id).types.IsPermanent() {
+		if r.g.permanent(id) == nil && r.g.characteristics(id).Types.IsPermanent() {
 			r.g.putOntoBattlefield(id, r.you, false)
 		}
 	})

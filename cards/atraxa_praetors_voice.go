@@ -9,10 +9,10 @@ func atraxaPraetorsVoice() *model.OracleCard {
 		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1, model.ColorGreen: 1}},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Angel", "Horror"),
-		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance, model.KeywordDeathtouch, model.KeywordLifelink),
-		Power:    4, Toughness: 4,
-		Triggered: []model.TriggeredAbility{
+		Power: 4, Toughness: 4,
+		Abilities: model.AbilitiesOf(
+			model.KeywordFlying, model.KeywordVigilance, model.KeywordDeathtouch, model.KeywordLifelink,
 			model.Whenever(model.BeginningOfYour(model.StepEnd), model.Ctx.Proliferate),
-		},
+		),
 	})
 }

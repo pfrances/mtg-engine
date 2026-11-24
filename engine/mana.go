@@ -66,11 +66,11 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err := g.checkManaSource(p, id); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
-	abilities := g.characteristics(id).abilities
-	if choice.Ability < 0 || choice.Ability >= len(abilities) || !abilities[choice.Ability].Mana.exists() {
+	a := abilityAt(g.characteristics(id).Abilities, choice.Ability)
+	if a == nil || !a.Mana.exists() {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
 	}
-	ability := abilities[choice.Ability].Mana
+	ability := a.Mana
 	mana, err := g.manaAdded(p, ability, choice)
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
@@ -98,7 +98,7 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 	case ManaAbilityKindOpponentLandColor:
 		var colors colorSet
 		for _, id := range g.battlefield {
-			if g.controller(id) != p && g.characteristics(id).types.Has(CardTypeLand) {
+			if g.controller(id) != p && g.characteristics(id).Types.Has(CardTypeLand) {
 				colors |= g.colorsCouldProduce(id)
 			}
 		}
@@ -127,7 +127,11 @@ func oneOf(colors colorSet, chosen Color) (Mana, error) {
 // An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
 func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 	var colors colorSet
-	for _, a := range g.characteristics(id).abilities {
+	for _, a := range g.characteristics(id).Abilities.All() {
+		a, ok := a.(*Ability)
+		if !ok {
+			continue
+		}
 		switch a.Mana.Kind {
 		case ManaAbilityKindFixed:
 			colors |= colorsWhere(func(c Color) bool { return a.Mana.Mana[c] > 0 })

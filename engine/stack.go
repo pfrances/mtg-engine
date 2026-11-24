@@ -52,14 +52,14 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 // or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the total cost, with the value x announced for X.
 func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, error) {
 	c := g.characteristics(id)
-	if c.types.Has(CardTypeLand) {
+	if c.Types.Has(CardTypeLand) {
 		return Cost{}, ErrCantCastLand
 	}
-	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
+	if !c.Types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
 		return Cost{}, ErrCantCastNow // 117.1a, 304.1
 	}
 	cost := g.cards[g.objects[id].card].def.AdditionalCost
-	cost.Mana = cost.Mana.Plus(c.cost)
+	cost.Mana = cost.Mana.Plus(c.ManaCost)
 	cost.Mana.Generic += additional
 	if err := g.checkCost(p, id, cost, x); err != nil {
 		return Cost{}, err
@@ -109,7 +109,7 @@ func (g *Game) resolveTop() {
 	case g.isAbility(top):
 		g.resolve(top, g.objects[top].ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
-	case g.characteristics(top).types.IsPermanent():
+	case g.characteristics(top).Types.IsPermanent():
 		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 	default:
 		if ability := g.spellAbility(top); ability != nil {
@@ -126,13 +126,12 @@ func (g *Game) resolveTop() {
 // It returns nil for a spell without one, and for a permanent spell, which has none (113.3a).
 func (g *Game) spellAbility(id ObjectID) *Ability {
 	c := g.characteristics(id)
-	if !c.types.Has(CardTypeInstant) && !c.types.Has(CardTypeSorcery) {
+	if !c.Types.Has(CardTypeInstant) && !c.Types.Has(CardTypeSorcery) {
 		return nil
 	}
-	abilities := c.abilities
-	for i := range abilities {
-		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && abilities[i].triggered == nil && !abilities[i].Activated {
-			return &abilities[i]
+	for _, a := range c.Abilities.All() {
+		if a, ok := a.(*Ability); ok && a.Category() == model.AbilityCategorySpell {
+			return a
 		}
 	}
 	return nil

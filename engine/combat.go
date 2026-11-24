@@ -282,7 +282,7 @@ func (g *Game) dealCombatDamage() {
 			continue
 		}
 		if !slices.ContainsFunc(g.combat.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{source: a.Attacker, amount: g.characteristics(a.Attacker).power, player: a.Defender, combat: true}) // 510.1b
+			dealt = append(dealt, damage{source: a.Attacker, amount: g.characteristics(a.Attacker).Power, player: a.Defender, combat: true}) // 510.1b
 			continue
 		}
 		dealt = append(dealt, g.assignToBlockers(a)...)
@@ -291,7 +291,7 @@ func (g *Game) dealCombatDamage() {
 		if g.permanent(b.Blocker) == nil || !g.assignsCombatDamage(b.Blocker) {
 			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
 		}
-		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).power, permanent: b.Attacker, combat: true}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).Power, permanent: b.Attacker, combat: true}) // 510.1d: it blocks exactly one creature
 	}
 	if g.combat.damageStep == DamageStepFirstStrike {
 		g.combat.struckFirst = slices.DeleteFunc(g.creaturesInCombat(), func(id ObjectID) bool { return !g.assignsCombatDamage(id) })
@@ -355,7 +355,7 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 			blockers = append(blockers, b.Blocker)
 		}
 	}
-	power := g.characteristics(a.Attacker).power
+	power := g.characteristics(a.Attacker).Power
 	switch {
 	case len(blockers) == 0 && g.hasKeyword(a.Attacker, KeywordTrample):
 		return []damage{{source: a.Attacker, amount: power, player: a.Defender, combat: true}} // 702.19e

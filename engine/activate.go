@@ -55,11 +55,11 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if g.permanentControlledBy(p, id) == nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
 	}
-	abilities := g.characteristics(id).abilities
-	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.exists() { // 602.1, 605.3b
+	abilities := g.characteristics(id).Abilities
+	a := abilityAt(abilities, ability)
+	if a == nil || !a.Activated || a.Mana.exists() { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
-	a := &abilities[ability]
 	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
 	}

@@ -197,10 +197,10 @@ func TestRule109_5_YouIsTheControllerOfEachSource(t *testing.T) {
 	}
 }
 
-// testCreature returns a 1/1 creature with the triggered abilities, for a rule no card of package cards has the abilities of.
-func testCreature(name string, triggered ...model.TriggeredAbility) *model.OracleCard {
+// testCreature returns a 1/1 creature with the abilities, for a rule no card of package cards has the abilities of.
+func testCreature(name string, abilities ...model.Ability) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Triggered: triggered,
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: model.AbilitiesOf(abilities...),
 	})
 }
 
@@ -380,15 +380,15 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	thisCast := model.Each(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
 	youCast := model.YouCast(model.ObjectFilter{})
 	upkeep := model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
-	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisCast, gain)}},
+	wish := model.Instant(model.CopiableValues{Name: "Wish", Abilities: model.AbilitiesOf(model.WheneverThat(thisCast, gain))},
 		model.NewSpellAbility(func(model.Ctx) {}))
 	titan := testCreature("Titan", model.WheneverThat(thisIsCast, gain))
 	emissary := testCreature("Emissary", model.WheneverThat(youCast, gain).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
 	monarch := model.Permanent(model.CopiableValues{
 		Name: "Monarch", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.WheneverThat(upkeep, func(ctx model.Ctx, _ model.StepBegan) {
+		Abilities: model.AbilitiesOf(model.WheneverThat(upkeep, func(ctx model.Ctx, _ model.StepBegan) {
 			ctx.GainLife(1, ctx.You())
-		}).FunctioningIn(model.ZoneCommand)},
+		}).FunctioningIn(model.ZoneCommand)),
 	})
 	newGame := func(t *testing.T) *engine.Game {
 		t.Helper()
@@ -465,9 +465,9 @@ func TestCatalogIsShared(t *testing.T) {
 	gain := model.WheneverThat(model.Each(func(_ model.View, e model.StepBegan) bool {
 		return e.Step == model.StepUpkeep
 	}), func(ctx model.Ctx, _ model.StepBegan) { ctx.GainLife(1, ctx.You()) })
-	triggered := []model.TriggeredAbility{gain}
-	gainer := testCreature("Gainer", triggered...)
-	triggered[0] = model.TriggeredAbility{}
+	abilities := []model.Ability{gain}
+	gainer := testCreature("Gainer", abilities...)
+	abilities[0] = model.TriggeredAbility{}
 	cfg := testConfig(t, gainer)
 	for range 4 {
 		t.Run("game", func(t *testing.T) {
@@ -821,7 +821,7 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	gainX := func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }
 	hydra := model.Permanent(model.CopiableValues{
 		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), // a 0/0, which dies at once
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.ObjectFilter{This: true}), gainX)},
+		Abilities: model.AbilitiesOf(model.Whenever(model.Enters(model.ObjectFilter{This: true}), gainX)),
 	})
 	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.ObjectFilter{Another: true}), gainX))
 	g := mustNewGameFrom(t, testConfig(t, hydra, greeter))
