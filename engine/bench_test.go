@@ -104,3 +104,59 @@ func BenchmarkClone(b *testing.B) {
 		g.Clone()
 	}
 }
+
+// BenchmarkTriggers checks for what triggers as a step begins, where nothing does, and as a creature dies, where two abilities do, and clones the game,
+// on a 4-player board of 15 permanents each, 20 of them with a triggered ability, with graveyards of 30 cards, one of which has an ability functioning there or none.
+func BenchmarkTriggers(b *testing.B) {
+	for name, inGraveyard := range map[string]string{"nothing_functions_in_graveyards": "Grizzly Bears", "something_does": "Voidwing Hybrid"} {
+		b.Run(name, func(b *testing.B) {
+			newBoard := func(b *testing.B) (g *engine.Game, creature engine.ObjectID) {
+				b.Helper()
+
+				cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b)}
+				for p := range cfg.Players {
+					cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+				}
+				g, err := engine.NewGame(cfg)
+				if err != nil {
+					b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
+				}
+				for p := range engine.PlayerID(g.PlayerCount()) {
+					for _, name := range []string{
+						"Forest", "Forest", "Island", "Swamp", "Plains", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears",
+						"Thrummingbird", "Thrummingbird", "Zulaport Cutthroat", "Zulaport Cutthroat", atraxa,
+					} {
+						creature = engine.PutOntoBattlefield(g, p, name)
+					}
+					for i := range 29 {
+						engine.PutInGraveyard(g, p, []string{"Island", "Grizzly Bears", "Swords to Plowshares", "Thrummingbird", "Forest"}[i%5])
+					}
+					engine.PutInGraveyard(g, p, inGraveyard)
+				}
+				return g, creature
+			}
+			b.Run("step", func(b *testing.B) {
+				g, _ := newBoard(b)
+				b.ReportAllocs()
+				for b.Loop() {
+					engine.BeginUpkeep(g)
+				}
+			})
+			b.Run("death", func(b *testing.B) {
+				g, creature := newBoard(b)
+				again := engine.PutIntoGraveyard(g, creature)
+				b.ReportAllocs()
+				for b.Loop() {
+					again()
+				}
+			})
+			b.Run("clone", func(b *testing.B) {
+				g, _ := newBoard(b)
+				b.ReportAllocs()
+				for b.Loop() {
+					g.Clone()
+				}
+			})
+		})
+	}
+}

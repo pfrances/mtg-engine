@@ -130,3 +130,26 @@ func PerformStateBasedActions(g *Game) { g.performStateBasedActions() }
 func ReturnFromExile(g *Game, id ObjectID) ObjectID {
 	return g.moveObject(id, zoneBattlefield, g.owner(id))
 }
+
+// PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
+func PutInGraveyard(g *Game, p PlayerID, name string) {
+	g.putCard(g.newCard(mustLookupCard(g, name), p, false), zoneGraveyard, p)
+}
+
+// BeginUpkeep has the abilities that trigger at the beginning of player 0's upkeep trigger, forgetting those that triggered before.
+func BeginUpkeep(g *Game) {
+	g.pending = g.pending[:0]
+	g.record(model.StepBegan{Step: StepUpkeep, Active: 0})
+}
+
+// PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
+func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
+	became := g.moveObject(id, zoneGraveyard, g.owner(id))
+	return func() {
+		g.pending = g.pending[:0]
+		g.beginSimultaneous()
+		g.record(model.LeftZone{Object: id, Became: became, From: zoneBattlefield, To: zoneGraveyard})
+		g.record(model.EnteredZone{Object: became, Was: id, From: zoneBattlefield, To: zoneGraveyard})
+		g.endSimultaneous()
+	}
+}
