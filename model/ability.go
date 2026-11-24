@@ -25,11 +25,19 @@ func NewSpellAbility(instructions func(Ctx)) SpellAbility {
 
 // Targeting returns the ability with the targets, one for each instance of the word "target" in its text, in order (115.1).
 func (a SpellAbility) Targeting(targets ...TargetSpec) SpellAbility {
-	a.targets = slices.Clone(targets)
+	a.targets = cloneTargets(targets)
 	return a
 }
 
 // Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
-func (a SpellAbility) Targets() []TargetSpec { return slices.Clone(a.targets) }
+func (a SpellAbility) Targets() []TargetSpec { return cloneTargets(a.targets) }
 
 func (a SpellAbility) Resolve(ctx Ctx) { a.instructions(ctx) }
+
+func cloneTargets(specs []TargetSpec) []TargetSpec {
+	specs = slices.Clone(specs)
+	for i := range specs {
+		specs[i].Filter.Subtypes = slices.Clone(specs[i].Filter.Subtypes)
+	}
+	return specs
+}

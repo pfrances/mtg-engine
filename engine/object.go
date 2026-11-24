@@ -28,7 +28,7 @@ type object struct {
 	ability *Ability
 	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
 	targets []Target
-	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of the catalog.
+	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of one of the engine's own cards.
 	triggering model.Triggering
 	x          int  // the value announced for X of a spell or activated ability on the stack (107.3a)
 	zone       zone // the zone it is in, or was last in once gone

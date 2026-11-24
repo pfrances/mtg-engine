@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrUnknownCard is returned when a card the engine's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
+// ErrUnknownCard is returned when a card the game's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
 var ErrUnknownCard = errors.New("card not in the catalog")
 
 // CardDef holds the characteristics printed on a card (109.3), the same for every copy of it.
@@ -56,11 +56,11 @@ type Ability struct {
 	// or the spell ability of an instant or sorcery (113.3a), which is its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
 	Effects []Effect
 
-	// triggered is the triggered ability of a card of the [Config] the ability is; nil if it is none.
+	// triggered is the triggered ability of a card of a [Catalog] the ability is; nil if it is none.
 	triggered model.TriggeredAbility
-	// zones are the zones the triggered ability of a card of the [Config] functions in (113.6).
+	// zones are the zones the triggered ability of a card of a [Catalog] functions in (113.6).
 	zones model.ZoneSet
-	// resolver is the spell ability of a card of the [Config]; nil if the ability isn't one. It resolves instead of Effects.
+	// resolver is the spell ability of a card of a [Catalog]; nil if the ability isn't one. It resolves instead of Effects.
 	resolver model.Resolver
 }
 
@@ -136,18 +136,9 @@ func AddsMana(mana Mana) ManaAbility { return ManaAbility{Kind: ManaAbilityKindF
 // exists reports whether the card has the mana ability, that is whether it isn't the zero value.
 func (a ManaAbility) exists() bool { return a.Kind != 0 }
 
-// catalog holds every card the engine knows, by name.
+// ownCards holds the engine's own cards, by name, until package cards holds them all.
 // It is a read-only lookup table built once, so it stays at package level (docs/go-style-guide/type-design.md#injecting-a-dependency).
-var catalog = mustIndexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
-
-// lookupCard returns the definition of the named card, from the cards of the [Config] or else the catalog; ok is false for a card neither holds.
-func (g *Game) lookupCard(name string) (def *CardDef, ok bool) {
-	if def, ok := g.defs[name]; ok {
-		return def, true
-	}
-	def, ok = catalog[name]
-	return def, ok
-}
+var ownCards = mustIndexByName(catalogCards()) //nolint:gochecknoglobals // a read-only lookup table, never written after it is built
 
 // mustIndexByName indexes the card definitions by name, checking each one once there, so that the engine trusts them afterwards.
 // It panics on a malformed definition: the catalog's definitions are literals, so a malformed one fails every build, and every test, the same way.

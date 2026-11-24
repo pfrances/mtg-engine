@@ -6,7 +6,7 @@ import "slices"
 
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
 func mustLookupCard(g *Game, name string) *CardDef {
-	def, ok := g.lookupCard(name)
+	def, ok := g.catalog.lookup(name)
 	if !ok {
 		panic("test names a card the catalog doesn't hold: " + name) //nolint:forbidigo // a static-arg Must helper of the test bridges: a misspelt card name is a bug in the test
 	}

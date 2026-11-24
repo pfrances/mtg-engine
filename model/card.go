@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // Characteristics are the characteristics of an object other than its abilities (109.3).
 type Characteristics struct {
 	Name         string
@@ -31,14 +33,14 @@ func (v *CopiableValues) Spell() (spell SpellAbility, ok bool) {
 }
 
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.
-// A constructor builds it, and nothing changes it afterward.
+// A constructor builds it, [OracleCard.Check] says whether it is one the rules know, and nothing changes it afterward.
 type OracleCard struct {
 	faces []CopiableValues
 }
 
 // Permanent returns the card that becomes a permanent as it resolves (608.3a), which is the engine's to do: it has no spell ability (113.3a).
 // Its types are among the permanent types (110.4).
-func Permanent(v CopiableValues) *OracleCard { return &OracleCard{faces: []CopiableValues{v}} }
+func Permanent(v CopiableValues) *OracleCard { return newCard(v) }
 
 // Instant returns the instant with the spell ability.
 func Instant(v CopiableValues, spell SpellAbility) *OracleCard {
@@ -53,8 +55,17 @@ func Sorcery(v CopiableValues, spell SpellAbility) *OracleCard {
 func newSpell(v CopiableValues, t CardType, spell SpellAbility) *OracleCard {
 	v.Types |= NewTypeSet(t)
 	v.spell, v.isSpell = spell, true
+	return newCard(v)
+}
+
+func newCard(v CopiableValues) *OracleCard {
+	v.Triggered = slices.Clone(v.Triggered)
 	return &OracleCard{faces: []CopiableValues{v}}
 }
 
 // Front returns the copiable values of the front face, the only ones a single-faced card has.
-func (c *OracleCard) Front() *CopiableValues { return &c.faces[0] }
+func (c *OracleCard) Front() CopiableValues {
+	v := c.faces[0]
+	v.Triggered = slices.Clone(v.Triggered)
+	return v
+}

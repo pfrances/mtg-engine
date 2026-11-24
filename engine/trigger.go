@@ -23,7 +23,7 @@ type pendingTrigger struct {
 
 	controller PlayerID
 	ability    *Ability         // points into the source's [CardDef], so it is read-only
-	triggering model.Triggering // what this triggering determined; nil for an ability of the catalog
+	triggering model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
 }
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
@@ -127,7 +127,7 @@ type foundTrigger struct {
 	event int
 }
 
-// catalogTriggers returns the ability, of the engine's own catalog, once for each event of the batch it triggers on (603.2c).
+// catalogTriggers returns the ability, of one of the engine's own cards, once for each event of the batch it triggers on (603.2c).
 func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigger {
 	var found []foundTrigger
 	for i, e := range g.events {
@@ -138,7 +138,7 @@ func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigge
 	return found
 }
 
-// triggers returns the ability, of a card of the [Config], once for each time it triggers on the events of the batch its source sees (603.2c)
+// triggers returns the ability, of a card of a [Catalog], once for each time it triggers on the events of the batch its source sees (603.2c)
 // with the condition of its intervening "if" clause holding (603.4).
 func (g *Game) triggers(seen model.List[model.Event], t pendingTrigger) []foundTrigger {
 	if seen.Len() == 0 {

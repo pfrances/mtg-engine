@@ -218,8 +218,10 @@ func testCreature(name string, triggered ...model.TriggeredAbility) *model.Oracl
 }
 
 // testConfig returns the configuration of a two-player game with the cards, in which nobody loses by drawing.
-func testConfig(cards ...*model.OracleCard) engine.Config {
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Cards: cards}
+func testConfig(t *testing.T, cards ...*model.OracleCard) engine.Config {
+	t.Helper()
+
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Catalog: mustCatalog(t, cards...)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
 	}
@@ -234,7 +236,7 @@ func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 	watcher := testCreature("Gravewatcher", model.Whenever(onEach(func(_ model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneGraveyard // "whenever a card is put into a graveyard from anywhere"
 	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(ctx.You(), 1) }))
-	g := mustNewGameFrom(t, testConfig(watcher))
+	g := mustNewGameFrom(t, testConfig(t, watcher))
 	dying := engine.PutOntoBattlefield(g, 0, "Gravewatcher")
 	engine.PutOntoBattlefield(g, 1, "Gravewatcher")
 	engine.PutCounters(g, dying, engine.CounterKindMinusOneMinusOne, 1)
@@ -260,7 +262,7 @@ func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 	bully := testCreature("Bully", model.Whenever(onEach(func(v model.View, e model.AttackerDeclared) bool {
 		return e.Attacker == v.Source()
 	}), func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(e.Attacked, 1) }))
-	cfg := testConfig(bully)
+	cfg := testConfig(t, bully)
 	cfg.Players = append(cfg.Players, cfg.Players[0])
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -308,7 +310,7 @@ func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
 		},
 		func(ctx model.Ctx, p model.PlayerID) { ctx.LoseLife(p, 1) },
 	))
-	g := mustNewGameFrom(t, testConfig(counter))
+	g := mustNewGameFrom(t, testConfig(t, counter))
 	engine.PutOntoBattlefield(g, 0, "Counter")
 	mustPassUntil(t, g, 2, engine.StepUpkeep)
 	if got := len(g.Stack()); got != 3 {
@@ -344,7 +346,7 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 		}
 		return true
 	}))
-	g := mustNewGameFrom(t, testConfig(prober))
+	g := mustNewGameFrom(t, testConfig(t, prober))
 	engine.PutOntoBattlefield(g, 0, "Prober")
 	mustPassUntil(t, g, 2, engine.StepDraw)
 
@@ -363,7 +365,7 @@ func TestRule701_34a_ProliferatingIsSeenOnceDone(t *testing.T) {
 	watcher := testCreature("Watcher", model.Whenever(onEach(func(v model.View, _ model.Proliferated) bool {
 		return v.PoisonCounters(1) == 2
 	}), func(ctx model.Ctx, _ model.Proliferated) { ctx.GainLife(ctx.You(), 1) }))
-	g := mustNewGameFrom(t, testConfig(watcher))
+	g := mustNewGameFrom(t, testConfig(t, watcher))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	engine.GivePoisonCounters(g, 1, 1)
@@ -385,7 +387,7 @@ func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
 	skittish := testCreature("Skittish", model.Whenever(onEach(func(v model.View, e model.BecameTarget) bool {
 		return e.Object == v.Source()
 	}), func(ctx model.Ctx, _ model.BecameTarget) { ctx.GainLife(ctx.You(), 1) }))
-	g := mustNewGameFrom(t, testConfig(twice, skittish))
+	g := mustNewGameFrom(t, testConfig(t, twice, skittish))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	target := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Skittish"))
 
@@ -417,7 +419,7 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	})
 	newGame := func(t *testing.T) *engine.Game {
 		t.Helper()
-		cfg := testConfig(wish, titan, emissary, monarch)
+		cfg := testConfig(t, wish, titan, emissary, monarch)
 		cfg.Players[1].Commanders = []string{"Monarch"}
 		g := mustNewGameFrom(t, cfg)
 		if got := len(g.Stack()); got != 1 {
@@ -460,4 +462,50 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 			t.Errorf("abilities on the stack above the spell = %d, want 2", got)
 		}
 	})
+}
+
+// TestNewCatalogRejectsWhatItCannotHold checks that a catalog isn't built with a card that isn't one the rules know, two cards with the same name,
+// or a triggered ability functioning in a hand or library (603.2f).
+func TestNewCatalogRejectsWhatItCannotHold(t *testing.T) {
+	t.Parallel()
+
+	inHand := model.Whenever(onEach(func(model.View, model.StepBegan) bool { return true }), func(model.Ctx, model.StepBegan) {}).FunctioningIn(model.ZoneHand)
+	for name, cards := range map[string][]*model.OracleCard{
+		"no effect":                {testCreature("Test Creature", model.Whenever(onEach(func(model.View, model.StepBegan) bool { return true }), nil))},
+		"same name":                {testCreature("Test Creature"), testCreature("Test Creature")},
+		"ability functions hidden": {testCreature("Test Creature", inHand)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := engine.NewCatalog(cards...); err == nil {
+				t.Error("NewCatalog() returned no error, want one")
+			}
+		})
+	}
+}
+
+// TestCatalogIsShared checks that games share a catalog, each playing in its own goroutine, and that nothing changes it once it is built: not even its author's slices.
+func TestCatalogIsShared(t *testing.T) {
+	t.Parallel()
+
+	gain := model.Whenever(onEach(func(_ model.View, e model.StepBegan) bool {
+		return e.Step == model.StepUpkeep
+	}), func(ctx model.Ctx, _ model.StepBegan) { ctx.GainLife(ctx.You(), 1) })
+	triggered := []model.TriggeredAbility{gain}
+	cfg := testConfig(t, testCreature("Gainer", triggered...))
+	triggered[0] = nil
+	for range 4 {
+		t.Run("game", func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameFrom(t, cfg)
+			engine.PutOntoBattlefield(g, 0, "Gainer")
+			mustPassUntil(t, g, 2, engine.StepDraw)
+
+			if got := g.Life(0); got != 41 {
+				t.Errorf("Life(0) = %d, want 41", got)
+			}
+		})
+	}
 }

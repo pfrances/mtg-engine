@@ -2,10 +2,12 @@ package engine_test
 
 import (
 	"slices"
+	"sync"
 	"testing"
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 func mustNewGame(t *testing.T, n int) *engine.Game {
@@ -14,11 +16,32 @@ func mustNewGame(t *testing.T, n int) *engine.Game {
 	return mustNewGameFrom(t, engine.Config{Players: make([]engine.PlayerConfig, n)})
 }
 
-// mustNewGameFrom starts the game as configured, with the cards of package cards: they prevail over those of the engine's own catalog with the same name.
+// sharedCatalog is the catalog of package cards, which every test's games share.
+var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
+
+// mustCatalog returns the catalog of package cards, with the test's own cards.
+func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
+	tb.Helper()
+
+	build := sharedCatalog
+	if len(own) > 0 {
+		build = func() (*engine.Catalog, error) { return engine.NewCatalog(append(cards.All(), own...)...) }
+	}
+	catalog, err := build()
+	if err != nil {
+		tb.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	return catalog
+}
+
+// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog:
+// they prevail over the engine's own cards with the same name.
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()
 
-	cfg.Cards = append(cards.All(), cfg.Cards...)
+	if cfg.Catalog == nil {
+		cfg.Catalog = mustCatalog(t)
+	}
 	g, err := engine.NewGame(cfg)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)

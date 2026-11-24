@@ -1,41 +1,6 @@
 package engine
 
-import (
-	"cmp"
-	"slices"
-
-	"mtg-engine/model"
-)
-
-// definitions returns the engine's definitions of the cards, by name.
-func definitions(cards []*model.OracleCard) map[string]*CardDef {
-	defs := make(map[string]*CardDef, len(cards))
-	for _, c := range cards {
-		def := definition(c.Front())
-		defs[def.Name] = def
-	}
-	return defs
-}
-
-// definition returns the engine's definition of what the copiable values describe.
-// It lasts until the engine reads the copiable values themselves, once none of its cards is left in its own catalog.
-func definition(v *model.CopiableValues) *CardDef {
-	def := &CardDef{
-		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: slices.Collect(v.Subtypes.All),
-		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
-	}
-	usual := model.NewZoneSet(zoneBattlefield) // 113.6
-	if !v.Types.IsPermanent() {
-		usual = model.NewZoneSet(zoneStack)
-	}
-	for _, a := range v.Triggered {
-		def.Abilities = append(def.Abilities, Ability{Targets: a.Targets(), triggered: a, zones: cmp.Or(a.Zones(), usual)})
-	}
-	if s, ok := v.Spell(); ok {
-		def.Abilities = append(def.Abilities, Ability{Targets: s.Targets(), resolver: s})
-	}
-	return def
-}
+import "mtg-engine/model"
 
 // view is the game as an ability of the source sees it, for its controller.
 type view struct {
@@ -69,7 +34,7 @@ func (v *view) Opponents() []PlayerID {
 	return opponents
 }
 
-// resolution is a spell or ability of a card of the [Config] resolving: every action goes through the engine's own path for it.
+// resolution is a spell or ability of a card of a [Catalog] resolving: every action goes through the engine's own path for it.
 type resolution struct {
 	view
 
