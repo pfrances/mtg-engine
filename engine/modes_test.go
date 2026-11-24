@@ -490,6 +490,8 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepPostcombatMain), model.Choose(2, 2,
 					model.NewMode("Destroy target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 						func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) })),
+					model.NewMode("Put a +1/+1 counter on target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+						func(model.Ctx, model.ObjectID) {})),
 					model.NewMode("You gain 1 life for each creature, plus 2.", model.Do(func(ctx model.Ctx) {
 						ctx.GainLife(2+len(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), ctx.You())
 					})),
@@ -497,7 +499,7 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 			})
 			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseMode {
-					return []int{1, 0}
+					return []int{2, 0}
 				}
 				return nil
 			}}, bell)

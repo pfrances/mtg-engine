@@ -360,3 +360,16 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 		t.Errorf("len(Stack()) = %d once one player passed, want 2", got)
 	}
 }
+
+// TestRule603_3b_NobodyIsAskedInVain checks that a chooser isn't asked anything about what comes after the choice the game waits for.
+func TestRule603_3b_NobodyIsAskedInVain(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	g := newGamble(t, countingWaiter{asked: &asked})
+	passAll(g)
+
+	if _, ok := g.Waiting(); !ok || asked != 0 {
+		t.Errorf("Waiting() = %t, the chooser asked to order abilities %d times, want true, 0", ok, asked)
+	}
+}

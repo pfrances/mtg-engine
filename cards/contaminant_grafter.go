@@ -19,21 +19,18 @@ func contaminantGrafter() *model.OracleCard {
 				model.OncePer(func(v model.View, e model.DamageDealt) (struct{}, bool) {
 					_, toPlayer := e.To.Player()
 					return struct{}{}, e.Combat && toPlayer && creatureYouControl().Matches(v, v.Object(e.Source))
-				}).Described("whenever one or more creatures you control deal combat damage to one or more players"), model.Do(
-
-					model.Ctx.Proliferate)),
+				}).Described("whenever one or more creatures you control deal combat damage to one or more players"), model.Do(model.Ctx.Proliferate)),
 
 			model.Whenever(
 				model.BeginningOfYour(model.StepEnd).If(func(v model.View, _ model.StepBegan) bool {
 					return slices.ContainsFunc(v.Opponents(), func(p model.PlayerID) bool { return v.PoisonCounters(p) >= 3 })
-				}), model.Do(
-
-					func(ctx model.Ctx) {
-						ctx.Draw(1, ctx.You())
-						if land, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, ctx.Hand(ctx.You(), land())); ok {
-							ctx.PutOntoBattlefield(land)
-						}
-					})),
+				}),
+				model.Do(func(ctx model.Ctx) {
+					ctx.Draw(1, ctx.You())
+					if land, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, ctx.Hand(ctx.You(), land())); ok {
+						ctx.PutOntoBattlefield(land)
+					}
+				})),
 		},
 	})
 }
