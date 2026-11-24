@@ -111,9 +111,12 @@ func TestContaminantGrafterPutsALand(t *testing.T) {
 		drawn  int
 		lands  int
 	}{
-		"land":         {poison: 3, choose: func(among []engine.ObjectID) engine.ObjectID { return among[0] }, drawn: 1, lands: 1},
-		"none":         {poison: 3, choose: func([]engine.ObjectID) engine.ObjectID { return 0 }, drawn: 1},
-		"illegal":      {poison: 3, choose: func([]engine.ObjectID) engine.ObjectID { return 1 }, drawn: 1},
+		"land": {poison: 3, choose: func(among []engine.ObjectID) engine.ObjectID { return among[0] }, drawn: 1, lands: 1},
+		"none": {poison: 3, choose: func([]engine.ObjectID) engine.ObjectID { return 0 }, drawn: 1},
+		"illegal": {poison: 3, choose: func(among []engine.ObjectID) engine.ObjectID {
+			among[0] = 1
+			return 1
+		}, drawn: 1},
 		"not poisoned": {poison: 2, choose: func(among []engine.ObjectID) engine.ObjectID { return among[0] }},
 	} {
 		t.Run(name, func(t *testing.T) {

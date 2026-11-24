@@ -153,3 +153,16 @@ func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 		g.endSimultaneous()
 	}
 }
+
+// Simultaneously has what the function does happen at once, as one event.
+func Simultaneously(g *Game, do func()) {
+	g.beginSimultaneous()
+	do()
+	g.endSimultaneous()
+}
+
+// Draw has the player draw a card.
+func Draw(g *Game, p PlayerID) { g.draw(p) }
+
+// ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
+func ReturnToHand(g *Game, id ObjectID) { g.moveObject(id, zoneHand, g.owner(id)) }

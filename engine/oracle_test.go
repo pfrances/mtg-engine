@@ -377,9 +377,10 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 
 	gain := func(ctx model.Ctx, _ model.SpellCast) { ctx.GainLife(1, ctx.You()) }
 	thisIsCast := model.ThisIsCast()
+	thisCast := model.Each(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
 	youCast := model.YouCast(model.ObjectFilter{})
 	upkeep := model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
-	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisIsCast, gain)}},
+	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisCast, gain)}},
 		model.NewSpellAbility(func(model.Ctx) {}))
 	titan := testCreature("Titan", model.WheneverThat(thisIsCast, gain))
 	emissary := testCreature("Emissary", model.WheneverThat(youCast, gain).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
@@ -465,8 +466,9 @@ func TestCatalogIsShared(t *testing.T) {
 		return e.Step == model.StepUpkeep
 	}), func(ctx model.Ctx, _ model.StepBegan) { ctx.GainLife(1, ctx.You()) })
 	triggered := []model.TriggeredAbility{gain}
-	cfg := testConfig(t, testCreature("Gainer", triggered...))
+	gainer := testCreature("Gainer", triggered...)
 	triggered[0] = model.TriggeredAbility{}
+	cfg := testConfig(t, gainer)
 	for range 4 {
 		t.Run("game", func(t *testing.T) {
 			t.Parallel()
@@ -812,13 +814,13 @@ func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
 }
 
 // TestRule107_3m_WhenThisEntersKnowsX checks 107.3m: X in an ability that triggers as its source enters is the value announced for the spell it was,
-// but 0 for another permanent's ability, and for a permanent that wasn't a spell.
+// whatever happens before the ability is put on the stack, but 0 for another permanent's ability, and for a permanent that wasn't a spell.
 func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	t.Parallel()
 
 	gainX := func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }
 	hydra := model.Permanent(model.CopiableValues{
-		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), // a 0/0, which dies at once
 		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.ObjectFilter{This: true}), gainX)},
 	})
 	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.ObjectFilter{Another: true}), gainX))
@@ -856,28 +858,28 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 			ctx.Choose(p, []model.ObjectID{1})
 		}
 		opponents = ctx.Opponents()
-		ctx.GainLife(5, 1)
-		ctx.GetCounters(model.CounterKindPoison, 1, 1)
-		ctx.Draw(1, 1)
+		ctx.GainLife(5, 3)
+		ctx.GetCounters(model.CounterKindPoison, 1, 3)
+		ctx.Draw(1, 3)
 	}))
 	cfg := testConfig(t, ask)
 	cfg.Players = append(cfg.Players, cfg.Players[0], cfg.Players[0])
 	cfg.Chooser = chooser
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	engine.SetLife(g, 1, 0)
+	engine.SetLife(g, 3, 0)
 	mustCastWith(t, g, 0, "Ask", engine.CastChoices{})
 	for len(g.Stack()) > 0 {
 		passRound(g)
 	}
 
-	if want := []engine.PlayerID{0, 2, 2, 3}; !slices.Equal(asked, want) {
+	if want := []engine.PlayerID{0, 1, 2, 1}; !slices.Equal(asked, want) {
 		t.Errorf("players who chose = %v, want %v", asked, want)
 	}
-	if want := []engine.PlayerID{2, 3}; !slices.Equal(opponents, want) {
+	if want := []engine.PlayerID{1, 2}; !slices.Equal(opponents, want) {
 		t.Errorf("Opponents() = %v, want %v", opponents, want)
 	}
-	if life, poison := g.Life(1), g.PoisonCounters(1); life != 0 || poison != 0 {
-		t.Errorf("Life(1), PoisonCounters(1) = %d, %d, want 0, 0: they left", life, poison)
+	if life, poison := g.Life(3), g.PoisonCounters(3); life != 0 || poison != 0 {
+		t.Errorf("Life(3), PoisonCounters(3) = %d, %d, want 0, 0: they left", life, poison)
 	}
 }
