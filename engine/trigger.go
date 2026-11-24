@@ -28,6 +28,17 @@ type pendingTrigger struct {
 	triggering *model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
 }
 
+// Causes returns the events that caused the ability, which waits to be put on the stack, to trigger (603.2d), so that the player who orders abilities (603.3b)
+// tells apart the times one triggered at once; nil for an ability of one of the engine's own cards, or one that doesn't wait.
+func (g *Game) Causes(t TriggeredAbility) []model.Event {
+	for _, p := range g.pending {
+		if p.ID == t.ID && p.triggering != nil {
+			return p.triggering.Causes()
+		}
+	}
+	return nil
+}
+
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
 // each player in APNAP order puts the ones they control (603.3b). It reports whether it put any.
 // Every player orders theirs before any goes on the stack, so that each [Chooser.OrderTriggers] call sees the same game, every ability still waiting.

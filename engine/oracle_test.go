@@ -883,3 +883,75 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 		t.Errorf("Life(3), PoisonCounters(3) = %d, %d, want 0, 0: they left", life, poison)
 	}
 }
+
+// causeRecorder records what caused each ability it orders to trigger, and puts those caused by damage to player 1 on the stack last, so that they resolve first.
+type causeRecorder struct {
+	engine.DefaultChooser
+
+	causes *[][]model.Event
+}
+
+func (c causeRecorder) OrderTriggers(g *engine.Game, _ engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+	toPlayer1 := func(t engine.TriggeredAbility) bool {
+		return slices.ContainsFunc(g.Causes(t), func(e model.Event) bool {
+			damage, ok := e.(model.DamageDealt)
+			return ok && damage.To.Is(1)
+		})
+	}
+	for _, t := range triggered {
+		*c.causes = append(*c.causes, g.Causes(t))
+	}
+	return append(slices.DeleteFunc(slices.Clone(triggered), toPlayer1), slices.DeleteFunc(slices.Clone(triggered), func(t engine.TriggeredAbility) bool { return !toPlayer1(t) })...)
+}
+
+// TestRule603_3b_WhoOrdersTriggersTellsThemApart checks 603.3b, 603.2c-d: two times the same ability triggers at once, Fynn's, the player who orders them knows what caused each,
+// so which player each is about.
+func TestRule603_3b_WhoOrdersTriggersTellsThemApart(t *testing.T) {
+	t.Parallel()
+
+	var causes [][]model.Event
+	g := mustNewGameInMainPhaseWith(t, causeRecorder{causes: &causes})
+	fynn := engine.PutOntoBattlefield(g, 0, "Fynn, the Fangbearer")
+	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: fynn, Defender: 1}, engine.Attack{Attacker: rats, Defender: 2}, engine.Attack{Attacker: bears, Defender: 3})
+	mustDealCombatDamage(t, g)
+
+	want := [][]model.Event{
+		{model.DamageDealt{Source: fynn, Amount: 1, To: model.RecipientPlayer(1), Combat: true}},
+		{model.DamageDealt{Source: rats, Amount: 1, To: model.RecipientPlayer(2), Combat: true}},
+	}
+	if !slices.EqualFunc(causes, want, slices.Equal) {
+		t.Errorf("causes = %v, want %v: each time, the one damage that caused it", causes, want)
+	}
+	passAll(g)
+	if got1, got2 := g.PoisonCounters(1), g.PoisonCounters(2); got1 != 2 || got2 != 0 {
+		t.Errorf("PoisonCounters(1), PoisonCounters(2) = %d, %d, want 2, 0: the one about player 1 was put on the stack last", got1, got2)
+	}
+}
+
+// TestRule603_2d_OneOrMoreIsCausedByAllOfThem checks 603.2c-d: an ability that triggers once for one or more creatures, Norn's Decree's, is caused by those that match, and no other event.
+func TestRule603_2d_OneOrMoreIsCausedByAllOfThem(t *testing.T) {
+	t.Parallel()
+
+	var causes [][]model.Event
+	g := mustNewGameInMainPhaseWith(t, causeRecorder{causes: &causes})
+	engine.PutOntoBattlefield(g, 1, "Norn's Decree")
+	var attacks []engine.Attack
+	for _, defender := range []engine.PlayerID{1, 2, 1} {
+		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
+	}
+	mustAttackUnblocked(t, g, attacks...)
+	mustDealCombatDamage(t, g)
+
+	want := [][]model.Event{{
+		model.DamageDealt{Source: attacks[0].Attacker, Amount: 2, To: model.RecipientPlayer(1), Combat: true},
+		model.DamageDealt{Source: attacks[2].Attacker, Amount: 2, To: model.RecipientPlayer(1), Combat: true},
+	}}
+	if !slices.EqualFunc(causes, want, slices.Equal) {
+		t.Errorf("causes = %v, want %v", causes, want)
+	}
+	if got := g.Causes(engine.TriggeredAbility{}); got != nil {
+		t.Errorf("Causes(no ability) = %v, want nil", got)
+	}
+}
