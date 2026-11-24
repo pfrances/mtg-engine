@@ -32,6 +32,12 @@ func (v *CopiableValues) check() error {
 	if isSpell := v.Types.Has(CardTypeInstant) || v.Types.Has(CardTypeSorcery); isSpell != v.isSpell || isSpell == v.Types.IsPermanent() {
 		return errors.New("the card types don't fit: an instant or sorcery can't be a permanent, and any other card is one") // 110.4, 308.1
 	}
+	if v.Types.Has(CardTypeInstant) && v.Types.Has(CardTypeSorcery) {
+		return errors.New("both an instant and a sorcery")
+	}
+	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
+		return errors.New("a card type or supertype that isn't one")
+	}
 	for i := range v.Triggered {
 		if err := v.Triggered[i].check(); err != nil {
 			return fmt.Errorf("triggered ability %d: %w", i, err)

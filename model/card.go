@@ -40,7 +40,10 @@ type OracleCard struct {
 
 // Permanent returns the card that becomes a permanent as it resolves (608.3a), which is the engine's to do: it has no spell ability (113.3a).
 // Its types are among the permanent types (110.4).
-func Permanent(v CopiableValues) *OracleCard { return newCard(v) }
+func Permanent(v CopiableValues) *OracleCard {
+	v.spell, v.isSpell = SpellAbility{}, false
+	return newCard(v)
+}
 
 // Instant returns the instant with the spell ability.
 func Instant(v CopiableValues, spell SpellAbility) *OracleCard {
