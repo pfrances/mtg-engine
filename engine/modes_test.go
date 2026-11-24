@@ -250,11 +250,12 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 
 	var hit []model.Recipient
 	bolt := instant("Bolt", model.OnTarget(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, r model.Recipient) { hit = append(hit, r) }))
+	poisoned := instant("Taunt", model.OnTarget(model.TargetAPlayer(func(v model.View, p model.PlayerID) bool { return v.PoisonCounters(p) > 0 }), func(model.Ctx, model.PlayerID) {}))
 	raise := instant("Raise", model.OnTarget(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 		func(ctx model.Ctx, id model.ObjectID) { ctx.PutOntoBattlefield(id) }))
 	stifler := testCreature("Stifler", model.Whenever(model.YouProliferate(), model.OnTarget(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
 	proliferate := instant("Progress", model.Do(model.Ctx.Proliferate))
-	g := mustNewMainPhaseWith(t, nil, bolt, raise, stifler, proliferate)
+	g := mustNewMainPhaseWith(t, nil, bolt, poisoned, raise, stifler, proliferate)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutInGraveyard(g, 1, "Hill Giant")
 	engine.PutInGraveyard(g, 1, "Sol Ring")
@@ -269,6 +270,13 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	}
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(ring)}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Raise, Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	if err := castError(g, "Taunt", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(Taunt, player without poison counters) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	inExile := engine.TargetObject(exiled(g, 1, "Hill Giant"))
+	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(inExile)}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(Raise, a card in exile) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	mustCastWith(t, g, 0, "Raise", engine.CastChoices{Targets: oneEach(engine.TargetObject(g.Graveyard(1)[0]))})
 	passAll(g)
@@ -437,5 +445,95 @@ func TestRule608_2d_ChoicesOfAResolution(t *testing.T) {
 	}
 	if want := []int{2, 3, 5, 5, 2, 3, 1}; !slices.Equal(asked, want) {
 		t.Errorf("numbers of options = %v, want %v", asked, want)
+	}
+}
+
+// TestRule601_2c_AsManyTargetsAsTheTextSays checks 601.2c, 700.2: a spell that says how many targets it has has as many, and one that isn't modal has no modes to choose;
+// the choices made for a spell are its own, whatever becomes of what they were passed in.
+func TestRule601_2c_AsManyTargetsAsTheTextSays(t *testing.T) {
+	t.Parallel()
+
+	twin := instant("Twin", model.OnTarget(model.Exactly(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) }))
+	g := mustNewMainPhaseWith(t, nil, twin, instant("Charm", destroyOrGain()))
+	bears, giant := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
+	if err := castError(g, "Twin", engine.CastChoices{Targets: oneEach(bears)}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
+		t.Errorf("CastSpell(Twin, one target) error = %v, want %v", err, engine.ErrWrongNumberOfTargets)
+	}
+	if err := castError(g, "Twin", engine.CastChoices{Modes: []int{0}, Targets: [][]engine.Target{{bears, giant}}}); !errors.Is(err, engine.ErrIllegalModes) {
+		t.Errorf("CastSpell(Twin, a mode) error = %v, want %v", err, engine.ErrIllegalModes)
+	}
+	choices := engine.CastChoices{Modes: []int{0}, Targets: oneEach(bears)}
+	mustCastWith(t, g, 0, "Charm", choices)
+
+	choices.Modes[0], choices.Targets[0][0] = 1, giant
+	passAll(g)
+
+	if controls(g, 1, bears.Object) || !controls(g, 1, giant.Object) {
+		t.Errorf("Permanents(1) = %q, want the Bears destroyed", permanentNames(g, 1))
+	}
+}
+
+// TestRule603_3c_AsManyModesAsTheTextSays checks 603.3c, 700.2b, 608.2c: a triggered ability has as many modes as its text says, or is removed from the stack if fewer can be chosen;
+// they have their effects in the order printed, whatever the order chosen.
+func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		creature bool
+		life     int
+	}{"both can be chosen": {true, 42}, "only one can": {false, 40}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			bell := model.Permanent(model.CopiableValues{
+				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
+				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepPostcombatMain), model.Choose(2, 2,
+					model.NewMode("Destroy target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+						func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) })),
+					model.NewMode("You gain 1 life for each creature, plus 2.", model.Do(func(ctx model.Ctx) {
+						ctx.GainLife(2+len(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), ctx.You())
+					})),
+				))},
+			})
+			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				if c.Purpose.Action == model.ActionChooseMode {
+					return []int{1, 0}
+				}
+				return nil
+			}}, bell)
+			engine.PutOntoBattlefield(g, 0, "Bell")
+			if test.creature {
+				engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			}
+			mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+
+			for len(g.Stack()) > 0 {
+				passAll(g)
+			}
+
+			if got := g.Life(0); got != test.life {
+				t.Errorf("Life(0) = %d, want %d", got, test.life)
+			}
+		})
+	}
+}
+
+// TestRule701_6a_CounteredAbilityGoesNowhere checks 701.6a, 608.2n: countering an ability removes it from the stack, to no zone.
+func TestRule701_6a_CounteredAbilityGoesNowhere(t *testing.T) {
+	t.Parallel()
+
+	var countered []model.LeftZone
+	stifle := instant("Stifle", model.OnTarget(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, id model.ObjectID) { countered = ctx.Counter(id) }))
+	g := mustNewMainPhaseWith(t, nil, stifle)
+	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	bears := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(bears)}, engine.ColorWhite)
+	ability := g.Stack()[1]
+	mustCastWith(t, g, 0, "Stifle", engine.CastChoices{Targets: oneEach(engine.TargetObject(ability))})
+
+	passAll(g)
+
+	if want := []model.LeftZone{{Object: ability, From: model.ZoneStack}}; !slices.Equal(countered, want) {
+		t.Errorf("countered = %+v, want %+v", countered, want)
 	}
 }

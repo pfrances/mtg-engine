@@ -60,8 +60,13 @@ func TestBrokersConfluence(t *testing.T) {
 		t.Fatalf("Stack() = %q, want Infectious Bite and two abilities", names(g, stack))
 	}
 	mana := []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue}
-	if err := castError(g, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, 2}, Targets: oneEach(engine.TargetObject(stack[0]))}); err == nil {
-		t.Error("CastSpell(countering a spell) succeeded, want an error")
+	options := g.CastOptions(0, engine.PutInHand(g, 0, "Brokers Confluence")[0], 0)
+	if got, want := options.Modes[2].Targets[0].Candidates, []engine.Target{engine.TargetObject(stack[1]), engine.TargetObject(stack[2])}; !slices.Equal(got, want) {
+		t.Errorf("abilities that can be countered = %v, want %v", got, want)
+	}
+	options = g.CastOptions(0, engine.PutInHand(g, 0, "Counterspell")[0], 0)
+	if got, want := options.Modes[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(stack[0])}; !slices.Equal(got, want) {
+		t.Errorf("spells that can be countered = %v, want %v", got, want)
 	}
 	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 2, 2}, Targets: oneEach(engine.TargetObject(stack[1]), engine.TargetObject(stack[2]))}, mana...)
 	confluence := g.Stack()[3]
@@ -95,6 +100,9 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 		p, _ := to.To.Player()
 		damaged[p] = true
 		if c.Purpose.Action == model.ActionTarget {
+			if want := "Goad target creature that player controls."; c.Text != want {
+				t.Errorf("text of the mode whose target is chosen = %q, want %q", c.Text, want)
+			}
 			candidates[p] = c.Options
 		}
 		return nil
@@ -102,6 +110,7 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	first, second := engine.PutOntoBattlefield(g, 1, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 2})
+	engine.PutOnTopOfLibrary(g, 2, "Sol Ring")
 	library := g.LibrarySize(2)
 	mustDealCombatDamage(t, g)
 
@@ -116,8 +125,8 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	if !g.IsGoaded(first) || g.IsGoaded(second) {
 		t.Errorf("IsGoaded() = %t, %t, want true, false", g.IsGoaded(first), g.IsGoaded(second))
 	}
-	if got := library - g.LibrarySize(2); got != 1 || len(g.Exile()) != 1 {
-		t.Errorf("cards exiled from player 2's library = %d, want 1", got)
+	if got := library - g.LibrarySize(2); got != 1 || !slices.Equal(names(g, g.Exile()), []string{"Sol Ring"}) {
+		t.Errorf("cards exiled from player 2's library = %d, in exile %q, want 1, the top one, Sol Ring", got, names(g, g.Exile()))
 	}
 	mustPassUntil(t, g, 5, engine.StepUpkeep)
 	if g.IsGoaded(first) {

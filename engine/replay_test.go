@@ -310,3 +310,53 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 		}
 	}
 }
+
+// countingWaiter waits for every choice, counting what it is asked otherwise, and orders triggered abilities one way, then the other.
+type countingWaiter struct {
+	waiter
+
+	asked *int
+}
+
+func (w countingWaiter) OrderTriggers(g *engine.Game, p engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+	*w.asked++
+	if *w.asked%2 == 0 {
+		return reversingChooser{}.OrderTriggers(g, p, triggered)
+	}
+	return triggered
+}
+
+// TestRule603_3b_OrderIsKeptAsTheGameWaits checks 603.3b-d, 117.4: the abilities are ordered once, before the targets of the first are waited for, and that order is kept;
+// the passes so far don't count once they are on the stack.
+func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) { ctx.GainLife(1, p) })))
+	g := mustNewMainPhaseWith(t, countingWaiter{asked: &asked}, mourner)
+	first, second := engine.PutOntoBattlefield(g, 0, "Mourner"), engine.PutOntoBattlefield(g, 0, "Mourner")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+	g.PassPriority() // it dies
+
+	chosen := []int{1}
+	for range 2 {
+		mustAnswer(t, g, chosen...)
+		chosen[0] = 0
+	}
+
+	var sources []engine.ObjectID
+	stack := g.Stack()
+	for _, id := range stack {
+		sources = append(sources, g.Source(id))
+	}
+	if want := []engine.ObjectID{first, second}; !slices.Equal(sources, want) || asked != 1 {
+		t.Errorf("sources of Stack() = %v, ordered %d times, want %v, once", sources, asked, want)
+	}
+	if got, want := slices.Concat(g.Targets(stack[0]), g.Targets(stack[1])), []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(0)}; !slices.Equal(got, want) {
+		t.Errorf("targets = %v, want %v", got, want)
+	}
+	g.PassPriority()
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("len(Stack()) = %d once one player passed, want 2", got)
+	}
+}
