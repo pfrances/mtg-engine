@@ -1,5 +1,7 @@
 package engine
 
+import "mtg-engine/model"
+
 // Chooser makes the choices players make while the game performs something, such as a spell's cost being paid or combat damage being assigned,
 // as opposed to the decisions the game waits on, which players make through the methods of [Game] (priority actions, declarations of attackers and blockers).
 // Each method receives the game to look at, and must not change it. What a method returns must be a legal choice: the engine doesn't check it, unless the method says so.
@@ -21,25 +23,10 @@ type Chooser interface {
 	// OrderTriggers returns the triggered abilities player p controls, which triggered since a player last received priority, in the order p puts them on the stack (603.3b):
 	// the first one goes on the stack first, so resolves last. It returns each of them once.
 	OrderTriggers(g *Game, p PlayerID, triggered []TriggeredAbility) []TriggeredAbility
-	// Proliferate returns the permanents and the players that player p chooses as they proliferate (701.34a), among those with a counter, each at most once.
-	// Unlike most choices, the engine checks this one: it skips a returned object that doesn't exist or isn't on the battlefield,
-	// and a returned player who doesn't exist or has left the game (800.4a).
-	Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID)
-	// Search returns the card player p finds as they search their library (701.23a), among the cards found there that match what they search for, which it lists from the bottom up.
-	// When mayFindNone is true, the search is for a card with a stated quality, and it may return 0 to find none (701.23b); otherwise it returns one of them (701.23d).
-	Search(g *Game, p PlayerID, found []ObjectID, mayFindNone bool) ObjectID
-	// Targets returns the targets player p chooses for the triggered ability as it is put on the stack (603.3d), one for each of its targets,
-	// among the legal candidates the engine lists for each of them, which it never leaves empty.
-	// Like Proliferate, the engine checks this choice: it removes from the stack an ability for which the targets returned aren't legal,
-	// as it does one for which no legal choice exists.
-	Targets(g *Game, p PlayerID, ability ObjectID, candidates [][]Target) []Target
-	// Sacrifice returns the n permanents player p chooses to sacrifice (701.21a), among the candidates, which number more than n, in the order they entered the battlefield.
-	// The engine checks this choice: it ignores what isn't a candidate, or returned twice, and makes up any shortfall with the first candidates not chosen,
-	// since sacrificing them isn't optional.
-	Sacrifice(g *Game, p PlayerID, candidates []ObjectID, n int) []ObjectID
-	// Choose returns the object player p chooses among those given, at least one, as the spell or ability resolves (608.2d), or 0 to choose none when mayChooseNone is true.
-	// The engine checks this choice: anything else is none when it may be, or else the first object.
-	Choose(g *Game, p PlayerID, resolving ObjectID, among []ObjectID, mayChooseNone bool) ObjectID
+	// Choose returns the options chosen, by index among those of the choice: the choices of a spell or ability resolving, and the modes and targets of a triggered ability.
+	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead.
+	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Waiting].
+	Choose(g *Game, c Choice) (chosen []int, now bool)
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -90,48 +77,39 @@ func (DefaultChooser) OrderTriggers(_ *Game, _ PlayerID, triggered []TriggeredAb
 	return triggered
 }
 
-// Proliferate chooses what gains p from one more counter of each kind: the permanents p controls that have a +1/+1 counter and no -1/-1 counter,
-// the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents still in the game who have a poison counter.
-// It never chooses p, whose only counters can be poison counters.
-func (DefaultChooser) Proliferate(g *Game, p PlayerID) (permanents []ObjectID, players []PlayerID) {
-	for _, id := range g.battlefield {
-		c := &g.objects[id].counters
-		plus, minus := c[CounterKindPlusOnePlusOne] > 0, c[CounterKindMinusOneMinusOne] > 0
-		if mine := g.controller(id) == p; (mine && plus && !minus) || (!mine && minus && !plus) {
-			permanents = append(permanents, id)
-		}
+// Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
+// every object to be ordered, in the order given; and otherwise the first options, one if it may, or else as few as it must.
+func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
+	switch {
+	case c.Purpose.Action == model.ActionProliferate:
+		return d.proliferate(g, c), true
+	case c.Purpose.Action == model.ActionTarget && c.Most == 1 && len(c.Options) > 1 && c.Options[0] == (Option{Kind: OptionKindPlayer, Player: c.Player}):
+		return []int{1}, true
 	}
-	for q := range g.playerCount() {
-		if q != p && !g.players[q].lost && g.players[q].counters[CounterKindPoison] > 0 {
-			players = append(players, q)
-		}
+	n := max(c.Least, min(c.Most, 1))
+	for i := range n {
+		chosen = append(chosen, min(i, len(c.Options)-1)) // the last one again, when it may be
 	}
-	return permanents, players
+	return chosen, true
 }
 
-// Search finds the first card it is given.
-func (DefaultChooser) Search(_ *Game, _ PlayerID, found []ObjectID, _ bool) ObjectID { return found[0] }
-
-// Targets chooses the first candidate for each target, except that it chooses p only if no other candidate is legal:
-// among the players, it prefers the first of p's opponents, all still in the game since they are legal targets (800.4a),
-// as what a player targets with an ability usually harms that player.
-func (DefaultChooser) Targets(_ *Game, p PlayerID, _ ObjectID, candidates [][]Target) []Target {
-	chosen := make([]Target, len(candidates))
-	for i, legal := range candidates {
-		chosen[i] = legal[0]
-		if chosen[i] == TargetPlayer(p) && len(legal) > 1 {
-			chosen[i] = legal[1]
+// proliferate chooses what gains the player from one more counter of each kind: the permanents they control that have a +1/+1 counter and no -1/-1 counter,
+// the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents who have a poison counter.
+// It never chooses the player, whose only counters can be poison counters.
+func (DefaultChooser) proliferate(g *Game, c Choice) []int {
+	var chosen []int
+	for i, o := range c.Options {
+		if o.Kind == OptionKindPlayer {
+			if o.Player != c.Player && g.players[o.Player].counters[CounterKindPoison] > 0 {
+				chosen = append(chosen, i)
+			}
+			continue
+		}
+		counters := &g.objects[o.Object].counters
+		plus, minus := counters[CounterKindPlusOnePlusOne] > 0, counters[CounterKindMinusOneMinusOne] > 0
+		if mine := g.controller(o.Object) == c.Player; (mine && plus && !minus) || (!mine && minus && !plus) {
+			chosen = append(chosen, i)
 		}
 	}
 	return chosen
-}
-
-// Sacrifice chooses the first n candidates, those that have been on the battlefield the longest.
-func (DefaultChooser) Sacrifice(_ *Game, _ PlayerID, candidates []ObjectID, n int) []ObjectID {
-	return candidates[:n]
-}
-
-// Choose chooses the first object.
-func (DefaultChooser) Choose(_ *Game, _ PlayerID, _ ObjectID, among []ObjectID, _ bool) ObjectID {
-	return among[0]
 }

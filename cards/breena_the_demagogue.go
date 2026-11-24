@@ -19,14 +19,14 @@ func breenaTheDemagogue() *model.OracleCard {
 			model.WheneverThat(
 				model.APlayerAttacksOneOfYourOpponents().If(func(v model.View, a model.PlayerAttacked) bool {
 					return slices.ContainsFunc(v.Opponents(), func(another model.PlayerID) bool { return v.Life(a.Attacked) > v.Life(another) })
-				}),
-				func(ctx model.Ctx, a model.PlayerAttacked) {
-					ctx.Draw(1, a.Attacking)
-					if creature, ok := ctx.Choose(ctx.You(), ctx.Permanents(creatureYouControl())); ok {
-						ctx.PutCounters(model.CounterKindPlusOnePlusOne, 2, creature)
-					}
-				},
-			),
+				}), model.DoThat(
+
+					func(ctx model.Ctx, a model.PlayerAttacked) {
+						ctx.Draw(1, a.Attacking)
+						if creature, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(creatureYouControl())); ok {
+							ctx.PutCounters(model.CounterKindPlusOnePlusOne, 2, creature)
+						}
+					})),
 		},
 	})
 }

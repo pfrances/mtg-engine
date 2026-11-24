@@ -8,10 +8,10 @@ func zulaportCutthroat() *model.OracleCard {
 		Name: "Zulaport Cutthroat", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Rogue", "Ally"), Power: 1, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.Dies(creatureYouControl()), func(ctx model.Ctx) { // this one included
+			model.Whenever(model.Dies(creatureYouControl()), model.Do(func(ctx model.Ctx) {
 				ctx.LoseLife(1, ctx.Opponents()...)
 				ctx.GainLife(1, ctx.You())
-			}),
+			})),
 		},
 	})
 }

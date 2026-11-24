@@ -201,31 +201,52 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
 func (g *Game) resolve(id ObjectID, ability *Ability) {
+	v := g.viewOf(id)
 	o := &g.objects[id]
-	resolver := ability.resolver
-	if t := o.triggering; t != nil {
-		if !t.If(g.view(g.Source(id), g.controller(id))) {
-			return // 608.2a, 603.4
-		}
-		resolver = t
+	if t := o.triggering; t != nil && !t.If(g.viewOf(id)) {
+		return // 608.2a, 603.4
 	}
-	ctx := &ResolveCtx{g: g, object: id, controller: g.controller(id), source: g.Source(id), x: o.x, targets: slices.Clone(o.targets)}
-	ctx.legal = make([]bool, len(ability.Targets))
-	for i, spec := range ability.Targets {
-		ctx.legal[i] = g.isLegalTarget(spec, ctx.targets[i], g.view(ctx.source, ctx.controller))
-	}
-	if len(ctx.targets) > 0 && !slices.Contains(ctx.legal, true) {
+	legal, resolves := g.legalTargets(id, ability, v)
+	if !resolves {
 		return
 	}
-	if resolver != nil {
-		r := &resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx}
-		resolver.Resolve(r)
+	ctx := &ResolveCtx{g: g, object: id, controller: v.you, source: v.source, x: v.x}
+	effect := ability.effect
+	if o.triggering != nil {
+		effect = o.triggering.Effect()
+	}
+	if effect != nil {
+		r := &resolution{view: *v, ctx: ctx}
+		effect.Resolve(r, o.modes, legal)
 		r.end()
 		return
+	}
+	for i, chosen := range o.targets {
+		ctx.targets = append(ctx.targets, chosen[0])
+		ctx.legal = append(ctx.legal, len(legal[i]) > 0)
 	}
 	for _, e := range ability.Effects {
 		g.apply(e, ctx)
 	}
+}
+
+// legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);
+// resolves is false if it has targets and none is.
+func (g *Game) legalTargets(id ObjectID, ability *Ability, v *view) (legal [][]Target, resolves bool) {
+	o := &g.objects[id]
+	instances := targetInstances(ability.announcement(o.triggering), o.modes)
+	legal = make([][]Target, len(o.targets))
+	chosen, left := 0, 0
+	for i, targets := range o.targets {
+		for _, t := range targets {
+			if g.isLegalTarget(instances[i], t, v, id) {
+				legal[i] = append(legal[i], t)
+			}
+		}
+		chosen += len(targets)
+		left += len(legal[i])
+	}
+	return legal, chosen == 0 || left > 0
 }
 
 // apply has the spell or ability resolving apply the effect (608.2c).
@@ -244,7 +265,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 			g.gainLife(p, g.amount(e.Amount, ctx))
 		}
 	case EffectKindProliferate:
-		g.proliferate(ctx.controller)
+		g.proliferate(ctx.controller, ctx.object)
 	case EffectKindDraw:
 		for _, p := range g.affected(e, ctx) {
 			for range g.amount(e.Amount, ctx) {
@@ -261,7 +282,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		g.destroy(ctx.targets[e.Target].Object)
 	case EffectKindSearchToBattlefield, EffectKindSearchToHand:
 		for _, p := range g.affected(e, ctx) {
-			found := g.search(p, e.Filter)
+			found := g.search(p, e.Filter, ctx.object)
 			switch {
 			case found == 0:
 			case e.Kind == EffectKindSearchToHand:
@@ -278,7 +299,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 	case EffectKindPutCounters:
 		g.putCountersOnEach(e, ctx)
 	case EffectKindSacrifice:
-		g.sacrificeEach(g.affected(e, ctx), func(p PlayerID, id ObjectID) bool { return g.view(ctx.source, p).matches(&e.Filter, id) }, g.amount(e.Amount, ctx))
+		g.sacrificeEach(g.affected(e, ctx), func(p PlayerID, id ObjectID) bool { return g.view(ctx.source, p).matches(&e.Filter, id) }, g.amount(e.Amount, ctx), ctx.object)
 	case EffectKindModifyPT:
 		id := ctx.targets[e.Target].Object
 		n := g.amountFor(e.Amount, ctx, id)
@@ -448,17 +469,19 @@ func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 
 // search has player p search their library for a card matching the filter (701.23a) and returns the one they find; 0 if they find none.
 // A search for a card with a stated quality may find none even if the library holds one (701.23b); a search for any card finds one if there is any (701.23d).
-func (g *Game) search(p PlayerID, f ObjectFilter) ObjectID {
+func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 	var found []ObjectID
 	for _, id := range g.players[p].library {
 		if g.view(0, p).matches(&f, id) {
 			found = append(found, id)
 		}
 	}
-	if len(found) == 0 {
-		return 0
+	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: objectOptions(found), Least: min(len(found), 1), Most: min(len(found), 1)}
+	if !f.IsZero() {
+		c.Least = 0
 	}
-	return g.chooser.Search(g, p, found, !f.IsZero())
+	o, _ := first(g.choose(c))
+	return o.Object
 }
 
 // putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b).
@@ -476,25 +499,32 @@ func (g *Game) shuffle(p PlayerID) {
 	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
 }
 
-// proliferate has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a).
-// It skips a chosen object that isn't a permanent, and a chosen player who isn't in the game.
-func (g *Game) proliferate(p PlayerID) {
-	permanents, players := g.chooser.Proliferate(g, p)
-	g.beginSimultaneous()
-	for _, id := range permanents {
-		if !g.inZone(id, zoneBattlefield, p) {
-			continue
-		}
-		for _, kind := range g.objects[id].counters.kinds() {
-			g.addCounters(id, kind, 1)
+// proliferate has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a),
+// as the spell or ability resolving directs.
+func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
+	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
+	for _, id := range g.battlefield {
+		if g.objects[id].counters != (counters{}) {
+			c.Options = append(c.Options, Option{Kind: OptionKindObject, Object: id})
 		}
 	}
-	for _, q := range players {
-		if !g.isPlayer(q) || g.players[q].lost {
+	for q := range g.playerCount() {
+		if !g.players[q].lost && g.players[q].counters != (counters{}) {
+			c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: q})
+		}
+	}
+	c.Most = len(c.Options)
+	chosen := g.choose(c)
+	g.beginSimultaneous()
+	for _, o := range chosen {
+		if o.Kind == OptionKindPlayer {
+			for _, kind := range g.players[o.Player].counters.kinds() {
+				g.addPlayerCounters(o.Player, kind, 1)
+			}
 			continue
 		}
-		for _, kind := range g.players[q].counters.kinds() {
-			g.addPlayerCounters(q, kind, 1)
+		for _, kind := range g.objects[o.Object].counters.kinds() {
+			g.addCounters(o.Object, kind, 1)
 		}
 	}
 	g.record(model.Proliferated{Player: p})

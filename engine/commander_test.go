@@ -386,7 +386,7 @@ func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
 		{name: "x_paid", choices: engine.CastChoices{X: 2}},
 		{name: "x_too_large", choices: engine.CastChoices{X: 3}, want: engine.ErrNotEnoughMana},
 		{name: "x_negative", choices: engine.CastChoices{X: -1}, want: engine.ErrIllegalX},
-		{name: "a_target", choices: engine.CastChoices{X: 2, Targets: []engine.Target{engine.TargetPlayer(1)}}, want: engine.ErrWrongNumberOfTargets},
+		{name: "a_target", choices: engine.CastChoices{X: 2, Targets: oneEach(engine.TargetPlayer(1))}, want: engine.ErrWrongNumberOfTargets},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

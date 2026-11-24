@@ -60,8 +60,23 @@ type Ability struct {
 	triggered *model.TriggeredAbility
 	// zones are the zones the triggered ability of a card of a [Catalog] functions in (113.6).
 	zones model.ZoneSet
-	// resolver is the spell ability of a card of a [Catalog]; nil if the ability isn't one. It resolves instead of Effects.
-	resolver model.Resolver
+	// effect is what the spell ability of a card of a [Catalog] does; nil if the ability isn't one. It stands instead of Targets and Effects.
+	effect *model.Effect
+}
+
+// announcement returns what is chosen of the ability as it is put on the stack (601.2b-c, 603.3c-d), the triggering being the time it triggered, if it is a triggered ability of a card of a [Catalog].
+func (a *Ability) announcement(t *model.Triggering) model.Announcement {
+	switch {
+	case t != nil:
+		return t.Effect().Announcement()
+	case a.effect != nil:
+		return a.effect.Announcement()
+	}
+	mode := model.AnnouncedMode{}
+	for i := range a.Targets {
+		mode.Targets = append(mode.Targets, model.TargetInstance{AnyOf: a.Targets[i : i+1], Least: 1, Most: 1})
+	}
+	return model.Announcement{Least: 1, Most: 1, Modes: []model.AnnouncedMode{mode}}
 }
 
 // triggersIn returns the zones the ability functions in as a triggered ability (113.6), and the kinds of events it can trigger on; none if it isn't one.

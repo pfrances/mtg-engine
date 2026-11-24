@@ -6,10 +6,9 @@ import "mtg-engine/model"
 func swordsToPlowshares() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: "Swords to Plowshares", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
-	}, model.NewSpellAbility(func(ctx model.Ctx) {
-		target := ctx.Target(0).Object
+	}, model.OnTarget(model.TargetPermanent(creature()), func(ctx model.Ctx, target model.ObjectID) {
 		ctx.Exile(target)
-		creature := ctx.Object(target) // as it last was (608.2h)
-		ctx.GainLife(creature.Power, creature.Controller)
-	}).Targeting(model.TargetSpec{Kind: model.TargetKindPermanent, Filter: creature()}))
+		it := ctx.Object(target) // as it last was (608.2h)
+		ctx.GainLife(it.Power, it.Controller)
+	}))
 }

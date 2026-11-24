@@ -3,41 +3,119 @@ package engine
 import (
 	"errors"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // matches reports whether the object matches the filter, as the source and player of the view see it.
 func (v *view) matches(f *ObjectFilter, id ObjectID) bool { return f.Matches(v, v.Object(id)) }
 
-// ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than its text has instances of the word "target" (601.2c).
+// ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than an instance of the word "target" in its text allows,
+// or targets for more or fewer instances than there are in the modes chosen (601.2c).
 var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
 
-// ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c).
+// ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c),
+// or the same target twice for an instance of the word "target" (115.3).
 var ErrIllegalTarget = errors.New("illegal target")
 
-// checkTargets returns why the targets chosen for a spell or ability with the specs, as its source and controller see them, aren't legal (601.2c), if they aren't:
-// there must be one target for each spec, which it fits.
-func (g *Game) checkTargets(specs []TargetSpec, targets []Target, v *view) error {
-	if len(targets) != len(specs) {
+// ErrIllegalModes is returned when a player casts a spell or activates an ability choosing modes that can't be chosen: too few or too many (700.2), one that isn't a mode,
+// one twice (700.2d), or any for a spell or ability that isn't modal.
+var ErrIllegalModes = errors.New("illegal choice of modes")
+
+// announce returns the choices the player makes for the spell they cast or the ability they activate, as it keeps them, or why they aren't legal (601.2b-c).
+// The source is the card cast, or the source of the ability, which is nil for a spell without one.
+func (g *Game) announce(source ObjectID, ability *Ability, choices CastChoices, p PlayerID) (CastChoices, error) {
+	v := g.view(source, p)
+	v.x = choices.X
+	if ability == nil {
+		ability = &Ability{}
+	}
+	announcement := ability.announcement(nil)
+	if !announcement.Modal && len(choices.Modes) == 0 {
+		choices.Modes = []int{0}
+	} else if !announcement.Modal || !legalModes(announcement, choices.Modes) {
+		return CastChoices{}, ErrIllegalModes
+	}
+	if err := g.checkTargets(targetInstances(announcement, choices.Modes), choices.Targets, v, 0); err != nil {
+		return CastChoices{}, err
+	}
+	choices.Modes = slices.Clone(choices.Modes)
+	targets := make([][]Target, len(choices.Targets))
+	for i := range targets {
+		targets[i] = slices.Clone(choices.Targets[i])
+	}
+	choices.Targets = targets
+	return choices, nil
+}
+
+// legalModes reports whether the modes are some that can be chosen together (700.2, 700.2d), in the order printed.
+func legalModes(a model.Announcement, modes []int) bool {
+	if len(modes) < a.Least || len(modes) > a.Most {
+		return false
+	}
+	for i, m := range modes {
+		if m < 0 || m >= len(a.Modes) || (i > 0 && (m < modes[i-1] || (m == modes[i-1] && !a.MoreThanOnce))) {
+			return false
+		}
+	}
+	return true
+}
+
+// targetInstances returns the instances of the word "target" in the modes, a mode chosen several times being as if it appeared as many times (700.2d).
+func targetInstances(a model.Announcement, modes []int) []model.TargetInstance {
+	if len(modes) == 1 {
+		return a.Modes[modes[0]].Targets
+	}
+	var instances []model.TargetInstance
+	for _, m := range modes {
+		instances = append(instances, a.Modes[m].Targets...)
+	}
+	return instances
+}
+
+// checkTargets returns why the targets chosen for the instances of the word "target" aren't legal (601.2c), if they aren't, as the source and controller see them.
+// The spell or ability is the one on the stack, or 0 if it isn't there yet.
+func (g *Game) checkTargets(instances []model.TargetInstance, targets [][]Target, v *view, spell ObjectID) error {
+	if len(targets) != len(instances) {
 		return ErrWrongNumberOfTargets
 	}
-	for i, spec := range specs {
-		if !g.isLegalTarget(spec, targets[i], v) {
-			return ErrIllegalTarget
+	for i, instance := range instances {
+		if len(targets[i]) < instance.Least || len(targets[i]) > instance.Most {
+			return ErrWrongNumberOfTargets
+		}
+		for j, t := range targets[i] {
+			if !g.isLegalTarget(instance, t, v, spell) || slices.Contains(targets[i][:j], t) { // 115.3
+				return ErrIllegalTarget
+			}
 		}
 	}
 	return nil
 }
 
-// isLegalTarget reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
+// isLegalTarget reports whether the target fits the instance of the word "target" of a spell or ability (115.1), as its source and controller see it,
+// and isn't that spell or ability itself (115.5).
+func (g *Game) isLegalTarget(instance model.TargetInstance, t Target, v *view, spell ObjectID) bool {
+	if t.Object != 0 && t.Object == spell {
+		return false
+	}
+	return slices.ContainsFunc(instance.AnyOf, func(spec TargetSpec) bool { return g.fits(&spec, t, v) })
+}
+
+// fits reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
 // and isn't a permanent that can't be its target: one with shroud (702.18a), or with hexproof that an opponent of its controller controls (702.11b).
-func (g *Game) isLegalTarget(spec TargetSpec, t Target, v *view) bool {
+func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
 		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.you)
 	case TargetKindPlayer:
-		return t.Object == 0 && g.isPlayer(t.Player) && !g.players[t.Player].lost && spec.Filter.Controller.Allows(t.Player, v.you)
+		return t.Object == 0 && g.isPlayer(t.Player) && !g.players[t.Player].lost && spec.Filter.Controller.Allows(t.Player, v.you) &&
+			(spec.Player == nil || spec.Player(v, t.Player))
 	case TargetKindSpell:
 		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
+	case model.TargetKindAbility:
+		return g.inZone(t.Object, zoneStack, 0) && g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
+	case model.TargetKindCard:
+		return g.exists(t.Object) && g.objects[t.Object].zone == spec.Zone && v.matches(&spec.Filter, t.Object)
 	default:
 		return false
 	}
@@ -52,33 +130,90 @@ func (g *Game) canBeTargetedBy(id ObjectID, you PlayerID) bool {
 	return !g.hasKeyword(id, KeywordHexproof) || g.controller(id) == you
 }
 
-// targetCandidates returns, for each spec of a spell or ability, as its source and controller see it, the legal targets for it (115.1): players in turn order,
-// permanents in the order they entered the battlefield, and spells from the bottom of the stack up.
-func (g *Game) targetCandidates(specs []TargetSpec, v *view) [][]Target {
-	candidates := make([][]Target, len(specs))
-	for i, spec := range specs {
-		var all []Target
-		switch spec.Kind {
-		case TargetKindPlayer:
-			for p := range g.playerCount() {
-				all = append(all, TargetPlayer(p))
+// ModeOption is a mode that can be chosen for a spell or ability (700.2a-b), one with a legal choice of targets. What isn't modal has one.
+type ModeOption struct {
+	Mode    int    // its index, in the order printed
+	Text    string // its text; empty for the only mode of what isn't modal
+	Targets []TargetOptions
+}
+
+// TargetOptions is what can be chosen for an instance of the word "target" (601.2c): at least and at most how many of the candidates.
+type TargetOptions struct {
+	Least, Most int
+	Candidates  []Target
+}
+
+// Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).
+type Options struct {
+	Least, Most  int
+	MoreThanOnce bool
+	Modes        []ModeOption
+}
+
+// CastOptions returns what player p can choose if they cast the card with the value x announced for X, whether or not they can cast it now: its modes and targets.
+// It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
+func (g *Game) CastOptions(p PlayerID, id ObjectID, x int) Options {
+	if !g.exists(id) || g.isAbility(id) {
+		return Options{}
+	}
+	ability := g.spellAbility(id)
+	if ability == nil {
+		ability = &Ability{}
+	}
+	v := g.view(id, p)
+	v.x = x
+	return g.options(ability.announcement(nil), v, 0)
+}
+
+// options returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.
+// The spell or ability is the one on the stack, or 0 if it isn't there yet.
+func (g *Game) options(a model.Announcement, v *view, spell ObjectID) Options {
+	o := Options{Least: a.Least, Most: a.Most, MoreThanOnce: a.MoreThanOnce}
+modes:
+	for i, m := range a.Modes {
+		option := ModeOption{Mode: i, Text: m.Text}
+		for _, instance := range m.Targets {
+			candidates := g.candidates(instance, v, spell)
+			if len(candidates) < instance.Least {
+				continue modes // 700.2a-b
 			}
-		case TargetKindPermanent:
-			for _, id := range g.battlefield {
-				all = append(all, TargetObject(id))
-			}
-		case TargetKindSpell:
-			for _, id := range g.stack {
-				all = append(all, TargetObject(id))
-			}
+			option.Targets = append(option.Targets, TargetOptions{instance.Least, instance.Most, candidates})
 		}
-		for _, t := range all {
-			if g.isLegalTarget(spec, t, v) {
-				candidates[i] = append(candidates[i], t)
-			}
+		o.Modes = append(o.Modes, option)
+	}
+	return o
+}
+
+// candidates returns the legal targets for the instance of the word "target" of a spell or ability (115.1), as its source and controller see it: players in turn order,
+// permanents in the order they entered the battlefield, spells and abilities from the bottom of the stack up, then cards.
+func (g *Game) candidates(instance model.TargetInstance, v *view, spell ObjectID) []Target {
+	var all []Target
+	add := func(ids []ObjectID) {
+		for _, id := range ids {
+			all = append(all, TargetObject(id))
 		}
 	}
-	return candidates
+	has := func(kinds ...TargetKind) bool {
+		return slices.ContainsFunc(instance.AnyOf, func(s TargetSpec) bool { return slices.Contains(kinds, s.Kind) })
+	}
+	if has(TargetKindPlayer) {
+		for p := range g.playerCount() {
+			all = append(all, TargetPlayer(p))
+		}
+	}
+	if has(TargetKindPermanent) {
+		add(g.battlefield)
+	}
+	if has(TargetKindSpell, model.TargetKindAbility) {
+		add(g.stack)
+	}
+	if has(model.TargetKindCard) {
+		for p := range g.players {
+			add(g.players[p].graveyard)
+		}
+		add(g.exile)
+	}
+	return slices.DeleteFunc(all, func(t Target) bool { return !g.isLegalTarget(instance, t, v, spell) })
 }
 
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
@@ -87,5 +222,20 @@ func (g *Game) Targets(id ObjectID) []Target {
 	if !g.inZone(id, zoneStack, 0) {
 		return nil
 	}
-	return slices.Clone(g.objects[id].targets)
+	return slices.Concat(g.objects[id].targets...)
+}
+
+// Modes returns the modes chosen for the modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack or isn't modal.
+func (g *Game) Modes(id ObjectID) []int {
+	if !g.inZone(id, zoneStack, 0) {
+		return nil
+	}
+	ability := g.objects[id].ability
+	if ability == nil {
+		ability = g.spellAbility(id)
+	}
+	if ability == nil || !ability.announcement(g.objects[id].triggering).Modal {
+		return nil
+	}
+	return slices.Clone(g.objects[id].modes)
 }

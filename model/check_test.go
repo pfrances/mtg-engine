@@ -17,12 +17,16 @@ func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
 
 func nothing(model.Ctx) {}
 
+func onObject(model.Ctx, model.ObjectID) {}
+
+func onPlayers(model.Ctx, []model.PlayerID) {}
+
 // TestCheckRejectsWhatIsNotACard checks that a card is rejected when the rules know none like it: without a face (the zero value) or a name (201.1),
 // with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), or with a negative number (107.1b).
 func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 	t.Parallel()
 
-	spell := model.NewSpellAbility(nothing)
+	spell := model.Do(nothing)
 	named := model.CopiableValues{Name: "Test Spell"}
 	tests := []struct {
 		name    string
@@ -35,7 +39,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 			name: "kindred_sorcery",
 			card: model.Sorcery(model.CopiableValues{Name: "Test Kindred", Types: model.NewTypeSet(model.CardTypeKindred)}, spell),
 		},
-		{name: "triggered_ability", card: creature(model.Whenever(draw().If(holds), nothing).FunctioningIn(model.ZoneGraveyard))},
+		{name: "triggered_ability", card: creature(model.Whenever(draw().If(holds), model.Do(nothing)).FunctioningIn(model.ZoneGraveyard))},
 		{name: "nil", wantErr: true},
 		{name: "no_face", card: &model.OracleCard{}, wantErr: true},
 		{name: "no_name", card: model.Instant(model.CopiableValues{}, spell), wantErr: true},
@@ -51,33 +55,46 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "instant_sorcery", card: model.Instant(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeSorcery)}, spell), wantErr: true},
 		{name: "unknown_type", card: model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature) | 1<<14}), wantErr: true},
 		{name: "values_of_an_instant", card: model.Permanent(model.Instant(named, spell).Front()), wantErr: true},
-		{name: "no_spell_ability", card: model.Instant(named, model.SpellAbility{}), wantErr: true},
-		{name: "no_instructions", card: model.Sorcery(named, model.NewSpellAbility(nil)), wantErr: true},
-		{name: "no_kind_of_target", card: model.Sorcery(named, spell.Targeting(model.TargetSpec{})), wantErr: true},
+		{name: "no_spell_ability", card: model.Instant(named, model.Effect{}), wantErr: true},
+		{name: "no_instructions", card: model.Sorcery(named, model.Do(nil)), wantErr: true},
+		{name: "no_target", card: model.Sorcery(named, model.OnTarget(model.Targets[model.ObjectID]{}, onObject)), wantErr: true},
+		{name: "no_instructions_on_a_target", card: model.Sorcery(named, model.OnTarget[model.ObjectID](model.TargetPermanent(model.ObjectFilter{}), nil)), wantErr: true},
+		{name: "target_card_in_a_hand", card: model.Sorcery(named, model.OnTarget(model.TargetCardIn(model.ZoneHand, model.ObjectFilter{}), onObject)), wantErr: true},
+		{name: "target_card_in_a_graveyard", card: model.Sorcery(named, model.OnTarget(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{}), onObject))},
+		{name: "up_to_no_target", card: model.Sorcery(named, model.OnTarget(model.UpTo(0, model.TargetOpponent()), onPlayers)), wantErr: true},
+		{name: "up_to_two_up_to_two", card: model.Sorcery(named, model.OnTarget(model.UpTo(2, model.UpTo(2, model.TargetOpponent())), func(model.Ctx, [][]model.PlayerID) {})), wantErr: true},
+		{name: "choose_one", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell)))},
+		{name: "choose_three_of_two", card: model.Sorcery(named, model.Choose(3, 3, model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell))), wantErr: true},
+		{name: "choose_two_to_one", card: model.Sorcery(named, model.Choose(2, 1, model.NewMode("Do nothing.", spell))), wantErr: true},
+		{name: "choose_none", card: model.Sorcery(named, model.ChooseOne()), wantErr: true},
+		{name: "mode_without_text", card: model.Sorcery(named, model.ChooseOne(model.NewMode("", spell))), wantErr: true},
+		{name: "zero_mode", card: model.Sorcery(named, model.ChooseOne(model.Mode{})), wantErr: true},
+		{name: "mode_of_modes", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Choose one.", model.ChooseOne(model.NewMode("Do nothing.", spell))))), wantErr: true},
+		{name: "more_than_once_without_modes", card: model.Sorcery(named, spell.MoreThanOnce()), wantErr: true},
+		{name: "then_nothing", card: model.Sorcery(named, spell.Then(model.Effect{})), wantErr: true},
 		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
-		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, nothing)), wantErr: true},
-		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), nothing)), wantErr: true},
-		{name: "each_that_of_no_match", card: creature(model.Whenever(model.EachThat[model.StepBegan, int](nil), nothing)), wantErr: true},
-		{name: "once_per_nothing", card: creature(model.Whenever(model.OncePer[model.StepBegan, int](nil), nothing)), wantErr: true},
-		{name: "in_groups_of_nothing", card: creature(model.Whenever(model.InGroups[model.StepBegan, int, int](nil), nothing)), wantErr: true},
-		{name: "no_effect", card: creature(model.Whenever(draw(), nil)), wantErr: true},
+		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, model.Do(nothing))), wantErr: true},
+		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), model.Do(nothing))), wantErr: true},
+		{name: "each_that_of_no_match", card: creature(model.Whenever(model.EachThat[model.StepBegan, int](nil), model.Do(nothing))), wantErr: true},
+		{name: "once_per_nothing", card: creature(model.Whenever(model.OncePer[model.StepBegan, int](nil), model.Do(nothing))), wantErr: true},
+		{name: "in_groups_of_nothing", card: creature(model.Whenever(model.InGroups[model.StepBegan, int, int](nil), model.Do(nothing))), wantErr: true},
+		{name: "no_effect", card: creature(model.Whenever(draw(), model.Do(nil))), wantErr: true},
 		{name: "no_effect_that", card: creature(model.WheneverThat(draw(), nil)), wantErr: true},
-		{name: "if_nothing", card: creature(model.Whenever(draw().If(nil), nothing)), wantErr: true},
-		{name: "if_twice", card: creature(model.Whenever(draw().If(holds).If(holds), nothing)), wantErr: true},
-		{name: "if_of_no_condition", card: creature(model.Whenever(model.TriggerCondition[model.StepBegan]{}.If(holds), nothing)), wantErr: true},
-		{name: "functions_nowhere", card: creature(model.Whenever(draw(), nothing).FunctioningIn()), wantErr: true},
-		{name: "functions_in_no_zone", card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.Zone(0))), wantErr: true},
-		{name: "functions_in_zone_9", card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.ZoneExile, model.Zone(9))), wantErr: true},
-		{name: "triggers_from_zone_9", card: creature(model.Whenever(draw().TriggeringFrom(model.Zone(9)), nothing)), wantErr: true},
+		{name: "if_nothing", card: creature(model.Whenever(draw().If(nil), model.Do(nothing))), wantErr: true},
+		{name: "if_twice", card: creature(model.Whenever(draw().If(holds).If(holds), model.Do(nothing))), wantErr: true},
+		{name: "if_of_no_condition", card: creature(model.Whenever(model.TriggerCondition[model.StepBegan]{}.If(holds), model.Do(nothing))), wantErr: true},
+		{name: "functions_nowhere", card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn()), wantErr: true},
+		{name: "functions_in_no_zone", card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.Zone(0))), wantErr: true},
+		{name: "functions_in_zone_9", card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.ZoneExile, model.Zone(9))), wantErr: true},
+		{name: "triggers_from_zone_9", card: creature(model.Whenever(draw().TriggeringFrom(model.Zone(9)), model.Do(nothing))), wantErr: true},
 		{
 			name: "zones_stated_twice", wantErr: true,
-			card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard)),
+			card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard)),
 		},
 		{
-			name: "targets_given_twice", wantErr: true,
-			card: creature(model.Whenever(draw(), nothing).Targeting(model.TargetSpec{Kind: model.TargetKindPlayer}).Targeting(model.TargetSpec{Kind: model.TargetKindSpell})),
+			name: "triggered_ability_with_no_target_that", wantErr: true,
+			card: creature(model.WheneverThat(draw(), func(model.StepBegan) model.Effect { return model.OnTarget(model.Targets[model.ObjectID]{}, onObject) })),
 		},
-		{name: "triggered_ability_with_no_kind_of_target", card: creature(model.Whenever(draw(), nothing).Targeting(model.TargetSpec{})), wantErr: true},
 		{
 			name: "negative_mana", wantErr: true,
 			card: model.Instant(model.CopiableValues{Name: "Test Spell", ManaCost: model.ManaCost{Generic: -1}}, spell),

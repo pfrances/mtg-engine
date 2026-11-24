@@ -59,10 +59,10 @@ func definition(v model.CopiableValues) *CardDef {
 	}
 	for i := range v.Triggered {
 		a := &v.Triggered[i]
-		def.Abilities = append(def.Abilities, Ability{Targets: a.Targets(), triggered: a, zones: cmp.Or(a.Zones(), usual)})
+		def.Abilities = append(def.Abilities, Ability{triggered: a, zones: cmp.Or(a.Zones(), usual)})
 	}
 	if s, ok := v.Spell(); ok {
-		def.Abilities = append(def.Abilities, Ability{Targets: s.Targets(), resolver: s})
+		def.Abilities = append(def.Abilities, Ability{effect: &s})
 	}
 	return def
 }

@@ -8,17 +8,6 @@ import (
 	"mtg-engine/model"
 )
 
-// choosingChooser chooses what its function returns as a spell or ability resolves, and everything else as DefaultChooser does.
-type choosingChooser struct {
-	engine.DefaultChooser
-
-	choose func(p engine.PlayerID, among []engine.ObjectID, mayChooseNone bool) engine.ObjectID
-}
-
-func (c choosingChooser) Choose(_ *engine.Game, p engine.PlayerID, _ engine.ObjectID, among []engine.ObjectID, mayChooseNone bool) engine.ObjectID {
-	return c.choose(p, among, mayChooseNone)
-}
-
 // TestBreenaTheDemagogue checks Breena and 508.3e, 603.2c, 603.4: she triggers once for each opponent of her controller that a player attacks, whatever the number of creatures,
 // who has more life than another of them; the attacking player draws a card, and her controller puts two +1/+1 counters on a creature they control, as they choose.
 func TestBreenaTheDemagogue(t *testing.T) {
@@ -26,9 +15,9 @@ func TestBreenaTheDemagogue(t *testing.T) {
 
 	var chosen engine.ObjectID
 	var asked []engine.PlayerID
-	g := mustNewGameInMainPhaseWith(t, choosingChooser{choose: func(p engine.PlayerID, _ []engine.ObjectID, _ bool) engine.ObjectID {
-		asked = append(asked, p)
-		return chosen
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		asked = append(asked, c.Player)
+		return indexes(c, chosen)
 	}})
 	engine.PutOntoBattlefield(g, 1, "Breena, the Demagogue")
 	chosen = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -101,28 +90,28 @@ func TestContaminantGrafterProliferates(t *testing.T) {
 }
 
 // TestContaminantGrafterPutsALand checks Contaminant Grafter's corrupted ability and 608.2d, 603.4: at its controller's end step, if an opponent has three poison counters,
-// they draw a card, then may put a land card from their hand onto the battlefield, and a choice of anything else is none.
+// they draw a card, then may put a land card from their hand onto the battlefield, and changing the options they are given changes nothing.
 func TestContaminantGrafterPutsALand(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
 		poison int
-		choose func(among []engine.ObjectID) engine.ObjectID
+		choose func(c engine.Choice) []int
 		drawn  int
 		lands  int
 	}{
-		"land": {poison: 3, choose: func(among []engine.ObjectID) engine.ObjectID { return among[0] }, drawn: 1, lands: 1},
-		"none": {poison: 3, choose: func([]engine.ObjectID) engine.ObjectID { return 0 }, drawn: 1},
-		"illegal": {poison: 3, choose: func(among []engine.ObjectID) engine.ObjectID {
-			among[0] = 1
-			return 1
-		}, drawn: 1},
-		"not poisoned": {poison: 2, choose: func(among []engine.ObjectID) engine.ObjectID { return among[0] }},
+		"land": {poison: 3, choose: func(engine.Choice) []int { return []int{0} }, drawn: 1, lands: 1},
+		"none": {poison: 3, choose: func(engine.Choice) []int { return []int{} }, drawn: 1},
+		"options changed": {poison: 3, choose: func(c engine.Choice) []int {
+			c.Options[0].Object = 1
+			return []int{0}
+		}, drawn: 1, lands: 1},
+		"not poisoned": {poison: 2, choose: func(engine.Choice) []int { return []int{0} }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, choosingChooser{choose: func(_ engine.PlayerID, among []engine.ObjectID, _ bool) engine.ObjectID { return test.choose(among) }})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int { return test.choose(c) }})
 			engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 			engine.PutInHand(g, 0, "Grizzly Bears")
 			engine.GivePoisonCounters(g, 2, test.poison)
@@ -186,8 +175,8 @@ func exiled(g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
 func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 	t.Parallel()
 
-	pointer := testCreature("Pointer", model.WheneverThat(model.Each(func(_ model.View, e model.Proliferated) bool { return true }),
-		func(model.Ctx, model.Proliferated) {}).Targeting(model.TargetSpec{Kind: model.TargetKindPermanent}))
+	pointer := testCreature("Pointer", model.Whenever(model.Each(func(model.View, model.Proliferated) bool { return true }),
+		model.OnTarget(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
 	cfg := testConfig(t, pointer)
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -203,7 +192,7 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 
 	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
 	g.PassPriority()
-	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorBlue)
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Counterspell"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
@@ -216,7 +205,9 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 
 	watcher := testCreature("Watcher", model.WheneverThat(model.Each(func(v model.View, e model.LeftZone) bool {
 		return e.Dies() && v.PoisonCounters(v.You()) == 0
-	}), func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }))
+	}), model.DoThat(
+
+		func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) })))
 	cfg := testConfig(t, watcher)
 	cfg.Players = append(cfg.Players, cfg.Players[0])
 	g := mustNewGameFrom(t, cfg)

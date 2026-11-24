@@ -23,12 +23,12 @@ type CopiableValues struct {
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
-	spell   SpellAbility
+	spell   Effect
 	isSpell bool // it is built as an instant or sorcery
 }
 
-// Spell returns the spell ability (113.3a); ok is false for what isn't an instant or sorcery.
-func (v *CopiableValues) Spell() (spell SpellAbility, ok bool) {
+// Spell returns what the spell ability does (113.3a); ok is false for what isn't an instant or sorcery.
+func (v *CopiableValues) Spell() (spell Effect, ok bool) {
 	return v.spell, v.isSpell
 }
 
@@ -41,21 +41,21 @@ type OracleCard struct {
 // Permanent returns the card that becomes a permanent as it resolves (608.3a), which is the engine's to do: it has no spell ability (113.3a).
 // Its types are among the permanent types (110.4).
 func Permanent(v CopiableValues) *OracleCard {
-	v.spell, v.isSpell = SpellAbility{}, false
+	v.spell, v.isSpell = Effect{}, false
 	return newCard(v)
 }
 
-// Instant returns the instant with the spell ability.
-func Instant(v CopiableValues, spell SpellAbility) *OracleCard {
+// Instant returns the instant whose spell ability (113.3a) has the effect.
+func Instant(v CopiableValues, spell Effect) *OracleCard {
 	return newSpell(v, CardTypeInstant, spell)
 }
 
-// Sorcery returns the sorcery with the spell ability.
-func Sorcery(v CopiableValues, spell SpellAbility) *OracleCard {
+// Sorcery returns the sorcery whose spell ability (113.3a) has the effect.
+func Sorcery(v CopiableValues, spell Effect) *OracleCard {
 	return newSpell(v, CardTypeSorcery, spell)
 }
 
-func newSpell(v CopiableValues, t CardType, spell SpellAbility) *OracleCard {
+func newSpell(v CopiableValues, t CardType, spell Effect) *OracleCard {
 	v.Types |= NewTypeSet(t)
 	v.spell, v.isSpell = spell, true
 	return newCard(v)

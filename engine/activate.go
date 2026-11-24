@@ -3,7 +3,8 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"slices"
+
+	"mtg-engine/model"
 )
 
 // Cost is the activation cost of an activated ability (602.1a), everything before the colon, or the additional cost of a spell (118.8);
@@ -66,7 +67,8 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
-	if err := g.checkTargets(a.Targets, choices.Targets, g.view(id, p)); err != nil {
+	choices, err := g.announce(id, a, choices, p)
+	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2c
 	}
 	g.activate(p, id, a, choices)
@@ -77,7 +79,7 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 // they then receive priority again (117.3c).
 func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastChoices) {
 	id := g.putAbility(source, a, p)
-	g.setTargets(id, choices.Targets)
+	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
 	g.payCost(p, source, a.Cost, choices.X)
 	g.retainPriority()
@@ -137,7 +139,7 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
 // each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
 // A player who controls fewer such permanents sacrifices each of them.
-func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int) {
+func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) (sacrificed []model.LeftZone) {
 	var chosen []ObjectID
 	for _, p := range g.apnap(players) {
 		var candidates []ObjectID
@@ -146,34 +148,25 @@ func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID
 				candidates = append(candidates, id)
 			}
 		}
-		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n)...)
+		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n, resolving)...)
 	}
 	g.beginSimultaneous()
 	for _, id := range chosen {
-		g.sacrifice(id)
+		sacrificed = append(sacrificed, model.LeftZone{Object: id, Became: g.sacrifice(id), From: zoneBattlefield, To: zoneGraveyard})
 	}
 	g.endSimultaneous()
+	return sacrificed
 }
 
-// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice, or every candidate if there are no more than n.
-// It keeps what [Chooser.Sacrifice] returns that is a candidate, once each, and adds the first candidates not chosen if it returns too few.
-func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int) []ObjectID {
-	if len(candidates) <= n {
-		return candidates
-	}
+// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.
+func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
+	n = min(n, len(candidates))
 	var chosen []ObjectID
-	for _, id := range g.chooser.Sacrifice(g, p, slices.Clone(candidates), n) {
-		if len(chosen) < n && slices.Contains(candidates, id) && !slices.Contains(chosen, id) {
-			chosen = append(chosen, id)
-		}
-	}
-	for _, id := range candidates {
-		if len(chosen) < n && !slices.Contains(chosen, id) {
-			chosen = append(chosen, id)
-		}
+	for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: objectOptions(candidates), Least: n, Most: n}) {
+		chosen = append(chosen, o.Object)
 	}
 	return chosen
 }
 
-// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a); it isn't destroyed.
-func (g *Game) sacrifice(id ObjectID) { g.moveObject(id, zoneGraveyard, g.owner(id)) }
+// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what it becomes; it isn't destroyed.
+func (g *Game) sacrifice(id ObjectID) ObjectID { return g.moveObject(id, zoneGraveyard, g.owner(id)) }

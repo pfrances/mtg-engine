@@ -16,6 +16,16 @@ type TriggeredAbility struct {
 	ID int
 	// Condition is a short description of the trigger condition of an ability of a card of a [Catalog], for what chooses; empty if it has none.
 	Condition string
+
+	triggering *model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
+}
+
+// Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for an ability of one of the engine's own cards.
+func (t TriggeredAbility) Causes() []model.Event {
+	if t.triggering == nil {
+		return nil
+	}
+	return t.triggering.Causes()
 }
 
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:
@@ -24,8 +34,7 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	ability    *Ability          // points into the source's [CardDef], so it is read-only
-	triggering *model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
+	ability    *Ability // points into the source's [CardDef], so it is read-only
 }
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
@@ -63,28 +72,60 @@ func (g *Game) putTriggersOnStack() bool {
 	return len(orders) > 0
 }
 
-// putTrigger puts the triggered ability on the stack under the controller's control (603.3), who chooses its targets, if it has any (603.3d);
-// an ability for one of whose targets there is no legal choice is removed from the stack instead, and so is one for which the [Chooser] returns targets that aren't legal.
+// putTrigger puts the triggered ability on the stack under the controller's control (603.3), who chooses its modes, if it is modal (603.3c), then their targets (603.3d);
+// an ability for which no mode is chosen, or for which there is no legal choice, is removed from the stack instead.
 func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
-	ability := t.ability
-	id := g.putAbility(t.Source, ability, controller)
+	id := g.putAbility(t.Source, t.ability, controller)
 	g.objects[id].triggering = t.triggering
 	g.objects[id].x = g.xAsEntered(t)
-	if len(ability.Targets) == 0 {
+	modes, targets, ok := g.chooseAnnounced(id, g.options(t.ability.announcement(t.triggering), g.viewOf(id), id), controller)
+	if !ok {
+		g.removeObject(id) // 603.3c-d
 		return
 	}
-	v := g.view(t.Source, controller)
-	candidates := g.targetCandidates(ability.Targets, v)
-	if slices.ContainsFunc(candidates, func(legal []Target) bool { return len(legal) == 0 }) {
-		g.removeObject(id) // 603.3d
-		return
+	g.setChoices(id, modes, targets)
+}
+
+// chooseAnnounced has the player choose, among the options, the modes and targets of the triggered ability they put on the stack (603.3c-d);
+// ok is false if no mode is chosen, or none can be.
+func (g *Game) chooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
+	if len(o.Modes) == 0 || (!o.MoreThanOnce && len(o.Modes) < o.Least) {
+		return nil, nil, false
 	}
-	targets := g.chooser.Targets(g, controller, id, candidates)
-	if g.checkTargets(ability.Targets, targets, v) != nil {
-		g.removeObject(id)
-		return
+	most := o.Most
+	if !o.MoreThanOnce {
+		most = min(most, len(o.Modes))
 	}
-	g.setTargets(id, targets)
+	chosen := []Option{{}}
+	if len(o.Modes) > 1 || o.Least != 1 || most != 1 {
+		c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
+		for i, m := range o.Modes {
+			c.Options = append(c.Options, Option{Kind: OptionKindText, Number: i, Text: m.Text})
+		}
+		chosen = g.choose(c)
+	}
+	slices.SortFunc(chosen, func(a, b Option) int { return cmp.Compare(a.Number, b.Number) }) // the order printed
+	for _, m := range chosen {
+		mode := o.Modes[m.Number]
+		modes = append(modes, mode.Mode)
+		for _, t := range mode.Targets {
+			targets = append(targets, g.chooseTargets(id, t, mode.Text, p))
+		}
+	}
+	return modes, targets, len(modes) > 0
+}
+
+// chooseTargets has the player choose the targets for an instance of the word "target" of the triggered ability they put on the stack, in the mode with the text.
+func (g *Game) chooseTargets(id ObjectID, t TargetOptions, text string, p PlayerID) []Target {
+	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates))}
+	for _, candidate := range t.Candidates {
+		c.Options = append(c.Options, targetOption(candidate))
+	}
+	var targets []Target
+	for _, o := range g.choose(c) {
+		targets = append(targets, o.target())
+	}
+	return targets
 }
 
 // xAsEntered returns X for a triggered ability that triggered as its source entered: the value announced for the spell that became it (107.3m); 0 for any other.

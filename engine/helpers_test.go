@@ -58,6 +58,38 @@ func commanderConfig(commanders ...string) engine.Config {
 	return cfg
 }
 
+// picker chooses the options its function returns, by index, unless it returns nil, and everything else as DefaultChooser does.
+type picker struct {
+	engine.DefaultChooser
+
+	pick func(g *engine.Game, c engine.Choice) []int
+}
+
+func (p picker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+	if chosen = p.pick(g, c); chosen != nil {
+		return chosen, true
+	}
+	return p.DefaultChooser.Choose(g, c)
+}
+
+// indexes returns the indexes of the objects among the options of the choice, and -1 for one that isn't one.
+func indexes(c engine.Choice, objects ...engine.ObjectID) []int {
+	chosen := []int{}
+	for _, id := range objects {
+		chosen = append(chosen, slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Object == id }))
+	}
+	return chosen
+}
+
+// oneEach returns the targets, one for each instance of the word "target".
+func oneEach(targets ...engine.Target) [][]engine.Target {
+	each := make([][]engine.Target, len(targets))
+	for i, t := range targets {
+		each[i] = []engine.Target{t}
+	}
+	return each
+}
+
 // passAll has every player pass priority once, in turn order.
 func passAll(g *engine.Game) {
 	for range g.PlayerCount() {

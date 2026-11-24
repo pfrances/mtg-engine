@@ -14,7 +14,9 @@ func TestRule603_6a_WhenThisEnters(t *testing.T) {
 
 	herald := testCreature("Herald", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneBattlefield && e.Object == v.Source()
-	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) }))
+	}), model.DoThat(
+
+		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
 	g := mustNewGameFrom(t, testConfig(t, herald))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 
@@ -37,8 +39,10 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 
 	greeter := testCreature("Greeter", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneBattlefield && e.Object != v.Source()
-	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) }))
-	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome"}, model.NewSpellAbility(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) }))
+	}), model.DoThat(
+
+		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
+	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome"}, model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) }))
 	g := mustNewGameFrom(t, testConfig(t, greeter, welcome))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutInHand(g, 0, "Greeter", "Greeter")
@@ -58,8 +62,8 @@ func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 	t.Parallel()
 
 	amphibian := testCreature("Amphibian",
-		model.Whenever(model.BeginningOfYour(model.StepUpkeep).Described("here"), func(model.Ctx) {}),
-		model.Whenever(model.BeginningOfYour(model.StepUpkeep).Described("there"), func(model.Ctx) {}).FunctioningIn(model.ZoneGraveyard),
+		model.Whenever(model.BeginningOfYour(model.StepUpkeep).Described("here"), model.Do(func(model.Ctx) {})),
+		model.Whenever(model.BeginningOfYour(model.StepUpkeep).Described("there"), model.Do(func(model.Ctx) {})).FunctioningIn(model.ZoneGraveyard),
 	)
 	var conditions []string
 	cfg := testConfig(t, amphibian)
@@ -82,7 +86,7 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 
 	const here, gone = "here", "gone" // the source stays on the battlefield, or leaves it at once
 	watcher := func() *model.OracleCard {
-		return testCreature("Watcher", model.Whenever(model.Each(func(v model.View, e model.LeftZone) bool { return e.Object != v.Source() }), func(model.Ctx) {}))
+		return testCreature("Watcher", model.Whenever(model.Each(func(v model.View, e model.LeftZone) bool { return e.Object != v.Source() }), model.Do(func(model.Ctx) {})))
 	}
 	bears := func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 1, "Grizzly Bears") }
 	tests := map[string]struct {
@@ -162,7 +166,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 
 	var ids []model.ObjectID
 	var counters int
-	misuse := model.Sorcery(model.CopiableValues{Name: "Misuse"}, model.NewSpellAbility(func(ctx model.Ctx) {
+	misuse := model.Sorcery(model.CopiableValues{Name: "Misuse"}, model.Do(func(ctx model.Ctx) {
 		ctx.PutOntoBattlefield(ids...)
 		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
 		for _, id := range ids {
@@ -195,27 +199,27 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 		want    int
 	}{
 		"dies, destroyed": {
-			ability: model.Whenever(model.Dies(model.ObjectFilter{}), func(model.Ctx) {}),
+			ability: model.Whenever(model.Dies(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
 			do: func(_ *testing.T, g *engine.Game) {
 				engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
 			},
 			want: 1,
 		},
 		"dies, exiled": {
-			ability: model.Whenever(model.Dies(model.ObjectFilter{}), func(model.Ctx) {}),
+			ability: model.Whenever(model.Dies(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
 			do: func(_ *testing.T, g *engine.Game) {
 				engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 			},
 		},
 		"deals combat damage, other damage": {
-			ability: model.Whenever(model.DealsCombatDamageToAPlayer(model.ObjectFilter{}), func(model.Ctx) {}),
+			ability: model.Whenever(model.DealsCombatDamageToAPlayer(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				mustTapForMana(t, g, 0, engine.PutOntoBattlefield(g, 0, "Ancient Tomb"))
 			},
 		},
 		"you cast, creature spell for noncreature": {
-			ability: model.Whenever(model.YouCast(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}), func(model.Ctx) {}),
+			ability: model.Whenever(model.YouCast(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
@@ -223,7 +227,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			want: 1, // the spell itself
 		},
 		"you cast, opponent": {
-			ability: model.Whenever(model.YouCast(model.ObjectFilter{}), func(model.Ctx) {}),
+			ability: model.Whenever(model.YouCast(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				g.PassPriority()
@@ -232,7 +236,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			want: 1, // the spell itself
 		},
 		"attacks one of your opponents, attacks you": {
-			ability: model.Whenever(model.APlayerAttacksOneOfYourOpponents(), func(model.Ctx) {}),
+			ability: model.Whenever(model.APlayerAttacksOneOfYourOpponents(), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				engine.PutOntoBattlefield(g, 1, "Watcher") // whose controller is attacked

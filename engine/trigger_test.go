@@ -294,42 +294,28 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 	}
 }
 
-// lastTargetChooser chooses the last legal target it is offered for each target of a triggered ability, recording what it was offered,
-// and chooses everything else as DefaultChooser does.
-type lastTargetChooser struct {
-	engine.DefaultChooser
-
-	offered *[][][]engine.Target
-}
-
-func (c lastTargetChooser) Targets(_ *engine.Game, _ engine.PlayerID, _ engine.ObjectID, candidates [][]engine.Target) []engine.Target {
-	*c.offered = append(*c.offered, candidates)
-	var chosen []engine.Target
-	for _, legal := range candidates {
-		chosen = append(chosen, legal[len(legal)-1])
-	}
-	return chosen
-}
-
 // TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses checks 603.3d, 601.2c, 603.2e: a creature Venerated Rotpriest's controller controls becoming the target of a spell
 // triggers its ability, whose controller chooses its target, an opponent, as it is put on the stack; as it resolves, that opponent gets a poison counter.
 func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T) {
 	t.Parallel()
 
-	var offered [][][]engine.Target
-	g := mustNewGameInMainPhaseWith(t, lastTargetChooser{offered: &offered})
+	var offered []engine.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		offered = c.Options
+		return []int{len(c.Options) - 1}
+	}})
 	rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(rotpriest), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest), engine.TargetObject(bears))}, engine.ColorGreen, engine.ColorGreen)
 
 	stack := g.Stack()
 	if len(stack) != 2 || g.Source(stack[1]) != rotpriest {
 		t.Fatalf("Stack() = %q, want Infectious Bite under Venerated Rotpriest's ability: only the creature player 0 controls triggers it", names(g, stack))
 	}
-	opponents := []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(2), engine.TargetPlayer(3)}
-	if len(offered) != 1 || len(offered[0]) != 1 || !slices.Equal(offered[0][0], opponents) {
-		t.Errorf("Targets offered %v, want [[%v]]", offered, opponents)
+	opponents := []engine.Option{{Kind: engine.OptionKindPlayer, Player: 1}, {Kind: engine.OptionKindPlayer, Player: 2}, {Kind: engine.OptionKindPlayer, Player: 3}}
+	if !slices.Equal(offered, opponents) {
+		t.Errorf("targets offered %+v, want %+v", offered, opponents)
 	}
 	if got, want := g.Targets(stack[1]), []engine.Target{engine.TargetPlayer(3)}; !slices.Equal(got, want) {
 		t.Errorf("Targets(the ability) = %v, want %v", got, want)
@@ -353,50 +339,31 @@ func TestRule109_2_CreatureSpellBecomingATargetIsntACreature(t *testing.T) {
 	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
 	g.PassPriority()
 
-	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorBlue)
 
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Counterspell"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
 }
 
-// fixedTargetsChooser chooses the targets it holds for each triggered ability, whatever it is offered, and chooses everything else as DefaultChooser does.
-type fixedTargetsChooser struct {
-	engine.DefaultChooser
-
-	targets []engine.Target
-}
-
-func (c fixedTargetsChooser) Targets(*engine.Game, engine.PlayerID, engine.ObjectID, [][]engine.Target) []engine.Target {
-	return c.targets
-}
-
-// TestRule603_3d_TriggeredAbilityWithIllegalChosenTargetsIsRemoved checks 603.3d: the engine checks the targets a Chooser returns for a triggered ability,
-// and removes from the stack an ability for which they aren't legal, as for one for which no legal choice exists: Venerated Rotpriest's ability can't target its own controller,
-// nor have two targets.
-func TestRule603_3d_TriggeredAbilityWithIllegalChosenTargetsIsRemoved(t *testing.T) {
+// TestRule603_3d_IllegalChoiceOfTargetsIsntOne checks 603.3d, 601.2c: the engine checks the targets a Chooser returns for a triggered ability, and has [engine.DefaultChooser] choose
+// if they aren't legal, since the choice isn't optional.
+func TestRule603_3d_IllegalChoiceOfTargetsIsntOne(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name    string
-		targets []engine.Target
-	}{
-		{name: "not_an_opponent", targets: []engine.Target{engine.TargetPlayer(0)}},
-		{name: "too_many", targets: []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(2)}},
-		{name: "none", targets: nil},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
+	for name, chosen := range map[string][]int{"not_an_option": {3}, "negative": {-1}, "too_many": {0, 1}, "none": {}} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, fixedTargetsChooser{targets: tc.targets})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int { return chosen }})
 			rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-			mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(rotpriest), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+			mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest), engine.TargetObject(bears))}, engine.ColorGreen, engine.ColorGreen)
 
-			if got, want := names(g, g.Stack()), []string{"Infectious Bite"}; !slices.Equal(got, want) {
-				t.Errorf("Stack() with targets %v chosen = %q, want %q", tc.targets, got, want)
+			stack := g.Stack()
+			if got, want := g.Targets(stack[len(stack)-1]), []engine.Target{engine.TargetPlayer(1)}; !slices.Equal(got, want) {
+				t.Errorf("Targets(the ability) with %v chosen = %v, want %v", chosen, got, want)
 			}
 		})
 	}

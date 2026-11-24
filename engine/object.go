@@ -30,8 +30,10 @@ type object struct {
 	source ObjectID
 	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [CardDef], so it is read-only.
 	ability *Ability
-	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
-	targets []Target
+	// modes are the modes chosen for a spell or an ability on the stack as it was put there (601.2b, 603.3c), by index and in the order printed (700.2d),
+	// and targets the targets chosen for each instance of the word "target" in them (601.2c, 603.3d), in order (115.1); read-only once chosen, so shared by clones.
+	modes   []int
+	targets [][]Target
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of one of the engine's own cards.
 	triggering *model.Triggering
 	x          int  // the value announced for X of a spell or activated ability on the stack (107.3a)
@@ -45,6 +47,9 @@ type object struct {
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
 	counters     counters
+	// goadedBy is the set of the players who goaded it, until their next turn (701.15a), by bit.
+	// TODO: have a goaded creature attack, and another player, if able (701.15b, 508.1d).
+	goadedBy uint32
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
@@ -177,6 +182,9 @@ func (g *Game) kind(id ObjectID) model.ObjectKind {
 		return model.ObjectKindCard
 	}
 }
+
+// IsGoaded reports whether the object is goaded (701.15a); false for an ID no object has had.
+func (g *Game) IsGoaded(id ObjectID) bool { return g.exists(id) && g.objects[id].goadedBy != 0 }
 
 // isCommander reports whether the object is its owner's commander (903.3).
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }

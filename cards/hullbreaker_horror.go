@@ -1,0 +1,23 @@
+package cards
+
+import "mtg-engine/model"
+
+// Flash
+// This spell can't be countered.
+// Whenever you cast a spell, choose up to one —
+// • Return target spell you don't control to its owner's hand.
+// • Return target nonland permanent to its owner's hand.
+func hullbreakerHorror() *model.OracleCard {
+	bounce := func(ctx model.Ctx, target model.ObjectID) { ctx.ReturnToHand(target) }
+	return model.Permanent(model.CopiableValues{
+		Name: "Hullbreaker Horror", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 5},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Kraken", "Horror"), Power: 7, Toughness: 8,
+		Keywords: model.NewKeywordSet(model.KeywordFlash), Restrictions: model.NewRestrictionSet(model.RestrictionCantBeCountered),
+		Triggered: []model.TriggeredAbility{
+			model.Whenever(model.YouCast(model.ObjectFilter{}), model.ChooseUpToOne(
+				model.NewMode("Return target spell you don't control to its owner's hand.", model.OnTarget(model.TargetSpell(youDontControl(model.ObjectFilter{})), bounce)),
+				model.NewMode("Return target nonland permanent to its owner's hand.", model.OnTarget(model.TargetPermanent(nonland()), bounce)),
+			)),
+		},
+	})
+}

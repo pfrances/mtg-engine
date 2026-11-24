@@ -266,14 +266,14 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 		{targets: nil, wantErr: engine.ErrWrongNumberOfTargets},
 		{targets: []engine.Target{engine.TargetPlayer(0)}, wantErr: engine.ErrIllegalTarget},
 	} {
-		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: tc.targets}); !errors.Is(err, tc.wantErr) {
+		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: oneEach(tc.targets...)}); !errors.Is(err, tc.wantErr) {
 			t.Errorf("ActivateAbility(0, Test Wand, targets %v) error = %v, want %v", tc.targets, err, tc.wantErr)
 		}
 	}
 	if tapped, _ := g.IsTapped(wand); tapped {
 		t.Fatalf("IsTapped(Test Wand) after refused activations = true, want false")
 	}
-	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(2)}}); err != nil {
+	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Wand, targeting player 2) returned unexpected error: %v", err)
 	}
 	passAll(g)
@@ -432,7 +432,7 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 	rod := mustCastDef(t, g, def)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.AddMana(g, 0, engine.ColorColorless)
-	if err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}); err != nil {
+	if err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Rod, targeting Grizzly Bears) returned unexpected error: %v", err)
 	}
 

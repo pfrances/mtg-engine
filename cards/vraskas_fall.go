@@ -6,9 +6,10 @@ import "mtg-engine/model"
 func vraskasFall() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: "Vraska's Fall", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
-	}, model.NewSpellAbility(func(ctx model.Ctx) {
+	}, model.Do(func(ctx model.Ctx) {
 		opponents := ctx.Opponents()
 		ctx.SacrificeChosen(1, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}, opponents...)
 		ctx.GetCounters(model.CounterKindPoison, 1, opponents...)
-	}))
+	}),
+	)
 }

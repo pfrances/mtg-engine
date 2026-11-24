@@ -14,10 +14,13 @@ var ErrCantCastNow = errors.New("can't cast this spell now")
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = errors.New("a land can't be cast")
 
-// CastChoices holds the choices a player makes as they cast a spell (601.2b-c); its zero value makes none, which is all a spell without targets needs.
+// CastChoices holds the choices a player makes as they cast a spell or activate an ability (601.2b-c); its zero value makes none, which is all a spell without modes or targets needs.
+// [Game.CastOptions] lists what can be chosen.
 type CastChoices struct {
-	// Targets are the targets the player chooses for the spell (601.2c), one for each of its target specs, in order.
-	Targets []Target
+	// Modes are the modes the player chooses for a modal spell (601.2b), by index and in the order printed, one several times if it may be (700.2d); none for another spell.
+	Modes []int
+	// Targets are the targets the player chooses for the spell (601.2c): a list for each instance of the word "target" in the modes chosen, in order.
+	Targets [][]Target
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
 }
@@ -41,7 +44,7 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	if err := g.checkTargets(g.targetSpecs(id), choices.Targets, g.view(id, p)); err != nil {
+	if choices, err = g.announce(id, g.spellAbility(id), choices, p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	g.putOnStack(p, id, cost, choices)
@@ -55,8 +58,8 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, 
 	if c.types.Has(CardTypeLand) {
 		return Cost{}, ErrCantCastLand
 	}
-	if !c.types.Has(CardTypeInstant) && !g.canActAtSorcerySpeed(p) {
-		return Cost{}, ErrCantCastNow // 117.1a, 304.1
+	if !c.types.Has(CardTypeInstant) && !c.keywords.Has(model.KeywordFlash) && !g.canActAtSorcerySpeed(p) {
+		return Cost{}, ErrCantCastNow // 117.1a, 304.1, 702.8a
 	}
 	cost := g.cards[g.objects[id].card].def.AdditionalCost
 	cost.Mana = cost.Mana.Plus(c.cost)
@@ -71,20 +74,21 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, 
 // and has them pay its total cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
 func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoices) {
 	spell := g.moveObject(id, zoneStack, p)
-	g.setTargets(spell, choices.Targets) // 601.2c
-	g.objects[spell].x = choices.X       // 107.3a
+	g.setChoices(spell, choices.Modes, choices.Targets) // 601.2b-c
+	g.objects[spell].x = choices.X                      // 107.3a
 	g.payCost(p, spell, cost, choices.X)
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	g.retainPriority()
 }
 
-// setTargets makes the objects and players chosen the targets of the spell or ability on the stack (601.2c, 603.3d), recording each object becoming a target as an event,
-// once for an object chosen for several targets.
-func (g *Game) setTargets(id ObjectID, targets []Target) {
-	g.objects[id].targets = slices.Clone(targets)
+// setChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),
+// recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
+func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
+	g.objects[id].modes, g.objects[id].targets = modes, targets
+	all := slices.Concat(targets...)
 	g.beginSimultaneous()
-	for i, t := range targets {
-		if t.Object != 0 && !slices.ContainsFunc(targets[:i], func(o Target) bool { return o.Object == t.Object }) {
+	for i, t := range all {
+		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
 			g.record(model.BecameTarget{Object: t.Object, Of: id})
 		}
 	}
@@ -134,14 +138,6 @@ func (g *Game) spellAbility(id ObjectID) *Ability {
 		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && abilities[i].triggered == nil && !abilities[i].Activated {
 			return &abilities[i]
 		}
-	}
-	return nil
-}
-
-// targetSpecs returns what the spell targets (115.1a): the target specs of its spell ability, if it has one.
-func (g *Game) targetSpecs(id ObjectID) []TargetSpec {
-	if ability := g.spellAbility(id); ability != nil {
-		return ability.Targets
 	}
 	return nil
 }

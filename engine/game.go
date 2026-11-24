@@ -154,9 +154,6 @@ func (g *Game) Clone() *Game {
 	}
 	c.cards = slices.Clone(g.cards)
 	c.objects = slices.Clone(g.objects)
-	for i := range c.objects {
-		c.objects[i].targets = slices.Clone(c.objects[i].targets)
-	}
 	c.battlefield = slices.Clone(g.battlefield)
 	c.stack = slices.Clone(g.stack)
 	c.exile = slices.Clone(g.exile)
@@ -286,6 +283,9 @@ func (g *Game) beginStep(s Step) {
 		g.active = g.nextInGame(g.active) // 800.4k
 		g.turn++
 		g.players[g.active].landsPlayed = 0
+		for _, id := range g.battlefield {
+			g.objects[id].goadedBy &^= 1 << g.active // 701.15a
+		}
 		s = StepUntap
 	}
 	if s == StepDeclareBlockers && len(g.combat.attacks) == 0 {
@@ -374,15 +374,15 @@ func (g *Game) retainPriority() {
 	g.givePriority(g.priority)
 }
 
-// draw moves the top card of the player's library to their hand (121.1).
-func (g *Game) draw(p PlayerID) {
+// draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none.
+func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 	pl := &g.players[p]
 	if len(pl.library) == 0 {
 		pl.drewFromEmpty = true
-		return
+		return left, false
 	}
 	top := pl.library[len(pl.library)-1]
-	g.moveObject(top, zoneHand, p)
+	return model.LeftZone{Object: top, Became: g.moveObject(top, zoneHand, p), From: zoneLibrary, To: zoneHand}, true
 }
 
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).

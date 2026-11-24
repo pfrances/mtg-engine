@@ -3,7 +3,6 @@ package model
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // Check returns why the card isn't one the rules know, if it isn't; the zero value isn't one. A catalog checks each of its cards once, as it is built,
@@ -63,11 +62,24 @@ func (c *Characteristics) check() error {
 	return nil
 }
 
-func (a SpellAbility) check() error {
-	if a.instructions == nil {
-		return errors.New("a spell ability without instructions") // 113.3a
+func (e Effect) check() error {
+	if e.err != nil {
+		return e.err
 	}
-	return checkTargets(a.targets)
+	if len(e.resolve) == 0 {
+		return errNoInstructions // 113.3a, 603.1
+	}
+	if a := e.announcement; a.Least > len(a.Modes) && !a.MoreThanOnce {
+		return fmt.Errorf("a choice of %d modes among %d", a.Least, len(a.Modes)) // 700.2d
+	}
+	for _, m := range e.announcement.Modes {
+		for i, t := range m.Targets {
+			if err := t.check(); err != nil {
+				return fmt.Errorf("target %d: %w", i, err)
+			}
+		}
+	}
+	return nil
 }
 
 func (a TriggeredAbility) check() error {
@@ -77,7 +89,7 @@ func (a TriggeredAbility) check() error {
 	if a.triggers == nil {
 		return errors.New("none")
 	}
-	return checkTargets(a.targets)
+	return a.sample.check()
 }
 
 // checkZones returns why an ability can't function in the zones (113.6), if it can't.
@@ -88,16 +100,6 @@ func checkZones(zones []Zone) error {
 	for _, z := range zones {
 		if z < ZoneLibrary || z > ZoneCommand {
 			return fmt.Errorf("an ability that functions in zone %d, which isn't one", z)
-		}
-	}
-	return nil
-}
-
-func checkTargets(specs []TargetSpec) error {
-	kinds := []TargetKind{TargetKindPermanent, TargetKindSpell, TargetKindPlayer}
-	for i, s := range specs {
-		if !slices.Contains(kinds, s.Kind) {
-			return fmt.Errorf("target %d: no kind of target", i) // 115.1
 		}
 	}
 	return nil

@@ -1,0 +1,39 @@
+package model
+
+// Purpose is what a choice is for: what is done with what is chosen, or with the rest of it. It is what tells the choice of a creature that gets +1/+1 counters
+// from that of one to sacrifice. The rules have no word for it: they have players read the text. Its zero value is a purpose the text doesn't say in those terms.
+type Purpose struct {
+	Action Action
+	// Counter is the kind of counters, for an action on counters of one kind.
+	Counter CounterKind
+}
+
+// Action is what is done with what is chosen: a keyword action (701), or another thing the rules have a spell or ability do.
+type Action int
+
+const (
+	// ActionTarget is choosing targets as a spell or ability is put on the stack (115.1).
+	ActionTarget Action = iota + 1
+	// ActionChooseMode is choosing modes as a spell or ability is put on the stack (700.2).
+	ActionChooseMode
+	// ActionDraw is drawing cards (121.1).
+	ActionDraw
+	// ActionExile is exiling (406.2).
+	ActionExile
+	// ActionPayLife is paying life (119.4).
+	ActionPayLife
+	// ActionProliferate is proliferating (701.34a).
+	ActionProliferate
+	// ActionPutCounters is putting counters on an object or giving a player some (122.6).
+	ActionPutCounters
+	// ActionPutOntoBattlefield is putting cards onto the battlefield (403.3).
+	ActionPutOntoBattlefield
+	// ActionRemoveCounters is removing counters from an object or a player (122.1).
+	ActionRemoveCounters
+	// ActionReturnToHand is returning objects to their owners' hands (402.1).
+	ActionReturnToHand
+	// ActionSacrifice is sacrificing permanents (701.21a).
+	ActionSacrifice
+	// ActionSearch is finding cards in a library (701.23a).
+	ActionSearch
+)

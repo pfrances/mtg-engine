@@ -45,3 +45,28 @@ func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
 	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)
 	return f
 }
+
+// youDontControl is what the filter says, "you don't control".
+func youDontControl(f model.ObjectFilter) model.ObjectFilter { return anOpponentControls(f) }
+
+// nonland is "nonland".
+func nonland() model.ObjectFilter {
+	return model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}
+}
+
+// controlledBy is what the filter says, "that player controls".
+func controlledBy(p model.PlayerID, f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Controller == p })
+}
+
+// withNoCounters is what the filter says, "with no counters on it".
+func withNoCounters(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Counters == model.Counters{} })
+}
+
+// where is what the filter says, and the condition.
+func where(f model.ObjectFilter, condition func(model.View, model.Object) bool) model.ObjectFilter {
+	said := f.Where
+	f.Where = func(v model.View, o model.Object) bool { return (said == nil || said(v, o)) && condition(v, o) }
+	return f
+}

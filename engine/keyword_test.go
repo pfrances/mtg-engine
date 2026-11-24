@@ -434,7 +434,7 @@ func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
 			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 			engine.AddMana(g, 0, engine.ColorWhite)
 
-			if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(scout)}}); !errors.Is(err, tc.wantErr) {
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(scout))}); !errors.Is(err, tc.wantErr) {
 				t.Errorf("CastSpell(0, Swords to Plowshares, Gladecover Scout of player %d) error = %v, want %v", tc.controller, err, tc.wantErr)
 			}
 		})
@@ -450,7 +450,7 @@ func TestRule702_18a_ShroudCantBeTargeted(t *testing.T) {
 	id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 	engine.AddMana(g, 0, engine.ColorWhite)
 
-	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(swallower)}}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(swallower))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(0, Swords to Plowshares, its own Simic Sky Swallower) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 }
@@ -489,7 +489,7 @@ func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
 
-	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(myr)}}, engine.ColorBlack, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(engine.TargetObject(myr))}, engine.ColorBlack, engine.ColorGreen)
 	passAll(g)
 
 	if got, want := permanentNames(g, 1), []string{"Darksteel Myr", "Island"}; !slices.Equal(got, want) {

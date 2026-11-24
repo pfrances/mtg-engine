@@ -18,6 +18,9 @@ type View interface {
 	Hand(p PlayerID, f ObjectFilter) []ObjectID
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
+	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
+	// for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m); 0 for any other triggered ability.
+	X() int
 }
 
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
@@ -25,43 +28,69 @@ type View interface {
 type Ctx interface {
 	View
 
-	// X returns the value announced for X (107.3a); for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m);
-	// 0 for any other triggered ability.
-	X() int
-	// Target returns the target of the index, in the order of the target specs (115.1).
-	Target(i int) Target
-	// Legal reports whether the target of the index was still legal as the resolution began (608.2b); with a single target, it always was.
-	Legal(i int) bool
+	// The choices, which the player makes as the spell or ability resolves (608.2d), or another player for one who has left the game (800.4g).
+	// They are for the purpose, which is what the player is told of them. What isn't given isn't an option; nothing is chosen if there are fewer options than must be.
 
-	// Choose has the player, or another for one who has left the game (800.4g), choose one of the objects as the spell or ability resolves (608.2d); ok is false if there is none.
-	Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
-	// MayChoose has the player, or another for one who has left the game (800.4g), choose one of the objects or none as the spell or ability resolves (608.2d); ok is false if they choose none.
-	MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
+	// Choose has the player choose one of the objects; ok is false if there is none.
+	Choose(p PlayerID, purpose Purpose, among []ObjectID) (chosen ObjectID, ok bool)
+	// MayChoose has the player choose one of the objects or none; ok is false if they choose none.
+	MayChoose(p PlayerID, purpose Purpose, among []ObjectID) (chosen ObjectID, ok bool)
+	// ChooseSome has the player choose at least and at most so many of the objects, or as many as there are if there are fewer: "any number of".
+	ChooseSome(p PlayerID, purpose Purpose, least, most int, among []ObjectID) []ObjectID
+	// ChoosePlayer has the player choose one of the players; ok is false if there is none.
+	ChoosePlayer(p PlayerID, purpose Purpose, among []PlayerID) (chosen PlayerID, ok bool)
+	// ChooseNumber has the player choose a number, at least and at most those (107.1c).
+	ChooseNumber(p PlayerID, purpose Purpose, least, most int) int
+	// ChooseColor has the player choose one of the colors (105.4).
+	ChooseColor(p PlayerID, purpose Purpose) Color
+	// ChooseOption has the player choose one of the options the text lists other than as modes, such as those of a vote (701.38b), and returns its index.
+	ChooseOption(p PlayerID, purpose Purpose, options ...string) int
+	// Order has the player put the objects in an order.
+	Order(p PlayerID, purpose Purpose, ids []ObjectID) []ObjectID
+	// May reports whether the player chooses to do what they may: "you may [do something]". What they then do is the instructions', under the "if you do" clause,
+	// which is about the choice, whatever happens then (118.12). Whether they can do it must be asked first, as they can't choose what is impossible.
+	May(p PlayerID, purpose Purpose) bool
 
 	// The actions, each on all the players or objects given at once (608.2f), as a single event: what triggers on it sees it done to all of them (603.10a).
 	// One given twice, as a target chosen for two instances of the word "target" (115.3), is acted on twice.
 	// A negative number is 0 instead (107.1b). A player who has left the game (800.4a), an object that has ceased to exist (400.7)
-	// and an object the action can't be done to are left out.
+	// and an object the action can't be done to are left out. What an action returns is what happened: what the text goes on calling "[done] this way".
 
+	// Counter counters the spells and abilities (701.6a), but those that can't be.
+	Counter(ids ...ObjectID) []LeftZone
+	// Destroy destroys the permanents (701.8a), but those with indestructible (702.12b).
+	Destroy(ids ...ObjectID) []LeftZone
 	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c).
-	Draw(n int, players ...PlayerID)
+	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
-	Exile(ids ...ObjectID)
-	// GainLife has the players gain n life each (119.3).
-	GainLife(n int, players ...PlayerID)
+	Exile(ids ...ObjectID) []LeftZone
+	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.
+	ExileTop(n int, players ...PlayerID) []LeftZone
+	// GainLife has the players gain n life each (119.3), and returns the life gained in all.
+	GainLife(n int, players ...PlayerID) int
 	// GetCounters has the players get n counters of the kind each (122.1).
 	GetCounters(kind CounterKind, n int, players ...PlayerID)
-	// LoseLife has the players lose n life each (119.3).
-	LoseLife(n int, players ...PlayerID)
+	// Goad goads the creatures, until your next turn (701.15a).
+	Goad(ids ...ObjectID)
+	// LoseLife has the players lose n life each (119.3), and returns the life lost in all.
+	LoseLife(n int, players ...PlayerID) int
+	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12); they can't if they have less (119.4).
+	MayPayLife(p PlayerID, n int) bool
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
 	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be.
-	PutOntoBattlefield(ids ...ObjectID)
+	PutOntoBattlefield(ids ...ObjectID) []LeftZone
+	// RemoveUpTo removes up to n counters from the permanent, as you choose, and returns how many.
+	RemoveUpTo(n int, id ObjectID) int
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
-	ReturnToHand(ids ...ObjectID)
+	ReturnToHand(ids ...ObjectID) []LeftZone
 	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, for you, or all of them if there are fewer (701.21a):
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
-	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID)
+	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone
+
+	// Reflexive creates a reflexive triggered ability (603.12) and has it trigger at once, the instructions having seen that its trigger event happened during the resolution:
+	// "when you do, [effect]", which the description says. Its targets and modes are chosen as it is put on the stack, after the resolution.
+	Reflexive(when string, effect Effect)
 }

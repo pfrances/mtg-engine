@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestVraskasFallHasEachOpponentSacrificeACreatureOrPlaneswalkerAndPoisonsThem checks Vraska's Fall and 701.21a: each opponent sacrifices a creature or planeswalker they control,
@@ -54,17 +55,6 @@ func TestRule701_21a_DefaultChooserSacrificesTheOldestPermanent(t *testing.T) {
 	}
 }
 
-// fixedSacrificeChooser sacrifices what it holds, whatever the candidates, and chooses everything else as DefaultChooser does.
-type fixedSacrificeChooser struct {
-	engine.DefaultChooser
-
-	sacrificed *[]engine.ObjectID
-}
-
-func (c fixedSacrificeChooser) Sacrifice(*engine.Game, engine.PlayerID, []engine.ObjectID, int) []engine.ObjectID {
-	return *c.sacrificed
-}
-
 // sacrificeTwoDef returns the definition of an instant, outside the catalog, reading "Each opponent sacrifices two creatures of their choice".
 func sacrificeTwoDef() *engine.CardDef {
 	return &engine.CardDef{
@@ -75,46 +65,40 @@ func sacrificeTwoDef() *engine.CardDef {
 	}
 }
 
-// TestRule701_21a_SacrificeChoiceIsCorrected checks the engine's check of [engine.Chooser.Sacrifice]: a player sacrifices as many permanents as the effect says, all candidates,
-// so it ignores a permanent that isn't one, here another player's, or one returned twice, and makes up the shortfall with the first candidate not chosen.
-func TestRule701_21a_SacrificeChoiceIsCorrected(t *testing.T) {
+// TestRule701_21a_PlayerChoosesWhatTheySacrifice checks 701.21a: a player told to sacrifice some permanents chooses them among those they control, as many as the effect says;
+// a choice of too few, or of one twice, isn't one, and [engine.DefaultChooser] chooses.
+func TestRule701_21a_PlayerChoosesWhatTheySacrifice(t *testing.T) {
 	t.Parallel()
 
-	var sacrificed []engine.ObjectID
-	g := mustNewGameInMainPhaseWith(t, fixedSacrificeChooser{sacrificed: &sacrificed})
-	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	oldest := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	newest := engine.PutOntoBattlefield(g, 1, "Giant Spider")
-	sacrificed = []engine.ObjectID{mine, newest, newest}
+	for name, test := range map[string]struct {
+		chosen []int
+		left   string
+	}{
+		"legal": {[]int{2, 0}, "Hill Giant"}, "too_few": {[]int{2}, "Giant Spider"}, "twice": {[]int{2, 2}, "Giant Spider"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	mustCastDef(t, g, sacrificeTwoDef())
+			var purpose model.Action
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				purpose = c.Purpose.Action
+				return test.chosen
+			}})
+			engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			for _, name := range []string{"Grizzly Bears", "Hill Giant", "Giant Spider"} {
+				engine.PutOntoBattlefield(g, 1, name)
+			}
 
-	if !controls(g, 0, mine) {
-		t.Errorf("Permanents(0) = %q, want its Grizzly Bears still there: it isn't a candidate", permanentNames(g, 0))
+			mustCastDef(t, g, sacrificeTwoDef())
+
+			if got, want := permanentNames(g, 1), []string{test.left}; !slices.Equal(got, want) {
+				t.Errorf("Permanents(1) = %q, want %q", got, want)
+			}
+			if purpose != model.ActionSacrifice {
+				t.Errorf("purpose of the choice = %v, want %v", purpose, model.ActionSacrifice)
+			}
+		})
 	}
-	if got, want := permanentNames(g, 1), []string{"Hill Giant"}; !slices.Equal(got, want) {
-		t.Errorf("Permanents(1) = %q, want %q: it sacrificed %s, chosen, and %s, the oldest not chosen", got, want, g.Name(newest), g.Name(oldest))
-	}
-}
-
-// recordingSacrificeChooser chooses as DefaultChooser does, recording for each choice of permanents to sacrifice the player choosing
-// and how many permanents are then on the battlefield.
-type recordingSacrificeChooser struct {
-	engine.DefaultChooser
-
-	players    *[]engine.PlayerID
-	permanents *[]int
-}
-
-func (c recordingSacrificeChooser) Sacrifice(g *engine.Game, p engine.PlayerID, candidates []engine.ObjectID, n int) []engine.ObjectID {
-	*c.players = append(*c.players, p)
-	count := 0
-	for q := range engine.PlayerID(g.PlayerCount()) {
-		count += len(g.Permanents(q))
-	}
-	*c.permanents = append(*c.permanents, count)
-	return c.DefaultChooser.Sacrifice(g, p, candidates, n)
 }
 
 // TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce checks 101.4, 701.21a: Vraska's Fall, cast by player 2 on player 0's turn, has its opponents
@@ -124,7 +108,15 @@ func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 
 	var players []engine.PlayerID
 	var permanents []int
-	g := mustNewGameInMainPhaseWith(t, recordingSacrificeChooser{players: &players, permanents: &permanents})
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		players = append(players, c.Player)
+		count := 0
+		for q := range engine.PlayerID(g.PlayerCount()) {
+			count += len(g.Permanents(q))
+		}
+		permanents = append(permanents, count)
+		return []int{0}
+	}})
 	for _, p := range []engine.PlayerID{0, 1, 3} {
 		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 		engine.PutOntoBattlefield(g, p, "Hill Giant")

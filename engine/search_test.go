@@ -16,7 +16,7 @@ func TestRule701_23a_PathToExileLetsItsTargetsControllerSearchForABasicLand(t *t
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	before := g.LibrarySize(1)
 
-	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
 	passAll(g)
 
 	if got, want := names(g, g.Exile()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
@@ -93,31 +93,16 @@ func TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped(t *testin
 	}
 }
 
-// namedSearchChooser finds the first card with its name when it searches, recording whether it was allowed to find none, and chooses everything else as DefaultChooser does.
-type namedSearchChooser struct {
-	engine.DefaultChooser
-
-	name        string
-	mayFindNone *[]bool
-}
-
-func (c namedSearchChooser) Search(g *engine.Game, _ engine.PlayerID, found []engine.ObjectID, mayFindNone bool) engine.ObjectID {
-	*c.mayFindNone = append(*c.mayFindNone, mayFindNone)
-	for _, id := range found {
-		if g.Name(id) == c.name {
-			return id
-		}
-	}
-	return 0
-}
-
 // TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses checks 701.23a, 701.23d: Demonic Tutor has its caster search their library for a card, any one they choose,
 // which they must find since the search is for a quantity of cards, and put it into their hand.
 func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
 	t.Parallel()
 
 	var mayFindNone []bool
-	g := mustNewGameInMainPhaseWith(t, namedSearchChooser{name: "Sol Ring", mayFindNone: &mayFindNone})
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		mayFindNone = append(mayFindNone, c.Least == 0)
+		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == "Sol Ring" })}
+	}})
 	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Island")
 	before := g.LibrarySize(0)
 
@@ -131,6 +116,6 @@ func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
 		t.Errorf("LibrarySize(0) = %d, want %d", got, want)
 	}
 	if want := []bool{false}; !slices.Equal(mayFindNone, want) {
-		t.Errorf("Search called with mayFindNone %v, want %v", mayFindNone, want)
+		t.Errorf("searched, allowed to find none %v, want %v", mayFindNone, want)
 	}
 }

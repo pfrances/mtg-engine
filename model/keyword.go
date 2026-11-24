@@ -32,6 +32,8 @@ const (
 	KeywordShroud
 	// KeywordIndestructible keeps the permanent from being destroyed (702.12).
 	KeywordIndestructible
+	// KeywordFlash lets the spell be cast any time its controller could cast an instant (702.8).
+	KeywordFlash
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
@@ -49,7 +51,7 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 // Has reports whether the set holds the keyword.
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
-// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), other than a keyword's; the catalog holds only the ones the engine applies.
+// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), or whether a spell can be countered (113.6g), other than a keyword's; the catalog holds only the ones the engine applies.
 type Restriction int
 
 const (
@@ -57,6 +59,8 @@ const (
 	RestrictionCantBeBlocked Restriction = iota + 1
 	// RestrictionCantBlock is "[this] can't block".
 	RestrictionCantBlock
+	// RestrictionCantBeCountered is "this spell can't be countered".
+	RestrictionCantBeCountered
 )
 
 // RestrictionSet is a set of restrictions; its zero value is the empty set.

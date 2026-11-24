@@ -11,6 +11,7 @@ type view struct {
 	g      *Game
 	source ObjectID
 	you    PlayerID
+	x      int // the value of X (107.3)
 }
 
 var _ model.View = (*view)(nil)
@@ -19,8 +20,14 @@ func (g *Game) view(source ObjectID, you PlayerID) *view {
 	return &view{g: g, source: source, you: you}
 }
 
+// viewOf returns the game as the spell or ability on the stack sees it.
+func (g *Game) viewOf(id ObjectID) *view {
+	return &view{g: g, source: g.Source(id), you: g.controller(id), x: g.objects[id].x}
+}
+
 func (v *view) You() PlayerID                 { return v.you }
 func (v *view) Source() ObjectID              { return v.source }
+func (v *view) X() int                        { return v.x }
 func (v *view) Life(p PlayerID) int           { return v.g.Life(p) }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
@@ -77,33 +84,87 @@ func (r *resolution) end() {
 	r.g = &Game{cards: []card{{def: &CardDef{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
 }
 
-func (r *resolution) X() int              { return r.ctx.x }
-func (r *resolution) Target(i int) Target { return r.ctx.Target(i) }
-func (r *resolution) Legal(i int) bool    { return r.ctx.Legal(i) }
-
-func (r *resolution) Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
-	return r.choose(p, among, false)
+func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
+	return first(r.ChooseSome(p, purpose, 1, 1, among))
 }
 
-func (r *resolution) MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool) {
-	return r.choose(p, among, true)
+func (r *resolution) MayChoose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
+	return first(r.ChooseSome(p, purpose, 0, 1, among))
 }
 
-// choose returns the object [Chooser.Choose] returns for the player, if it is one of those to choose among; or else none if they may choose none, or the first one.
-func (r *resolution) choose(p PlayerID, among []ObjectID, mayChooseNone bool) (chosen ObjectID, ok bool) {
-	p, ok = r.whoChooses(p)
-	if len(among) == 0 || !ok {
-		return 0, false
+func (r *resolution) ChooseSome(p PlayerID, purpose model.Purpose, least, most int, among []ObjectID) []ObjectID {
+	var objects []ObjectID
+	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: objectOptions(among), Least: least, Most: most}) {
+		objects = append(objects, o.Object)
 	}
-	chosen = r.g.chooser.Choose(r.g, p, r.ctx.object, slices.Clone(among), mayChooseNone)
-	switch {
-	case slices.Contains(among, chosen):
-		return chosen, true
-	case mayChooseNone:
-		return 0, false
-	default:
-		return among[0], true
+	return objects
+}
+
+func (r *resolution) ChoosePlayer(p PlayerID, purpose model.Purpose, among []PlayerID) (chosen PlayerID, ok bool) {
+	var options []Option
+	for _, q := range among {
+		options = append(options, Option{Kind: OptionKindPlayer, Player: q})
 	}
+	o, ok := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	return o.Player, ok
+}
+
+func (r *resolution) ChooseNumber(p PlayerID, purpose model.Purpose, least, most int) int {
+	var options []Option
+	for n := least; n <= most; n++ {
+		options = append(options, Option{Kind: OptionKindNumber, Number: n})
+	}
+	o, ok := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	if !ok {
+		return least
+	}
+	return o.Number
+}
+
+func (r *resolution) ChooseColor(p PlayerID, purpose model.Purpose) Color {
+	var options []Option
+	for _, c := range [...]Color{ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
+		options = append(options, Option{Kind: OptionKindColor, Color: c})
+	}
+	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	return o.Color
+}
+
+func (r *resolution) ChooseOption(p PlayerID, purpose model.Purpose, options ...string) int {
+	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: textOptions(options), Least: 1, Most: 1}))
+	return o.Number
+}
+
+func (r *resolution) Order(p PlayerID, purpose model.Purpose, ids []ObjectID) []ObjectID {
+	var objects []ObjectID
+	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: objectOptions(ids), Least: len(ids), Most: len(ids), Ordered: true}) {
+		objects = append(objects, o.Object)
+	}
+	return objects
+}
+
+func (r *resolution) May(p PlayerID, purpose model.Purpose) bool {
+	return len(r.choose(p, Choice{Purpose: purpose, Options: []Option{{Kind: OptionKindDo}}, Most: 1})) > 0
+}
+
+// choose returns the options the player, or the one who chooses for them, chooses; none if nobody can.
+func (r *resolution) choose(p PlayerID, c Choice) []Option {
+	p, ok := r.whoChooses(p)
+	if !ok {
+		return nil
+	}
+	c.Player, c.Object = p, r.ctx.object
+	c.Most = min(c.Most, len(c.Options))
+	c.Least = max(min(c.Least, c.Most), 0)
+	return r.g.choose(c)
+}
+
+// first returns the first element; ok is false if there is none.
+func first[T any](s []T) (e T, ok bool) {
+	if len(s) == 0 {
+		return e, false
+	}
+	return s[0], true
 }
 
 // whoChooses returns the player who makes a choice required of the player: for one who has left the game, the next opponent of the controller in turn order,
@@ -125,25 +186,51 @@ func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 	return r.you, !r.g.players[r.you].lost
 }
 
-func (r *resolution) Draw(n int, players ...PlayerID) {
+func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
+	return r.move(ids, zoneGraveyard, func(id ObjectID) bool {
+		return r.g.objects[id].zone == zoneStack && !r.g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered)
+	})
+}
+
+func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
+	return r.move(ids, zoneGraveyard, func(id ObjectID) bool {
+		return r.g.permanent(id) != nil && !r.g.hasKeyword(id, KeywordIndestructible)
+	})
+}
+
+func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
+	var drawn []model.LeftZone
 	for _, p := range r.g.apnap(players) {
 		for _, q := range players {
 			if q != p {
 				continue
 			}
 			for range n {
-				r.g.draw(p)
+				if left, ok := r.g.draw(p); ok {
+					drawn = append(drawn, left)
+				}
 			}
 		}
 	}
+	return drawn
 }
 
-func (r *resolution) Exile(ids ...ObjectID) {
-	r.together(ids, func(id ObjectID) { r.g.moveObject(id, zoneExile, r.g.owner(id)) })
+func (r *resolution) Exile(ids ...ObjectID) []model.LeftZone {
+	return r.move(ids, zoneExile, r.isNotAbility)
 }
 
-func (r *resolution) GainLife(n int, players ...PlayerID) {
-	r.each(players, func(p PlayerID) { r.g.gainLife(p, max(n, 0)) })
+func (r *resolution) ExileTop(n int, players ...PlayerID) []model.LeftZone {
+	var ids []ObjectID
+	r.each(players, func(p PlayerID) {
+		library := slices.Clone(r.g.players[p].library)
+		slices.Reverse(library)
+		ids = append(ids, library[:min(max(n, 0), len(library))]...)
+	})
+	return r.Exile(ids...)
+}
+
+func (r *resolution) GainLife(n int, players ...PlayerID) int {
+	return r.each(players, func(p PlayerID) { r.g.gainLife(p, max(n, 0)) }) * max(n, 0)
 }
 
 func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
@@ -153,11 +240,27 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 	r.each(players, func(p PlayerID) { r.g.addPlayerCounters(p, kind, max(n, 0)) })
 }
 
-func (r *resolution) LoseLife(n int, players ...PlayerID) {
-	r.each(players, func(p PlayerID) { r.g.loseLife(p, max(n, 0)) })
+func (r *resolution) Goad(ids ...ObjectID) {
+	r.together(ids, func(id ObjectID) {
+		if r.g.permanent(id) != nil && r.g.isCreature(id) {
+			r.g.objects[id].goadedBy |= 1 << r.you
+		}
+	})
 }
 
-func (r *resolution) Proliferate() { r.g.proliferate(r.you) }
+func (r *resolution) LoseLife(n int, players ...PlayerID) int {
+	return r.each(players, func(p PlayerID) { r.g.loseLife(p, max(n, 0)) }) * max(n, 0)
+}
+
+func (r *resolution) MayPayLife(p PlayerID, n int) bool {
+	if n < 0 || !r.g.isPlayer(p) || r.g.players[p].life < n || !r.May(p, model.Purpose{Action: model.ActionPayLife}) {
+		return false
+	}
+	r.LoseLife(n, p) // 119.4
+	return true
+}
+
+func (r *resolution) Proliferate() { r.g.proliferate(r.you, r.ctx.object) }
 
 func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	if !isCounterKind(kind) {
@@ -170,41 +273,100 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	})
 }
 
-func (r *resolution) PutOntoBattlefield(ids ...ObjectID) {
+func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {
+	var put []model.LeftZone
 	r.together(ids, func(id ObjectID) {
-		if r.g.permanent(id) == nil && r.g.characteristics(id).types.IsPermanent() {
+		if from := r.g.objects[id].zone; from != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
 			r.g.putOntoBattlefield(id, r.you, false)
+			put = append(put, model.LeftZone{Object: id, Became: ObjectID(len(r.g.objects) - 1), From: from, To: zoneBattlefield})
 		}
+	})
+	return put
+}
+
+func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
+	if r.g.permanent(id) == nil {
+		return 0
+	}
+	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
+	for kind, count := range r.g.objects[id].counters {
+		for range count {
+			c.Options = append(c.Options, Option{Kind: OptionKindCounter, Object: id, Count: CounterKind(kind)})
+		}
+	}
+	removed := r.choose(r.you, c)
+	r.g.beginSimultaneous()
+	for _, o := range removed {
+		r.g.addCounters(id, o.Count, -1)
+	}
+	r.g.endSimultaneous()
+	return len(removed)
+}
+
+func (r *resolution) ReturnToHand(ids ...ObjectID) []model.LeftZone {
+	return r.move(ids, zoneHand, r.isNotAbility)
+}
+
+func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []model.LeftZone {
+	return r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.ctx.object)
+}
+
+func (r *resolution) Reflexive(when string, effect model.Effect) {
+	t, err := model.NewReflexive(effect)
+	if err != nil {
+		return // no catalog checks an effect built by another
+	}
+	r.g.triggerings++
+	r.g.pending = append(r.g.pending, pendingTrigger{
+		Source: r.source, Ability: -1, ID: r.g.triggerings, Condition: when, triggering: t,
+		controller: r.you, ability: &Ability{},
 	})
 }
 
-func (r *resolution) ReturnToHand(ids ...ObjectID) {
-	r.together(ids, func(id ObjectID) { r.g.moveObject(id, zoneHand, r.g.owner(id)) })
+func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.isAbility(id) }
+
+// move moves the objects that can be to the zone of their owners at once (608.2f), as one event, and returns what happened.
+// An ability ceases to exist instead.
+func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []model.LeftZone {
+	var moved []model.LeftZone
+	r.together(ids, func(id ObjectID) {
+		if !can(id) {
+			return
+		}
+		left := model.LeftZone{Object: id, From: r.g.objects[id].zone, To: to}
+		if r.g.isAbility(id) {
+			left.To = 0
+			r.g.removeObject(id)
+		} else {
+			left.Became = r.g.moveObject(id, to, r.g.owner(id))
+		}
+		moved = append(moved, left)
+	})
+	return moved
 }
 
-func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) {
-	r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0))
-}
-
-// together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore, and abilities:
+// together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:
 // as many times as it is given an object, which can be a target twice (115.3).
 func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
 	r.g.beginSimultaneous()
 	for _, id := range ids {
-		if r.g.exists(id) && !r.g.isAbility(id) {
+		if r.g.exists(id) {
 			act(id)
 		}
 	}
 	r.g.endSimultaneous()
 }
 
-// each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.
-func (r *resolution) each(players []PlayerID, act func(PlayerID)) {
+// each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player, and returns how many times it did.
+func (r *resolution) each(players []PlayerID, act func(PlayerID)) int {
+	n := 0
 	r.g.beginSimultaneous()
 	for _, p := range players {
 		if r.g.isPlayer(p) && !r.g.players[p].lost {
 			act(p)
+			n++
 		}
 	}
 	r.g.endSimultaneous()
+	return n
 }

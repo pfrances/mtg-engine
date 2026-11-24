@@ -40,7 +40,7 @@ func TestRule601_2c_SpellTargetsWhatItsCasterChooses(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 
-	spell := mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorWhite)
+	spell := mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
 
 	if got, want := g.Targets(spell), []engine.Target{engine.TargetObject(bears)}; !slices.Equal(got, want) {
 		t.Errorf("Targets(Swords to Plowshares) = %v, want %v", got, want)
@@ -93,7 +93,7 @@ func TestRule601_2c_CantCastWithoutLegalTargets(t *testing.T) {
 			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 			engine.AddMana(g, 0, engine.ColorWhite)
 
-			if err := g.CastSpell(0, id, engine.CastChoices{Targets: targets}); !errors.Is(err, tc.want) {
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(targets...)}); !errors.Is(err, tc.want) {
 				t.Errorf("CastSpell(0, Swords to Plowshares, %v) error = %v, want %v", targets, err, tc.want)
 			}
 			if got := names(g, g.Hand(0)); !slices.Contains(got, "Swords to Plowshares") {
@@ -113,7 +113,7 @@ func TestRule608_2b_SpellWithAllItsTargetsIllegalDoesntResolve(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
 	engine.ExilePermanent(g, bears)
 
 	passAll(g)
@@ -137,7 +137,7 @@ func TestRule701_6a_CounteredSpellGoesToItsOwnersGraveyard(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	ring := mustCastWith(t, g, 0, "Sol Ring", engine.CastChoices{}, engine.ColorColorless)
 	g.PassPriority() // player 1 receives priority
-	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(ring)}}, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(ring))}, engine.ColorBlue, engine.ColorBlue)
 
 	passAll(g) // Counterspell resolves
 
@@ -182,7 +182,7 @@ func TestRule115_1_TargetRestrictedByWhoControlsIt(t *testing.T) {
 			engine.AddMana(g, 0, engine.ColorGreen)
 			engine.AddMana(g, 0, engine.ColorGreen)
 
-			if err := g.CastSpell(0, id, engine.CastChoices{Targets: targets}); !errors.Is(err, tc.want) {
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(targets...)}); !errors.Is(err, tc.want) {
 				t.Errorf("CastSpell(0, Infectious Bite, %v) error = %v, want %v", targets, err, tc.want)
 			}
 		})
@@ -198,7 +198,7 @@ func TestRule107_3a_CasterChoosesXAndPaysIt(t *testing.T) {
 	hand := len(g.Hand(1))
 	blue := []engine.Color{engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue}
 
-	mustCastWith(t, g, 0, "Stroke of Genius", engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(1)}, X: 2}, blue...)
+	mustCastWith(t, g, 0, "Stroke of Genius", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1)), X: 2}, blue...)
 	if got := g.ManaInPool(0, engine.ColorBlue); got != 0 {
 		t.Errorf("ManaInPool(0, %v) = %d, want 0: X=2 adds {2} to the cost", engine.ColorBlue, got)
 	}
@@ -230,7 +230,7 @@ func TestRule107_3a_CantPayForX(t *testing.T) {
 			for range 5 {
 				engine.AddMana(g, 0, engine.ColorBlue)
 			}
-			choices := engine.CastChoices{Targets: []engine.Target{engine.TargetPlayer(1)}, X: tc.x}
+			choices := engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1)), X: tc.x}
 
 			if err := g.CastSpell(0, id, choices); !errors.Is(err, tc.want) {
 				t.Errorf("CastSpell(0, Stroke of Genius, %+v) with 5 mana error = %v, want %v", choices, err, tc.want)
@@ -266,7 +266,7 @@ func TestRule107_1b_NegativeAmountCountsAsZero(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
 	engine.PutCounters(g, spider, engine.CounterKindMinusOneMinusOne, 3)
-	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(spider)}}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(spider))}, engine.ColorWhite)
 
 	passAll(g)
 
@@ -288,7 +288,7 @@ func mustCastTestSpell(t *testing.T, g *engine.Game, ability engine.Ability, tar
 	def := &engine.CardDef{Name: "Test Spell", Types: engine.NewTypeSet(engine.CardTypeInstant), Abilities: []engine.Ability{ability}}
 	choices := engine.CastChoices{}
 	for _, id := range targets {
-		choices.Targets = append(choices.Targets, engine.TargetObject(id))
+		choices.Targets = append(choices.Targets, []engine.Target{engine.TargetObject(id)})
 	}
 	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, def), choices); err != nil {
 		t.Fatalf("CastSpell(0, Test Spell, %+v) returned unexpected error: %v", choices, err)
