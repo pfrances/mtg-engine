@@ -9,6 +9,17 @@ import (
 // draw is a trigger condition.
 func draw() model.TriggerCondition[model.StepBegan] { return model.BeginningOfYour(model.StepDraw) }
 
+// each is the trigger condition each event of the type is an occurrence of.
+func each[E interface {
+	model.Event
+	comparable
+}]() model.TriggerCondition[E] {
+	return model.Each(func(model.View, E) bool { return true })
+}
+
+// embedding is a type that embeds an event, which no event is of.
+type embedding struct{ model.StepBegan }
+
 func holds(model.View, model.StepBegan) bool { return true }
 
 func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
@@ -62,6 +73,18 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "in_groups_of_nothing", card: creature(model.Whenever(model.InGroups[model.StepBegan, int, int](nil), nothing)), wantErr: true},
 		{name: "no_effect", card: creature(model.Whenever(draw(), nil)), wantErr: true},
 		{name: "no_effect_that", card: creature(model.WheneverThat(draw(), nil)), wantErr: true},
+		{name: "each_event", card: creature(model.Whenever(each[model.Event](), nothing))},
+		{name: "each_pointer", card: creature(model.Whenever(each[*model.StepBegan](), nothing)), wantErr: true},
+		{name: "each_wrapped_event", card: creature(model.Whenever(each[struct{ model.Event }](), nothing)), wantErr: true},
+		{name: "each_embedding", card: creature(model.Whenever(each[embedding](), nothing)), wantErr: true},
+		{name: "each_kind_of_event", card: creature(model.Whenever(each[interface {
+			model.Event
+			String() string
+		}](), nothing)), wantErr: true},
+		{
+			name: "once_per_pointer", wantErr: true,
+			card: creature(model.Whenever(model.OncePer(func(model.View, *model.StepBegan) (int, bool) { return 0, true }), nothing)),
+		},
 		{name: "if_nothing", card: creature(model.Whenever(draw().If(nil), nothing)), wantErr: true},
 		{name: "if_twice", card: creature(model.Whenever(draw().If(holds).If(holds), nothing)), wantErr: true},
 		{name: "if_of_no_condition", card: creature(model.Whenever(model.TriggerCondition[model.StepBegan]{}.If(holds), nothing)), wantErr: true},

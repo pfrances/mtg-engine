@@ -59,7 +59,11 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 	if determine == nil {
 		return TriggerCondition[T]{err: errNoMatch}
 	}
-	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b Batch) []occurrence[T] {
+	kinds, ok := kindsOf[E]()
+	if !ok {
+		return TriggerCondition[T]{err: errNoEvent}
+	}
+	return TriggerCondition[T]{kinds: kinds, occurrences: func(v View, b Batch) []occurrence[T] {
 		var occurrences []occurrence[T]
 		for i, e := range b.seen {
 			e, ok := e.(E)
@@ -76,7 +80,8 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 
 // OncePer is the trigger condition the events of the type with the same key are one occurrence of, which determines that key:
 // "whenever one or more [of them happen]" (603.2c), once for each "that player", say; 700.1 has one ability treat as one event what another treats as several.
-// The function reports false for an event that doesn't match.
+// The function reports false for an event that doesn't match. A key is compared as the game goes on: one of a slice, map or function type doesn't compile,
+// but one of an interface type that holds such a value panics then, so a key isn't of an interface type.
 func OncePer[E comparableEvent, K comparable](key func(View, E) (K, bool)) TriggerCondition[K] {
 	if key == nil {
 		return TriggerCondition[K]{err: errNoMatch}
@@ -106,7 +111,11 @@ func InGroups[E comparableEvent, K, M comparable](member func(View, E) (K, M, bo
 }
 
 func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K, M, bool), determine func(K, []M) T) TriggerCondition[T] {
-	return TriggerCondition[T]{kinds: kindsOf[E](), occurrences: func(v View, b Batch) []occurrence[T] {
+	kinds, ok := kindsOf[E]()
+	if !ok {
+		return TriggerCondition[T]{err: errNoEvent}
+	}
+	return TriggerCondition[T]{kinds: kinds, occurrences: func(v View, b Batch) []occurrence[T] {
 		var occurrences []occurrence[T]
 		var members [][]M
 		index := map[K]int{}
@@ -140,6 +149,9 @@ func inGroups[E comparableEvent, K, M comparable, T any](member func(View, E) (K
 
 // errNoMatch is why a trigger condition built without a function that says what matches isn't one.
 var errNoMatch = errors.New("a trigger condition without what its trigger event is")
+
+// errNoEvent is why a trigger condition built for a type that isn't one of the events isn't one.
+var errNoEvent = errors.New("a trigger condition on a type no event is of")
 
 // If returns the trigger condition with the intervening "if" clause (603.4), "[trigger event], if [condition]",
 // which the engine checks as the trigger event occurs and again as the ability resolves. A trigger condition has only one.

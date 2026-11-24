@@ -1,5 +1,7 @@
 package model
 
+import "reflect"
+
 // Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
 // It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
 // It holds comparable values only, so that a copy shares nothing with it.
@@ -97,11 +99,15 @@ func KindsOf(events ...Event) EventKinds {
 	return kinds
 }
 
-// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
-func kindsOf[E Event]() EventKinds {
-	var e E
-	if any(e) == nil {
-		return ^EventKinds(0)
+// kindsOf returns the kind of the events of the type, all of them for [Event] itself; ok is false for a type no event is of, such as a pointer to an event.
+func kindsOf[E Event]() (kinds EventKinds, ok bool) {
+	t, event := reflect.TypeFor[E](), reflect.TypeFor[Event]()
+	switch {
+	case t == event:
+		return ^EventKinds(0), true
+	case t.Kind() != reflect.Struct || t.PkgPath() != event.PkgPath(): // the events are structs of this package
+		return 0, false
 	}
-	return e.kind()
+	var e E
+	return e.kind(), true
 }
