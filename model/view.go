@@ -46,6 +46,8 @@ type Ctx interface {
 	// Affect has a continuous effect make the changes to the objects for the duration (611.2): "those creatures get +1/+1 until end of turn". It affects those objects only, whatever
 	// they become (611.2c), and any number the changes use is worked out now (611.2d). Changes that aren't ones, which [CheckChanges] says, do nothing.
 	Affect(d Duration, ids []ObjectID, changes ...Change)
+	// CreateTokens has you create n tokens of the values (701.7a, 111.3), under your control. Values no permanent has create none.
+	CreateTokens(n int, v CopiableValues)
 	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c).
 	Draw(n int, players ...PlayerID)
 	// Exile exiles the objects (406.2); an ability isn't one that can be.

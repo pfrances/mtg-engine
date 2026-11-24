@@ -75,7 +75,7 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
 	}
-	g.activateManaAbility(p, id, mana, ability.Damage)
+	g.activateManaAbility(p, id, mana, ability)
 	return nil
 }
 
@@ -177,10 +177,13 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the permanent deals them the damage, if any;
 // they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount int) {
+func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability ManaAbility) {
 	g.setTapped(id, true)
+	if ability.Sacrifice {
+		g.sacrifice(id)
+	}
 	g.players[p].pool.Add(mana)
-	g.dealDamage([]damage{{source: id, amount: amount, player: p}})
+	g.dealDamage([]damage{{source: id, amount: ability.Damage, player: p}})
 	g.retainPriority()
 }
 

@@ -375,7 +375,7 @@ func TestChromaticLanternTapsForAnyColor(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
 
-	if err := g.TapForMana(0, lantern, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
+	if err := g.TapForMana(0, lantern, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack}); err != nil {
 		t.Fatalf("TapForMana(0, Chromatic Lantern, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
 	}
 

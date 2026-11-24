@@ -82,6 +82,13 @@ func checkAbility(a Ability) error {
 		return a.check()
 	case StaticAbility:
 		return a.check()
+	case ActivatedAbility:
+		if a.effect == nil {
+			return errors.New("an activated ability without an effect") // 113.3b
+		}
+		return checkTargets(a.targets)
+	case ManaAbility:
+		return nil
 	case Keyword:
 		if a < KeywordInfect || a >= KeywordToxic {
 			return fmt.Errorf("keyword %d, which isn't an ability", int(a))

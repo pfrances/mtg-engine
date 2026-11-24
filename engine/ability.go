@@ -34,6 +34,10 @@ func compile(a model.Ability, usual model.ZoneSet) model.Ability {
 		return &Ability{Targets: a.Targets(), triggered: &a, zones: cmp.Or(a.Zones(), usual)}
 	case model.SpellAbility:
 		return &Ability{Targets: a.Targets(), resolver: a}
+	case model.ActivatedAbility:
+		return &Ability{Activated: true, Cost: Cost{Mana: a.Cost()}, Targets: a.Targets(), resolver: a}
+	case model.ManaAbility:
+		return &Ability{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor, Sacrifice: a.Sacrifice}}
 	case model.StaticAbility:
 		return &staticAbility{StaticAbility: a, affected: a.Affected(), effect: newEffect(a.Changes()), zones: cmp.Or(a.Zones(), usual)}
 	default:

@@ -15,7 +15,7 @@ const (
 	AbilityCategoryStatic                               // 113.3d
 )
 
-// Ability is an ability (113.1): a [SpellAbility], an [ActivatedAbility], a [TriggeredAbility], a [StaticAbility], or a keyword ability (702.1), a [Keyword] or a [Toxic],
+// Ability is an ability (113.1): a [SpellAbility], an [ActivatedAbility] or a [ManaAbility], a [TriggeredAbility], a [StaticAbility], or a keyword ability (702.1), a [Keyword] or a [Toxic],
 // which is of one of the four categories as well. A card has no other, which its check says.
 type Ability interface {
 	Category() AbilityCategory
@@ -115,3 +115,40 @@ func (a SpellAbility) Targets() []TargetSpec { return slices.Clone(a.targets) }
 func (a SpellAbility) Category() AbilityCategory { return AbilityCategorySpell }
 
 func (a SpellAbility) Resolve(ctx Ctx) { a.instructions(ctx) }
+
+// ActivatedAbility is an activated ability (113.3b, 602.1) whose cost is mana alone. [Activated] builds it; its zero value, which has no effect, isn't one.
+// TODO(#42): have the other costs (118) and the activation instructions (602.5).
+type ActivatedAbility struct {
+	cost    ManaCost
+	effect  func(Ctx)
+	targets []TargetSpec
+}
+
+var _ Resolver = ActivatedAbility{}
+
+// Activated returns the activated ability "[cost]: [effect]", which targets nothing.
+func Activated(cost ManaCost, effect func(Ctx)) ActivatedAbility {
+	return ActivatedAbility{cost: cost, effect: effect}
+}
+
+// Targeting returns the ability with the targets, one for each instance of the word "target" in its text, in order (115.1).
+func (a ActivatedAbility) Targeting(targets ...TargetSpec) ActivatedAbility {
+	a.targets = slices.Clone(targets)
+	return a
+}
+
+func (a ActivatedAbility) Category() AbilityCategory { return AbilityCategoryActivated }
+
+// Cost returns the mana in its activation cost (602.1a).
+func (a ActivatedAbility) Cost() ManaCost { return a.cost }
+
+// Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
+func (a ActivatedAbility) Targets() []TargetSpec { return slices.Clone(a.targets) }
+
+func (a ActivatedAbility) Resolve(ctx Ctx) { a.effect(ctx) }
+
+// ManaAbility is the activated mana ability (605.1a) "{T}: Add one mana of any color", or, if it has its source sacrificed, "{T}, Sacrifice this: Add one mana of any color".
+// TODO(#42): have the others; these two are those an effect of the spike's cards adds.
+type ManaAbility struct{ Sacrifice bool }
+
+func (ManaAbility) Category() AbilityCategory { return AbilityCategoryActivated }

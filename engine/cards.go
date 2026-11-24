@@ -153,6 +153,8 @@ type ManaAbility struct {
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
 	Damage int  // the damage it deals to its controller as it adds the mana
+	// Sacrifice reports whether its cost has its controller sacrifice the permanent as well: "{T}, Sacrifice this: Add ..." (701.21a).
+	Sacrifice bool
 }
 
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.

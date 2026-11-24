@@ -65,6 +65,7 @@ type Game struct {
 	// and grantsTriggers whether one gives a triggered ability.
 	hasStatics, grantsTriggers bool
 	staticZones                model.ZoneSet
+	hasTokens                  bool // an effect created a token
 	// table holds the characteristics of the permanents, nil if something changed since they were computed; layering those being computed, nil otherwise;
 	// and before those from before the batch of events happening now, nil if no permanent left the battlefield in it.
 	table, layering, before *table

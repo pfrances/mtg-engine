@@ -166,3 +166,9 @@ func Draw(g *Game, p PlayerID) { g.draw(p) }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) { g.moveObject(id, zoneHand, g.owner(id)) }
+
+// HasKeyword reports whether the object has the keyword ability.
+func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
+
+// CanBlock reports whether the permanent is able to block (509.1a-b).
+func CanBlock(g *Game, id ObjectID) bool { return g.canBlock(id) }

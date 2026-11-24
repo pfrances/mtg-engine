@@ -133,6 +133,21 @@ func (r *resolution) Affect(d model.Duration, ids []ObjectID, changes ...model.C
 	r.g.affect(&r.view, d, ids, changes)
 }
 
+func (r *resolution) CreateTokens(n int, v model.CopiableValues) {
+	if model.Permanent(v).Check() != nil {
+		return
+	}
+	def := definition(v)
+	r.g.beginSimultaneous()
+	for range n {
+		c := r.g.newCard(def, r.you, false) // 111.2
+		r.g.cards[c].token, r.g.hasTokens = true, true
+		id := r.g.putCard(c, zoneBattlefield, r.you)
+		r.g.record(model.EnteredZone{Object: id, To: zoneBattlefield})
+	}
+	r.g.endSimultaneous()
+}
+
 func (r *resolution) Draw(n int, players ...PlayerID) {
 	for _, p := range r.g.apnap(players) {
 		for _, q := range players {

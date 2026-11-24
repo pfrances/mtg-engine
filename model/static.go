@@ -64,3 +64,28 @@ func (a StaticAbility) check() error {
 	}
 	return CheckChanges(a.changes...)
 }
+
+// Reads reports whether what it affects, or what its effect does, can depend on what the changes of the layer make (613.8a): its filter says which characteristics it reads,
+// and a function, such as [ObjectFilter.Where], can read any.
+func (a StaticAbility) Reads(l Layer) bool {
+	f := &a.affected
+	if f.Where != nil || a.asLongAs != nil {
+		return true
+	}
+	switch l {
+	case LayerType:
+		return f.Types|f.ExcludedTypes != 0 || f.Supertypes|f.ExcludedSupertypes != 0 || f.Subtypes.Len()+f.ExcludedSubtypes.Len() > 0
+	case LayerAbility:
+		return f.Keywords|f.ExcludedKeywords != 0
+	case LayerControl:
+		return f.Controller != ControllerAny
+	case LayerPTDefining, LayerPTSetting, LayerPTModify, LayerPTSwitch:
+		return slices.ContainsFunc(a.changes, func(c Change) bool {
+			pt, ok := c.(PTModified)
+			return ok && pt.ForEach != nil
+		})
+	case LayerCopy, LayerText, LayerColor, LayerRules:
+		return false // none of the characteristics a filter has
+	}
+	return false
+}

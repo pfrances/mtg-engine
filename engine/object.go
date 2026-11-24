@@ -13,7 +13,6 @@ type card struct {
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1).
-	// TODO: let effects create tokens (701.7), which cease to exist anywhere but on the battlefield (704.5d).
 	token     bool
 	abilities model.Abilities // those of its definition, as the engine has them
 	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.

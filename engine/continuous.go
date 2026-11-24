@@ -26,6 +26,7 @@ type effect struct {
 	layers  layerSet
 	// statics reports whether it gives static abilities, and triggers whether it gives triggered ones.
 	statics, triggers bool
+	removesAll        bool // it removes every ability
 }
 
 // layerSet is a set of layers; its zero value is the empty set.
@@ -48,6 +49,9 @@ func newEffect(changes []model.Change) effect {
 	e.changes = slices.Clone(changes)
 	for i, c := range e.changes {
 		e.layers |= 1 << c.Layer()
+		if _, ok := c.(model.AbilitiesLost); ok {
+			e.removesAll = true
+		}
 		added, ok := c.(model.AbilitiesAdded)
 		if !ok {
 			continue

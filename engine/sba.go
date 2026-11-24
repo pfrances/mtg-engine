@@ -49,6 +49,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		}
 		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
 	}
+	tokens := g.tokensOffBattlefield()
 	var losing []PlayerID
 	for p := range g.playerCount() {
 		pl := &g.players[p]
@@ -69,6 +70,9 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.addCounters(id, CounterKindPlusOnePlusOne, -n)
 		g.addCounters(id, CounterKindMinusOneMinusOne, -n)
 	}
+	for _, id := range tokens {
+		g.removeObject(id) // 704.5d
+	}
 	for _, id := range commanders {
 		g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
 	}
@@ -82,5 +86,19 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	}
 	g.endSimultaneous()
 	left = len(losing) > 0
-	return len(commanders) > 0 || len(dying) > 0 || len(annihilating) > 0 || left, left
+	return len(commanders) > 0 || len(dying) > 0 || len(annihilating) > 0 || len(tokens) > 0 || left, left
+}
+
+// tokensOffBattlefield returns the tokens in a zone other than the battlefield, which cease to exist (704.5d).
+func (g *Game) tokensOffBattlefield() []ObjectID {
+	if !g.hasTokens {
+		return nil
+	}
+	var tokens []ObjectID
+	for id := range ObjectID(len(g.objects)) {
+		if o := &g.objects[id]; !o.gone && o.zone != zoneBattlefield && g.cards[o.card].token {
+			tokens = append(tokens, id)
+		}
+	}
+	return tokens
 }

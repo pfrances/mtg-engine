@@ -45,3 +45,9 @@ func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
 	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)
 	return f
 }
+
+// withToxic is what the filter says, "with toxic".
+func withToxic(f model.ObjectFilter) model.ObjectFilter {
+	f.Keywords |= model.NewKeywordSet(model.KeywordToxic)
+	return f
+}
