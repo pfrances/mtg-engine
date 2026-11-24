@@ -9,10 +9,8 @@ func zulaportCutthroat() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Rogue", "Ally"), Power: 1, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(aCreatureYouControlDies(), func(ctx model.Ctx, _ model.LeftZone) {
-				for _, p := range ctx.Opponents() {
-					ctx.LoseLife(p, 1)
-				}
-				ctx.GainLife(ctx.You(), 1)
+				ctx.LoseLife(1, ctx.Opponents()...)
+				ctx.GainLife(1, ctx.You())
 			}),
 		},
 	})

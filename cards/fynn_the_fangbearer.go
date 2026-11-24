@@ -14,7 +14,7 @@ func fynnTheFangbearer() *model.OracleCard {
 				source := v.Object(e.Source)
 				return e.Combat && e.ToPlayer() && source.Is(model.CardTypeCreature) && source.Controller == v.You() && source.Keywords.Has(model.KeywordDeathtouch)
 			}), func(ctx model.Ctx, e model.DamageDealt) {
-				ctx.GetCounters(e.Player, model.CounterKindPoison, 2)
+				ctx.GetCounters(model.CounterKindPoison, 2, e.Player)
 			}),
 		},
 	})

@@ -26,18 +26,24 @@ type Ctx interface {
 	// Legal reports whether the target of the index was still legal as the resolution began (608.2b); with a single target, it always was.
 	Legal(i int) bool
 
-	// Draw has the player draw n cards (121.1).
-	Draw(p PlayerID, n int)
-	// Exile exiles the object (406.2).
-	Exile(id ObjectID)
-	// GainLife has the player gain n life (119.3).
-	GainLife(p PlayerID, n int)
-	// GetCounters has the player get n counters of the kind (122.1).
-	GetCounters(p PlayerID, kind CounterKind, n int)
-	// LoseLife has the player lose n life (119.3).
-	LoseLife(p PlayerID, n int)
+	// The actions, each on all the players or objects given at once (608.2f), as a single event: what triggers on it sees it done to all of them (603.10a).
+	// A negative number is 0 instead (107.1b). A player who has left the game (800.4a), an object that has ceased to exist (400.7)
+	// and an object the action can't be done to are left out.
+
+	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c).
+	Draw(n int, players ...PlayerID)
+	// Exile exiles the objects (406.2); an ability isn't one that can be.
+	Exile(ids ...ObjectID)
+	// GainLife has the players gain n life each (119.3).
+	GainLife(n int, players ...PlayerID)
+	// GetCounters has the players get n counters of the kind each (122.1).
+	GetCounters(kind CounterKind, n int, players ...PlayerID)
+	// LoseLife has the players lose n life each (119.3).
+	LoseLife(n int, players ...PlayerID)
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()
-	// ReturnToHand returns the object to its owner's hand.
-	ReturnToHand(id ObjectID)
+	// PutCounters puts n counters of the kind on each of the permanents (122.6).
+	PutCounters(kind CounterKind, n int, ids ...ObjectID)
+	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
+	ReturnToHand(ids ...ObjectID)
 }

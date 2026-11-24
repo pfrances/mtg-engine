@@ -40,3 +40,5 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) { g.objects[id]
 func (g *Game) addPlayerCounters(p PlayerID, kind CounterKind, n int) {
 	g.players[p].counters[kind] += n
 }
+
+func isCounterKind(kind CounterKind) bool { return kind > 0 && int(kind) < len(counters{}) }

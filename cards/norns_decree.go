@@ -13,10 +13,10 @@ func nornsDecree() *model.OracleCard {
 				source := v.Object(e.Source)
 				return source.Controller, e.Combat && e.ToPlayer() && e.Player == v.You() && source.Is(model.CardTypeCreature) && source.Controller != v.You()
 			}), func(ctx model.Ctx, opponent model.PlayerID) {
-				ctx.GetCounters(opponent, model.CounterKindPoison, 1)
+				ctx.GetCounters(model.CounterKindPoison, 1, opponent)
 			}),
 			model.Whenever(aPlayerAttacks(), func(ctx model.Ctx, a attack) {
-				ctx.Draw(a.player, 1)
+				ctx.Draw(1, a.player)
 			}).If(func(v model.View, a attack) bool {
 				for p := range a.attacked.All {
 					if v.PoisonCounters(p) > 0 {
