@@ -653,3 +653,53 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 		t.Errorf("len(Hand(0)) = %d, want %d", got, hand)
 	}
 }
+
+// TestRule603_10_WhatEnteredInTheEventDoesNotLookBack checks 603.10a, 400.7: an ability functioning in a graveyard doesn't see the event that put its source there as the object it became,
+// since that object didn't exist immediately before, and one already there does.
+func TestRule603_10_WhatEnteredInTheEventDoesNotLookBack(t *testing.T) {
+	t.Parallel()
+
+	ghoul := testCreature("Ghoul", model.Whenever(onEach(func(_ model.View, e model.LeftZone) bool {
+		return e.Dies()
+	}), func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }).FunctioningIn(model.ZoneGraveyard))
+	g := mustNewGameFrom(t, testConfig(t, ghoul))
+	engine.PutInGraveyard(g, 1, "Ghoul")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Ghoul"), engine.CounterKindMinusOneMinusOne, 1)
+
+	g.PassPriority() // it dies
+	for len(g.Stack()) > 0 {
+		passAll(g)
+	}
+
+	if got0, got1 := g.Life(0), g.Life(1); got0 != 40 || got1 != 41 {
+		t.Errorf("Life(0), Life(1) = %d, %d, want 40, 41: only the Ghoul already in a graveyard triggers", got0, got1)
+	}
+}
+
+// TestRule603_3_EventsStayAsTheyWere checks 603.2, 603.3: the events an ability triggered on, which it holds on the stack, stay as they were, whatever happens before it resolves.
+func TestRule603_3_EventsStayAsTheyWere(t *testing.T) {
+	t.Parallel()
+
+	recorder := testCreature("Recorder", model.Whenever(
+		func(_ model.View, batch model.List[model.Event]) []model.Occurrence[model.List[model.Event]] {
+			if !batch.Has(model.StepBegan{Step: model.StepUpkeep, Active: 1}) {
+				return nil
+			}
+			return []model.Occurrence[model.List[model.Event]]{{Determined: batch}}
+		},
+		func(ctx model.Ctx, batch model.List[model.Event]) {
+			if batch.Has(model.StepBegan{Step: model.StepUpkeep, Active: 1}) {
+				ctx.GainLife(1, ctx.You())
+			}
+		},
+	))
+	g := mustNewGameFrom(t, testConfig(t, recorder))
+	engine.PutOntoBattlefield(g, 0, "Recorder")
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	passAll(g)
+
+	if got := g.Life(0); got != 41 {
+		t.Errorf("Life(0) = %d, want 41", got)
+	}
+}
