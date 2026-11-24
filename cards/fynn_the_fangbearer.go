@@ -7,26 +7,15 @@ func fynnTheFangbearer() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Fynn, the Fangbearer", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: []string{"Human", "Warrior"},
+		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Warrior"),
 		Keywords: model.NewKeywordSet(model.KeywordDeathtouch), Power: 1, Toughness: 3,
-		Triggered: []model.TriggeredAbility{fangbite{}},
+		Triggered: []model.TriggeredAbility{
+			model.Whenever(each(func(v model.View, e model.DamageDealt) bool {
+				source := v.Object(e.Source)
+				return e.Combat && e.ToPlayer() && source.Types.Has(model.CardTypeCreature) && source.Controller == v.You() && source.Keywords.Has(model.KeywordDeathtouch)
+			}), func(ctx model.Ctx, e model.DamageDealt) {
+				ctx.GetCounters(e.Player, model.CounterKindPoison, 2)
+			}),
+		},
 	})
-}
-
-type fangbite struct{ model.TriggeredDefaults }
-
-func (fangbite) Triggers(v model.View, batch []model.Event) []int {
-	return each(batch, func(e model.DamageDealt) bool {
-		if !e.Combat || !e.ToPlayer() {
-			return false
-		}
-		source := v.Object(e.Source)
-		return source.Types.Has(model.CardTypeCreature) && source.Controller == v.You() && source.Keywords.Has(model.KeywordDeathtouch)
-	})
-}
-
-func (fangbite) Resolve(ctx model.Ctx) {
-	if e, ok := ctx.Event().(model.DamageDealt); ok {
-		ctx.GetCounters(e.Player, model.CounterKindPoison, 2)
-	}
 }

@@ -27,8 +27,6 @@ type View interface {
 type Ctx interface {
 	View
 
-	// Event returns the event a triggered ability triggered on (603.2); nil for a spell.
-	Event() Event
 	// X returns the value announced for X (107.3a).
 	X() int
 	// Target returns the target of the index, in the order of the target specs (115.1).

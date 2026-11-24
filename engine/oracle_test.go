@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"slices"
+	"sync/atomic"
 	"testing"
 
 	"mtg-engine/engine"
@@ -196,34 +197,44 @@ func TestRule109_5_YouIsTheControllerOfEachSource(t *testing.T) {
 	}
 }
 
-// gravewatcher has "Whenever a card is put into a graveyard from anywhere, you gain 1 life", which no card of package cards has.
-type gravewatcher struct{ model.TriggeredDefaults }
-
-func (gravewatcher) Triggers(_ model.View, batch []model.Event) []int {
-	var entering []int
-	for i, e := range batch {
-		if e, ok := e.(model.EnteredZone); ok && e.To == model.ZoneGraveyard {
-			entering = append(entering, i)
+// onEach is the trigger condition each event of the type that matches is an occurrence of.
+func onEach[E model.Event](matches func(v model.View, e E) bool) model.TriggerCondition[E] {
+	return func(v model.View, batch model.List[model.Event]) []model.Occurrence[E] {
+		var occurrences []model.Occurrence[E]
+		for e := range batch.All() {
+			if e, ok := e.(E); ok && matches(v, e) {
+				occurrences = append(occurrences, model.Occurrence[E]{Events: []model.Event{e}, Determined: e})
+			}
 		}
+		return occurrences
 	}
-	return entering
 }
 
-func (gravewatcher) Resolve(ctx model.Ctx) { ctx.GainLife(ctx.You(), 1) }
+// testCreature returns a 1/1 creature with the triggered abilities, for a rule no card of package cards has the abilities of.
+func testCreature(name string, triggered ...model.TriggeredAbility) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Triggered: triggered,
+	})
+}
+
+// testConfig returns the configuration of a two-player game with the cards, in which nobody loses by drawing.
+func testConfig(cards ...*model.OracleCard) engine.Config {
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Cards: cards}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
+	}
+	return cfg
+}
 
 // TestRule603_6c_FromAnywhereDoesNotLookBack checks 603.6c, 603.10: an ability that triggers when a card is put into a graveyard from anywhere doesn't look back in time,
 // so one whose source leaves the battlefield at the same time doesn't trigger, and one whose source stays does.
 func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 	t.Parallel()
 
-	watcher := model.Permanent(model.CopiableValues{
-		Name: "Gravewatcher", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Triggered: []model.TriggeredAbility{gravewatcher{}},
-	})
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Cards: []*model.OracleCard{watcher}}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island"}
-	}
-	g := mustNewGameFrom(t, cfg)
+	watcher := testCreature("Gravewatcher", model.Whenever(onEach(func(_ model.View, e model.EnteredZone) bool {
+		return e.To == model.ZoneGraveyard // "whenever a card is put into a graveyard from anywhere"
+	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(ctx.You(), 1) }))
+	g := mustNewGameFrom(t, testConfig(watcher))
 	dying := engine.PutOntoBattlefield(g, 0, "Gravewatcher")
 	engine.PutOntoBattlefield(g, 1, "Gravewatcher")
 	engine.PutCounters(g, dying, engine.CounterKindMinusOneMinusOne, 1)
@@ -238,5 +249,109 @@ func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 		if got := g.Life(engine.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
 		}
+	}
+}
+
+// TestRule508_3a_WheneverThisAttacks checks 508.3a, 508.1m: an ability that triggers whenever its source attacks triggers as it is declared as an attacker, and not as another creature is,
+// and knows the player it attacks.
+func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
+	t.Parallel()
+
+	bully := testCreature("Bully", model.Whenever(onEach(func(v model.View, e model.AttackerDeclared) bool {
+		return e.Attacker == v.Source()
+	}), func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(e.Attacked, 1) }))
+	cfg := testConfig(bully)
+	cfg.Players = append(cfg.Players, cfg.Players[0])
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	attacker := engine.PutOntoBattlefield(g, 0, "Bully")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Bully")
+	passAll(g)
+	passAll(g)
+
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: attacker, Defender: 2})
+
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1", got)
+	}
+	passAll(g)
+	for p, want := range []int{40, 40, 39} {
+		if got := g.Life(engine.PlayerID(p)); got != want {
+			t.Errorf("Life(%d) = %d, want %d", p, got, want)
+		}
+	}
+}
+
+// TestRule603_2c_EachTriggeringKeepsWhatItDetermined checks 603.2c, 603.3: each time an ability triggers at once, it keeps on the stack what its trigger event determined then,
+// in a clone of the game too. Those that trigger at once are listed in the order their events happened, and an event that didn't happen orders its ability last.
+func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
+	t.Parallel()
+
+	// It triggers three times at the beginning of an upkeep, only the last of which is about an event of the batch.
+	counter := testCreature("Counter", model.Whenever(
+		func(_ model.View, batch model.List[model.Event]) []model.Occurrence[model.PlayerID] {
+			var upkeep []model.Event
+			for e := range batch.All() {
+				if e, ok := e.(model.StepBegan); ok && e.Step == model.StepUpkeep {
+					upkeep = append(upkeep, e)
+				}
+			}
+			if len(upkeep) == 0 {
+				return nil
+			}
+			return []model.Occurrence[model.PlayerID]{
+				{Determined: 0},
+				{Events: []model.Event{model.Proliferated{}}, Determined: 0},
+				{Events: upkeep, Determined: 1},
+			}
+		},
+		func(ctx model.Ctx, p model.PlayerID) { ctx.LoseLife(p, 1) },
+	))
+	g := mustNewGameFrom(t, testConfig(counter))
+	engine.PutOntoBattlefield(g, 0, "Counter")
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	if got := len(g.Stack()); got != 3 {
+		t.Fatalf("len(Stack()) = %d, want 3", got)
+	}
+
+	clone := g.Clone()
+	passAll(clone)
+	passAll(clone)
+	if got0, got1 := clone.Life(0), clone.Life(1); got0 != 38 || got1 != 40 {
+		t.Errorf("Life(0), Life(1) = %d, %d once two abilities resolved, want 38, 40: the one about the event of the batch is the first one on the stack", got0, got1)
+	}
+	passAll(clone)
+	if got := clone.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d in the game cloned, want 40", got)
+	}
+}
+
+// TestRule603_4_InterveningIfChangesNothing checks 603.4: an intervening "if" clause sees the game, as the ability triggers and as it resolves, and can't act on it.
+func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	var asked, acts atomic.Int32
+	prober := testCreature("Prober", model.Whenever(onEach(func(_ model.View, e model.StepBegan) bool {
+		return e.Step == model.StepUpkeep
+	}), func(model.Ctx, model.StepBegan) {}).If(func(v model.View, _ model.StepBegan) bool {
+		asked.Add(1)
+		if _, ok := v.(model.Ctx); ok {
+			acts.Add(1)
+		}
+		return true
+	}))
+	g := mustNewGameFrom(t, testConfig(prober))
+	engine.PutOntoBattlefield(g, 0, "Prober")
+	mustPassUntil(t, g, 2, engine.StepDraw)
+
+	if got := asked.Load(); got != 2 {
+		t.Errorf("the clause was checked %d times, want 2", got)
+	}
+	if got := acts.Load(); got != 0 {
+		t.Errorf("the clause was given a Ctx %d times, want 0", got)
 	}
 }

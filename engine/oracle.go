@@ -1,6 +1,11 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"cmp"
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // definitions returns the engine's definitions of the cards, by name.
 func definitions(cards []*model.OracleCard) map[string]*CardDef {
@@ -16,13 +21,17 @@ func definitions(cards []*model.OracleCard) map[string]*CardDef {
 // It lasts until the engine reads the copiable values themselves, once none of its cards is left in its own catalog.
 func definition(v *model.CopiableValues) *CardDef {
 	def := &CardDef{
-		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes,
+		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: slices.Collect(v.Subtypes.All()),
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
 	}
-	for _, a := range v.Triggered {
-		def.Abilities = append(def.Abilities, Ability{Targets: a.Targets(), triggered: a, resolver: a})
+	usual := model.NewZoneSet(zoneBattlefield) // 113.6
+	if !v.Types.IsPermanent() {
+		usual = model.NewZoneSet(zoneStack)
 	}
-	if s := v.Spell(); s != nil {
+	for _, a := range v.Triggered {
+		def.Abilities = append(def.Abilities, Ability{Targets: a.Targets(), triggered: a, zones: cmp.Or(a.Zones(), usual)})
+	}
+	if s, ok := v.Spell(); ok {
 		def.Abilities = append(def.Abilities, Ability{Targets: s.Targets(), resolver: s})
 	}
 	return def
@@ -44,7 +53,7 @@ func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 func (v *view) Object(id ObjectID) model.Object {
 	c := v.g.characteristics(id)
 	return model.Object{
-		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
+		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: model.ListOf(c.subtypes...),
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
 		ID: id, Controller: v.g.controller(id),
 	}
@@ -64,13 +73,11 @@ func (v *view) Opponents() []PlayerID {
 type resolution struct {
 	view
 
-	ctx   *ResolveCtx
-	event model.Event
+	ctx *ResolveCtx
 }
 
 var _ model.Ctx = (*resolution)(nil)
 
-func (r *resolution) Event() model.Event  { return r.event }
 func (r *resolution) X() int              { return r.ctx.x }
 func (r *resolution) Target(i int) Target { return r.ctx.Target(i) }
 func (r *resolution) Legal(i int) bool    { return r.ctx.Legal(i) }

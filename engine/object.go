@@ -26,10 +26,10 @@ type object struct {
 	ability *Ability
 	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
 	targets []Target
-	// event is the event a triggered ability on the stack triggered on (603.2); nil for anything else.
-	event model.Event
-	x     int  // the value announced for X of a spell or activated ability on the stack (107.3a)
-	zone  zone // the zone it is in, or was last in once gone
+	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of the catalog.
+	triggering model.Triggering
+	x          int  // the value announced for X of a spell or activated ability on the stack (107.3a)
+	zone       zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone bool
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).

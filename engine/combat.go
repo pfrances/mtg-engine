@@ -104,22 +104,13 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil
-	if len(attacks) > 0 {
-		g.record(model.AttackersDeclared{Player: p, Attack: attackedPlayers(attacks)}) // 508.1m
+	g.beginSimultaneous()
+	for _, a := range attacks {
+		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.Defender}) // 508.1m
 	}
+	g.endSimultaneous()
 	g.givePriority(g.active) // 508.2
 	return nil
-}
-
-// attackedPlayers returns the players attacked, each once, in the order they are first attacked.
-func attackedPlayers(attacks []Attack) []PlayerID {
-	var players []PlayerID
-	for _, a := range attacks {
-		if !slices.Contains(players, a.Defender) {
-			players = append(players, a.Defender)
-		}
-	}
-	return players
 }
 
 // checkAttacks returns why the declaration of attacks by player p is illegal, if it is.

@@ -197,11 +197,18 @@ func (ctx *ResolveCtx) DealDamage(source ObjectID, to Target, amount int) {
 	ctx.g.dealDamage([]damage{{source: source, amount: amount, player: to.Player, permanent: to.Object}})
 }
 
-// resolve has the spell or ability on the stack follow the instructions of the ability, in order (608.2c), for its controller (109.5).
+// resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
 func (g *Game) resolve(id ObjectID, ability *Ability) {
 	o := &g.objects[id]
+	resolver := ability.resolver
+	if t := o.triggering; t != nil {
+		if !t.If(&view{g: g, source: g.Source(id), you: g.controller(id)}) {
+			return // 608.2a, 603.4
+		}
+		resolver = t
+	}
 	ctx := &ResolveCtx{g: g, object: id, controller: g.controller(id), source: g.Source(id), x: o.x, targets: slices.Clone(o.targets)}
 	ctx.legal = make([]bool, len(ability.Targets))
 	for i, spec := range ability.Targets {
@@ -210,12 +217,8 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	if len(ctx.targets) > 0 && !slices.Contains(ctx.legal, true) {
 		return
 	}
-	if ability.resolver != nil {
-		c := &resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx, event: o.event}
-		if t := ability.triggered; t != nil && !t.If(c, c.event) {
-			return // 603.4
-		}
-		ability.resolver.Resolve(c)
+	if resolver != nil {
+		resolver.Resolve(&resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx})
 		return
 	}
 	for _, e := range ability.Effects {

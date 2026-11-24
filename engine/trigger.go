@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -21,8 +22,8 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	ability    *Ability    // points into the source's [CardDef], so it is read-only
-	event      model.Event // the event it triggered on
+	ability    *Ability         // points into the source's [CardDef], so it is read-only
+	triggering model.Triggering // what this triggering determined; nil for an ability of the catalog
 }
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
@@ -65,7 +66,7 @@ func (g *Game) putTriggersOnStack() bool {
 func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 	ability := t.ability
 	id := g.putAbility(t.Source, ability, controller)
-	g.objects[id].event = t.event
+	g.objects[id].triggering = t.triggering
 	if len(ability.Targets) == 0 {
 		return
 	}
@@ -90,55 +91,77 @@ func (g *Game) triggered() []pendingTrigger {
 	if len(g.events) == 0 {
 		return nil
 	}
-	sources := g.possibleSources()
-	byEvent := make([][]pendingTrigger, len(g.events)) // the abilities each event triggers
-	for _, s := range sources {
+	var found []foundTrigger
+	for _, s := range g.possibleSources() {
 		abilities := g.characteristics(s.id).abilities
 		for i := range abilities {
-			for _, e := range g.eventsTriggering(&abilities[i], s) {
-				t := TriggeredAbility{Source: s.id, Ability: i}
-				byEvent[e] = append(byEvent[e], pendingTrigger{t, g.controller(s.id), &abilities[i], g.events[e]})
+			a := &abilities[i]
+			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
+			if a.triggered == nil {
+				found = append(found, g.catalogTriggers(s, t)...)
+			} else if a.zones.Has(s.zone) { // 113.6
+				found = append(found, g.triggers(s, t)...)
 			}
 		}
 	}
-	triggered := slices.Concat(byEvent...)
-	for i := range triggered {
+	slices.SortStableFunc(found, func(a, b foundTrigger) int { return cmp.Compare(a.event, b.event) })
+	triggered := make([]pendingTrigger, len(found))
+	for i, f := range found {
 		g.triggerings++
+		triggered[i] = f.pendingTrigger
 		triggered[i].ID = g.triggerings
 	}
 	return triggered
 }
 
-// eventsTriggering returns the index of each event of the batch the ability of the source triggers on (603.2): an ability of a card of the [Config]
-// says which among those its source sees, unless its source isn't in the zone it functions in (113.6).
-func (g *Game) eventsTriggering(a *Ability, s possibleSource) []int {
-	var triggering []int
-	if a.triggered == nil {
-		for i, e := range g.events {
-			if s.zone == zoneBattlefield && g.triggersOn(a.Trigger, s, e) {
-				triggering = append(triggering, i)
-			}
-		}
-		return triggering
-	}
-	if a.triggered.FunctionsIn() != s.zone {
+// foundTrigger is an ability that triggered, with the index in the batch of the first event that triggered it.
+type foundTrigger struct {
+	pendingTrigger
+
+	event int
+}
+
+// catalogTriggers returns the ability, of the engine's own catalog, once for each event of the batch it triggers on (603.2c).
+func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigger {
+	if s.zone != zoneBattlefield {
 		return nil
 	}
-	var seen []model.Event
-	var indexes []int // of the events seen, in the batch
+	var found []foundTrigger
 	for i, e := range g.events {
+		if g.triggersOn(t.ability.Trigger, s, e) {
+			found = append(found, foundTrigger{t, i})
+		}
+	}
+	return found
+}
+
+// triggers returns the ability, of a card of the [Config], once for each time it triggers on the events of the batch its source sees (603.2c)
+// with the condition of its intervening "if" clause holding (603.4).
+func (g *Game) triggers(s possibleSource, t pendingTrigger) []foundTrigger {
+	var seen []model.Event
+	for _, e := range g.events {
 		if s.sees(e) {
 			seen = append(seen, e)
-			indexes = append(indexes, i)
 		}
 	}
-	v := &view{g: g, source: s.id, you: g.controller(s.id)}
-	for _, i := range a.triggered.Triggers(v, seen) {
-		if a.triggered.If(v, seen[i]) { // 603.4
-			triggering = append(triggering, indexes[i])
+	v := &view{g: g, source: s.id, you: t.controller}
+	var found []foundTrigger
+	for _, tr := range t.ability.triggered.Triggers(v, model.ListOf(seen...)) {
+		if tr.If(v) {
+			t.triggering = tr
+			found = append(found, foundTrigger{t, g.indexOfFirst(tr.Events())})
 		}
 	}
-	return triggering
+	return found
+}
+
+// indexOfFirst returns the index in the batch of the first of the events; one past the last if none of them is in it.
+func (g *Game) indexOfFirst(events []model.Event) int {
+	i := slices.IndexFunc(g.events, func(e model.Event) bool { return slices.Contains(events, e) })
+	if i < 0 {
+		return len(g.events)
+	}
+	return i
 }
 
 // possibleSource is an object that was on the battlefield or in a graveyard immediately before or immediately after the batch of events.

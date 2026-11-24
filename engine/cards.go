@@ -58,7 +58,9 @@ type Ability struct {
 
 	// triggered is the triggered ability of a card of the [Config] the ability is; nil if it is none.
 	triggered model.TriggeredAbility
-	// resolver is what a triggered ability or the spell ability of a card of the [Config] does as it resolves, instead of Effects.
+	// zones are the zones the triggered ability of a card of the [Config] functions in (113.6).
+	zones model.ZoneSet
+	// resolver is the spell ability of a card of the [Config]; nil if the ability isn't one. It resolves instead of Effects.
 	resolver model.Resolver
 }
 

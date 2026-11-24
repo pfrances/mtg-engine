@@ -2,6 +2,7 @@ package model
 
 // Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
 // It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
+// Events are compared with ==, so each kind of event holds comparable values only, which the assertions below check.
 type Event interface {
 	event()
 }
@@ -59,17 +60,35 @@ type Proliferated struct {
 	Player PlayerID
 }
 
-// AttackersDeclared is one or more creatures being declared as attackers (508.1m).
-type AttackersDeclared struct {
-	Player PlayerID   // the attacking player
-	Attack []PlayerID // the players attacked, each once
+// AttackerDeclared is a creature being declared as an attacker (508.1m), which happens to all those declared at once.
+type AttackerDeclared struct {
+	Attacker ObjectID
+	Player   PlayerID // the attacking player
+	Attacked PlayerID // the player it attacks (508.1b)
 }
 
-func (StepBegan) event()         {}
-func (LeftZone) event()          {}
-func (EnteredZone) event()       {}
-func (DamageDealt) event()       {}
-func (BecameTarget) event()      {}
-func (SpellCast) event()         {}
-func (Proliferated) event()      {}
-func (AttackersDeclared) event() {}
+func (StepBegan) event()        {}
+func (LeftZone) event()         {}
+func (EnteredZone) event()      {}
+func (DamageDealt) event()      {}
+func (BecameTarget) event()     {}
+func (SpellCast) event()        {}
+func (Proliferated) event()     {}
+func (AttackerDeclared) event() {}
+
+var (
+	_ comparison[StepBegan]
+	_ comparison[LeftZone]
+	_ comparison[EnteredZone]
+	_ comparison[DamageDealt]
+	_ comparison[BecameTarget]
+	_ comparison[SpellCast]
+	_ comparison[Proliferated]
+	_ comparison[AttackerDeclared]
+)
+
+// comparison is declared for each kind of event, which must be comparable for it to compile.
+type comparison[E interface {
+	Event
+	comparable
+}] struct{}

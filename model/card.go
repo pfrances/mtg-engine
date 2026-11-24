@@ -6,7 +6,7 @@ type Characteristics struct {
 	ManaCost     ManaCost
 	Supertypes   SupertypeSet
 	Types        TypeSet
-	Subtypes     []string
+	Subtypes     List[string]
 	Keywords     KeywordSet
 	Toxic        int // the total toxic value (702.164b)
 	Restrictions RestrictionSet
@@ -21,14 +21,17 @@ type CopiableValues struct {
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
-	spell SpellAbility
+	spell   SpellAbility
+	isSpell bool // it is built as an instant or sorcery
 }
 
-// Spell returns the spell ability (113.3a); nil for what isn't an instant or sorcery.
-func (v *CopiableValues) Spell() SpellAbility { return v.spell }
+// Spell returns the spell ability (113.3a); ok is false for what isn't an instant or sorcery.
+func (v *CopiableValues) Spell() (spell SpellAbility, ok bool) {
+	return v.spell, v.isSpell
+}
 
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.
-// A constructor builds it, so that an instant or sorcery can't lack its spell ability, and nothing changes it afterward.
+// A constructor builds it, and nothing changes it afterward.
 type OracleCard struct {
 	faces []CopiableValues
 }
@@ -38,18 +41,19 @@ type OracleCard struct {
 func Permanent(v CopiableValues) *OracleCard { return &OracleCard{faces: []CopiableValues{v}} }
 
 // Instant returns the instant with the spell ability.
-func Instant(c Characteristics, spell SpellAbility) *OracleCard {
-	return newSpell(c, CardTypeInstant, spell)
+func Instant(v CopiableValues, spell SpellAbility) *OracleCard {
+	return newSpell(v, CardTypeInstant, spell)
 }
 
 // Sorcery returns the sorcery with the spell ability.
-func Sorcery(c Characteristics, spell SpellAbility) *OracleCard {
-	return newSpell(c, CardTypeSorcery, spell)
+func Sorcery(v CopiableValues, spell SpellAbility) *OracleCard {
+	return newSpell(v, CardTypeSorcery, spell)
 }
 
-func newSpell(c Characteristics, t CardType, spell SpellAbility) *OracleCard {
-	c.Types |= NewTypeSet(t)
-	return &OracleCard{faces: []CopiableValues{{Characteristics: c, spell: spell}}}
+func newSpell(v CopiableValues, t CardType, spell SpellAbility) *OracleCard {
+	v.Types |= NewTypeSet(t)
+	v.spell, v.isSpell = spell, true
+	return &OracleCard{faces: []CopiableValues{v}}
 }
 
 // Front returns the copiable values of the front face, the only ones a single-faced card has.

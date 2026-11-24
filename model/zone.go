@@ -24,3 +24,18 @@ func (z Zone) IsOwned() bool {
 		return false
 	}
 }
+
+// ZoneSet is a set of zones, such as those an ability functions in (113.6); its zero value is the empty set.
+type ZoneSet uint8
+
+// NewZoneSet returns the set of the zones.
+func NewZoneSet(zones ...Zone) ZoneSet {
+	var s ZoneSet
+	for _, z := range zones {
+		s |= 1 << z
+	}
+	return s
+}
+
+// Has reports whether the set holds the zone.
+func (s ZoneSet) Has(z Zone) bool { return s&(1<<z) != 0 }
