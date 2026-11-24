@@ -15,8 +15,9 @@ type card struct {
 	// token reports whether it is a token (111.1).
 	// TODO: let effects create tokens (701.7), which cease to exist anywhere but on the battlefield (704.5d).
 	token bool
-	// triggerZones are the zones a triggered ability of its definition functions in (113.6).
+	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.
 	triggerZones model.ZoneSet
+	triggerKinds model.EventKinds
 	// commandZoneCasts is the number of times its owner cast it from the command zone this game, for the commander tax (903.8).
 	commandZoneCasts int
 }
@@ -32,7 +33,7 @@ type object struct {
 	// targets are the targets of a spell or an ability on the stack (115.1), chosen as it was put there (601.2c, 603.3d); read-only once chosen.
 	targets []Target
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of one of the engine's own cards.
-	triggering model.Triggering
+	triggering *model.Triggering
 	x          int  // the value announced for X of a spell or activated ability on the stack (107.3a)
 	zone       zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
@@ -225,12 +226,18 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
-	var zones model.ZoneSet
+	c := card{def: def, owner: owner, commander: commander}
 	for i := range def.Abilities {
-		zones |= def.Abilities[i].triggerZones()
+		zones, kinds := def.Abilities[i].triggersIn()
+		c.triggerZones |= zones
+		c.triggerKinds |= kinds
+		for z := range model.Zone(len(g.triggerKinds)) {
+			if zones.Has(z) {
+				g.triggerKinds[z] |= kinds
+			}
+		}
 	}
-	g.triggerZones |= zones
-	g.cards = append(g.cards, card{def: def, owner: owner, commander: commander, triggerZones: zones})
+	g.cards = append(g.cards, c)
 	return CardID(len(g.cards) - 1)
 }
 

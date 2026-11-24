@@ -6,8 +6,10 @@ import (
 	"mtg-engine/model"
 )
 
-// never is a trigger condition that never occurs, determining a T.
-func never[T any](model.View, model.List[model.Event]) []model.Occurrence[T] { return nil }
+// draw is a trigger condition.
+func draw() model.TriggerCondition[model.StepBegan] { return model.BeginningOfYour(model.StepDraw) }
+
+func holds(model.View, model.StepBegan) bool { return true }
 
 func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{Name: "Test Creature", Types: model.NewTypeSet(model.CardTypeCreature), Triggered: triggered})
@@ -16,15 +18,12 @@ func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
 func nothing(model.Ctx) {}
 
 // TestCheckRejectsWhatIsNotACard checks that a card is rejected when the rules know none like it: without a face (the zero value) or a name (201.1),
-// with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1), or with a negative number (107.1b);
-// and when what a trigger condition determines could change while the ability is on the stack.
+// with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), or with a negative number (107.1b).
 func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 	t.Parallel()
 
 	spell := model.NewSpellAbility(nothing)
 	named := model.CopiableValues{Name: "Test Spell"}
-	type list struct{ Players model.List[model.PlayerID] }
-	type slice struct{ Players []model.PlayerID }
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -36,8 +35,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 			name: "kindred_sorcery",
 			card: model.Sorcery(model.CopiableValues{Name: "Test Kindred", Types: model.NewTypeSet(model.CardTypeKindred)}, spell),
 		},
-		{name: "determines_an_event", card: creature(model.Whenever(never[model.DamageDealt], func(model.Ctx, model.DamageDealt) {}))},
-		{name: "determines_a_list", card: creature(model.Whenever(never[list], func(model.Ctx, list) {}))},
+		{name: "triggered_ability", card: creature(model.Whenever(draw().If(holds), nothing).FunctioningIn(model.ZoneGraveyard))},
 		{name: "nil", wantErr: true},
 		{name: "no_face", card: &model.OracleCard{}, wantErr: true},
 		{name: "no_name", card: model.Instant(model.CopiableValues{}, spell), wantErr: true},
@@ -53,12 +51,30 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "no_spell_ability", card: model.Instant(named, model.SpellAbility{}), wantErr: true},
 		{name: "no_instructions", card: model.Sorcery(named, model.NewSpellAbility(nil)), wantErr: true},
 		{name: "no_kind_of_target", card: model.Sorcery(named, spell.Targeting(model.TargetSpec{})), wantErr: true},
-		{name: "nil_triggered_ability", card: creature(nil), wantErr: true},
-		{name: "no_trigger_condition", card: creature(model.Whenever(nil, func(model.Ctx, int) {})), wantErr: true},
-		{name: "no_effect", card: creature(model.Whenever(never[int], nil)), wantErr: true},
-		{name: "zero_triggered_ability", card: creature(model.Triggered[int]{}), wantErr: true},
-		{name: "determines_a_pointer", card: creature(model.Whenever(never[*int], func(model.Ctx, *int) {})), wantErr: true},
-		{name: "determines_a_slice", card: creature(model.Whenever(never[slice], func(model.Ctx, slice) {})), wantErr: true},
+		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
+		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, nothing)), wantErr: true},
+		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), nothing)), wantErr: true},
+		{name: "each_that_of_no_match", card: creature(model.Whenever(model.EachThat[model.StepBegan, int](nil), nothing)), wantErr: true},
+		{name: "once_per_nothing", card: creature(model.Whenever(model.OncePer[model.StepBegan, int](nil), nothing)), wantErr: true},
+		{name: "in_groups_of_nothing", card: creature(model.Whenever(model.InGroups[model.StepBegan, int, int](nil), nothing)), wantErr: true},
+		{name: "no_effect", card: creature(model.Whenever(draw(), nil)), wantErr: true},
+		{name: "no_effect_that", card: creature(model.WheneverThat(draw(), nil)), wantErr: true},
+		{name: "if_nothing", card: creature(model.Whenever(draw().If(nil), nothing)), wantErr: true},
+		{name: "if_twice", card: creature(model.Whenever(draw().If(holds).If(holds), nothing)), wantErr: true},
+		{name: "if_of_no_condition", card: creature(model.Whenever(model.TriggerCondition[model.StepBegan]{}.If(holds), nothing)), wantErr: true},
+		{name: "functions_nowhere", card: creature(model.Whenever(draw(), nothing).FunctioningIn()), wantErr: true},
+		{name: "functions_in_no_zone", card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.Zone(0))), wantErr: true},
+		{name: "functions_in_zone_9", card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.ZoneExile, model.Zone(9))), wantErr: true},
+		{name: "triggers_from_zone_9", card: creature(model.Whenever(draw().TriggeringFrom(model.Zone(9)), nothing)), wantErr: true},
+		{
+			name: "zones_stated_twice", wantErr: true,
+			card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard)),
+		},
+		{
+			name: "targets_given_twice", wantErr: true,
+			card: creature(model.Whenever(draw(), nothing).Targeting(model.TargetSpec{Kind: model.TargetKindPlayer}).Targeting(model.TargetSpec{Kind: model.TargetKindSpell})),
+		},
+		{name: "triggered_ability_with_no_kind_of_target", card: creature(model.Whenever(draw(), nothing).Targeting(model.TargetSpec{})), wantErr: true},
 		{
 			name: "negative_mana", wantErr: true,
 			card: model.Instant(model.CopiableValues{Name: "Test Spell", ManaCost: model.ManaCost{Generic: -1}}, spell),

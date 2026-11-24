@@ -9,22 +9,25 @@ func nornsDecree() *model.OracleCard {
 		Name: "Norn's Decree", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 		Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(oncePer(func(v model.View, e model.DamageDealt) (opponent model.PlayerID, ok bool) {
-				source := v.Object(e.Source)
-				return source.Controller, e.Combat && e.To.Is(v.You()) && anOpponentControls(creature()).Matches(v, source)
-			}), func(ctx model.Ctx, opponent model.PlayerID) {
-				ctx.GetCounters(model.CounterKindPoison, 1, opponent)
-			}),
-			model.Whenever(aPlayerAttacks(), func(ctx model.Ctx, a attack) {
-				ctx.Draw(1, a.player)
-			}).If(func(v model.View, a attack) bool {
-				for p := range a.attacked.All {
-					if v.PoisonCounters(p) > 0 {
-						return true
+			model.WheneverThat(
+				model.OncePer(func(v model.View, e model.DamageDealt) (opponent model.PlayerID, ok bool) {
+					source := v.Object(e.Source)
+					return source.Controller, e.Combat && e.To.Is(v.You()) && anOpponentControls(creature()).Matches(v, source)
+				}).Described("whenever one or more creatures an opponent controls deal combat damage to you"),
+				func(ctx model.Ctx, opponent model.PlayerID) { ctx.GetCounters(model.CounterKindPoison, 1, opponent) },
+			),
+			// TODO(#42): ask the view who is being attacked (508.6), once it has the state of combat: this asks whom the attack was declared on.
+			model.WheneverThat(
+				model.APlayerAttacks().If(func(v model.View, attack model.Group[model.PlayerID, model.Recipient]) bool {
+					for attacked := range attack.Members.All {
+						if p, ok := attacked.Player(); ok && v.PoisonCounters(p) > 0 {
+							return true
+						}
 					}
-				}
-				return false
-			}),
+					return false
+				}),
+				func(ctx model.Ctx, attack model.Group[model.PlayerID, model.Recipient]) { ctx.Draw(1, attack.Key) },
+			),
 		},
 	})
 }

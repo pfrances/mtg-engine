@@ -2,9 +2,10 @@ package model
 
 // Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
 // It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
-// Events are compared with ==, so each kind of event holds comparable values only, which the assertions below check.
+// It holds comparable values only, so that a copy shares nothing with it.
 type Event interface {
-	event()
+	// kind returns its kind, alone in the set.
+	kind() EventKinds
 }
 
 // StepBegan is a step, or a phase without steps, beginning (603.2b).
@@ -64,28 +65,43 @@ type AttackerDeclared struct {
 	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
 }
 
-func (StepBegan) event()        {}
-func (LeftZone) event()         {}
-func (EnteredZone) event()      {}
-func (DamageDealt) event()      {}
-func (BecameTarget) event()     {}
-func (SpellCast) event()        {}
-func (Proliferated) event()     {}
-func (AttackerDeclared) event() {}
+// EventKinds is a set of the kinds of events, one for each type of event; its zero value is the empty set.
+type EventKinds uint16
 
-var (
-	_ comparison[StepBegan]
-	_ comparison[LeftZone]
-	_ comparison[EnteredZone]
-	_ comparison[DamageDealt]
-	_ comparison[BecameTarget]
-	_ comparison[SpellCast]
-	_ comparison[Proliferated]
-	_ comparison[AttackerDeclared]
+const (
+	eventKindStepBegan EventKinds = 1 << iota
+	eventKindLeftZone
+	eventKindEnteredZone
+	eventKindDamageDealt
+	eventKindBecameTarget
+	eventKindSpellCast
+	eventKindProliferated
+	eventKindAttackerDeclared
 )
 
-// comparison is declared for each kind of event, which must be comparable for it to compile.
-type comparison[E interface {
-	Event
-	comparable
-}] struct{}
+func (StepBegan) kind() EventKinds        { return eventKindStepBegan }
+func (LeftZone) kind() EventKinds         { return eventKindLeftZone }
+func (EnteredZone) kind() EventKinds      { return eventKindEnteredZone }
+func (DamageDealt) kind() EventKinds      { return eventKindDamageDealt }
+func (BecameTarget) kind() EventKinds     { return eventKindBecameTarget }
+func (SpellCast) kind() EventKinds        { return eventKindSpellCast }
+func (Proliferated) kind() EventKinds     { return eventKindProliferated }
+func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }
+
+// KindsOf returns the kinds of the events.
+func KindsOf(events ...Event) EventKinds {
+	var kinds EventKinds
+	for _, e := range events {
+		kinds |= e.kind()
+	}
+	return kinds
+}
+
+// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
+func kindsOf[E Event]() EventKinds {
+	var e E
+	if any(e) == nil {
+		return ^EventKinds(0)
+	}
+	return e.kind()
+}

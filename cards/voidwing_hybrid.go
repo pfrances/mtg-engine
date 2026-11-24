@@ -9,10 +9,9 @@ func voidwingHybrid() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bat"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Toxic: 1, Power: 2, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			// It functions in the graveyard, the zone its effect moves the card from (113.6m).
-			model.Whenever(youProliferate(), func(ctx model.Ctx, _ model.Proliferated) {
+			model.Whenever(model.YouProliferate(), func(ctx model.Ctx) {
 				ctx.ReturnToHand(ctx.Source())
-			}).FunctioningIn(model.ZoneGraveyard),
+			}).FunctioningIn(model.ZoneGraveyard), // the zone its effect moves the card from (113.6m)
 		},
 	})
 }

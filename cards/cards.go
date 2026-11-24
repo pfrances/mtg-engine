@@ -1,3 +1,4 @@
+// Package cards holds the cards, written against the domain model alone: it doesn't know the engine, and the engine knows none of them.
 package cards
 
 import "mtg-engine/model"

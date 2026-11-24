@@ -15,17 +15,24 @@ func contaminantGrafter() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, druid),
 		Keywords: model.NewKeywordSet(model.KeywordTrample), Toxic: 1, Power: 5, Toughness: 5,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(oncePer(func(v model.View, e model.DamageDealt) (struct{}, bool) {
-				return struct{}{}, e.Combat && isPlayer(e.To) && creatureYouControl().Matches(v, v.Object(e.Source))
-			}), func(ctx model.Ctx, _ struct{}) { ctx.Proliferate() }),
-			model.Whenever(yourStep(model.StepEnd), func(ctx model.Ctx, _ model.StepBegan) {
-				ctx.Draw(1, ctx.You())
-				if land, ok := ctx.MayChoose(ctx.You(), ctx.Hand(ctx.You(), land())); ok {
-					ctx.PutOntoBattlefield(land)
-				}
-			}).If(func(v model.View, _ model.StepBegan) bool {
-				return slices.ContainsFunc(v.Opponents(), func(p model.PlayerID) bool { return v.PoisonCounters(p) >= 3 })
-			}),
+			model.Whenever(
+				model.OncePer(func(v model.View, e model.DamageDealt) (struct{}, bool) {
+					_, toPlayer := e.To.Player()
+					return struct{}{}, e.Combat && toPlayer && creatureYouControl().Matches(v, v.Object(e.Source))
+				}).Described("whenever one or more creatures you control deal combat damage to one or more players"),
+				model.Ctx.Proliferate,
+			),
+			model.Whenever(
+				model.BeginningOfYour(model.StepEnd).If(func(v model.View, _ model.StepBegan) bool {
+					return slices.ContainsFunc(v.Opponents(), func(p model.PlayerID) bool { return v.PoisonCounters(p) >= 3 })
+				}),
+				func(ctx model.Ctx) {
+					ctx.Draw(1, ctx.You())
+					if land, ok := ctx.MayChoose(ctx.You(), ctx.Hand(ctx.You(), land())); ok {
+						ctx.PutOntoBattlefield(land)
+					}
+				},
+			),
 		},
 	})
 }

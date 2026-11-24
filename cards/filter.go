@@ -4,6 +4,8 @@ import "mtg-engine/model"
 
 // What several cards say of objects.
 
+func this() model.ObjectFilter { return model.ObjectFilter{This: true} }
+
 func creature() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 }

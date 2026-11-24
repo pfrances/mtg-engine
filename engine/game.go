@@ -52,8 +52,8 @@ type Game struct {
 	simultaneousDepth int
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
-	// triggerZones are the zones a triggered ability of one of the game's cards functions in (113.6).
-	triggerZones model.ZoneSet
+	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone.
+	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
 	catalog     *Catalog

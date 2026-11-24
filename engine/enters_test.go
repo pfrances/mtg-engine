@@ -11,7 +11,7 @@ import (
 func TestRule603_6a_WhenThisEnters(t *testing.T) {
 	t.Parallel()
 
-	herald := testCreature("Herald", model.Whenever(onEach(func(v model.View, e model.EnteredZone) bool {
+	herald := testCreature("Herald", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneBattlefield && e.Object == v.Source()
 	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) }))
 	g := mustNewGameFrom(t, testConfig(t, herald))
@@ -34,7 +34,7 @@ func TestRule603_6a_WhenThisEnters(t *testing.T) {
 func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 	t.Parallel()
 
-	greeter := testCreature("Greeter", model.Whenever(onEach(func(v model.View, e model.EnteredZone) bool {
+	greeter := testCreature("Greeter", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneBattlefield && e.Object != v.Source()
 	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) }))
 	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome"}, model.NewSpellAbility(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) }))

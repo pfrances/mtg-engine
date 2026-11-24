@@ -1,106 +1,131 @@
 package model
 
-import "slices"
+import (
+	"errors"
+	"slices"
+)
 
-// TriggerCondition is the trigger condition of a triggered ability (603.1): it returns each occurrence of its trigger event (603.2c), in order,
-// among the events its source sees of a batch that happened at once. T is what an occurrence determines.
-// Like an effect, it keeps no state of its own and is deterministic.
-type TriggerCondition[T any] func(v View, batch List[Event]) []Occurrence[T]
-
-// Occurrence is one occurrence of a trigger event (603.2c), for which the ability triggers once. Nothing changes it once its trigger condition has returned it.
-type Occurrence[T any] struct {
-	// Events are the events of the batch it is about: one, or several for "one or more". The abilities that trigger at once are listed in the order of the first of them.
-	Events []Event
-	// Determined is what the trigger event determines for the rest of the ability: the event itself, or what its text goes on calling "that player".
-	// The "if" clause and the effect receive it.
-	Determined T
+// TriggeredAbility is a triggered ability (113.3c): a trigger condition and an effect (603.1). [Whenever] and [WheneverThat] build it;
+// its zero value, which has neither, isn't one.
+type TriggeredAbility struct {
+	text     string
+	kinds    EventKinds
+	zones    ZoneSet
+	triggers func(v View, b Batch) []Triggering
+	targets  []TargetSpec
+	stated   ZoneSet // the zones stated for the ability, which prevail over those of its trigger condition
+	err      error   // why it isn't a triggered ability, if it isn't
 }
 
-// Triggered is a triggered ability whose trigger condition determines a T (603.1). [Whenever] builds it; its zero value, which has no trigger condition, isn't one.
-type Triggered[T any] struct {
-	condition TriggerCondition[T]
-	effect    func(Ctx, T)
-	onlyIf    func(View, T) bool
-	zones     ZoneSet
-	targets   []TargetSpec
+// Whenever returns the triggered ability with the trigger condition and the effect (603.1), be it written "when", "whenever" or "at".
+// It targets nothing, and functions where its trigger condition does (113.6k), or else where abilities usually do (113.6).
+func Whenever[T any](condition TriggerCondition[T], effect func(Ctx)) TriggeredAbility {
+	if effect == nil {
+		return TriggeredAbility{err: errNoEffect}
+	}
+	return WheneverThat(condition, func(ctx Ctx, _ T) { effect(ctx) })
 }
 
-// Whenever returns the triggered ability with the trigger condition and the effect (603.1), whether it is written "when", "whenever" or "at":
-// it has no "if" clause, targets nothing, and functions where abilities usually do (113.6).
-func Whenever[T any](condition TriggerCondition[T], effect func(Ctx, T)) Triggered[T] {
-	return Triggered[T]{condition: condition, effect: effect}
+// WheneverThat is [Whenever] for an effect that uses what the trigger event determined: "that player".
+func WheneverThat[T any](condition TriggerCondition[T], effect func(ctx Ctx, determined T)) TriggeredAbility {
+	switch {
+	case condition.err != nil:
+		return TriggeredAbility{err: condition.err}
+	case condition.occurrences == nil:
+		return TriggeredAbility{err: errors.New("a triggered ability without a trigger condition")}
+	case effect == nil:
+		return TriggeredAbility{err: errNoEffect}
+	}
+	return TriggeredAbility{
+		text: condition.text, kinds: condition.kinds, zones: condition.zones,
+		triggers: func(v View, b Batch) []Triggering {
+			occurrences := condition.occurrences(v, b)
+			if len(occurrences) == 0 {
+				return nil
+			}
+			triggerings := make([]Triggering, len(occurrences))
+			for i, o := range occurrences {
+				triggerings[i] = Triggering{
+					first: o.first, causes: o.causes,
+					effect: func(ctx Ctx) { effect(ctx, o.determined) },
+				}
+				if condition.onlyIf != nil {
+					triggerings[i].onlyIf = func(v View) bool { return condition.onlyIf(v, o.determined) }
+				}
+			}
+			return triggerings
+		},
+	}
 }
 
-// If returns the ability with the intervening "if" clause (603.4), which the engine checks as the trigger event occurs and again as the ability resolves.
-func (a Triggered[T]) If(holds func(v View, determined T) bool) Triggered[T] {
-	a.onlyIf = holds
-	return a
-}
+var errNoEffect = errors.New("a triggered ability without an effect")
 
-// FunctioningIn returns the ability functioning in the zones instead of where abilities usually do: those its text states (113.6b),
-// those it can trigger from (113.6k), or the one it moves its source out of (113.6m).
-func (a Triggered[T]) FunctioningIn(zones ...Zone) Triggered[T] {
-	a.zones = NewZoneSet(zones...)
+// FunctioningIn returns the ability functioning in the zones instead: those its text states (113.6b), or the one its effect moves its source out of (113.6m).
+func (a TriggeredAbility) FunctioningIn(zones ...Zone) TriggeredAbility {
+	if err := checkZones(zones); err != nil {
+		a = a.failing(err)
+	} else if a.stated != 0 {
+		a = a.failing(errors.New("a triggered ability with its zones stated twice"))
+	}
+	a.stated = NewZoneSet(zones...)
 	return a
 }
 
 // Targeting returns the ability with the targets, one for each instance of the word "target" in its text, in order (115.1).
-func (a Triggered[T]) Targeting(targets ...TargetSpec) Triggered[T] {
+func (a TriggeredAbility) Targeting(targets ...TargetSpec) TriggeredAbility {
+	if a.targets != nil {
+		a = a.failing(errors.New("a triggered ability with its targets given twice"))
+	}
 	a.targets = slices.Clone(targets)
 	return a
 }
 
-// TriggeredAbility is a triggered ability (113.3c), whatever its trigger condition determines, as the engine sees it. It is a [Triggered], which [Whenever] builds.
-type TriggeredAbility interface {
-	// Zones returns the zones it functions in; the empty set is where abilities usually do (113.6).
-	Zones() ZoneSet
-	// Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
-	Targets() []TargetSpec
-	// Triggers returns each time it triggers on the batch of events its source sees (603.2c), before its "if" clause is checked.
-	Triggers(v View, batch List[Event]) []Triggering
+// String returns a short description of its trigger condition.
+func (a TriggeredAbility) String() string { return a.text }
 
-	// check returns why it isn't a triggered ability, if it isn't.
-	check() error
-}
+// Kinds returns the kinds of events it can trigger on.
+func (a TriggeredAbility) Kinds() EventKinds { return a.kinds }
 
-// Triggering is one time a triggered ability triggers, holding what that determined: what the engine keeps on the stack until it resolves (603.3).
-// The rules have no noun for it, saying "each time" (603.2c).
-type Triggering interface {
-	Resolver
-
-	// Events returns the events it is about, among the batch.
-	Events() []Event
-	// If reports whether the condition of the intervening "if" clause holds (603.4); true without one.
-	If(v View) bool
-}
-
-var _ TriggeredAbility = Triggered[Event]{}
-
-func (a Triggered[T]) Zones() ZoneSet        { return a.zones }
-func (a Triggered[T]) Targets() []TargetSpec { return slices.Clone(a.targets) }
-
-func (a Triggered[T]) Triggers(v View, batch List[Event]) []Triggering {
-	occurrences := a.condition(v, batch)
-	if len(occurrences) == 0 {
-		return nil
+// Zones returns the zones it functions in; the empty set is where abilities usually do (113.6).
+func (a TriggeredAbility) Zones() ZoneSet {
+	if a.stated != 0 {
+		return a.stated
 	}
-	triggerings := make([]Triggering, len(occurrences))
-	for i, o := range occurrences {
-		triggerings[i] = triggering[T]{ability: a, occurrence: o}
+	return a.zones
+}
+
+// Targets returns what it targets, one spec for each instance of the word "target" in its text, in order (115.1).
+func (a TriggeredAbility) Targets() []TargetSpec { return slices.Clone(a.targets) }
+
+// Triggers returns each time it triggers on the events of the batch (603.2c), before its "if" clause is checked.
+func (a TriggeredAbility) Triggers(v View, b Batch) []Triggering { return a.triggers(v, b) }
+
+// failing returns it with why it isn't one, unless a reason is already known.
+func (a TriggeredAbility) failing(err error) TriggeredAbility {
+	if a.err == nil {
+		a.err = err
 	}
-	return triggerings
+	return a
 }
 
-// triggering is a [Triggering] of the ability, with what the occurrence determined.
-type triggering[T any] struct {
-	ability    Triggered[T]
-	occurrence Occurrence[T]
+// Triggering is one time a triggered ability triggers, with what its trigger event determined: what the engine keeps on the stack until it resolves (603.3).
+// Nothing changes it. The rules have no noun for it, saying "each time" (603.2c).
+type Triggering struct {
+	first  int
+	causes []Event
+	onlyIf func(View) bool
+	effect func(Ctx)
 }
 
-func (t triggering[T]) Events() []Event { return t.occurrence.Events }
+var _ Resolver = (*Triggering)(nil)
 
-func (t triggering[T]) If(v View) bool {
-	return t.ability.onlyIf == nil || t.ability.onlyIf(v, t.occurrence.Determined)
-}
+// First returns the index in the batch of the first event that caused it.
+func (t *Triggering) First() int { return t.first }
 
-func (t triggering[T]) Resolve(ctx Ctx) { t.ability.effect(ctx, t.occurrence.Determined) }
+// Causes returns the events that caused the ability to trigger (603.2d), at least one.
+func (t *Triggering) Causes() []Event { return slices.Clone(t.causes) }
+
+// If reports whether the condition of the intervening "if" clause holds (603.4); true without one.
+func (t *Triggering) If(v View) bool { return t.onlyIf == nil || t.onlyIf(v) }
+
+func (t *Triggering) Resolve(ctx Ctx) { t.effect(ctx) }

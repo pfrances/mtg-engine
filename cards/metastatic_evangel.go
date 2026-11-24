@@ -8,9 +8,7 @@ func metastaticEvangel() *model.OracleCard {
 		Name: "Metastatic Evangel", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, human, "Cleric"), Power: 3, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(each(func(v model.View, e model.EnteredZone) bool {
-				return e.To == model.ZoneBattlefield && another(nontoken(creatureYouControl())).Matches(v, v.Object(e.Object))
-			}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.Proliferate() }),
+			model.Whenever(model.Enters(another(nontoken(creatureYouControl()))), model.Ctx.Proliferate),
 		},
 	})
 }

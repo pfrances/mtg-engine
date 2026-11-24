@@ -197,19 +197,6 @@ func TestRule109_5_YouIsTheControllerOfEachSource(t *testing.T) {
 	}
 }
 
-// onEach is the trigger condition each event of the type that matches is an occurrence of.
-func onEach[E model.Event](matches func(v model.View, e E) bool) model.TriggerCondition[E] {
-	return func(v model.View, batch model.List[model.Event]) []model.Occurrence[E] {
-		var occurrences []model.Occurrence[E]
-		for e := range batch.All {
-			if e, ok := e.(E); ok && matches(v, e) {
-				occurrences = append(occurrences, model.Occurrence[E]{Events: []model.Event{e}, Determined: e})
-			}
-		}
-		return occurrences
-	}
-}
-
 // testCreature returns a 1/1 creature with the triggered abilities, for a rule no card of package cards has the abilities of.
 func testCreature(name string, triggered ...model.TriggeredAbility) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
@@ -233,7 +220,7 @@ func testConfig(t *testing.T, cards ...*model.OracleCard) engine.Config {
 func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 	t.Parallel()
 
-	watcher := testCreature("Gravewatcher", model.Whenever(onEach(func(_ model.View, e model.EnteredZone) bool {
+	watcher := testCreature("Gravewatcher", model.WheneverThat(model.Each(func(_ model.View, e model.EnteredZone) bool {
 		return e.To == model.ZoneGraveyard // "whenever a card is put into a graveyard from anywhere"
 	}), func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) }))
 	g := mustNewGameFrom(t, testConfig(t, watcher))
@@ -259,7 +246,7 @@ func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 	t.Parallel()
 
-	bully := testCreature("Bully", model.Whenever(onEach(func(v model.View, e model.AttackerDeclared) bool {
+	bully := testCreature("Bully", model.WheneverThat(model.Each(func(v model.View, e model.AttackerDeclared) bool {
 		return e.Attacker == v.Source()
 	}), func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(1, e.Defending) }))
 	cfg := testConfig(t, bully)
@@ -286,49 +273,34 @@ func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 }
 
 // TestRule603_2c_EachTriggeringKeepsWhatItDetermined checks 603.2c, 603.3: each time an ability triggers at once, it keeps on the stack what its trigger event determined then,
-// in a clone of the game too. Those that trigger at once are listed in the order their events happened, and an event that didn't happen orders its ability last.
+// in a clone of the game too. Those that trigger at once are listed in the order of the events that caused them.
 func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
 	t.Parallel()
 
-	// It triggers three times at the beginning of an upkeep, only the last of which is about an event of the batch.
-	counter := testCreature("Counter", model.Whenever(
-		func(_ model.View, batch model.List[model.Event]) []model.Occurrence[model.PlayerID] {
-			var upkeep []model.Event
-			for e := range batch.All {
-				if e, ok := e.(model.StepBegan); ok && e.Step == model.StepUpkeep {
-					upkeep = append(upkeep, e)
-				}
-			}
-			if len(upkeep) == 0 {
-				return nil
-			}
-			return []model.Occurrence[model.PlayerID]{
-				{Determined: 0},
-				{Events: []model.Event{model.Proliferated{}}, Determined: 0},
-				{Events: upkeep, Determined: 1},
-			}
-		},
+	general := testCreature("General", model.WheneverThat(
+		model.EachThat(func(_ model.View, e model.AttackerDeclared) (model.PlayerID, bool) { return e.Defending, true }),
 		func(ctx model.Ctx, p model.PlayerID) { ctx.LoseLife(1, p) },
 	))
-	g := mustNewGameFrom(t, testConfig(t, counter))
-	engine.PutOntoBattlefield(g, 0, "Counter")
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
-	if got := len(g.Stack()); got != 3 {
-		t.Fatalf("len(Stack()) = %d, want 3", got)
-	}
+	cfg := testConfig(t, general)
+	cfg.Players = append(cfg.Players, cfg.Players[0])
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "General")
+	first, second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: second, Defender: 2}, engine.Attack{Attacker: first, Defender: 1})
 
 	clone := g.Clone()
 	passAll(clone)
-	passAll(clone)
-	if got0, got1 := clone.Life(0), clone.Life(1); got0 != 38 || got1 != 40 {
-		t.Errorf("Life(0), Life(1) = %d, %d once two abilities resolved, want 38, 40: the one about the event of the batch is the first one on the stack", got0, got1)
+	if got1, got2 := clone.Life(1), clone.Life(2); got1 != 39 || got2 != 40 {
+		t.Errorf("Life(1), Life(2) = %d, %d once one ability resolved, want 39, 40: the one about the last attacker resolves first", got1, got2)
 	}
 	passAll(clone)
-	if got := clone.Life(1); got != 39 {
-		t.Errorf("Life(1) = %d, want 39", got)
+	if got := clone.Life(2); got != 39 {
+		t.Errorf("Life(2) = %d, want 39", got)
 	}
-	if got := g.Life(0); got != 40 {
-		t.Errorf("Life(0) = %d in the game cloned, want 40", got)
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d in the game cloned, want 40", got)
 	}
 }
 
@@ -337,15 +309,15 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 	t.Parallel()
 
 	var asked, acts atomic.Int32
-	prober := testCreature("Prober", model.Whenever(onEach(func(_ model.View, e model.StepBegan) bool {
+	prober := testCreature("Prober", model.Whenever(model.Each(func(_ model.View, e model.StepBegan) bool {
 		return e.Step == model.StepUpkeep
-	}), func(model.Ctx, model.StepBegan) {}).If(func(v model.View, _ model.StepBegan) bool {
+	}).If(func(v model.View, _ model.StepBegan) bool {
 		asked.Add(1)
 		if _, ok := v.(model.Ctx); ok {
 			acts.Add(1)
 		}
 		return true
-	}))
+	}), func(model.Ctx) {}))
 	g := mustNewGameFrom(t, testConfig(t, prober))
 	engine.PutOntoBattlefield(g, 0, "Prober")
 	mustPassUntil(t, g, 2, engine.StepDraw)
@@ -362,7 +334,7 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 func TestRule701_34a_ProliferatingIsSeenOnceDone(t *testing.T) {
 	t.Parallel()
 
-	watcher := testCreature("Watcher", model.Whenever(onEach(func(v model.View, _ model.Proliferated) bool {
+	watcher := testCreature("Watcher", model.WheneverThat(model.Each(func(v model.View, _ model.Proliferated) bool {
 		return v.PoisonCounters(1) == 2
 	}), func(ctx model.Ctx, _ model.Proliferated) { ctx.GainLife(1, ctx.You()) }))
 	g := mustNewGameFrom(t, testConfig(t, watcher))
@@ -384,7 +356,7 @@ func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
 
 	permanent := model.TargetSpec{Kind: model.TargetKindPermanent}
 	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.NewSpellAbility(func(model.Ctx) {}).Targeting(permanent, permanent))
-	skittish := testCreature("Skittish", model.Whenever(onEach(func(v model.View, e model.BecameTarget) bool {
+	skittish := testCreature("Skittish", model.WheneverThat(model.Each(func(v model.View, e model.BecameTarget) bool {
 		return e.Object == v.Source()
 	}), func(ctx model.Ctx, _ model.BecameTarget) { ctx.GainLife(1, ctx.You()) }))
 	g := mustNewGameFrom(t, testConfig(t, twice, skittish))
@@ -404,16 +376,16 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	t.Parallel()
 
 	gain := func(ctx model.Ctx, _ model.SpellCast) { ctx.GainLife(1, ctx.You()) }
-	thisIsCast := onEach(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
-	youCast := onEach(func(v model.View, e model.SpellCast) bool { return v.Object(e.Spell).Controller == v.You() })
-	upkeep := onEach(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
-	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.Whenever(thisIsCast, gain)}},
+	thisIsCast := model.ThisIsCast()
+	youCast := model.YouCast(model.ObjectFilter{})
+	upkeep := model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
+	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisIsCast, gain)}},
 		model.NewSpellAbility(func(model.Ctx) {}))
-	titan := testCreature("Titan", model.Whenever(thisIsCast, gain).FunctioningIn(model.ZoneStack))
-	emissary := testCreature("Emissary", model.Whenever(youCast, gain).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
+	titan := testCreature("Titan", model.WheneverThat(thisIsCast, gain))
+	emissary := testCreature("Emissary", model.WheneverThat(youCast, gain).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
 	monarch := model.Permanent(model.CopiableValues{
 		Name: "Monarch", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.Whenever(upkeep, func(ctx model.Ctx, _ model.StepBegan) {
+		Triggered: []model.TriggeredAbility{model.WheneverThat(upkeep, func(ctx model.Ctx, _ model.StepBegan) {
 			ctx.GainLife(1, ctx.You())
 		}).FunctioningIn(model.ZoneCommand)},
 	})
@@ -469,9 +441,9 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 func TestNewCatalogRejectsWhatItCannotHold(t *testing.T) {
 	t.Parallel()
 
-	inHand := model.Whenever(onEach(func(model.View, model.StepBegan) bool { return true }), func(model.Ctx, model.StepBegan) {}).FunctioningIn(model.ZoneHand)
+	inHand := model.WheneverThat(model.Each(func(model.View, model.StepBegan) bool { return true }), func(model.Ctx, model.StepBegan) {}).FunctioningIn(model.ZoneHand)
 	for name, cards := range map[string][]*model.OracleCard{
-		"no effect":                {testCreature("Test Creature", model.Whenever(onEach(func(model.View, model.StepBegan) bool { return true }), nil))},
+		"no effect":                {testCreature("Test Creature", model.Whenever(model.BeginningOfYour(model.StepUpkeep), nil))},
 		"same name":                {testCreature("Test Creature"), testCreature("Test Creature")},
 		"ability functions hidden": {testCreature("Test Creature", inHand)},
 	} {
@@ -489,12 +461,12 @@ func TestNewCatalogRejectsWhatItCannotHold(t *testing.T) {
 func TestCatalogIsShared(t *testing.T) {
 	t.Parallel()
 
-	gain := model.Whenever(onEach(func(_ model.View, e model.StepBegan) bool {
+	gain := model.WheneverThat(model.Each(func(_ model.View, e model.StepBegan) bool {
 		return e.Step == model.StepUpkeep
 	}), func(ctx model.Ctx, _ model.StepBegan) { ctx.GainLife(1, ctx.You()) })
 	triggered := []model.TriggeredAbility{gain}
 	cfg := testConfig(t, testCreature("Gainer", triggered...))
-	triggered[0] = nil
+	triggered[0] = model.TriggeredAbility{}
 	for range 4 {
 		t.Run("game", func(t *testing.T) {
 			t.Parallel()
@@ -522,11 +494,11 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	)
 	var ability model.Object
 	target := model.TargetSpec{Kind: model.TargetKindPermanent}
-	targeted := testCreature("Targeted", model.Whenever(onEach(func(v model.View, e model.BecameTarget) bool {
+	targeted := testCreature("Targeted", model.WheneverThat(model.Each(func(v model.View, e model.BecameTarget) bool {
 		ability = v.Object(e.Of)
 		return false
 	}), func(model.Ctx, model.BecameTarget) {}))
-	pointer := testCreature("Pointer", model.Whenever(onEach(func(_ model.View, e model.Proliferated) bool { return true }),
+	pointer := testCreature("Pointer", model.WheneverThat(model.Each(func(_ model.View, e model.Proliferated) bool { return true }),
 		func(model.Ctx, model.Proliferated) {}).Targeting(target))
 	var objects []model.Object
 	var ids []model.ObjectID
@@ -592,7 +564,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 func TestRule608_2f_AnActionOnSeveralObjectsIsOneEvent(t *testing.T) {
 	t.Parallel()
 
-	watcher := testCreature("Watcher", model.Whenever(onEach(func(_ model.View, e model.LeftZone) bool {
+	watcher := testCreature("Watcher", model.WheneverThat(model.Each(func(_ model.View, e model.LeftZone) bool {
 		return e.From == model.ZoneBattlefield
 	}), func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }))
 	var ids []model.ObjectID
@@ -614,7 +586,7 @@ func TestRule608_2f_AnActionOnSeveralObjectsIsOneEvent(t *testing.T) {
 func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 	t.Parallel()
 
-	reckless := testCreature("Reckless", model.Whenever(onEach(func(v model.View, e model.BecameTarget) bool {
+	reckless := testCreature("Reckless", model.WheneverThat(model.Each(func(v model.View, e model.BecameTarget) bool {
 		return e.Object == v.Source()
 	}), func(ctx model.Ctx, e model.BecameTarget) {
 		ctx.Exile(e.Of, 0, -1, 9999)
@@ -628,7 +600,7 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 		ctx.LoseLife(-1, ctx.You(), -1)
 		ctx.Draw(-1, ctx.You(), 9)
 	}))
-	pointer := testCreature("Pointer", model.Whenever(onEach(func(_ model.View, e model.Proliferated) bool { return true }),
+	pointer := testCreature("Pointer", model.WheneverThat(model.Each(func(_ model.View, e model.Proliferated) bool { return true }),
 		func(model.Ctx, model.Proliferated) {}).Targeting(model.TargetSpec{Kind: model.TargetKindPermanent}))
 	g := mustNewGameFrom(t, testConfig(t, reckless, pointer))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -659,7 +631,7 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 func TestRule603_10_WhatEnteredInTheEventDoesNotLookBack(t *testing.T) {
 	t.Parallel()
 
-	ghoul := testCreature("Ghoul", model.Whenever(onEach(func(_ model.View, e model.LeftZone) bool {
+	ghoul := testCreature("Ghoul", model.WheneverThat(model.Each(func(_ model.View, e model.LeftZone) bool {
 		return e.Dies()
 	}), func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }).FunctioningIn(model.ZoneGraveyard))
 	g := mustNewGameFrom(t, testConfig(t, ghoul))
@@ -676,39 +648,11 @@ func TestRule603_10_WhatEnteredInTheEventDoesNotLookBack(t *testing.T) {
 	}
 }
 
-// TestRule603_3_EventsStayAsTheyWere checks 603.2, 603.3: the events an ability triggered on, which it holds on the stack, stay as they were, whatever happens before it resolves.
-func TestRule603_3_EventsStayAsTheyWere(t *testing.T) {
-	t.Parallel()
-
-	recorder := testCreature("Recorder", model.Whenever(
-		func(_ model.View, batch model.List[model.Event]) []model.Occurrence[model.List[model.Event]] {
-			if !batch.Has(model.StepBegan{Step: model.StepUpkeep, Active: 1}) {
-				return nil
-			}
-			return []model.Occurrence[model.List[model.Event]]{{Determined: batch}}
-		},
-		func(ctx model.Ctx, batch model.List[model.Event]) {
-			if batch.Has(model.StepBegan{Step: model.StepUpkeep, Active: 1}) {
-				ctx.GainLife(1, ctx.You())
-			}
-		},
-	))
-	g := mustNewGameFrom(t, testConfig(t, recorder))
-	engine.PutOntoBattlefield(g, 0, "Recorder")
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
-	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
-	passAll(g)
-
-	if got := g.Life(0); got != 41 {
-		t.Errorf("Life(0) = %d, want 41", got)
-	}
-}
-
 // TestRule120_1_DamageToAPermanentIsDealtToNoPlayer checks 120.1: what triggers on damage dealt to a player doesn't on damage dealt to a permanent, for the first player neither.
 func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 	t.Parallel()
 
-	sufferer := testCreature("Sufferer", model.Whenever(onEach(func(v model.View, e model.DamageDealt) bool {
+	sufferer := testCreature("Sufferer", model.WheneverThat(model.Each(func(v model.View, e model.DamageDealt) bool {
 		return e.To.Is(v.You())
 	}), func(ctx model.Ctx, _ model.DamageDealt) { ctx.GainLife(1, ctx.You()) }))
 	g := mustNewGameFrom(t, testConfig(t, sufferer))
@@ -725,5 +669,37 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 
 	if got := len(g.Stack()); got != 0 {
 		t.Errorf("len(Stack()) = %d, want 0: no player was dealt damage", got)
+	}
+}
+
+// orderRecorder records the trigger conditions of the abilities it orders, and orders them as DefaultChooser does.
+type orderRecorder struct {
+	engine.DefaultChooser
+
+	conditions *[]string
+}
+
+func (c orderRecorder) OrderTriggers(_ *engine.Game, _ engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
+	for _, t := range triggered {
+		*c.conditions = append(*c.conditions, t.Condition)
+	}
+	return triggered
+}
+
+// TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions checks 603.3b: the player who orders the abilities that triggered is given what each triggers on.
+func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
+	t.Parallel()
+
+	var got []string
+	g := mustNewGameInMainPhaseWith(t, orderRecorder{conditions: &got})
+	engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
+	thrummingbird := engine.PutOntoBattlefield(g, 0, "Thrummingbird")
+
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: thrummingbird, Defender: 1})
+	mustDealCombatDamage(t, g)
+
+	want := []string{"whenever one or more creatures you control deal combat damage to one or more players", "whenever a creature deals combat damage to a player"}
+	if !slices.Equal(got, want) {
+		t.Errorf("conditions = %q, want %q", got, want)
 	}
 }

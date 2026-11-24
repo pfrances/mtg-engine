@@ -9,10 +9,7 @@ func veneratedRotpriest() *model.OracleCard {
 		Name: "Venerated Rotpriest", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, druid), Toxic: 1, Power: 1, Toughness: 2,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(each(func(v model.View, e model.BecameTarget) bool {
-				target := v.Object(e.Object)
-				return target.Kind == model.ObjectKindPermanent && creatureYouControl().Matches(v, target) && v.Object(e.Of).Kind == model.ObjectKindSpell
-			}), func(ctx model.Ctx, _ model.BecameTarget) {
+			model.Whenever(model.BecomesTargetOfASpell(creatureYouControl()), func(ctx model.Ctx) {
 				ctx.GetCounters(model.CounterKindPoison, 1, ctx.Target(0).Player)
 			}).Targeting(model.TargetSpec{Kind: model.TargetKindPlayer, Filter: model.ObjectFilter{Controller: model.ControllerOpponent}}),
 		},

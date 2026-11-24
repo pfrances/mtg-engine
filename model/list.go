@@ -7,8 +7,8 @@ type List[T comparable] struct {
 	elems []T
 }
 
-// ListOf returns the list of the elements. A caller that passes a slice no longer changes it.
-func ListOf[T comparable](elems ...T) List[T] { return List[T]{elems: elems} }
+// ListOf returns the list of the elements.
+func ListOf[T comparable](elems ...T) List[T] { return List[T]{elems: slices.Clone(elems)} }
 
 func (l List[T]) Len() int { return len(l.elems) }
 

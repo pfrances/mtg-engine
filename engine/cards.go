@@ -57,20 +57,42 @@ type Ability struct {
 	Effects []Effect
 
 	// triggered is the triggered ability of a card of a [Catalog] the ability is; nil if it is none.
-	triggered model.TriggeredAbility
+	triggered *model.TriggeredAbility
 	// zones are the zones the triggered ability of a card of a [Catalog] functions in (113.6).
 	zones model.ZoneSet
 	// resolver is the spell ability of a card of a [Catalog]; nil if the ability isn't one. It resolves instead of Effects.
 	resolver model.Resolver
 }
 
-// triggerZones returns the zones the ability functions in as a triggered ability (113.6); the empty set if it isn't one.
-func (a *Ability) triggerZones() model.ZoneSet {
+// triggersIn returns the zones the ability functions in as a triggered ability (113.6), and the kinds of events it can trigger on; none if it isn't one.
+func (a *Ability) triggersIn() (model.ZoneSet, model.EventKinds) {
 	switch {
 	case a.triggered != nil:
-		return a.zones
+		return a.zones, a.triggered.Kinds()
 	case a.Trigger.Kind != 0:
-		return model.NewZoneSet(zoneBattlefield)
+		return model.NewZoneSet(zoneBattlefield), a.Trigger.Kind.eventKinds()
+	default:
+		return 0, 0
+	}
+}
+
+// eventKinds returns the kind of events it is about.
+func (k TriggerKind) eventKinds() model.EventKinds {
+	switch k {
+	case TriggerKindCreatureYouControlDies:
+		return model.KindsOf(model.LeftZone{})
+	case TriggerKindBeginningOfYourStep:
+		return model.KindsOf(model.StepBegan{})
+	case TriggerKindDealsCombatDamageToAPlayer:
+		return model.KindsOf(model.DamageDealt{})
+	case TriggerKindBecomesTargetOfSpell:
+		return model.KindsOf(model.BecameTarget{})
+	case TriggerKindEnters:
+		return model.KindsOf(model.EnteredZone{})
+	case TriggerKindYouCastSpell:
+		return model.KindsOf(model.SpellCast{})
+	case TriggerKindYouProliferate:
+		return model.KindsOf(model.Proliferated{})
 	default:
 		return 0
 	}

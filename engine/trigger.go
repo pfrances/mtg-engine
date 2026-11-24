@@ -14,6 +14,8 @@ type TriggeredAbility struct {
 	Ability int      // the index of the ability among the source's abilities
 	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
 	ID int
+	// Condition is a short description of the trigger condition of an ability of a card of a [Catalog], for what chooses; empty if it has none.
+	Condition string
 }
 
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:
@@ -22,8 +24,8 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	ability    *Ability         // points into the source's [CardDef], so it is read-only
-	triggering model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
+	ability    *Ability          // points into the source's [CardDef], so it is read-only
+	triggering *model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
 }
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
@@ -88,23 +90,25 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 // The sources checked are the objects that exist immediately after the batch (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
 // It runs as the batch closes, so each source's controller and abilities, and the state its trigger condition reads, are those of that moment.
-func (g *Game) triggered() []pendingTrigger {
-	if len(g.events) == 0 {
+func (g *Game) triggered(events []model.Event) []pendingTrigger {
+	if len(events) == 0 {
 		return nil
 	}
 	var found []foundTrigger
-	b := batch{all: g.events}
-	for _, s := range g.possibleSources() {
+	b := batch{events: events, kinds: model.KindsOf(events...)}
+	for _, s := range g.possibleSources(&b) {
 		abilities := g.characteristics(s.id).abilities
 		for i := range abilities {
 			a := &abilities[i]
+			zones, kinds := a.triggersIn()
+			if !zones.Has(s.zone) || kinds&b.kinds == 0 { // 113.6
+				continue
+			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
-			switch {
-			case !a.triggerZones().Has(s.zone): // 113.6
-			case a.triggered == nil:
-				found = append(found, g.catalogTriggers(s, t)...)
-			default:
-				found = append(found, g.triggers(b.seenBy(s), t)...)
+			if a.triggered == nil {
+				found = append(found, g.catalogTriggers(&b, s, t)...)
+			} else {
+				found = append(found, g.triggers(&b, s, t)...)
 			}
 		}
 	}
@@ -129,9 +133,9 @@ type foundTrigger struct {
 }
 
 // catalogTriggers returns the ability, of one of the engine's own cards, once for each event of the batch it triggers on (603.2c).
-func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigger {
+func (g *Game) catalogTriggers(b *batch, s possibleSource, t pendingTrigger) []foundTrigger {
 	var found []foundTrigger
-	for i, e := range g.events {
+	for i, e := range b.events {
 		if g.triggersOn(t.ability.Trigger, s, e) {
 			found = append(found, foundTrigger{t, i})
 		}
@@ -141,70 +145,49 @@ func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigge
 
 // triggers returns the ability, of a card of a [Catalog], once for each time it triggers on the events of the batch its source sees (603.2c)
 // with the condition of its intervening "if" clause holding (603.4).
-func (g *Game) triggers(seen model.List[model.Event], t pendingTrigger) []foundTrigger {
-	if seen.Len() == 0 {
-		return nil
+func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTrigger {
+	if s.entered && s.left {
+		return nil // it was in its zone neither immediately before nor immediately after the batch
 	}
 	v := g.view(t.Source, t.controller)
+	triggerings := t.ability.triggered.Triggers(v, b.seenBy(s))
 	var found []foundTrigger
-	event := 0
-	for _, tr := range t.ability.triggered.Triggers(v, seen) {
-		if tr.If(v) {
-			t.triggering = tr
-			event = g.indexOfFirst(tr.Events(), event)
-			found = append(found, foundTrigger{t, event})
+	for i := range triggerings {
+		if triggerings[i].If(v) {
+			t.triggering = &triggerings[i]
+			t.Condition = t.ability.triggered.String()
+			found = append(found, foundTrigger{t, t.triggering.First()})
 		}
 	}
 	return found
 }
 
-// indexOfFirst returns the index in the batch of the first of the events; one past the last if none of them is in it.
-// It looks from the index on first, as a trigger condition goes through the batch in order.
-func (g *Game) indexOfFirst(events []model.Event, from int) int {
-	if len(events) == 0 {
-		return len(g.events)
-	}
-	from = min(from, len(g.events))
-	if i := slices.Index(g.events[from:], events[0]); i >= 0 {
-		return from + i
-	}
-	if i := slices.Index(g.events[:from], events[0]); i >= 0 {
-		return i
-	}
-	return len(g.events)
-}
-
 // batch is the events that happened at once, as each source sees them. Sources share what they see.
 type batch struct {
-	all         []model.Event
-	split       bool          // ahead and back are worked out
-	ahead, back []model.Event // what a source that entered its zone in the batch sees, and what one that left it sees
+	events []model.Event
+	kinds  model.EventKinds
+	// hiddenAhead are the events a source that entered its zone in the batch doesn't see, and hiddenBack those that one that left it doesn't; nil until a source needs them.
+	hiddenAhead, hiddenBack []bool
 }
 
 // seenBy returns the events the source sees: all of them if it is in its zone immediately before and after the batch,
-// or else those that are looked back on (603.10a) or the others (603.10).
-func (b *batch) seenBy(s possibleSource) model.List[model.Event] {
+// or else those that are looked back on if it left (603.10a), or the others if it entered (603.10).
+func (b *batch) seenBy(s possibleSource) model.Batch {
 	if !s.entered && !s.left {
-		return model.ListOf(b.all...)
+		return model.Batch{Events: b.events}
 	}
-	if !b.split {
-		for _, e := range b.all {
-			if left, ok := e.(model.LeftZone); ok && looksBack(left) {
-				b.back = append(b.back, e)
-			} else {
-				b.ahead = append(b.ahead, e)
-			}
+	if b.hiddenAhead == nil {
+		b.hiddenAhead, b.hiddenBack = make([]bool, len(b.events)), make([]bool, len(b.events))
+		for i, e := range b.events {
+			left, ok := e.(model.LeftZone)
+			b.hiddenAhead[i] = ok && looksBack(left)
+			b.hiddenBack[i] = !b.hiddenAhead[i]
 		}
-		b.split = true
 	}
-	switch {
-	case s.sawLookingBack():
-		return model.ListOf(b.back...)
-	case s.saw():
-		return model.ListOf(b.ahead...)
-	default: // it entered and left in the batch
-		return model.List[model.Event]{}
+	if s.left {
+		return model.Batch{Events: b.events, Hidden: b.hiddenBack}
 	}
+	return model.Batch{Events: b.events, Hidden: b.hiddenAhead}
 }
 
 // possibleSource is an object with a triggered ability functioning in the zone it was in immediately before or immediately after the batch of events.
@@ -236,24 +219,24 @@ func (s possibleSource) saw() bool { return !s.left }
 // sawLookingBack reports whether the source was in its zone immediately before the batch (603.10a).
 func (s possibleSource) sawLookingBack() bool { return !s.entered }
 
-// possibleSources returns the objects with a triggered ability functioning in the zone they are in, or left in the batch (113.6), in the order they became objects.
-// It looks only through the zones where one of the game's cards has such an ability, and not through hands and libraries, whose cards aren't visible to all players (603.2f):
-// [NewCatalog] rejects an ability functioning there.
-func (g *Game) possibleSources() []possibleSource {
+// possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
+// in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
+// and not through hands and libraries: [NewCatalog] rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
+func (g *Game) possibleSources(b *batch) []possibleSource {
 	var sources []possibleSource
 	entered := ObjectID(len(g.objects)) // the first object that entered a zone in the batch: the later ones did too
-	for _, e := range g.events {
+	for _, e := range b.events {
 		switch e := e.(type) {
 		case model.EnteredZone:
 			entered = min(entered, e.Object)
 		case model.LeftZone:
-			if g.mayTrigger(e.Object) {
+			if g.mayTrigger(e.Object, b.kinds) {
 				sources = append(sources, possibleSource{id: e.Object, zone: e.From, left: true})
 			}
 		}
 	}
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
-		if !g.triggerZones.Has(z) {
+		if g.triggerKinds[z]&b.kinds == 0 {
 			continue
 		}
 		owners := PlayerID(1) // any owner stands for all in a zone all players share
@@ -262,7 +245,7 @@ func (g *Game) possibleSources() []possibleSource {
 		}
 		for p := range owners {
 			for _, id := range *g.zoneList(z, p) {
-				if g.mayTrigger(id) {
+				if g.mayTrigger(id, b.kinds) {
 					sources = append(sources, possibleSource{id: id, zone: z})
 				}
 			}
@@ -275,11 +258,12 @@ func (g *Game) possibleSources() []possibleSource {
 	return sources
 }
 
-// mayTrigger reports whether the object has a triggered ability printed on its card that functions in the zone it is in, or last was in.
+// mayTrigger reports whether a triggered ability printed on the object's card functions in the zone it is in, or last was in, and one can trigger on the kinds of events.
 // An ability an effect gives it will count too, once an effect can (613.1f).
-func (g *Game) mayTrigger(id ObjectID) bool {
+func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
 	o := &g.objects[id]
-	return g.cards[o.card].triggerZones.Has(o.zone)
+	c := &g.cards[o.card]
+	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone)
 }
 
 // triggersOn reports whether the trigger condition of the source's ability is met by the event (603.2).

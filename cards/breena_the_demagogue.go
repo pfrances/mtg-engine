@@ -16,16 +16,17 @@ func breenaTheDemagogue() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird", "Warlock"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(aPlayerAttacksOneOfYourOpponents(), func(ctx model.Ctx, a attackOn) {
-				ctx.Draw(1, a.attacking)
-				if creature, ok := ctx.Choose(ctx.You(), ctx.Permanents(creatureYouControl())); ok {
-					ctx.PutCounters(model.CounterKindPlusOnePlusOne, 2, creature)
-				}
-			}).If(func(v model.View, a attackOn) bool {
-				return slices.ContainsFunc(v.Opponents(), func(another model.PlayerID) bool {
-					return another != a.attacked && v.Life(a.attacked) > v.Life(another)
-				})
-			}),
+			model.WheneverThat(
+				model.APlayerAttacksOneOfYourOpponents().If(func(v model.View, a model.PlayerAttacked) bool {
+					return slices.ContainsFunc(v.Opponents(), func(another model.PlayerID) bool { return v.Life(a.Attacked) > v.Life(another) })
+				}),
+				func(ctx model.Ctx, a model.PlayerAttacked) {
+					ctx.Draw(1, a.Attacking)
+					if creature, ok := ctx.Choose(ctx.You(), ctx.Permanents(creatureYouControl())); ok {
+						ctx.PutCounters(model.CounterKindPlusOnePlusOne, 2, creature)
+					}
+				},
+			),
 		},
 	})
 }
