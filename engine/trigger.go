@@ -289,7 +289,7 @@ func (g *Game) triggersOn(t Trigger, s possibleSource, e model.Event) bool {
 	case model.EnteredZone:
 		return t.Kind == TriggerKindEnters && e.To == zoneBattlefield && g.entersFor(t, s, e.Object)
 	case model.DamageDealt:
-		return t.Kind == TriggerKindDealsCombatDamageToAPlayer && e.Combat && e.ToPlayer() && e.Source == s.id && s.saw()
+		return t.Kind == TriggerKindDealsCombatDamageToAPlayer && e.Combat && isPlayer(e.To) && e.Source == s.id && s.saw()
 	case model.BecameTarget:
 		return t.Kind == TriggerKindBecomesTargetOfSpell && g.becameTargetOfSpell(t, s, e)
 	case model.SpellCast:
@@ -315,4 +315,9 @@ func (g *Game) entersFor(t Trigger, s possibleSource, entering ObjectID) bool {
 // with the source on the battlefield (603.2e). A creature spell isn't a creature (109.2), so it doesn't count.
 func (g *Game) becameTargetOfSpell(t Trigger, s possibleSource, e model.BecameTarget) bool {
 	return !g.isAbility(e.Of) && g.permanent(e.Object) != nil && g.matches(t.Filter, e.Object, g.controller(s.id)) && s.saw()
+}
+
+func isPlayer(r model.Recipient) bool {
+	_, ok := r.Player()
+	return ok
 }

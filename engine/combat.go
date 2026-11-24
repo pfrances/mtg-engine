@@ -106,7 +106,7 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	g.combat.declaring = nil
 	g.beginSimultaneous()
 	for _, a := range attacks {
-		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.Defender}) // 508.1m
+		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: model.RecipientPlayer(a.Defender), Defending: a.Defender}) // 508.1m
 	}
 	g.endSimultaneous()
 	g.givePriority(g.active) // 508.2

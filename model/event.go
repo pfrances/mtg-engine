@@ -34,15 +34,11 @@ type EnteredZone struct {
 
 // DamageDealt is damage dealt to a player or a permanent (120.1).
 type DamageDealt struct {
-	Source    ObjectID
-	Amount    int
-	Permanent ObjectID // the permanent dealt it; 0 for damage dealt to a player
-	Player    PlayerID // the player dealt it, if no permanent is
-	Combat    bool     // it is combat damage (510.2)
+	Source ObjectID
+	Amount int
+	To     Recipient // the player or permanent dealt it
+	Combat bool      // it is combat damage (510.2)
 }
-
-// ToPlayer reports whether the damage is dealt to a player.
-func (e DamageDealt) ToPlayer() bool { return e.Permanent == 0 }
 
 // BecameTarget is an object becoming the target of a spell or ability (115.1, 601.2c).
 type BecameTarget struct {
@@ -62,9 +58,10 @@ type Proliferated struct {
 
 // AttackerDeclared is a creature being declared as an attacker (508.1m), which happens to all those declared at once.
 type AttackerDeclared struct {
-	Attacker ObjectID
-	Player   PlayerID // the attacking player
-	Attacked PlayerID // the player it attacks (508.1b)
+	Attacker  ObjectID
+	Player    PlayerID  // the attacking player
+	Attacked  Recipient // the player, planeswalker or battle it attacks (508.1b)
+	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
 }
 
 func (StepBegan) event()        {}

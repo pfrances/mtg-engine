@@ -57,7 +57,7 @@ func yourStep(step model.Step) model.TriggerCondition[model.StepBegan] {
 // thisDealsCombatDamageToAPlayer is "whenever [this] deals combat damage to a player" (510.2).
 func thisDealsCombatDamageToAPlayer() model.TriggerCondition[model.DamageDealt] {
 	return each(func(v model.View, e model.DamageDealt) bool {
-		return e.Combat && e.ToPlayer() && e.Source == v.Source()
+		return e.Combat && isPlayer(e.To) && e.Source == v.Source()
 	})
 }
 
@@ -93,8 +93,8 @@ func aPlayerAttacks() model.TriggerCondition[attack] {
 			if e, ok := e.(model.AttackerDeclared); ok {
 				events = append(events, e)
 				player = e.Player
-				if !slices.Contains(attacked, e.Attacked) {
-					attacked = append(attacked, e.Attacked)
+				if p, ok := e.Attacked.Player(); ok && !slices.Contains(attacked, p) {
+					attacked = append(attacked, p)
 				}
 			}
 		}
@@ -111,7 +111,8 @@ type attackOn struct{ attacking, attacked model.PlayerID }
 // aPlayerAttacksOneOfYourOpponents is "whenever a player attacks one of your opponents": once for each opponent they attack (508.3e).
 func aPlayerAttacksOneOfYourOpponents() model.TriggerCondition[attackOn] {
 	return oncePer(func(v model.View, e model.AttackerDeclared) (attackOn, bool) {
-		return attackOn{e.Player, e.Attacked}, slices.Contains(v.Opponents(), e.Attacked)
+		attacked, ok := e.Attacked.Player()
+		return attackOn{e.Player, attacked}, ok && slices.Contains(v.Opponents(), attacked)
 	})
 }
 
@@ -120,4 +121,9 @@ func controlled(v model.View, p model.PlayerID, t model.CardType) []model.Object
 	return slices.DeleteFunc(v.PermanentsControlledBy(p), func(id model.ObjectID) bool {
 		return !v.Object(id).Is(t)
 	})
+}
+
+func isPlayer(r model.Recipient) bool {
+	_, ok := r.Player()
+	return ok
 }

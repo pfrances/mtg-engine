@@ -32,7 +32,11 @@ func (g *Game) dealOne(d damage) {
 	if d.amount <= 0 || (toPlayer && pl.lost) {
 		return // 120.8, 800.4e
 	}
-	g.record(model.DamageDealt{Source: d.source, Amount: d.amount, Permanent: d.permanent, Player: d.player, Combat: d.combat})
+	to := model.RecipientObject(d.permanent)
+	if toPlayer {
+		to = model.RecipientPlayer(d.player)
+	}
+	g.record(model.DamageDealt{Source: d.source, Amount: d.amount, To: to, Combat: d.combat})
 	if toPlayer && d.combat && g.isCommander(d.source) {
 		pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 	}

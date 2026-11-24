@@ -17,7 +17,7 @@ func contaminantGrafter() *model.OracleCard {
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(oncePer(func(v model.View, e model.DamageDealt) (struct{}, bool) {
 				source := v.Object(e.Source)
-				return struct{}{}, e.Combat && e.ToPlayer() && source.Is(model.CardTypeCreature) && source.Controller == v.You()
+				return struct{}{}, e.Combat && isPlayer(e.To) && source.Is(model.CardTypeCreature) && source.Controller == v.You()
 			}), func(ctx model.Ctx, _ struct{}) { ctx.Proliferate() }),
 			model.Whenever(yourStep(model.StepEnd), func(ctx model.Ctx, _ model.StepBegan) {
 				ctx.Draw(1, ctx.You())

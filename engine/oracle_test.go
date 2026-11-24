@@ -261,7 +261,7 @@ func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 
 	bully := testCreature("Bully", model.Whenever(onEach(func(v model.View, e model.AttackerDeclared) bool {
 		return e.Attacker == v.Source()
-	}), func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(1, e.Attacked) }))
+	}), func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(1, e.Defending) }))
 	cfg := testConfig(t, bully)
 	cfg.Players = append(cfg.Players, cfg.Players[0])
 	g := mustNewGameFrom(t, cfg)
@@ -701,5 +701,29 @@ func TestRule603_3_EventsStayAsTheyWere(t *testing.T) {
 
 	if got := g.Life(0); got != 41 {
 		t.Errorf("Life(0) = %d, want 41", got)
+	}
+}
+
+// TestRule120_1_DamageToAPermanentIsDealtToNoPlayer checks 120.1: what triggers on damage dealt to a player doesn't on damage dealt to a permanent, for the first player neither.
+func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
+	t.Parallel()
+
+	sufferer := testCreature("Sufferer", model.Whenever(onEach(func(v model.View, e model.DamageDealt) bool {
+		return e.To.Is(v.You())
+	}), func(ctx model.Ctx, _ model.DamageDealt) { ctx.GainLife(1, ctx.You()) }))
+	g := mustNewGameFrom(t, testConfig(t, sufferer))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Sufferer")
+	engine.PutOntoBattlefield(g, 1, "Sufferer")
+	attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+	mustDealCombatDamage(t, g)
+
+	if got := len(g.Stack()); got != 0 {
+		t.Errorf("len(Stack()) = %d, want 0: no player was dealt damage", got)
 	}
 }
