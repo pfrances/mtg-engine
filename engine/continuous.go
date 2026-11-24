@@ -26,7 +26,7 @@ type effect struct {
 	layers  layerSet
 	// statics reports whether it gives static abilities, and triggers whether it gives triggered ones.
 	statics, triggers bool
-	removesAll        bool // it removes every ability
+	removesAll, count bool // it removes every ability; it counts something
 }
 
 // layerSet is a set of layers; its zero value is the empty set.
@@ -52,6 +52,7 @@ func newEffect(changes []model.Change) effect {
 		if _, ok := c.(model.AbilitiesLost); ok {
 			e.removesAll = true
 		}
+		e.count = e.count || counts(c)
 		added, ok := c.(model.AbilitiesAdded)
 		if !ok {
 			continue
@@ -95,11 +96,10 @@ func (g *Game) affect(v *view, d duration, ids []ObjectID, changes []model.Chang
 		return
 	}
 	for _, id := range ids {
-		it := v.Object(id)
 		counted := slices.Clone(changes)
 		for i, c := range counted {
 			if pt, ok := c.(model.PTModified); ok && pt.ForEach != nil {
-				n := pt.ForEach(v, it)
+				n := pt.ForEach(v, id)
 				counted[i] = model.PTModified{Power: n * pt.Power, Toughness: n * pt.Toughness}
 			}
 		}

@@ -28,6 +28,6 @@ func (r *row) equal(other *row) bool {
 		}
 	}
 	a, b := r.c, other.c
-	a.Abilities, b.Abilities = b.Abilities, b.Abilities
+	a.Abilities = b.Abilities
 	return reflect.DeepEqual(a, b)
 }

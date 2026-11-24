@@ -42,7 +42,7 @@ type PTSet struct{ Power, Toughness int }
 // PTModified adds to power and toughness (613.4c), as many times as ForEach says of the object, if it isn't nil.
 type PTModified struct {
 	Power, Toughness int
-	ForEach          func(v View, it Object) int
+	ForEach          func(v View, it ObjectID) int
 
 	err error // why it isn't a change, if it isn't
 }
@@ -84,7 +84,8 @@ func HasBasePT(power, toughness int) Change { return PTSet{power, toughness} }
 func Gets(power, toughness int) Change { return PTModified{Power: power, Toughness: toughness} }
 
 // GetsForEach is "gets +[power]/+[toughness] for each [...]" (613.4c), the function counting what it is for each of. It keeps no state of its own and is deterministic.
-func GetsForEach(power, toughness int, count func(v View, it Object) int) Change {
+// What it reads of objects it reads through the view, be it of the one affected, so that the engine knows what the effect depends on (613.8a).
+func GetsForEach(power, toughness int, count func(v View, it ObjectID) int) Change {
 	if count == nil {
 		return PTModified{err: errors.New("a change for each of nothing")}
 	}

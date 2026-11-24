@@ -9,7 +9,8 @@ import (
 
 // table holds the characteristics of every permanent, as the layers leave them (613.1). Nothing changes it once they all have applied, so that clones of the game share it.
 type table struct {
-	rows []row // in the order of the battlefield, which is the order of their IDs
+	ids  []ObjectID // in the order of the battlefield, which is their order
+	rows []row      // one for each ID
 }
 
 // row is a permanent's row of a [table].
@@ -20,7 +21,7 @@ type row struct {
 
 // row returns the permanent's row; nil for an object that has none.
 func (t *table) row(id ObjectID) *row {
-	i, ok := slices.BinarySearchFunc(t.rows, id, func(r row, id ObjectID) int { return cmp.Compare(r.id, id) })
+	i, ok := slices.BinarySearch(t.ids, id)
 	if !ok {
 		return nil
 	}
@@ -36,6 +37,7 @@ func (g *Game) changed() { g.table = nil }
 func (g *Game) permanents() *table {
 	switch {
 	case g.layering != nil:
+		g.layeringRead = true
 		return g.layering
 	case g.table == nil:
 		g.table = g.computeTable()
@@ -47,7 +49,7 @@ func (g *Game) permanents() *table {
 
 // computeTable computes the characteristics of every permanent (613.1), from scratch.
 func (g *Game) computeTable() *table {
-	t := &table{rows: make([]row, len(g.battlefield))}
+	t := &table{ids: slices.Clone(g.battlefield), rows: make([]row, len(g.battlefield))}
 	for i, id := range g.battlefield {
 		t.rows[i] = row{id, g.printed(id)}
 	}
@@ -167,42 +169,76 @@ func (l *layering) dependsOnOneLeft(i int, layer model.Layer) bool {
 	if a.static == nil {
 		return false // what the effect of a resolution affects and does was determined as it began (611.2c-d)
 	}
-	reads := a.static.Reads(layer) && (!a.started || layer >= model.LayerPTDefining) // what it affects is determined once it has started, but what it counts isn't
+	known, reads := false, false
 	for j := range l.effects {
 		if j == i || !l.isLeft(j, layer) {
 			continue
 		}
-		endsIt := layer == model.LayerAbility && !a.started && l.effects[j].effect.removesAll
-		if (reads || endsIt) && l.depends(i, j, layer) {
+		if !known {
+			known, reads = true, l.reads(i, layer)
+		}
+		if (layer == model.LayerAbility && l.ends(j, i)) || (reads && l.depends(i, j, layer)) {
 			return true
 		}
 	}
 	return false
 }
 
-// depends reports whether applying the effect of index j in the layer would change the existence of the one of index i, what it applies to, or what it does (613.8a): it tries.
+// reads reports whether what the effect of the index applies to, or what it does, can depend on what others make in the layer: its filter reads what the layer changes,
+// or a function it has reads an object through the view, for only then could it find something else. What it applies to is determined once it has started, but what it counts isn't.
+func (l *layering) reads(i int, layer model.Layer) bool {
+	a := &l.effects[i]
+	if !a.started && a.static.Reads(layer) {
+		return true
+	}
+	if (a.started || !a.static.IsConditional()) && (layer != model.LayerPTModify || !a.effect.count) {
+		return false
+	}
+	l.g.layeringRead = false
+	l.outcome(i, layer)
+	return l.g.layeringRead
+}
+
+// ends reports whether the effect of index j would remove the static ability of the one of index i before it starts: the existence of the one depends on the other (613.8a).
+func (l *layering) ends(j, i int) bool {
+	a, by := &l.effects[i], &l.effects[j]
+	if a.started || !by.effect.removesAll {
+		return false
+	}
+	n, ok := l.rowOf(a.source.source)
+	switch {
+	case !ok:
+		return false
+	case by.started:
+		return slices.Contains(l.sets[by.from:by.to], n)
+	default:
+		r := &l.table.rows[n]
+		return by.static.Holds(by.source) && by.static.affected.Matches(by.source, l.g.object(r.id, &r.c))
+	}
+}
+
+// depends reports whether applying the effect of index j in the layer would change what the one of index i applies to, or what it does (613.8a): it tries.
 func (l *layering) depends(i, j int, layer model.Layer) bool {
 	before := l.outcome(i, layer)
-	trial := layering{g: l.g, table: &table{rows: slices.Clone(l.table.rows)}, effects: slices.Clone(l.effects), sets: slices.Clone(l.sets)}
+	trial := layering{g: l.g, table: &table{ids: l.table.ids, rows: slices.Clone(l.table.rows)}, effects: slices.Clone(l.effects), sets: slices.Clone(l.sets)}
 	e := l.effects[i]
 	l.g.layering = trial.table
 	trial.applyEffect(j, layer)
 	at := slices.IndexFunc(trial.effects, func(a appliedEffect) bool { return a.source == e.source }) // the view is its own; j could have added effects before it
 	after := trial.outcome(at, layer)
 	l.g.layering = l.table
-	return before.ended != after.ended || !slices.Equal(before.rows, after.rows) || !slices.Equal(before.counts, after.counts)
+	return !slices.Equal(before.rows, after.rows) || !slices.Equal(before.counts, after.counts)
 }
 
 // outcome is what applying an effect would do now: to which rows, and what it counts for each of them.
 type outcome struct {
-	ended  bool
 	rows   []int
 	counts []int
 }
 
 func (l *layering) outcome(i int, layer model.Layer) outcome {
 	a := &l.effects[i]
-	o := outcome{ended: a.ended, rows: l.sets[a.from:a.to]}
+	o := outcome{rows: l.sets[a.from:a.to]}
 	if !a.started {
 		o.rows = l.appendAffected(nil, a)
 	}
@@ -212,15 +248,14 @@ func (l *layering) outcome(i int, layer model.Layer) outcome {
 			continue
 		}
 		for _, n := range o.rows {
-			r := &l.table.rows[n]
-			o.counts = append(o.counts, pt.ForEach(a.source, l.g.object(r.id, &r.c)))
+			o.counts = append(o.counts, pt.ForEach(a.source, l.table.ids[n]))
 		}
 	}
 	return o
 }
 
 func (l *layering) rowOf(id ObjectID) (int, bool) {
-	return slices.BinarySearchFunc(l.table.rows, id, func(r row, id ObjectID) int { return cmp.Compare(r.id, id) })
+	return slices.BinarySearch(l.table.ids, id)
 }
 
 func (l *layering) add(a appliedEffect) {
@@ -291,6 +326,12 @@ func (l *layering) appendAffected(rows []int, a *appliedEffect) []int {
 	if !a.static.Holds(a.source) {
 		return rows
 	}
+	if a.static.affected.This {
+		if n, ok := l.rowOf(a.source.source); ok && a.static.affected.Matches(a.source, l.g.object(a.source.source, &l.table.rows[n].c)) {
+			rows = append(rows, n)
+		}
+		return rows
+	}
 	for n := range l.table.rows {
 		r := &l.table.rows[n]
 		if a.static.affected.Matches(a.source, l.g.object(r.id, &r.c)) {
@@ -356,7 +397,7 @@ func (g *Game) applyChange(c model.Change, id ObjectID, to *characteristics, sou
 	case model.PTModified:
 		n := 1
 		if c.ForEach != nil {
-			n = c.ForEach(source, g.object(id, to))
+			n = c.ForEach(source, id)
 		}
 		to.Power += n * c.Power
 		to.Toughness += n * c.Toughness

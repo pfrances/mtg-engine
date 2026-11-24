@@ -172,3 +172,20 @@ func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, 
 
 // CanBlock reports whether the permanent is able to block (509.1a-b).
 func CanBlock(g *Game, id ObjectID) bool { return g.canBlock(id) }
+
+// Changed has the characteristics of permanents computed again when they are next read.
+func Changed(g *Game) { g.changed() }
+
+// ComputeCharacteristics computes the characteristics of every permanent, whether something changed or not.
+func ComputeCharacteristics(g *Game) { g.computeTable() }
+
+// AllAttacks returns the attacks on the defender with each creature of the player that can attack.
+func AllAttacks(g *Game, p, defender PlayerID) []Attack {
+	var attacks []Attack
+	for _, id := range g.permanentsControlledBy(p) {
+		if g.isCreature(id) && !g.objects[id].tapped && !g.isSummoningSick(id) {
+			attacks = append(attacks, Attack{Attacker: id, Defender: defender})
+		}
+	}
+	return attacks
+}

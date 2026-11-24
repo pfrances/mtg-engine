@@ -17,7 +17,7 @@ func vishgrazTheDoomhive() *model.OracleCard {
 		Abilities: model.AbilitiesOf(
 			model.KeywordMenace, model.Toxic(1),
 			model.Whenever(model.Enters(this()), func(ctx model.Ctx) { ctx.CreateTokens(3, mite) }),
-			model.Continuously(this(), model.GetsForEach(1, 1, func(v model.View, _ model.Object) int {
+			model.Continuously(this(), model.GetsForEach(1, 1, func(v model.View, _ model.ObjectID) int {
 				poison := 0
 				for _, p := range v.Opponents() {
 					poison += v.PoisonCounters(p)

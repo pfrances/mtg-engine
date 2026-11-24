@@ -175,7 +175,9 @@ func TestRule611_2c_EffectOfAResolutionAffectsTheObjectsItBeganWith(t *testing.T
 func TestRule611_2d_NumberIsWorkedOutOnceOnResolution(t *testing.T) {
 	t.Parallel()
 
-	forEachCounter := model.GetsForEach(1, 1, func(_ model.View, it model.Object) int { return it.Counters[model.CounterKindPlusOnePlusOne] })
+	forEachCounter := model.GetsForEach(1, 1, func(v model.View, it model.ObjectID) int {
+		return v.Object(it).Counters[model.CounterKindPlusOnePlusOne]
+	})
 	grow := sorcery("Grow", func(ctx model.Ctx) { ctx.Affect(model.DurationEndOfTurn, ctx.Permanents(creatures()), forEachCounter) })
 	g := mustStartMain(t, grow)
 	one, two := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
