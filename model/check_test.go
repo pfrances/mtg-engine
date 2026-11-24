@@ -107,7 +107,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "nil_spell_ability", card: model.Instant(named, (*drawNow)(nil)), wantErr: true},
 		{name: "no_kind_of_target", card: model.Sorcery(named, drawTo{}), wantErr: true},
 		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
-		{name: "nil_triggered_ability", card: creature(model.NewTriggeredAbility[int](nil)), wantErr: true},
+		{name: "nil_triggered_ability", card: creature(model.NewTriggeredAbility[model.Triggered[int]](nil)), wantErr: true},
 		{name: "nil_pointer_to_a_triggered_ability", card: creature(model.NewTriggeredAbility((*draw)(nil))), wantErr: true},
 		{name: "zero_trigger_condition", card: creature(on(model.TriggerCondition[int]{})), wantErr: true},
 		{name: "each_of_no_match", card: creature(on(model.Each[model.StepBegan](nil))), wantErr: true},

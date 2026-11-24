@@ -56,7 +56,7 @@ type TriggeredAbility struct {
 }
 
 // NewTriggeredAbility returns the triggered ability the type describes.
-func NewTriggeredAbility[T any](a Triggered[T]) TriggeredAbility {
+func NewTriggeredAbility[A Triggered[T], T any](a A) TriggeredAbility {
 	if err := checkParts(a, reflect.TypeFor[Triggered[T]]()); err != nil {
 		return TriggeredAbility{err: err}
 	}
