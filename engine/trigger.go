@@ -261,7 +261,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		}
 	}
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
-		if g.triggerKinds[z]&b.kinds == 0 {
+		if g.triggerKinds[z]&b.kinds == 0 && (z != zoneBattlefield || !g.grantsTriggers) {
 			continue
 		}
 		owners := PlayerID(1) // any owner stands for all in a zone all players share
@@ -283,12 +283,15 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 	return sources
 }
 
-// mayTrigger reports whether a triggered ability printed on the object's card functions in the zone it is in, or last was in, and one can trigger on the kinds of events.
-// An ability an effect gives it will count too, once an effect can (613.1f).
+// mayTrigger reports whether a triggered ability printed on the object's card functions in the zone it is in, or last was in, and one can trigger on the kinds of events,
+// or whether one an effect gave it can (613.1f).
 func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
 	o := &g.objects[id]
 	c := &g.cards[o.card]
-	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone)
+	if c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone) {
+		return true
+	}
+	return g.grantsTriggers && o.zone == zoneBattlefield && g.characteristics(id).grantedKinds&kinds != 0
 }
 
 // triggersOn reports whether the trigger condition of the source's ability is met by the event (603.2).

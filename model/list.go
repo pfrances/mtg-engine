@@ -23,6 +23,17 @@ func (l List[T]) All(yield func(T) bool) {
 
 func (l List[T]) Has(e T) bool { return slices.Contains(l.elems, e) }
 
+// Plus returns the list with the elements of the other it doesn't have after its own.
+func (l List[T]) Plus(other List[T]) List[T] {
+	elems := slices.Clone(l.elems)
+	for _, e := range other.elems {
+		if !slices.Contains(elems, e) {
+			elems = append(elems, e)
+		}
+	}
+	return List[T]{elems: elems}
+}
+
 // hasAny reports whether the list has one of the elements of the other.
 func (l List[T]) hasAny(other List[T]) bool {
 	return slices.ContainsFunc(other.elems, l.Has)

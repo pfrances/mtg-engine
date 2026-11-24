@@ -28,6 +28,7 @@ func (g *Game) endSimultaneous() {
 // Checking as the batch closes, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10).
 func (g *Game) closeBatch() {
 	events := g.events
+	g.before = nil
 	g.events = nil // a batch of its own for what triggered, which keeps the events
 	triggered := g.triggered(events)
 	g.pending = append(g.pending, triggered...)

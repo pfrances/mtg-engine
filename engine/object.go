@@ -41,6 +41,7 @@ type object struct {
 	gone bool
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).
 	controller PlayerID
+	timestamp  int // 613.7d
 	tapped     bool
 	damage     int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
@@ -98,15 +99,15 @@ type characteristics struct {
 	model.Characteristics
 
 	restrictions RestrictionSet // how it blocks or is blocked, which isn't a characteristic but is worked out after them (613.11)
+	// grantedKinds are the kinds of events the triggered abilities effects gave it can trigger on.
+	grantedKinds model.EventKinds
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
 // modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Game.applyLayers].
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
-// The characteristics are computed for the object read alone, the table the layers apply to holding it only: every continuous effect the engine generates
-// affects a set of objects locked in as it began (611.2c), so no permanent's characteristics depend on another's. A static ability's effect, whose set
-// does (611.3a, 613.6), will need the whole battlefield computed at once; BenchmarkCharacteristics and BenchmarkCharacteristicsWithEffects are to measure that computation then.
+// A static ability's effect depends on other permanents (611.3a), so once a card of the game has one, those of all the permanents are computed at once (see [Game.permanents]).
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
@@ -116,9 +117,11 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 	if o.lastKnown != nil {
 		return *o.lastKnown
 	}
+	if g.hasStatics && o.zone == zoneBattlefield {
+		return g.permanents().row(id).c
+	}
 	c := g.printed(id)
-	table := [1]layeredRow{{id: id, c: &c}}
-	g.applyLayers(table[:])
+	g.applyTo(id, &c)
 	return c
 }
 
@@ -134,8 +137,6 @@ func (g *Game) printed(id ObjectID) characteristics {
 		Abilities:  c.abilities,
 		Power:      c.def.Power,
 		Toughness:  c.def.Toughness,
-
-		restrictions: c.def.Restrictions,
 	}
 }
 
@@ -220,6 +221,11 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 	c := card{def: def, owner: owner, commander: commander, abilities: def.abilityList()}
 	for _, a := range c.abilities.All() {
+		if s, ok := a.(*staticAbility); ok {
+			g.hasStatics = true
+			g.staticZones |= s.zones
+			g.grantsTriggers = g.grantsTriggers || s.effect.triggers
+		}
 		a, ok := a.(*Ability)
 		if !ok {
 			continue
@@ -250,6 +256,8 @@ func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
+	o.timestamp = g.newTimestamp() // 613.7d
+	g.changed()
 	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
@@ -287,9 +295,10 @@ func (g *Game) removeObject(id ObjectID) {
 // and what it was as it left is kept as its last known information (608.2h), so that the effects that applied to it no longer change it once they end.
 func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
-		c := g.characteristics(id)
+		c := g.lastKnown(id)
 		g.objects[id].lastKnown = &c
 	}
+	g.changed()
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))
 	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
@@ -297,6 +306,20 @@ func (g *Game) takeOut(id ObjectID) {
 	if o.zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
 	}
+}
+
+// lastKnown returns what the permanent is as it leaves the battlefield: what it was before the batch of events it leaves in (608.2h), if others left in it before.
+func (g *Game) lastKnown(id ObjectID) characteristics {
+	if !g.hasStatics || g.simultaneousDepth == 0 {
+		return g.characteristics(id)
+	}
+	if g.before == nil {
+		g.before = g.permanents()
+	}
+	if r := g.before.row(id); r != nil {
+		return r.c
+	}
+	return g.characteristics(id) // it entered in the batch too
 }
 
 // zoneList returns the list of the objects in the zone, the top one last; for a zone each player has their own of, the owner's.

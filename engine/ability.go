@@ -34,6 +34,8 @@ func compile(a model.Ability, usual model.ZoneSet) model.Ability {
 		return &Ability{Targets: a.Targets(), triggered: &a, zones: cmp.Or(a.Zones(), usual)}
 	case model.SpellAbility:
 		return &Ability{Targets: a.Targets(), resolver: a}
+	case model.StaticAbility:
+		return &staticAbility{StaticAbility: a, affected: a.Affected(), effect: newEffect(a.Changes()), zones: cmp.Or(a.Zones(), usual)}
 	default:
 		return a
 	}
@@ -55,6 +57,12 @@ func (c *CardDef) abilityList() model.Abilities {
 	}
 	if c.Toxic > 0 {
 		abilities = append(abilities, model.Toxic(c.Toxic))
+	}
+	for _, r := range [...]Restriction{RestrictionCantBeBlocked, RestrictionCantBlock} {
+		if c.Restrictions.Has(r) {
+			restricted := model.Continuously(ObjectFilter{This: true}, model.Restricted{Restriction: r})
+			abilities = append(abilities, compile(restricted, model.NewZoneSet(zoneBattlefield)))
+		}
 	}
 	return model.AbilitiesOf(abilities...)
 }

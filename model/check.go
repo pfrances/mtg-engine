@@ -80,6 +80,8 @@ func checkAbility(a Ability) error {
 		return a.check()
 	case TriggeredAbility:
 		return a.check()
+	case StaticAbility:
+		return a.check()
 	case Keyword:
 		if a < KeywordInfect || a >= KeywordToxic {
 			return fmt.Errorf("keyword %d, which isn't an ability", int(a))

@@ -43,11 +43,17 @@ func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
 		return model.Object{}
 	}
-	o := &v.g.objects[id]
+	c := v.g.characteristics(id)
+	return v.g.object(id, &c)
+}
+
+// object returns the object, of the characteristics, as the model has it.
+func (g *Game) object(id ObjectID, c *characteristics) model.Object {
+	o := &g.objects[id]
 	return model.Object{
-		Characteristics: v.g.characteristics(id).Characteristics,
-		ID:              id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
-		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), X: o.x,
+		Characteristics: c.Characteristics,
+		ID:              id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
+		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), X: o.x,
 	}
 }
 
@@ -121,6 +127,10 @@ func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 		}
 	}
 	return r.you, !r.g.players[r.you].lost
+}
+
+func (r *resolution) Affect(d model.Duration, ids []ObjectID, changes ...model.Change) {
+	r.g.affect(&r.view, d, ids, changes)
 }
 
 func (r *resolution) Draw(n int, players ...PlayerID) {
