@@ -21,7 +21,7 @@ func definitions(cards []*model.OracleCard) map[string]*CardDef {
 // It lasts until the engine reads the copiable values themselves, once none of its cards is left in its own catalog.
 func definition(v *model.CopiableValues) *CardDef {
 	def := &CardDef{
-		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: slices.Collect(v.Subtypes.All()),
+		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: slices.Collect(v.Subtypes.All),
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
 	}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6

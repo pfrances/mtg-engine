@@ -84,7 +84,7 @@ func (g *Game) setTargets(id ObjectID, targets []Target) {
 	g.objects[id].targets = slices.Clone(targets)
 	g.beginSimultaneous()
 	for i, t := range targets {
-		if t.Object != 0 && !slices.Contains(targets[:i], t) {
+		if t.Object != 0 && !slices.ContainsFunc(targets[:i], func(o Target) bool { return o.Object == t.Object }) {
 			g.record(model.BecameTarget{Object: t.Object, Of: id})
 		}
 	}

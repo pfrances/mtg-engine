@@ -1,9 +1,6 @@
 package model
 
-import (
-	"iter"
-	"slices"
-)
+import "slices"
 
 // List is a list nothing changes once it is built, so that games, their clones and the cards can share it. Its zero value is the empty list.
 type List[T comparable] struct {
@@ -15,7 +12,13 @@ func ListOf[T comparable](elems ...T) List[T] { return List[T]{elems: elems} }
 
 func (l List[T]) Len() int { return len(l.elems) }
 
-// All returns the elements, in order.
-func (l List[T]) All() iter.Seq[T] { return slices.Values(l.elems) }
+// All yields the elements, in order: range over it, as in "for e := range l.All". Being the iterator itself, it allocates none.
+func (l List[T]) All(yield func(T) bool) {
+	for _, e := range l.elems {
+		if !yield(e) {
+			return
+		}
+	}
+}
 
 func (l List[T]) Has(e T) bool { return slices.Contains(l.elems, e) }

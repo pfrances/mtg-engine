@@ -12,6 +12,8 @@ type card struct {
 	def       *CardDef
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
+	// triggerZones are the zones a triggered ability of its definition functions in (113.6).
+	triggerZones model.ZoneSet
 	// commandZoneCasts is the number of times its owner cast it from the command zone this game, for the commander tax (903.8).
 	commandZoneCasts int
 }
@@ -206,7 +208,12 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
-	g.cards = append(g.cards, card{def: def, owner: owner, commander: commander})
+	var zones model.ZoneSet
+	for i := range def.Abilities {
+		zones |= def.Abilities[i].triggerZones()
+	}
+	g.triggerZones |= zones
+	g.cards = append(g.cards, card{def: def, owner: owner, commander: commander, triggerZones: zones})
 	return CardID(len(g.cards) - 1)
 }
 

@@ -201,7 +201,7 @@ func TestRule109_5_YouIsTheControllerOfEachSource(t *testing.T) {
 func onEach[E model.Event](matches func(v model.View, e E) bool) model.TriggerCondition[E] {
 	return func(v model.View, batch model.List[model.Event]) []model.Occurrence[E] {
 		var occurrences []model.Occurrence[E]
-		for e := range batch.All() {
+		for e := range batch.All {
 			if e, ok := e.(E); ok && matches(v, e) {
 				occurrences = append(occurrences, model.Occurrence[E]{Events: []model.Event{e}, Determined: e})
 			}
@@ -292,7 +292,7 @@ func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
 	counter := testCreature("Counter", model.Whenever(
 		func(_ model.View, batch model.List[model.Event]) []model.Occurrence[model.PlayerID] {
 			var upkeep []model.Event
-			for e := range batch.All() {
+			for e := range batch.All {
 				if e, ok := e.(model.StepBegan); ok && e.Step == model.StepUpkeep {
 					upkeep = append(upkeep, e)
 				}
@@ -394,4 +394,70 @@ func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
 	if got := len(g.Stack()); got != 2 {
 		t.Errorf("len(Stack()) = %d, want 2: the spell and one ability", got)
 	}
+}
+
+// TestRule113_6_AbilityFunctionsInTheZonesItsTextSays checks 113.6, 113.6b, 113.6k: a triggered ability of an instant or sorcery functions on the stack,
+// and another one in the zones its text says, or that it can trigger from.
+func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
+	t.Parallel()
+
+	gain := func(ctx model.Ctx, _ model.SpellCast) { ctx.GainLife(ctx.You(), 1) }
+	thisIsCast := onEach(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
+	youCast := onEach(func(v model.View, e model.SpellCast) bool { return v.Object(e.Spell).Controller == v.You() })
+	upkeep := onEach(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
+	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.Whenever(thisIsCast, gain)}},
+		model.NewSpellAbility(func(model.Ctx) {}))
+	titan := testCreature("Titan", model.Whenever(thisIsCast, gain).FunctioningIn(model.ZoneStack))
+	emissary := testCreature("Emissary", model.Whenever(youCast, gain).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
+	monarch := model.Permanent(model.CopiableValues{
+		Name: "Monarch", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Triggered: []model.TriggeredAbility{model.Whenever(upkeep, func(ctx model.Ctx, _ model.StepBegan) {
+			ctx.GainLife(ctx.You(), 1)
+		}).FunctioningIn(model.ZoneCommand)},
+	})
+	newGame := func(t *testing.T) *engine.Game {
+		t.Helper()
+		cfg := testConfig(wish, titan, emissary, monarch)
+		cfg.Players[1].Commanders = []string{"Monarch"}
+		g := mustNewGameFrom(t, cfg)
+		if got := len(g.Stack()); got != 1 {
+			t.Fatalf("len(Stack()) = %d in the upkeep, want 1: the ability of the Monarch in the command zone", got)
+		}
+		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+		return g
+	}
+
+	for name, test := range map[string]struct {
+		cast string
+		want int
+	}{
+		"spell ability's card": {cast: "Wish", want: 1},
+		"permanent card":       {cast: "Titan", want: 1},
+		"others":               {cast: "Grizzly Bears", want: 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newGame(t)
+			engine.PutOntoBattlefield(g, 0, "Titan")
+			mustCastWithFloatingMana(t, g, 0, test.cast, engine.ColorGreen, engine.ColorGreen)
+
+			if got := len(g.Stack()) - 1; got != test.want {
+				t.Errorf("abilities on the stack above %s = %d, want %d", test.cast, got, test.want)
+			}
+		})
+	}
+	t.Run("several zones", func(t *testing.T) {
+		t.Parallel()
+
+		g := newGame(t)
+		engine.PutOntoBattlefield(g, 0, "Emissary")
+		engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Emissary"))
+		engine.PutInHand(g, 0, "Emissary")
+		mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+
+		if got := len(g.Stack()) - 1; got != 2 {
+			t.Errorf("abilities on the stack above the spell = %d, want 2", got)
+		}
+	})
 }

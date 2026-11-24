@@ -13,7 +13,7 @@ import (
 func each[E model.Event](matches func(model.View, E) bool) model.TriggerCondition[E] {
 	return func(v model.View, batch model.List[model.Event]) []model.Occurrence[E] {
 		var occurrences []model.Occurrence[E]
-		for e := range batch.All() {
+		for e := range batch.All {
 			if e, ok := e.(E); ok && matches(v, e) {
 				occurrences = append(occurrences, model.Occurrence[E]{Events: []model.Event{e}, Determined: e})
 			}
@@ -28,7 +28,7 @@ func oncePer[E model.Event, K comparable](key func(model.View, E) (K, bool)) mod
 	return func(v model.View, batch model.List[model.Event]) []model.Occurrence[K] {
 		var occurrences []model.Occurrence[K]
 		index := map[K]int{}
-		for e := range batch.All() {
+		for e := range batch.All {
 			e, ok := e.(E)
 			if !ok {
 				continue
@@ -89,7 +89,7 @@ func aPlayerAttacks() model.TriggerCondition[attack] {
 		var events []model.Event
 		var player model.PlayerID // there is only one attacking player
 		var attacked []model.PlayerID
-		for e := range batch.All() {
+		for e := range batch.All {
 			if e, ok := e.(model.AttackerDeclared); ok {
 				events = append(events, e)
 				player = e.Player

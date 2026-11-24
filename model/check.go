@@ -48,7 +48,7 @@ func (c *Characteristics) check() error {
 	if c.Name == "" {
 		return errors.New("no name") // 201.1
 	}
-	for s := range c.Subtypes.All() {
+	for s := range c.Subtypes.All {
 		if s == "" {
 			return errors.New("an empty subtype")
 		}

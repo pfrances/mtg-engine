@@ -64,6 +64,18 @@ type Ability struct {
 	resolver model.Resolver
 }
 
+// triggerZones returns the zones the ability functions in as a triggered ability (113.6); the empty set if it isn't one.
+func (a *Ability) triggerZones() model.ZoneSet {
+	switch {
+	case a.triggered != nil:
+		return a.zones
+	case a.Trigger.Kind != 0:
+		return model.NewZoneSet(zoneBattlefield)
+	default:
+		return 0
+	}
+}
+
 // TriggerKind is what a triggered ability triggers on (603.1).
 type TriggerKind int
 

@@ -18,7 +18,7 @@ func nornsDecree() *model.OracleCard {
 			model.Whenever(aPlayerAttacks(), func(ctx model.Ctx, a attack) {
 				ctx.Draw(a.player, 1)
 			}).If(func(v model.View, a attack) bool {
-				for p := range a.attacked.All() {
+				for p := range a.attacked.All {
 					if v.PoisonCounters(p) > 0 {
 						return true
 					}

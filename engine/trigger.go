@@ -84,7 +84,7 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 }
 
 // triggered returns the triggered abilities the batch of events that just happened triggers, in the order the events happened, then by source.
-// The sources checked are the permanents on the battlefield immediately after the batch (603.10),
+// The sources checked are the objects that exist immediately after the batch (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
 // It runs as the batch closes, so each source's controller and abilities, and the state its trigger condition reads, are those of that moment.
 func (g *Game) triggered() []pendingTrigger {
@@ -92,17 +92,23 @@ func (g *Game) triggered() []pendingTrigger {
 		return nil
 	}
 	var found []foundTrigger
+	b := batch{all: g.events}
 	for _, s := range g.possibleSources() {
 		abilities := g.characteristics(s.id).abilities
 		for i := range abilities {
 			a := &abilities[i]
 			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
-			if a.triggered == nil {
+			switch {
+			case !a.triggerZones().Has(s.zone): // 113.6
+			case a.triggered == nil:
 				found = append(found, g.catalogTriggers(s, t)...)
-			} else if a.zones.Has(s.zone) { // 113.6
-				found = append(found, g.triggers(s, t)...)
+			default:
+				found = append(found, g.triggers(b.seenBy(s), t)...)
 			}
 		}
+	}
+	if len(found) == 0 {
+		return nil
 	}
 	slices.SortStableFunc(found, func(a, b foundTrigger) int { return cmp.Compare(a.event, b.event) })
 	triggered := make([]pendingTrigger, len(found))
@@ -123,9 +129,6 @@ type foundTrigger struct {
 
 // catalogTriggers returns the ability, of the engine's own catalog, once for each event of the batch it triggers on (603.2c).
 func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigger {
-	if s.zone != zoneBattlefield {
-		return nil
-	}
 	var found []foundTrigger
 	for i, e := range g.events {
 		if g.triggersOn(t.ability.Trigger, s, e) {
@@ -137,48 +140,78 @@ func (g *Game) catalogTriggers(s possibleSource, t pendingTrigger) []foundTrigge
 
 // triggers returns the ability, of a card of the [Config], once for each time it triggers on the events of the batch its source sees (603.2c)
 // with the condition of its intervening "if" clause holding (603.4).
-func (g *Game) triggers(s possibleSource, t pendingTrigger) []foundTrigger {
-	var seen []model.Event
-	for _, e := range g.events {
-		if s.sees(e) {
-			seen = append(seen, e)
-		}
+func (g *Game) triggers(seen model.List[model.Event], t pendingTrigger) []foundTrigger {
+	if seen.Len() == 0 {
+		return nil
 	}
-	v := &view{g: g, source: s.id, you: t.controller}
+	v := &view{g: g, source: t.Source, you: t.controller}
 	var found []foundTrigger
-	for _, tr := range t.ability.triggered.Triggers(v, model.ListOf(seen...)) {
+	event := 0
+	for _, tr := range t.ability.triggered.Triggers(v, seen) {
 		if tr.If(v) {
 			t.triggering = tr
-			found = append(found, foundTrigger{t, g.indexOfFirst(tr.Events())})
+			event = g.indexOfFirst(tr.Events(), event)
+			found = append(found, foundTrigger{t, event})
 		}
 	}
 	return found
 }
 
 // indexOfFirst returns the index in the batch of the first of the events; one past the last if none of them is in it.
-func (g *Game) indexOfFirst(events []model.Event) int {
-	i := slices.IndexFunc(g.events, func(e model.Event) bool { return slices.Contains(events, e) })
-	if i < 0 {
+// It looks from the index on first, as a trigger condition goes through the batch in order.
+func (g *Game) indexOfFirst(events []model.Event, from int) int {
+	if len(events) == 0 {
 		return len(g.events)
 	}
-	return i
+	from = min(from, len(g.events))
+	if i := slices.Index(g.events[from:], events[0]); i >= 0 {
+		return from + i
+	}
+	if i := slices.Index(g.events[:from], events[0]); i >= 0 {
+		return i
+	}
+	return len(g.events)
 }
 
-// possibleSource is an object that was on the battlefield or in a graveyard immediately before or immediately after the batch of events.
+// batch is the events that happened at once, as each source sees them. Sources share what they see.
+type batch struct {
+	all         []model.Event
+	split       bool          // ahead and back are worked out
+	ahead, back []model.Event // what a source that entered its zone in the batch sees, and what one that left it sees
+}
+
+// seenBy returns the events the source sees: all of them if it is in its zone immediately before and after the batch,
+// or else those that are looked back on (603.10a) or the others (603.10).
+func (b *batch) seenBy(s possibleSource) model.List[model.Event] {
+	if !s.entered && !s.left {
+		return model.ListOf(b.all...)
+	}
+	if !b.split {
+		for _, e := range b.all {
+			if e, ok := e.(model.LeftZone); ok && looksBack(e) {
+				b.back = append(b.back, e)
+			} else {
+				b.ahead = append(b.ahead, e)
+			}
+		}
+		b.split = true
+	}
+	switch {
+	case s.sawLookingBack():
+		return model.ListOf(b.back...)
+	case s.saw():
+		return model.ListOf(b.ahead...)
+	default: // it entered and left in the batch
+		return model.List[model.Event]{}
+	}
+}
+
+// possibleSource is an object with a triggered ability functioning in the zone it was in immediately before or immediately after the batch of events.
 type possibleSource struct {
 	id   ObjectID
 	zone zone // the zone it is in, or was in as it left
 	// entered and left report whether it entered or left its zone in the batch.
 	entered, left bool
-}
-
-// sees reports whether the source sees the event: whether it was in its zone immediately after the batch (603.10),
-// or immediately before for an event that is looked back on (603.10a).
-func (s possibleSource) sees(e model.Event) bool {
-	if e, ok := e.(model.LeftZone); ok && looksBack(e) {
-		return s.sawLookingBack()
-	}
-	return s.saw()
 }
 
 // looksBack reports whether the abilities that trigger on the object leaving its zone look back in time (603.10a): it left the battlefield or a graveyard,
@@ -196,36 +229,56 @@ func looksBack(e model.LeftZone) bool {
 	}
 }
 
-// saw reports whether the permanent was on the battlefield immediately after the batch (603.10).
+// saw reports whether the source was in its zone immediately after the batch (603.10).
 func (s possibleSource) saw() bool { return !s.left }
 
-// sawLookingBack reports whether the permanent was on the battlefield immediately before the batch (603.10a).
+// sawLookingBack reports whether the source was in its zone immediately before the batch (603.10a).
 func (s possibleSource) sawLookingBack() bool { return !s.entered }
 
-// possibleSources returns the objects on the battlefield or in a graveyard now, or that left one in the batch, in the order they became objects.
+// possibleSources returns the objects with a triggered ability functioning in the zone they are in, or left in the batch (113.6), in the order they became objects.
+// It looks only through the zones where one of the game's cards has such an ability, and not through hands and libraries, whose cards aren't visible to all players (603.2f):
+// [NewCatalog] rejects an ability functioning there.
 func (g *Game) possibleSources() []possibleSource {
-	ids := slices.Clone(g.battlefield)
-	for p := range g.players {
-		ids = append(ids, g.players[p].graveyard...)
-	}
-	entered, left := map[ObjectID]bool{}, map[ObjectID]bool{}
+	var sources []possibleSource
+	entered := ObjectID(len(g.objects)) // the first object that entered a zone in the batch: the later ones did too
 	for _, e := range g.events {
 		switch e := e.(type) {
 		case model.EnteredZone:
-			entered[e.Object] = true
+			entered = min(entered, e.Object)
 		case model.LeftZone:
-			left[e.Object] = true
-			if e.From == zoneBattlefield || e.From == zoneGraveyard {
-				ids = append(ids, e.Object)
+			if g.mayTrigger(e.Object) {
+				sources = append(sources, possibleSource{id: e.Object, zone: e.From, left: true})
 			}
 		}
 	}
-	slices.Sort(ids)
-	sources := make([]possibleSource, 0, len(ids))
-	for _, id := range ids {
-		sources = append(sources, possibleSource{id: id, zone: g.objects[id].zone, entered: entered[id], left: left[id]})
+	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
+		if !g.triggerZones.Has(z) {
+			continue
+		}
+		owners := PlayerID(1) // any owner stands for all in a zone all players share
+		if z.IsOwned() {
+			owners = g.playerCount()
+		}
+		for p := range owners {
+			for _, id := range *g.zoneList(z, p) {
+				if g.mayTrigger(id) {
+					sources = append(sources, possibleSource{id: id, zone: z})
+				}
+			}
+		}
 	}
+	for i := range sources {
+		sources[i].entered = sources[i].id >= entered
+	}
+	slices.SortFunc(sources, func(a, b possibleSource) int { return cmp.Compare(a.id, b.id) })
 	return sources
+}
+
+// mayTrigger reports whether the object has a triggered ability printed on its card that functions in the zone it is in, or last was in.
+// An ability an effect gives it will count too, once an effect can (613.1f).
+func (g *Game) mayTrigger(id ObjectID) bool {
+	o := &g.objects[id]
+	return g.cards[o.card].triggerZones.Has(o.zone)
 }
 
 // triggersOn reports whether the trigger condition of the source's ability is met by the event (603.2).
