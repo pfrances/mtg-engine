@@ -93,6 +93,10 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "functions_in_zone_9", card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.ZoneExile, model.Zone(9))), wantErr: true},
 		{name: "triggers_from_zone_9", card: creature(model.Whenever(draw().TriggeringFrom(model.Zone(9)), nothing)), wantErr: true},
 		{
+			name: "triggers_from_zones_given_twice", wantErr: true,
+			card: creature(model.Whenever(draw().TriggeringFrom(model.ZoneExile).TriggeringFrom(model.ZoneGraveyard), nothing)),
+		},
+		{
 			name: "zones_stated_twice", wantErr: true,
 			card: creature(model.Whenever(draw(), nothing).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard)),
 		},

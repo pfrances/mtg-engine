@@ -170,6 +170,8 @@ func (c TriggerCondition[T]) If(holds func(v View, determined T) bool) TriggerCo
 func (c TriggerCondition[T]) TriggeringFrom(zones ...Zone) TriggerCondition[T] {
 	if err := checkZones(zones); err != nil {
 		c = c.failing(err)
+	} else if c.zones != 0 {
+		c = c.failing(errors.New("a trigger condition with its zones given twice"))
 	}
 	c.zones = NewZoneSet(zones...)
 	return c
