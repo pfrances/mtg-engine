@@ -703,3 +703,181 @@ func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
 		t.Errorf("conditions = %q, want %q", got, want)
 	}
 }
+
+// TestRule608_2n_ACtxIsDeadOnceItsResolutionIsOver checks 608.2n: a Ctx a card keeps after the resolution acts on nothing and sees nothing, even given to a trigger condition.
+func TestRule608_2n_ACtxIsDeadOnceItsResolutionIsOver(t *testing.T) {
+	t.Parallel()
+
+	var kept model.Ctx
+	keeper := testCreature("Keeper",
+		model.Whenever(model.BeginningOfYour(model.StepUpkeep), func(ctx model.Ctx) {
+			kept = ctx
+			ctx.GainLife(1, ctx.You())
+		}),
+		model.Whenever(model.Each(func(v model.View, e model.StepBegan) bool {
+			if kept != nil && e.Step == model.StepDraw {
+				act(kept, v.Source())
+			}
+			return false
+		}), func(model.Ctx) {}),
+	)
+	g := mustNewGameFrom(t, testConfig(t, keeper))
+	keeperID := engine.PutOntoBattlefield(g, 1, "Keeper")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+
+	act(kept, keeperID)
+	if got := kept.Object(keeperID); got.Kind != 0 {
+		t.Errorf("Object() = %+v, want no object", got)
+	}
+	if life, poison := g.Life(1), g.PoisonCounters(1); life != 41 || poison != 0 {
+		t.Errorf("Life(1), PoisonCounters(1) = %d, %d, want 41, 0", life, poison)
+	}
+	if !controls(g, 1, keeperID) {
+		t.Error("the Keeper is gone, want it still there")
+	}
+}
+
+// act does every action it can through the Ctx.
+func act(ctx model.Ctx, id model.ObjectID) {
+	ctx.Choose(ctx.You(), []model.ObjectID{id})
+	ctx.MayChoose(ctx.You(), []model.ObjectID{id})
+	ctx.Draw(1, ctx.You())
+	ctx.GainLife(1, ctx.You())
+	ctx.LoseLife(1, ctx.You())
+	ctx.GetCounters(model.CounterKindPoison, 1, ctx.You())
+	ctx.Proliferate()
+	ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
+	ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...)
+	ctx.ReturnToHand(ctx.Permanents(model.ObjectFilter{})...)
+	ctx.SacrificeChosen(1, model.ObjectFilter{}, ctx.You())
+	ctx.Exile(id)
+}
+
+// TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever checks 603.2, 603.10: what a trigger condition sees happened before it is checked,
+// so a Ctx it is wrongly given while the resolution goes on doesn't have it checked on the same events again.
+func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) {
+	t.Parallel()
+
+	var resolving model.Ctx
+	rebel := testCreature("Rebel", model.Whenever(model.Each(func(v model.View, _ model.LeftZone) bool {
+		if resolving != nil {
+			resolving.GainLife(1, v.You())
+		}
+		return false
+	}), func(model.Ctx) {}))
+	banish := model.Sorcery(model.CopiableValues{Name: "Banish"}, model.NewSpellAbility(func(ctx model.Ctx) {
+		resolving = ctx
+		ctx.Exile(ctx.Permanents(model.ObjectFilter{Another: true, Controller: model.ControllerOpponent})...)
+	}))
+	g := mustNewGameFrom(t, testConfig(t, rebel, banish))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Rebel")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+	mustCastWith(t, g, 0, "Banish", engine.CastChoices{})
+	passAll(g)
+
+	if got := g.Life(0); got != 41 {
+		t.Errorf("Life(0) = %d, want 41", got)
+	}
+}
+
+// TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice checks 115.3: an object chosen for two instances of the word "target" is affected for each.
+func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
+	t.Parallel()
+
+	permanent, player := model.TargetSpec{Kind: model.TargetKindPermanent}, model.TargetSpec{Kind: model.TargetKindPlayer}
+	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.NewSpellAbility(func(ctx model.Ctx) {
+		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Target(0).Object, ctx.Target(1).Object)
+		ctx.LoseLife(1, ctx.Target(2).Player, ctx.Target(3).Player)
+		ctx.Draw(1, ctx.Target(2).Player, ctx.Target(3).Player)
+		ctx.GetCounters(model.CounterKindPoison, 1, ctx.Target(2).Player, ctx.Target(3).Player)
+	}).Targeting(permanent, permanent, player, player))
+	g := mustNewGameFrom(t, testConfig(t, twice))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	hand := len(g.Hand(1))
+
+	mustCastWith(t, g, 0, "Twice", engine.CastChoices{Targets: []engine.Target{
+		engine.TargetObject(bears), engine.TargetObject(bears), engine.TargetPlayer(1), engine.TargetPlayer(1),
+	}})
+	passAll(g)
+
+	if got := g.Power(bears); got != 4 {
+		t.Errorf("Power() = %d, want 4", got)
+	}
+	if life, drawn, poison := g.Life(1), len(g.Hand(1))-hand, g.PoisonCounters(1); life != 38 || drawn != 2 || poison != 2 {
+		t.Errorf("life %d, cards drawn %d, poison counters %d, want 38, 2, 2", life, drawn, poison)
+	}
+}
+
+// TestRule107_3m_WhenThisEntersKnowsX checks 107.3m: X in an ability that triggers as its source enters is the value announced for the spell it was,
+// but 0 for another permanent's ability, and for a permanent that wasn't a spell.
+func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
+	t.Parallel()
+
+	gainX := func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }
+	hydra := model.Permanent(model.CopiableValues{
+		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.ObjectFilter{This: true}), gainX)},
+	})
+	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.ObjectFilter{Another: true}), gainX))
+	g := mustNewGameFrom(t, testConfig(t, hydra, greeter))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 1, "Greeter")
+
+	mustCastWith(t, g, 0, "Hydra", engine.CastChoices{X: 3}, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	for len(g.Stack()) > 0 {
+		passAll(g)
+	}
+	engine.ReturnFromExile(g, exiled(g, 0, "Hydra"))
+	g.PassPriority()
+	for len(g.Stack()) > 0 {
+		passAll(g)
+	}
+
+	if got0, got1 := g.Life(0), g.Life(1); got0 != 43 || got1 != 40 {
+		t.Errorf("Life(0), Life(1) = %d, %d, want 43, 40", got0, got1)
+	}
+}
+
+// TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft checks 800.4g, 800.4a: another opponent of the controller makes a choice required of one who has left the game,
+// who isn't an opponent anymore and no action is done to.
+func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
+	t.Parallel()
+
+	var asked, opponents []engine.PlayerID
+	chooser := choosingChooser{choose: func(p engine.PlayerID, among []engine.ObjectID, _ bool) engine.ObjectID {
+		asked = append(asked, p)
+		return among[0]
+	}}
+	ask := model.Sorcery(model.CopiableValues{Name: "Ask"}, model.NewSpellAbility(func(ctx model.Ctx) {
+		for p := range model.PlayerID(5) {
+			ctx.Choose(p, []model.ObjectID{1})
+		}
+		opponents = ctx.Opponents()
+		ctx.GainLife(5, 1)
+		ctx.GetCounters(model.CounterKindPoison, 1, 1)
+		ctx.Draw(1, 1)
+	}))
+	cfg := testConfig(t, ask)
+	cfg.Players = append(cfg.Players, cfg.Players[0], cfg.Players[0])
+	cfg.Chooser = chooser
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.SetLife(g, 1, 0)
+	mustCastWith(t, g, 0, "Ask", engine.CastChoices{})
+	for len(g.Stack()) > 0 {
+		passRound(g)
+	}
+
+	if want := []engine.PlayerID{0, 2, 2, 3}; !slices.Equal(asked, want) {
+		t.Errorf("players who chose = %v, want %v", asked, want)
+	}
+	if want := []engine.PlayerID{2, 3}; !slices.Equal(opponents, want) {
+		t.Errorf("Opponents() = %v, want %v", opponents, want)
+	}
+	if life, poison := g.Life(1), g.PoisonCounters(1); life != 0 || poison != 0 {
+		t.Errorf("Life(1), PoisonCounters(1) = %d, %d, want 0, 0: they left", life, poison)
+	}
+}

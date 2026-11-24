@@ -218,7 +218,9 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 		return
 	}
 	if resolver != nil {
-		resolver.Resolve(&resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx})
+		r := &resolution{g: g, source: ctx.source, you: ctx.controller, ctx: ctx}
+		resolver.Resolve(r)
+		r.end()
 		return
 	}
 	for _, e := range ability.Effects {

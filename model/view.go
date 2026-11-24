@@ -21,23 +21,25 @@ type View interface {
 }
 
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
-// Every choice made during the resolution is made through it.
+// Every choice made during the resolution is made through it. Once the resolution is over, it acts on nothing.
 type Ctx interface {
 	View
 
-	// X returns the value announced for X (107.3a).
+	// X returns the value announced for X (107.3a); for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m);
+	// 0 for any other triggered ability.
 	X() int
 	// Target returns the target of the index, in the order of the target specs (115.1).
 	Target(i int) Target
 	// Legal reports whether the target of the index was still legal as the resolution began (608.2b); with a single target, it always was.
 	Legal(i int) bool
 
-	// Choose has the player choose one of the objects as the spell or ability resolves (608.2d); ok is false if there is none.
+	// Choose has the player, or another for one who has left the game (800.4g), choose one of the objects as the spell or ability resolves (608.2d); ok is false if there is none.
 	Choose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
-	// MayChoose has the player choose one of the objects or none as the spell or ability resolves (608.2d); ok is false if they choose none.
+	// MayChoose has the player, or another for one who has left the game (800.4g), choose one of the objects or none as the spell or ability resolves (608.2d); ok is false if they choose none.
 	MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, ok bool)
 
 	// The actions, each on all the players or objects given at once (608.2f), as a single event: what triggers on it sees it done to all of them (603.10a).
+	// One given twice, as a target chosen for two instances of the word "target" (115.3), is acted on twice.
 	// A negative number is 0 instead (107.1b). A player who has left the game (800.4a), an object that has ceased to exist (400.7)
 	// and an object the action can't be done to are left out.
 

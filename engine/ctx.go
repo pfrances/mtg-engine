@@ -72,6 +72,11 @@ type resolution struct {
 
 var _ model.Ctx = (*resolution)(nil)
 
+// end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
+func (r *resolution) end() {
+	r.g = &Game{cards: []card{{def: &CardDef{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
+}
+
 func (r *resolution) X() int              { return r.ctx.x }
 func (r *resolution) Target(i int) Target { return r.ctx.Target(i) }
 func (r *resolution) Legal(i int) bool    { return r.ctx.Legal(i) }
@@ -86,7 +91,8 @@ func (r *resolution) MayChoose(p PlayerID, among []ObjectID) (chosen ObjectID, o
 
 // choose returns the object [Chooser.Choose] returns for the player, if it is one of those to choose among; or else none if they may choose none, or the first one.
 func (r *resolution) choose(p PlayerID, among []ObjectID, mayChooseNone bool) (chosen ObjectID, ok bool) {
-	if len(among) == 0 || !r.g.isPlayer(p) || r.g.players[p].lost {
+	p, ok = r.whoChooses(p)
+	if len(among) == 0 || !ok {
 		return 0, false
 	}
 	chosen = r.g.chooser.Choose(r.g, p, r.ctx.object, slices.Clone(among), mayChooseNone)
@@ -100,10 +106,34 @@ func (r *resolution) choose(p PlayerID, among []ObjectID, mayChooseNone bool) (c
 	}
 }
 
+// whoChooses returns the player who makes a choice required of the player: for one who has left the game, the next opponent of the controller in turn order,
+// or else the controller (800.4g); ok is false if there is none.
+// TODO: let the controller choose which player does.
+func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
+	switch {
+	case !r.g.isPlayer(p):
+		return 0, false
+	case !r.g.players[p].lost:
+		return p, true
+	}
+	for range r.g.players {
+		p = r.g.nextInGame(p)
+		if p != r.you {
+			return p, true
+		}
+	}
+	return r.you, !r.g.players[r.you].lost
+}
+
 func (r *resolution) Draw(n int, players ...PlayerID) {
 	for _, p := range r.g.apnap(players) {
-		for range n {
-			r.g.draw(p)
+		for _, q := range players {
+			if q != p {
+				continue
+			}
+			for range n {
+				r.g.draw(p)
+			}
 		}
 	}
 }
@@ -156,22 +186,23 @@ func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID)
 	r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0))
 }
 
-// together does the action to all the objects at once (608.2f), once each, as one event, leaving out those that don't exist anymore, and abilities.
+// together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore, and abilities:
+// as many times as it is given an object, which can be a target twice (115.3).
 func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
 	r.g.beginSimultaneous()
-	for i, id := range ids {
-		if r.g.exists(id) && !r.g.isAbility(id) && !slices.Contains(ids[:i], id) {
+	for _, id := range ids {
+		if r.g.exists(id) && !r.g.isAbility(id) {
 			act(id)
 		}
 	}
 	r.g.endSimultaneous()
 }
 
-// each does the action to all the players still in the game at once (608.2f), once each, as one event.
+// each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.
 func (r *resolution) each(players []PlayerID, act func(PlayerID)) {
 	r.g.beginSimultaneous()
-	for i, p := range players {
-		if r.g.isPlayer(p) && !r.g.players[p].lost && !slices.Contains(players[:i], p) {
+	for _, p := range players {
+		if r.g.isPlayer(p) && !r.g.players[p].lost {
 			act(p)
 		}
 	}

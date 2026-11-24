@@ -69,6 +69,7 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 	ability := t.ability
 	id := g.putAbility(t.Source, ability, controller)
 	g.objects[id].triggering = t.triggering
+	g.objects[id].x = g.xAsEntered(t)
 	if len(ability.Targets) == 0 {
 		return
 	}
@@ -84,6 +85,19 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 		return
 	}
 	g.setTargets(id, targets)
+}
+
+// xAsEntered returns X for a triggered ability that triggered as its source entered: the value announced for the spell that became it (107.3m); 0 for any other.
+func (g *Game) xAsEntered(t pendingTrigger) int {
+	if t.triggering == nil {
+		return 0
+	}
+	for _, e := range t.triggering.Causes() {
+		if e, ok := e.(model.EnteredZone); ok && e.Object == t.Source && e.To == zoneBattlefield && e.From == zoneStack {
+			return g.objects[e.Was].x
+		}
+	}
+	return 0
 }
 
 // triggered returns the triggered abilities the batch of events that just happened triggers, in the order the events happened, then by source.
