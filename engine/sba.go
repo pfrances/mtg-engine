@@ -9,6 +9,7 @@ import "slices"
 // Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
 func (g *Game) beforePriority() (acted, restart bool) {
 	for {
+		g.settle()
 		performed, playerLeft := g.performStateBasedActions()
 		acted = acted || performed
 		restart = restart || playerLeft

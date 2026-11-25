@@ -27,6 +27,7 @@ func (g *Game) endSimultaneous() {
 // closeBatch checks the batch of events that just happened for the triggered abilities they trigger (603.2), which wait to be put on the stack, then forgets the events.
 // Checking as the batch closes, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10).
 func (g *Game) closeBatch() {
+	g.settle()
 	events := g.events
 	g.before = nil
 	g.events = nil // a batch of its own for what triggered, which keeps the events

@@ -70,13 +70,18 @@ type combat struct {
 	struckFirst []ObjectID
 }
 
-// removeFromCombat removes a creature that left the battlefield from combat (506.4).
-// An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
-// A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it.
+// removeFromCombat removes a creature that left the battlefield or stopped being a creature from combat (506.4).
+// An attacker removed can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
+// A blocker's block stays listed without it, since the attacker it blocked remains blocked (509.1h).
 func (g *Game) removeFromCombat(id ObjectID) {
 	c := &g.combat
 	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
 	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
+	for i := range c.blocks {
+		if c.blocks[i].Blocker == id {
+			c.blocks[i].Blocker = 0
+		}
+	}
 	g.changed()
 }
 
@@ -146,7 +151,7 @@ func (g *Game) canDeclareAttackers() bool {
 	return !g.players[g.active].lost && slices.ContainsFunc(g.permanentsControlledBy(g.active), g.canAttack)
 }
 
-// Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
+// Block is a creature declared as a blocker, 0 once it is removed from combat (506.4), with the attacking creature it blocks (509.1a).
 type Block struct {
 	Blocker  ObjectID
 	Attacker ObjectID
@@ -280,7 +285,7 @@ func (g *Game) beginDamageStep() {
 // (510.4, 702.7b, 702.4b).
 func (g *Game) dealCombatDamage() {
 	var dealt []damage
-	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
+	for _, a := range g.combat.attacks { // 506.4: an attacker removed from combat is no longer listed (removeFromCombat)
 		if !g.assignsCombatDamage(a.Attacker) {
 			continue
 		}
@@ -291,8 +296,8 @@ func (g *Game) dealCombatDamage() {
 		dealt = append(dealt, g.assignToBlockers(a)...)
 	}
 	for _, b := range g.combat.blocks {
-		if g.permanent(b.Blocker) == nil || !g.assignsCombatDamage(b.Blocker) {
-			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
+		if b.Blocker == 0 || !g.assignsCombatDamage(b.Blocker) {
+			continue // 506.4, 510.1d: a blocker removed from combat assigns no damage
 		}
 		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).Power, permanent: b.Attacker, combat: true}) // 510.1d: it blocks exactly one creature
 	}
@@ -321,14 +326,14 @@ func (g *Game) strikesFirst(id ObjectID) bool {
 	return g.hasKeyword(id, KeywordFirstStrike) || g.hasKeyword(id, KeywordDoubleStrike)
 }
 
-// creaturesInCombat returns the attacking creatures, then the blocking creatures still on the battlefield, in the order they were declared (506.4).
+// creaturesInCombat returns the attacking creatures, then the blocking creatures that haven't been removed from combat, in the order they were declared (506.4).
 func (g *Game) creaturesInCombat() []ObjectID {
 	var ids []ObjectID
 	for _, a := range g.combat.attacks {
 		ids = append(ids, a.Attacker)
 	}
 	for _, b := range g.combat.blocks {
-		if g.permanent(b.Blocker) != nil {
+		if b.Blocker != 0 {
 			ids = append(ids, b.Blocker)
 		}
 	}
@@ -354,7 +359,7 @@ func (g *Game) chooseCombatDamage(attacker ObjectID, blockers []ObjectID, amount
 func (g *Game) assignToBlockers(a Attack) []damage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
-		if b.Attacker == a.Attacker && g.permanent(b.Blocker) != nil {
+		if b.Attacker == a.Attacker && b.Blocker != 0 {
 			blockers = append(blockers, b.Blocker)
 		}
 	}

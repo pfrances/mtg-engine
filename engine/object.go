@@ -221,7 +221,7 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 	c := card{def: def, owner: owner, commander: commander, abilities: def.abilityList()}
 	for _, a := range c.abilities.All() {
 		if s, ok := a.(*staticAbility); ok {
-			g.hasStatics = true
+			g.useTable()
 			g.staticZones |= s.zones
 			g.grantsTriggers = g.grantsTriggers || s.effect.triggers
 		}

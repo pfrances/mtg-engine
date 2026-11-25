@@ -126,11 +126,15 @@ func counts(c model.Change) bool {
 	return ok && pt.ForEach != nil
 }
 
+// addEffect begins the effect. What it restricts depends on the permanents, as with a static ability, and what it makes of their types can have consequences ([Game.settle]).
 func (g *Game) addEffect(e continuousEffect) {
+	if e.effect.statics || e.restricts != 0 || e.effect.layers.Has(model.LayerType) {
+		g.useTable()
+	}
 	g.effects = append(g.effects, e)
-	g.hasStatics = g.hasStatics || e.effect.statics || e.restricts != 0 // what it restricts depends on the permanents, as with a static ability
 	g.grantsTriggers = g.grantsTriggers || e.effect.triggers
 	g.changed()
+	g.settle()
 }
 
 // modifyPT has the objects get the change to their power and toughness until end of turn (613.4c), as one effect.
@@ -145,6 +149,7 @@ func (g *Game) endEffects(d duration) {
 		return e.duration == d || (e.restricts == 0 && !slices.ContainsFunc(e.affected, g.exists))
 	})
 	g.changed()
+	g.settle()
 }
 
 // newTimestamp returns a timestamp, later than every other one (613.7).
