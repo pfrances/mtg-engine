@@ -10,6 +10,6 @@ func swordsToPlowshares() *model.OracleCard {
 		target := ctx.Target(0).Object
 		ctx.Exile(target)
 		creature := ctx.Object(target) // as it last was (608.2h)
-		ctx.GainLife(creature.Power, creature.Controller)
+		ctx.GainLife(creature.Power(), creature.Controller())
 	}).Targeting(model.TargetSpec{Kind: model.TargetKindPermanent, Filter: creature()}))
 }

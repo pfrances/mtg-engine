@@ -18,3 +18,9 @@ const (
 	// LayerRules is where effects that affect the rules of the game rather than characteristics apply, after all the layers (613.11).
 	LayerRules
 )
+
+// LayerSet is a set of layers; its zero value is the empty set.
+type LayerSet uint16
+
+// Has reports whether the set holds the layer.
+func (s LayerSet) Has(l Layer) bool { return s&(1<<l) != 0 }

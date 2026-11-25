@@ -16,7 +16,7 @@ func nornsDecree() *model.OracleCard {
 			model.WheneverThat(
 				model.OncePer(func(v model.View, e model.DamageDealt) (opponent model.PlayerID, ok bool) {
 					source := v.Object(e.Source)
-					return source.Controller, e.Combat && e.To.Is(v.You()) && anOpponentControls(creature()).Matches(v, source)
+					return source.Controller(), e.Combat && e.To.Is(v.You()) && anOpponentControls(creature()).Matches(v, source)
 				}).Described("whenever one or more creatures an opponent controls deal combat damage to you"),
 				func(ctx model.Ctx, opponent model.PlayerID) { ctx.GetCounters(model.CounterKindPoison, 1, opponent) },
 			),

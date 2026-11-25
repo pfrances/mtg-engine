@@ -300,7 +300,7 @@ func TestRule613_1_WhatAStaticAbilityReadsIsAsTheLayersAppliedSoFarLeaveIt(t *te
 	t.Parallel()
 
 	power := func(n int) func(model.View, model.Object) bool {
-		return func(v model.View, o model.Object) bool { return v.Object(o.ID).Power >= n && o.Power >= n }
+		return func(v model.View, o model.Object) bool { return v.Object(o.ID).Power() >= n && o.Power() >= n }
 	}
 	strong, flyers := creatures(), creatures()
 	strong.Where = power(3)
@@ -330,7 +330,7 @@ func TestRule613_1_WhatAKeptViewReadsDuringLayersCantRecurse(t *testing.T) {
 		if kept == nil {
 			kept = v
 		}
-		return kept.Object(o.ID).Power == 2 && len(kept.Permanents(creatures())) == 1
+		return kept.Object(o.ID).Power() == 2 && len(kept.Permanents(creatures())) == 1
 	}
 	g := mustStartMain(t, enchantment("Anthem", model.Continuously(f, model.Gets(1, 1))))
 	engine.PutOntoBattlefield(g, 0, "Anthem")
@@ -553,7 +553,7 @@ func TestRule613_5_ChangesAreInstantaneous(t *testing.T) {
 	power := func(v model.View, _ model.ObjectID) int {
 		total := 0
 		for _, id := range v.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Bear")}) {
-			total += v.Object(id).Power
+			total += v.Object(id).Power()
 		}
 		return total
 	}
@@ -642,12 +642,12 @@ func TestRule613_8a_DependencyOnWhatEachPartReads(t *testing.T) {
 	flyers, strong := creatures(), creatures()
 	flyers.Keywords = model.NewKeywordSet(model.KeywordFlying)
 	flying := creatures()
-	flying.Where = func(_ model.View, o model.Object) bool { return o.Abilities.Has(model.KeywordFlying) }
-	strong.Where = func(_ model.View, o model.Object) bool { return o.Power >= 4 }
+	flying.Where = func(_ model.View, o model.Object) bool { return o.Abilities().Has(model.KeywordFlying) }
+	strong.Where = func(_ model.View, o model.Object) bool { return o.Power() >= 4 }
 	total := func(v model.View, _ model.ObjectID) int {
 		n := 0
 		for _, id := range v.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Bear")}) {
-			n += v.Object(id).Power
+			n += v.Object(id).Power()
 		}
 		return n
 	}

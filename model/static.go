@@ -64,26 +64,3 @@ func (a StaticAbility) check() error {
 	}
 	return CheckChanges(a.changes...)
 }
-
-// Reads reports whether what its filter matches can depend on what the changes of the layer make (613.8a): the filter says which characteristics it reads,
-// and [ObjectFilter.Where] can read any.
-func (a StaticAbility) Reads(l Layer) bool {
-	f := &a.affected
-	if f.Where != nil {
-		return true
-	}
-	switch l {
-	case LayerType:
-		return f.Types|f.ExcludedTypes != 0 || f.Supertypes|f.ExcludedSupertypes != 0 || f.Subtypes.Len()+f.ExcludedSubtypes.Len() > 0
-	case LayerAbility:
-		return f.Keywords|f.ExcludedKeywords != 0
-	case LayerControl:
-		return f.Controller != ControllerAny
-	case LayerCopy, LayerText, LayerColor, LayerPTDefining, LayerPTSetting, LayerPTModify, LayerPTSwitch, LayerRules:
-		return false // a filter has none of these
-	}
-	return false
-}
-
-// IsConditional reports whether it applies only as long as a condition holds.
-func (a StaticAbility) IsConditional() bool { return a.asLongAs != nil }

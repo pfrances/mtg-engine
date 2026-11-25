@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"reflect"
 	"testing"
 
 	"mtg-engine/model"
@@ -20,10 +21,9 @@ func TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs(t *testing.T) {
 	creature, artifact := model.NewTypeSet(model.CardTypeCreature), model.NewTypeSet(model.CardTypeArtifact)
 	legendary := model.NewSupertypeSet(model.SupertypeLegendary)
 	flying, trample := model.NewKeywordSet(model.KeywordFlying), model.NewKeywordSet(model.KeywordTrample)
-	bird := model.Object{
-		ID: 1, Kind: model.ObjectKindPermanent, Types: creature, Supertypes: legendary, Subtypes: model.ListOf("Bird", "Wizard"), Abilities: model.AbilitiesOf(model.KeywordFlying), Token: true,
-	}
-	spell := model.Object{ID: 2, Kind: model.ObjectKindSpell, Types: creature, Controller: 1}
+	flyer := model.Characteristics{Types: creature, Supertypes: legendary, Subtypes: model.ListOf("Bird", "Wizard"), Abilities: model.AbilitiesOf(model.KeywordFlying)}
+	bird := model.Object{ID: 1, Kind: model.ObjectKindPermanent, Token: true}.As(flyer, 0, nil)
+	spell := model.Object{ID: 2, Kind: model.ObjectKindSpell}.As(model.Characteristics{Types: creature}, 1, nil)
 	tests := []struct {
 		name        string
 		filter      model.ObjectFilter
@@ -69,5 +69,75 @@ func TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs(t *testing.T) {
 				t.Errorf("IsZero() = %t, want %t", got, want)
 			}
 		})
+	}
+}
+
+// TestRule109_3_EveryPartOfAFilterCounts checks on each field of ObjectFilter, so that one added isn't forgotten, that set alone it has an object not match that the zero filter matches,
+// and the filter isn't zero.
+func TestRule109_3_EveryPartOfAFilterCounts(t *testing.T) {
+	t.Parallel()
+
+	all := model.Characteristics{
+		Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Subtypes: model.ListOf("Bird"), Abilities: model.AbilitiesOf(model.KeywordFlying),
+	}
+	bird := model.Object{ID: 1, Kind: model.ObjectKindPermanent, Token: true}.As(all, 0, nil)
+	nothing := model.Object{ID: 2, Kind: model.ObjectKindPermanent}.As(model.Characteristics{}, 1, nil)
+	for i := range reflect.TypeFor[model.ObjectFilter]().NumField() {
+		var f model.ObjectFilter
+		field := reflect.ValueOf(&f).Elem().Field(i)
+		switch set := field.Addr().Interface().(type) {
+		case *model.TypeSet:
+			*set = all.Types
+		case *model.SupertypeSet:
+			*set = all.Supertypes
+		case *model.List[string]:
+			*set = all.Subtypes
+		case *model.KeywordSet:
+			*set = model.NewKeywordSet(model.KeywordFlying)
+		case *bool:
+			*set = true
+		case *model.ControllerFilter:
+			*set = model.ControllerYou
+		case *func(model.View, model.Object) bool:
+			*set = func(model.View, model.Object) bool { return false }
+		default:
+			t.Fatalf("field %d of ObjectFilter is a %s, which the test has no value of", i, field.Type())
+		}
+		name := reflect.TypeFor[model.ObjectFilter]().Field(i).Name
+		if f.Matches(watching{}, bird) && f.Matches(watching{}, nothing) {
+			t.Errorf("%s: Matches() = true for every object, want false for one", name)
+		}
+		if f.IsZero() {
+			t.Errorf("%s: IsZero() = true, want false", name)
+		}
+	}
+}
+
+// TestRule613_8a_WhatIsReadOfAnObjectIsNoted checks on each characteristic an object has, and its controller, that the layers that can change it are noted as it is read,
+// among them the one of 613.1 that is for it.
+func TestRule613_8a_WhatIsReadOfAnObjectIsNoted(t *testing.T) {
+	t.Parallel()
+
+	layers := map[string]model.Layer{
+		"Name": model.LayerText, "ManaCost": model.LayerCopy, "Supertypes": model.LayerType, "Types": model.LayerType, "Subtypes": model.LayerType, "Abilities": model.LayerAbility,
+		"Power": model.LayerPTModify, "Toughness": model.LayerPTModify, "Controller": model.LayerControl,
+	}
+	for field := range reflect.TypeFor[model.Characteristics]().Fields() {
+		if layers[field.Name] == 0 {
+			t.Errorf("Characteristics.%s: no layer, want one", field.Name)
+		}
+	}
+	for name, layer := range layers {
+		var read model.LayerSet
+		o := model.Object{ID: 1, Kind: model.ObjectKindPermanent}.As(model.Characteristics{}, 0, &read)
+		method := reflect.ValueOf(o).MethodByName(name)
+		if !method.IsValid() {
+			t.Fatalf("Object has no method %s", name)
+		}
+		method.Call(nil)
+		if !read.Has(layer) {
+			t.Errorf("%s: layers noted = %b, want %d among them", name, read, layer)
+		}
 	}
 }

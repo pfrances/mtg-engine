@@ -523,8 +523,8 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Pointer")
 	mustCastWithFloatingMana(t, g, 0, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
 	passAll(g)
-	if ability.Kind != model.ObjectKindAbility || ability.Controller != 0 || ability.ManaValue() != 0 {
-		t.Errorf("ability = kind %v, controller %d, mana value %d, want an ability player 0 controls, of mana value 0", ability.Kind, ability.Controller, ability.ManaValue())
+	if ability.Kind != model.ObjectKindAbility || ability.Controller() != 0 || ability.ManaValue() != 0 {
+		t.Errorf("ability = kind %v, controller %d, mana value %d, want an ability player 0 controls, of mana value 0", ability.Kind, ability.Controller(), ability.ManaValue())
 	}
 	passAll(g)
 
@@ -554,7 +554,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	}
 	for i, tc := range tests {
 		o := objects[i]
-		if o.Kind != tc.kind || o.Token != tc.token || o.Zone != tc.zone || o.Owner != tc.owner || o.Controller != tc.controller ||
+		if o.Kind != tc.kind || o.Token != tc.token || o.Zone != tc.zone || o.Owner != tc.owner || o.Controller() != tc.controller ||
 			o.Counters[model.CounterKindPlusOnePlusOne] != tc.counters || o.ManaValue() != tc.value {
 			t.Errorf("%s = %+v, want %+v", tc.name, o, tc)
 		}

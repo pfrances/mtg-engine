@@ -29,16 +29,17 @@ func (f ObjectFilter) IsZero() bool {
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
+// It reads of the object only what the filter says something of, as an effect depends on others by what it reads (613.8a).
 func (f ObjectFilter) Matches(v View, o Object) bool {
 	switch {
 	case o.Kind == 0,
-		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
-		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
-		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
-		o.Abilities.keywords&f.Keywords != f.Keywords, o.Abilities.keywords&f.ExcludedKeywords != 0,
+		f.Types != 0 && o.Types()&f.Types == 0, f.ExcludedTypes != 0 && o.Types()&f.ExcludedTypes != 0,
+		f.Supertypes != 0 && o.Supertypes()&f.Supertypes != f.Supertypes, f.ExcludedSupertypes != 0 && o.Supertypes()&f.ExcludedSupertypes != 0,
+		f.Subtypes.Len() > 0 && !o.Subtypes().hasAny(f.Subtypes), f.ExcludedSubtypes.Len() > 0 && o.Subtypes().hasAny(f.ExcludedSubtypes),
+		f.Keywords != 0 && o.Abilities().keywords&f.Keywords != f.Keywords, f.ExcludedKeywords != 0 && o.Abilities().keywords&f.ExcludedKeywords != 0,
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
-		!f.Controller.Allows(o.Controller, v.You()):
+		f.Controller != ControllerAny && !f.Controller.Allows(o.Controller(), v.You()):
 		return false
 	default:
 		return f.Where == nil || f.Where(v, o)

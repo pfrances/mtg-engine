@@ -69,7 +69,7 @@ func BecomesTargetOfASpell(f ObjectFilter) TriggerCondition[BecameTarget] {
 func YouCast(f ObjectFilter) TriggerCondition[SpellCast] {
 	return Each(func(v View, e SpellCast) bool {
 		spell := v.Object(e.Spell)
-		return spell.Controller == v.You() && f.Matches(v, spell)
+		return spell.Controller() == v.You() && f.Matches(v, spell)
 	}).Described("whenever you cast a spell")
 }
 

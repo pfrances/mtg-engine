@@ -59,14 +59,17 @@ func (v *view) Object(id ObjectID) model.Object {
 	return v.g.object(id, &c)
 }
 
-// object returns the object, of the characteristics, as the model has it.
+// object returns the object, of the characteristics, as the model has it: while the layers apply, what is read of it is noted.
 func (g *Game) object(id ObjectID, c *characteristics) model.Object {
 	o := &g.objects[id]
-	return model.Object{
-		Characteristics: c.Characteristics,
-		ID:              id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
-		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), X: o.x,
+	var read *model.LayerSet
+	if g.layering != nil {
+		read = &g.layeringRead
 	}
+	return model.Object{
+		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
+		Owner: g.owner(id), Counters: model.Counters(o.counters), X: o.x,
+	}.As(c.Characteristics, g.controller(id), read)
 }
 
 func (v *view) Opponents() []PlayerID {

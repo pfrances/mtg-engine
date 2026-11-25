@@ -69,7 +69,7 @@ type Game struct {
 	// table holds the characteristics of the permanents, nil if something changed since they were computed; layering those being computed, nil otherwise;
 	// and before those from before the batch of events happening now, nil if no permanent left the battlefield in it.
 	table, layering, before *table
-	layeringRead            bool // an object was read while the layers apply, since it was last set to false
+	layeringRead            model.LayerSet // the layers that can change what was read of objects while the layers apply, since it was last emptied
 	chooser                 Chooser
 	pcg                     *rand.PCG  // the state of rng, which Clone copies
 	rng                     *rand.Rand // the game's only random source, seeded from the Config
