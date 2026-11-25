@@ -823,3 +823,42 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 		})
 	}
 }
+
+// TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility checks 608.2d: a game waits for the choice of a triggered ability as it resolves, and goes on from it, as does a clone made meanwhile.
+func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
+	t.Parallel()
+
+	uprising := testCreature("Uprising", model.Whenever(model.Enters(model.ObjectFilter{}), model.Do(func(ctx model.Ctx) {
+		ctx.Draw(1, ctx.You())
+		if id, ok := ctx.Choose(ctx.You(), model.Purpose{}, ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})); ok {
+			ctx.Destroy(id)
+		}
+		ctx.GainLife(1, ctx.You())
+	})))
+	g := mustNewMainPhaseWith(t, waiter{}, uprising)
+	source, giant := engine.PutOntoBattlefield(g, 0, "Uprising"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	if _, err := g.PlayLand(0, engine.PutInHand(g, 0, "Forest")[0]); err != nil {
+		t.Fatalf("PlayLand() returned unexpected error: %v", err)
+	}
+	ability := g.Stack()[0]
+	hand := len(g.Hand(0))
+	passAll(g)
+	if c, ok := g.Waiting(); !ok || c.Object != ability || c.Player != 0 {
+		t.Fatalf("Waiting() = %+v, %t, want player 0's choice for the ability", c, ok)
+	}
+	clone := g.Clone()
+	mustAnswer(t, g, 1)
+	mustAnswer(t, clone, 0)
+
+	for name, test := range map[string]struct {
+		g          *engine.Game
+		dead, left engine.ObjectID
+	}{"game": {g, giant, source}, "clone": {clone, source, giant}} {
+		if controls(test.g, 0, test.dead) || !controls(test.g, 0, test.left) {
+			t.Errorf("%s: Permanents(0) = %v, want %d destroyed, not %d", name, test.g.Permanents(0), test.dead, test.left)
+		}
+		if drawn, life := len(test.g.Hand(0))-hand, test.g.Life(0); drawn != 1 || life != 41 || len(test.g.Stack()) > 0 {
+			t.Errorf("%s: drawn %d, Life(0) = %d, %d objects on the stack, want 1, 41, 0", name, drawn, life, len(test.g.Stack()))
+		}
+	}
+}

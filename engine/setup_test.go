@@ -63,3 +63,50 @@ func TestCloneSharesNothingWithTheOriginal(t *testing.T) {
 		t.Errorf("Permanents(0) of the clone = %q, want %q", got, want)
 	}
 }
+
+// TestCloneSharesNoZoneWithTheOriginal checks that what changes a command zone, a graveyard, exile or combat in a game doesn't change them in its clones, nor the other way around.
+func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
+	t.Parallel()
+
+	commander := func(name string) *engine.CardDef {
+		return &engine.CardDef{
+			Name: name, Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary),
+			Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike), Power: 1, Toughness: 1,
+		}
+	}
+	g := mustNewGameInMainPhase(t)
+	first := engine.PutCommanderInCommandZone(g, 0, commander("First"))
+	engine.PutCommanderInCommandZone(g, 0, commander("Second"))
+	for range 2 {
+		engine.PutInGraveyard(g, 0, "Grizzly Bears")
+		engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	}
+	clone := g.Clone()
+	want := engine.Fingerprint(clone)
+
+	if err := g.CastCommander(0, first, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastCommander() returned unexpected error: %v", err)
+	}
+	engine.ReturnFromExile(g, g.Exile()[0])
+	engine.ReturnToHand(g, g.Graveyard(0)[0])
+	passAll(g)
+	if got := engine.Fingerprint(clone); got != want {
+		t.Errorf("clone became\n%s, want it as it was:\n%s", got, want)
+	}
+
+	striker := g.Permanents(0)[1]
+	engine.PutCounters(g, striker, engine.CounterKindPlusOnePlusOne, 1)
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: striker, Defender: 1})
+	mustDealCombatDamage(t, g) // the first combat damage step
+	striking := g.Clone()
+	want = engine.Fingerprint(striking)
+	mustPassUntil(t, g, 6, engine.StepDraw)
+	if got := engine.Fingerprint(striking); got != want {
+		t.Errorf("clone made in combat became\n%s, want it as it was:\n%s", got, want)
+	}
+	mustPassUntil(t, striking, 5, engine.StepPostcombatMain)
+	if got := striking.Life(1); got != 38 {
+		t.Errorf("Life(1) in the clone made in combat = %d, want 38: first strike deals damage once", got)
+	}
+}

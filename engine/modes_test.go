@@ -860,3 +860,68 @@ func TestRule700_2_NumberOfModesDependsOnTheGame(t *testing.T) {
 		t.Errorf("Life(0) = %d, want 51", got)
 	}
 }
+
+// TestRule603_3b_ReflexiveAbilitiesAreOrdered checks 603.12a, 603.3b: two reflexive triggered abilities that trigger in a resolution go on the stack in the order their controller chooses.
+func TestRule603_3b_ReflexiveAbilitiesAreOrdered(t *testing.T) {
+	t.Parallel()
+
+	reckoning := instant("Reckoning", model.ReflexiveThat(func(whenYouDo func(model.Ctx, int)) model.Effect {
+		return model.Do(func(ctx model.Ctx) {
+			whenYouDo(ctx, 1)
+			whenYouDo(ctx, 10)
+		})
+	}, "when you do", func(n int) model.Effect { return model.Do(func(ctx model.Ctx) { ctx.GainLife(n, ctx.You()) }) }))
+	for name, test := range map[string]struct {
+		pick func(g *engine.Game, c engine.Choice) []int
+		want int // the life once the first of them resolved
+	}{
+		"as they triggered": {pick: func(*engine.Game, engine.Choice) []int { return nil }, want: 50},
+		"the other way":     {pick: reversing, want: 41},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMainPhaseWith(t, picker{pick: test.pick}, reckoning)
+			mustCastWith(t, g, 0, "Reckoning", engine.CastChoices{})
+			passAll(g)
+			passAll(g)
+
+			if got := g.Life(0); got != test.want {
+				t.Errorf("Life(0) = %d, want %d", got, test.want)
+			}
+			passAll(g)
+			if got := g.Life(0); got != 51 {
+				t.Errorf("Life(0) = %d, want 51", got)
+			}
+		})
+	}
+}
+
+// TestRule701_15a_GoadedByTwoPlayers checks 701.15a: a creature two players goaded is goaded until the next turn of the last of them.
+func TestRule701_15a_GoadedByTwoPlayers(t *testing.T) {
+	t.Parallel()
+
+	goad := instant("Goad", model.On(anyPermanent(), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) }))
+	cfg := testConfig(t, goad)
+	cfg.Players = append(cfg.Players, cfg.Players[0])
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	g.PassPriority()
+	for p := engine.PlayerID(1); p <= 2; p++ {
+		mustCastWith(t, g, p, "Goad", engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))})
+		if p == 1 {
+			g.PassPriority()
+		}
+	}
+	passAll(g)
+	passAll(g)
+
+	for turn, want := range map[int]bool{2: true, 3: false} {
+		clone := g.Clone()
+		mustPassUntil(t, clone, turn, engine.StepUpkeep)
+		if got := clone.IsGoaded(giant); got != want {
+			t.Errorf("IsGoaded() on turn %d = %t, want %t", turn, got, want)
+		}
+	}
+}
