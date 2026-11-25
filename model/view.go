@@ -8,6 +8,9 @@ type View interface {
 	Source() ObjectID
 	// Object returns the object as it is, or as it last was if it has ceased to exist (608.2h).
 	Object(id ObjectID) Object
+	// CopiableValues returns the copiable values of the object (707.2, 613.2c), which a copy of it has: none of its counters, nor what the effects that aren't copy effects make of it.
+	// For an ability, and what isn't an object, they are the zero value, which no card has.
+	CopiableValues(id ObjectID) CopiableValues
 	// Opponents returns your opponents still in the game, in turn order (102.3).
 	Opponents() []PlayerID
 	// Life returns the life total of the player (119.1).

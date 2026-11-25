@@ -61,6 +61,6 @@ func definition(v model.CopiableValues) *CardDef {
 	}
 	return &CardDef{
 		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes, Power: v.Power, Toughness: v.Toughness,
-		compiled: compileAll(v.Abilities, usual),
+		compiled: compileAll(v.Abilities, usual), values: &v,
 	}
 }

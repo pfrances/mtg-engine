@@ -59,6 +59,13 @@ func (v *view) Object(id ObjectID) model.Object {
 	return v.g.object(id, &c)
 }
 
+func (v *view) CopiableValues(id ObjectID) model.CopiableValues {
+	if !v.g.known(id) || v.g.isAbility(id) {
+		return model.CopiableValues{}
+	}
+	return v.g.copiableValues(id)
+}
+
 // object returns the object, of the characteristics, as the model has it: while the layers apply, what is read of it is noted.
 func (g *Game) object(id ObjectID, c *characteristics) model.Object {
 	o := &g.objects[id]

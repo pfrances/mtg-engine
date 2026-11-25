@@ -33,6 +33,8 @@ type CardDef struct {
 
 	// compiled are the abilities of a card of a [Catalog], which the definition has instead of those above.
 	compiled model.Abilities
+	// values are the copiable values the definition is of; nil for one of the engine's own cards.
+	values *model.CopiableValues
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).

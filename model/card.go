@@ -12,7 +12,7 @@ type Characteristics struct {
 	Toughness  int
 }
 
-// CopiableValues are what is printed on a face of a card (707.2), or what defines a token (111.3). Nothing changes them once built.
+// CopiableValues are what is printed on a face of a card (707.2), or what defines a token (111.3); [View] has those of an object. Nothing changes them once built.
 type CopiableValues struct {
 	Characteristics
 }

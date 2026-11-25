@@ -154,6 +154,7 @@ func (l *layering) start() {
 		a.to = len(l.sets)
 		l.add(a)
 	}
+	// TODO: list these after layer 1 has applied, once the engine has copy effects: they are part of the copiable values (613.2c, 707.2a).
 	for i := range l.table.rows {
 		l.addStatics(l.table.rows[i].id, l.table.rows[i].c.Abilities, zoneBattlefield)
 	}

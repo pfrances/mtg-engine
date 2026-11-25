@@ -916,3 +916,64 @@ func TestRule613_8b_EffectsOfADependencyLoopApplyInTimestampOrder(t *testing.T) 
 		wantPT(t, g, bears, 1, 1)
 	})
 }
+
+// TestRule707_2_ACopyHasTheCopiableValuesOnly checks 707.2, 613.2c, 111.3 on "create a token that's a copy of target creature": it has what is printed, abilities among them, or what defines a token,
+// and neither the counters on the creature nor what other effects make of it, such as its power, its types and the abilities it lost or was given.
+func TestRule707_2_ACopyHasTheCopiableValuesOnly(t *testing.T) {
+	t.Parallel()
+
+	double := sorcery("Double", func(ctx model.Ctx) { ctx.CreateTokens(1, ctx.CopiableValues(ctx.Target(0).Object)) }, aTargetCreature())
+	lord := model.Continuously(model.ObjectFilter{Subtypes: model.ListOf("Elf")}, model.Gets(1, 1))
+	gain := model.Whenever(model.Enters(model.ObjectFilter{This: true}), func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	g := mustStartMain(t, double, testCreature("Original", model.KeywordMenace, gain, lord))
+	elf := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	original := engine.PutOntoBattlefield(g, 0, "Original")
+	engine.PutCounters(g, original, engine.CounterKindPlusOnePlusOne, 1)
+	engine.Affect(g, original, model.DurationEndOfTurn, model.LosesAllAbilities(), model.Has(model.KeywordFlying), model.Gets(2, 2), model.IsAlso(0, "Goblin"))
+	wantPT(t, g, elf, 1, 1)
+
+	for n, of := 1, original; n <= 2; n++ { // then a copy of the copy
+		mustResolve(t, g, "Double", of)
+		passAll(g)
+		if len(g.Permanents(0)) != 2+n {
+			t.Fatalf("permanents = %q, want %d copies of Original", permanentNames(g, 0), n)
+		}
+		of = g.Permanents(0)[1+n]
+
+		wantPT(t, g, of, 1, 1)
+		wantKeyword(t, g, of, engine.KeywordMenace, true)
+		wantKeyword(t, g, of, engine.KeywordFlying, false)
+		wantPT(t, g, elf, 1+n, 1+n)
+		if got := g.Life(0); got != 40+n {
+			t.Errorf("Life(0) = %d, want %d", got, 40+n)
+		}
+	}
+	if got := engine.CountMatching(g, 0, model.ObjectFilter{Subtypes: model.ListOf("Goblin")}); got != 1 {
+		t.Errorf("Goblins = %d, want 1", got)
+	}
+	wantPT(t, g, original, 1+1+2, 1+1+2)
+}
+
+// TestRule707_2_WhatIsNoCardHasNoCopiableValues checks that an ability on the stack (113.1c) and what isn't an object have no copiable values, of which no token is created.
+func TestRule707_2_WhatIsNoCardHasNoCopiableValues(t *testing.T) {
+	t.Parallel()
+
+	copyOf := func(id func(model.Ctx) model.ObjectID) func(model.Ctx) {
+		return func(ctx model.Ctx) { ctx.CreateTokens(1, ctx.CopiableValues(id(ctx))) }
+	}
+	var ability engine.ObjectID
+	g := mustStartMain(t,
+		sorcery("Nothing", copyOf(func(model.Ctx) model.ObjectID { return 0 })),
+		testCreature("Trigger", model.Whenever(model.Enters(model.ObjectFilter{This: true}), func(model.Ctx) {})),
+		sorcery("Ability", copyOf(func(model.Ctx) model.ObjectID { return ability })))
+	mustResolve(t, g, "Nothing")
+	mustCastWith(t, g, 0, "Trigger", engine.CastChoices{})
+	passAll(g)
+	ability = g.Stack()[0]
+	passAll(g)
+	mustResolve(t, g, "Ability")
+
+	if got := len(g.Permanents(0)); got != 1 {
+		t.Errorf("permanents = %q, want Trigger only", permanentNames(g, 0))
+	}
+}

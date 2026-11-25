@@ -139,6 +139,18 @@ func (g *Game) printed(id ObjectID) characteristics {
 	}
 }
 
+// copiableValues returns the copiable values of the object, which is a card or a token (707.2): those printed, as the engine has no copy effects (613.2c).
+// Those of one of the engine's own cards have its own abilities, which no token can be created with.
+func (g *Game) copiableValues(id ObjectID) model.CopiableValues {
+	if g.layering != nil {
+		g.layeringRead |= 1 << model.LayerCopy
+	}
+	if v := g.cards[g.objects[id].card].def.values; v != nil {
+		return *v
+	}
+	return model.CopiableValues{Characteristics: g.printed(id).Characteristics}
+}
+
 // controller returns the player who controls the object (108.4), the only way the engine reads it.
 func (g *Game) controller(id ObjectID) PlayerID { return g.objects[id].controller }
 
