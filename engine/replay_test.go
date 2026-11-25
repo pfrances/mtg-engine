@@ -57,16 +57,16 @@ func mustAnswer(t *testing.T, g *engine.Game, chosen ...int) {
 // its resolution does things before, between and after its choices.
 func gamble() *model.OracleCard {
 	purpose := model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}
-	return instant("Gamble", model.Do(func(ctx model.Ctx) {
+	return instant("Gamble", doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
 		ctx.Draw(1, ctx.You())
 		if id, ok := ctx.Choose(ctx.You(), purpose, ctx.Permanents(model.ObjectFilter{})); ok {
 			ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
-			ctx.Reflexive("when you do", destroyOrGain())
+			whenYouDo(ctx)
 		}
 		ctx.GainLife(1, ctx.You())
 		ctx.SacrificeChosen(1, model.ObjectFilter{}, 0, 1)
 		ctx.Draw(1, ctx.You())
-	}))
+	}, destroyOrGain()))
 }
 
 // newGamble starts a game in which Gamble is about to resolve.

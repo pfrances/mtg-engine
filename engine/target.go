@@ -34,7 +34,7 @@ func (g *Game) announce(source ObjectID, ability *Ability, choices CastChoices, 
 	announcement := ability.announcement(nil)
 	if !announcement.Modal && len(choices.Modes) == 0 {
 		choices.Modes = []int{0}
-	} else if !announcement.Modal || !legalModes(announcement, choices.Modes) {
+	} else if !announcement.Modal || !legalModes(announcement, choices.Modes, v) {
 		return CastChoices{}, ErrIllegalModes
 	}
 	if err := g.checkTargets(targetInstances(announcement, choices.Modes), choices.Targets, v, 0); err != nil {
@@ -43,9 +43,9 @@ func (g *Game) announce(source ObjectID, ability *Ability, choices CastChoices, 
 	return choices, nil
 }
 
-// legalModes reports whether the modes are some that can be chosen together (700.2, 700.2d), in the order printed.
-func legalModes(a model.Announcement, modes []int) bool {
-	if len(modes) < a.Least || len(modes) > a.Most {
+// legalModes reports whether the modes are some that can be chosen together (700.2, 700.2d), in the order printed, as the source and controller see it.
+func legalModes(a model.Announcement, modes []int, v *view) bool {
+	if least, most := a.Number(v); len(modes) < least || len(modes) > most {
 		return false
 	}
 	for i, m := range modes {
@@ -75,7 +75,7 @@ func (g *Game) checkTargets(instances []model.TargetInstance, targets [][]Target
 		return ErrWrongNumberOfTargets
 	}
 	for i, instance := range instances {
-		if len(targets[i]) < instance.Least || len(targets[i]) > instance.Most {
+		if least, most := instance.Number(v); len(targets[i]) < least || len(targets[i]) > most {
 			return ErrWrongNumberOfTargets
 		}
 		for j, t := range targets[i] {
@@ -163,16 +163,18 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, x int) Options {
 // options returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.
 // The spell or ability is the one on the stack, or 0 if it isn't there yet.
 func (g *Game) options(a model.Announcement, v *view, spell ObjectID) Options {
-	o := Options{Least: a.Least, Most: a.Most, MoreThanOnce: a.MoreThanOnce}
+	least, most := a.Number(v)
+	o := Options{Least: least, Most: most, MoreThanOnce: a.MoreThanOnce}
 modes:
 	for i, m := range a.Modes {
 		option := ModeOption{Mode: i, Text: m.Text}
 		for _, instance := range m.Targets {
 			candidates := g.candidates(instance, v, spell)
-			if len(candidates) < instance.Least {
+			least, most := instance.Number(v)
+			if len(candidates) < least {
 				continue modes // 700.2a-b
 			}
-			option.Targets = append(option.Targets, TargetOptions{instance.Least, instance.Most, candidates})
+			option.Targets = append(option.Targets, TargetOptions{least, most, candidates})
 		}
 		o.Modes = append(o.Modes, option)
 	}

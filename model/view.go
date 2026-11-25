@@ -95,7 +95,6 @@ type Ctx interface {
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
 	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone
 
-	// Reflexive creates a reflexive triggered ability (603.12) and has it trigger at once, the instructions having seen that its trigger event happened during the resolution:
-	// "when you do, [effect]", which the description says. Its targets and modes are chosen as it is put on the stack, after the resolution.
-	Reflexive(when string, effect Effect)
+	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
+	Trigger(r ReflexiveTriggering)
 }

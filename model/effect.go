@@ -14,18 +14,26 @@ import (
 type Effect struct {
 	announcement Announcement
 	resolve      []func(ctx Ctx, legal [][]Target) // for each mode, given the legal targets of each of its instances of the word "target"
+	reflexive    []Effect                          // the effects of the reflexive triggered abilities it can create, or what they are checked by
 	err          error                             // why it isn't an effect, if it isn't
 }
 
 // Announcement is what the controller of a spell or ability chooses as they put it on the stack (601.2b-c, 602.2b, 603.3c-d).
 // What isn't modal has one mode, which is chosen. Its slices are shared, so read-only.
 type Announcement struct {
-	Modal bool // it is modal (700.2)
-	// Least and Most are how many modes are chosen; a mode counts each time it is, if it can be chosen more than once (700.2d).
-	Least, Most  int
-	MoreThanOnce bool
+	Modal        bool // it is modal (700.2)
+	MoreThanOnce bool // a mode can be chosen more than once (700.2d)
 	Modes        []AnnouncedMode
+	least, most  count
 }
+
+// NotModal returns what is chosen for what isn't modal and has the instances of the word "target".
+func NotModal(targets ...TargetInstance) Announcement {
+	return Announcement{least: count{fixed: 1}, most: count{fixed: 1}, Modes: []AnnouncedMode{{Targets: targets}}}
+}
+
+// Number returns at least and at most how many modes are chosen, as the view sees it as they are; a mode counts each time it is chosen.
+func (a Announcement) Number(v View) (least, most int) { return a.least.in(v), a.most.in(v) }
 
 // AnnouncedMode is what is chosen for a mode, once it is.
 type AnnouncedMode struct {
@@ -38,7 +46,7 @@ func Do(instructions func(Ctx)) Effect {
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect(nil, func(ctx Ctx, _ [][]Target) { instructions(ctx) })
+	return newEffect(func(ctx Ctx, _ [][]Target) { instructions(ctx) })
 }
 
 // DoThat returns what [WheneverThat] is given for an effect that targets nothing.
@@ -56,7 +64,7 @@ func On[R any](t Targets[R], instructions func(ctx Ctx, legal []R)) Effect {
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect([]TargetInstance{t.instance}, func(ctx Ctx, legal [][]Target) { instructions(ctx, t.of(legal[0])) })
+	return newEffect(func(ctx Ctx, legal [][]Target) { instructions(ctx, t.of(legal[0])) }, t.instance)
 }
 
 // OnTwo is [On] for two instances of the word "target". The same object or player can be chosen for both (115.3).
@@ -64,7 +72,7 @@ func OnTwo[R, S any](first Targets[R], second Targets[S], instructions func(ctx 
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect([]TargetInstance{first.instance, second.instance}, func(ctx Ctx, legal [][]Target) { instructions(ctx, first.of(legal[0]), second.of(legal[1])) })
+	return newEffect(func(ctx Ctx, legal [][]Target) { instructions(ctx, first.of(legal[0]), second.of(legal[1])) }, first.instance, second.instance)
 }
 
 // Mode is one of the options of a modal spell or ability (700.2): its text, as printed, and its effect.
@@ -83,10 +91,11 @@ func ChooseOne(modes ...Mode) Effect { return Choose(1, 1, modes...) }
 func ChooseUpToOne(modes ...Mode) Effect { return Choose(0, 1, modes...) }
 
 // Choose is "choose [a number] —", the number being at least least and at most most (700.2), each mode once unless [Effect.MoreThanOnce].
-func Choose(least, most int, modes ...Mode) Effect {
-	e := Effect{announcement: Announcement{Modal: true, Least: least, Most: most}}
-	if least < 0 || most < max(least, 1) {
-		return e.failing(fmt.Errorf("a choice of %d to %d modes", least, most))
+// A number that isn't fixed is determined as the modes are chosen: "if you control a commander as you cast this spell, you may choose both".
+func Choose[L, M Number](least L, most M, modes ...Mode) Effect {
+	e := Effect{announcement: Announcement{Modal: true, least: countOf(least), most: countOf(most)}}
+	if a := e.announcement; a.least.isLess(count{}) || a.most.isLess(a.least) || a.most.isLess(count{fixed: 1}) {
+		return e.failing(fmt.Errorf("a choice of %d to %d modes", a.least.fixed, a.most.fixed))
 	}
 	for _, m := range modes {
 		switch {
@@ -99,6 +108,7 @@ func Choose(least, most int, modes ...Mode) Effect {
 		default:
 			e.announcement.Modes = append(e.announcement.Modes, AnnouncedMode{m.text, m.effect.announcement.Modes[0].Targets})
 			e.resolve = append(e.resolve, m.effect.resolve[0])
+			e.reflexive = append(e.reflexive, m.effect.reflexive...)
 		}
 	}
 	return e
@@ -125,9 +135,9 @@ func (e Effect) Resolve(ctx Ctx, modes []int, legal [][]Target) {
 	}
 }
 
-func newEffect(targets []TargetInstance, resolve func(ctx Ctx, legal [][]Target)) Effect {
+func newEffect(resolve func(ctx Ctx, legal [][]Target), targets ...TargetInstance) Effect {
 	return Effect{
-		announcement: Announcement{Least: 1, Most: 1, Modes: []AnnouncedMode{{Targets: targets}}},
+		announcement: NotModal(targets...),
 		resolve:      []func(Ctx, [][]Target){resolve},
 	}
 }

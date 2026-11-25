@@ -17,6 +17,10 @@ func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
 
 func nothing(model.Ctx) {}
 
+func reflexive(effect model.Effect) model.Effect {
+	return model.Reflexive(model.Do, "when you do", effect)
+}
+
 func onObjects(model.Ctx, []model.ObjectID) {}
 
 func onPlayers(model.Ctx, []model.PlayerID) {}
@@ -61,7 +65,17 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "no_instructions_on_a_target", card: model.Sorcery(named, model.On[model.ObjectID](model.TargetPermanent(model.ObjectFilter{}), nil)), wantErr: true},
 		{name: "target_card_in_a_hand", card: model.Sorcery(named, model.On(model.TargetCardIn(model.ZoneHand, model.ObjectFilter{}), onObjects)), wantErr: true},
 		{name: "target_card_in_a_graveyard", card: model.Sorcery(named, model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{}), onObjects))},
-		{name: "up_to_no_target", card: model.Sorcery(named, model.On(model.UpTo(0, model.TargetOpponent()), onPlayers)), wantErr: true},
+		{name: "up_to_minus_one_target", card: model.Sorcery(named, model.On(model.UpTo(-1, model.TargetOpponent()), onPlayers)), wantErr: true},
+		{name: "up_to_no_target", card: model.Sorcery(named, model.On(model.UpTo(0, model.TargetOpponent()), onPlayers))},
+		{name: "x_targets", card: model.Sorcery(named, model.On(model.Exactly(model.View.X, model.TargetOpponent()), onPlayers))},
+		{
+			name: "up_to_that_many_targets",
+			card: creature(model.WheneverThat(model.DealsCombatDamageToAPlayer(model.ObjectFilter{}), func(damage model.PlayerDamaged) model.Effect {
+				return model.On(model.UpTo(damage.Amount, model.TargetOpponent()), onPlayers)
+			})),
+		},
+		{name: "choose_one_to_x", card: model.Sorcery(named, model.Choose(1, model.View.X, model.NewMode("Do nothing.", spell)))},
+		{name: "choose_minus_one", card: model.Sorcery(named, model.Choose(-1, model.View.X, model.NewMode("Do nothing.", spell))), wantErr: true},
 		{name: "up_to_two_up_to_two", card: model.Sorcery(named, model.On(model.UpTo(2, model.UpTo(2, model.TargetOpponent())), onPlayers)), wantErr: true},
 		{name: "choose_one", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell)))},
 		{name: "choose_three_of_two", card: model.Sorcery(named, model.Choose(3, 3, model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell))), wantErr: true},
@@ -73,6 +87,13 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "more_than_once_without_modes", card: model.Sorcery(named, spell.MoreThanOnce()), wantErr: true},
 		{name: "no_second_target", card: model.Sorcery(named, model.OnTwo(model.TargetOpponent(), model.Targets[model.ObjectID]{}, func(model.Ctx, []model.PlayerID, []model.ObjectID) {})), wantErr: true},
 		{name: "no_instructions_on_two_targets", card: model.Sorcery(named, model.OnTwo[model.PlayerID, model.PlayerID](model.TargetOpponent(), model.TargetOpponent(), nil)), wantErr: true},
+		{name: "reflexive", card: model.Sorcery(named, reflexive(spell))},
+		{name: "reflexive_without_effect", card: model.Sorcery(named, reflexive(model.Effect{})), wantErr: true},
+		{name: "reflexive_without_instructions", card: model.Sorcery(named, model.Reflexive(func(func(model.Ctx)) model.Effect { return model.Do(nil) }, "when you do", spell)), wantErr: true},
+		{name: "reflexive_of_nothing", card: model.Sorcery(named, model.ReflexiveThat[int](nil, "when you do", func(int) model.Effect { return spell })), wantErr: true},
+		{name: "reflexive_that_of_nothing", card: model.Sorcery(named, model.ReflexiveThat(func(func(model.Ctx, int)) model.Effect { return spell }, "when you do", nil)), wantErr: true},
+		{name: "reflexive_of_a_mode_without_effect", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", reflexive(model.Do(nil))))), wantErr: true},
+		{name: "reflexive_of_a_reflexive_without_effect", card: model.Sorcery(named, reflexive(reflexive(model.Do(nil)))), wantErr: true},
 		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
 		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, model.Do(nothing))), wantErr: true},
 		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), model.Do(nothing))), wantErr: true},

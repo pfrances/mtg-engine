@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"mtg-engine/model"
 )
 
 // verify does the acts of the journal again, with the answers given, and has the function the game was configured with told if they come to another game, or to another choice waited for.
@@ -26,6 +28,16 @@ func (g *Game) verify() {
 			g.check(fmt.Errorf("%w: %s\nwas %s", ErrNotDeterministic, is[i], was[i]))
 			return
 		}
+	}
+}
+
+// checkTriggering tells, if the game verifies, why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
+func (g *Game) checkTriggering(source ObjectID, t *model.Triggering) {
+	if g.check == nil {
+		return
+	}
+	if err := t.Check(); err != nil {
+		g.check(fmt.Errorf("a triggered ability of %s: %w", g.Name(source), err))
 	}
 }
 

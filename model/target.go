@@ -50,8 +50,16 @@ type TargetSpec struct {
 // TargetInstance is one instance of the word "target" in a text (115.1, 115.3): what its targets can be, any of the specs, and how many are chosen (601.2c).
 type TargetInstance struct {
 	AnyOf       []TargetSpec
-	Least, Most int
+	least, most count
 }
+
+// OneTarget is one instance of the word "target" with one target, of the spec.
+func OneTarget(s TargetSpec) TargetInstance {
+	return TargetInstance{AnyOf: []TargetSpec{s}, least: count{fixed: 1}, most: count{fixed: 1}}
+}
+
+// Number returns at least and at most how many targets are chosen, as the view sees it as they are (601.2c): it doesn't change from then on.
+func (t TargetInstance) Number(v View) (least, most int) { return t.least.in(v), t.most.in(v) }
 
 // Targets is one instance of the word "target" for an effect that is given what each of its targets is to it, an object ID or a player say.
 type Targets[R any] struct {
@@ -107,7 +115,7 @@ func Or(a, b Targets[ObjectID]) Targets[ObjectID] {
 // PlayerOr is "target player or [permanent]", one instance of the word "target", which is a [Recipient] to the effect.
 func PlayerOr(p Targets[PlayerID], o Targets[ObjectID]) Targets[Recipient] {
 	return Targets[Recipient]{
-		instance: TargetInstance{AnyOf: slices.Concat(p.instance.AnyOf, o.instance.AnyOf), Least: 1, Most: 1},
+		instance: TargetInstance{AnyOf: slices.Concat(p.instance.AnyOf, o.instance.AnyOf), least: count{fixed: 1}, most: count{fixed: 1}},
 		read: func(t Target) Recipient {
 			if t.Object == 0 {
 				return RecipientPlayer(t.Player)
@@ -118,25 +126,27 @@ func PlayerOr(p Targets[PlayerID], o Targets[ObjectID]) Targets[Recipient] {
 }
 
 // UpTo is "up to [a number of] target [something]" (115.6).
-func UpTo[R any](n int, t Targets[R]) Targets[R] { return several(0, n, t) }
+func UpTo[R any, N Number](n N, t Targets[R]) Targets[R] { return several(count{}, countOf(n), t) }
 
-// Exactly is "[a number of] target [something]".
-func Exactly[R any](n int, t Targets[R]) Targets[R] { return several(n, n, t) }
+// Exactly is "[a number of] target [something]": "X target creatures" is Exactly(View.X, ...).
+func Exactly[R any, N Number](n N, t Targets[R]) Targets[R] {
+	return several(countOf(n), countOf(n), t)
+}
 
-func several[R any](least, most int, t Targets[R]) Targets[R] {
-	if t.instance.Least != 1 || t.instance.Most != 1 {
+func several[R any](least, most count, t Targets[R]) Targets[R] {
+	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
 		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects
 	}
-	t.instance.Least, t.instance.Most = least, most
+	t.instance.least, t.instance.most = least, most
 	return t
 }
 
 func targetAnObject(s TargetSpec) Targets[ObjectID] {
-	return Targets[ObjectID]{instance: TargetInstance{AnyOf: []TargetSpec{s}, Least: 1, Most: 1}, read: func(t Target) ObjectID { return t.Object }}
+	return Targets[ObjectID]{instance: OneTarget(s), read: func(t Target) ObjectID { return t.Object }}
 }
 
 func targetThePlayer(s TargetSpec) Targets[PlayerID] {
-	return Targets[PlayerID]{instance: TargetInstance{AnyOf: []TargetSpec{s}, Least: 1, Most: 1}, read: func(t Target) PlayerID { return t.Player }}
+	return Targets[PlayerID]{instance: OneTarget(s), read: func(t Target) PlayerID { return t.Player }}
 }
 
 // check returns why it isn't an instance of the word "target", if it isn't.
@@ -144,8 +154,8 @@ func (t TargetInstance) check() error {
 	if len(t.AnyOf) == 0 {
 		return errors.New("nothing that can be targeted") // 115.1
 	}
-	if t.Least < 0 || t.Most < max(t.Least, 1) {
-		return fmt.Errorf("%d to %d targets", t.Least, t.Most) // 601.2c
+	if t.least.isLess(count{}) || t.most.isLess(count{}) {
+		return fmt.Errorf("%d to %d targets", t.least.fixed, t.most.fixed) // 107.1b; there may be 0, as X may be
 	}
 	for _, s := range t.AnyOf {
 		switch s.Kind {

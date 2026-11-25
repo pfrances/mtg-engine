@@ -17,28 +17,30 @@ func TestVerifyTellsWhatIsntDeterministic(t *testing.T) {
 	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 	tests := []struct {
 		name   string
-		effect func(ctx model.Ctx, n int) // given how many times it was run
+		effect func(ctx model.Ctx, n int, whenYouDo func(model.Ctx)) // given how many times it was run
 		want   bool
 	}{
-		{name: "nothing_kept", effect: func(ctx model.Ctx, _ int) { ctx.GainLife(len(ctx.Permanents(creatures)), ctx.You()) }},
-		{name: "nothing_done_of_it", effect: func(ctx model.Ctx, n int) { ctx.GainLife(min(n, 1), ctx.You()) }},
-		{name: "amount", effect: func(ctx model.Ctx, n int) { ctx.GainLife(n, ctx.You()) }, want: true},
-		{name: "object", effect: func(ctx model.Ctx, n int) { ctx.Destroy(ctx.Permanents(creatures)[n%2]) }, want: true},
-		{name: "counters", effect: func(ctx model.Ctx, n int) {
+		{name: "nothing_kept", effect: func(ctx model.Ctx, _ int, _ func(model.Ctx)) { ctx.GainLife(len(ctx.Permanents(creatures)), ctx.You()) }},
+		{name: "nothing_done_of_it", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) { ctx.GainLife(min(n, 1), ctx.You()) }},
+		{name: "amount", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) { ctx.GainLife(n, ctx.You()) }, want: true},
+		{name: "object", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) { ctx.Destroy(ctx.Permanents(creatures)[n%2]) }, want: true},
+		{name: "counters", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) {
 			ctx.PutCounters(model.CounterKindPlusOnePlusOne, n, ctx.Permanents(creatures)[0])
 		}, want: true},
-		{name: "options", effect: func(ctx model.Ctx, n int) { ctx.Choose(ctx.You(), model.Purpose{}, ctx.Permanents(creatures)[n%2:]) }, want: true},
-		{name: "choice", effect: func(ctx model.Ctx, n int) {
+		{name: "options", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) {
+			ctx.Choose(ctx.You(), model.Purpose{}, ctx.Permanents(creatures)[n%2:])
+		}, want: true},
+		{name: "choice", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) {
 			if n%2 == 0 {
 				ctx.May(ctx.You(), model.Purpose{})
 			}
 		}, want: true},
-		{name: "trigger", effect: func(ctx model.Ctx, n int) {
+		{name: "trigger", effect: func(ctx model.Ctx, n int, whenYouDo func(model.Ctx)) {
 			if n%2 == 0 {
-				ctx.Reflexive("when you do", destroyOrGain())
+				whenYouDo(ctx)
 			}
 		}, want: true},
-		{name: "order", effect: func(ctx model.Ctx, n int) {
+		{name: "order", effect: func(ctx model.Ctx, n int, _ func(model.Ctx)) {
 			ids := ctx.Hand(ctx.You(), model.ObjectFilter{})
 			if n%2 == 0 {
 				slices.Reverse(ids)
@@ -52,10 +54,10 @@ func TestVerifyTellsWhatIsntDeterministic(t *testing.T) {
 
 			n := 0
 			var told error
-			cfg := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) {
+			cfg := testConfig(t, instant("Spell", doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
 				n++
-				tc.effect(ctx, n)
-			})))
+				tc.effect(ctx, n, whenYouDo)
+			}, destroyOrGain())))
 			cfg.Verify = func(err error) { told = err }
 			g := mustNewGameFrom(t, cfg)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -70,6 +72,51 @@ func TestVerifyTellsWhatIsntDeterministic(t *testing.T) {
 
 			if got := errors.Is(told, engine.ErrNotDeterministic); got != tc.want {
 				t.Errorf("told %v, want an error %t", told, tc.want)
+			}
+		})
+	}
+}
+
+// TestVerifyTellsOfATriggeredAbilityThatDoesntFit checks that a game that is verified tells of the effect of a triggered ability that, for what its trigger event determined, isn't one,
+// or has other modes or targets than the effect the card was checked by (603.3c-d).
+func TestVerifyTellsOfATriggeredAbilityThatDoesntFit(t *testing.T) {
+	t.Parallel()
+
+	gain := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	for name, test := range map[string]struct {
+		effect model.Effect
+		want   bool
+	}{"fits": {effect: gain}, "no effect": {effect: model.Effect{}, want: true}, "a target": {effect: gainTarget(), want: true}, "modes": {effect: destroyOrGain(), want: true}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			of := func(determined int) model.Effect {
+				if determined == 0 {
+					return gain
+				}
+				return test.effect
+			}
+			var told int
+			cfg := testConfig(t,
+				testCreature("Bell", model.WheneverThat(model.EachThat(func(_ model.View, e model.SpellCast) (int, bool) { return 1, true }), of)),
+				instant("Spell", model.ReflexiveThat(func(trigger func(model.Ctx, int)) model.Effect {
+					return model.Do(func(ctx model.Ctx) { trigger(ctx, 1) })
+				}, "when you do", of)))
+			cfg.Verify = func(error) { told++ }
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 0, "Bell")
+
+			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
+			if got := told > 0; got != test.want {
+				t.Errorf("told %d times of the triggered ability, want some %t", told, test.want)
+			}
+			told = 0
+			for range 3 {
+				passAll(g)
+			}
+			if got := told > 0; got != test.want {
+				t.Errorf("told %d times of the reflexive triggered ability, want some %t", told, test.want)
 			}
 		})
 	}

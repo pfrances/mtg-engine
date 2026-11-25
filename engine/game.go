@@ -92,7 +92,8 @@ type Config struct {
 	// It is for playing games out fast; see [Game.SetUnreplayable].
 	Unreplayable bool
 	// Verify, if it isn't nil, has the game do again what it keeps to be replayed, after each act of a player, and is told when that doesn't come to the same:
-	// the effect of a card isn't deterministic, or keeps a state of its own. It is for testing cards, and slow.
+	// the effect of a card isn't deterministic, or keeps a state of its own. It is also told of the effect of a triggered ability that isn't one,
+	// for what its trigger event determined, which the catalog can't check. It is for testing cards, and slow.
 	Verify func(error)
 }
 

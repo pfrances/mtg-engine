@@ -312,14 +312,15 @@ func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID)
 	return r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.ctx.object)
 }
 
-func (r *resolution) Reflexive(when string, effect model.Effect) {
-	t, err := model.NewReflexive(effect)
-	if err != nil {
-		return // no catalog checks an effect built by another
+func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
+	t, ok := reflexive.Triggering()
+	if !ok {
+		return
 	}
+	r.g.checkTriggering(r.source, t)
 	r.g.triggerings++
 	r.g.pending = append(r.g.pending, pendingTrigger{
-		Source: r.source, Ability: -1, ID: r.g.triggerings, Condition: when, triggering: t,
+		Source: r.source, Ability: -1, ID: r.g.triggerings, Condition: reflexive.String(), triggering: t,
 		controller: r.you, ability: &Ability{},
 	})
 }

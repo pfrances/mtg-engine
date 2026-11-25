@@ -69,14 +69,19 @@ func (e Effect) check() error {
 	if len(e.resolve) == 0 {
 		return errNoInstructions // 113.3a, 603.1
 	}
-	if a := e.announcement; a.Least > len(a.Modes) && !a.MoreThanOnce {
-		return fmt.Errorf("a choice of %d modes among %d", a.Least, len(a.Modes)) // 700.2d
+	if a := e.announcement; (count{fixed: len(a.Modes)}).isLess(a.least) && !a.MoreThanOnce {
+		return fmt.Errorf("a choice of %d modes among %d", a.least.fixed, len(a.Modes)) // 700.2d
 	}
 	for _, m := range e.announcement.Modes {
 		for i, t := range m.Targets {
 			if err := t.check(); err != nil {
 				return fmt.Errorf("target %d: %w", i, err)
 			}
+		}
+	}
+	for _, r := range e.reflexive {
+		if err := r.check(); err != nil {
+			return fmt.Errorf("a reflexive triggered ability: %w", err)
 		}
 	}
 	return nil

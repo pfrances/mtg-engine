@@ -222,6 +222,7 @@ func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTri
 	for i := range triggerings {
 		if triggerings[i].If(v) {
 			t.triggering = &triggerings[i]
+			g.checkTriggering(t.Source, t.triggering)
 			t.Condition = t.ability.triggered.String()
 			found = append(found, foundTrigger{t, t.triggering.First()})
 		}

@@ -42,6 +42,13 @@ func destroyOrGain() model.Effect {
 	)
 }
 
+// doAndWhenYouDo returns the effect that does what the instructions say, with the effect of its reflexive triggered ability, "when you do".
+func doAndWhenYouDo(instructions func(ctx model.Ctx, whenYouDo func(model.Ctx)), effect model.Effect) model.Effect {
+	return model.Reflexive(func(whenYouDo func(model.Ctx)) model.Effect {
+		return model.Do(func(ctx model.Ctx) { instructions(ctx, whenYouDo) })
+	}, "when you do", effect)
+}
+
 // TestRule601_2b_ModeIsChosenAsTheSpellIsCast checks 601.2b, 700.2a, 700.2d: the modes of a modal spell are chosen as it is cast, as many as it says, each once,
 // and it has the effects of those only.
 func TestRule601_2b_ModeIsChosenAsTheSpellIsCast(t *testing.T) {
@@ -384,12 +391,11 @@ func TestRule118_12_IfYouDoIsAboutTheChoice(t *testing.T) {
 func TestRule603_12_WhenYouDo(t *testing.T) {
 	t.Parallel()
 
-	offering := instant("Offering", model.Do(func(ctx model.Ctx) {
+	offering := instant("Offering", doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
 		for range ctx.SacrificeChosen(2, model.ObjectFilter{}, ctx.You()) {
-			ctx.Reflexive("when you do", destroyOrGain())
+			whenYouDo(ctx)
 		}
-		ctx.Reflexive("never", model.Effect{}) // isn't an effect
-	}))
+	}, destroyOrGain()))
 	var modes, targets int
 	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
@@ -703,5 +709,154 @@ func TestRule800_4a_AbilityOfAPlayerWhoLeftIsntPutOnTheStack(t *testing.T) {
 
 	if got := g.Triggered(); len(got) > 0 || len(g.Stack()) > 0 {
 		t.Errorf("Triggered() = %+v, Stack() = %v, want none", got, g.Stack())
+	}
+}
+
+// TestRule603_12_EachReflexiveAbilityIsItsOwn checks 603.12, 603.3d: two reflexive triggered abilities of an effect are each their own, and the effect of one uses what its trigger event determined,
+// for its targets too, whatever its controller controls by then.
+func TestRule603_12_EachReflexiveAbilityIsItsOwn(t *testing.T) {
+	t.Parallel()
+
+	withLessPower := func(than int) model.ObjectFilter {
+		return model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Power < than }}
+	}
+	fling := instant("Fling", model.Reflexive(func(whenYouDraw func(model.Ctx)) model.Effect {
+		return model.ReflexiveThat(func(whenYouSacrifice func(model.Ctx, int)) model.Effect {
+			return model.Do(func(ctx model.Ctx) {
+				for _, sacrificed := range ctx.SacrificeChosen(1, model.ObjectFilter{}, ctx.You()) {
+					whenYouSacrifice(ctx, ctx.Object(sacrificed.Object).Power)
+				}
+				ctx.Draw(1, ctx.You())
+				whenYouDraw(ctx)
+			})
+		}, "when you sacrifice a permanent this way", func(power int) model.Effect {
+			return model.On(model.TargetPermanent(withLessPower(power)), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Destroy(targets...)
+				ctx.GainLife(power, ctx.You())
+			})
+		})
+	}, "when you draw a card this way", model.Do(func(ctx model.Ctx) { ctx.GainLife(10, ctx.You()) })))
+	var offered []engine.Option
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionTarget {
+			offered = c.Options
+		}
+		return nil
+	}}, fling)
+	engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
+	bears := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
+	mustCastWith(t, g, 0, "Fling", engine.CastChoices{})
+
+	for range 3 {
+		passAll(g)
+	}
+
+	if want := []engine.Option{{Kind: engine.OptionKindObject, Object: bears[0]}, {Kind: engine.OptionKindObject, Object: bears[1]}}; !slices.Equal(offered, want) {
+		t.Errorf("targets offered = %v, want %v", offered, want)
+	}
+	if got := g.Life(0); got != 53 || controls(g, 1, bears[0]) {
+		t.Errorf("Life(0) = %d, creature still there %t, want 53, false", got, controls(g, 1, bears[0]))
+	}
+}
+
+// TestRule601_2c_XTargets checks 601.2c, 107.3a: a spell with X targets has as many as the value announced for X, which may be 0.
+func TestRule601_2c_XTargets(t *testing.T) {
+	t.Parallel()
+
+	swine := model.Sorcery(model.CopiableValues{Name: "Swine", ManaCost: model.ManaCost{X: 1}}, model.On(model.Exactly(model.View.X, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) {
+		ctx.GainLife(len(ctx.Exile(targets...)), ctx.You())
+	}))
+	for name, test := range map[string]struct {
+		x, targets int
+		want       error
+	}{
+		"as many": {x: 2, targets: 2}, "none": {}, "fewer": {x: 2, targets: 1, want: engine.ErrWrongNumberOfTargets}, "more": {x: 1, targets: 2, want: engine.ErrWrongNumberOfTargets},
+		"more than there are": {x: 4, targets: 3, want: engine.ErrWrongNumberOfTargets},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMainPhaseWith(t, nil, swine)
+			var targets []engine.Target
+			for range 3 {
+				targets = append(targets, engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")))
+			}
+			for range 4 {
+				engine.AddMana(g, 0, engine.ColorBlue)
+			}
+			card := engine.PutInHand(g, 0, "Swine")[0]
+			if got, want := len(g.CastOptions(0, card, test.x).Modes) > 0, test.x <= 3; got != want {
+				t.Errorf("CastOptions() with X = %d has a mode: %t, want %t", test.x, got, want)
+			}
+
+			err := g.CastSpell(0, card, engine.CastChoices{X: test.x, Targets: [][]engine.Target{targets[:test.targets]}})
+
+			if !errors.Is(err, test.want) {
+				t.Fatalf("CastSpell() error = %v, want %v", err, test.want)
+			}
+			passAll(g)
+			if got, want := g.Life(0), 40+test.targets; err == nil && got != want {
+				t.Errorf("Life(0) = %d, want %d", got, want)
+			}
+		})
+	}
+}
+
+// TestRule603_3d_UpToThatManyTargets checks 603.3d, 601.2c: a triggered ability has up to as many targets as its trigger event determined.
+func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
+	t.Parallel()
+
+	var most []int
+	reaper := testCreature("Reaper", model.WheneverThat(model.DealsCombatDamageToAPlayer(model.ObjectFilter{This: true}), func(damage model.PlayerDamaged) model.Effect {
+		return model.On(model.UpTo(damage.Amount, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.GainLife(len(targets), ctx.You()) })
+	}))
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		most = append(most, c.Most)
+		return []int{1, 2}
+	}}, reaper)
+	id := engine.PutOntoBattlefield(g, 0, "Reaper")
+	engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 1)
+	for range 3 {
+		engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	}
+
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: id, Defender: 1})
+	mustDealCombatDamage(t, g)
+	passAll(g)
+
+	if got := g.Life(0); !slices.Equal(most, []int{2}) || got != 42 {
+		t.Errorf("most targets = %v, Life(0) = %d, want [2], 42", most, got)
+	}
+}
+
+// TestRule700_2_NumberOfModesDependsOnTheGame checks 700.2, 601.2b: the number of modes that can be chosen is determined as they are, from the game as it is then, and doesn't change.
+func TestRule700_2_NumberOfModesDependsOnTheGame(t *testing.T) {
+	t.Parallel()
+
+	both := func(v model.View) int {
+		if len(v.Permanents(model.ObjectFilter{Controller: model.ControllerYou})) > 0 {
+			return 2
+		}
+		return 1
+	}
+	gain := func(n int) model.Effect { return model.Do(func(ctx model.Ctx) { ctx.GainLife(n, ctx.You()) }) }
+	will := instant("Will", model.Choose(1, both, model.NewMode("You gain 1 life.", gain(1)), model.NewMode("You gain 10 life.", gain(10))))
+	g := mustNewMainPhaseWith(t, nil, will)
+	card := engine.PutInHand(g, 0, "Will")[0]
+	if got := g.CastOptions(0, card, 0); got.Least != 1 || got.Most != 1 {
+		t.Errorf("modes chosen = %d to %d, want 1 to 1", got.Least, got.Most)
+	}
+	if err := g.CastSpell(0, card, engine.CastChoices{Modes: []int{0, 1}}); !errors.Is(err, engine.ErrIllegalModes) {
+		t.Errorf("CastSpell() with both modes: error = %v, want %v", err, engine.ErrIllegalModes)
+	}
+	ring := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	mustCastWith(t, g, 0, "Will", engine.CastChoices{Modes: []int{0, 1}})
+	engine.ExilePermanent(g, ring)
+
+	passAll(g)
+
+	if got := g.Life(0); got != 51 {
+		t.Errorf("Life(0) = %d, want 51", got)
 	}
 }

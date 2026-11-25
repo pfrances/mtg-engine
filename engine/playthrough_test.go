@@ -64,26 +64,28 @@ func choosyCards() []*model.OracleCard {
 		testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(7, ps...) }))),
 		testCreature("Bell", model.Whenever(model.YouCast(model.ObjectFilter{}), model.ChooseUpToOne(
 			model.NewMode("Return target permanent to its owner's hand.", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) { ctx.ReturnToHand(ids...) })),
-			model.NewMode("Destroy up to two target permanents.", model.On(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
-				if len(ctx.Destroy(ids...)) > 0 {
-					ctx.Reflexive("when you do", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Exile(ids...) }))
-				}
-			})),
+			model.NewMode("Destroy up to two target permanents.", model.Reflexive(func(whenYouDo func(model.Ctx)) model.Effect {
+				return model.On(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
+					if len(ctx.Destroy(ids...)) > 0 {
+						whenYouDo(ctx)
+					}
+				})
+			}, "when you do", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Exile(ids...) }))),
 			model.NewMode("Target player gets four poison counters. Proliferate.", model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) {
 				ctx.GetCounters(model.CounterKindPoison, 4, ps...)
 				ctx.Proliferate()
 			})),
 		))),
-		instant("Edict", model.Do(func(ctx model.Ctx) {
+		instant("Edict", doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
 			ctx.SacrificeChosen(1, model.ObjectFilter{}, append(ctx.Opponents(), ctx.You())...)
 			ctx.Draw(2, ctx.You())
 			if ids := ctx.Order(ctx.You(), model.Purpose{}, ctx.Hand(ctx.You(), model.ObjectFilter{})); len(ids) > 0 {
 				ctx.Exile(ids[0])
 			}
 			if ctx.MayPayLife(ctx.You(), 5) {
-				ctx.Reflexive("when you do", destroyOrGain())
+				whenYouDo(ctx)
 			}
-		})),
+		}, destroyOrGain())),
 	}
 }
 

@@ -24,8 +24,8 @@ func Whenever[T any](condition TriggerCondition[T], effect Effect) TriggeredAbil
 }
 
 // WheneverThat is [Whenever] for an effect that uses what the trigger event determined, for its targets too: "target creature that player controls" (603.3d).
-// What the effect's modes and targets are doesn't depend on the value determined, only what can be chosen for them does:
-// the effect for the zero value is what the card is checked by.
+// What the effect's modes and targets are doesn't depend on the value determined, only what can be chosen for them, and how many are, does:
+// the effect for the zero value is what the card is checked by, and [Triggering.Check] checks the others.
 func WheneverThat[T any](condition TriggerCondition[T], effect func(determined T) Effect) TriggeredAbility {
 	if effect == nil {
 		return TriggeredAbility{err: errNoInstructions}
@@ -53,7 +53,7 @@ func whenever[T any](condition TriggerCondition[T], sample Effect, effect func(d
 			}
 			triggerings := make([]Triggering, len(occurrences))
 			for i, o := range occurrences {
-				triggerings[i] = Triggering{first: o.first, causes: o.causes, effect: effect(o.determined)}
+				triggerings[i] = Triggering{first: o.first, causes: o.causes, effect: effect(o.determined), sample: &sample}
 				if condition.onlyIf != nil {
 					triggerings[i].onlyIf = func(v View) bool { return condition.onlyIf(v, o.determined) }
 				}
@@ -106,14 +106,20 @@ type Triggering struct {
 	causes []Event
 	onlyIf func(View) bool
 	effect *Effect
+	sample *Effect // what its ability was checked by
 }
 
-// NewReflexive returns the one time a reflexive triggered ability with the effect triggers (603.12), or why the effect isn't one.
-func NewReflexive(effect Effect) (*Triggering, error) {
-	if err := effect.check(); err != nil {
-		return nil, err
+// Check returns why its effect isn't one, or isn't one of the same modes and instances of the word "target" as the effect its ability was checked by, if it isn't:
+// the effect of an ability built from what its trigger event determined may be. A game that trusts its cards doesn't check it; see the engine's Config.Verify.
+func (t *Triggering) Check() error {
+	if err := t.effect.check(); err != nil {
+		return err
 	}
-	return &Triggering{effect: &effect}, nil
+	got, want := t.effect.announcement, t.sample.announcement
+	if got.Modal != want.Modal || !slices.EqualFunc(got.Modes, want.Modes, func(a, b AnnouncedMode) bool { return len(a.Targets) == len(b.Targets) }) {
+		return errors.New("modes or targets that depend on what the trigger event determined")
+	}
+	return nil
 }
 
 // First returns the index in the batch of the first event that caused it.

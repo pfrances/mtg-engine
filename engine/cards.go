@@ -72,11 +72,11 @@ func (a *Ability) announcement(t *model.Triggering) model.Announcement {
 	case a.effect != nil:
 		return a.effect.Announcement()
 	}
-	mode := model.AnnouncedMode{}
+	targets := make([]model.TargetInstance, len(a.Targets))
 	for i := range a.Targets {
-		mode.Targets = append(mode.Targets, model.TargetInstance{AnyOf: a.Targets[i : i+1], Least: 1, Most: 1})
+		targets[i] = model.OneTarget(a.Targets[i])
 	}
-	return model.Announcement{Least: 1, Most: 1, Modes: []model.AnnouncedMode{mode}}
+	return model.NotModal(targets...)
 }
 
 // triggersIn returns the zones the ability functions in as a triggered ability (113.6), and the kinds of events it can trigger on; none if it isn't one.
