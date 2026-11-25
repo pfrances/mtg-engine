@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"mtg-engine/engine"
@@ -859,6 +860,38 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 		}
 		if drawn, life := len(test.g.Hand(0))-hand, test.g.Life(0); drawn != 1 || life != 41 || len(test.g.Stack()) > 0 {
 			t.Errorf("%s: drawn %d, Life(0) = %d, %d objects on the stack, want 1, 41, 0", name, drawn, life, len(test.g.Stack()))
+		}
+	}
+}
+
+// TestClonesGoOnConcurrently checks that clones made in a choice, which share what the game kept, can go on in goroutines of their own, as the game does, to the same.
+func TestClonesGoOnConcurrently(t *testing.T) {
+	t.Parallel()
+
+	g := newGamble(t, waiter{})
+	passAll(g)
+	games := []*engine.Game{g, g.Clone(), g.Clone(), g.Clone()}
+	var came [4]string
+	var all sync.WaitGroup
+	for i, game := range games {
+		all.Go(func() {
+			for _, chosen := range [][]int{{4}, {1}, {0}, {0, 1}, {1}} {
+				if err := game.Answer(chosen); err != nil {
+					t.Errorf("Answer(%v) returned unexpected error: %v", chosen, err)
+				}
+			}
+			for range 10 { // the game is kept again meanwhile
+				passAll(game.Clone())
+				passAll(game)
+			}
+			came[i] = summary(game)
+		})
+	}
+	all.Wait()
+
+	for i, got := range came {
+		if got != came[0] {
+			t.Errorf("game %d came to\n%s, want\n%s", i, got, came[0])
 		}
 	}
 }
