@@ -16,7 +16,7 @@ type StaticAbility struct {
 	err       error // why it isn't a static ability, if it isn't
 }
 
-// Continuously returns the static ability whose effect makes the changes to the permanents that match, at any given moment (611.3a): "[permanents] get +1/+1 and have haste".
+// Continuously returns the static ability whose effect makes the changes to the permanents that match, and to them only, not to what is in other zones (109.2), at any given moment (611.3a): "[permanents] get +1/+1 and have haste".
 // Which permanents match is worked out once, in the first layer one of the changes applies in, and the others apply to the same ones, or to none if none did (613.6).
 // The filter reads the permanents as the layers applied before leave them, and those applied in the same layer by effects with earlier timestamps (613.7).
 func Continuously(affected ObjectFilter, changes ...Change) StaticAbility {
@@ -43,7 +43,11 @@ func (a StaticAbility) AsLongAs(holds func(View) bool) StaticAbility {
 
 // FunctioningIn returns the ability functioning in the zones its text states (113.6b) rather than on the battlefield.
 func (a StaticAbility) FunctioningIn(zones ...Zone) StaticAbility {
-	if a.err == nil {
+	switch {
+	case a.err != nil:
+	case a.zones != 0:
+		a.err = errors.New("a static ability with its zones stated twice")
+	default:
 		a.err = checkZones(zones)
 	}
 	a.zones = NewZoneSet(zones...)
@@ -68,8 +72,13 @@ func (a StaticAbility) Holds(v View) bool { return a.asLongAs == nil || a.asLong
 func (a StaticAbility) Zones() ZoneSet { return a.zones }
 
 func (a StaticAbility) check() error {
-	if a.err != nil || a.restricts != 0 {
+	switch {
+	case a.err != nil:
 		return a.err
+	case a.affected.This && a.zones != 0 && !a.zones.Has(ZoneBattlefield):
+		return errors.New("a static ability that affects itself, as a permanent, and functions only where it isn't one")
+	case a.restricts != 0:
+		return nil
 	}
 	return CheckChanges(a.changes...)
 }

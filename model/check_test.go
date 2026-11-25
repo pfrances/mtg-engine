@@ -135,3 +135,43 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckRejectsAStaticAbilityThatDoesNothing checks 113.6b, 611.3b, 201.5: a static ability is rejected if it lacks a part, has one twice, or affects only itself where it isn't a permanent.
+func TestCheckRejectsAStaticAbilityThatDoesNothing(t *testing.T) {
+	t.Parallel()
+
+	this, all := model.ObjectFilter{This: true}, model.ObjectFilter{}
+	gets := model.Gets(1, 1)
+	always := func(model.View) bool { return true }
+	tests := map[string]struct {
+		ability model.StaticAbility
+		wantErr bool
+	}{
+		"anthem":                      {ability: model.Continuously(all, gets).AsLongAs(always)},
+		"anthem_from_a_graveyard":     {ability: model.Continuously(all, gets).FunctioningIn(model.ZoneGraveyard)},
+		"itself_where_it_is":          {ability: model.Continuously(this, gets).FunctioningIn(model.ZoneGraveyard, model.ZoneBattlefield)},
+		"itself_from_a_graveyard":     {ability: model.Continuously(this, gets).FunctioningIn(model.ZoneGraveyard), wantErr: true},
+		"restricts_itself_from_exile": {ability: model.Restrict(this, model.RestrictionCantBlock).FunctioningIn(model.ZoneExile), wantErr: true},
+		"zero":                        {wantErr: true},
+		"no_change":                   {ability: model.Continuously(all), wantErr: true},
+		"nil_change":                  {ability: model.Continuously(all, nil), wantErr: true},
+		"no_restriction":              {ability: model.Restrict(all), wantErr: true},
+		"restriction_0":               {ability: model.Restrict(all, 0), wantErr: true},
+		"restriction_9":               {ability: model.Restrict(all, 9), wantErr: true},
+		"no_condition":                {ability: model.Continuously(all, gets).AsLongAs(nil), wantErr: true},
+		"two_conditions":              {ability: model.Continuously(all, gets).AsLongAs(always).AsLongAs(always), wantErr: true},
+		"functions_nowhere":           {ability: model.Continuously(all, gets).FunctioningIn(), wantErr: true},
+		"zones_stated_twice":          {ability: model.Continuously(all, gets).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard), wantErr: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for where, card := range map[string]*model.OracleCard{"printed": creature(tc.ability), "given": creature(model.Continuously(all, model.Has(tc.ability)))} {
+				if err := card.Check(); (err != nil) != tc.wantErr {
+					t.Errorf("Check() of it %s = %v, want error presence = %t", where, err, tc.wantErr)
+				}
+			}
+		})
+	}
+}

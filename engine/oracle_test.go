@@ -438,15 +438,19 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 }
 
 // TestNewCatalogRejectsWhatItCannotHold checks that a catalog isn't built with a card that isn't one the rules know, two cards with the same name,
-// or a triggered ability functioning in a hand or library (603.2f).
+// or a triggered or static ability functioning in a hand or library (603.2f, 113.6b).
 func TestNewCatalogRejectsWhatItCannotHold(t *testing.T) {
 	t.Parallel()
+
+	anthem := model.Continuously(creatures(), model.Gets(1, 1))
 
 	inHand := model.WheneverThat(model.Each(func(model.View, model.StepBegan) bool { return true }), func(model.Ctx, model.StepBegan) {}).FunctioningIn(model.ZoneHand)
 	for name, cards := range map[string][]*model.OracleCard{
 		"no effect":                {testCreature("Test Creature", model.Whenever(model.BeginningOfYour(model.StepUpkeep), nil))},
 		"same name":                {testCreature("Test Creature"), testCreature("Test Creature")},
 		"ability functions hidden": {testCreature("Test Creature", inHand)},
+		"static ability in a hand": {testCreature("Test Creature", anthem.FunctioningIn(model.ZoneHand))},
+		"and on the battlefield":   {testCreature("Test Creature", anthem.FunctioningIn(model.ZoneBattlefield, model.ZoneLibrary))},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

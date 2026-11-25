@@ -13,7 +13,7 @@ type Catalog struct {
 }
 
 // NewCatalog returns the catalog of the cards. It returns an error for a card that isn't one the rules know ([model.OracleCard.Check]), two cards with the same name,
-// or a card with a triggered ability that functions in a hand or library, which the engine doesn't look through (603.2f).
+// or a card with a triggered or static ability that functions in a hand or library, which the engine doesn't look through (603.2f).
 func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 	c := &Catalog{defs: make(map[string]*CardDef, len(cards))}
 	for _, card := range cards {
@@ -25,7 +25,14 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", def.Name)
 		}
 		for i, a := range def.compiled.All() {
-			if a, ok := a.(*Ability); ok && (a.zones.Has(zoneLibrary) || a.zones.Has(zoneHand)) {
+			var zones model.ZoneSet
+			switch a := a.(type) {
+			case *Ability:
+				zones = a.zones
+			case *staticAbility:
+				zones = a.zones
+			}
+			if zones.Has(zoneLibrary) || zones.Has(zoneHand) {
 				return nil, fmt.Errorf("building a catalog: card %s: ability %d functions in a hand or library", def.Name, i)
 			}
 		}
