@@ -8,7 +8,7 @@ import "mtg-engine/model"
 func vishgrazTheDoomhive() *model.OracleCard {
 	mite := model.CopiableValues{
 		Name: "Phyrexian Mite Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Mite"), Power: 1, Toughness: 1,
-		Abilities: model.AbilitiesOf(model.Toxic(1), model.Continuously(this(), model.CantBlock())),
+		Abilities: model.AbilitiesOf(model.Toxic(1), model.Restrict(this(), model.RestrictionCantBlock)),
 	}
 	return model.Permanent(model.CopiableValues{
 		Name: "Vishgraz, the Doomhive", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1, model.ColorGreen: 1}, Generic: 2},

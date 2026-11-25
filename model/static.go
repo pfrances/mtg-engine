@@ -6,13 +6,14 @@ import (
 )
 
 // StaticAbility is a static ability (113.3d, 604.1), which generates a continuous effect as long as its source has it and is where it functions (604.2, 611.3b).
-// [Continuously] builds it; its zero value, which changes nothing, isn't one.
+// [Continuously] builds one whose effect modifies characteristics, and [Restrict] one whose effect modifies the rules of the game (613.11); its zero value, which does nothing, isn't one.
 type StaticAbility struct {
-	affected ObjectFilter
-	changes  []Change
-	asLongAs func(View) bool
-	zones    ZoneSet
-	err      error // why it isn't a static ability, if it isn't
+	affected  ObjectFilter
+	changes   []Change
+	restricts RestrictionSet
+	asLongAs  func(View) bool
+	zones     ZoneSet
+	err       error // why it isn't a static ability, if it isn't
 }
 
 // Continuously returns the static ability whose effect makes the changes to the permanents that match, at any given moment (611.3a): "[permanents] get +1/+1 and have haste".
@@ -20,6 +21,11 @@ type StaticAbility struct {
 // The filter reads the permanents as the layers applied before leave them, and those applied in the same layer by effects with earlier timestamps (613.7).
 func Continuously(affected ObjectFilter, changes ...Change) StaticAbility {
 	return StaticAbility{affected: affected, changes: slices.Clone(changes), err: CheckChanges(changes...)}
+}
+
+// Restrict returns the static ability whose effect restricts the permanents that match (509.1b, 613.11): "[permanents] can't block". It applies after all the effects that modify characteristics.
+func Restrict(affected ObjectFilter, restrictions ...Restriction) StaticAbility {
+	return StaticAbility{affected: affected, restricts: NewRestrictionSet(restrictions...), err: CheckRestrictions(restrictions...)}
 }
 
 // AsLongAs returns the ability applying only as long as the condition holds, which it reads as the filter reads the permanents.
@@ -52,6 +58,9 @@ func (a StaticAbility) Affected() ObjectFilter { return a.affected }
 // Changes returns what its effect does to them.
 func (a StaticAbility) Changes() []Change { return slices.Clone(a.changes) }
 
+// Restrictions returns how its effect restricts them.
+func (a StaticAbility) Restrictions() RestrictionSet { return a.restricts }
+
 // Holds reports whether the condition it applies as long as holds; true without one.
 func (a StaticAbility) Holds(v View) bool { return a.asLongAs == nil || a.asLongAs(v) }
 
@@ -59,7 +68,7 @@ func (a StaticAbility) Holds(v View) bool { return a.asLongAs == nil || a.asLong
 func (a StaticAbility) Zones() ZoneSet { return a.zones }
 
 func (a StaticAbility) check() error {
-	if a.err != nil {
+	if a.err != nil || a.restricts != 0 {
 		return a.err
 	}
 	return CheckChanges(a.changes...)

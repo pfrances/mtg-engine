@@ -64,7 +64,7 @@ func (c *CardDef) abilityList() model.Abilities {
 	}
 	for _, r := range [...]Restriction{RestrictionCantBeBlocked, RestrictionCantBlock} {
 		if c.Restrictions.Has(r) {
-			restricted := model.Continuously(ObjectFilter{This: true}, model.Restricted{Restriction: r})
+			restricted := model.Restrict(ObjectFilter{This: true}, r)
 			abilities = append(abilities, compile(restricted, model.NewZoneSet(zoneBattlefield)))
 		}
 	}

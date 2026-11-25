@@ -756,7 +756,6 @@ func TestAffectWithWhatIsNoChangeDoesNothing(t *testing.T) {
 		"no_count":      model.GetsForEach(1, 1, nil),
 		"no_keyword":    model.Loses(0),
 		"no_type":       model.Becomes(0),
-		"restriction":   model.Restricted{},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -818,4 +817,50 @@ func TestRule113_6b_StaticAbilityGivenThatFunctionsElsewhereDoesNothing(t *testi
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.Affect(g, bears, model.DurationEndOfTurn, model.Has(model.Continuously(creatures(), model.Gets(1, 1)).FunctioningIn(model.ZoneGraveyard)))
 	wantPT(t, g, bears, 2, 2)
+}
+
+// TestRule611_2c_EffectThatModifiesNoCharacteristicAffectsWhatComesLater checks 611.2c, 611.2a on "creatures can't block this turn": it also affects a creature that enters later that turn,
+// whatever creature "you" control if it says so, or given creatures only; and no restriction of it outlasts its duration.
+func TestRule611_2c_EffectThatModifiesNoCharacteristicAffectsWhatComesLater(t *testing.T) {
+	t.Parallel()
+
+	falter := sorcery("Falter", func(ctx model.Ctx) { ctx.Restrict(model.DurationEndOfTurn, creatures(), model.RestrictionCantBlock) })
+	opponents := creatures()
+	opponents.Controller = model.ControllerOpponent
+	fear := sorcery("Fear", func(ctx model.Ctx) { ctx.Restrict(model.DurationEndOfTurn, opponents, model.RestrictionCantBlock) })
+	pin := sorcery("Pin", func(ctx model.Ctx) {
+		ctx.Restrict(model.DurationEndOfTurn, model.These(ctx.Target(0).Object), model.RestrictionCantBlock)
+	}, aTargetCreature())
+	tests := map[string]struct {
+		targets             bool
+		early, later, yours bool // whether an opponent's creature there as it resolves, one that enters later and a creature of the caster's can block
+	}{
+		"Falter": {},
+		"Fear":   {yours: true},
+		"Pin":    {targets: true, later: true, yours: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartMain(t, falter, fear, pin)
+			early, yours := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			if tc.targets {
+				mustResolve(t, g, name, early)
+			} else {
+				mustResolve(t, g, name)
+			}
+			later := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+			for id, want := range map[engine.ObjectID]bool{early: tc.early, later: tc.later, yours: tc.yours} {
+				if got := engine.CanBlock(g, id); got != want {
+					t.Errorf("CanBlock(%d) = %t, want %t", id, got, want)
+				}
+			}
+			engine.EndOfTurn(g)
+			if !engine.CanBlock(g, early) {
+				t.Error("CanBlock() = false once the turn has ended, want true")
+			}
+		})
+	}
 }

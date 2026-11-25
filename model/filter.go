@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // ObjectFilter is what a text says of an object, as data: "another nontoken creature you control". Its zero value matches every object.
 // It says nothing of where the object is, which the text says with "card", "spell" or neither (109.2): what it is a filter of does,
 // be it a trigger event, a target, or the zone a choice is made among.
@@ -20,6 +22,12 @@ type ObjectFilter struct {
 	Controller ControllerFilter
 	// Where is what the rest of the filter can't say, which an object must fulfill too; nil for nothing. It keeps no state of its own and is deterministic.
 	Where func(v View, o Object) bool
+}
+
+// These returns the filter of the objects: "that creature", "those creatures".
+func These(ids ...ObjectID) ObjectFilter {
+	ids = slices.Clone(ids)
+	return ObjectFilter{Where: func(_ View, o Object) bool { return slices.Contains(ids, o.ID) }}
 }
 
 // IsZero reports whether the filter is the zero value, which matches every object.

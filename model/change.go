@@ -3,10 +3,9 @@ package model
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
-// Change is one part of a continuous effect: what it does, in one layer, to each object the effect affects (613.6).
+// Change is one part of a continuous effect that modifies characteristics: what it does, in one layer, to each object the effect affects (613.6).
 // A static ability ([Continuously]) and a resolving spell or ability ([Ctx.Affect]) say it the same way. The functions below build the changes, each named after its wording.
 //
 // What a change is worked out from, be it a number or whether an object is affected, it reads as the layers applied so far leave the objects (613.1):
@@ -47,16 +46,12 @@ type PTModified struct {
 	err error // why it isn't a change, if it isn't
 }
 
-// Restricted restricts how a creature blocks or is blocked (509.1b, 613.11).
-type Restricted struct{ Restriction Restriction }
-
 func (TypesChange) Layer() Layer    { return LayerType }
 func (AbilitiesAdded) Layer() Layer { return LayerAbility }
 func (KeywordLost) Layer() Layer    { return LayerAbility }
 func (AbilitiesLost) Layer() Layer  { return LayerAbility }
 func (PTSet) Layer() Layer          { return LayerPTSetting }
 func (PTModified) Layer() Layer     { return LayerPTModify }
-func (Restricted) Layer() Layer     { return LayerRules }
 
 // Becomes is "becomes a [types]", losing its other card types and the subtypes that go with them (205.1a).
 func Becomes(types TypeSet, subtypes ...string) Change {
@@ -92,12 +87,6 @@ func GetsForEach(power, toughness int, count func(v View, it ObjectID) int) Chan
 	return PTModified{Power: power, Toughness: toughness, ForEach: count}
 }
 
-// CantBlock is "can't block" (509.1b).
-func CantBlock() Change { return Restricted{RestrictionCantBlock} }
-
-// CantBeBlocked is "can't be blocked" (509.1b).
-func CantBeBlocked() Change { return Restricted{RestrictionCantBeBlocked} }
-
 func (c TypesChange) check() error {
 	if c.Types&^allTypes != 0 || (c.Types == 0 && !c.InAddition) || c.Subtypes.Has("") {
 		return errors.New("a change of types to what isn't one")
@@ -120,13 +109,6 @@ func (c AbilitiesAdded) check() error {
 func (c KeywordLost) check() error {
 	if c.Keyword < KeywordInfect || c.Keyword > KeywordToxic {
 		return fmt.Errorf("keyword %d lost, which isn't one", int(c.Keyword))
-	}
-	return nil
-}
-
-func (c Restricted) check() error {
-	if !slices.Contains([]Restriction{RestrictionCantBeBlocked, RestrictionCantBlock}, c.Restriction) {
-		return fmt.Errorf("restriction %d, which isn't one", int(c.Restriction))
 	}
 	return nil
 }

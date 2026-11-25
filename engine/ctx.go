@@ -148,6 +148,10 @@ func (r *resolution) Affect(d model.Duration, ids []ObjectID, changes ...model.C
 	r.g.affect(&r.view, d, ids, changes)
 }
 
+func (r *resolution) Restrict(d model.Duration, f ObjectFilter, restrictions ...model.Restriction) {
+	r.g.restrict(&r.view, d, f, restrictions)
+}
+
 func (r *resolution) CreateTokens(n int, v model.CopiableValues) {
 	if model.Permanent(v).Check() != nil {
 		return

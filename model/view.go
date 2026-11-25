@@ -54,8 +54,11 @@ type Ctx interface {
 	// and an object the action can't be done to are left out.
 
 	// Affect has a continuous effect make the changes to the objects for the duration (611.2): "those creatures get +1/+1 until end of turn". It affects those objects only, whatever
-	// they become (611.2c), and any number the changes use is worked out now (611.2d). Changes that aren't ones, which [CheckChanges] says, do nothing.
+	// they become (611.2c), and any number the changes use is worked out now (611.2d). [Ctx.Restrict] is for what modifies no characteristic. Changes that aren't ones, which [CheckChanges] says, do nothing.
 	Affect(d Duration, ids []ObjectID, changes ...Change)
+	// Restrict has a continuous effect restrict the permanents that match for the duration (509.1b): "creatures can't block this turn". As it modifies the rules of the game,
+	// not characteristics, it also affects those that match later only (611.2c); [These] is the filter of given ones. Restrictions that aren't ones do nothing.
+	Restrict(d Duration, f ObjectFilter, restrictions ...Restriction)
 	// CreateTokens has you create n tokens of the values (701.7a, 111.3), under your control. Values no permanent has create none.
 	CreateTokens(n int, v CopiableValues)
 	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c).

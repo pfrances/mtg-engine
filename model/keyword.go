@@ -1,5 +1,10 @@
 package model
 
+import (
+	"errors"
+	"fmt"
+)
+
 // Keyword is a keyword ability (702.1), which the keyword says all of: "flying". One with a number or a quality has a type of its own, as [Toxic].
 // The list holds only the ones the engine applies.
 type Keyword int
@@ -103,6 +108,19 @@ const (
 	// RestrictionCantBlock is "[this] can't block".
 	RestrictionCantBlock
 )
+
+// CheckRestrictions returns why they aren't restrictions, if they aren't: there is none, or one isn't a restriction.
+func CheckRestrictions(restrictions ...Restriction) error {
+	if len(restrictions) == 0 {
+		return errors.New("no restriction")
+	}
+	for _, r := range restrictions {
+		if r < RestrictionCantBeBlocked || r > RestrictionCantBlock {
+			return fmt.Errorf("restriction %d, which isn't one", int(r))
+		}
+	}
+	return nil
+}
 
 // RestrictionSet is a set of restrictions; its zero value is the empty set.
 type RestrictionSet uint16

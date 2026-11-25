@@ -15,8 +15,6 @@ const (
 	LayerPTSetting                   // 7b: effects that set power and toughness (613.4b)
 	LayerPTModify                    // 7c: effects and counters that modify power and toughness (613.4c)
 	LayerPTSwitch                    // 7d: effects that switch power and toughness (613.4d)
-	// LayerRules is where effects that affect the rules of the game rather than characteristics apply, after all the layers (613.11).
-	LayerRules
 )
 
 // LayerSet is a set of layers; its zero value is the empty set.
