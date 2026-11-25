@@ -863,6 +863,17 @@ func TestRule611_2c_EffectThatModifiesNoCharacteristicAffectsWhatComesLater(t *t
 			}
 		})
 	}
+	t.Run("for_the_game", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustStartMain(t, sorcery("Pacify", func(ctx model.Ctx) { ctx.Restrict(model.DurationEndOfGame, creatures(), model.RestrictionCantBlock) }))
+		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+		mustResolve(t, g, "Pacify")
+		engine.EndOfTurn(g)
+		if engine.CanBlock(g, bears) {
+			t.Error("CanBlock() = true once the turn has ended, want false")
+		}
+	})
 }
 
 // TestRule613_8b_EffectsOfADependencyLoopApplyInTimestampOrder checks 613.8b: the effects of a dependency loop ("creatures with flying have reach and vigilance", "creatures with reach have flying")
@@ -893,7 +904,26 @@ func TestRule613_8b_EffectsOfADependencyLoopApplyInTimestampOrder(t *testing.T) 
 		t.Parallel()
 
 		g, flyer := game(t, "Reach", "Wings", "Fatigue")
+		wantKeyword(t, g, flyer, model.KeywordReach, true)
 		wantKeyword(t, g, flyer, model.KeywordVigilance, false)
+	})
+	t.Run("loop_of_three", func(t *testing.T) {
+		t.Parallel()
+
+		vigilant := creatures()
+		vigilant.Keywords = model.NewKeywordSet(model.KeywordVigilance)
+		g := mustStartMain(t,
+			enchantment("Reach", model.Continuously(flyers, model.Has(model.KeywordReach, model.KeywordTrample))),
+			enchantment("Vigilance", model.Continuously(reachers, model.Has(model.KeywordVigilance))),
+			enchantment("Wings", model.Continuously(vigilant, model.Has(model.KeywordFlying))),
+			enchantment("Fatigue", model.Continuously(creatures(), model.Loses(model.KeywordTrample))),
+			testCreature("Flyer", model.KeywordFlying), testCreature("Reacher", model.KeywordReach), testCreature("Vigilant", model.KeywordVigilance))
+		flyer := engine.PutOntoBattlefield(g, 0, "Flyer")
+		for _, name := range []string{"Reacher", "Vigilant", "Reach", "Vigilance", "Wings", "Fatigue"} {
+			engine.PutOntoBattlefield(g, 0, name)
+		}
+		wantKeyword(t, g, flyer, model.KeywordReach, true)
+		wantKeyword(t, g, flyer, model.KeywordTrample, false)
 	})
 	t.Run("depends_on_the_loop", func(t *testing.T) {
 		t.Parallel()

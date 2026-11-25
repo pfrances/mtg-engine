@@ -77,3 +77,25 @@ func TestRule506_4_WhatStopsBeingACreatureWithoutAnyStaticAbility(t *testing.T) 
 		t.Errorf("Life(1) = %d, want 40", got)
 	}
 }
+
+// TestRule506_4_WhatStopsBeingACreatureWithoutAnEvent checks 506.4 on a creature that isn't one as long as it has a counter: it is removed from combat as state-based actions are checked,
+// though no effect began or ended and no event happened.
+func TestRule506_4_WhatStopsBeingACreatureWithoutAnEvent(t *testing.T) {
+	t.Parallel()
+
+	this := model.ObjectFilter{This: true}
+	frozen := model.Continuously(this, model.Becomes(model.NewTypeSet(model.CardTypeArtifact))).AsLongAs(func(v model.View) bool {
+		return v.Object(v.Source()).Counters[model.CounterKindPlusOnePlusOne] > 0
+	})
+	g := mustStartMain(t, testCreature("Golem", frozen))
+	golem := engine.PutOntoBattlefield(g, 0, "Golem")
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: golem, Defender: 1})
+	engine.PutCounters(g, golem, engine.CounterKindPlusOnePlusOne, 1)
+	g.PassPriority()
+	engine.PutCounters(g, golem, engine.CounterKindPlusOnePlusOne, -1)
+	mustDealCombatDamage(t, g)
+
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40", got)
+	}
+}

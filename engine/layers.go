@@ -57,7 +57,7 @@ func (g *Game) useTable() {
 
 // settle has happen what does as a characteristic changes, which a table computed when it is read has no moment for: it compares the characteristics of the permanents with those
 // it last compared. A permanent that stops being a creature is removed from combat (506.4). It is called wherever a characteristic can change and something could then read what follows from it:
-// as a batch of events happens, before its triggers are checked, as an effect begins or ends, and before state-based actions are checked.
+// as a batch of events happens, before its triggers are checked, and as an effect begins or ends; state-based actions, which are checked before anyone receives priority, are a batch.
 // TODO: have a permanent whose controller changes be removed from combat (506.4) and not have been controlled since the turn began (302.6), once an effect can change it (613.1b).
 func (g *Game) settle() {
 	if !g.hasStatics || g.simultaneousDepth > 0 {
