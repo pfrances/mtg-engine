@@ -29,7 +29,7 @@ func (t *table) row(id ObjectID) *row {
 }
 
 // changed has the characteristics of permanents computed again when they are next read (613.5). Every change to what they can depend on goes with it:
-// the objects and their counters, the effects, and the players' life totals and counters.
+// the objects and their counters, the effects, the players' life totals and counters, and combat. A test derives which functions must call it from what [view] reads.
 func (g *Game) changed() { g.table = nil }
 
 // permanents returns the characteristics of the permanents: those worked out since something last changed, or, while the layers apply, as those applied so far leave them.

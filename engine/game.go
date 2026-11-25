@@ -402,6 +402,7 @@ func (g *Game) endStep() {
 	}
 	if g.step == StepEndOfCombat {
 		g.combat = combat{}
+		g.changed()
 	}
 }
 

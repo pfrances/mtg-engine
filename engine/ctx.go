@@ -154,6 +154,7 @@ func (r *resolution) CreateTokens(n int, v model.CopiableValues) {
 	for range n {
 		c := r.g.newCard(def, r.you, false) // 111.2
 		r.g.cards[c].token, r.g.hasTokens = true, true
+		r.g.changed()
 		id := r.g.putCard(c, zoneBattlefield, r.you)
 		r.g.record(model.EnteredZone{Object: id, To: zoneBattlefield})
 	}

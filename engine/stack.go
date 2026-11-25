@@ -73,6 +73,7 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoice
 	spell := g.moveObject(id, zoneStack, p)
 	g.setTargets(spell, choices.Targets) // 601.2c
 	g.objects[spell].x = choices.X       // 107.3a
+	g.changed()
 	g.payCost(p, spell, cost, choices.X)
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	g.retainPriority()

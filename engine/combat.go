@@ -73,9 +73,11 @@ type combat struct {
 // removeFromCombat removes a creature that left the battlefield from combat (506.4).
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it.
-func (c *combat) removeFromCombat(id ObjectID) {
+func (g *Game) removeFromCombat(id ObjectID) {
+	c := &g.combat
 	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
 	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
+	g.changed()
 }
 
 // Attack is a creature declared as an attacker, with the player it attacks (508.1b).
@@ -104,6 +106,7 @@ func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil
+	g.changed()
 	g.beginSimultaneous()
 	for _, a := range attacks {
 		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: model.RecipientPlayer(a.Defender), Defending: a.Defender}) // 508.1m

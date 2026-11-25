@@ -81,6 +81,7 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 	id := g.putAbility(t.Source, ability, controller)
 	g.objects[id].triggering = t.triggering
 	g.objects[id].x = g.xAsEntered(t)
+	g.changed()
 	if len(ability.Targets) == 0 {
 		return
 	}

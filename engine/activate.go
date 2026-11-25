@@ -79,6 +79,7 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 	id := g.putAbility(source, a, p)
 	g.setTargets(id, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
+	g.changed()
 	g.payCost(p, source, a.Cost, choices.X)
 	g.retainPriority()
 }

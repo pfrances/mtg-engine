@@ -239,6 +239,7 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 		}
 	}
 	g.cards = append(g.cards, c)
+	g.changed()
 	return CardID(len(g.cards) - 1)
 }
 
@@ -303,7 +304,7 @@ func (g *Game) takeOut(id ObjectID) {
 	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
 	o.gone = true
 	if o.zone == zoneBattlefield {
-		g.combat.removeFromCombat(id)
+		g.removeFromCombat(id)
 	}
 }
 
