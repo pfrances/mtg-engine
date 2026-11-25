@@ -61,14 +61,10 @@ func (v *view) Object(id ObjectID) model.Object {
 }
 
 func (v *view) Opponents() []PlayerID {
-	var opponents []PlayerID
-	for p := range v.g.playerCount() {
-		if p != v.you && !v.g.players[p].lost {
-			opponents = append(opponents, p)
-		}
-	}
-	return opponents
+	return slices.DeleteFunc(v.Players(), func(p PlayerID) bool { return p == v.you })
 }
+
+func (v *view) Players() []PlayerID { return v.g.inAPNAPOrder() }
 
 // resolution is a spell or ability of a card of a [Catalog] resolving: every action goes through the engine's own path for it.
 type resolution struct {
@@ -147,6 +143,10 @@ func (r *resolution) May(p PlayerID, purpose model.Purpose) bool {
 	return len(r.choose(p, Choice{Purpose: purpose, Options: []Option{{Kind: OptionKindDo}}, Most: 1})) > 0
 }
 
+func (r *resolution) MayPay(p PlayerID, purpose model.Purpose) bool {
+	return r.isInGame(p) && r.May(p, purpose)
+}
+
 // choose returns the options the player, or the one who chooses for them, chooses; none if nobody can.
 func (r *resolution) choose(p PlayerID, c Choice) []Option {
 	p, ok := r.whoChooses(p)
@@ -172,10 +172,10 @@ func first[T any](s []T) (e T, ok bool) {
 // TODO: let the controller choose which player does.
 func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 	switch {
+	case r.isInGame(p):
+		return p, true
 	case !r.g.isPlayer(p):
 		return 0, false
-	case !r.g.players[p].lost:
-		return p, true
 	}
 	for range r.g.players {
 		p = r.g.nextInGame(p)
@@ -185,6 +185,9 @@ func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 	}
 	return r.you, !r.g.players[r.you].lost
 }
+
+// isInGame reports whether the player is one, still in the game.
+func (r *resolution) isInGame(p PlayerID) bool { return r.g.isPlayer(p) && !r.g.players[p].lost }
 
 func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
 	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
@@ -251,7 +254,7 @@ func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 }
 
 func (r *resolution) MayPayLife(p PlayerID, n int) bool {
-	if n < 0 || !r.g.isPlayer(p) || r.g.players[p].life < n || !r.May(p, model.Purpose{Action: model.ActionPayLife}) {
+	if n < 0 || !r.isInGame(p) || r.g.players[p].life < n || !r.MayPay(p, model.Purpose{Action: model.ActionPayLife}) {
 		return false
 	}
 	r.LoseLife(n, p) // 119.4
@@ -360,7 +363,7 @@ func (r *resolution) each(players []PlayerID, act func(PlayerID)) int {
 	n := 0
 	r.g.beginSimultaneous()
 	for _, p := range players {
-		if r.g.isPlayer(p) && !r.g.players[p].lost {
+		if r.isInGame(p) {
 			act(p)
 			n++
 		}

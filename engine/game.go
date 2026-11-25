@@ -554,12 +554,16 @@ type commanderDamage struct {
 
 // apnap returns the players, those among them still in the game, in APNAP order (101.4): the active player first, then the others in turn order.
 func (g *Game) apnap(players []PlayerID) []PlayerID {
-	var ordered []PlayerID
+	return slices.DeleteFunc(g.inAPNAPOrder(), func(p PlayerID) bool { return !slices.Contains(players, p) })
+}
+
+// inAPNAPOrder returns the players still in the game in APNAP order (101.4).
+func (g *Game) inAPNAPOrder() []PlayerID {
+	players := make([]PlayerID, 0, len(g.players))
 	for i := range g.playerCount() {
-		p := (g.active + i) % g.playerCount()
-		if slices.Contains(players, p) && !g.players[p].lost {
-			ordered = append(ordered, p)
+		if p := (g.active + i) % g.playerCount(); !g.players[p].lost {
+			players = append(players, p)
 		}
 	}
-	return ordered
+	return players
 }

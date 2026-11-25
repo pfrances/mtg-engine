@@ -8,8 +8,10 @@ type View interface {
 	Source() ObjectID
 	// Object returns the object as it is, or as it last was if it has ceased to exist (608.2h).
 	Object(id ObjectID) Object
-	// Opponents returns your opponents still in the game, in turn order (102.3).
+	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
 	Opponents() []PlayerID
+	// Players returns the players still in the game, in APNAP order (101.4).
+	Players() []PlayerID
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".
@@ -47,9 +49,12 @@ type Ctx interface {
 	ChooseOption(p PlayerID, purpose Purpose, options ...string) int
 	// Order has the player put the objects in an order.
 	Order(p PlayerID, purpose Purpose, ids []ObjectID) []ObjectID
-	// May reports whether the player chooses to do what they may: "you may [do something]". What they then do is the instructions', under the "if you do" clause,
-	// which is about the choice, whatever happens then (118.12). Whether they can do it must be asked first, as they can't choose what is impossible.
+	// May reports whether the player chooses to do what they may: "you may [do something]". What they then do is the instructions'.
+	// Whether they can do it must be asked first, as they can't choose what is impossible.
 	May(p PlayerID, purpose Purpose) bool
+	// MayPay is [Ctx.May] for what is a cost, as the text goes on with "if you do", or "if you don't" (118.12), or says "unless you do" (118.12a):
+	// a clause about the choice, whatever happens then. A player who has left the game doesn't pay (800.4f).
+	MayPay(p PlayerID, purpose Purpose) bool
 
 	// The actions, each on all the players or objects given at once (608.2f), as a single event: what triggers on it sees it done to all of them (603.10a).
 	// One given twice, as a target chosen for two instances of the word "target" (115.3), is acted on twice.
@@ -74,7 +79,7 @@ type Ctx interface {
 	Goad(ids ...ObjectID)
 	// LoseLife has the players lose n life each (119.3), and returns the life lost in all.
 	LoseLife(n int, players ...PlayerID) int
-	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12); they can't if they have less (119.4).
+	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4).
 	MayPayLife(p PlayerID, n int) bool
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()

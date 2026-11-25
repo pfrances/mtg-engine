@@ -72,7 +72,8 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 // TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
-	for p := range g.playerCount() {
+	for i := range g.playerCount() {
+		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
 		for _, id := range slices.Concat(g.players[p].graveyard, g.exile) {
 			o := &g.objects[id]
 			if !g.isCommander(id) || g.owner(id) != p || o.stayedOutOfCommandZone {

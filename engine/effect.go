@@ -93,7 +93,7 @@ const (
 	PlayersTargetController
 	// PlayersTarget is the effect's target, a player.
 	PlayersTarget
-	// PlayersEachPlayer is each player still in the game, in turn order.
+	// PlayersEachPlayer is each player still in the game.
 	PlayersEachPlayer
 )
 
@@ -444,29 +444,17 @@ func (e Effect) targetUse() targetUse {
 	}
 }
 
-// affected returns the players the effect affects, in turn order.
+// affected returns the players the effect affects, in APNAP order (101.4).
 func (g *Game) affected(e Effect, ctx *ResolveCtx) []PlayerID {
 	switch e.Players {
 	case PlayersYou:
 		return []PlayerID{ctx.controller}
 	case PlayersEachOpponent:
-		var opponents []PlayerID
-		for p := range g.playerCount() {
-			if p != ctx.controller && !g.players[p].lost { // 102.3, 800.4a: a player who left is no longer an opponent
-				opponents = append(opponents, p)
-			}
-		}
-		return opponents
+		return g.view(ctx.source, ctx.controller).Opponents()
 	case PlayersTarget:
 		return []PlayerID{ctx.targets[e.Target].Player}
 	case PlayersEachPlayer:
-		var players []PlayerID
-		for p := range g.playerCount() {
-			if !g.players[p].lost {
-				players = append(players, p)
-			}
-		}
-		return players
+		return g.inAPNAPOrder()
 	case PlayersTargetController:
 		return []PlayerID{g.controller(ctx.targets[e.Target].Object)}
 	default:

@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -544,5 +545,163 @@ func TestRule701_6a_CounteredAbilityGoesNowhere(t *testing.T) {
 
 	if want := []model.LeftZone{{Object: ability, From: model.ZoneStack}}; !slices.Equal(countered, want) {
 		t.Errorf("countered = %+v, want %+v", countered, want)
+	}
+}
+
+// TestRule800_4f_PlayerWhoLeftDoesntPay checks 800.4f, 118.12: a player who has left the game, asked to pay a cost or whether to, doesn't, and nobody chooses for them;
+// for another choice required of them, another player chooses (800.4g).
+func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		poison int
+		want   []engine.Choice
+	}{
+		"left": {poison: 10, want: []engine.Choice{{Player: 2, Purpose: model.Purpose{Action: model.ActionDraw}}}},
+		"still there": {want: []engine.Choice{
+			{Player: 1, Purpose: model.Purpose{Action: model.ActionPayLife}}, {Player: 1, Purpose: model.Purpose{Action: model.ActionSacrifice}}, {Player: 1, Purpose: model.Purpose{Action: model.ActionDraw}},
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var paidLife, paid, may bool
+			tax := instant("Tax", model.Do(func(ctx model.Ctx) {
+				paidLife = ctx.MayPayLife(1, 3)
+				paid = ctx.MayPay(1, model.Purpose{Action: model.ActionSacrifice})
+				may = ctx.May(1, model.Purpose{Action: model.ActionDraw})
+			}))
+			var asked []engine.Choice
+			cfg := testConfig(t, tax)
+			cfg.Players = append(cfg.Players, cfg.Players[0])
+			cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				asked = append(asked, engine.Choice{Player: c.Player, Purpose: c.Purpose})
+				return []int{0}
+			}}
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			engine.GivePoisonCounters(g, 1, test.poison)
+			mustCastWith(t, g, 0, "Tax", engine.CastChoices{})
+
+			for len(g.Stack()) > 0 {
+				g.PassPriority()
+			}
+
+			if !slices.EqualFunc(asked, test.want, func(a, b engine.Choice) bool { return a.Player == b.Player && a.Purpose == b.Purpose }) {
+				t.Errorf("choices = %+v, want %+v", asked, test.want)
+			}
+			if pays := test.poison == 0; paidLife != pays || paid != pays || !may {
+				t.Errorf("paid life %t, paid %t, did %t, want %t, %t, true", paidLife, paid, may, pays, pays)
+			}
+		})
+	}
+}
+
+// TestRule101_4_PlayersAreInAPNAPOrder checks 101.4, 608.2e: an effect that has each opponent, or each player, choose has them do it in APNAP order.
+func TestRule101_4_PlayersAreInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.PlayerID
+	each := instant("Each", model.Do(func(ctx model.Ctx) {
+		for _, p := range slices.Concat(ctx.Opponents(), ctx.Players()) {
+			ctx.May(p, model.Purpose{})
+		}
+	}))
+	cfg := testConfig(t, each)
+	cfg.Players = append(cfg.Players, cfg.Players...)
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		asked = append(asked, c.Player)
+		return []int{0}
+	}}
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
+	g.PassPriority()
+	g.PassPriority()
+	mustCastWith(t, g, 0, "Each", engine.CastChoices{})
+
+	passAll(g)
+
+	if want := []engine.PlayerID{2, 3, 1, 2, 3, 0, 1}; !slices.Equal(asked, want) {
+		t.Errorf("players who choose = %v, want %v", asked, want)
+	}
+}
+
+// TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther checks 603.3b, 101.4b: a player orders and puts their triggered abilities on the stack, with their targets, before the next player does,
+// who knows those choices; what triggers meanwhile waits for all of them.
+func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing.T) {
+	t.Parallel()
+
+	var seen []string
+	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), gainTarget()))
+	watcher := testCreature("Watcher", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(anyPermanent(), func(model.Ctx, []model.ObjectID) {})))
+	skittish := testCreature("Skittish", model.Whenever(model.Each(func(v model.View, e model.BecameTarget) bool { return e.Object == v.Source() }), model.Do(func(model.Ctx) {})))
+	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		seen = append(seen, fmt.Sprint(c.Player, c.Purpose.Action == model.ActionOrderTriggers, len(c.Options), names(g, g.Stack()), len(g.Triggered())))
+		if c.Purpose.Action == model.ActionTarget {
+			return []int{0}
+		}
+		return nil
+	}}, mourner, watcher, skittish)
+	engine.PutOntoBattlefield(g, 1, "Skittish")
+	engine.PutOntoBattlefield(g, 0, "Watcher")
+	engine.PutOntoBattlefield(g, 1, "Mourner")
+	engine.PutOntoBattlefield(g, 1, "Mourner")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+
+	g.PassPriority() // it dies
+
+	want := []string{
+		"0 false 4 [Watcher] 2",                 // its target, player 1's two abilities waiting
+		"1 true 2 [Watcher] 3",                  // the order, the ability of Skittish waiting too
+		"1 false 2 [Watcher Mourner] 2",         // the target of the first
+		"1 false 2 [Watcher Mourner Mourner] 1", // the target of the second
+	}
+	if !slices.Equal(seen, want) {
+		t.Errorf("choices made = %q, want %q", seen, want)
+	}
+	if got, want := names(g, g.Stack()), []string{"Watcher", "Mourner", "Mourner", "Skittish"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+}
+
+// TestRule101_4_CommandersReturnInAPNAPOrder checks 101.4, 903.9a: the owners of commanders exiled at once choose in APNAP order whether to put them into the command zone.
+func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.PlayerID
+	cfg := commanderConfig(atraxa, atraxa, atraxa)
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		asked = append(asked, c.Player)
+		return nil
+	}}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn
+	for p := range engine.PlayerID(3) {
+		engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, p, p))
+	}
+
+	g.PassPriority()
+
+	if want := []engine.PlayerID{1, 2, 0}; !slices.Equal(asked, want) {
+		t.Errorf("players who choose = %v, want %v", asked, want)
+	}
+}
+
+// TestRule800_4a_AbilityOfAPlayerWhoLeftIsntPutOnTheStack checks 800.4a, 603.3a: an ability that triggered as its controller left the game isn't put on the stack, and waits no more.
+func TestRule800_4a_AbilityOfAPlayerWhoLeftIsntPutOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+	engine.GivePoisonCounters(g, 1, 10)
+
+	g.PassPriority()
+
+	if got := g.Triggered(); len(got) > 0 || len(g.Stack()) > 0 {
+		t.Errorf("Triggered() = %+v, Stack() = %v, want none", got, g.Stack())
 	}
 }
