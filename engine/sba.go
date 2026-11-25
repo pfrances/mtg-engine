@@ -42,9 +42,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	var dying, annihilating []ObjectID
 	for _, id := range g.battlefield {
 		if g.dies(id) {
-			dying = append(dying, id)
-		}
-		if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
+			dying = append(dying, id) // the counters 704.5q would remove from it at the same time are those it last had
+		} else if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
 			annihilating = append(annihilating, id)
 		}
 		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
@@ -64,6 +63,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	}
 
 	g.beginSimultaneous()
+	g.keepBefore()
 	for _, id := range annihilating {
 		c := &g.objects[id].counters // 704.5q
 		n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])

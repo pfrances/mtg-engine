@@ -308,18 +308,24 @@ func (g *Game) takeOut(id ObjectID) {
 	}
 }
 
-// lastKnown returns what the permanent is as it leaves the battlefield: what it was before the batch of events it leaves in (608.2h), if others left in it before.
+// lastKnown returns what the permanent is as it leaves the battlefield: what it was before the batch of events it leaves in (608.2h).
 func (g *Game) lastKnown(id ObjectID) characteristics {
 	if !g.hasStatics || g.simultaneousDepth == 0 {
 		return g.characteristics(id)
 	}
-	if g.before == nil {
-		g.before = g.permanents()
-	}
+	g.keepBefore()
 	if r := g.before.row(id); r != nil {
 		return r.c
 	}
 	return g.characteristics(id) // it entered in the batch too
+}
+
+// keepBefore keeps what the permanents are before the batch of events being recorded, unless it is kept already: whatever starts a batch in which something can change
+// before a permanent leaves calls it first.
+func (g *Game) keepBefore() {
+	if g.hasStatics && g.before == nil {
+		g.before = g.permanents()
+	}
 }
 
 // zoneList returns the list of the objects in the zone, the top one last; for a zone each player has their own of, the owner's.

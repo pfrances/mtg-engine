@@ -18,15 +18,19 @@ type damage struct {
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
 func (g *Game) dealDamage(dealt []damage) {
+	sources := make([]characteristics, len(dealt)) // as they are before any of the damage is dealt
+	for i, d := range dealt {
+		sources[i] = g.characteristics(d.source)
+	}
 	g.beginSimultaneous()
-	for _, d := range dealt {
-		g.dealOne(d)
+	for i, d := range dealt {
+		g.dealOne(d, &sources[i])
 	}
 	g.endSimultaneous()
 }
 
-// dealOne deals the damage as part of [Game.dealDamage], and records it as an event.
-func (g *Game) dealOne(d damage) {
+// dealOne deals the damage, whose source has the characteristics, as part of [Game.dealDamage], and records it as an event.
+func (g *Game) dealOne(d damage, source *characteristics) {
 	toPlayer := d.permanent == 0
 	pl := &g.players[d.player]
 	if d.amount <= 0 || (toPlayer && pl.lost) {
@@ -40,7 +44,6 @@ func (g *Game) dealOne(d damage) {
 	if toPlayer && d.combat && g.isCommander(d.source) {
 		pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 	}
-	source := g.characteristics(d.source)
 	keywords := source.Abilities.Keywords()
 	infect := keywords.Has(KeywordInfect)
 	if toPlayer && d.combat {
