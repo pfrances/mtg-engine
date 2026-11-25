@@ -1,6 +1,9 @@
 package model
 
-import "slices"
+import (
+	"errors"
+	"slices"
+)
 
 // ObjectFilter is what a text says of an object, as data: "another nontoken creature you control". Its zero value matches every object.
 // It says nothing of where the object is, which the text says with "card", "spell" or neither (109.2): what it is a filter of does,
@@ -34,6 +37,17 @@ func These(ids ...ObjectID) ObjectFilter {
 func (f ObjectFilter) IsZero() bool {
 	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
 		f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && f.Controller == ControllerAny && f.Where == nil
+}
+
+// checkOfPermanents returns why no permanent can match, for what can be told without running [ObjectFilter.Where].
+func (f ObjectFilter) checkOfPermanents() error {
+	switch {
+	case f.This && f.Another, f.Token && f.Nontoken, f.Types != 0 && f.Types&^f.ExcludedTypes == 0, f.Supertypes&f.ExcludedSupertypes != 0, f.Keywords&f.ExcludedKeywords != 0:
+		return errors.New("a filter of what is and isn't something")
+	case f.Types != 0 && f.Types&^NewTypeSet(CardTypeInstant, CardTypeSorcery) == 0:
+		return errors.New("a filter of permanents that are instants or sorceries") // 110.4
+	}
+	return nil
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.

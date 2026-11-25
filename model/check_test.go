@@ -136,32 +136,50 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 	}
 }
 
-// TestCheckRejectsAStaticAbilityThatDoesNothing checks 113.6b, 611.3b, 201.5: a static ability is rejected if it lacks a part, has one twice, or affects only itself where it isn't a permanent.
+// TestCheckRejectsAStaticAbilityThatDoesNothing checks 113.6b, 611.3b, 201.5, 110.4: a static ability is rejected if it lacks a part, has one twice, affects only itself where it isn't a permanent,
+// if nothing can match its filter, or if its changes change nothing, undo one another or make what no permanent is.
 func TestCheckRejectsAStaticAbilityThatDoesNothing(t *testing.T) {
 	t.Parallel()
 
 	this, all := model.ObjectFilter{This: true}, model.ObjectFilter{}
 	gets := model.Gets(1, 1)
 	always := func(model.View) bool { return true }
+	creatureType, instant := model.NewTypeSet(model.CardTypeCreature), model.NewTypeSet(model.CardTypeInstant)
+	flying, legendary := model.NewKeywordSet(model.KeywordFlying), model.NewSupertypeSet(model.SupertypeLegendary)
 	tests := map[string]struct {
 		ability model.StaticAbility
 		wantErr bool
 	}{
-		"anthem":                      {ability: model.Continuously(all, gets).AsLongAs(always)},
-		"anthem_from_a_graveyard":     {ability: model.Continuously(all, gets).FunctioningIn(model.ZoneGraveyard)},
-		"itself_where_it_is":          {ability: model.Continuously(this, gets).FunctioningIn(model.ZoneGraveyard, model.ZoneBattlefield)},
-		"itself_from_a_graveyard":     {ability: model.Continuously(this, gets).FunctioningIn(model.ZoneGraveyard), wantErr: true},
-		"restricts_itself_from_exile": {ability: model.Restrict(this, model.RestrictionCantBlock).FunctioningIn(model.ZoneExile), wantErr: true},
-		"zero":                        {wantErr: true},
-		"no_change":                   {ability: model.Continuously(all), wantErr: true},
-		"nil_change":                  {ability: model.Continuously(all, nil), wantErr: true},
-		"no_restriction":              {ability: model.Restrict(all), wantErr: true},
-		"restriction_0":               {ability: model.Restrict(all, 0), wantErr: true},
-		"restriction_9":               {ability: model.Restrict(all, 9), wantErr: true},
-		"no_condition":                {ability: model.Continuously(all, gets).AsLongAs(nil), wantErr: true},
-		"two_conditions":              {ability: model.Continuously(all, gets).AsLongAs(always).AsLongAs(always), wantErr: true},
-		"functions_nowhere":           {ability: model.Continuously(all, gets).FunctioningIn(), wantErr: true},
-		"zones_stated_twice":          {ability: model.Continuously(all, gets).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard), wantErr: true},
+		"anthem":                       {ability: model.Continuously(all, gets).AsLongAs(always)},
+		"anthem_from_a_graveyard":      {ability: model.Continuously(all, gets).FunctioningIn(model.ZoneGraveyard)},
+		"itself_where_it_is":           {ability: model.Continuously(this, gets).FunctioningIn(model.ZoneGraveyard, model.ZoneBattlefield)},
+		"itself_from_a_graveyard":      {ability: model.Continuously(this, gets).FunctioningIn(model.ZoneGraveyard), wantErr: true},
+		"restricts_itself_from_exile":  {ability: model.Restrict(this, model.RestrictionCantBlock).FunctioningIn(model.ZoneExile), wantErr: true},
+		"zero":                         {wantErr: true},
+		"no_change":                    {ability: model.Continuously(all), wantErr: true},
+		"nil_change":                   {ability: model.Continuously(all, nil), wantErr: true},
+		"no_restriction":               {ability: model.Restrict(all), wantErr: true},
+		"restriction_0":                {ability: model.Restrict(all, 0), wantErr: true},
+		"restriction_9":                {ability: model.Restrict(all, 9), wantErr: true},
+		"no_condition":                 {ability: model.Continuously(all, gets).AsLongAs(nil), wantErr: true},
+		"two_conditions":               {ability: model.Continuously(all, gets).AsLongAs(always).AsLongAs(always), wantErr: true},
+		"functions_nowhere":            {ability: model.Continuously(all, gets).FunctioningIn(), wantErr: true},
+		"this_and_another":             {ability: model.Continuously(model.ObjectFilter{This: true, Another: true}, gets), wantErr: true},
+		"token_and_nontoken":           {ability: model.Restrict(model.ObjectFilter{Token: true, Nontoken: true}, model.RestrictionCantBlock), wantErr: true},
+		"noncreature_creatures":        {ability: model.Continuously(model.ObjectFilter{Types: creatureType, ExcludedTypes: creatureType}, gets), wantErr: true},
+		"creatures_and_artifacts":      {ability: model.Continuously(model.ObjectFilter{Types: creatureType | model.NewTypeSet(model.CardTypeArtifact), ExcludedTypes: creatureType}, gets)},
+		"flying_without_flying":        {ability: model.Continuously(model.ObjectFilter{Keywords: flying, ExcludedKeywords: flying}, gets), wantErr: true},
+		"nonlegendary_legendary":       {ability: model.Continuously(model.ObjectFilter{Supertypes: legendary, ExcludedSupertypes: legendary}, gets), wantErr: true},
+		"instants":                     {ability: model.Continuously(model.ObjectFilter{Types: instant}, gets), wantErr: true},
+		"becomes_an_instant":           {ability: model.Continuously(all, model.Becomes(instant)), wantErr: true},
+		"is_also_an_instant":           {ability: model.Continuously(all, model.IsAlso(instant)), wantErr: true},
+		"two_base_power_and_toughness": {ability: model.Continuously(all, model.HasBasePT(1, 1), model.HasBasePT(2, 2)), wantErr: true},
+		"has_and_loses":                {ability: model.Continuously(all, model.Has(model.KeywordHaste, model.KeywordFlying), model.Loses(model.KeywordFlying)), wantErr: true},
+		"has_and_loses_others":         {ability: model.Continuously(all, model.Has(model.KeywordFlying), model.Loses(model.KeywordHaste))},
+		"gets_nothing":                 {ability: model.Continuously(all, model.Gets(0, 0)), wantErr: true},
+		"gets_nothing_for_each":        {ability: model.Continuously(all, model.GetsForEach(0, 0, func(model.View, model.ObjectID) int { return 1 })), wantErr: true},
+		"has_nothing":                  {ability: model.Continuously(all, model.Has()), wantErr: true},
+		"zones_stated_twice":           {ability: model.Continuously(all, gets).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard), wantErr: true},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

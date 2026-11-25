@@ -32,7 +32,7 @@ type effect struct {
 	layers  model.LayerSet
 	// statics reports whether it gives static abilities, and triggers whether it gives triggered ones.
 	statics, triggers bool
-	removesAll, count bool // it removes every ability; it counts something
+	removesAll        bool // it removes every ability
 }
 
 // staticAbility is a static ability as the engine has it.
@@ -53,7 +53,6 @@ func newEffect(changes []model.Change) effect {
 		if _, ok := c.(model.AbilitiesLost); ok {
 			e.removesAll = true
 		}
-		e.count = e.count || counts(c)
 		added, ok := c.(model.AbilitiesAdded)
 		if !ok {
 			continue

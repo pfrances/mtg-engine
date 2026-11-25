@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 )
 
@@ -77,8 +78,14 @@ func (a StaticAbility) check() error {
 		return a.err
 	case a.affected.This && a.zones != 0 && !a.zones.Has(ZoneBattlefield):
 		return errors.New("a static ability that affects itself, as a permanent, and functions only where it isn't one")
-	case a.restricts != 0:
-		return nil
+	}
+	if err := a.affected.checkOfPermanents(); err != nil || a.restricts != 0 {
+		return err
+	}
+	for i, c := range a.changes {
+		if changesNothing(c) { // a resolution can work out a number that is 0
+			return fmt.Errorf("change %d: changes nothing", i)
+		}
 	}
 	return CheckChanges(a.changes...)
 }

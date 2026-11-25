@@ -28,6 +28,8 @@ const poisonToLose = 10
 // commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
 const commanderDamageToLose = 21
 
+// Game is a game being played. It isn't safe for concurrent use, not even to read or clone: what a getter works out is kept for the next ones.
+// Games that are clones of one another can be used concurrently.
 type Game struct {
 	players  []player
 	active   PlayerID
