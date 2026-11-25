@@ -16,7 +16,7 @@ func grenzoHavocRaiser() *model.OracleCard {
 			model.WheneverThat(model.DealsCombatDamageToAPlayer(creatureYouControl()), func(damage model.PlayerDamaged) model.Effect {
 				return model.ChooseOne(
 					model.NewMode("Goad target creature that player controls.",
-						model.OnTarget(model.TargetPermanent(controlledBy(damage.Player, creature())), func(ctx model.Ctx, target model.ObjectID) { ctx.Goad(target) })),
+						model.On(model.TargetPermanent(controlledBy(damage.Player, creature())), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })),
 					model.NewMode("Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
 						model.Do(func(ctx model.Ctx) { ctx.ExileTop(1, damage.Player) })),
 				)

@@ -53,11 +53,19 @@ type TargetInstance struct {
 	Least, Most int
 }
 
-// Targets is one instance of the word "target" for an effect that is given what it designates: one object ID, one player, or a list.
+// Targets is one instance of the word "target" for an effect that is given what each of its targets is to it, an object ID or a player say.
 type Targets[R any] struct {
 	instance TargetInstance
-	// read returns what the legal targets among those chosen are to the effect; ok is false if there is none and it needs one.
-	read func(legal []Target) (r R, ok bool)
+	read     func(Target) R
+}
+
+// of returns what the targets are to the effect.
+func (t Targets[R]) of(targets []Target) []R {
+	all := make([]R, len(targets))
+	for i := range targets {
+		all[i] = t.read(targets[i])
+	}
+	return all
 }
 
 // TargetPermanent is "target [permanent]".
@@ -100,58 +108,35 @@ func Or(a, b Targets[ObjectID]) Targets[ObjectID] {
 func PlayerOr(p Targets[PlayerID], o Targets[ObjectID]) Targets[Recipient] {
 	return Targets[Recipient]{
 		instance: TargetInstance{AnyOf: slices.Concat(p.instance.AnyOf, o.instance.AnyOf), Least: 1, Most: 1},
-		read: func(legal []Target) (Recipient, bool) {
-			switch {
-			case len(legal) == 0:
-				return Recipient{}, false
-			case legal[0].Object == 0:
-				return RecipientPlayer(legal[0].Player), true
-			default:
-				return RecipientObject(legal[0].Object), true
+		read: func(t Target) Recipient {
+			if t.Object == 0 {
+				return RecipientPlayer(t.Player)
 			}
+			return RecipientObject(t.Object)
 		},
 	}
 }
 
-// UpTo is "up to [a number of] target [something]" (115.6): the effect is given the legal ones, which may be none.
-func UpTo[R any](n int, t Targets[R]) Targets[[]R] { return several(0, n, t) }
+// UpTo is "up to [a number of] target [something]" (115.6).
+func UpTo[R any](n int, t Targets[R]) Targets[R] { return several(0, n, t) }
 
-// Exactly is "[a number of] target [something]": the effect is given the legal ones, which may be none.
-func Exactly[R any](n int, t Targets[R]) Targets[[]R] { return several(n, n, t) }
+// Exactly is "[a number of] target [something]".
+func Exactly[R any](n int, t Targets[R]) Targets[R] { return several(n, n, t) }
 
-func several[R any](least, most int, t Targets[R]) Targets[[]R] {
+func several[R any](least, most int, t Targets[R]) Targets[R] {
 	if t.instance.Least != 1 || t.instance.Most != 1 {
-		return Targets[[]R]{} // a number of a number of targets, which the check of the effect rejects
+		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects
 	}
-	instance := t.instance
-	instance.Least, instance.Most = least, most
-	return Targets[[]R]{instance: instance, read: func(legal []Target) ([]R, bool) {
-		var all []R
-		for i := range legal {
-			if r, ok := t.read(legal[i : i+1]); ok {
-				all = append(all, r)
-			}
-		}
-		return all, true
-	}}
+	t.instance.Least, t.instance.Most = least, most
+	return t
 }
 
 func targetAnObject(s TargetSpec) Targets[ObjectID] {
-	return Targets[ObjectID]{instance: TargetInstance{AnyOf: []TargetSpec{s}, Least: 1, Most: 1}, read: func(legal []Target) (ObjectID, bool) {
-		if len(legal) == 0 {
-			return 0, false
-		}
-		return legal[0].Object, true
-	}}
+	return Targets[ObjectID]{instance: TargetInstance{AnyOf: []TargetSpec{s}, Least: 1, Most: 1}, read: func(t Target) ObjectID { return t.Object }}
 }
 
 func targetThePlayer(s TargetSpec) Targets[PlayerID] {
-	return Targets[PlayerID]{instance: TargetInstance{AnyOf: []TargetSpec{s}, Least: 1, Most: 1}, read: func(legal []Target) (PlayerID, bool) {
-		if len(legal) == 0 {
-			return 0, false
-		}
-		return legal[0].Player, true
-	}}
+	return Targets[PlayerID]{instance: TargetInstance{AnyOf: []TargetSpec{s}, Least: 1, Most: 1}, read: func(t Target) PlayerID { return t.Player }}
 }
 
 // check returns why it isn't an instance of the word "target", if it isn't.

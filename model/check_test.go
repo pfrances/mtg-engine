@@ -17,7 +17,7 @@ func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
 
 func nothing(model.Ctx) {}
 
-func onObject(model.Ctx, model.ObjectID) {}
+func onObjects(model.Ctx, []model.ObjectID) {}
 
 func onPlayers(model.Ctx, []model.PlayerID) {}
 
@@ -57,12 +57,12 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "values_of_an_instant", card: model.Permanent(model.Instant(named, spell).Front()), wantErr: true},
 		{name: "no_spell_ability", card: model.Instant(named, model.Effect{}), wantErr: true},
 		{name: "no_instructions", card: model.Sorcery(named, model.Do(nil)), wantErr: true},
-		{name: "no_target", card: model.Sorcery(named, model.OnTarget(model.Targets[model.ObjectID]{}, onObject)), wantErr: true},
-		{name: "no_instructions_on_a_target", card: model.Sorcery(named, model.OnTarget[model.ObjectID](model.TargetPermanent(model.ObjectFilter{}), nil)), wantErr: true},
-		{name: "target_card_in_a_hand", card: model.Sorcery(named, model.OnTarget(model.TargetCardIn(model.ZoneHand, model.ObjectFilter{}), onObject)), wantErr: true},
-		{name: "target_card_in_a_graveyard", card: model.Sorcery(named, model.OnTarget(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{}), onObject))},
-		{name: "up_to_no_target", card: model.Sorcery(named, model.OnTarget(model.UpTo(0, model.TargetOpponent()), onPlayers)), wantErr: true},
-		{name: "up_to_two_up_to_two", card: model.Sorcery(named, model.OnTarget(model.UpTo(2, model.UpTo(2, model.TargetOpponent())), func(model.Ctx, [][]model.PlayerID) {})), wantErr: true},
+		{name: "no_target", card: model.Sorcery(named, model.On(model.Targets[model.ObjectID]{}, onObjects)), wantErr: true},
+		{name: "no_instructions_on_a_target", card: model.Sorcery(named, model.On[model.ObjectID](model.TargetPermanent(model.ObjectFilter{}), nil)), wantErr: true},
+		{name: "target_card_in_a_hand", card: model.Sorcery(named, model.On(model.TargetCardIn(model.ZoneHand, model.ObjectFilter{}), onObjects)), wantErr: true},
+		{name: "target_card_in_a_graveyard", card: model.Sorcery(named, model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{}), onObjects))},
+		{name: "up_to_no_target", card: model.Sorcery(named, model.On(model.UpTo(0, model.TargetOpponent()), onPlayers)), wantErr: true},
+		{name: "up_to_two_up_to_two", card: model.Sorcery(named, model.On(model.UpTo(2, model.UpTo(2, model.TargetOpponent())), onPlayers)), wantErr: true},
 		{name: "choose_one", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell)))},
 		{name: "choose_three_of_two", card: model.Sorcery(named, model.Choose(3, 3, model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell))), wantErr: true},
 		{name: "choose_two_to_one", card: model.Sorcery(named, model.Choose(2, 1, model.NewMode("Do nothing.", spell))), wantErr: true},
@@ -71,7 +71,8 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "zero_mode", card: model.Sorcery(named, model.ChooseOne(model.Mode{})), wantErr: true},
 		{name: "mode_of_modes", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Choose one.", model.ChooseOne(model.NewMode("Do nothing.", spell))))), wantErr: true},
 		{name: "more_than_once_without_modes", card: model.Sorcery(named, spell.MoreThanOnce()), wantErr: true},
-		{name: "then_nothing", card: model.Sorcery(named, spell.Then(model.Effect{})), wantErr: true},
+		{name: "no_second_target", card: model.Sorcery(named, model.OnTwo(model.TargetOpponent(), model.Targets[model.ObjectID]{}, func(model.Ctx, []model.PlayerID, []model.ObjectID) {})), wantErr: true},
+		{name: "no_instructions_on_two_targets", card: model.Sorcery(named, model.OnTwo[model.PlayerID, model.PlayerID](model.TargetOpponent(), model.TargetOpponent(), nil)), wantErr: true},
 		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
 		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, model.Do(nothing))), wantErr: true},
 		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), model.Do(nothing))), wantErr: true},
@@ -93,7 +94,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		},
 		{
 			name: "triggered_ability_with_no_target_that", wantErr: true,
-			card: creature(model.WheneverThat(draw(), func(model.StepBegan) model.Effect { return model.OnTarget(model.Targets[model.ObjectID]{}, onObject) })),
+			card: creature(model.WheneverThat(draw(), func(model.StepBegan) model.Effect { return model.On(model.Targets[model.ObjectID]{}, onObjects) })),
 		},
 		{
 			name: "negative_mana", wantErr: true,

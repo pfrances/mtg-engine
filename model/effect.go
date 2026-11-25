@@ -3,13 +3,12 @@ package model
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // Effect is what a spell or ability does as it resolves (608.2c, 609.1): the instructions of a spell ability (113.3a), or the effect of a triggered ability (113.3c),
 // with the targets they are about (115.1) and, for a modal one, its modes (700.2). What of it is chosen as it is put on the stack is its [Announcement].
 //
-// [Do], [OnTarget] and [OnTwo] build it, and [Choose], [ChooseOne] and [ChooseUpToOne] a modal one. Its zero value, which does nothing, isn't one.
+// [Do], [On] and [OnTwo] build it, and [Choose], [ChooseOne] and [ChooseUpToOne] a modal one. Its zero value, which does nothing, isn't one.
 // The functions it is built from keep no state of their own and are deterministic, as every game shares them and a resolution can be run again:
 // the choices they have players make go through the [Ctx].
 type Effect struct {
@@ -50,44 +49,23 @@ func DoThat[T any](instructions func(ctx Ctx, determined T)) func(T) Effect {
 	return func(determined T) Effect { return Do(func(ctx Ctx) { instructions(ctx, determined) }) }
 }
 
-// OnTarget returns the effect with one instance of the word "target", the instructions given what it targets.
-// They are followed only if that is legal as the effect resolves (608.2b): what they say of an illegal target, or that needs information about it, doesn't happen.
-// What follows all the same, in a spell with another target that is legal, comes [Effect.Then].
-func OnTarget[R any](t Targets[R], instructions func(ctx Ctx, target R)) Effect {
+// On returns the effect with one instance of the word "target", the instructions given what it targets that is legal as the effect resolves: all of it, some of it or none (608.2b).
+// An action on none of it does nothing, and what is said of each, or needs information about it, is said of those only: that is the part that doesn't happen.
+// The rest of the instructions is followed all the same, as the effect resolves if a target of another mode is legal.
+func On[R any](t Targets[R], instructions func(ctx Ctx, legal []R)) Effect {
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect([]TargetInstance{t.instance}, func(ctx Ctx, legal [][]Target) {
-		if target, ok := t.read(legal[0]); ok {
-			instructions(ctx, target)
-		}
-	})
+	return newEffect([]TargetInstance{t.instance}, func(ctx Ctx, legal [][]Target) { instructions(ctx, t.of(legal[0])) })
 }
 
-// OnTwo returns the effect with two instances of the word "target", the instructions of which are about both at once: "target creature you control fights target creature".
-// The same object or player can be chosen for both (115.3). Instructions about one of them alone are two effects, one [Effect.Then] the other.
-func OnTwo[R, S any](first Targets[R], second Targets[S], instructions func(ctx Ctx, first LegalTarget[R], second LegalTarget[S])) Effect {
+// OnTwo is [On] for two instances of the word "target". The same object or player can be chosen for both (115.3).
+func OnTwo[R, S any](first Targets[R], second Targets[S], instructions func(ctx Ctx, first []R, second []S)) Effect {
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect([]TargetInstance{first.instance, second.instance}, func(ctx Ctx, legal [][]Target) {
-		instructions(ctx, legalTarget(first, legal[0]), legalTarget(second, legal[1]))
-	})
+	return newEffect([]TargetInstance{first.instance, second.instance}, func(ctx Ctx, legal [][]Target) { instructions(ctx, first.of(legal[0]), second.of(legal[1])) })
 }
-
-// LegalTarget is what an instance of the word "target" designates, if it is legal as the effect resolves; what it is otherwise can't be known (608.2b).
-type LegalTarget[R any] struct {
-	target R
-	ok     bool
-}
-
-func legalTarget[R any](t Targets[R], legal []Target) LegalTarget[R] {
-	target, ok := t.read(legal)
-	return LegalTarget[R]{target, ok}
-}
-
-// Get returns the target; ok is false if it isn't legal.
-func (l LegalTarget[R]) Get() (target R, ok bool) { return l.target, l.ok }
 
 // Mode is one of the options of a modal spell or ability (700.2): its text, as printed, and its effect.
 type Mode struct {
@@ -133,25 +111,6 @@ func (e Effect) MoreThanOnce() Effect {
 	}
 	e.announcement.MoreThanOnce = true
 	return e
-}
-
-// Then returns the effect followed by the next one, in the order written (608.2c): each with its own targets, so that it happens even if those of the other are illegal (608.2b).
-// Neither is modal.
-func (e Effect) Then(next Effect) Effect {
-	switch {
-	case e.err != nil:
-		return e
-	case next.err != nil:
-		return next
-	case len(e.resolve) != 1 || len(next.resolve) != 1 || e.announcement.Modal || next.announcement.Modal:
-		return e.failing(errors.New("an effect followed by another, either of which is none or modal"))
-	}
-	first, second := e.resolve[0], next.resolve[0]
-	targets := e.announcement.Modes[0].Targets
-	return newEffect(slices.Concat(targets, next.announcement.Modes[0].Targets), func(ctx Ctx, legal [][]Target) {
-		first(ctx, legal[:len(targets)])
-		second(ctx, legal[len(targets):])
-	})
 }
 
 // Announcement returns what is chosen as the spell or ability is put on the stack.

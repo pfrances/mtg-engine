@@ -365,7 +365,7 @@ func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
 	t.Parallel()
 
 	permanent := model.TargetPermanent(model.ObjectFilter{})
-	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.OnTwo(permanent, permanent, func(model.Ctx, model.LegalTarget[model.ObjectID], model.LegalTarget[model.ObjectID]) {}))
+	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.OnTwo(permanent, permanent, func(model.Ctx, []model.ObjectID, []model.ObjectID) {}))
 	skittish := testCreature("Skittish", model.WheneverThat(model.Each(func(v model.View, e model.BecameTarget) bool {
 		return e.Object == v.Source()
 	}), model.DoThat(
@@ -518,7 +518,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 
 		func(model.Ctx, model.BecameTarget) {})))
 	pointer := testCreature("Pointer", model.Whenever(model.Each(func(model.View, model.Proliferated) bool { return true }),
-		model.OnTarget(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
+		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	var objects []model.Object
 	var ids []model.ObjectID
 	look := model.Instant(model.CopiableValues{Name: "Look"}, model.Do(func(ctx model.Ctx) {
@@ -624,7 +624,7 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 			ctx.Draw(-1, ctx.You(), 9)
 		})))
 	pointer := testCreature("Pointer", model.Whenever(model.Each(func(model.View, model.Proliferated) bool { return true }),
-		model.OnTarget(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
+		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	g := mustNewGameFrom(t, testConfig(t, reckless, pointer))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	id := engine.PutOntoBattlefield(g, 0, "Reckless")
@@ -818,23 +818,23 @@ func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
 	t.Parallel()
 
 	permanent, player := model.TargetPermanent(model.ObjectFilter{}), model.TargetAPlayer(nil)
-	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.OnTwo(permanent, permanent, func(ctx model.Ctx, first, second model.LegalTarget[model.ObjectID]) {
-		one, _ := first.Get()
-		other, _ := second.Get()
-		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, one, other)
-	}).Then(model.OnTwo(player, player, func(ctx model.Ctx, first, second model.LegalTarget[model.PlayerID]) {
-		one, _ := first.Get()
-		other, _ := second.Get()
-		ctx.LoseLife(1, one, other)
-		ctx.Draw(1, one, other)
-		ctx.GetCounters(model.CounterKindPoison, 1, one, other)
-	})))
+	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.Choose(2, 2,
+		model.NewMode("Put a +1/+1 counter on target permanent and target permanent.", model.OnTwo(permanent, permanent, func(ctx model.Ctx, first, second []model.ObjectID) {
+			ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, slices.Concat(first, second)...)
+		})),
+		model.NewMode("Target player and target player each lose 1 life, draw a card and get a poison counter.", model.OnTwo(player, player, func(ctx model.Ctx, first, second []model.PlayerID) {
+			players := slices.Concat(first, second)
+			ctx.LoseLife(1, players...)
+			ctx.Draw(1, players...)
+			ctx.GetCounters(model.CounterKindPoison, 1, players...)
+		})),
+	))
 	g := mustNewGameFrom(t, testConfig(t, twice))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	hand := len(g.Hand(1))
 
-	mustCastWith(t, g, 0, "Twice", engine.CastChoices{Targets: oneEach(
+	mustCastWith(t, g, 0, "Twice", engine.CastChoices{Modes: []int{0, 1}, Targets: oneEach(
 		engine.TargetObject(bears), engine.TargetObject(bears), engine.TargetPlayer(1), engine.TargetPlayer(1),
 	)})
 	passAll(g)

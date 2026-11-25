@@ -15,8 +15,8 @@ func brokersConfluence() *model.OracleCard {
 	}, model.Choose(3, 3,
 		model.NewMode("Proliferate.", model.Do(model.Ctx.Proliferate)),
 		model.NewMode("Target creature phases out.",
-			model.OnTarget(model.TargetPermanent(creature()), func(model.Ctx, model.ObjectID) {})),
+			model.On(model.TargetPermanent(creature()), func(model.Ctx, []model.ObjectID) {})),
 		model.NewMode("Counter target activated or triggered ability.",
-			model.OnTarget(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, target model.ObjectID) { ctx.Counter(target) })),
+			model.On(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Counter(targets...) })),
 	).MoreThanOnce())
 }

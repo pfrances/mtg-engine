@@ -9,8 +9,8 @@ func veneratedRotpriest() *model.OracleCard {
 		Name: "Venerated Rotpriest", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, druid), Toxic: 1, Power: 1, Toughness: 2,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.BecomesTargetOfASpell(creatureYouControl()), model.OnTarget(model.TargetOpponent(), func(ctx model.Ctx, opponent model.PlayerID) {
-				ctx.GetCounters(model.CounterKindPoison, 1, opponent)
+			model.Whenever(model.BecomesTargetOfASpell(creatureYouControl()), model.On(model.TargetOpponent(), func(ctx model.Ctx, opponents []model.PlayerID) {
+				ctx.GetCounters(model.CounterKindPoison, 1, opponents...)
 			})),
 		},
 	})

@@ -176,7 +176,7 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 	t.Parallel()
 
 	pointer := testCreature("Pointer", model.Whenever(model.Each(func(model.View, model.Proliferated) bool { return true }),
-		model.OnTarget(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
+		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	cfg := testConfig(t, pointer)
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)

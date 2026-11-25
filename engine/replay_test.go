@@ -232,7 +232,7 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 	t.Parallel()
 
 	sweeper := testCreature("Sweeper", model.Whenever(model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepCleanup }),
-		model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) { ctx.GainLife(1, p) })))
+		model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
 	g := mustNewMainPhaseWith(t, waiter{}, sweeper)
 	engine.PutOntoBattlefield(g, 0, "Sweeper")
 	mustPassUntil(t, g, 1, engine.StepEnd)
@@ -337,7 +337,7 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) { ctx.GainLife(1, p) })))
+	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
 	g := mustNewMainPhaseWith(t, countingWaiter(&asked), mourner)
 	first, second := engine.PutOntoBattlefield(g, 0, "Mourner"), engine.PutOntoBattlefield(g, 0, "Mourner")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
@@ -381,7 +381,7 @@ func TestRule603_3b_NobodyIsAskedInVain(t *testing.T) {
 
 // gainTarget returns the effect "target player gains 1 life".
 func gainTarget() model.Effect {
-	return model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) { ctx.GainLife(1, p) })
+	return model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })
 }
 
 // TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed checks 305.2: once the choice of a target for what triggers as a land is played is answered, the land counts as the one played this turn.
@@ -580,7 +580,7 @@ func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 					ctx.GainLife(50, ctx.You())
 				}
 			}))
-			bell := testCreature("Bell", model.Whenever(model.YouCast(model.ObjectFilter{}), model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) { ctx.LoseLife(1, p) })))
+			bell := testCreature("Bell", model.Whenever(model.YouCast(model.ObjectFilter{}), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(1, ps...) })))
 			blank := instant("Blank", model.Do(func(model.Ctx) {}))
 			g := mustNewMainPhaseWith(t, chooser, outer, bell, blank)
 			mustCastWith(t, g, 0, "Outer", engine.CastChoices{})

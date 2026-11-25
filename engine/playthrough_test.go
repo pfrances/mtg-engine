@@ -61,16 +61,16 @@ func answered(t *testing.T, g *engine.Game, inClones bool) *engine.Game {
 func choosyCards() []*model.OracleCard {
 	return []*model.OracleCard{
 		gamble(),
-		testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) { ctx.LoseLife(7, p) }))),
+		testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(7, ps...) }))),
 		testCreature("Bell", model.Whenever(model.YouCast(model.ObjectFilter{}), model.ChooseUpToOne(
-			model.NewMode("Return target permanent to its owner's hand.", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) { ctx.ReturnToHand(id) })),
-			model.NewMode("Destroy up to two target permanents.", model.OnTarget(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
+			model.NewMode("Return target permanent to its owner's hand.", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) { ctx.ReturnToHand(ids...) })),
+			model.NewMode("Destroy up to two target permanents.", model.On(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
 				if len(ctx.Destroy(ids...)) > 0 {
-					ctx.Reflexive("when you do", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) { ctx.Exile(id) }))
+					ctx.Reflexive("when you do", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Exile(ids...) }))
 				}
 			})),
-			model.NewMode("Target player gets four poison counters. Proliferate.", model.OnTarget(model.TargetAPlayer(nil), func(ctx model.Ctx, p model.PlayerID) {
-				ctx.GetCounters(model.CounterKindPoison, 4, p)
+			model.NewMode("Target player gets four poison counters. Proliferate.", model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) {
+				ctx.GetCounters(model.CounterKindPoison, 4, ps...)
 				ctx.Proliferate()
 			})),
 		))),

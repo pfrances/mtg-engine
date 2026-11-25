@@ -35,8 +35,8 @@ func anyPermanent() model.Targets[model.ObjectID] { return model.TargetPermanent
 // destroyOrGain returns the effect "choose one — destroy target creature; or you gain 1 life".
 func destroyOrGain() model.Effect {
 	return model.ChooseOne(
-		model.NewMode("Destroy target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-			func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) })),
+		model.NewMode("Destroy target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+			func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) })),
 		model.NewMode("You gain 1 life.", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })),
 	)
 }
@@ -83,8 +83,8 @@ func TestRule601_2b_ModeIsChosenAsTheSpellIsCast(t *testing.T) {
 func TestRule700_2d_ModesChosenMoreThanOnce(t *testing.T) {
 	t.Parallel()
 
-	put := model.NewMode("Put a +1/+1 counter on target permanent.", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) {
-		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
+	put := model.NewMode("Put a +1/+1 counter on target permanent.", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) {
+		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
 	}))
 	double := model.NewMode("Proliferate.", model.Do(model.Ctx.Proliferate))
 	g := mustNewMainPhaseWith(t, nil, instant("Once", model.Choose(2, 2, put, double)), instant("Again", model.Choose(3, 3, put, double).MoreThanOnce()))
@@ -125,8 +125,8 @@ func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
 		"one must be chosen":    {effect: destroyOrGain(), creature: true, pick: []int{}, offered: []string{"Destroy target creature.", "You gain 1 life."}, stack: 1},
 		"only one can be":       {effect: destroyOrGain(), stack: 1},
 		"up to one, none":       {effect: model.ChooseUpToOne(model.NewMode("You gain 1 life.", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))), pick: []int{}, offered: []string{"You gain 1 life."}},
-		"none can be":           {effect: model.ChooseOne(model.NewMode("Destroy target artifact.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}), func(model.Ctx, model.ObjectID) {})))},
-		"no target for its own": {effect: model.OnTarget(model.TargetSpell(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})},
+		"none can be":           {effect: model.ChooseOne(model.NewMode("Destroy target artifact.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}), func(model.Ctx, []model.ObjectID) {})))},
+		"no target for its own": {effect: model.On(model.TargetSpell(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -167,7 +167,7 @@ func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
 func TestRule115_3_UpToSoManyTargets(t *testing.T) {
 	t.Parallel()
 
-	shrink := instant("Shrink", model.OnTarget(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
+	shrink := instant("Shrink", model.On(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {
 		ctx.PutCounters(model.CounterKindMinusOneMinusOne, 1, ids...)
 		ctx.GainLife(len(ids), ctx.You())
 	}))
@@ -214,33 +214,39 @@ func TestRule115_3_UpToSoManyTargets(t *testing.T) {
 }
 
 // TestRule608_2b_PartsAboutAnIllegalTargetDontHappen checks 608.2b: an effect gets no information about an illegal target, and what it says of it doesn't happen;
-// the parts that don't need it do, in the same mode and in others.
+// the parts that don't need it do, in the same mode and in others, whether a part is about a player or an object, or two targets, one of which may be legal.
 func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 	t.Parallel()
 
-	var known []bool
-	gain := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
-	drain := instant("Drain", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) {
-		ctx.GainLife(10, ctx.You())
-	}).Then(gain).Then(model.OnTwo(anyPermanent(), anyPermanent(), func(_ model.Ctx, first, second model.LegalTarget[model.ObjectID]) {
-		known = nil
-		for _, l := range []model.LegalTarget[model.ObjectID]{first, second} {
-			id, ok := l.Get()
-			known = append(known, ok, id != 0)
-		}
-	})))
-	g := mustNewMainPhaseWith(t, nil, drain)
+	var first, second []model.ObjectID
+	drain := instant("Drain", model.Choose(3, 3,
+		model.NewMode("Destroy target permanent.", model.On(anyPermanent(), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })),
+		model.NewMode("Target opponent loses 2 life and you gain 2 life.", model.On(model.TargetOpponent(), func(ctx model.Ctx, opponents []model.PlayerID) {
+			ctx.LoseLife(2, opponents...)
+			ctx.GainLife(2, ctx.You())
+		})),
+		model.NewMode("Target permanent fights target permanent.", model.OnTwo(anyPermanent(), anyPermanent(), func(_ model.Ctx, one, other []model.ObjectID) {
+			first, second = one, other
+		})),
+	))
+	cfg := testConfig(t, drain)
+	cfg.Players = append(cfg.Players, cfg.Players[0])
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	leaving, staying := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
-	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Targets: oneEach(leaving, leaving, staying)})
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Modes: []int{0, 1, 2}, Targets: oneEach(leaving, engine.TargetPlayer(2), leaving, staying)})
 	engine.ExilePermanent(g, leaving.Object)
+	engine.SetLife(g, 2, 0) // they leave the game
 
-	passAll(g)
-
-	if got := g.Life(0); got != 41 {
-		t.Errorf("Life(0) = %d, want 41: only the part without a target", got)
+	for len(g.Stack()) > 0 {
+		g.PassPriority()
 	}
-	if want := []bool{false, false, true, true}; !slices.Equal(known, want) {
-		t.Errorf("targets known = %v, want %v", known, want)
+
+	if got := g.Life(0); got != 42 {
+		t.Errorf("Life(0) = %d, want 42: they gain 2 life, whether or not the opponent is there to lose any", got)
+	}
+	if len(first) != 0 || !slices.Equal(second, []model.ObjectID{staying.Object}) {
+		t.Errorf("targets known = %v, %v, want none, %d", first, second, staying.Object)
 	}
 }
 
@@ -249,12 +255,12 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	t.Parallel()
 
-	var hit model.Recipient
-	bolt := instant("Bolt", model.OnTarget(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, r model.Recipient) { hit = r }))
-	poisoned := instant("Taunt", model.OnTarget(model.TargetAPlayer(func(v model.View, p model.PlayerID) bool { return v.PoisonCounters(p) > 0 }), func(model.Ctx, model.PlayerID) {}))
-	raise := instant("Raise", model.OnTarget(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-		func(ctx model.Ctx, id model.ObjectID) { ctx.PutOntoBattlefield(id) }))
-	stifler := testCreature("Stifler", model.Whenever(model.YouProliferate(), model.OnTarget(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, model.ObjectID) {})))
+	var hit []model.Recipient
+	bolt := instant("Bolt", model.On(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, legal []model.Recipient) { hit = legal }))
+	poisoned := instant("Taunt", model.On(model.TargetAPlayer(func(v model.View, p model.PlayerID) bool { return v.PoisonCounters(p) > 0 }), func(model.Ctx, []model.PlayerID) {}))
+	raise := instant("Raise", model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(ids...) }))
+	stifler := testCreature("Stifler", model.Whenever(model.YouProliferate(), model.On(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	proliferate := instant("Progress", model.Do(model.Ctx.Proliferate))
 	g := mustNewMainPhaseWith(t, nil, bolt, poisoned, raise, stifler, proliferate)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -265,8 +271,8 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	for target, want := range map[engine.Target]model.Recipient{engine.TargetObject(bears): model.RecipientObject(bears), engine.TargetPlayer(1): model.RecipientPlayer(1)} {
 		mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(target)})
 		passAll(g)
-		if hit != want {
-			t.Errorf("target = %v, want %v", hit, want)
+		if !slices.Equal(hit, []model.Recipient{want}) {
+			t.Errorf("targets = %v, want %v", hit, want)
 		}
 	}
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(ring)}); !errors.Is(err, engine.ErrIllegalTarget) {
@@ -298,7 +304,7 @@ func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
 	t.Parallel()
 
 	small := model.ObjectFilter{Where: func(v model.View, o model.Object) bool { return o.Power <= v.X() }}
-	zap := model.Instant(model.CopiableValues{Name: "Zap", ManaCost: model.ManaCost{X: 1}}, model.OnTarget(model.TargetPermanent(small), func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) }))
+	zap := model.Instant(model.CopiableValues{Name: "Zap", ManaCost: model.ManaCost{X: 1}}, model.On(model.TargetPermanent(small), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) }))
 	g := mustNewMainPhaseWith(t, nil, zap)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	for range 5 {
@@ -454,7 +460,7 @@ func TestRule608_2d_ChoicesOfAResolution(t *testing.T) {
 func TestRule601_2c_AsManyTargetsAsTheTextSays(t *testing.T) {
 	t.Parallel()
 
-	twin := instant("Twin", model.OnTarget(model.Exactly(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) }))
+	twin := instant("Twin", model.On(model.Exactly(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) }))
 	g := mustNewMainPhaseWith(t, nil, twin, instant("Charm", destroyOrGain()))
 	bears, giant := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
 	if err := castError(g, "Twin", engine.CastChoices{Targets: oneEach(bears)}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
@@ -489,10 +495,10 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 			bell := model.Permanent(model.CopiableValues{
 				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
 				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepPostcombatMain), model.Choose(2, 2,
-					model.NewMode("Destroy target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-						func(ctx model.Ctx, id model.ObjectID) { ctx.Destroy(id) })),
-					model.NewMode("Put a +1/+1 counter on target creature.", model.OnTarget(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-						func(model.Ctx, model.ObjectID) {})),
+					model.NewMode("Destroy target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+						func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) })),
+					model.NewMode("Put a +1/+1 counter on target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+						func(model.Ctx, []model.ObjectID) {})),
 					model.NewMode("You gain 1 life for each creature, plus 2.", model.Do(func(ctx model.Ctx) {
 						ctx.GainLife(2+len(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), ctx.You())
 					})),
@@ -526,7 +532,7 @@ func TestRule701_6a_CounteredAbilityGoesNowhere(t *testing.T) {
 	t.Parallel()
 
 	var countered []model.LeftZone
-	stifle := instant("Stifle", model.OnTarget(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, id model.ObjectID) { countered = ctx.Counter(id) }))
+	stifle := instant("Stifle", model.On(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, ids []model.ObjectID) { countered = ctx.Counter(ids...) }))
 	g := mustNewMainPhaseWith(t, nil, stifle)
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	bears := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))

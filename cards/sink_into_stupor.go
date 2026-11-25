@@ -8,8 +8,8 @@ import "mtg-engine/model"
 func sinkIntoStupor() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: "Sink into Stupor", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 1},
-	}, model.OnTarget(
+	}, model.On(
 		model.Or(model.TargetSpell(anOpponentControls(model.ObjectFilter{})), model.TargetPermanent(anOpponentControls(nonland()))),
-		func(ctx model.Ctx, target model.ObjectID) { ctx.ReturnToHand(target) },
+		func(ctx model.Ctx, targets []model.ObjectID) { ctx.ReturnToHand(targets...) },
 	))
 }
