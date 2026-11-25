@@ -169,6 +169,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 	misuse := model.Sorcery(model.CopiableValues{Name: "Misuse"}, model.Do(func(ctx model.Ctx) {
 		ctx.PutOntoBattlefield(ids...)
 		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
+		counters = 0
 		for _, id := range ids {
 			counters += ctx.Object(id).Counters[model.CounterKindPlusOnePlusOne]
 		}

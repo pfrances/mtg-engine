@@ -90,6 +90,7 @@ func (g *Game) act(do act) error {
 		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
 		return err
 	}
+	g.verify()
 	return nil
 }
 
@@ -174,6 +175,7 @@ func (g *Game) Answer(chosen []int) error {
 		g.journal, g.waiting = j, waited
 		return err
 	}
+	g.verify()
 	return nil
 }
 

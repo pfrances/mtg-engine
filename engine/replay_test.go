@@ -801,10 +801,16 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 			t.Parallel()
 
 			times := 0
-			g := mustNewMainPhaseWith(t, waiter{}, instant("Fickle", model.Do(func(ctx model.Ctx) {
+			cfg := testConfig(t, instant("Fickle", model.Do(func(ctx model.Ctx) {
 				times++
 				ask(ctx, times)
 			})))
+			cfg.Chooser = waiter{}
+			g, err := engine.NewGame(cfg) // which isn't verified
+			if err != nil {
+				t.Fatalf("NewGame() returned unexpected error: %v", err)
+			}
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			mustCastWith(t, g, 0, "Fickle", engine.CastChoices{})
 			passAll(g)
 

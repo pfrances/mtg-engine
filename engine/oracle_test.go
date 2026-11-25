@@ -324,7 +324,9 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 	}), model.Do(
 
 		func(model.Ctx) {})))
-	g := mustNewGameFrom(t, testConfig(t, prober))
+	cfg := testConfig(t, prober)
+	cfg.Unreplayable = true // so that nothing is done again
+	g := mustNewGameFrom(t, cfg)
 	engine.PutOntoBattlefield(g, 0, "Prober")
 	mustPassUntil(t, g, 2, engine.StepDraw)
 

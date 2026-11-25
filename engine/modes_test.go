@@ -223,6 +223,7 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 	drain := instant("Drain", model.OnTarget(anyPermanent(), func(ctx model.Ctx, id model.ObjectID) {
 		ctx.GainLife(10, ctx.You())
 	}).Then(gain).Then(model.OnTwo(anyPermanent(), anyPermanent(), func(_ model.Ctx, first, second model.LegalTarget[model.ObjectID]) {
+		known = nil
 		for _, l := range []model.LegalTarget[model.ObjectID]{first, second} {
 			id, ok := l.Get()
 			known = append(known, ok, id != 0)
@@ -248,8 +249,8 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	t.Parallel()
 
-	var hit []model.Recipient
-	bolt := instant("Bolt", model.OnTarget(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, r model.Recipient) { hit = append(hit, r) }))
+	var hit model.Recipient
+	bolt := instant("Bolt", model.OnTarget(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, r model.Recipient) { hit = r }))
 	poisoned := instant("Taunt", model.OnTarget(model.TargetAPlayer(func(v model.View, p model.PlayerID) bool { return v.PoisonCounters(p) > 0 }), func(model.Ctx, model.PlayerID) {}))
 	raise := instant("Raise", model.OnTarget(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 		func(ctx model.Ctx, id model.ObjectID) { ctx.PutOntoBattlefield(id) }))
@@ -261,12 +262,12 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	engine.PutInGraveyard(g, 1, "Sol Ring")
 	ring := engine.TargetObject(g.Graveyard(1)[1])
 
-	mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
-	passAll(g)
-	mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))})
-	passAll(g)
-	if want := []model.Recipient{model.RecipientObject(bears), model.RecipientPlayer(1)}; !slices.Equal(hit, want) {
-		t.Errorf("targets = %v, want %v", hit, want)
+	for target, want := range map[engine.Target]model.Recipient{engine.TargetObject(bears): model.RecipientObject(bears), engine.TargetPlayer(1): model.RecipientPlayer(1)} {
+		mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(target)})
+		passAll(g)
+		if hit != want {
+			t.Errorf("target = %v, want %v", hit, want)
+		}
 	}
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(ring)}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Raise, Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
@@ -419,7 +420,7 @@ func TestRule608_2d_ChoicesOfAResolution(t *testing.T) {
 		it := model.Purpose{Action: model.ActionExile}
 		permanents := ctx.Permanents(model.ObjectFilter{})
 		p, _ := ctx.ChoosePlayer(1, it, []model.PlayerID{0, 1})
-		got = append(got, len(ctx.ChooseSome(1, it, 0, 2, permanents)), p, ctx.ChooseNumber(1, it, 3, 7), ctx.ChooseColor(1, it),
+		got = append([]any{}, len(ctx.ChooseSome(1, it, 0, 2, permanents)), p, ctx.ChooseNumber(1, it, 3, 7), ctx.ChooseColor(1, it),
 			ctx.ChooseOption(1, it, "death", "taxes"), ctx.Order(1, it, permanents)[0] == permanents[2], ctx.May(1, it))
 	}))
 	var asked []int

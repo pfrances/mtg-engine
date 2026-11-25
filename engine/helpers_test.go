@@ -42,6 +42,9 @@ func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	if cfg.Catalog == nil {
 		cfg.Catalog = mustCatalog(t)
 	}
+	if cfg.Verify == nil {
+		cfg.Verify = func(err error) { t.Errorf("an act done again: %v", err) }
+	}
 	g, err := engine.NewGame(cfg)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)

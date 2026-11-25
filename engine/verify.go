@@ -1,0 +1,97 @@
+package engine
+
+import (
+	"fmt"
+	"reflect"
+	"strings"
+)
+
+// verify does the acts of the journal again, with the answers given, and has the function the game was configured with told if they come to another game, or to another choice waited for.
+func (g *Game) verify() {
+	j := &g.journal
+	if g.check == nil || j.kept == nil {
+		return
+	}
+	again := &Game{}
+	j.kept.game.copyTo(again)
+	again.check, again.chooser = nil, unanswering{}
+	again.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
+	if err := again.redo(); err != nil {
+		g.check(err)
+		return
+	}
+	was, is := strings.Split(g.fingerprint(), "\n"), strings.Split(again.fingerprint(), "\n")
+	for i := range min(len(was), len(is)) {
+		if was[i] != is[i] {
+			g.check(fmt.Errorf("%w: %s\nwas %s", ErrNotDeterministic, is[i], was[i]))
+			return
+		}
+	}
+}
+
+// unanswering has the game wait for every choice.
+type unanswering struct{}
+
+func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
+
+// fingerprint says all the game is, a line for each part of it, but what it is made of that isn't what it has come to: its catalog, its chooser, its journal and how it is being played.
+func (g *Game) fingerprint() string {
+	var s strings.Builder
+	for f, field := range reflect.ValueOf(g).Elem().Fields() {
+		switch name := f.Name; name {
+		case "catalog", "chooser", "rng", "check", "unreplayable", "actsKept", "journal", "acting", "stopping", "diverged":
+		case "players", "objects":
+			for n := range field.Len() {
+				fmt.Fprintf(&s, "%s[%d] ", name, n)
+				write(&s, field.Index(n))
+				s.WriteByte('\n')
+			}
+		default:
+			s.WriteString(name + " ")
+			write(&s, field)
+			s.WriteByte('\n')
+		}
+	}
+	return s.String()
+}
+
+// write writes what the value holds, through pointers, but not what is code, nor the definitions of cards, which nothing changes.
+func write(s *strings.Builder, v reflect.Value) {
+	switch v.Kind() { //nolint:exhaustive // every other kind is written as it is
+	case reflect.Func:
+	case reflect.Pointer, reflect.Interface:
+		switch {
+		case v.IsNil():
+			s.WriteString("nil")
+		case v.Type() == reflect.TypeFor[*CardDef]():
+			s.WriteString(v.Elem().FieldByName("Name").String())
+		case v.Type() == reflect.TypeFor[*Ability]():
+			s.WriteString("an ability")
+		case v.Kind() == reflect.Interface:
+			s.WriteString(v.Elem().Type().String())
+			write(s, v.Elem())
+		default:
+			write(s, v.Elem())
+		}
+	case reflect.Struct:
+		s.WriteByte('{')
+		for _, field := range v.Fields() {
+			write(s, field)
+			s.WriteByte(' ')
+		}
+		s.WriteByte('}')
+	case reflect.Slice, reflect.Array:
+		s.WriteByte('[')
+		if v.Type().Elem() == reflect.TypeFor[Ability]() {
+			s.WriteString("abilities")
+		} else {
+			for i := range v.Len() {
+				write(s, v.Index(i))
+				s.WriteByte(' ')
+			}
+		}
+		s.WriteByte(']')
+	default:
+		fmt.Fprint(s, v)
+	}
+}

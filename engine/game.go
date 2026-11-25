@@ -68,6 +68,7 @@ type Game struct {
 	unreplayable bool
 	actsKept     int
 	journal      journal
+	check        func(error) // what is told that doing the acts again doesn't come to the same; nil if it isn't checked
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
 	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
@@ -90,6 +91,9 @@ type Config struct {
 	// Unreplayable has the game not keep what it takes to be cloned in the middle of a choice, or to wait for one: each choice is made at once, and a clone made during one can't go on.
 	// It is for playing games out fast; see [Game.SetUnreplayable].
 	Unreplayable bool
+	// Verify, if it isn't nil, has the game do again what it keeps to be replayed, after each act of a player, and is told when that doesn't come to the same:
+	// the effect of a card isn't deterministic, or keeps a state of its own. It is for testing cards, and slow.
+	Verify func(error)
 }
 
 // PlayerConfig describes a player's cards as the game starts.
@@ -118,6 +122,7 @@ func NewGame(cfg Config) (*Game, error) {
 
 		unreplayable: cfg.Unreplayable,
 		actsKept:     actsKept,
+		check:        cfg.Verify,
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}

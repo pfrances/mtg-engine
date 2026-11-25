@@ -236,3 +236,6 @@ func AtOnce(ctx model.Ctx, do func()) {
 
 // KeepEvery has the game keep itself every so many acts.
 func KeepEvery(g *Game, acts int) { g.actsKept = acts }
+
+// Fingerprint says all the game has come to.
+func Fingerprint(g *Game) string { return g.fingerprint() }
