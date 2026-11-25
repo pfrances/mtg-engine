@@ -17,7 +17,7 @@ type StaticAbility struct {
 }
 
 // Continuously returns the static ability whose effect makes the changes to the permanents that match, at any given moment (611.3a): "[permanents] get +1/+1 and have haste".
-// Which permanents match is worked out once, in the first layer one of the changes applies in, and the others apply to the same ones (613.6).
+// Which permanents match is worked out once, in the first layer one of the changes applies in, and the others apply to the same ones, or to none if none did (613.6).
 // The filter reads the permanents as the layers applied before leave them, and those applied in the same layer by effects with earlier timestamps (613.7).
 func Continuously(affected ObjectFilter, changes ...Change) StaticAbility {
 	return StaticAbility{affected: affected, changes: slices.Clone(changes), err: CheckChanges(changes...)}

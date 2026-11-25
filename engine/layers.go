@@ -88,6 +88,8 @@ type layering struct {
 	effects []appliedEffect // in timestamp order (613.7)
 	layers  model.LayerSet  // those one of the effects has a part in
 	sets    []int           // the rows of the effects that have started, one after the other
+	// outcomes are what applying each effect does now, nil for those not worked out.
+	outcomes []*outcome
 }
 
 // appliedEffect is a continuous effect being applied in layers.
@@ -139,23 +141,43 @@ func (l *layering) start() {
 	slices.SortStableFunc(l.effects, func(a, b appliedEffect) int { return cmp.Compare(a.timestamp, b.timestamp) })
 }
 
-// next returns the index of the next effect to apply in the layer (613.7, 613.8c): the first one that depends on none of those left, or the first one if each depends on another (613.8b);
-// -1 if none is left. It also returns what applying it does, nil if it wasn't worked out.
-func (l *layering) next(layer model.Layer) (i int, o *outcome) {
-	first, ofFirst := -1, (*outcome)(nil)
+// next returns the index of the next effect to apply in the layer (613.7, 613.8c), -1 if none is left: the first one that waits for none of those left.
+func (l *layering) next(layer model.Layer) int {
+	l.outcomes = append(l.outcomes[:0], make([]*outcome, len(l.effects))...) // those worked out before are of another state
 	for i := range l.effects {
-		if !l.isLeft(i, layer) {
-			continue
-		}
-		depends, o := l.dependsOnOneLeft(i, layer)
-		if !depends {
-			return i, o
-		}
-		if first < 0 {
-			first, ofFirst = i, o
+		if l.isLeft(i, layer) && !l.waits(i, layer) {
+			return i
 		}
 	}
-	return first, ofFirst
+	return -1
+}
+
+// waits reports whether the effect of the index waits for another one left to apply in the layer: it depends on it (613.8b), and not in a dependency loop,
+// for which dependency is ignored.
+func (l *layering) waits(i int, layer model.Layer) bool {
+	for j := range l.effects {
+		if l.depends(i, j, layer) && !l.leadsTo(j, i, layer) {
+			return true
+		}
+	}
+	return false
+}
+
+// leadsTo reports whether the effect of index from depends on the one of index to, directly or through others left to apply in the layer.
+func (l *layering) leadsTo(from, to int, layer model.Layer) bool {
+	reached := []int{from}
+	for n := 0; n < len(reached); n++ {
+		for k := range l.effects {
+			switch {
+			case !l.depends(reached[n], k, layer):
+			case k == to:
+				return true
+			case !slices.Contains(reached, k):
+				reached = append(reached, k)
+			}
+		}
+	}
+	return false
 }
 
 // isLeft reports whether the effect of the index is left to apply in the layer.
@@ -164,24 +186,15 @@ func (l *layering) isLeft(i int, layer model.Layer) bool {
 	return a.effect.layers.Has(layer) && a.applied != layer && !a.ended
 }
 
-// dependsOnOneLeft reports whether the effect of the index depends on another one left to apply in the layer (613.8a), and returns what applying it does, nil if it wasn't worked out.
-func (l *layering) dependsOnOneLeft(i int, layer model.Layer) (depends bool, o *outcome) {
-	a := &l.effects[i]
-	if a.static == nil {
-		return false, nil // what the effect of a resolution affects and does was determined as it began (611.2c-d)
+// depends reports whether the effect of index i depends on the one of index j, both left to apply in the layer (613.8a).
+func (l *layering) depends(i, j int, layer model.Layer) bool {
+	if i == j || !l.isLeft(j, layer) || l.effects[i].static == nil { // what the effect of a resolution affects and does was determined as it began (611.2c-d)
+		return false
 	}
-	for j := range l.effects {
-		if j == i || !l.isLeft(j, layer) {
-			continue
-		}
-		if o == nil {
-			o = l.outcome(i, layer)
-		}
-		if (layer == model.LayerAbility && l.ends(j, i)) || (o.reads && l.changes(j, i, layer, o)) {
-			return true, o
-		}
+	if l.outcomes[i] == nil {
+		l.outcomes[i] = l.outcome(i, layer)
 	}
-	return false, o
+	return (layer == model.LayerAbility && l.ends(j, i)) || (l.outcomes[i].reads && l.changes(j, i, layer))
 }
 
 // ends reports whether the effect of index j would remove the static ability of the one of index i before it starts: the existence of the one depends on the other (613.8a).
@@ -203,7 +216,8 @@ func (l *layering) ends(j, i int) bool {
 }
 
 // changes reports whether applying the effect of index j in the layer would change what applying the one of index i does (613.8a): it tries.
-func (l *layering) changes(j, i int, layer model.Layer, before *outcome) bool {
+func (l *layering) changes(j, i int, layer model.Layer) bool {
+	before := l.outcomes[i]
 	trial := layering{g: l.g, table: &table{ids: l.table.ids, rows: slices.Clone(l.table.rows)}, effects: slices.Clone(l.effects), sets: slices.Clone(l.sets)}
 	e := l.effects[i]
 	l.g.layering = trial.table
@@ -275,8 +289,8 @@ func (l *layering) apply(layer model.Layer) {
 		}
 	}
 	if l.layers.Has(layer) {
-		for i, o := l.next(layer); i >= 0; i, o = l.next(layer) { // an effect can add others, and end some
-			l.applyEffect(i, layer, o)
+		for i := l.next(layer); i >= 0; i = l.next(layer) { // an effect can add others, and end some
+			l.applyEffect(i, layer, l.outcomes[i])
 		}
 	}
 }
@@ -309,6 +323,8 @@ func (l *layering) applyEffect(i int, layer model.Layer, o *outcome) {
 	a := l.effects[i]
 	a.applied = layer
 	if !a.started {
+		// Set even to none, if what it applies as long as doesn't hold yet or nothing matches: it starts to apply in its first layer, whatever later ones make of that.
+		// 613.6 doesn't say what starts to apply to no object, which the engine takes for an effect that started.
 		a.started, a.from = true, len(l.sets)
 		if o != nil {
 			l.sets = append(l.sets, o.rows...)

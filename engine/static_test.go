@@ -864,3 +864,55 @@ func TestRule611_2c_EffectThatModifiesNoCharacteristicAffectsWhatComesLater(t *t
 		})
 	}
 }
+
+// TestRule613_8b_EffectsOfADependencyLoopApplyInTimestampOrder checks 613.8b: the effects of a dependency loop ("creatures with flying have reach and vigilance", "creatures with reach have flying")
+// apply in timestamp order, so before an independent one with a later timestamp; and one that depends on an effect of the loop, without being in it, waits for that effect,
+// though its timestamp is the earliest.
+func TestRule613_8b_EffectsOfADependencyLoopApplyInTimestampOrder(t *testing.T) {
+	t.Parallel()
+
+	flyers, reachers := creatures(), creatures()
+	flyers.Keywords, reachers.Keywords = model.NewKeywordSet(model.KeywordFlying), model.NewKeywordSet(model.KeywordReach)
+	game := func(t *testing.T, names ...string) (g *engine.Game, flyer engine.ObjectID) {
+		t.Helper()
+
+		g = mustStartMain(t,
+			enchantment("Reach", model.Continuously(flyers, model.Has(model.KeywordReach, model.KeywordVigilance))),
+			enchantment("Wings", model.Continuously(reachers, model.Has(model.KeywordFlying))),
+			enchantment("Fatigue", model.Continuously(creatures(), model.Loses(model.KeywordVigilance))),
+			enchantment("Strength", model.Continuously(reachers, model.Has(model.KeywordTrample))),
+			testCreature("Flyer", model.KeywordFlying), testCreature("Reacher", model.KeywordReach))
+		flyer = engine.PutOntoBattlefield(g, 0, "Flyer")
+		engine.PutOntoBattlefield(g, 0, "Reacher")
+		for _, name := range names {
+			engine.PutOntoBattlefield(g, 0, name)
+		}
+		return g, flyer
+	}
+	t.Run("independent", func(t *testing.T) {
+		t.Parallel()
+
+		g, flyer := game(t, "Reach", "Wings", "Fatigue")
+		wantKeyword(t, g, flyer, model.KeywordVigilance, false)
+	})
+	t.Run("depends_on_the_loop", func(t *testing.T) {
+		t.Parallel()
+
+		g, flyer := game(t, "Strength", "Reach", "Wings")
+		wantKeyword(t, g, flyer, model.KeywordTrample, true)
+	})
+	t.Run("each_removes_the_ability_of_the_other", func(t *testing.T) {
+		t.Parallel()
+
+		enchantments := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeEnchantment), Another: true}
+		opalescence := enchantment("Opalescence", model.Continuously(enchantments, model.IsAlso(model.NewTypeSet(model.CardTypeCreature)), model.HasBasePT(4, 4)))
+		g := mustStartMain(t, opalescence)
+		first := engine.PutOntoBattlefield(g, 0, "Humility")
+		engine.PutOntoBattlefield(g, 0, "Opalescence")
+		second, bears := engine.PutOntoBattlefield(g, 0, "Humility"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+		wantPT(t, g, first, 4, 4) // in 7b after the first one's 1/1, whose timestamp is earlier
+		wantPT(t, g, second, 4, 4)
+		wantPT(t, g, bears, 1, 1)
+	})
+}
