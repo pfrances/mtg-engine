@@ -1,6 +1,10 @@
 package cards
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // Whenever one or more creatures an opponent controls deal combat damage to you, that player gets a poison counter.
 // Whenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card.
@@ -16,17 +20,14 @@ func nornsDecree() *model.OracleCard {
 				}).Described("whenever one or more creatures an opponent controls deal combat damage to you"),
 				func(ctx model.Ctx, opponent model.PlayerID) { ctx.GetCounters(model.CounterKindPoison, 1, opponent) },
 			),
-			// TODO(#42): ask the view who is being attacked (508.6), once it has the state of combat: this asks whom the attack was declared on.
 			model.WheneverThat(
-				model.APlayerAttacks().If(func(v model.View, attack model.Group[model.PlayerID, model.Recipient]) bool {
-					for attacked := range attack.Members.All {
-						if p, ok := attacked.Player(); ok && v.PoisonCounters(p) > 0 {
-							return true
-						}
-					}
-					return false
+				model.APlayerAttacks().If(func(v model.View, _ model.PlayerID) bool {
+					return slices.ContainsFunc(v.AttackingCreatures(), func(c model.AttackingCreature) bool {
+						p, ok := c.Attacked.Player()
+						return ok && v.PoisonCounters(p) > 0
+					})
 				}),
-				func(ctx model.Ctx, attack model.Group[model.PlayerID, model.Recipient]) { ctx.Draw(1, attack.Key) },
+				func(ctx model.Ctx, attacking model.PlayerID) { ctx.Draw(1, attacking) },
 			),
 		),
 	})

@@ -185,7 +185,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 	}
 }
 
-// TestWordingOfTriggerConditions checks what the trigger conditions named after a wording don't trigger on: 700.4, 510.2, 601.2i, 508.3e.
+// TestWordingOfTriggerConditions checks what the trigger conditions named after a wording don't trigger on: 700.4, 510.2, 601.2i, 701.34a, 508.3e.
 func TestWordingOfTriggerConditions(t *testing.T) {
 	t.Parallel()
 
@@ -230,6 +230,24 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 				mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
 			},
 			want: 1, // the spell itself
+		},
+		"you proliferate": {
+			ability: model.Whenever(model.YouProliferate(), func(model.Ctx) {}),
+			do: func(t *testing.T, g *engine.Game) {
+				t.Helper()
+				mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+				passAll(g)
+			},
+			want: 1,
+		},
+		"you proliferate, opponent": {
+			ability: model.Whenever(model.YouProliferate(), func(model.Ctx) {}),
+			do: func(t *testing.T, g *engine.Game) {
+				t.Helper()
+				g.PassPriority()
+				mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+				passAll(g)
+			},
 		},
 		"attacks one of your opponents, attacks you": {
 			ability: model.Whenever(model.APlayerAttacksOneOfYourOpponents(), func(model.Ctx) {}),

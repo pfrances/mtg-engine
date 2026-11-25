@@ -16,8 +16,18 @@ type View interface {
 	Permanents(f ObjectFilter) []ObjectID
 	// Hand returns the cards in the player's hand that match (402.1): "land cards".
 	Hand(p PlayerID, f ObjectFilter) []ObjectID
+	// AttackingCreatures returns the attacking creatures (508.1k), in the order they were declared: those that have left combat since aren't (506.4).
+	AttackingCreatures() []AttackingCreature
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
+}
+
+// AttackingCreature is a creature attacking (508.1k).
+type AttackingCreature struct {
+	Creature ObjectID
+	// Attacked is the player, planeswalker or battle it is attacking (508.1b); neither once that has left the game or combat.
+	// The rules say so of a planeswalker or battle (506.4c), and nothing of a player.
+	Attacked Recipient
 }
 
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.

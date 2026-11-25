@@ -39,6 +39,18 @@ func (v *view) matching(ids []ObjectID, f *ObjectFilter) []ObjectID {
 	return matching
 }
 
+func (v *view) AttackingCreatures() []model.AttackingCreature {
+	var attacking []model.AttackingCreature
+	for _, a := range v.g.combat.attacks {
+		creature := model.AttackingCreature{Creature: a.Attacker}
+		if !v.g.players[a.Defender].lost {
+			creature.Attacked = model.RecipientPlayer(a.Defender)
+		}
+		attacking = append(attacking, creature)
+	}
+	return attacking
+}
+
 func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
 		return model.Object{}

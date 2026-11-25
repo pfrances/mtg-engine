@@ -234,3 +234,44 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 		t.Errorf("PoisonCounters(1), PoisonCounters(2) = %d, %d, want 1, 1", got1, got2)
 	}
 }
+
+// TestNornsDecreeAsksWhoIsBeingAttackedAgain checks Norn's Decree, 603.4, 506.4, 508.6: as its ability resolves, it asks again whether a player being attacked is poisoned,
+// and no player is once the creature that attacked them has been removed from combat, or once they have left the game.
+func TestNornsDecreeAsksWhoIsBeingAttackedAgain(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		respond func(g *engine.Game, poisonedsAttacker, other engine.ObjectID)
+		want    int
+	}{
+		"no response":                     {respond: func(*engine.Game, engine.ObjectID, engine.ObjectID) {}, want: 1},
+		"attacker of the other exiled":    {respond: func(g *engine.Game, _, other engine.ObjectID) { engine.ExilePermanent(g, other) }, want: 1},
+		"attacker of the poisoned exiled": {respond: func(g *engine.Game, attacker, _ engine.ObjectID) { engine.ExilePermanent(g, attacker) }},
+		"poisoned player left":            {respond: func(g *engine.Game, _, _ engine.ObjectID) { engine.SetLife(g, 2, 0) }},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 1, "Norn's Decree")
+			attacker, other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.GivePoisonCounters(g, 2, 1)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 2}, engine.Attack{Attacker: other, Defender: 3})
+			if got := len(g.Stack()); got != 1 {
+				t.Fatalf("len(Stack()) = %d, want 1", got)
+			}
+			hand := len(g.Hand(0))
+
+			tc.respond(g, attacker, other)
+			for len(g.Stack()) > 0 {
+				passRound(g)
+			}
+
+			if got := len(g.Hand(0)) - hand; got != tc.want {
+				t.Errorf("cards drawn by player 0 = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
