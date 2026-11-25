@@ -19,26 +19,34 @@ var ErrLandAlreadyPlayed = errors.New("already played a land this turn")
 
 // PlayLand has the player play a land card from their hand (305.1) and returns the permanent it becomes.
 func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
+	perm := ObjectID(len(g.objects)) // the first object that the act makes
+	if err := g.act(func(g *Game) error { return g.playLand(p, id) }); err != nil {
+		return 0, err
+	}
+	return perm, nil
+}
+
+func (g *Game) playLand(p PlayerID, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
-		return 0, fmt.Errorf("playing %s: %w", g.label(id), err)
+		return fmt.Errorf("playing %s: %w", g.label(id), err)
 	}
 	if !g.hasPriority(p) || !g.canActAtSorcerySpeed(p) {
-		return 0, fmt.Errorf("playing %s: %w", g.label(id), ErrCantPlayLandNow)
+		return fmt.Errorf("playing %s: %w", g.label(id), ErrCantPlayLandNow)
 	}
 	pl := &g.players[p]
 	if pl.landsPlayed > 0 {
-		return 0, fmt.Errorf("playing %s: %w", g.label(id), ErrLandAlreadyPlayed)
+		return fmt.Errorf("playing %s: %w", g.label(id), ErrLandAlreadyPlayed)
 	}
 	if !g.inZone(id, zoneHand, p) {
-		return 0, fmt.Errorf("playing %s: %w", g.label(id), ErrNotInHand)
+		return fmt.Errorf("playing %s: %w", g.label(id), ErrNotInHand)
 	}
 	if !g.characteristics(id).types.Has(CardTypeLand) {
-		return 0, fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
+		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
 	pl.landsPlayed++
-	perm := g.moveObject(id, zoneBattlefield, p)
+	g.moveObject(id, zoneBattlefield, p)
 	g.retainPriority() // 117.3c: playing a land is a special action (116.2a)
-	return perm, nil
+	return nil
 }
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield.

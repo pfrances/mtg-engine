@@ -47,6 +47,11 @@ var ErrCantActivateNow = errors.New("can't activate this ability now")
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before.
 func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
+	choices = choices.clone()
+	return g.act(func(g *Game) error { return g.activateAbility(p, id, ability, choices) })
+}
+
+func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), err)
 	}
@@ -123,7 +128,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 // payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
-	g.pay(p, c.Mana.WithX(x))
+	g.pay(p, id, c.Mana.WithX(x))
 	if c.Tap {
 		g.setTapped(id, true)
 	}

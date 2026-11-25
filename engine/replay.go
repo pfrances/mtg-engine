@@ -2,112 +2,147 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"sync/atomic"
 )
 
-// A choice made in the middle of an action, a resolution say, is made by code of the cards that can't be stopped and copied where it is.
-// So that the game can be, the engine keeps the game as the action began and the answers given since: the action being deterministic,
-// doing it again from there with the same answers comes to the same choice. That is how a clone made inside a choice goes on, and a game that waits for one.
-// The actions are a spell or ability resolving (608) and triggered abilities being put on the stack (603.3), each with all that follows, in the engine, until a player receives priority.
+// A choice made while the game does something is made in the middle of code, that of the cards and the engine's own, that can't be stopped where it is and gone on with from there later, in a clone or not.
+// What can be is doing it again: the game being deterministic, the acts of the players since some moment, with the answers given to the choices made in them, come to the same choice from the game as it was then.
+// So a game keeps itself as it was some acts ago, the acts since and the answers. An act is what a player does through a method of [Game] that changes it, and all that follows until the game waits for a player:
+// nothing the engine does is outside one, so that there is no list to keep of what can ask for a choice.
+// A game that waits for a choice stops the act where it is, by unwinding it, and stays as it is there to be looked at; answering it does the acts again from the game kept.
+// What was in progress as the act was unwound, such as a batch of events, is so never gone on with.
 
-// ErrNoChoice is returned when a choice is answered that the game doesn't wait for.
+// ErrNoChoice is returned when a choice is answered that the game doesn't wait for, or can't go on from: see [Game.SetUnreplayable].
 var ErrNoChoice = errors.New("no choice to answer")
 
 // ErrIllegalChoice is returned when a choice is answered with options that can't be chosen.
 var ErrIllegalChoice = errors.New("illegal choice")
 
-// replay is an action being done, as it can be done again.
-type replay struct {
-	start *Game // the game as it began, which nothing changes but the next action; nil if the action can't be done again
-	do    func(*Game)
-	// answers are those given since it began, and next the index of the next one to give again, as it is done again.
-	answers []answer
-	next    int
-}
+// ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Waiting]), or while a [Chooser] is making one.
+var ErrWaiting = errors.New("the game waits for a choice")
 
-// answer is the answer to what a [Chooser] was asked; the method called decides which field holds it.
+// ErrNotDeterministic is returned when a choice is answered and doing the acts again doesn't come to it: the effect of a card isn't deterministic, or keeps a state of its own.
+var ErrNotDeterministic = errors.New("the game came to something else as it was done again")
+
+// actsKept is how many acts are done before the game is kept again: the more, the less often it is copied, and the more there is to do again for a choice waited for.
+const actsKept = 8
+
+// act is what a player does. It changes nothing but the game it is given, as it can be done again, and in the clones of the game too.
+type act func(*Game) error
+
+// answer is how a choice was made: the options chosen, by index, which are legal.
 type answer struct {
-	chosen  []int
-	returns bool
-	ordered []TriggeredAbility
+	choice Choice
+	chosen []int
 }
 
-// perform does the action, which ends what the game does until it waits for a player: nothing comes after it.
-// It takes the action as one that can be done again from here, in place of the one it is the end of.
-func (g *Game) perform(do func(*Game)) {
+// journal is what it takes to come to the choice being made again: the game as it was some acts ago, the acts since, the last of them the one being done, and the answers given in them.
+type journal struct {
+	kept    *keptGame // nil if the game can't be done again
+	acts    []act
+	answers []answer
+	next    int // the index of the next answer to give again, as the acts are done again
+}
+
+// keptGame is a game as it was, which nothing changes while a journal needs it.
+type keptGame struct {
+	game Game
+	lent atomic.Bool // whether the journal of a clone may need it
+}
+
+// keep starts the journal again from the game as it is, in what it holds already unless a clone may need that.
+func (j *journal) keep(g *Game) {
+	if j.kept == nil || j.kept.lent.Load() {
+		*j = journal{kept: &keptGame{}}
+	}
+	g.copyTo(&j.kept.game)
+	j.acts, j.answers, j.next = j.acts[:0], j.answers[:0], 0
+}
+
+// lend returns the journal for a clone.
+func (j *journal) lend() journal {
+	if j.kept == nil {
+		return journal{}
+	}
+	j.kept.lent.Store(true)
+	return journal{kept: j.kept, acts: slices.Clip(j.acts), answers: slices.Clip(j.answers), next: j.next}
+}
+
+// act does the act: every exported method that changes the game does what it does through it.
+// An act that isn't possible, which returns an error, has changed nothing.
+func (g *Game) act(do act) error {
 	switch {
-	case g.vain:
-		do(g)
-		return
+	case g.acting || g.waiting != nil:
+		return ErrWaiting
 	case g.unreplayable:
-	default:
-		start := g.spare
-		if start == nil {
-			start = &Game{}
+		g.journal = journal{}
+		return g.run(do)
+	}
+	j := &g.journal
+	if j.kept == nil || len(j.acts) >= g.actsKept {
+		j.keep(g)
+	}
+	acts, answers := len(j.acts), len(j.answers)
+	j.acts, j.next = append(j.acts, do), answers
+	if err := g.run(do); err != nil {
+		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
+		return err
+	}
+	return nil
+}
+
+// run does the act, or stops in the middle of it if the game waits for a choice, see [Game.stop].
+func (g *Game) run(do act) error {
+	g.acting = true
+	defer func() {
+		g.acting = false
+		if g.stopping {
+			g.stopping = false
+			_ = recover() // from what stop panics with
 		}
-		g.spare = start
-		g.copyTo(start)
-		g.replay = replay{start: start, do: do}
-	}
-	g.run(do)
+	}()
+	return do(g)
 }
 
-// run does the action, unless the game waits for a choice in it: then the game stays as it is at that choice.
-func (g *Game) run(do func(*Game)) {
-	g.performing++
-	do(g)
-	g.performing--
-	if g.performing > 0 {
-		return
-	}
-	if g.waitsAt != nil {
-		*g = *g.waitsAt
-		return
-	}
-	g.replay = replay{}
+// stop unwinds the act being done, which run ends.
+func (g *Game) stop() {
+	g.stopping = true
+	panic("unwinding an act") //nolint:forbidigo // not a failure: run recovers it, and nothing else unwinds code of the cards that waits for a choice
 }
 
-// ask returns the answer to what the chooser is asked, or the one given already if the action is done again.
-func (g *Game) ask(chooser func(Chooser) answer) answer {
-	if g.vain {
-		return chooser(DefaultChooser{})
-	}
-	if r := &g.replay; r.next < len(r.answers) {
-		r.next++
-		return r.answers[r.next-1]
-	}
-	a := chooser(g.chooser)
-	if g.replay.start != nil {
-		g.replay.answers = append(g.replay.answers, a)
-		g.replay.next++
-	}
-	return a
-}
-
-// askChoice returns the indexes of the options the chooser chooses, which are legal. If it doesn't choose now, and the action can be done again, the game waits:
-// as it is now is kept, to be restored once the action is done. The action goes on meanwhile, in vain, with the answers of [DefaultChooser].
-func (g *Game) askChoice(c Choice) []int {
-	if r := &g.replay; g.vain || r.next < len(r.answers) {
-		return g.ask(func(d Chooser) answer {
-			chosen, _ := d.Choose(g, c)
-			return answer{chosen: chosen}
-		}).chosen
+// ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
+// If the chooser doesn't choose now, the game waits, if it can.
+func (g *Game) ask(c Choice) []int {
+	j := &g.journal
+	if j.next < len(j.answers) {
+		a := &j.answers[j.next]
+		if !a.choice.is(&c) {
+			g.diverged = fmt.Errorf("choice %+v instead of %+v: %w", c, a.choice, ErrNotDeterministic)
+			g.stop()
+		}
+		j.next++
+		return a.chosen
 	}
 	g.waiting = &c
 	asked := c
 	asked.Options = slices.Clone(c.Options)
 	chosen, now := g.chooser.Choose(g, asked)
-	if !now && g.replay.start != nil {
-		w := &Game{}
-		g.copyTo(w)
-		w.waiting, w.replay = g.waiting, g.replay
-		g.waitsAt, g.vain = w, true
+	if !now && g.acting && j.kept != nil && !g.unreplayable {
+		g.stop()
 	}
 	g.waiting = nil
-	if g.vain || !now {
+	if now && c.legal(chosen) {
+		chosen = slices.Clone(chosen)
+	} else {
 		chosen, _ = DefaultChooser{}.Choose(g, c)
 	}
-	return g.ask(func(Chooser) answer { return answer{chosen: slices.Clone(chosen)} }).chosen
+	if g.acting && j.kept != nil {
+		j.answers = append(j.answers, answer{c, chosen})
+		j.next++
+	}
+	return chosen
 }
 
 // Waiting returns the choice the game waits for: one its [Chooser] didn't make at once, or, in a clone made while a choice was being made, that choice.
@@ -122,33 +157,52 @@ func (g *Game) Waiting() (c Choice, ok bool) {
 }
 
 // Answer makes the choice the game waits for, choosing the options of the indexes, and has the game go on.
+// It returns [ErrNotDeterministic] if that can't be done because of a card; the game then can't go on.
 func (g *Game) Answer(chosen []int) error {
-	if g.waiting == nil || g.performing > 0 || g.replay.start == nil {
+	j := g.journal
+	if g.waiting == nil || g.acting || j.kept == nil {
 		return ErrNoChoice
 	}
 	if !g.waiting.legal(chosen) {
 		return ErrIllegalChoice
 	}
-	r := g.replay
-	r.start.copyTo(g) // what it holds is its own: a game that waits is a copy
-	g.spare = r.start
-	g.replay = replay{start: r.start, do: r.do, answers: append(slices.Clip(r.answers), answer{chosen: slices.Clone(chosen)})}
-	g.run(r.do)
+	waited, unreplayable := g.waiting, g.unreplayable
+	j.kept.game.copyTo(g)
+	g.unreplayable = unreplayable
+	g.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
+	if err := g.redo(); err != nil {
+		g.journal, g.waiting = j, waited
+		return err
+	}
 	return nil
 }
 
-// canAsk reports whether the spell or ability can have a player choose something as it resolves; one whose effect is code can.
-func (a *Ability) canAsk(o *object) bool {
-	if a.effect != nil || o.triggering != nil {
-		return true
+// redo does the acts of the journal again, with the answers given, in the game kept.
+func (g *Game) redo() error {
+	j := &g.journal
+	for i, do := range j.acts {
+		answered := len(j.answers)
+		err := g.run(do)
+		switch {
+		case g.diverged != nil:
+			return g.diverged
+		case err != nil:
+			return fmt.Errorf("doing an act again: %w: %w", ErrNotDeterministic, err)
+		case i < len(j.acts)-1 && (g.waiting != nil || len(j.answers) > answered):
+			return fmt.Errorf("an act with more choices than it had: %w", ErrNotDeterministic)
+		}
 	}
-	return slices.ContainsFunc(a.Effects, func(e Effect) bool {
-		return e.Kind == EffectKindProliferate || e.Kind == EffectKindSearchToBattlefield || e.Kind == EffectKindSearchToHand || e.Kind == EffectKindSacrifice || e.Kind == EffectKindCustom
-	})
+	if j.next < len(j.answers) {
+		return fmt.Errorf("an act with fewer choices than it had: %w", ErrNotDeterministic)
+	}
+	return nil
 }
 
-// asks reports whether its controller chooses modes or targets for the triggered ability as they put it on the stack.
-func (t *pendingTrigger) asks() bool {
-	a := t.ability.announcement(t.triggering)
-	return len(a.Modes) != 1 || a.Least != 1 || len(a.Modes[0].Targets) > 0
+// SetUnreplayable has the game, from then on, keep nothing to do its acts again from or not, as [Config.Unreplayable] does as it starts: a clone played out needs nothing kept.
+// A choice the game waits for can still be answered, but the choices after it are all made at once.
+func (g *Game) SetUnreplayable(unreplayable bool) {
+	g.unreplayable = unreplayable
+	if unreplayable && g.waiting == nil {
+		g.journal = journal{}
+	}
 }

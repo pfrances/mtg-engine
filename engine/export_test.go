@@ -8,6 +8,9 @@ import (
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
+// setUp has the game be set up as it is about to be, by no act of a player: the acts before can't be done again from there.
+func setUp(g *Game) { g.journal = journal{} }
+
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
 func mustLookupCard(g *Game, name string) *CardDef {
 	def, ok := g.catalog.lookup(name)
@@ -22,6 +25,7 @@ func Library(g *Game, p PlayerID) []ObjectID { return slices.Clone(g.players[p].
 
 // PutOnTopOfLibrary puts new cards the player owns on their library one at a time, so the last one given ends up on top.
 func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
+	setUp(g)
 	for _, name := range cards {
 		g.putCard(g.newCard(mustLookupCard(g, name), p, false), zoneLibrary, p)
 	}
@@ -30,17 +34,20 @@ func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 // PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
 // a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
 func PutCardInHand(g *Game, p PlayerID, def *CardDef) ObjectID {
+	setUp(g)
 	return g.putCard(g.newCard(def, p, false), zoneHand, p)
 }
 
 // PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
 // and returns the object it becomes; see [PutCardInHand].
 func PutCommanderInCommandZone(g *Game, p PlayerID, def *CardDef) ObjectID {
+	setUp(g)
 	return g.putCard(g.newCard(def, p, true), zoneCommand, p)
 }
 
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
 func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
+	setUp(g)
 	ids := make([]ObjectID, 0, len(cards))
 	for _, name := range cards {
 		ids = append(ids, g.putCard(g.newCard(mustLookupCard(g, name), p, false), zoneHand, p))
@@ -57,6 +64,7 @@ func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 // It is as if the controller had cast the owner's card before the game began, so that no control-changing effect gives it to them (110.2)
 // and they have controlled it continuously since their most recent turn began (302.6).
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string) ObjectID {
+	setUp(g)
 	id := g.putCard(g.newCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
 	g.objects[id].enteredTurn = 0
 	return id
@@ -64,6 +72,7 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string)
 
 // PutTokenOntoBattlefield puts a token that is as the named card onto the battlefield under the player's control, as an effect would create it (111.1), and returns the permanent it is.
 func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
+	setUp(g)
 	c := g.newCard(mustLookupCard(g, name), p, false)
 	g.cards[c].token = true
 	id := g.putCard(c, zoneBattlefield, p)
@@ -74,6 +83,7 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 // PutCommanderOntoBattlefield moves the owner's commander from their command zone onto the battlefield, untapped, under the controller's control,
 // and returns the permanent it becomes; see [PutOntoBattlefieldOwnedBy].
 func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
+	setUp(g)
 	commander := g.players[owner].commandZone[0]
 	id := g.moveObject(commander, zoneBattlefield, controller)
 	g.objects[id].enteredTurn = 0
@@ -82,11 +92,13 @@ func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 
 // AddMana puts one mana of the color in the player's mana pool, as if they had activated a mana ability earlier in the step.
 func AddMana(g *Game, p PlayerID, c Color) {
+	setUp(g)
 	g.players[p].pool[c]++
 }
 
 // SetLife sets the player's life total, as if they had gained or lost life earlier in the game.
 func SetLife(g *Game, p PlayerID, life int) {
+	setUp(g)
 	if delta := life - g.players[p].life; delta >= 0 {
 		g.gainLife(p, delta)
 	} else {
@@ -96,27 +108,32 @@ func SetLife(g *Game, p PlayerID, life int) {
 
 // Tap taps the permanent, as if it had been tapped earlier in the turn.
 func Tap(g *Game, id ObjectID) {
+	setUp(g)
 	g.setTapped(id, true)
 }
 
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p PlayerID, n int) {
+	setUp(g)
 	g.addPlayerCounters(p, CounterKindPoison, n)
 }
 
 // DealCommanderDamage records n combat damage dealt to player p by the commander, as if it had dealt it earlier in the game.
 // It changes no life total: only the count toward 21 (903.10a).
 func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
+	setUp(g)
 	g.players[p].addCommanderDamage(commander, n)
 }
 
 // PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.
 func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
+	setUp(g)
 	g.addCounters(id, kind, n)
 }
 
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
+	setUp(g)
 	g.moveObject(id, zoneExile, g.owner(id))
 }
 
@@ -124,26 +141,35 @@ func ExilePermanent(g *Game, id ObjectID) {
 var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge to an internal leaf, the stdlib's export_test.go shape
 
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
-func PerformStateBasedActions(g *Game) { g.performStateBasedActions() }
+func PerformStateBasedActions(g *Game) {
+	_ = g.act(func(g *Game) error { // it fails only while the game waits for a choice
+		g.performStateBasedActions()
+		return nil
+	})
+}
 
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
 func ReturnFromExile(g *Game, id ObjectID) ObjectID {
+	setUp(g)
 	return g.moveObject(id, zoneBattlefield, g.owner(id))
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
 func PutInGraveyard(g *Game, p PlayerID, name string) {
+	setUp(g)
 	g.putCard(g.newCard(mustLookupCard(g, name), p, false), zoneGraveyard, p)
 }
 
 // BeginUpkeep has the abilities that trigger at the beginning of player 0's upkeep trigger, forgetting those that triggered before.
 func BeginUpkeep(g *Game) {
+	setUp(g)
 	g.pending = g.pending[:0]
 	g.record(model.StepBegan{Step: StepUpkeep, Active: 0})
 }
 
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
 func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
+	setUp(g)
 	became := g.moveObject(id, zoneGraveyard, g.owner(id))
 	return func() {
 		g.pending = g.pending[:0]
@@ -156,25 +182,57 @@ func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 
 // Simultaneously has what the function does happen at once, as one event.
 func Simultaneously(g *Game, do func()) {
+	setUp(g)
 	g.beginSimultaneous()
 	do()
 	g.endSimultaneous()
 }
 
 // Draw has the player draw a card.
-func Draw(g *Game, p PlayerID) { g.draw(p) }
+func Draw(g *Game, p PlayerID) {
+	setUp(g)
+	g.draw(p)
+}
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
-func ReturnToHand(g *Game, id ObjectID) { g.moveObject(id, zoneHand, g.owner(id)) }
+func ReturnToHand(g *Game, id ObjectID) {
+	setUp(g)
+	g.moveObject(id, zoneHand, g.owner(id))
+}
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
 	ability := &mustLookupCard(g, name).Abilities[0]
 	source, n := g.battlefield[0], len(g.objects)
-	return func() {
+	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects = g.objects[:n] // the object it was is forgotten, so that the game doesn't grow
 		id := g.putAbility(source, ability, 0)
 		g.objects[id].modes = []int{0}
 		g.resolveTop()
+		return nil
 	}
+	return func() { _ = g.act(resolve) }
 }
+
+// CastDuring has the controller of the spell or ability resolving cast the card, without paying its mana cost, as it would direct them to (608.2g), which no card does yet.
+func CastDuring(ctx model.Ctx, id ObjectID) {
+	r, ok := ctx.(*resolution)
+	if !ok {
+		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
+	}
+	r.g.putOnStack(r.you, id, Cost{}, CastChoices{Modes: []int{0}})
+}
+
+// AtOnce has what the function does happen at once, as one event, as the spell or ability resolves.
+func AtOnce(ctx model.Ctx, do func()) {
+	r, ok := ctx.(*resolution)
+	if !ok {
+		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
+	}
+	r.g.beginSimultaneous()
+	do()
+	r.g.endSimultaneous()
+}
+
+// KeepEvery has the game keep itself every so many acts.
+func KeepEvery(g *Game, acts int) { g.actsKept = acts }

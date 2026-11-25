@@ -698,18 +698,16 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 	}
 }
 
-// orderRecorder records the trigger conditions of the abilities it orders, and orders them as DefaultChooser does.
-type orderRecorder struct {
-	engine.DefaultChooser
-
-	conditions *[]string
-}
-
-func (c orderRecorder) OrderTriggers(_ *engine.Game, _ engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
-	for _, t := range triggered {
-		*c.conditions = append(*c.conditions, t.Condition)
-	}
-	return triggered
+// conditionsRecorder records the trigger conditions of the abilities ordered, and chooses as DefaultChooser does.
+func conditionsRecorder(conditions *[]string) engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionOrderTriggers {
+			for _, o := range c.Options {
+				*conditions = append(*conditions, o.Text)
+			}
+		}
+		return nil
+	}}
 }
 
 // TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions checks 603.3b: the player who orders the abilities that triggered is given what each triggers on.
@@ -717,7 +715,7 @@ func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
 	t.Parallel()
 
 	var got []string
-	g := mustNewGameInMainPhaseWith(t, orderRecorder{conditions: &got})
+	g := mustNewGameInMainPhaseWith(t, conditionsRecorder(&got))
 	engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 	thrummingbird := engine.PutOntoBattlefield(g, 0, "Thrummingbird")
 

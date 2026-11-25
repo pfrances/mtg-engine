@@ -23,6 +23,7 @@ var ErrIllegalTarget = errors.New("illegal target")
 var ErrIllegalModes = errors.New("illegal choice of modes")
 
 // announce returns the choices the player makes for the spell they cast or the ability they activate, as it keeps them, or why they aren't legal (601.2b-c).
+// Nothing changes them, as the act they are of holds them too.
 // The source is the card cast, or the source of the ability, which is nil for a spell without one.
 func (g *Game) announce(source ObjectID, ability *Ability, choices CastChoices, p PlayerID) (CastChoices, error) {
 	v := g.view(source, p)
@@ -39,12 +40,6 @@ func (g *Game) announce(source ObjectID, ability *Ability, choices CastChoices, 
 	if err := g.checkTargets(targetInstances(announcement, choices.Modes), choices.Targets, v, 0); err != nil {
 		return CastChoices{}, err
 	}
-	choices.Modes = slices.Clone(choices.Modes)
-	targets := make([][]Target, len(choices.Targets))
-	for i := range targets {
-		targets[i] = slices.Clone(choices.Targets[i])
-	}
-	choices.Targets = targets
 	return choices, nil
 }
 

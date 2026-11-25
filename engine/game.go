@@ -64,18 +64,17 @@ type Game struct {
 	pcg     *rand.PCG  // the state of rng, which Clone copies
 	rng     *rand.Rand // the game's only random source, seeded from the Config
 
-	// unreplayable reports whether the game keeps nothing to do an action again from; see [Config.Unreplayable].
+	// unreplayable reports whether the game keeps nothing to do its acts again from; see [Config.Unreplayable]. If it doesn't, it keeps itself every so many acts.
 	unreplayable bool
-	// replay is the action being done, or the one a choice is waited for in, as it can be done again; spare is what it keeps the game in, for the next one.
-	replay replay
-	spare  *Game
+	actsKept     int
+	journal      journal
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
-	// performing counts the nesting of the actions being done.
-	performing int
-	// waitsAt is the game as it waits for a choice, while the action it is in goes on in vain; nil if it doesn't.
-	waitsAt *Game
-	vain    bool
+	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
+	acting, stopping bool
+	diverged         error
+	// resolving reports whether a spell or ability is resolving.
+	resolving bool
 }
 
 // Config describes a game to start.
@@ -89,7 +88,7 @@ type Config struct {
 	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
 	Chooser Chooser
 	// Unreplayable has the game not keep what it takes to be cloned in the middle of a choice, or to wait for one: each choice is made at once, and a clone made during one can't go on.
-	// It is for playing games out fast.
+	// It is for playing games out fast; see [Game.SetUnreplayable].
 	Unreplayable bool
 }
 
@@ -118,6 +117,7 @@ func NewGame(cfg Config) (*Game, error) {
 		pcg:     pcg,
 
 		unreplayable: cfg.Unreplayable,
+		actsKept:     actsKept,
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}
@@ -130,8 +130,10 @@ func NewGame(cfg Config) (*Game, error) {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
-	g.beginStep(StepUntap)
-	return g, nil
+	return g, g.act(func(g *Game) error {
+		g.beginStep(StepUntap)
+		return nil
+	})
 }
 
 // setUpPlayer puts player p's commanders in their command zone (903.6) and their cards in their library, which it shuffles (103.3).
@@ -160,23 +162,16 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 // Clone returns a copy of the game that shares nothing with it but the catalog, which never changes, and the chooser:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
-// A clone made by [Chooser.Choose] is the game as it is then, waiting for that choice (see [Game.Waiting]). One made by another method of the chooser isn't waiting:
-// what was being done in the middle of which it was called is lost, unless the method says otherwise.
+// A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Waiting]).
 func (g *Game) Clone() *Game {
 	c := &Game{}
 	g.copyTo(c)
-	if g.waiting != nil {
-		c.waiting = g.waiting // which nothing changes
-		if g.replay.start != nil {
-			start := &Game{}
-			g.replay.start.copyTo(start)
-			c.replay = replay{start: start, do: g.replay.do, answers: slices.Clone(g.replay.answers), next: g.replay.next}
-		}
-	}
+	c.waiting = g.waiting // which nothing changes
+	c.journal = g.journal.lend()
 	return c
 }
 
-// copyTo makes the other game a copy of the game, without a choice waited for or an action being done, in what the other holds already when it is large enough.
+// copyTo makes the other game a copy of the game, without a journal, a choice waited for or an act being done, in what the other holds already when it is large enough.
 func (g *Game) copyTo(c *Game) {
 	old := *c
 	*c = *g
@@ -211,7 +206,7 @@ func (g *Game) copyTo(c *Game) {
 		c.rng = rand.New(c.pcg) //nolint:gosec // the copy continues the original's reproducible random sequence
 	}
 	*c.pcg = *g.pcg
-	c.replay, c.spare, c.waiting, c.performing, c.waitsAt, c.vain = replay{}, nil, nil, 0, nil, false
+	c.journal, c.waiting, c.acting, c.stopping, c.diverged = journal{}, nil, false, false, nil
 }
 
 // refill returns a copy of the slice, in the one given if it is large enough.
@@ -289,6 +284,13 @@ func (g *Game) Winner() (p PlayerID, ok bool) {
 // It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
+	_ = g.act(func(g *Game) error { // it fails only when no player has priority
+		g.passPriority()
+		return nil
+	})
+}
+
+func (g *Game) passPriority() {
 	if _, ok := g.PriorityPlayer(); !ok {
 		return
 	}
@@ -350,16 +352,15 @@ func (g *Game) beginStep(s Step) {
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps; what happens during the untap step waits for the upkeep,
 	// but players receive priority during the cleanup step if state-based actions are performed or abilities trigger in it (514.3a).
 	if s == StepCleanup {
-		g.beforePriority(func(g *Game, acted, _ bool) {
-			switch {
-			case g.over:
-			case acted:
-				g.givePriority(g.active)
-			default:
-				g.endStep()
-				g.beginStep(StepCleanup + 1)
-			}
-		})
+		acted, _ := g.beforePriority()
+		switch {
+		case g.over:
+		case acted:
+			g.givePriority(g.active)
+		default:
+			g.endStep()
+			g.beginStep(StepCleanup + 1)
+		}
 		return
 	}
 	if s == StepUntap {
@@ -399,22 +400,24 @@ func (g *Game) turnBasedActions(s Step) {
 }
 
 // givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
-// if p has left it by then (800.4a, 800.4j).
+// if p has left it by then (800.4a, 800.4j). While a spell or ability resolves, no player receives priority, whatever its instructions have a player do (608.2g),
+// so it does nothing: what comes before priority, the state-based actions (704.4) and the triggered abilities (603.3), waits for the end of the resolution.
 func (g *Game) givePriority(p PlayerID) {
-	g.beforePriority(func(g *Game, _, restart bool) {
-		if restart {
-			// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
-			// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
-			g.passes = 0
-		}
-		if g.over {
-			return
-		}
-		g.priority = p
-		if g.players[p].lost {
-			g.priority = g.nextInGame(p)
-		}
-	})
+	if g.resolving {
+		return
+	}
+	if _, restart := g.beforePriority(); restart {
+		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
+		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
+		g.passes = 0
+	}
+	if g.over {
+		return
+	}
+	g.priority = p
+	if g.players[p].lost {
+		g.priority = g.nextInGame(p)
+	}
 }
 
 // retainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).

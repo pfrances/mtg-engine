@@ -16,12 +16,18 @@ const (
 	ActionTarget Action = iota + 1
 	// ActionChooseMode is choosing modes as a spell or ability is put on the stack (700.2).
 	ActionChooseMode
+	// ActionAssignDamage is an attacking creature assigning combat damage (510.1c), each option chosen being assigned 1.
+	ActionAssignDamage
 	// ActionDraw is drawing cards (121.1).
 	ActionDraw
 	// ActionExile is exiling (406.2).
 	ActionExile
+	// ActionOrderTriggers is putting triggered abilities on the stack in an order (603.3b), the first one first.
+	ActionOrderTriggers
 	// ActionPayLife is paying life (119.4).
 	ActionPayLife
+	// ActionPayMana is spending mana on the generic part of a cost (107.4b, 601.2h).
+	ActionPayMana
 	// ActionProliferate is proliferating (701.34a).
 	ActionProliferate
 	// ActionPutCounters is putting counters on an object or giving a player some (122.6).
@@ -30,6 +36,8 @@ const (
 	ActionPutOntoBattlefield
 	// ActionRemoveCounters is removing counters from an object or a player (122.1).
 	ActionRemoveCounters
+	// ActionReturnToCommandZone is putting a commander into the command zone (903.9a).
+	ActionReturnToCommandZone
 	// ActionReturnToHand is returning objects to their owners' hands (402.1).
 	ActionReturnToHand
 	// ActionSacrifice is sacrificing permanents (701.21a).

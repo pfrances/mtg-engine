@@ -217,8 +217,8 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	}
 	if effect != nil {
 		r := &resolution{view: *v, ctx: ctx}
+		defer r.end()
 		effect.Resolve(r, o.modes, legal)
-		r.end()
 		return
 	}
 	for i, chosen := range o.targets {

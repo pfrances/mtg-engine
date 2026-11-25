@@ -6,10 +6,14 @@ import (
 	"mtg-engine/model"
 )
 
-// Choice is a choice a player makes: as a spell or ability resolves (608.2d), or of the modes and targets of a triggered ability as it is put on the stack (603.3c-d).
+// Choice is a choice a player makes while the game does something, as opposed to the decisions the game waits on them for, which they make through the methods of [Game]
+// (what they do with priority, the declarations of attackers and blockers): as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
+// as it is put on the stack (603.3c-d), of the order of those (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
+// or whether a commander goes to the command zone (903.9a).
 type Choice struct {
 	Player PlayerID // who chooses
-	// Object is the spell or ability resolving, or put on the stack; [Game.Causes] tells what caused a triggered ability to trigger.
+	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the attacking creature or the commander;
+	// 0 for an order of triggered abilities. [Game.Causes] tells what caused a triggered ability on the stack to trigger, and [Game.Triggered] those that wait to be put on it.
 	Object  ObjectID
 	Purpose model.Purpose
 	// Text is the mode whose targets are chosen; empty for any other choice.
@@ -25,12 +29,12 @@ type Choice struct {
 // Option is something a player can choose.
 type Option struct {
 	Kind   OptionKind
-	Object ObjectID    // an object, or the one a counter is on
+	Object ObjectID    // an object, the one a counter is on, or the source of a triggered ability
 	Player PlayerID    // a player
-	Number int         // a number; for a text, its index among those listed
-	Color  Color       // a color
+	Number int         // a number; for a text, its index among those listed; for a triggered ability, its ID
+	Color  Color       // a color, or the type of a mana
 	Count  CounterKind // the kind of a counter
-	Text   string      // a mode, or another option a text lists
+	Text   string      // a mode, or another option a text lists; for a triggered ability, its condition
 }
 
 // OptionKind is what an option is, which decides which fields of it mean something.
@@ -43,7 +47,9 @@ const (
 	OptionKindColor
 	OptionKindCounter // one counter, of those on an object
 	OptionKindText
-	OptionKindDo // doing what a player may do
+	OptionKindMana      // one mana of a pool
+	OptionKindTriggered // a triggered ability that waits to be put on the stack
+	OptionKindDo        // doing what a player may do
 )
 
 // legal reports whether the options of the indexes can be chosen.
@@ -57,6 +63,12 @@ func (c *Choice) legal(chosen []int) bool {
 		}
 	}
 	return true
+}
+
+// is reports whether it is the same choice as the other.
+func (c *Choice) is(other *Choice) bool {
+	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&
+		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered
 }
 
 // forced reports whether there is only one way to choose, which no player is asked about.
@@ -98,7 +110,7 @@ func (g *Game) choose(c Choice) []Option {
 	return chosen
 }
 
-// chosen returns the indexes of the options the player chooses.
+// chosen returns the indexes of the options the player chooses, which nothing changes.
 func (g *Game) chosen(c Choice) []int {
 	if c.forced() {
 		chosen := make([]int, c.Least)
@@ -107,11 +119,7 @@ func (g *Game) chosen(c Choice) []int {
 		}
 		return chosen
 	}
-	if chosen := g.askChoice(c); c.legal(chosen) {
-		return chosen
-	}
-	chosen, _ := DefaultChooser{}.Choose(g, c)
-	return chosen
+	return g.ask(c)
 }
 
 // Causes returns the events that caused the triggered ability on the stack, of a card of a [Catalog], to trigger (603.2d); nil for anything else.

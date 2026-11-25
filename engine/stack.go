@@ -25,12 +25,27 @@ type CastChoices struct {
 	X int
 }
 
+// clone returns choices that share nothing with it.
+func (c CastChoices) clone() CastChoices {
+	c.Modes = slices.Clone(c.Modes)
+	c.Targets = slices.Clone(c.Targets)
+	for i := range c.Targets {
+		c.Targets[i] = slices.Clone(c.Targets[i])
+	}
+	return c
+}
+
 // ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b),
 // or a value other than 0 for a spell or ability without X in its cost (107.3).
 var ErrIllegalX = errors.New("illegal value for X")
 
 // CastSpell has the player cast a card from their hand (601.2) with the choices they make for it.
 func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
+	choices = choices.clone()
+	return g.act(func(g *Game) error { return g.castSpell(p, id, choices) })
+}
+
+func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
@@ -96,13 +111,22 @@ func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
 }
 
 // pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
-func (g *Game) pay(p PlayerID, cost ManaCost) {
+// The object is what it is the cost of.
+// TODO(#6): let the player choose which mana pays the generic part.
+func (g *Game) pay(p PlayerID, id ObjectID, cost ManaCost) {
 	pool := &g.players[p].pool
 	for color, n := range cost.Symbols {
 		pool[color] -= n
 	}
-	for color, n := range g.chooser.GenericMana(g, p, *pool, cost.Generic) {
-		pool[color] -= n
+	if cost.Generic == 0 {
+		return
+	}
+	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
+	for _, color := range [...]Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
+		c.Options = append(c.Options, slices.Repeat([]Option{{Kind: OptionKindMana, Color: color}}, pool[color])...)
+	}
+	for _, o := range g.choose(c) {
+		pool[o.Color]--
 	}
 }
 
@@ -113,15 +137,7 @@ func (g *Game) resolveTop() {
 	if ability == nil {
 		ability = g.spellAbility(top)
 	}
-	if ability != nil && ability.canAsk(&g.objects[top]) {
-		g.perform(func(g *Game) { g.resolveObject(top, ability) })
-	} else {
-		g.resolveObject(top, ability)
-	}
-}
-
-// resolveObject has the object on top of the stack resolve, following the instructions of the ability if it has one, then the active player receives priority (117.3b).
-func (g *Game) resolveObject(top ObjectID, ability *Ability) {
+	g.resolving = true
 	switch {
 	case g.isAbility(top):
 		g.resolve(top, ability)
@@ -134,6 +150,7 @@ func (g *Game) resolveObject(top ObjectID, ability *Ability) {
 		}
 		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 	}
+	g.resolving = false
 	g.passes = 0
 	g.givePriority(g.active) // 117.3b
 }

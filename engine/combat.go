@@ -88,6 +88,11 @@ type Attack struct {
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
 // An empty declaration attacks with nothing. The active player then receives priority (508.2).
 func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
+	attacks = slices.Clone(attacks)
+	return g.act(func(g *Game) error { return g.declareAttackers(p, attacks) })
+}
+
+func (g *Game) declareAttackers(p PlayerID, attacks []Attack) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
@@ -153,6 +158,11 @@ type Block struct {
 // Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
 func (g *Game) DeclareBlockers(p PlayerID, blocks []Block) error {
+	blocks = slices.Clone(blocks)
+	return g.act(func(g *Game) error { return g.declareBlockers(p, blocks) })
+}
+
+func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err)
 	}
@@ -332,20 +342,6 @@ func (g *Game) creaturesInCombat() []ObjectID {
 	return ids
 }
 
-// chooseCombatDamage returns how the attacker divides its combat damage of the amount among the blockers and the player it attacks, as [Chooser.CombatDamage] chooses (510.1c).
-// It takes DefaultChooser's assignment instead if the chooser doesn't return an amount for each blocker, and assigns none to the player for an attacker without trample (702.19b).
-// TODO(#9): check the rest of the assignment: the total, and lethal damage to each blocker before any to the next or to the player.
-func (g *Game) chooseCombatDamage(attacker ObjectID, blockers []ObjectID, amount int) (toBlockers []int, toPlayer int) {
-	toBlockers, toPlayer = g.chooser.CombatDamage(g, attacker, slices.Clone(blockers), amount)
-	if len(toBlockers) != len(blockers) {
-		toBlockers, toPlayer = DefaultChooser{}.CombatDamage(g, attacker, blockers, amount)
-	}
-	if !g.hasKeyword(attacker, KeywordTrample) {
-		toPlayer = 0
-	}
-	return toBlockers, toPlayer
-}
-
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
 // and, for an attacker with trample, the player it attacks (702.19b), who is assigned all of it once no creature is blocking it anymore (702.19e).
 func (g *Game) assignToBlockers(a Attack) []damage {
@@ -362,10 +358,20 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 	case len(blockers) == 0:
 		return nil // 510.1c: no damage at all if no creature is blocking it anymore
 	}
-	assigned, toPlayer := g.chooseCombatDamage(a.Attacker, blockers, power)
-	dealt := make([]damage, 0, len(blockers)+1)
-	for i, id := range blockers {
-		dealt = append(dealt, damage{source: a.Attacker, amount: assigned[i], permanent: id, combat: true})
+	// TODO(#9): check that lethal damage is assigned to each blocker before any to the player.
+	c := Choice{
+		Player: g.controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
+		Options: objectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
 	}
-	return append(dealt, damage{source: a.Attacker, amount: toPlayer, player: a.Defender, combat: true}) // 702.19b
+	if g.hasKeyword(a.Attacker, KeywordTrample) {
+		c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: a.Defender}) // 702.19b
+	}
+	dealt := make([]damage, len(c.Options))
+	for i, o := range c.Options {
+		dealt[i] = damage{source: a.Attacker, permanent: o.Object, player: o.Player, combat: true}
+	}
+	for _, i := range g.chosen(c) {
+		dealt[i].amount++
+	}
+	return dealt
 }

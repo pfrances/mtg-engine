@@ -96,6 +96,9 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	damaged := map[engine.PlayerID]bool{}
 	candidates := map[engine.PlayerID][]engine.Option{}
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionOrderTriggers {
+			return nil
+		}
 		to, _ := g.Causes(c.Object)[0].(model.DamageDealt)
 		p, _ := to.To.Player()
 		damaged[p] = true

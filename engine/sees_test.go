@@ -67,7 +67,7 @@ func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 	)
 	var conditions []string
 	cfg := testConfig(t, amphibian)
-	cfg.Chooser = orderRecorder{conditions: &conditions}
+	cfg.Chooser = conditionsRecorder(&conditions)
 	g := mustNewGameFrom(t, cfg)
 	engine.PutOntoBattlefield(g, 1, "Amphibian")
 	engine.PutInGraveyard(g, 1, "Amphibian")

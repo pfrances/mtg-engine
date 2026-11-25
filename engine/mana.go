@@ -63,6 +63,10 @@ type ManaChoice struct {
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b).
 func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
+	return g.act(func(g *Game) error { return g.tapForMana(p, id, choice) })
+}
+
+func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err := g.checkManaSource(p, id); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
