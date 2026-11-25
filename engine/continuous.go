@@ -90,7 +90,8 @@ func (g *Game) affect(v *view, d duration, ids []ObjectID, changes []model.Chang
 		g.addEffect(continuousEffect{affected: slices.Clone(ids), effect: newEffect(changes), timestamp: timestamp, duration: d})
 		return
 	}
-	for _, id := range ids {
+	effects := make([]continuousEffect, len(ids)) // all worked out before any applies: one could change what another counts (608.2h)
+	for n, id := range ids {
 		counted := slices.Clone(changes)
 		for i, c := range counted {
 			if pt, ok := c.(model.PTModified); ok && pt.ForEach != nil {
@@ -98,7 +99,10 @@ func (g *Game) affect(v *view, d duration, ids []ObjectID, changes []model.Chang
 				counted[i] = model.PTModified{Power: n * pt.Power, Toughness: n * pt.Toughness}
 			}
 		}
-		g.addEffect(continuousEffect{affected: []ObjectID{id}, effect: newEffect(counted), timestamp: timestamp, duration: d})
+		effects[n] = continuousEffect{affected: []ObjectID{id}, effect: newEffect(counted), timestamp: timestamp, duration: d}
+	}
+	for _, e := range effects {
+		g.addEffect(e)
 	}
 }
 

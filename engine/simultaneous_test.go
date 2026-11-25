@@ -68,3 +68,23 @@ func TestRule704_3_WhatDiesIsKnownAsItWasBeforeTheStateBasedActions(t *testing.T
 		})
 	}
 }
+
+// TestRule608_2h_WhatAnEffectCountsIsDeterminedBeforeItApplies checks 608.2h, 611.2d on "each creature gets +X/+0 until end of turn, where X is the total power of creatures":
+// X is determined once, before the effect changes any power.
+func TestRule608_2h_WhatAnEffectCountsIsDeterminedBeforeItApplies(t *testing.T) {
+	t.Parallel()
+
+	total := model.GetsForEach(1, 0, func(v model.View, _ model.ObjectID) int {
+		n := 0
+		for _, id := range v.Permanents(creatures()) {
+			n += v.Object(id).Power()
+		}
+		return n
+	})
+	g := mustStartMain(t, sorcery("Rally", func(ctx model.Ctx) { ctx.Affect(model.DurationEndOfTurn, ctx.Permanents(creatures()), total) }))
+	first, second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustResolve(t, g, "Rally")
+
+	wantPT(t, g, first, 6, 2)
+	wantPT(t, g, second, 6, 2)
+}
