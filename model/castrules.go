@@ -73,6 +73,8 @@ type CastPermission struct {
 	Instead AlternativeCost
 	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
 	PerTurn int
+	// OnYourTurn limits it to its "you"'s turns: "During each of your turns", "Once during each of your turns".
+	OnYourTurn bool
 	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.
 	AnyMana bool
 	// ExileInstead is "If a spell cast this way would be put into a graveyard, exile it instead": a replacement that comes with the permission (614.1a).

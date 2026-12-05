@@ -355,8 +355,12 @@ func (g *Game) casting(cc *castCtx, pr proposal) model.Casting {
 	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
-// covers reports whether the permission allows the casting (stage 1), but for its mana value: its filter, and how many spells were cast through it this turn.
+// covers reports whether the permission allows the casting (stage 1), but for its mana value: whose turn it is, its filter,
+// and how many spells were cast through it this turn.
 func (g *Game) covers(perm rule[model.CastPermission], c model.Casting) bool {
+	if perm.r.OnYourTurn && c.Active != perm.view.you {
+		return false
+	}
 	if !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) {
 		return false
 	}

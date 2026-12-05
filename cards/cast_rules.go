@@ -48,10 +48,8 @@ func lurrusOfTheDreamDen() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Cat", "Nightmare"), Power: 3, Toughness: 2, Keywords: model.NewKeywordSet(model.KeywordLifelink),
 		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
-			From: model.ZoneGraveyard, PerTurn: 1,
-			Spells: func(v model.View, c model.Casting) bool {
-				return c.Active == v.You() && c.Spell.Types.IsPermanent()
-			},
+			From: model.ZoneGraveyard, PerTurn: 1, OnYourTurn: true,
+			Spells:    func(_ model.View, c model.Casting) bool { return c.Spell.Types.IsPermanent() },
 			ManaValue: model.Always(model.AtMost(2)),
 		}}}},
 	})
@@ -65,9 +63,9 @@ func kessDissidentMage() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
-			From: model.ZoneGraveyard, PerTurn: 1, ExileInstead: true,
-			Spells: func(v model.View, c model.Casting) bool {
-				return c.Active == v.You() && (c.Spell.Types.Has(model.CardTypeInstant) || c.Spell.Types.Has(model.CardTypeSorcery))
+			From: model.ZoneGraveyard, PerTurn: 1, OnYourTurn: true, ExileInstead: true,
+			Spells: func(_ model.View, c model.Casting) bool {
+				return c.Spell.Types.Has(model.CardTypeInstant) || c.Spell.Types.Has(model.CardTypeSorcery)
 			},
 		}}}},
 	})
