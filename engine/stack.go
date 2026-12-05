@@ -67,11 +67,11 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
 	cc := newCastCtx(p, id)
-	pr, err := g.propose(cc, choices)
+	cand, err := g.propose(cc, choices)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	cost := payable(g.totalCost(cc, pr), pr) // 609.4b
+	cost := payable(g.totalCost(cc, cand), cand) // 609.4b
 	if err := g.checkCost(p, id, cost, choices.X); err != nil {
 		stage := CastStagePayment
 		if errors.Is(err, ErrIllegalX) {
@@ -79,13 +79,13 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 		}
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
 	}
-	if choices, err = g.announce(id, spellAbilityIn(g.spell(cc, pr.Way.As)), choices, p); err != nil {
+	if choices, err = g.announce(id, spellAbilityIn(g.spell(cc, cand.Way.As)), choices, p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	g.putOnStack(p, pr, choices, cost)
+	g.putOnStack(p, cand, choices, cost)
 	return nil
 }
 
@@ -93,23 +93,23 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 // and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
 // they then receive priority (117.3c).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
-func (g *Game) putOnStack(p PlayerID, pr proposal, choices CastChoices, cost Cost) {
-	id := pr.id
-	if pr.Way.From == zoneCommand {
+func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost Cost) {
+	id := cand.id
+	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
 	spell := g.moveObject(id, zoneStack, p)
-	g.objects[spell].exileInstead = pr.perm.r.ExileInstead
-	g.objects[spell].form = pr.Way.As                       // 601.3e
-	g.setChoices(spell, choices.Modes, choices.Targets)     // 601.2b-c
-	g.objects[spell].x = choices.X                          // 107.3a
-	g.objects[spell].warped = pr.Way.Cost == model.WarpCost // 702.185c
+	g.objects[spell].exileInstead = cand.perm.r.ExileInstead
+	g.objects[spell].form = cand.Way.As                       // 601.3e
+	g.setChoices(spell, choices.Modes, choices.Targets)       // 601.2b-c
+	g.objects[spell].x = choices.X                            // 107.3a
+	g.objects[spell].warped = cand.Way.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
 	g.payCost(p, spell, cost, choices.X)
 	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
-	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: pr.perm.ref})
+	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	g.retainPriority()
 }

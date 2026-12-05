@@ -136,11 +136,6 @@ func (s spellX) allowed(permit *model.Numbers, forbids []*model.Numbers) XValues
 	}, bound)
 }
 
-// forbiddenBy returns the rules of fs whose mana values, nil for every one, have the spell's with the value of X chosen.
-func forbiddenBy[F any](s spellX, fs []F, mv func(F) *model.Numbers) []F {
-	return slices.DeleteFunc(slices.Clone(fs), func(f F) bool { return !covers(mv(f), s.manaValue(s.x)) })
-}
-
 // covers reports whether the mana values n, nil for every one, have mv.
 func covers(n *model.Numbers, mv int) bool { return n == nil || n.Has(mv) }
 

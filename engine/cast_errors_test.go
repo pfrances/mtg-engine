@@ -277,3 +277,55 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 		})
 	}
 }
+
+// When X must be 0, as for a spell cast for an alternative cost without X (107.3b), a permission with a mana-value limit reads the spell's
+// mana value with X = 0, whatever value the player names: over the limit, no permission allows the spell, which is the first stage (601.3),
+// before the timing and the illegal value of X; within it, the value named is refused at the cost stage.
+func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		green     int  // the {G} in the card's mana cost, besides its {X}
+		onASpell  bool // Opt is on the stack: a creature spell can't be cast then (117.1a)
+		wantStage engine.CastStage
+		wantErr   error
+	}{
+		{
+			// {X}{G}{G}{G} with X = 0 has mana value 3, over Lurrus's 2 or less: refused at the permission, before the timing Opt fails.
+			name: "over_the_limit", green: 3, onASpell: true,
+			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+		},
+		{
+			// {X}{G}{G} with X = 0 has mana value 2: Lurrus allows it, in a main phase on an empty stack, and X = 2 is then illegal.
+			name: "within_the_limit", green: 2,
+			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+			engine.PutIntoGraveyard(g, engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
+				Name: "X Bear", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: tc.green}, X: 1},
+				Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 2, Toughness: 2,
+				AlternativeCosts: []model.AlternativeCost{model.Alternative("trim", model.Cost{})},
+			}))
+			if tc.onASpell {
+				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+			}
+			id := g.Graveyard(0)[0]
+
+			err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Cost: "trim"}, X: 2})
+			ce, ok := errors.AsType[*engine.CastError](err)
+			if !ok {
+				t.Fatalf("CastSpell(X Bear for trim, X=2) = %v, want a *CastError", err)
+			}
+			if ce.Stage != tc.wantStage || !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(X Bear for trim, X=2) = %v at stage %v, want %v at stage %v", err, ce.Stage, tc.wantErr, tc.wantStage)
+			}
+		})
+	}
+}
