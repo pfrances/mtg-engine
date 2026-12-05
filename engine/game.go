@@ -64,6 +64,11 @@ type Game struct {
 	effects []continuousEffect
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
+	// clock gives timestamps: an object one as it enters a zone (613.7d), a continuous effect one as it is created (613.7b).
+	clock int
+	// layerSources counts the permanents on the battlefield whose card has a static ability that applies in a layer ([CardDef.Grants], [CardDef.Losses]):
+	// while there is none, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
+	layerSources int
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn []castRecord
 	chooser      Chooser

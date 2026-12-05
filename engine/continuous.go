@@ -45,22 +45,24 @@ type continuousEffect struct {
 	affected []ObjectID
 	// power and toughness are what a layerPTModify effect adds to the power and toughness of each object it affects (613.4c).
 	power, toughness int
-	// keywords are what a layerAbility effect gives each object it affects (613.1f).
+	// keywords are what a layerAbility effect gives each object it affects (613.1f), once it has them lose all their abilities if loseAll.
 	keywords model.KeywordSet
+	loseAll  bool
 	// cast are the rules about casting it holds ([model.Ctx.Allow]): it applies in no layer, and the pipeline reads it (601.3).
 	// source is what created it and you the player its rules call "you".
 	cast   *model.CastRules
 	source ObjectID
 	you    PlayerID
-	// id names it, so that a permission it holds can be named; turn is the turn it was created.
-	id, turn int
-	duration duration
+	// id names it, so that a permission it holds can be named; turn is the turn it was created; timestamp is its timestamp (613.7b).
+	id, turn, timestamp int
+	duration            duration
 }
 
 // addEffect creates the continuous effect.
 func (g *Game) addEffect(e continuousEffect) {
 	g.effectsMade++
-	e.id, e.turn = g.effectsMade, g.turn
+	g.clock++
+	e.id, e.turn, e.timestamp = g.effectsMade, g.turn, g.clock
 	g.effects = append(g.effects, e)
 }
 
@@ -96,19 +98,18 @@ func (g *Game) endEffects() {
 
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
 // it applies every layer in order, the continuous effects of each in the order they were created, which is their timestamp order (613.7a),
-// and, in layer 7c, counters (613.4c).
+// and, in layer 7c, counters (613.4c). In layer 6, the static abilities of the permanents of the table apply too; see [Game.applyAbilityLayer].
 // Each layer applies to the whole table before the next one does.
-// Only a table of one row is passed today, [Game.characteristics]'s, as no effect yet depends on another object's characteristics:
-// the static abilities that give keywords read the object they give them to only; several rows come with those that read others (613.6).
 func (g *Game) applyLayers(table []layeredRow) {
 	for l := layerCopy; l <= layerPTSwitch; l++ {
+		if l == layerAbility {
+			g.applyAbilityLayer(table)
+			continue
+		}
 		for i := range g.effects {
 			if e := &g.effects[i]; e.layer == l {
 				applyEffect(e, table)
 			}
-		}
-		if l == layerAbility {
-			g.applyGrants(table)
 		}
 		if l == layerPTModify {
 			for i := range table {
@@ -121,25 +122,143 @@ func (g *Game) applyLayers(table []layeredRow) {
 	}
 }
 
-// applyGrants applies, in layer 6, the static abilities of permanents that give keywords (613.1f) to the rows of the table they affect, in every zone (611.3a).
-// Each reads an object as the layers before 6 have made it.
-// PROTOTYPE: they apply after the effects of resolutions rather than in timestamp order (613.7), which only matters once an effect removes abilities;
-// and the grant is the card's, not the permanent's as the layers make it, which matters once a permanent can lose it (613.8).
-func (g *Game) applyGrants(table []layeredRow) {
-	for _, perm := range g.battlefield {
-		grants := g.cards[g.objects[perm].card].def.Grants
-		if len(grants) == 0 {
-			continue
-		}
-		v := g.view(perm, g.controller(perm))
-		for _, gr := range grants {
-			for i := range table {
-				if r := &table[i]; gr.Objects(v, g.objectWith(r.id, *r.c)) {
-					r.c.keywords |= gr.Keywords
-				}
-			}
+// withAbilities returns the permanents on the battlefield that have their abilities, once the layers are applied: the static abilities that change
+// the rules about casting spells and what they cost generate effects only while their permanent has them (604.2), and apply after the layers (613.11).
+func (g *Game) withAbilities() []ObjectID {
+	if g.layerSources == 0 && !slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.loseAll }) {
+		return g.battlefield // no permanent can have lost its abilities
+	}
+	var ids []ObjectID
+	for _, r := range g.layered() {
+		if !r.c.lostAbilities {
+			ids = append(ids, r.id)
 		}
 	}
+	return ids
+}
+
+// abilityEffect is an effect that applies in layer 6 (613.1f): one a resolution generated, or one a static ability of the permanent on a row of the table does.
+type abilityEffect struct {
+	timestamp int
+	e         *continuousEffect // a resolution's; nil for a static ability's
+	source    int               // the row of the static ability's permanent; -1 for a resolution's
+	grant     *model.KeywordGrant
+	loss      *model.AbilityLoss
+}
+
+// applyAbilityLayer applies layer 6 to the table: the effects of resolutions, and of the static abilities of the permanents on it that still have them (604.2),
+// in timestamp order (613.7), the static ability of a permanent once its source has a timestamp, which is its permanent's (613.7a).
+// An effect a removal of abilities would apply to the source of waits for it (613.8a-b): Dress Down's, for Teferi's grant, whatever their timestamps.
+// PROTOTYPE: that is the only dependency it knows of; in a loop of them, the effects apply in timestamp order (613.8b).
+func (g *Game) applyAbilityLayer(table []layeredRow) {
+	var pending []abilityEffect
+	for i := range g.effects {
+		if e := &g.effects[i]; e.layer == layerAbility {
+			pending = append(pending, abilityEffect{timestamp: e.timestamp, e: e, source: -1})
+		}
+	}
+	for i, r := range table {
+		o := &g.objects[r.id]
+		if o.zone != zoneBattlefield || o.gone {
+			continue
+		}
+		def := g.cards[o.card].def
+		for j := range def.Grants {
+			pending = append(pending, abilityEffect{timestamp: o.timestamp, source: i, grant: &def.Grants[j]})
+		}
+		for j := range def.Losses {
+			pending = append(pending, abilityEffect{timestamp: o.timestamp, source: i, loss: &def.Losses[j]})
+		}
+	}
+	slices.SortStableFunc(pending, func(a, b abilityEffect) int { return a.timestamp - b.timestamp })
+	for len(pending) > 0 {
+		// The first that waits for none, or in a loop of dependencies the first in timestamp order (613.8b).
+		k := max(slices.IndexFunc(pending, func(a abilityEffect) bool { return !g.waits(a, pending, table) }), 0)
+		a := pending[k]
+		pending = slices.Delete(pending, k, k+1)
+		g.applyAbility(&a, table)
+	}
+}
+
+// waits reports whether the effect depends on another one pending (613.8a): one that would remove the abilities of the effect's source.
+func (g *Game) waits(a abilityEffect, pending []abilityEffect, table []layeredRow) bool {
+	if a.source < 0 {
+		return false
+	}
+	for _, b := range pending {
+		if b.source == a.source && b.timestamp == a.timestamp && b.grant == a.grant && b.loss == a.loss {
+			continue // a itself
+		}
+		if g.removes(&b, table) && g.affects(&b, g.tableView(&b, table), table[a.source]) {
+			return true
+		}
+	}
+	return false
+}
+
+// removes reports whether the effect, if it exists, has objects lose all abilities.
+func (g *Game) removes(a *abilityEffect, table []layeredRow) bool {
+	return a.exists(table) && (a.loss != nil || a.e != nil && a.e.loseAll)
+}
+
+// exists reports whether the effect exists: a static ability's, while its permanent still has its abilities (604.2).
+func (a *abilityEffect) exists(table []layeredRow) bool {
+	return a.source < 0 || !table[a.source].c.lostAbilities
+}
+
+// affects reports whether the effect applies to the object on the row, as the layers have made it so far (611.3a), seen through the view of [Game.tableView].
+func (g *Game) affects(a *abilityEffect, v *view, r layeredRow) bool {
+	switch {
+	case a.e != nil:
+		return slices.Contains(a.e.affected, r.id)
+	case a.grant != nil:
+		return a.grant.Objects(v, g.objectWith(r.id, *r.c))
+	default:
+		return a.loss.Objects(v, g.objectWith(r.id, *r.c))
+	}
+}
+
+// applyAbility applies the effect, if it exists, to the rows of the table it affects.
+func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
+	if !a.exists(table) {
+		return
+	}
+	if a.e != nil {
+		applyEffect(a.e, table)
+		return
+	}
+	v := g.tableView(a, table)
+	for i := range table {
+		if !g.affects(a, v, table[i]) {
+			continue
+		}
+		if a.grant != nil {
+			table[i].c.keywords |= a.grant.Keywords
+		} else {
+			table[i].c.loseAll()
+		}
+	}
+}
+
+// tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
+// have made them so far, copied, which keeps the table where it is; nil for the effect of a resolution, which reads nothing.
+func (g *Game) tableView(a *abilityEffect, table []layeredRow) *view {
+	if a.e != nil {
+		return nil
+	}
+	source := table[a.source].id
+	v := g.view(source, g.controller(source))
+	v.table = make([]tableRow, len(table))
+	for i, r := range table {
+		v.table[i] = tableRow{r.id, *r.c}
+	}
+	return v
+}
+
+// tableRow is an object of the table the layers apply to, as they have made it so far.
+type tableRow struct {
+	id ObjectID
+	c  characteristics
 }
 
 // applyEffect applies the effect to the rows of the table it affects.
@@ -150,6 +269,9 @@ func applyEffect(e *continuousEffect, table []layeredRow) {
 			continue
 		}
 		if e.layer == layerAbility {
+			if e.loseAll {
+				r.c.loseAll()
+			}
 			r.c.keywords |= e.keywords
 		}
 		if e.layer == layerPTModify { // the engine generates effects of no other layer yet
@@ -157,6 +279,11 @@ func applyEffect(e *continuousEffect, table []layeredRow) {
 			r.c.toughness += e.toughness
 		}
 	}
+}
+
+// loseAll has the object lose all its abilities (613.1f).
+func (c *characteristics) loseAll() {
+	c.keywords, c.toxic, c.restrictions, c.abilities, c.lostAbilities = 0, 0, 0, nil, true
 }
 
 // layeredRow is an object's row of the table [Game.applyLayers] computes characteristics in.

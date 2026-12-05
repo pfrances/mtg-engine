@@ -18,7 +18,7 @@ var boardPermanents = []string{ //nolint:gochecknoglobals // a read-only fixture
 func newBenchBoard(b *testing.B) *engine.Game {
 	b.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4)}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -208,5 +208,23 @@ func BenchmarkResolve(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkCharacteristicsUnderDressDown reads the power and toughness of every permanent on the board of [BenchmarkCharacteristics]
+// with Dress Down on the battlefield: a static ability that applies in a layer, so each read computes the whole battlefield (613.1, 611.3a).
+func BenchmarkCharacteristicsUnderDressDown(b *testing.B) {
+	g := newBenchBoard(b)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
+	var permanents []engine.ObjectID
+	for p := range engine.PlayerID(g.PlayerCount()) {
+		permanents = append(permanents, g.Permanents(p)...)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		for _, id := range permanents {
+			g.Power(id)
+			g.Toughness(id)
+		}
 	}
 }

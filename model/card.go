@@ -36,6 +36,8 @@ type CopiableValues struct {
 	OptionalCosts []OptionalCost
 	// Grants are its static abilities that give objects keywords while it is on the battlefield (613.1f): Teferi, Mage of Zhalfir's flash.
 	Grants []KeywordGrant
+	// Losses are its static abilities that have objects lose all abilities while it is on the battlefield (613.1f): Dress Down.
+	Losses []AbilityLoss
 	// SpellCosts are its static abilities that change what spells cost while it is on the battlefield (611.3).
 	SpellCosts []SpellCostEffect
 	// TotalCosts are its static abilities that apply to the total cost of spells once it is determined, while it is on the battlefield (601.2f): Trinisphere.

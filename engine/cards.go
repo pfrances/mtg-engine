@@ -33,6 +33,7 @@ type CardDef struct {
 	Own, Static               model.CastRules
 	OptionalCosts             []model.OptionalCost
 	Grants                    []model.KeywordGrant
+	Losses                    []model.AbilityLoss
 	Cast                      model.CastFunc
 	SpellCosts                []model.SpellCostEffect
 	TotalCosts                []model.TotalCostEffect
@@ -40,6 +41,9 @@ type CardDef struct {
 	Power                     int // a creature's power (208.1)
 	Toughness                 int // a creature's toughness (208.1)
 }
+
+// inLayers reports whether the card has a static ability that applies in a layer (613.1f).
+func (c *CardDef) inLayers() bool { return len(c.Grants) > 0 || len(c.Losses) > 0 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
 // TODO(#18): the mana symbols in its rules text, its characteristic-defining abilities and its color indicator count too.
