@@ -31,6 +31,9 @@ type CastWay struct {
 	As   string
 }
 
+// fromWhereItIs reports whether the way leaves the zone unsaid, as [CastChoices] may: the card is cast from the zone it is in.
+func (w CastWay) fromWhereItIs() bool { return w.From == 0 }
+
 // Proposal is how a player casts a card, as they choose it (601.2a-b): the way, the permission they cast it through (601.3),
 // and the optional costs they pay, by index into the card's: Rout's {2} for flash. [Game.Actions] lists each a card may be cast with now,
 // and [CastChoices] hands the one chosen back to [Game.CastSpell]; the value of X is chosen apart (601.2b).
@@ -75,11 +78,11 @@ func (g *Game) Actions(p PlayerID) []Action {
 	}
 	for _, id := range g.castable(p) {
 		cc := newCastCtx(p, id)
-		props, _ := g.canBegin(cc)
-		for _, pr := range props {
-			cost := g.totalCost(cc, pr)
+		cands, _ := g.canBegin(cc)
+		for _, cand := range cands {
+			cost := g.totalCost(cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionCast, Object: id, Proposal: pr.Proposal, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr), pr.xs.Min()),
+				Kind: ActionCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min()),
 			})
 		}
 	}
