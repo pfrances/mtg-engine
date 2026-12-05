@@ -239,3 +239,6 @@ func KeepEvery(g *Game, acts int) { g.actsKept = acts }
 
 // Fingerprint says all the game has come to.
 func Fingerprint(g *Game) string { return g.fingerprint() }
+
+// CostLife returns the life the cost has its controller pay with X at 0 (PROTOTYPE, for the demo of [Game.Actions]).
+func CostLife(c Cost) int { return c.life(0) }

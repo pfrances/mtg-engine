@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 func mustResolveStack(t *testing.T, g *engine.Game) {
@@ -34,7 +35,7 @@ func TestRule702_185a_WarpedCardGoesToExileThenCastsLater(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Thrummingbird")
 
-	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Warp: true}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Cost: model.WarpCost}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
 	mustResolveStack(t, g) // the spell, then its enters trigger, which targets the only creature an opponent controls
 	if !onBattlefield(g, 0, "Nova Hellkite") {
 		t.Fatalf("Permanents(0) = %v, want Nova Hellkite", names(g, g.Permanents(0)))
@@ -55,7 +56,7 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Warp: true}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Cost: model.WarpCost}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)
@@ -99,12 +100,12 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 	engine.PutInGraveyard(g, 0, "Timeline Culler")
 	culler := g.Graveyard(0)[0]
 	engine.AddMana(g, 0, engine.ColorBlack)
-	if err := g.CastSpell(0, culler, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInHand) {
+	if err := g.CastSpell(0, culler, engine.CastChoices{}); !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(0, Timeline Culler) from the graveyard for its mana cost = %v, want %v", err, engine.ErrNotInHand)
 	}
 	life := g.Life(0)
 
-	if err := g.CastSpell(0, culler, engine.CastChoices{Warp: true}); err != nil {
+	if err := g.CastSpell(0, culler, engine.CastChoices{Cost: model.WarpCost}); err != nil {
 		t.Fatalf("CastSpell(0, Timeline Culler, Warp) returned unexpected error: %v", err)
 	}
 
@@ -112,8 +113,8 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 		t.Errorf("life paid = %d, want 2", got)
 	}
 	mustResolveStack(t, g)
-	if got := engine.PutInHand(g, 0, "Grizzly Bears")[0]; !errors.Is(g.CastSpell(0, got, engine.CastChoices{Warp: true}), engine.ErrNoWarp) {
-		t.Errorf("CastSpell(0, Grizzly Bears, Warp) wasn't refused with %v", engine.ErrNoWarp)
+	if got := engine.PutInHand(g, 0, "Grizzly Bears")[0]; !errors.Is(g.CastSpell(0, got, engine.CastChoices{Cost: model.WarpCost}), engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(0, Grizzly Bears, Warp) wasn't refused with %v", engine.ErrNoSuchWay)
 	}
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)
@@ -191,7 +192,7 @@ func TestRule702_185b_CloseEncounterChoosesAWarpedCardInExile(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Warp: true}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Cost: model.WarpCost}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)

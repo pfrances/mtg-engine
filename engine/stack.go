@@ -23,8 +23,8 @@ type CastChoices struct {
 	Targets [][]Target
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
-	// Warp is the announcement that the spell is cast for its warp cost, the alternative cost of 702.185a, rather than its mana cost (601.2b, 118.9a).
-	Warp bool
+	// Cost names the alternative cost the spell is cast for, such as [model.WarpCost], rather than its mana cost, which "" is (601.2b, 118.9a).
+	Cost string
 	// Paid is the permanent to sacrifice, or the object to choose, for the spell's additional cost, if it has one of those (118.8, 601.2b, 601.2h).
 	Paid []ObjectID
 }
@@ -57,10 +57,17 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if !g.hasPriority(p) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1
 	}
-	if !g.canCastFrom(p, id, choices.Warp) {
+	if !g.exists(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
 	}
-	cost, err := g.checkCastable(p, id, 0, choices.X, choices.Warp)
+	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost}
+	if !g.permits(p, id, way) {
+		if len(g.castWays(p, id)) == 0 {
+			return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
+		}
+		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoSuchWay)
+	}
+	cost, err := g.checkCastable(p, id, way, 0, choices.X)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
@@ -74,37 +81,12 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	return nil
 }
 
-// checkCastable returns the total cost for player p to cast the object (601.2f): its mana cost plus the additional generic mana, and its additional cost (118.8),
-// or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the total cost, with the value x announced for X.
-func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int, warp bool) (Cost, error) {
-	c := g.characteristics(id)
-	if c.types.Has(CardTypeLand) {
-		return Cost{}, ErrCantCastLand
+// checkCastable returns the total cost for player p to cast the object in that way (601.2f), or why they can't cast it now, or can't pay it with the value x announced for X.
+func (g *Game) checkCastable(p PlayerID, id ObjectID, way CastWay, additional, x int) (Cost, error) {
+	cost, err := g.totalCost(p, id, way, additional)
+	if err != nil {
+		return Cost{}, err
 	}
-	if !c.types.Has(CardTypeInstant) && !c.keywords.Has(model.KeywordFlash) && !g.canActAtSorcerySpeed(p) {
-		return Cost{}, ErrCantCastNow // 117.1a, 304.1, 702.8a
-	}
-	def := g.cards[g.objects[id].card].def
-	cost := def.AdditionalCost
-	if warp { // 118.9, 702.185a: the warp cost stands where the mana cost does
-		if def.Warp == nil {
-			return Cost{}, ErrNoWarp
-		}
-		cost.Mana = cost.Mana.Plus(def.Warp.Cost.Mana)
-		cost.Life = Fixed(cost.Life.n + def.Warp.Cost.Life)
-	} else {
-		cost.Mana = cost.Mana.Plus(c.cost)
-	}
-	cost.Mana.Generic += additional
-	// 601.2f: reductions come after increases, and only reduce generic mana, to 0 at the least. They apply to an alternative cost too (118.9d).
-	v := g.view(id, p)
-	less := 0
-	for _, r := range def.Reductions {
-		if r.If == nil || r.If(v) {
-			less += r.Generic
-		}
-	}
-	cost.Mana.Generic = max(cost.Mana.Generic-less, 0)
 	if err := g.checkCost(p, id, cost, x); err != nil {
 		return Cost{}, err
 	}
@@ -115,9 +97,9 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int, warp bo
 // and has them pay its total cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
 func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoices) {
 	spell := g.moveObject(id, zoneStack, p)
-	g.setChoices(spell, choices.Modes, choices.Targets) // 601.2b-c
-	g.objects[spell].x = choices.X                      // 107.3a
-	g.objects[spell].warped = choices.Warp              // 702.185c
+	g.setChoices(spell, choices.Modes, choices.Targets)      // 601.2b-c
+	g.objects[spell].x = choices.X                           // 107.3a
+	g.objects[spell].warped = choices.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
 	g.payCost(p, spell, cost, choices.X)
 	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {

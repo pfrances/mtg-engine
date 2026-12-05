@@ -11,34 +11,63 @@ type Cost struct {
 	Choose *ObjectFilter
 }
 
-// WarpAbility is "Warp [cost]" (702.185a): the card may be cast from its owner's hand for the cost rather than its mana cost, and then goes to exile at the next end step,
-// from which its owner may cast it for its mana cost on a later turn.
-type WarpAbility struct {
-	Cost          Cost
-	fromGraveyard bool
+// PROTOTYPE (explore/options): how a card may be cast is put together from three sources, each a piece of the rules or of the card's text.
+//
+//   - The rules give every card the default way: from its owner's hand, for its mana cost (601.2a-b, 117.1a).
+//   - An ability of the card adds an alternative cost (118.9): warp is one, Warp(cost) (702.185a). It says nothing of zones: by default, a cost is for the hand.
+//   - An ability of the card, or an effect of the game, lets it be cast from another zone (601.2a): Timeline Culler's second ability,
+//     "You may cast this card from your graveyard using its warp ability", is one, printed apart from warp, and the delayed trigger of warp is another.
+//
+// The engine combines them into the ways a card can be cast now, which it lists at each priority (Game.Actions).
+
+// WarpCost names the alternative cost of warp (702.185a).
+const WarpCost = "warp"
+
+// AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9), named so that a permission can refer to it: "using its warp ability".
+type AlternativeCost struct {
+	Name string
+	Cost Cost
 }
 
-// Warp returns "Warp [cost]" (702.185a).
-func Warp(cost Cost) *WarpAbility { return &WarpAbility{Cost: cost} }
+// Warp returns "Warp [cost]" (702.185a): an alternative cost, for which the card is cast from its owner's hand; the engine exiles the permanent at the next end step.
+func Warp(cost Cost) AlternativeCost { return AlternativeCost{Name: WarpCost, Cost: cost} }
 
-// FromGraveyard adds "You may cast this card from your graveyard using its warp ability."
-func (w *WarpAbility) FromGraveyard() *WarpAbility {
-	c := *w
-	c.fromGraveyard = true
-	return &c
+// CastPermission is "You may cast this card from [zone]" (601.2a), for one of its costs: Using is the name of an alternative cost, or "" for its mana cost.
+type CastPermission struct {
+	From  Zone
+	Using string
 }
 
-// CastsFromGraveyard reports whether the card may be cast from its owner's graveyard for its warp cost.
-func (w *WarpAbility) CastsFromGraveyard() bool { return w.fromGraveyard }
+// CostStage is when a cost modifier applies as the total cost is determined (601.2f): increases, then reductions.
+type CostStage int
 
-// CostReduction is "This spell costs {N} less to cast if [condition]" (601.2f). The condition is read as the spell is cast, from the caster's side: it is a leaf function of the [View],
-// which the engine can call for any card in a hand without a game of its own to run, so that what a player can afford is known before they cast.
-type CostReduction struct {
-	Generic int
-	If      func(v View) bool
+const (
+	CostIncrease CostStage = iota
+	CostReduction
+)
+
+// CostModifier changes the total cost of a spell as it is determined (601.2f). It reads the game from the caster's side, so that the cost can be computed
+// for any card a player could cast, each time they receive priority, without a cache: it is recomputed whenever it is asked.
+type CostModifier interface {
+	Stage() CostStage
+	Modify(v View, c Cost) Cost
+}
+
+type thisCostsLess struct {
+	generic int
+	cond    func(v View) bool
 }
 
 // ThisCostsLess returns "This spell costs {generic} less to cast if [condition]": only generic mana is reduced, never below 0 (601.2f).
-func ThisCostsLess(generic int, condition func(v View) bool) CostReduction {
-	return CostReduction{Generic: generic, If: condition}
+func ThisCostsLess(generic int, condition func(v View) bool) CostModifier {
+	return thisCostsLess{generic: generic, cond: condition}
+}
+
+func (r thisCostsLess) Stage() CostStage { return CostReduction }
+
+func (r thisCostsLess) Modify(v View, c Cost) Cost {
+	if r.cond == nil || r.cond(v) {
+		c.Mana.Generic = max(c.Mana.Generic-r.generic, 0)
+	}
+	return c
 }
