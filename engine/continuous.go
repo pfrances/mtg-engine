@@ -106,18 +106,31 @@ func (g *Game) applyLayers(table []layeredRow) {
 			g.applyAbilityLayer(table)
 			continue
 		}
-		for i := range g.effects {
-			if e := &g.effects[i]; e.layer == l {
-				applyEffect(e, table)
-			}
+		g.applyLayer(l, table)
+	}
+}
+
+// applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply.
+// Nothing it calls keeps the table, which may then be on the caller's stack.
+func (g *Game) applyResolutionLayers(table []layeredRow) {
+	for l := layerCopy; l <= layerPTSwitch; l++ {
+		g.applyLayer(l, table)
+	}
+}
+
+// applyLayer applies the layer to the table: the effects of resolutions in it, in timestamp order (613.7a), and, in layer 7c, counters (613.4c).
+func (g *Game) applyLayer(l layer, table []layeredRow) {
+	for i := range g.effects {
+		if e := &g.effects[i]; e.layer == l {
+			applyEffect(e, table)
 		}
-		if l == layerPTModify {
-			for i := range table {
-				c := &g.objects[table[i].id].counters
-				n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
-				table[i].c.power += n
-				table[i].c.toughness += n
-			}
+	}
+	if l == layerPTModify {
+		for i := range table {
+			c := &g.objects[table[i].id].counters
+			n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
+			table[i].c.power += n
+			table[i].c.toughness += n
 		}
 	}
 }
@@ -218,7 +231,8 @@ func (g *Game) affects(a *abilityEffect, v *view, r layeredRow) bool {
 	}
 }
 
-// applyAbility applies the effect, if it exists, to the rows of the table it affects.
+// applyAbility applies the effect, if it exists, to the rows of the table it affects, in two passes: it first finds them all, reading the table as the layers
+// have made it before the effect applies (611.3a), then modifies them, so that what it does to a row changes none of the rows it affects.
 func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 	if !a.exists(table) {
 		return
@@ -228,37 +242,32 @@ func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 		return
 	}
 	v := g.tableView(a, table)
+	var small [64]bool // up to 64 rows, no allocation
+	affected := small[:0]
 	for i := range table {
-		if !g.affects(a, v, table[i]) {
-			continue
-		}
-		if a.grant != nil {
+		affected = append(affected, g.affects(a, v, table[i]))
+	}
+	for i := range table {
+		switch {
+		case !affected[i]:
+		case a.grant != nil:
 			table[i].c.keywords |= a.grant.Keywords
-		} else {
+		default:
 			table[i].c.loseAll()
 		}
 	}
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
-// have made them so far, copied, which keeps the table where it is; nil for the effect of a resolution, which reads nothing.
+// have made them so far, read in place; nil for the effect of a resolution, which reads nothing.
 func (g *Game) tableView(a *abilityEffect, table []layeredRow) *view {
 	if a.e != nil {
 		return nil
 	}
 	source := table[a.source].id
 	v := g.view(source, g.controller(source))
-	v.table = make([]tableRow, len(table))
-	for i, r := range table {
-		v.table[i] = tableRow{r.id, *r.c}
-	}
+	v.table = table
 	return v
-}
-
-// tableRow is an object of the table the layers apply to, as they have made it so far.
-type tableRow struct {
-	id ObjectID
-	c  characteristics
 }
 
 // applyEffect applies the effect to the rows of the table it affects.

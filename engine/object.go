@@ -151,7 +151,7 @@ func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
 	if g.layerSources == 0 {
 		c := g.printed(id, as)
 		table := [1]layeredRow{{id: id, c: &c}}
-		g.applyLayers(table[:])
+		g.applyResolutionLayers(table[:])
 		return c
 	}
 	t := g.layeredAs(id, as)

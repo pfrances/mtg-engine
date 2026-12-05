@@ -1,0 +1,109 @@
+package engine_test
+
+import (
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// flyers is a filter for the creatures with flying.
+var flyers = model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Keywords: model.NewKeywordSet(engine.KeywordFlying)} //nolint:gochecknoglobals // a read-only fixture
+
+// TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies checks that a static ability's effect affects the objects its text indicates
+// as the layers have made them before it applies, all of them, even though applying it to some changes what its text would indicate (611.3a).
+func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	angels := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Serra Angel"), engine.PutOntoBattlefield(g, 1, "Serra Angel")}
+	engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
+		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
+		Losses: []model.AbilityLoss{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
+			},
+		}},
+	})
+	for _, id := range angels {
+		wantKeyword(t, g, id, engine.KeywordFlying, false, "a Serra Angel")
+	}
+}
+
+// TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps checks that a static ability's effect in layer 6 reads the objects as the layers have made them so far:
+// a resolution's effect with an earlier timestamp has applied, one with a later timestamp hasn't (611.3a, 613.7a).
+func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
+	t.Parallel()
+
+	// "Creature cards in your hand have flash as long as you control a creature with flying."
+	academy := &engine.CardDef{
+		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Grants: []model.KeywordGrant{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(model.ObjectFilter{
+					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
+				})) > 0
+			},
+			Keywords: model.NewKeywordSet(model.KeywordFlash),
+		}},
+	}
+
+	t.Run("flying given before the grant's source entered", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
+		engine.PutCardOntoBattlefield(g, 0, academy)
+		inHand := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+		wantKeyword(t, g, inHand, model.KeywordFlash, true, "a card in hand")
+	})
+
+	t.Run("flying given after the grant's source entered", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		engine.PutCardOntoBattlefield(g, 0, academy)
+		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
+		inHand := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+		wantKeyword(t, g, inHand, model.KeywordFlash, false, "a card in hand")
+	})
+
+	t.Run("a flyer under Dress Down", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Serra Angel")
+		engine.PutOntoBattlefield(g, 1, "Dress Down")
+		engine.PutCardOntoBattlefield(g, 0, academy)
+		inHand := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+		wantKeyword(t, g, inHand, model.KeywordFlash, false, "a card in hand")
+	})
+}
+
+// TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities checks that Teferi, Mage of Zhalfir's grant depends on Dress Down's removal of abilities,
+// so applies after it whatever their timestamps, and so doesn't exist (604.2, 613.8a).
+func TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities(t *testing.T) {
+	t.Parallel()
+
+	for name, dressDownFirst := range map[string]bool{"Dress Down first": true, "Teferi first": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			var teferi engine.ObjectID
+			if dressDownFirst {
+				engine.PutOntoBattlefield(g, 1, "Dress Down")
+				teferi = engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
+			} else {
+				teferi = engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
+				engine.PutOntoBattlefield(g, 1, "Dress Down")
+			}
+			bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+			wantKeyword(t, g, bears, model.KeywordFlash, false, "a creature card in hand")
+			wantKeyword(t, g, teferi, model.KeywordFlash, false, "Teferi itself")
+		})
+	}
+}

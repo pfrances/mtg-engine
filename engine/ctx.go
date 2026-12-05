@@ -14,7 +14,7 @@ type view struct {
 	x      int // the value of X (107.3)
 	paid   []ObjectID
 	// table is, while the layers apply, the objects as they have made them so far, which the view reads rather than compute them again.
-	table []tableRow
+	table []layeredRow
 }
 
 var _ model.View = (*view)(nil)
@@ -61,8 +61,8 @@ func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
 		return model.Object{}
 	}
-	if i := slices.IndexFunc(v.table, func(r tableRow) bool { return r.id == id }); i >= 0 {
-		return v.g.objectWith(id, v.table[i].c)
+	if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
+		return v.g.objectWith(id, *v.table[i].c)
 	}
 	return v.g.objectWith(id, v.g.characteristics(id))
 }
