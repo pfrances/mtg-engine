@@ -291,6 +291,10 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			name: "total_cost_effect", wantErr: true,
 			card: artifact(model.CopiableValues{Statics: model.Statics{TotalCosts: []model.TotalCostEffect{{Spells: readsX, Minimum: 3}}}}),
 		},
+		{name: "targets", card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
+			Spells: func(_ model.View, c model.Casting) bool { return len(c.Targets) > 0 && len(c.Modes) > 0 },
+			Text:   "Spells that target can't be cast.",
+		}}})},
 		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, using(model.WarpCost))}})},
 		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, atLeast4)}}), wantErr: true},
 		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isEnchantment, atLeast4)}}), wantErr: true},

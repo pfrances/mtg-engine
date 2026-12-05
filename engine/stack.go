@@ -67,20 +67,17 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
 	cc := newCastCtx(p, id)
-	cand, err := g.propose(cc, choices)
+	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	cost := payable(g.totalCost(cc, cand), cand) // 609.4b
+	cost := payable(g.totalCost(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
 	if err := g.checkCost(p, id, cost, choices.X); err != nil {
 		stage := CastStagePayment
 		if errors.Is(err, ErrIllegalX) {
 			stage = CastStageCost // X for a total cost without X (107.3)
 		}
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
-	}
-	if choices, err = g.announce(id, spellAbilityIn(g.spell(cc, cand.Way.As)), choices, p); err != nil {
-		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
