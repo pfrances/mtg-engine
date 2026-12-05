@@ -64,6 +64,7 @@ func (g *Game) addEffect(e continuousEffect) {
 	g.clock++
 	e.id, e.turn, e.timestamp = g.effectsMade, g.turn, g.clock
 	g.effects = append(g.effects, e)
+	g.layersChanged()
 }
 
 // modifyPT has the objects get the change to their power and toughness until end of turn (613.4c), as one effect.
@@ -94,6 +95,7 @@ func (g *Game) endEffects() {
 		}
 		return false
 	})
+	g.layersChanged()
 }
 
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
@@ -143,7 +145,7 @@ func (g *Game) withAbilities() []ObjectID {
 		return g.battlefield // no permanent can have lost its abilities
 	}
 	var ids []ObjectID
-	for _, r := range g.layered() {
+	for _, r := range g.battlefieldLayers() {
 		if !r.c.lostAbilities {
 			ids = append(ids, r.id)
 		}

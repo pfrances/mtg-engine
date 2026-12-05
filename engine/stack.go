@@ -163,6 +163,7 @@ func (g *Game) resolveTop() {
 		warped, as := g.objects[top].warped, g.objects[top].form
 		perm := g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
 		g.objects[perm].form = as                                     // prototyped, it stays so (719.3b)
+		g.layersChanged()                                             // what triggered as it entered read it without its form
 		if warped {
 			g.scheduleWarpExile(perm) // 702.185a
 		}

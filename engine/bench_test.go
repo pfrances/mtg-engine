@@ -18,6 +18,7 @@ var boardPermanents = []string{ //nolint:gochecknoglobals // a read-only fixture
 func newBenchBoard(b *testing.B) *engine.Game {
 	b.Helper()
 
+	engine.UncheckedLayerCache(b)
 	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
@@ -226,5 +227,70 @@ func BenchmarkCharacteristicsUnderDressDown(b *testing.B) {
 			g.Power(id)
 			g.Toughness(id)
 		}
+	}
+}
+
+// BenchmarkCharacteristicsUnderDressDownAfterAChange is [BenchmarkCharacteristicsUnderDressDown] with a permanent tapped before the reads,
+// so that the battlefield is computed again once for them.
+func BenchmarkCharacteristicsUnderDressDownAfterAChange(b *testing.B) {
+	g := newBenchBoard(b)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
+	var permanents []engine.ObjectID
+	for p := range engine.PlayerID(g.PlayerCount()) {
+		permanents = append(permanents, g.Permanents(p)...)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		engine.Tap(g, permanents[0])
+		for _, id := range permanents {
+			g.Power(id)
+			g.Toughness(id)
+		}
+	}
+}
+
+// newDressDownBoard is the board of [BenchmarkCharacteristics] with Teferi, Mage of Zhalfir under player 0 and Dress Down under player 1,
+// whose removal Teferi's grant of flash to the creature cards in player 0's hand waits for (613.8a); player 0 holds seven cards, among them
+// Grizzly Bears with {G}{G} in their pool to cast it, and has five cards in their graveyard.
+func newDressDownBoard(b *testing.B) (g *engine.Game, bears engine.ObjectID) {
+	b.Helper()
+
+	g = newBenchBoard(b)
+	engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
+	hand := engine.PutInHand(g, 0, "Grizzly Bears", "Serra Angel", "Swords to Plowshares", "Rout", "Island", "Hill Giant", "Llanowar Elves")
+	for _, name := range []string{"Grizzly Bears", "Swords to Plowshares", "Thrummingbird", "Forest", "Timeline Culler"} {
+		engine.PutInGraveyard(g, 0, name)
+	}
+	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, engine.ColorGreen)
+	return g, hand[0]
+}
+
+// BenchmarkActionsUnderDressDown lists what player 0 can do on the board of [newDressDownBoard], once a permanent has been tapped,
+// as a player is asked after each change to the game.
+func BenchmarkActionsUnderDressDown(b *testing.B) {
+	g, _ := newDressDownBoard(b)
+	land := g.Permanents(0)[0]
+	if len(g.Actions(0)) == 0 {
+		b.Fatal("Actions(0) is empty, want at least a pass")
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		engine.Tap(g, land)
+		g.Actions(0)
+	}
+}
+
+// BenchmarkCastSpellUnderDressDown has player 0 cast Grizzly Bears on the board of [newDressDownBoard], in a clone of the game
+// (BenchmarkClone measures what cloning costs).
+func BenchmarkCastSpellUnderDressDown(b *testing.B) {
+	g, bears := newDressDownBoard(b)
+	if err := g.Clone().CastSpell(0, bears, engine.CastChoices{}); err != nil {
+		b.Fatalf("CastSpell(0, Grizzly Bears, {}) returned unexpected error: %v", err)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = g.Clone().CastSpell(0, bears, engine.CastChoices{})
 	}
 }

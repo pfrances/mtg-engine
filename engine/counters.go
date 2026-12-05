@@ -34,7 +34,10 @@ func (g *Game) PoisonCounters(p PlayerID) int {
 }
 
 // addCounters puts n counters of the kind on the object (122.6), or removes -n of them for a negative n; every change to an object's counters goes through it.
-func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) { g.objects[id].counters[kind] += n }
+func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
+	g.objects[id].counters[kind] += n
+	g.layersChanged() // 613.4c
+}
 
 // addPlayerCounters gives the player n counters of the kind (122.6); every change to a player's counters goes through it.
 func (g *Game) addPlayerCounters(p PlayerID, kind CounterKind, n int) {

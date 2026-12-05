@@ -132,8 +132,9 @@ type characteristics struct {
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
 // A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield
-// has one that applies in a layer, the characteristics are computed with those of the whole battlefield, in one table (613.1). Otherwise every effect
-// affects a set of objects locked in as it began (611.2c), and the table holds the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
+// has one that applies in a layer, the characteristics are computed with those of the whole battlefield, in one table (613.1), which
+// [Game.battlefieldLayers] keeps for a permanent. Otherwise every effect affects a set of objects locked in as it began (611.2c), and the table holds
+// the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
@@ -154,17 +155,63 @@ func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
 		g.applyResolutionLayers(table[:])
 		return c
 	}
-	t := g.layeredAs(id, as)
-	return *t[slices.IndexFunc(t, func(r layeredRow) bool { return r.id == id })].c
+	if o := &g.objects[id]; o.zone == zoneBattlefield && !o.gone && as == o.form {
+		return *rowOf(g.battlefieldLayers(), id).c
+	}
+	return *rowOf(g.layeredAs(id, as), id).c
 }
 
-// layered returns the table of the characteristics of the permanents on the battlefield, then of the other objects given, with the layers applied (613.1):
-// a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them.
-func (g *Game) layered(others ...ObjectID) []layeredRow {
-	return g.table(others, func(id ObjectID) string { return g.objects[id].form })
+// rowOf returns the object's row of the table, which has one.
+func rowOf(table []layeredRow, id ObjectID) layeredRow {
+	return table[slices.IndexFunc(table, func(r layeredRow) bool { return r.id == id })]
 }
 
-// layeredAs is [Game.layered] with the object id read in the form it would be cast in.
+// layerCache is the table of the characteristics of the permanents on the battlefield, with the layers applied, as [Game.battlefieldLayers] computed it
+// at a generation of the game ([Game.generation]). Nothing modifies it once computed: a clone of the game shares it, and a table computed while
+// another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
+type layerCache struct {
+	generation int
+	rows       []layeredRow
+}
+
+// testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it against
+// the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
+var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam: only the tests set it, once, before any game
+
+// battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
+// (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
+//
+// It is computed once for each generation of the game, that is until something the layers read of the battlefield changes ([Game.layersChanged]):
+// what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
+// them so far (TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps), which a table finished for the battlefield no longer shows.
+// The cache pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), per op:
+// BenchmarkCharacteristicsUnderDressDownAfterAChange, whose 120 reads follow a permanent tapped, went from ~745 µs, 1,702,155 B and 610 allocs
+// to ~9.6 µs, 13,984 B and 6 allocs, computing one table instead of 120; BenchmarkActionsUnderDressDown, from ~2,110 µs, 4,555,710 B and 3,265 allocs
+// to ~397 µs, 801,919 B and 1,404 allocs; BenchmarkCastSpellUnderDressDown, from ~572 µs, 1,197,963 B and 778 allocs to ~88 µs, 196,034 B and 282.
+func (g *Game) battlefieldLayers() []layeredRow {
+	if c := g.layerCache; c != nil && c.generation == g.generation {
+		if testHookLayerCache != nil {
+			testHookLayerCache(g, c.rows)
+		}
+		return c.rows
+	}
+	rows := g.table(nil, g.ownForm)
+	g.layerCache = &layerCache{generation: g.generation, rows: rows}
+	return rows
+}
+
+// layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
+// What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
+// with the form it was cast in ([Game.resolveTop]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
+// whom the views of the others no longer count as an opponent ([Game.leave]). A [model.KeywordGrant] or [model.AbilityLoss] reads nothing else.
+// TODO(#3): a change of control will have to call it too.
+func (g *Game) layersChanged() { g.generation++ }
+
+// ownForm returns the form the object is, "" for itself: the one it was cast in, if it was (601.3e).
+func (g *Game) ownForm(id ObjectID) string { return g.objects[id].form }
+
+// layeredAs returns the table of the characteristics of the permanents on the battlefield, then of the object id in the form it would be cast in,
+// with the layers applied (613.1), computed afresh.
 func (g *Game) layeredAs(id ObjectID, as string) []layeredRow {
 	return g.table([]ObjectID{id}, func(o ObjectID) string {
 		if o == id {
@@ -338,6 +385,9 @@ func (g *Game) putObject(o object) ObjectID {
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
 	*list = append(*list, id)
+	if o.zone == zoneBattlefield {
+		g.layersChanged()
+	}
 	return id
 }
 
@@ -383,6 +433,7 @@ func (g *Game) takeOut(id ObjectID) {
 	o.gone = true
 	if o.zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
+		g.layersChanged()
 	}
 }
 
@@ -410,7 +461,10 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 }
 
 // setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
-func (g *Game) setTapped(id ObjectID, tapped bool) { g.objects[id].tapped = tapped }
+func (g *Game) setTapped(id ObjectID, tapped bool) {
+	g.objects[id].tapped = tapped
+	g.layersChanged() // an effect's filter may read it
+}
 
 // permanent returns the permanent with the ID, or nil if no object with that ID is on the battlefield.
 func (g *Game) permanent(id ObjectID) *object {

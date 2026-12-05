@@ -57,9 +57,19 @@ func answered(t *testing.T, g *engine.Game, inClones bool) *engine.Game {
 	return g
 }
 
-// choosyCards have their controllers choose a lot.
+// choosyCards have their controllers choose a lot, and Lens has the layers read much of the game (613.1).
 func choosyCards() []*model.OracleCard {
 	return []*model.OracleCard{
+		model.Permanent(model.CopiableValues{
+			Name: "Lens", Types: model.NewTypeSet(model.CardTypeEnchantment),
+			// "Tapped creatures, and creatures with counters on them, have flying."
+			Grants: []model.KeywordGrant{{
+				Objects: func(_ model.View, o model.Object) bool {
+					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && (o.Tapped || o.Counters != model.Counters{})
+				},
+				Keywords: model.NewKeywordSet(model.KeywordFlying),
+			}},
+		}),
 		gamble(),
 		testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(7, ps...) }))),
 		testCreature("Bell", model.Whenever(model.YouCast(model.ObjectFilter{}), model.ChooseUpToOne(
@@ -89,7 +99,8 @@ func choosyCards() []*model.OracleCard {
 	}
 }
 
-// newChoosyGame starts a three-player game in which a lot triggers and is chosen.
+// newChoosyGame starts a three-player game in which a lot triggers and is chosen, and permanents have static abilities that apply in layers,
+// Lens and player 0's Teferi, Mage of Zhalfir, whose grant reads the cards off the battlefield.
 func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int, chooser engine.Chooser, unreplayable bool) *engine.Game {
 	t.Helper()
 
@@ -104,11 +115,12 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 	}
 	engine.KeepEvery(g, every)
 	for p := range engine.PlayerID(3) {
-		for _, name := range []string{"Mourner", "Bell", "Venerated Rotpriest", "Zulaport Cutthroat", "Contaminant Grafter", "Hullbreaker Horror", "Grenzo, Havoc Raiser"} {
+		for _, name := range []string{"Mourner", "Bell", "Venerated Rotpriest", "Zulaport Cutthroat", "Contaminant Grafter", "Hullbreaker Horror", "Grenzo, Havoc Raiser", "Lens"} {
 			engine.PutOntoBattlefield(g, p, name)
 		}
 		engine.PutCommanderOntoBattlefield(g, p, p)
 	}
+	engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
 	return g
 }
 

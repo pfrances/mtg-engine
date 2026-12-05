@@ -69,6 +69,10 @@ type Game struct {
 	// layerSources counts the permanents on the battlefield whose card has a static ability that applies in a layer ([CardDef.Grants], [CardDef.Losses]):
 	// while there is none, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
 	layerSources int
+	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]), and layerCache is the table of its characteristics
+	// computed at one of them; nil until one is.
+	generation int
+	layerCache *layerCache
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn []castRecord
 	chooser      Chooser
