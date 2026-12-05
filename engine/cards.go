@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -223,10 +224,14 @@ func checkDefinition(def *CardDef) error {
 	if c := def.AdditionalCost; c.Tap || c.SacrificeSelf || c.RemoveCounters.N != 0 {
 		return fmt.Errorf("card %s: its additional cost acts on the permanent whose ability it would be, and a spell is none", def.Name)
 	}
-	if err := def.Own.Check(); err != nil {
+	costs := make([]string, 0, len(def.AlternativeCosts))
+	for _, a := range def.AlternativeCosts {
+		costs = append(costs, a.Name)
+	}
+	if err := def.Own.Check(slices.Concat(costs, def.Statics.Cast.CostNames())...); err != nil {
 		return fmt.Errorf("card %s: a rule about casting it: %w", def.Name, err)
 	}
-	if err := def.Statics.Check(); err != nil {
+	if err := def.Statics.Check(slices.Concat(costs, def.Own.CostNames())...); err != nil {
 		return fmt.Errorf("card %s: %w", def.Name, err)
 	}
 	for i := range def.Abilities {

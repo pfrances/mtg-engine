@@ -210,9 +210,37 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 	}
 }
 
+// guarded returns the filter of the castings both filters cover: a clause that reads X behind one that holds of some spells only.
+func guarded(guard, f model.CastFilter) model.CastFilter {
+	return func(v model.View, c model.Casting) bool { return guard(v, c) && f(v, c) }
+}
+
+func atLeast4(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 4 }
+
+func isSorcery(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeSorcery) }
+
+func isEnchantment(_ model.View, c model.Casting) bool {
+	return c.Spell.Types.Has(model.CardTypeEnchantment)
+}
+
+func isLegendary(_ model.View, c model.Casting) bool {
+	return c.Spell.Supertypes&model.NewSupertypeSet(model.SupertypeLegendary) != 0
+}
+
+func isAdventure(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has("Adventure") }
+
+func isGreen(_ model.View, c model.Casting) bool {
+	return c.Spell.ManaCost.Symbols[model.ColorGreen] > 0
+}
+
+func using(cost string) model.CastFilter {
+	return func(_ model.View, c model.Casting) bool { return c.Cost == cost }
+}
+
 // TestCheckRejectsCastingRulesThatReadX checks that a card is rejected when a filter of a rule about casting, or the mana values it names, reads X:
 // it is applied before X is chosen, and says the mana values it covers for the engine to solve for X instead (601.3a, 601.2f).
-// A filter may read whether the spell has X in its mana cost.
+// A filter may read whether the spell has X in its mana cost. It is rejected too when the clause that reads X holds only of some spells,
+// for some alternative costs, or against what the game holds.
 func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 	t.Parallel()
 
@@ -262,6 +290,49 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{
 			name: "total_cost_effect", wantErr: true,
 			card: artifact(model.CopiableValues{Statics: model.Statics{TotalCosts: []model.TotalCostEffect{{Spells: readsX, Minimum: 3}}}}),
+		},
+		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, using(model.WarpCost))}})},
+		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, atLeast4)}}), wantErr: true},
+		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isEnchantment, atLeast4)}}), wantErr: true},
+		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isLegendary, atLeast4)}}), wantErr: true},
+		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isAdventure, atLeast4)}}), wantErr: true},
+		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isGreen, atLeast4)}}), wantErr: true},
+		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WarpCost), atLeast4)}}), wantErr: true},
+		{
+			name: "without_paying", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WithoutPayingManaCost), atLeast4)}}),
+		},
+		{
+			name: "using_its_own_alternative_cost", wantErr: true,
+			card: artifact(model.CopiableValues{
+				AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
+				Own:              model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using("dash"), atLeast4)}},
+			}),
+		},
+		{
+			name: "using_the_cost_a_permission_gives", wantErr: true,
+			card: cast(model.CastRules{
+				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.Alternative("flashback", model.Cost{})}},
+				AsThoughFlash: []model.CastFilter{guarded(using("flashback"), atLeast4)},
+			}),
+		},
+		{
+			name: "against_the_lands_you_control", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}))
+			}}}),
+		},
+		{
+			name: "against_the_cards_in_hand", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= len(v.Hand(v.You(), model.ObjectFilter{}))
+			}}}),
+		},
+		{
+			name: "against_the_spells_cast", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= v.SpellsCast(c.Player)
+			}}}),
 		},
 	}
 	for _, tc := range tests {

@@ -55,25 +55,48 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost without a name or a cost") // 118.9
 		}
 	}
-	if err := v.Own.Check(); err != nil {
+	costs := v.costNames()
+	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
-	return v.Statics.Check()
+	return v.Statics.Check(costs...)
+}
+
+// costNames returns the names of the alternative costs the card has, or one of its rules about casting gives (118.9).
+func (v *CopiableValues) costNames() []string {
+	names := v.Own.CostNames()
+	for _, a := range v.AlternativeCosts {
+		names = append(names, a.Name)
+	}
+	return append(names, v.Statics.Cast.CostNames()...)
+}
+
+// CostNames returns the names of the alternative costs the permissions give (118.9), which a filter may name: "using its warp ability".
+func (rs *CastRules) CostNames() []string {
+	var names []string
+	for _, p := range rs.Permissions {
+		if p.Instead.Name != "" {
+			names = append(names, p.Instead.Name)
+		}
+	}
+	return names
 }
 
 // Check returns why the static abilities that are about casting spells can't be applied, if they can't: see [CastRules.Check];
 // the filter of one that changes what spells cost may no more read X, as it applies before X is chosen (601.2f).
-func (s *Statics) Check() error {
-	if err := s.Cast.Check(); err != nil {
+// costs are the names of the alternative costs the card that has them has (118.9), which a filter may name.
+func (s *Statics) Check(costs ...string) error {
+	costs = append(s.Cast.CostNames(), costs...)
+	if err := s.Cast.Check(costs...); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
 	}
 	for _, e := range s.Costs {
-		if err := blindToX(e.Spells); err != nil {
+		if err := blindToX(e.Spells, costs); err != nil {
 			return fmt.Errorf("a static ability that changes what spells cost: %w", err)
 		}
 	}
 	for _, e := range s.TotalCosts {
-		if err := blindToX(e.Spells); err != nil {
+		if err := blindToX(e.Spells, costs); err != nil {
 			return fmt.Errorf("a static ability that applies to the total cost of spells: %w", err)
 		}
 	}
@@ -82,7 +105,9 @@ func (s *Statics) Check() error {
 
 // Check returns why the rules can't be applied, if they can't (601.3): a part lacks, or a filter reads X ([CastFilter]).
 // A catalog checks the rules its cards hold; the engine checks, if the game verifies, those a resolving spell or ability creates.
-func (rs *CastRules) Check() error {
+// costs are the names of the alternative costs the card that has them has (118.9), which a filter may name besides those the permissions give.
+func (rs *CastRules) Check(costs ...string) error {
+	costs = append(rs.CostNames(), costs...)
 	for _, p := range rs.Permissions {
 		if p.Spells == nil {
 			return errors.New("a permission without the spells it covers")
@@ -90,7 +115,7 @@ func (rs *CastRules) Check() error {
 		if (p.Instead.Name == "") != (p.Instead.Of == nil) {
 			return errors.New("a permission whose cost lacks its name or the cost itself") // 118.9
 		}
-		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
+		if err := blindToRules(p.Spells, p.ManaValue, costs); err != nil {
 			return fmt.Errorf("a permission: %w", err)
 		}
 	}
@@ -98,7 +123,7 @@ func (rs *CastRules) Check() error {
 		if p.Spells == nil || p.Text == "" {
 			return errors.New("a prohibition without the spells it covers or its text")
 		}
-		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
+		if err := blindToRules(p.Spells, p.ManaValue, costs); err != nil {
 			return fmt.Errorf("prohibition %q: %w", p.Text, err)
 		}
 	}
@@ -106,7 +131,7 @@ func (rs *CastRules) Check() error {
 		if f == nil {
 			return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
 		}
-		if err := blindToX(f); err != nil {
+		if err := blindToX(f, costs); err != nil {
 			return fmt.Errorf("an \"as though it had flash\": %w", err)
 		}
 	}
@@ -114,11 +139,11 @@ func (rs *CastRules) Check() error {
 }
 
 // blindToRules returns why the filter of a rule about casting, or the mana values it names, reads X.
-func blindToRules(spells CastFilter, mv ManaValues) error {
-	if err := blindToX(spells); err != nil {
+func blindToRules(spells CastFilter, mv ManaValues, costs []string) error {
+	if err := blindToX(spells, costs); err != nil {
 		return err
 	}
-	return blindToX(mv)
+	return blindToX(mv, costs)
 }
 
 func (c *Characteristics) check() error {

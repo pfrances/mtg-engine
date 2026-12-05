@@ -506,6 +506,19 @@ func TestRule601_3a_FilterThatReadsXIsACardWrittenWrong(t *testing.T) {
 	}
 }
 
+// TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong checks 601.3a: a card whose rule reads X only as it is cast
+// for one of its own alternative costs is malformed too (118.9).
+func TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong(t *testing.T) {
+	t.Parallel()
+
+	def := xSorcery()
+	def.AlternativeCosts = []model.AlternativeCost{model.Alternative("dash", model.Cost{})}
+	def.Own.AsThoughFlash = []model.CastFilter{func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}
+	if err := engine.CheckDefinition(def); err == nil {
+		t.Error("CheckDefinition() of a card whose filter reads X for its own alternative cost = nil, want an error")
+	}
+}
+
 // TestRule601_3_ProhibitionThatCounts checks 601.3: Rule of Law: a prohibition that counts.
 func TestRule601_3_ProhibitionThatCounts(t *testing.T) {
 	t.Parallel()
