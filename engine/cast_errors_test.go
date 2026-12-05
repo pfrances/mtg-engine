@@ -73,6 +73,29 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
 		},
 		{
+			// A value of X for a cost without X is refused at the first stage the cast fails: here the timing, for a sorcery with X
+			// cast without paying its mana cost, so with X = 0 (107.3b, 117.1a).
+			name: "x_for_a_cost_without_x_on_a_spell",
+			setup: func(t *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+				t.Helper()
+				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+				engine.PutOntoBattlefield(g, 0, "Omniscience")
+				return engine.PutCardInHand(g, 0, &engine.CardDef{
+					Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
+				}), engine.CastChoices{Cost: "free", X: 2}
+			},
+			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
+		},
+		{
+			// Or the permission, for Grizzly Bears from the graveyard (107.3, 601.3).
+			name: "x_for_a_cost_without_x_from_the_graveyard",
+			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+				engine.PutInGraveyard(g, 0, "Grizzly Bears")
+				return g.Graveyard(0)[0], engine.CastChoices{X: 2}
+			},
+			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+		},
+		{
 			// X is a natural number: a cost with X = -1 can't be paid (107.1b, 107.3a).
 			name: "a_negative_x",
 			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {

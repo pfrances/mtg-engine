@@ -352,12 +352,12 @@ func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool
 	zero := g.xIsZero(pr, c)
 	def := g.copiable(pr.id, pr.way.As)
 	switch {
-	case pr.x > 0 && zero:
-		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
 	case !g.covers(pr.perm, c):
 		return XValues{}, refused(CastStagePermission, ErrNoPermission)
 	case !timing(c, asThoughFlash(p, pr, def, c, in.flash)):
 		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
+	case pr.x > 0 && zero:
+		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
 	}
 	// The mana values each rule covers, then which values of X give one: a threshold is passed or not past it, and a parity alternates.
 	bound := 0

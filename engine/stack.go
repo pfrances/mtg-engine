@@ -51,7 +51,10 @@ func (c CastChoices) clone() CastChoices {
 // or a value other than 0 for a spell or ability without X in its cost (107.3).
 var ErrIllegalX = errors.New("illegal value for X")
 
-// CastSpell has the player cast a card from their hand (601.2) with the choices they make for it.
+// CastSpell has the player cast a card (601.2) from the zone it is in, which a permission must allow (601.3), with the choices they make for it.
+// A refusal at one of the stages of casting is a [*CastError] that says its [CastStage]; [errors.Is] and [errors.AsType] reach the reason through it:
+// [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*ProhibitedError], [ErrIllegalX],
+// [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets or the modes, aren't a [*CastError].
 func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error { return g.castSpell(p, id, choices) })
@@ -72,11 +75,12 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	cost := payable(g.totalCost(p, pr), pr)
-	if choices.X > 0 && !cost.hasX() {
-		return fmt.Errorf("casting %s: %w", g.Name(id), refused(CastStageCost, ErrIllegalX)) // 107.3
-	}
 	if err := g.checkCost(p, id, cost, choices.X); err != nil {
-		return fmt.Errorf("casting %s: %w", g.Name(id), refused(CastStagePayment, err))
+		stage := CastStagePayment
+		if errors.Is(err, ErrIllegalX) {
+			stage = CastStageCost // X for a total cost without X (107.3)
+		}
+		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
 	}
 	if choices, err = g.announce(id, spellAbilityIn(g.characteristicsAs(id, pr.way.As)), choices, p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
