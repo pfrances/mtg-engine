@@ -106,4 +106,8 @@ type Ctx interface {
 
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
 	Trigger(r ReflexiveTriggering)
+
+	// Allow creates the permissions and prohibitions, which last as long as until says (611.2a): "Until the end of your next turn, you may play those cards",
+	// "Your opponents can't cast spells this turn". Their "you" is the controller of what resolves.
+	Allow(rules CastRules, until Until)
 }

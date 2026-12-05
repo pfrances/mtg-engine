@@ -14,6 +14,7 @@ type Object struct {
 	// Controller is the player who controls it. A card that is neither a permanent nor a spell has none: it is its owner (108.4a).
 	Controller PlayerID
 	Counters   Counters
+	Tapped     bool // it is a tapped permanent (110.5)
 	// Warped reports whether it is a card exiled by the delayed triggered ability of a warp ability (702.185b).
 	Warped bool
 	X      int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)

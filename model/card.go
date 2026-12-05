@@ -25,12 +25,17 @@ type CopiableValues struct {
 
 	// AlternativeCosts are the costs it may be cast for rather than its mana cost (118.9): Warp(cost).
 	AlternativeCosts []AlternativeCost
-	// CastPermissions are its abilities that let it be cast from a zone other than the hand (601.2a).
-	CastPermissions []CastPermission
+	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
+	// "You may cast this card from your graveyard", "You may cast this spell as though it had flash if ...", "Cast this spell only before ...".
+	Own CastRules
+	// Static are its static abilities that permit or prohibit casting spells while it is on the battlefield (601.3, 611.3): Lurrus, Drannith Magistrate.
+	Static CastRules
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
 	Cast CastFunc
 	// SpellCosts are its static abilities that change what spells cost while it is on the battlefield (611.3).
 	SpellCosts []SpellCostEffect
+	// TotalCosts are its static abilities that apply to the total cost of spells once it is determined, while it is on the battlefield (601.2f): Trinisphere.
+	TotalCosts []TotalCostEffect
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
 

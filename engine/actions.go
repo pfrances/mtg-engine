@@ -31,10 +31,14 @@ type CastWay struct {
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
-	Kind    ActionKind
-	Object  ObjectID // the card to play or cast, or the permanent whose ability to activate
-	Way     CastWay  // for ActionCast
-	Ability int      // for ActionActivate, the index of the ability
+	Kind   ActionKind
+	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
+	Way    CastWay  // for ActionCast
+	// Via is, for ActionCast, the source of the permission it is cast through: the card itself, a permanent, what created an effect; 0 for the rules (601.3).
+	Via ObjectID
+	// X is, for ActionCast of a spell with X, the values of X it can be cast with, of those up to the prototype's bound (601.3a); nil for one without X.
+	X       []int
+	Ability int // for ActionActivate, the index of the ability
 	// Cost is the total cost as the game is now (601.2f). It is what the player will pay unless what they choose as they cast changes it,
 	// as the value of X does, or a reduction that depends on the targets: the cost is only locked in after the targets (601.2c, 601.2f).
 	Cost Cost
@@ -57,12 +61,13 @@ func (g *Game) Actions(p PlayerID) []Action {
 		}
 	}
 	for _, id := range g.castable(p) {
-		for _, way := range g.castWays(p, id) {
-			cost, err := g.totalCost(p, id, way, 0)
-			if err != nil {
-				continue // a land, or not now
+		opts, _ := g.castOptions(p, id)
+		for _, opt := range opts {
+			a := Action{Kind: ActionCast, Object: id, Way: opt.way, Via: opt.perm.ref.source, Cost: opt.cost, Payable: g.canAfford(p, id, payable(opt.cost, opt))}
+			if g.cards[g.objects[id].card].def.Cost.X > 0 {
+				a.X = opt.xs
 			}
-			actions = append(actions, Action{Kind: ActionCast, Object: id, Way: way, Cost: cost, Payable: g.canAfford(p, id, cost)})
+			actions = append(actions, a)
 		}
 	}
 	for _, id := range g.permanentsControlledBy(p) {
@@ -76,94 +81,15 @@ func (g *Game) Actions(p PlayerID) []Action {
 	return actions
 }
 
-// castable returns the cards player p might cast from where they are: their hand, their graveyard, and exile, which [Game.castWays] then narrows.
+// castable returns the cards player p might cast from where they are, which [Game.castOptions] then narrows: their hand, their graveyard, the top of their library,
+// their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
 func (g *Game) castable(p PlayerID) []ObjectID {
-	var ids []ObjectID
-	ids = append(ids, g.players[p].hand...)
-	ids = append(ids, g.players[p].graveyard...)
-	for _, id := range g.exile {
-		if g.owner(id) == p {
-			ids = append(ids, id)
-		}
+	pl := &g.players[p]
+	ids := slices.Concat(pl.hand, pl.graveyard, pl.commandZone, g.exile)
+	if n := len(pl.library); n > 0 {
+		ids = append(ids, pl.library[n-1])
 	}
 	return ids
-}
-
-// castWays returns the ways player p can cast the card from the zone it is in (601.2a-b). The costs are its mana cost and its alternative costs (118.9);
-// the zones a cost may be used from are the hand (601.2a: the default), those its own abilities permit, and those an effect of the game permits.
-func (g *Game) castWays(p PlayerID, id ObjectID) []CastWay {
-	o := &g.objects[id]
-	def := g.cards[o.card].def
-	costs := []string{""}
-	for _, alt := range def.AlternativeCosts {
-		costs = append(costs, alt.Name)
-	}
-	var ways []CastWay
-	for _, cost := range costs {
-		way := CastWay{From: o.zone, Cost: cost}
-		if g.permits(p, id, way) {
-			ways = append(ways, way)
-		}
-	}
-	return ways
-}
-
-// permits reports whether player p may cast the card in that way, from the three sources: the rules, the card's abilities, and the effects of the game.
-func (g *Game) permits(p PlayerID, id ObjectID, way CastWay) bool {
-	o := &g.objects[id]
-	if way.From != o.zone {
-		return false
-	}
-	if way.From == zoneHand { // 601.2a: any cost may be used from the hand
-		return g.inZone(id, zoneHand, p)
-	}
-	if g.owner(id) != p {
-		return false
-	}
-	for _, perm := range g.cards[o.card].def.CastPermissions { // "You may cast this card from your graveyard using its warp ability."
-		if perm.From == way.From && perm.Using == way.Cost {
-			return true
-		}
-	}
-	// The one effect that permits casting so far: warp's, a warped card from exile for its mana cost on a later turn (702.185a-b).
-	// More of them ("you may cast that card this turn") would be a list of such permissions the game holds, each for an object, a way and a duration.
-	return way.From == zoneExile && way.Cost == "" && o.warped && o.enteredTurn < g.turn
-}
-
-// totalCost returns the total cost for player p to cast the card in that way (601.2f), or why they can't cast it now: it's a land, or it isn't the right time.
-// It starts from the mana cost or the alternative cost, has the card's Cast change it, adds the additional cost and the additional generic mana (a commander's tax),
-// then what the continuous effects of the game add or take, and floors it at {0} once everything is counted.
-func (g *Game) totalCost(p PlayerID, id ObjectID, way CastWay, additional int) (Cost, error) {
-	c := g.characteristics(id)
-	if c.types.Has(CardTypeLand) {
-		return Cost{}, ErrCantCastLand
-	}
-	if !c.types.Has(CardTypeInstant) && !c.keywords.Has(model.KeywordFlash) && !g.canActAtSorcerySpeed(p) {
-		return Cost{}, ErrCantCastNow // 117.1a, 304.1, 702.8a
-	}
-	def := g.cards[g.objects[id].card].def
-	base := model.Cost{Mana: c.cost}
-	if way.Cost != "" {
-		i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == way.Cost })
-		if i < 0 {
-			return Cost{}, ErrNoSuchWay
-		}
-		base = def.AlternativeCosts[i].Cost // 118.9: it stands where the mana cost does
-	}
-	v := g.view(id, p)
-	if def.Cast != nil {
-		base = def.Cast(v, base) // 118.9d: what the card does to its cost applies to an alternative cost too
-	}
-	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
-	base.Mana.Generic += additional
-	base = g.costEffects(v, base)
-	base = base.Total()         // 601.2f: never below {0}
-	total := def.AdditionalCost // with its X life, if it has one, which the cost's life adds to
-	total.Mana = base.Mana
-	if base.Life > 0 {
-		total.Life = Fixed(total.Life.n + base.Life)
-	}
-	return total, nil
 }
 
 // costEffects adds what the static abilities of the permanents on the battlefield add to the cost of the spell the view is from (611.3, 601.2f): Thalia's {1} more.

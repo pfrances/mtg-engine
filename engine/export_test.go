@@ -220,7 +220,7 @@ func CastDuring(ctx model.Ctx, id ObjectID) {
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
-	r.g.putOnStack(r.you, id, Cost{}, CastChoices{Modes: []int{0}})
+	r.g.putOnStack(r.you, id, castOption{}, CastChoices{Modes: []int{0}})
 }
 
 // AtOnce has what the function does happen at once, as one event, as the spell or ability resolves.

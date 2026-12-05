@@ -1,0 +1,100 @@
+package model
+
+import "slices"
+
+// PROTOTYPE (explore/cast-pipeline): whether a player can cast a spell is a pipeline, one stage for each question, in this order:
+//
+//  1. permissions: some rule or effect lets them cast it, from the zone it is in, for some cost (601.3);
+//  2. timing: it is a time they may cast it, as a sorcery or, if something lets them, as though it had flash (117.1a, 601.3b-c);
+//  3. prohibitions: nothing says they can't, and "can't" wins over "can" (101.2, 601.3);
+//  4. cost: the total cost, then what applies to the total cost itself (601.2f);
+//  5. payment: what mana can pay it (601.2g-h).
+//
+// Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, 117.1a for instants and flash),
+// a card holds some about itself (Own), a permanent holds some while it is on the battlefield (Static), and a resolving spell or ability creates some
+// that last for a while ([Ctx.Allow]).
+
+// Casting is a spell a player proposes to cast, as the permissions and prohibitions see it (601.3).
+type Casting struct {
+	Player PlayerID // who casts it
+	// Spell is the card as it would be on the stack, with the choices being considered (601.3a-b): its X counts in Spell.ManaValue().
+	Spell Object
+	From  Zone   // the zone it is cast from (601.2a)
+	Cost  string // the alternative cost it is cast for, or "" for its mana cost (601.2b)
+	// Active is whose turn it is and Step the step; SorceryTiming reports whether the player could cast a sorcery now (117.1a).
+	Active        PlayerID
+	Step          Step
+	SorceryTiming bool
+}
+
+// CastFilter says which castings a rule covers, seen from the rule's source, whose controller its "you" is.
+type CastFilter func(v View, c Casting) bool
+
+// CastRules are what permits or prohibits casting spells (601.3).
+type CastRules struct {
+	Permissions  []CastPermission
+	Flash        []FlashPermission
+	Prohibitions []CastProhibition
+}
+
+// CastPermission is "You may cast ...": the spells it covers, from which zone, and for which cost (601.3). It is always "you" who may.
+type CastPermission struct {
+	From Zone
+	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
+	Spells CastFilter
+	// Using limits it to one of the card's own costs: "using its warp ability" is WarpCost. "" allows any of them.
+	Using string
+	// Instead is the cost it lets the spell be cast for rather than the card's own: "pay life equal to its mana value rather than pay its mana cost" (118.9).
+	// Required makes it the only one: "If you cast a spell this way, pay life ..."; otherwise the card's own costs remain.
+	Instead  *GrantedCost
+	Required bool
+	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
+	PerTurn int
+	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.
+	AnyMana bool
+	// ExileInstead is "If a spell cast this way would be put into a graveyard, exile it instead": a replacement that comes with the permission (614.1a).
+	ExileInstead bool
+	// Tax is generic mana added to the cost each time, as the commander tax is (903.8): the engine counts the times.
+	Tax int
+}
+
+// GrantedCost is an alternative cost a permission gives (118.9), which may depend on the spell: Bolas's Citadel's life equal to its mana value.
+type GrantedCost struct {
+	Name string
+	Of   func(spell Object) Cost
+}
+
+// FlashPermission is "You may cast [spells] as though they had flash" (601.3b), with what that costs more, if anything (601.3c): Rout's {2}.
+type FlashPermission struct {
+	Spells CastFilter // nil is every spell, or, for a card's Own, the card itself
+	Extra  ManaCost
+}
+
+// CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.
+// The filter says who can't, as the rule names its players: "your opponents" is one of v.Opponents() casting.
+type CastProhibition struct {
+	Spells CastFilter
+}
+
+// Until is how long rules created by a resolving spell or ability last (611.2a).
+type Until int
+
+const (
+	// UntilEndOfTurn is "this turn".
+	UntilEndOfTurn Until = iota + 1
+	// UntilEndOfYourNextTurn is "Until the end of your next turn".
+	UntilEndOfYourNextTurn
+	// UntilObjectsChange lasts as long as the game: rules about given objects end of themselves once they change zones (400.7),
+	// which is "for as long as it remains exiled".
+	UntilObjectsChange
+)
+
+// TotalCostEffect applies to the total cost of a spell once it is determined (601.2f): "each spell that would cost less than three mana to cast costs three mana".
+// Minimum is the mana value the total cost is raised to with generic mana.
+type TotalCostEffect struct {
+	Spells  func(v View, spell Object) bool
+	Minimum int
+}
+
+// IsOpponent reports whether the player is one of your opponents.
+func IsOpponent(v View, p PlayerID) bool { return slices.Contains(v.Opponents(), p) }

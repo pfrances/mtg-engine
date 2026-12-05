@@ -14,7 +14,7 @@ type Cost struct {
 // PROTOTYPE (explore/cast-func): the engine knows whether a card can be cast and applies what the game does to its cost;
 // the card only says what it does to its own cost, through Cast.
 //
-//   - Whether it can be cast: from the hand by default (601.2a), from another zone if the card says so (CastPermission) or an effect permits it (warp's exile).
+//   - Whether it can be cast: from the hand by default (601.2a), from another zone if a permission says so (CastRules).
 //   - The cost it starts from: its mana cost, or an alternative cost it has (118.9), such as Warp(cost), which the caster picks (601.2b).
 //   - Cast: what the card does to that cost ("This spell costs {2} less to cast if ..."); nil leaves it as it is.
 //   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f, Cost.Total).
@@ -26,15 +26,13 @@ const WarpCost = "warp"
 type AlternativeCost struct {
 	Name string
 	Cost Cost
+	// FromHand reports whether the card may be cast for it from its owner's hand only, unless a permission names it ("using its warp ability").
+	FromHand bool
 }
 
-// Warp returns "Warp [cost]" (702.185a): an alternative cost, for which the card is cast from its owner's hand; the engine exiles the permanent at the next end step.
-func Warp(cost Cost) AlternativeCost { return AlternativeCost{Name: WarpCost, Cost: cost} }
-
-// CastPermission is "You may cast this card from [zone]" (601.2a), for one of its costs: Using is the name of an alternative cost, or "" for its mana cost.
-type CastPermission struct {
-	From  Zone
-	Using string
+// Warp returns "Warp [cost]" (702.185a): "You may cast this card from your hand by paying [cost] rather than its mana cost"; the engine exiles the permanent at the next end step.
+func Warp(cost Cost) AlternativeCost {
+	return AlternativeCost{Name: WarpCost, Cost: cost, FromHand: true}
 }
 
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the cost it starts from, its mana cost or an alternative cost, it returns the cost.

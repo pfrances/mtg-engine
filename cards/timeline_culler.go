@@ -10,7 +10,7 @@ func timelineCuller() *model.OracleCard {
 		Name: "Timeline Culler", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Drix", "Warlock"), Power: 2, Toughness: 2,
 		Keywords:         model.NewKeywordSet(model.KeywordHaste),
-		CastPermissions:  []model.CastPermission{{From: model.ZoneGraveyard, Using: model.WarpCost}},
+		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Using: model.WarpCost}}},
 		AlternativeCosts: []model.AlternativeCost{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Life: 2})},
 	})
 }

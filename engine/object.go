@@ -38,6 +38,8 @@ type object struct {
 	triggering *model.Triggering
 	// warped is, for a spell, whether it is cast for its warp cost (702.185c), and for a card in exile, whether it is a warped card (702.185b).
 	warped bool
+	// exileInstead reports whether the spell was cast through a permission that exiles it rather than put it into a graveyard (614.1a).
+	exileInstead bool
 	// paid are the objects the caster of the spell sacrificed or chose as an additional cost (601.2b, 601.2h).
 	paid []ObjectID
 	x    int  // the value announced for X of a spell or activated ability on the stack (107.3a)

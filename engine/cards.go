@@ -30,9 +30,10 @@ type CardDef struct {
 	AdditionalCost Cost
 	// Cast, SpellCosts, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
 	AlternativeCosts          []model.AlternativeCost
-	CastPermissions           []model.CastPermission
+	Own, Static               model.CastRules
 	Cast                      model.CastFunc
 	SpellCosts                []model.SpellCostEffect
+	TotalCosts                []model.TotalCostEffect
 	SacrificeCost, ChooseCost *ObjectFilter
 	Power                     int // a creature's power (208.1)
 	Toughness                 int // a creature's toughness (208.1)

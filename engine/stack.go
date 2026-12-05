@@ -60,15 +60,11 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if !g.exists(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
 	}
-	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost}
-	if !g.permits(p, id, way) {
-		if len(g.castWays(p, id)) == 0 {
-			return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
-		}
-		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoSuchWay)
-	}
-	cost, err := g.checkCastable(p, id, way, 0, choices.X)
+	opt, err := g.castOption(p, id, CastWay{From: g.objects[id].zone, Cost: choices.Cost}, choices.X)
 	if err != nil {
+		return fmt.Errorf("casting %s: %w", g.label(id), err)
+	}
+	if err := g.checkCost(p, id, payable(opt.cost, opt), choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if choices, err = g.announce(id, g.spellAbility(id), choices, p); err != nil {
@@ -77,31 +73,27 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	g.putOnStack(p, id, cost, choices)
+	g.putOnStack(p, id, opt, choices)
 	return nil
-}
-
-// checkCastable returns the total cost for player p to cast the object in that way (601.2f), or why they can't cast it now, or can't pay it with the value x announced for X.
-func (g *Game) checkCastable(p PlayerID, id ObjectID, way CastWay, additional, x int) (Cost, error) {
-	cost, err := g.totalCost(p, id, way, additional)
-	if err != nil {
-		return Cost{}, err
-	}
-	if err := g.checkCost(p, id, cost, x); err != nil {
-		return Cost{}, err
-	}
-	return cost, nil
 }
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
 // and has them pay its total cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
-func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoices) {
+// It counts the spell against the permission it is cast through, if that one has a limit, and a commander cast from the command zone against its tax (903.8).
+func (g *Game) putOnStack(p PlayerID, id ObjectID, opt castOption, choices CastChoices) {
+	if opt.perm.r.PerTurn > 0 {
+		g.castThrough = append(g.castThrough, opt.perm.ref)
+	}
+	if opt.way.From == zoneCommand {
+		g.cards[g.objects[id].card].commandZoneCasts++
+	}
 	spell := g.moveObject(id, zoneStack, p)
+	g.objects[spell].exileInstead = opt.perm.r.ExileInstead
 	g.setChoices(spell, choices.Modes, choices.Targets)      // 601.2b-c
 	g.objects[spell].x = choices.X                           // 107.3a
 	g.objects[spell].warped = choices.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
-	g.payCost(p, spell, cost, choices.X)
+	g.payCost(p, spell, payable(opt.cost, opt), choices.X) // 609.4b
 	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
@@ -166,7 +158,11 @@ func (g *Game) resolveTop() {
 		if ability != nil {
 			g.resolve(top, ability)
 		}
-		g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
+		if g.objects[top].exileInstead {
+			g.moveObject(top, zoneExile, g.owner(top)) // 614.1a: "exile it instead"
+		} else {
+			g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
+		}
 	}
 	g.resolving = false
 	g.passes = 0
