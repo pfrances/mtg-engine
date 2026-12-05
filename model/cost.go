@@ -41,6 +41,28 @@ type CastPermission struct {
 // The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
 type CastFunc func(gs View, cost Cost) Cost
 
+// Generic returns {n}: n generic mana, what "costs {n} less" or "{n} more" names.
+func Generic(n int) ManaCost { return ManaCost{Generic: n} }
+
+// More returns the cost increased by the mana (601.2f).
+func (c Cost) More(m ManaCost) Cost {
+	c.Mana = c.Mana.Plus(m)
+	return c
+}
+
+// Less returns the cost reduced by the mana (601.2f, 118.7). Generic mana reduces only generic mana (118.7a). A colored or colorless symbol
+// reduces mana of its type, and what it can't reduces generic mana instead (118.7b-d): "{W}{B} less" on {1}{W} is {0}.
+// Generic mana may go below 0 until Total floors it, so that the order reductions and increases come in doesn't matter for generic mana.
+func (c Cost) Less(m ManaCost) Cost {
+	c.Mana.Generic -= m.Generic
+	for color, n := range m.Symbols {
+		reduced := min(n, c.Mana.Symbols[color])
+		c.Mana.Symbols[color] -= reduced
+		c.Mana.Generic -= n - reduced
+	}
+	return c
+}
+
 // Total returns the cost as it is paid: generic mana below 0 counts as 0 (601.2f).
 func (c Cost) Total() Cost {
 	c.Mana.Generic = max(c.Mana.Generic, 0)

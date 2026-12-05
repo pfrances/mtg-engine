@@ -11,7 +11,7 @@ func lashwhipPredator() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordReach),
 		Cast: func(gs model.View, cost model.Cost) model.Cost {
 			if len(gs.Permanents(anOpponentControls(creature()))) >= 3 {
-				cost.Mana.Generic -= 2
+				cost = cost.Less(model.Generic(2))
 			}
 			return cost
 		},

@@ -9,7 +9,7 @@ func gigastormTitan() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elemental"), Power: 4, Toughness: 4,
 		Cast: func(gs model.View, cost model.Cost) model.Cost {
 			if gs.SpellsCast(gs.You()) > 0 {
-				cost.Mana.Generic -= 3
+				cost = cost.Less(model.Generic(3))
 			}
 			return cost
 		},

@@ -172,7 +172,7 @@ func (g *Game) costEffects(v *view, c model.Cost) model.Cost {
 	for _, id := range g.battlefield {
 		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
 			if e.Spells(g.view(id, g.controller(id)), spell) {
-				c.Mana.Generic += e.Generic
+				c = c.More(model.Generic(e.Generic))
 			}
 		}
 	}
