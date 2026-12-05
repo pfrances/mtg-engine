@@ -19,6 +19,11 @@ func Dies(f ObjectFilter) TriggerCondition[LeftZone] {
 	return Each(func(v View, e LeftZone) bool { return e.Dies() && f.Matches(v, v.Object(e.Object)) }).Described("whenever a permanent dies")
 }
 
+// LeavesTheBattlefield is "whenever [a permanent] leaves the battlefield" (603.6c), which looks back at it as it was there (603.10a).
+func LeavesTheBattlefield(f ObjectFilter) TriggerCondition[LeftZone] {
+	return Each(func(v View, e LeftZone) bool { return e.From == ZoneBattlefield && f.Matches(v, v.Object(e.Object)) }).Described("whenever a permanent leaves the battlefield")
+}
+
 // Attacks is "whenever [a creature] attacks" (508.3a).
 func Attacks(f ObjectFilter) TriggerCondition[AttackerDeclared] {
 	return Each(func(v View, e AttackerDeclared) bool { return f.Matches(v, v.Object(e.Attacker)) }).Described("whenever a creature attacks")

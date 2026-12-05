@@ -39,6 +39,10 @@ type CardDef struct {
 	SacrificeCost, ChooseCost *ObjectFilter
 	Power                     int // a creature's power (208.1)
 	Toughness                 int // a creature's toughness (208.1)
+	// ColorIndicator is the colors of its color indicator (204.2).
+	ColorIndicator model.Colors
+	// ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a).
+	ExileInsteadOfGraveyard bool
 
 	// forms are the forms it may be cast in besides itself (601.3e), and formsOnly reports whether it may be cast in those only: a split card (709.3).
 	forms     []form
@@ -50,6 +54,8 @@ type form struct {
 	name     string
 	def      *CardDef
 	fromHand bool // fused, from the hand only (702.102a)
+	// transformed reports whether it is the back face of a nonmodal double-faced card, cast so only "transformed" (712.8a).
+	transformed bool
 }
 
 // inLayers reports whether the card has a static ability that applies in a layer (613.1), which a grant to itself is on the battlefield.

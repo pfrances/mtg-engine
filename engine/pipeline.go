@@ -282,15 +282,19 @@ type candidate struct {
 func (g *Game) castCandidates(cc *castCtx) []candidate {
 	p, id, in := cc.p, cc.id, g.rules(cc)
 	o := &g.objects[id]
-	forms := g.spellForms(cc)
+	forms, transformed := g.spellForms(cc), g.transformedForms(cc)
 	var cands []candidate
 	for _, perm := range in.perms {
 		if perm.r.From != o.zone || perm.view.you != p || !g.availableTo(id, p) {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
-		for _, as := range forms {
-			if perm.ref.ofOtherFace(as) {
-				continue
+		faces := forms
+		if perm.r.Transformed {
+			faces = transformed // 712.8a
+		}
+		for _, as := range faces {
+			if perm.ref.ofOtherFace(as) && (!perm.r.Transformed || perm.ref.face != "") {
+				continue // the front face's ability to cast it transformed counts for the back face (712.8d)
 			}
 			for _, way := range g.waysThrough(id, as, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
@@ -303,7 +307,7 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 }
 
 // formsFrom returns the forms the card may be cast in from the zone it is in, "" for itself (601.3e): itself, unless it is a split card (709.3),
-// then each form it has, fused from the hand only (702.102a).
+// then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
 func (g *Game) formsFrom(id ObjectID) []string {
 	def := g.cards[g.objects[id].card].def
 	var forms []string
@@ -311,7 +315,7 @@ func (g *Game) formsFrom(id ObjectID) []string {
 		forms = append(forms, "")
 	}
 	for _, f := range def.forms {
-		if !f.fromHand || g.objects[id].zone == zoneHand {
+		if !f.transformed && (!f.fromHand || g.objects[id].zone == zoneHand) {
 			forms = append(forms, f.name)
 		}
 	}
@@ -322,6 +326,17 @@ func (g *Game) formsFrom(id ObjectID) []string {
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
 func (g *Game) spellForms(cc *castCtx) []string {
 	return slices.DeleteFunc(g.formsFrom(cc.id), func(as string) bool { return g.spell(cc, as).types.Has(CardTypeLand) })
+}
+
+// transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
+func (g *Game) transformedForms(cc *castCtx) []string {
+	var forms []string
+	for _, f := range g.cards[g.objects[cc.id].card].def.forms {
+		if f.transformed && !g.spell(cc, f.name).types.Has(CardTypeLand) {
+			forms = append(forms, f.name)
+		}
+	}
+	return forms
 }
 
 // formNames returns the names of the forms the card may be cast in besides itself.
@@ -381,8 +396,8 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
-	spell := g.objectWith(cand.id, g.spell(cc, cand.Way.As))
-	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, cand.x, p, cand.Way.As
+	spell := g.withFaceUp(g.objectWith(cand.id, g.spell(cc, cand.Way.As)), cand.Way.As)
+	spell.Zone, spell.X, spell.Controller = zoneStack, cand.x, p
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
 		Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),

@@ -70,12 +70,23 @@ func (v *view) Object(id ObjectID) model.Object {
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
 	o := &g.objects[id]
-	return model.Object{
+	return g.withFaceUp(model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
-		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
+		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
 		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
-		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped && o.zone == zoneExile, As: o.form,
+		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped && o.zone == zoneExile,
+	}, o.form)
+}
+
+// withFaceUp returns the object with the form as the one it is, or would be, in: as is the face that's up of a double-faced card (712.6b-e),
+// and the back face of a nonmodal one has the mana value of its front face (202.3b).
+func (g *Game) withFaceUp(obj model.Object, as string) model.Object {
+	obj.As = as
+	card := g.cards[g.objects[obj.ID].card].def
+	if i := slices.IndexFunc(card.forms, func(f form) bool { return f.name == as }); i >= 0 && card.forms[i].transformed {
+		obj.Transformed, obj.FrontCost = true, card.Cost
 	}
+	return obj
 }
 
 func (v *view) Opponents() []PlayerID {
@@ -381,6 +392,7 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 			r.g.removeObject(id)
 		} else {
 			left.Became = r.g.moveObject(id, to, r.g.owner(id))
+			left.To = r.g.objects[left.Became].zone // where a replacement put it instead (614.1a)
 		}
 		moved = append(moved, left)
 	})

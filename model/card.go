@@ -14,6 +14,8 @@ type Characteristics struct {
 	Restrictions RestrictionSet
 	Power        int
 	Toughness    int
+	// ColorIndicator is the colors of its color indicator (204), which a face without a mana cost usually has: the back face of a nonmodal double-faced card.
+	ColorIndicator Colors
 }
 
 // CopiableValues are what is printed on a face of a card (707.2), or what defines a token (111.3). Nothing changes them once built.
@@ -40,6 +42,10 @@ type CopiableValues struct {
 	OptionalCosts []OptionalCost
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
+	// ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a), which applies while it is a spell or a permanent
+	// that has it: the back face of a card with disturb (702.146).
+	// PROTOTYPE: the engine has no replacement effects otherwise, so none to order it with (616.1).
+	ExileInsteadOfGraveyard bool
 
 	spell   Effect
 	isSpell bool // it is built as an instant or sorcery

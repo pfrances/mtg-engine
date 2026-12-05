@@ -125,6 +125,8 @@ type characteristics struct {
 	lostAbilities bool
 	power         int
 	toughness     int
+	// colorIndicator is the colors of its color indicator (204.2).
+	colorIndicator model.Colors
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
@@ -274,7 +276,7 @@ func (g *Game) faceDef(card CardID, as string) *CardDef {
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in.
 func (g *Game) printed(id ObjectID, as string) characteristics {
 	def := g.copiable(id, as)
-	return characteristics{
+	c := characteristics{
 		name:         def.Name,
 		cost:         def.Cost,
 		supertypes:   def.Supertypes,
@@ -287,6 +289,8 @@ func (g *Game) printed(id ObjectID, as string) characteristics {
 		power:        def.Power,
 		toughness:    def.Toughness,
 	}
+	c.colorIndicator = def.ColorIndicator
+	return c
 }
 
 // controller returns the player who controls the object (108.4), the only way the engine reads it.
@@ -428,6 +432,9 @@ func (g *Game) moveObjectAs(id ObjectID, to zone, controller PlayerID, as string
 	if !g.exists(id) {
 		return 0
 	}
+	if to == zoneGraveyard && g.exilesItselfInstead(id) {
+		to, controller = zoneExile, g.owner(id) // 614.1a
+	}
 	from := g.objects[id].zone
 	g.takeOut(id)
 	moved := g.putObject(object{card: g.objects[id].card, zone: to, controller: controller, enteredTurn: g.turn, form: as})
@@ -436,6 +443,13 @@ func (g *Game) moveObjectAs(id ObjectID, to zone, controller PlayerID, as string
 	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
 	g.endSimultaneous()
 	return moved
+}
+
+// exilesItselfInstead reports whether the spell or permanent has "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a):
+// the face that's up has it, and it hasn't lost its abilities (613.1f).
+func (g *Game) exilesItselfInstead(id ObjectID) bool {
+	z := g.objects[id].zone
+	return (z == zoneStack || z == zoneBattlefield) && g.def(id).ExileInsteadOfGraveyard && !g.characteristics(id).lostAbilities
 }
 
 // removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
