@@ -106,18 +106,31 @@ func (g *Game) applyLayers(table []layeredRow) {
 			g.applyAbilityLayer(table)
 			continue
 		}
-		for i := range g.effects {
-			if e := &g.effects[i]; e.layer == l {
-				applyEffect(e, table)
-			}
+		g.applyLayer(l, table)
+	}
+}
+
+// applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply.
+// Nothing it calls keeps the table, which may then be on the caller's stack.
+func (g *Game) applyResolutionLayers(table []layeredRow) {
+	for l := layerCopy; l <= layerPTSwitch; l++ {
+		g.applyLayer(l, table)
+	}
+}
+
+// applyLayer applies the layer to the table: the effects of resolutions in it, in timestamp order (613.7a), and, in layer 7c, counters (613.4c).
+func (g *Game) applyLayer(l layer, table []layeredRow) {
+	for i := range g.effects {
+		if e := &g.effects[i]; e.layer == l {
+			applyEffect(e, table)
 		}
-		if l == layerPTModify {
-			for i := range table {
-				c := &g.objects[table[i].id].counters
-				n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
-				table[i].c.power += n
-				table[i].c.toughness += n
-			}
+	}
+	if l == layerPTModify {
+		for i := range table {
+			c := &g.objects[table[i].id].counters
+			n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
+			table[i].c.power += n
+			table[i].c.toughness += n
 		}
 	}
 }
@@ -246,24 +259,15 @@ func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
-// have made them so far, copied, which keeps the table where it is; nil for the effect of a resolution, which reads nothing.
+// have made them so far, read in place; nil for the effect of a resolution, which reads nothing.
 func (g *Game) tableView(a *abilityEffect, table []layeredRow) *view {
 	if a.e != nil {
 		return nil
 	}
 	source := table[a.source].id
 	v := g.view(source, g.controller(source))
-	v.table = make([]tableRow, len(table))
-	for i, r := range table {
-		v.table[i] = tableRow{r.id, *r.c}
-	}
+	v.table = table
 	return v
-}
-
-// tableRow is an object of the table the layers apply to, as they have made it so far.
-type tableRow struct {
-	id ObjectID
-	c  characteristics
 }
 
 // applyEffect applies the effect to the rows of the table it affects.
