@@ -102,8 +102,8 @@ func (g *Game) endEffects() {
 // it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
 // The effects of a layer are those of resolutions and those of the static abilities of the permanents of the table that still have them (604.2);
 // see [Game.applyLayer].
-func (g *Game) applyLayers(table []layeredRow) {
-	effects := g.layeredEffects(table)
+func (g *Game) applyLayers(table []layeredRow, beginning *beginning) {
+	effects := g.layeredEffects(table, beginning)
 	for l := layerCopy; l <= layerPTSwitch; l++ {
 		g.applyLayer(l, table, effects)
 		if l == layerPTModify {
@@ -161,6 +161,7 @@ type layeredEffect struct {
 	res       *continuousEffect    // a resolution's; nil for a static ability's
 	source    int                  // the row of the static ability's permanent; -1 for a resolution's
 	static    *model.LayeredEffect // the static ability's; nil for a resolution's
+	you       PlayerID             // whom a static ability's text calls "you": its permanent's controller, or the one who controls or would cast the spell it is a grant of
 	// started reports whether the effect has started to apply, in the first layer it has a part in. From then on it applies to the same objects,
 	// affected, even once its source has lost its abilities (613.6), and exists, as it was then, which a static ability's does while its permanent has it (604.2).
 	started  bool
@@ -171,8 +172,16 @@ type layeredEffect struct {
 	seen *reach
 }
 
+// beginning is the spell a player may begin to cast, whose card is in another zone: the layers treat it as on the stack, with the grants to itself it would have
+// there (601.3d), for the player who would cast it, whom its text calls "you" (109.5). A nil beginning is no such spell.
+type beginning struct {
+	id     ObjectID
+	caster PlayerID
+}
+
 // layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
-func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
+// A card's grants to itself apply on the battlefield and on the stack (113.6e), and to the spell that is beginning to be cast (601.3d).
+func (g *Game) layeredEffects(table []layeredRow, begin *beginning) []layeredEffect {
 	var effects []layeredEffect
 	for i := range g.effects {
 		e := &g.effects[i]
@@ -185,12 +194,23 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
-		if o.zone != zoneBattlefield || o.gone {
+		if o.gone || o.ability != nil {
 			continue
 		}
 		def := g.cards[o.card].def
-		for j := range def.Statics.Layered {
-			effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Layered[j]})
+		you := g.controller(r.id)
+		if begin != nil && begin.id == r.id {
+			you = begin.caster
+		}
+		if o.zone == zoneBattlefield {
+			for j := range def.Statics.Layered {
+				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Layered[j], you: you})
+			}
+		}
+		if o.zone == zoneBattlefield || o.zone == zoneStack || begin != nil && begin.id == r.id {
+			for _, grant := range def.SelfGrants {
+				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: grantTo(grant), you: you})
+			}
 		}
 	}
 	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
@@ -441,7 +461,7 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 	if e.v == nil {
 		source := table[e.source].id
-		e.v = g.view(source, g.controller(source))
+		e.v = g.view(source, e.you)
 	}
 	e.v.table = table
 	return e.v
@@ -491,4 +511,12 @@ func countTrue(flags []bool) int {
 		}
 	}
 	return n
+}
+
+// grantTo returns the layered effect that is a grant to itself (113.6e): it applies to its own object while the condition holds, in layer 6.
+func grantTo(grant model.SelfGrant) *model.LayeredEffect {
+	return &model.LayeredEffect{
+		Objects:     func(v model.View, o model.Object) bool { return o.ID == v.Source() && grant.AsLongAs(v) },
+		AddKeywords: grant.Keywords,
+	}
 }

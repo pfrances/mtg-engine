@@ -55,6 +55,11 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost without a name or a cost") // 118.9
 		}
 	}
+	for _, g := range v.SelfGrants {
+		if g.Keywords == 0 || g.AsLongAs == nil {
+			return errors.New("a grant to itself without keywords or its condition") // 113.6e
+		}
+	}
 	costs := v.costNames()
 	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)

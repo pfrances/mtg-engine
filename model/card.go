@@ -30,6 +30,8 @@ type CopiableValues struct {
 	Own CastRules
 	// Statics are its static abilities that apply while it is on the battlefield and has them (604.2, 611.3).
 	Statics Statics
+	// SelfGrants are what it gives itself as long as a condition holds, which function on the stack (113.6e): "This spell has flash as long as you control a Merfolk".
+	SelfGrants []SelfGrant
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
 	Cast CastFunc
 	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with what it allows: Rout's {2} for casting it as though it had flash.

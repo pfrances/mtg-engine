@@ -58,6 +58,7 @@ func definition(v model.CopiableValues) *CardDef {
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
 	}
 	def.AlternativeCosts, def.Own, def.Statics, def.Cast, def.OptionalCosts = v.AlternativeCosts, v.Own, v.Statics, v.Cast, v.OptionalCosts
+	def.SelfGrants = v.SelfGrants
 	def.SacrificeCost, def.ChooseCost = v.AdditionalCost.Sacrifice, v.AdditionalCost.Choose
 	def.AdditionalCost = Cost{Mana: v.AdditionalCost.Mana, Life: Fixed(v.AdditionalCost.Life)}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
