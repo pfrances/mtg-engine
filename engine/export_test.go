@@ -69,16 +69,26 @@ func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 
 // PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
 // a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
+// It panics if the definition is malformed ([checkDefinition]), as a catalog would reject it: a test checks a malformed one with [CheckDefinition].
 func PutCardInHand(g *Game, p PlayerID, def *CardDef) ObjectID {
 	setUp(g)
-	return g.putCard(g.newCard(def, p, false), zoneHand, p)
+	return g.putCard(g.newCard(mustCheck(def), p, false), zoneHand, p)
+}
+
+// mustCheck returns the definition of a card a test puts into the game without the catalog, and panics if it is malformed:
+// the helpers that take one have no [testing.TB] to fail.
+func mustCheck(def *CardDef) *CardDef {
+	if err := checkDefinition(def); err != nil {
+		panic("malformed test card definition: " + err.Error()) //nolint:forbidigo // a Must helper of the tests: a malformed test card is a bug in the test
+	}
+	return def
 }
 
 // PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
 // and returns the object it becomes; see [PutCardInHand].
 func PutCommanderInCommandZone(g *Game, p PlayerID, def *CardDef) ObjectID {
 	setUp(g)
-	return g.putCard(g.newCard(def, p, true), zoneCommand, p)
+	return g.putCard(g.newCard(mustCheck(def), p, true), zoneCommand, p)
 }
 
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
@@ -277,7 +287,7 @@ func KeepEvery(g *Game, acts int) { g.actsKept = acts }
 // Fingerprint says all the game has come to.
 func Fingerprint(g *Game) string { return g.fingerprint() }
 
-// CostLife returns the life the cost has its controller pay with X at 0 (PROTOTYPE, for the demo of [Game.Actions]).
+// CostLife returns the life the cost has its controller pay with X at 0.
 func CostLife(c Cost) int { return c.life(0) }
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
@@ -287,7 +297,7 @@ func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, 
 // and returns the permanent it becomes; see [PutCardInHand].
 func PutCardOntoBattlefield(g *Game, p PlayerID, def *CardDef) ObjectID {
 	setUp(g)
-	id := g.putCard(g.newCard(def, p, false), zoneBattlefield, p)
+	id := g.putCard(g.newCard(mustCheck(def), p, false), zoneBattlefield, p)
 	g.objects[id].enteredTurn = 0
 	return id
 }
