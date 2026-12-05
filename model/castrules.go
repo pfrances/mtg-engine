@@ -5,12 +5,13 @@ import "slices"
 // PROTOTYPE (explore/cast-pipeline): whether a player can cast a spell is a pipeline, one stage for each question, in this order:
 //
 //  1. permissions: some rule or effect lets them cast it, from the zone it is in, for some cost (601.3);
-//  2. timing: it is a time they may cast it, as a sorcery or, if something lets them, as though it had flash (117.1a, 601.3b-c);
+//  2. timing: it is a time they may cast it: as a sorcery, or any time if the spell is an instant or has flash (117.1a, 702.8a),
+//     which it reads off the spell as it reads its types;
 //  3. prohibitions: nothing says they can't, and "can't" wins over "can" (101.2, 601.3);
 //  4. cost: the total cost, then what applies to the total cost itself (601.2f);
 //  5. payment: what mana can pay it (601.2g-h).
 //
-// Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, 117.1a for instants and flash),
+// Stages 1 and 3 read the same two kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
 // a card holds some about itself (Own), a permanent holds some while it is on the battlefield (Static), and a resolving spell or ability creates some
 // that last for a while ([Ctx.Allow]).
 
@@ -33,7 +34,6 @@ type CastFilter func(v View, c Casting) bool
 // CastRules are what permits or prohibits casting spells (601.3).
 type CastRules struct {
 	Permissions  []CastPermission
-	Flash        []FlashPermission
 	Prohibitions []CastProhibition
 }
 
@@ -64,10 +64,19 @@ type GrantedCost struct {
 	Of   func(spell Object) Cost
 }
 
-// FlashPermission is "You may cast [spells] as though they had flash" (601.3b), with what that costs more, if anything (601.3c): Rout's {2}.
-type FlashPermission struct {
-	Spells CastFilter // nil is every spell, or, for a card's Own, the card itself
-	Extra  ManaCost
+// KeywordGrant is a static ability that gives objects keywords (613.1f): "Creature cards you own have flash".
+// PROTOTYPE: "You may cast spells as though they had flash" is one too, that gives flash to the spells you would cast, as they would be on the stack:
+// the rules say the spell doesn't have flash (601.3b), which only matters to what reads its abilities.
+type KeywordGrant struct {
+	Objects  func(v View, o Object) bool
+	Keywords KeywordSet
+}
+
+// OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and the keywords the spell has if they do:
+// "You may cast this spell as though it had flash if you pay {2} more to cast it" is {2} for flash (601.3c).
+type OptionalCost struct {
+	Extra    ManaCost
+	Keywords KeywordSet
 }
 
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.

@@ -60,14 +60,11 @@ type rule[T any] struct {
 
 // rulesInForce returns the rules about casting the card that are in force, besides the rules of the game: the card's own, the static abilities of permanents,
 // and those resolving spells and abilities created.
-func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPermission], flash []rule[model.FlashPermission], prohibs []rule[model.CastProhibition]) {
+func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPermission], prohibs []rule[model.CastProhibition]) {
 	add := func(ref permissionRef, v *view, rs model.CastRules) {
 		for i, r := range rs.Permissions {
 			ref.index = i
 			perms = append(perms, rule[model.CastPermission]{ref, v, r})
-		}
-		for _, r := range rs.Flash {
-			flash = append(flash, rule[model.FlashPermission]{ref, v, r})
 		}
 		for _, r := range rs.Prohibitions {
 			prohibs = append(prohibs, rule[model.CastProhibition]{ref, v, r})
@@ -81,7 +78,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPer
 	for _, perm := range g.battlefield {
 		add(permissionRef{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
 	}
-	return perms, flash, prohibs
+	return perms, prohibs
 }
 
 // candidate is a way a permission lets the card be cast, before its filter is checked against the spell (stage 1).
@@ -95,7 +92,7 @@ type candidate struct {
 // A way several permissions allow is listed once for each: their filters decide, in stage 1, which of them applies.
 func (g *Game) castCandidates(p PlayerID, id ObjectID) []candidate {
 	o := &g.objects[id]
-	perms, _, _ := g.rulesInForce(id, p)
+	perms, _ := g.rulesInForce(id, p)
 	perms = append(g.rulePermissions(p), perms...)
 	slices.SortStableFunc(perms, func(a, b rule[model.CastPermission]) int { return min(a.r.PerTurn, 1) - min(b.r.PerTurn, 1) })
 	var cands []candidate
@@ -155,10 +152,23 @@ func (g *Game) waysThrough(id ObjectID, perm model.CastPermission) []CastWay {
 	return ways
 }
 
-// casting returns the spell player p proposes to cast, as the rules about casting see it: the card as it would be on the stack, with X = x (601.3a).
-func (g *Game) casting(p PlayerID, id ObjectID, way CastWay, x int) model.Casting {
+// casting returns the spell player p proposes to cast, as the rules about casting see it: the card as it would be on the stack, with X = x
+// and the optional cost paid, if one is (601.3a-c).
+// PROTOTYPE: the static abilities of permanents that give keywords apply here only, to the spell proposed; the engine would apply them in layer 6 (613.1f).
+func (g *Game) casting(p PlayerID, id ObjectID, way CastWay, x int, paid *model.OptionalCost) model.Casting {
 	spell := g.view(id, p).Object(id)
 	spell.Zone, spell.X, spell.Controller = zoneStack, x, p
+	if paid != nil {
+		spell.Keywords |= paid.Keywords
+	}
+	for _, perm := range g.battlefield {
+		v := g.view(perm, g.controller(perm))
+		for _, gr := range g.cards[g.objects[perm].card].def.Grants {
+			if gr.Objects(v, spell) {
+				spell.Keywords |= gr.Keywords
+			}
+		}
+	}
 	return model.Casting{Player: p, Spell: spell, From: way.From, Cost: way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
@@ -177,23 +187,10 @@ func (g *Game) covers(cand candidate, c model.Casting) bool {
 	return perm.r.PerTurn == 0 || used < perm.r.PerTurn
 }
 
-// timing returns whether the player may cast the spell now (stage 2), and what casting it as though it had flash costs more, if it must be (601.3c):
-// the least of what the flash permissions that apply ask. The rules give instants and spells with flash theirs (117.1a, 702.8a).
-func (g *Game) timing(c model.Casting, flash []rule[model.FlashPermission]) (extra ManaCost, ok bool) {
-	if c.SorceryTiming || c.Spell.Types.Has(CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash) {
-		return ManaCost{}, true
-	}
-	for _, f := range flash {
-		if f.view.you != c.Player {
-			continue // "you may cast": the caster of a card that has it, or the controller of what holds it
-		}
-		if f.r.Spells == nil || f.r.Spells(f.view, c) {
-			if !ok || f.r.Extra.ManaValue() < extra.ManaValue() {
-				extra, ok = f.r.Extra, true
-			}
-		}
-	}
-	return extra, ok
+// timing reports whether the player may cast the spell now (stage 2): at sorcery speed, or any time if it is an instant or has flash (117.1a, 702.8a),
+// read off the spell as it would be on the stack, with the keywords the optional costs chosen and the static abilities of permanents give it.
+func timing(c model.Casting) bool {
+	return c.SorceryTiming || c.Spell.Types.Has(CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash)
 }
 
 // prohibited reports whether a prohibition applies to the casting (stage 3).
@@ -205,7 +202,7 @@ func prohibited(c model.Casting, prohibs []rule[model.CastProhibition]) bool {
 type castOption struct {
 	way   CastWay
 	perm  rule[model.CastPermission]
-	extra ManaCost // what casting it as though it had flash costs more (601.3c)
+	extra ManaCost // the optional cost paid, if one must be for it to be cast now: Rout's {2} for flash (601.3c)
 	xs    []int    // the values of X for which it can be cast; only 0 for a spell without X
 	cost  Cost
 }
@@ -224,7 +221,11 @@ func (g *Game) castOptions(p PlayerID, id ObjectID) (opts []castOption, err erro
 			xs[i] = i
 		}
 	}
-	_, flash, prohibs := g.rulesInForce(id, p)
+	_, prohibs := g.rulesInForce(id, p)
+	paid := []*model.OptionalCost{nil} // paying none first, then each
+	for i := range g.cards[g.objects[id].card].def.OptionalCosts {
+		paid = append(paid, &g.cards[g.objects[id].card].def.OptionalCosts[i])
+	}
 	err = ErrNotInHand
 	stage := 0
 	fail := func(s int, e error) {
@@ -238,24 +239,26 @@ func (g *Game) castOptions(p PlayerID, id ObjectID) (opts []castOption, err erro
 		}
 		opt := castOption{way: cand.way, perm: cand.perm}
 		for _, x := range xs {
-			cast := g.casting(p, id, cand.way, x)
-			if !g.covers(cand, cast) {
-				fail(1, ErrNotInHand) // no permission covers it: as good as not there
-				continue
+			for _, pay := range paid {
+				cast := g.casting(p, id, cand.way, x, pay)
+				if !g.covers(cand, cast) {
+					fail(1, ErrNotInHand) // no permission covers it: as good as not there
+					continue
+				}
+				if !timing(cast) {
+					fail(2, ErrCantCastNow)
+					continue
+				}
+				if prohibited(cast, prohibs) {
+					fail(3, ErrProhibited)
+					continue
+				}
+				if len(opt.xs) == 0 && pay != nil {
+					opt.extra = pay.Extra
+				}
+				opt.xs = append(opt.xs, x)
+				break
 			}
-			extra, ok := g.timing(cast, flash)
-			if !ok {
-				fail(2, ErrCantCastNow)
-				continue
-			}
-			if prohibited(cast, prohibs) {
-				fail(3, ErrProhibited)
-				continue
-			}
-			if len(opt.xs) == 0 {
-				opt.extra = extra
-			}
-			opt.xs = append(opt.xs, x)
 		}
 		if len(opt.xs) > 0 {
 			opt.cost = g.totalCost(p, id, opt)
@@ -291,7 +294,7 @@ func (g *Game) castOption(p PlayerID, id ObjectID, way CastWay, x int) (castOpti
 }
 
 // totalCost returns the total cost of the spell cast in that way (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the card's own, or the one
-// the permission gives), which the card's Cast changes (118.9d); plus the additional costs: the card's, what flash costs more, the commander tax;
+// the permission gives), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional one paid, the commander tax;
 // plus and minus what the static abilities of permanents add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
 func (g *Game) totalCost(p PlayerID, id ObjectID, opt castOption) Cost {
 	c := g.characteristics(id)
@@ -300,7 +303,7 @@ func (g *Game) totalCost(p PlayerID, id ObjectID, opt castOption) Cost {
 	base := model.Cost{Mana: c.cost}
 	switch perm := opt.perm.r; {
 	case perm.Instead != nil && opt.way.Cost == perm.Instead.Name:
-		base = perm.Instead.Of(g.casting(p, id, opt.way, 0).Spell) // 118.9
+		base = perm.Instead.Of(g.casting(p, id, opt.way, 0, nil).Spell) // 118.9
 	case opt.way.Cost != "":
 		i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == opt.way.Cost })
 		base = def.AlternativeCosts[i].Cost // 118.9

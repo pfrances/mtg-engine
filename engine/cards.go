@@ -31,6 +31,8 @@ type CardDef struct {
 	// Cast, SpellCosts, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
 	AlternativeCosts          []model.AlternativeCost
 	Own, Static               model.CastRules
+	OptionalCosts             []model.OptionalCost
+	Grants                    []model.KeywordGrant
 	Cast                      model.CastFunc
 	SpellCosts                []model.SpellCostEffect
 	TotalCosts                []model.TotalCostEffect

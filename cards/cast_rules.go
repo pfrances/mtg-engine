@@ -133,10 +133,11 @@ func hostageTaker() *model.OracleCard {
 }
 
 // You may cast spells as though they had flash.
+// PROTOTYPE: flash given to the spells you would cast (see [model.KeywordGrant]).
 func vedalkenOrrery() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Vedalken Orrery", ManaCost: mana(4), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Static: model.CastRules{Flash: []model.FlashPermission{{}}},
+		Grants: []model.KeywordGrant{{Objects: spellYouCast, Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 	})
 }
 
@@ -145,7 +146,7 @@ func vedalkenOrrery() *model.OracleCard {
 func rout() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Rout", ManaCost: mana(3, model.ColorWhite, model.ColorWhite),
-		Own: model.CastRules{Flash: []model.FlashPermission{{Extra: mana(2)}}},
+		OptionalCosts: []model.OptionalCost{{Extra: mana(2), Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 	}, model.Do(func(ctx model.Ctx) { ctx.Destroy(ctx.Permanents(creature())...) }))
 }
 
@@ -255,4 +256,9 @@ func trinisphere() *model.OracleCard {
 			Minimum: 3,
 		}},
 	})
+}
+
+// spellYouCast is a spell you are casting, as it would be on the stack.
+func spellYouCast(v model.View, o model.Object) bool {
+	return o.Zone == model.ZoneStack && o.Controller == v.You()
 }
