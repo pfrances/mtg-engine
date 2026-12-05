@@ -37,9 +37,9 @@ func (v *view) SpellsCast(p PlayerID) int {
 }
 
 // Permitted: the one effect that permits casting so far is warp's, a warped card its owner may cast from exile, for its mana cost, on a later turn (702.185a-b).
-func (v *view) Permitted(way model.CastWay) bool {
+func (v *view) Permitted() bool {
 	o := &v.g.objects[v.source]
-	return way.From == zoneExile && way.Cost == "" && o.zone == zoneExile && o.warped && v.g.owner(v.source) == v.you && o.enteredTurn < v.g.turn
+	return o.zone == zoneExile && o.warped && v.g.owner(v.source) == v.you && o.enteredTurn < v.g.turn
 }
 
 // WithCostEffects adds what the static abilities of the permanents on the battlefield add to the cost of the source as a spell (611.3, 601.2f).

@@ -23,8 +23,11 @@ const (
 	ActionActivate                   // activate an activated ability that isn't a mana ability (602.2)
 )
 
-// CastWay is how a card is cast: from which zone, for which cost (601.2a-b).
-type CastWay = model.CastWay
+// CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9).
+type CastWay struct {
+	From model.Zone
+	Cost string
+}
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
@@ -86,19 +89,16 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 	return ids
 }
 
-// castWays returns the ways player p can cast the card from the zone it is in: each cost the engine knows the name of, its mana cost and warp,
-// for which the card's Cast says yes (601.2a-b). A card can only be cast from a zone it is in, by its owner unless it is in their hand.
+// castWays returns the ways player p can cast the card now: one for each cost its Cast gives, from the zone it is in (601.2a-b).
+// Only the player whose hand it is in, or its owner elsewhere, can cast it.
 func (g *Game) castWays(p PlayerID, id ObjectID) []CastWay {
 	o := &g.objects[id]
 	if o.zone == zoneHand && !g.inZone(id, zoneHand, p) || o.zone != zoneHand && g.owner(id) != p {
 		return nil
 	}
 	var ways []CastWay
-	for _, cost := range []string{"", model.WarpCost} {
-		way := CastWay{From: o.zone, Cost: cost}
-		if ok, _ := g.cast(p, id, way); ok {
-			ways = append(ways, way)
-		}
+	for _, c := range g.cast(p, id) {
+		ways = append(ways, CastWay{From: o.zone, Cost: c.Name})
 	}
 	return ways
 }
@@ -108,13 +108,13 @@ func (g *Game) permits(p PlayerID, id ObjectID, way CastWay) bool {
 	return slices.Contains(g.castWays(p, id), way)
 }
 
-// cast asks the card's Cast, or [model.DefaultCast], whether player p can cast it in that way, and for what.
-func (g *Game) cast(p PlayerID, id ObjectID, way CastWay) (bool, model.Cost) {
+// cast returns what the card's Cast, or [model.DefaultCast], says it can be cast for now, for player p.
+func (g *Game) cast(p PlayerID, id ObjectID) []model.CastCost {
 	f := g.cards[g.objects[id].card].def.Cast
 	if f == nil {
 		f = model.DefaultCast
 	}
-	return f(g.view(id, p), way)
+	return f(g.view(id, p))
 }
 
 // totalCost returns the total cost for player p to cast the card in that way (601.2f), or why they can't cast it now: it's a land, or it isn't the right time.
@@ -132,11 +132,12 @@ func (g *Game) totalCost(p PlayerID, id ObjectID, way CastWay, additional int) (
 	if way.From == zoneCommand { // a commander: 903.8, its mana cost and the tax
 		base = g.view(id, p).WithCostEffects(model.Cost{Mana: c.cost})
 	} else {
-		ok, cost := g.cast(p, id, way)
-		if !ok {
+		costs := g.cast(p, id)
+		i := slices.IndexFunc(costs, func(c model.CastCost) bool { return c.Name == way.Cost })
+		if i < 0 || way.From != g.objects[id].zone {
 			return Cost{}, ErrNoSuchWay
 		}
-		base = cost
+		base = costs[i].Cost
 	}
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
 	base.Mana.Generic += additional

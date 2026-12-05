@@ -11,43 +11,42 @@ type Cost struct {
 	Choose *ObjectFilter
 }
 
-// PROTOTYPE (explore/cast-func): every spell has one function, Cast, that says whether it can be cast in a given way and for what total cost (601.2a-f).
+// PROTOTYPE (explore/cast-func): every spell has one function, Cast, that returns the costs it can be cast for now, from where it is (601.2a-f):
+// none if it can't be. The card knows where it is; what it can't know is which cost its caster picks (601.2b), so it gives them all.
 // A card whose text says nothing about it uses DefaultCast: from its owner's hand, for its mana cost. A card whose text changes it writes its own,
-// usually calling the default first. The game state it reads holds the continuous effects that change costs (Thalia), which the default applies;
+// usually starting from the default. The game state it reads holds the continuous effects that change costs (Thalia), which the default applies;
 // the rule that the cost can't go below {0} (601.2f) is the model's, Cost.Total, which the engine applies once, at the very end.
 
 // WarpCost names the alternative cost of warp (702.185a).
 const WarpCost = "warp"
 
-// CastWay is how a card is being cast: from which zone, for its mana cost ("") or for the alternative cost of that name (601.2a-b, 118.9).
-type CastWay struct {
-	From Zone
-	Cost string
+// CastCost is one cost a card can be cast for: its mana cost, named "", or an alternative cost (118.9). The generic mana may be below 0: Cost.Total floors it.
+type CastCost struct {
+	Name string
+	Cost Cost
 }
 
-// CastFunc says whether the card the game state is seen from (View.Source) can be cast in that way, and for what total cost (601.2f).
-// The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
-type CastFunc func(gs View, way CastWay) (bool, Cost)
+// CastFunc returns the costs the card the game state is seen from (View.Source) can be cast for now, from the zone it is in; none if it can't be cast.
+type CastFunc func(gs View) []CastCost
 
-// DefaultCast is how a card is cast when its text says nothing about it: from its owner's hand, or from a zone an effect permits (warp's exile),
+// DefaultCast is how a card is cast when its text says nothing about it: from its owner's hand, or from where an effect permits (warp's exile),
 // for its mana cost, with the continuous effects of the game on it.
-func DefaultCast(gs View, way CastWay) (bool, Cost) {
-	if way.Cost != "" || (way.From != ZoneHand && !gs.Permitted(way)) {
-		return false, Cost{}
+func DefaultCast(gs View) []CastCost {
+	me := gs.Object(gs.Source())
+	if me.Zone != ZoneHand && !gs.Permitted() {
+		return nil
 	}
-	return true, gs.WithCostEffects(Cost{Mana: gs.Object(gs.Source()).ManaCost})
+	return []CastCost{{Cost: gs.WithCostEffects(Cost{Mana: me.ManaCost})}}
 }
 
-// Warp returns how a card with "Warp [cost]" is cast (702.185a): as the default, or from its owner's hand for the cost.
+// Warp returns how a card with "Warp [cost]" is cast (702.185a): as the default, and from its owner's hand for the cost too.
 func Warp(cost Cost) CastFunc {
-	return func(gs View, way CastWay) (bool, Cost) {
-		if way.Cost != WarpCost {
-			return DefaultCast(gs, way)
+	return func(gs View) []CastCost {
+		costs := DefaultCast(gs)
+		if gs.Object(gs.Source()).Zone == ZoneHand {
+			costs = append(costs, CastCost{Name: WarpCost, Cost: gs.WithCostEffects(cost)})
 		}
-		if way.From != ZoneHand {
-			return false, Cost{}
-		}
-		return true, gs.WithCostEffects(cost)
+		return costs
 	}
 }
 
