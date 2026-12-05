@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"mtg-engine/engine"
@@ -100,16 +101,33 @@ func mustCastID(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.Objec
 	}
 }
 
-// priorityTo has players pass until player p has priority, in the same step.
-func priorityTo(t *testing.T, g *engine.Game, p engine.PlayerID) {
+// priorityToPlayer0 has players pass until player 0, whose casting the tests check, has priority, in the same step.
+func priorityToPlayer0(t *testing.T, g *engine.Game) {
 	t.Helper()
 	for range g.PlayerCount() {
-		if q, ok := g.PriorityPlayer(); ok && q == p {
+		if p, ok := g.PriorityPlayer(); ok && p == 0 {
 			return
 		}
 		g.PassPriority()
 	}
-	t.Fatalf("player %d never got priority", p)
+	t.Fatal("player 0 never got priority")
+}
+
+// formatCost returns the cost as a card prints it, its mana then the life it has to pay besides: {2}{B} + 2 life.
+func formatCost(c engine.Cost) string {
+	var b strings.Builder
+	if c.Mana.Generic > 0 || c.Mana.ManaValue() == 0 {
+		fmt.Fprintf(&b, "{%d}", c.Mana.Generic)
+	}
+	for color, n := range c.Mana.Symbols {
+		for range n {
+			fmt.Fprintf(&b, "{%v}", engine.Color(color))
+		}
+	}
+	if life := engine.CostLife(c); life > 0 {
+		fmt.Fprintf(&b, " + %d life", life)
+	}
+	return b.String()
 }
 
 // endStep has players pass until the step is over, so that the priority rounds of mustPassUntil begin with the active player again.
@@ -254,14 +272,14 @@ func TestRule611_2a_PermissionFromAResolutionUntilTheEndOfYourNextTurn(t *testin
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
 	wantOffers(t, g, "Grizzly Bears") // a creature, on another player's turn
 	endStep(g)
 	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
 	mustPassUntil(t, g, 6, engine.StepUpkeep)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // over at the end of player 0's next turn
 }
 
@@ -286,7 +304,7 @@ func TestRule601_3c_FlashForMoreFlashForFreeAndAProhibitionOverBoth(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Rout", "Grizzly Bears")
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Rout", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)}) // 601.3c: paying {2} is the player's choice
 	wantOffers(t, g, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
@@ -307,7 +325,7 @@ func TestRule601_3b_AsThoughFlashDoesntGiveFlash(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
 	if bears := lastIn(g.Stack()); engine.HasKeyword(g, bears, model.KeywordFlash) {
 		t.Errorf("Grizzly Bears cast through Vedalken Orrery has flash on the stack")
@@ -322,7 +340,7 @@ func TestRule601_3b_PermissionFromOneTimingFromTheOther(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
@@ -337,10 +355,10 @@ func TestRule611_2c_AsThoughFlashForTheTurn(t *testing.T) {
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Borne Upon a Wind")[0], engine.CastChoices{}, U, U)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)}) // a card it didn't affect as it began
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears") // this turn only
 }
 
@@ -363,7 +381,7 @@ func TestRule702_8a_TeferiGivesFlashOutsideTheBattlefield(t *testing.T) {
 		}
 	}
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
 }
 
@@ -509,17 +527,17 @@ func TestRule601_3_ProhibitionsForAWhile(t *testing.T) {
 	engine.PutInHand(g, 0, "Swords to Plowshares")
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // during player 1's turn
 	endStep(g)
 	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
 	mustCastID(t, g, 2, engine.PutInHand(g, 2, "Silence")[0], engine.CastChoices{}, W)
 	mustResolveStack(t, g)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // player 2 cast Silence
 	endStep(g)
 	mustPassUntil(t, g, 4, engine.StepUpkeep)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 }
 
@@ -534,7 +552,7 @@ func TestRule716_3a_CardOrItsAdventure(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(1, R)},
 	)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(1, R)}) // Stomp is an instant
 }
 

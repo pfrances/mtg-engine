@@ -174,7 +174,7 @@ func TestRule601_3_PermissionManaValueBeforeTiming(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
 	engine.PutInGraveyard(g, 0, "Bonecrusher Giant") // mana value 3; Stomp, its Adventure, is an instant, which Lurrus doesn't allow
 	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
-	priorityTo(t, g, 0)
+	priorityToPlayer0(t, g)
 
 	err := engine.CanBegin(g, 0, g.Graveyard(0)[0])
 	ce, ok := errors.AsType[*engine.CastError](err)

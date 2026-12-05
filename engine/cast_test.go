@@ -329,7 +329,7 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 			engine.PutInGraveyard(g, 0, tc.card)
 			wantOffers(t, g, tc.card, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: tc.permits, Cost: tc.cost}) // on its controller's turn
 			mustPassUntil(t, g, 2, engine.StepUpkeep)
-			priorityTo(t, g, 0)
+			priorityToPlayer0(t, g)
 			wantOffers(t, g, tc.card) // on another player's turn
 		})
 	}
