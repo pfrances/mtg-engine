@@ -548,8 +548,8 @@ func TestRule608_2d_RepeatedProcessIsWaitedForEachTime(t *testing.T) {
 		}
 	})))
 	mustCastWith(t, g, 0, "Again", engine.CastChoices{})
-	if err := g.CastSpell(0, g.Stack()[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotInHand) {
-		t.Errorf("CastSpell() of a spell on the stack: error = %v, want %v", err, engine.ErrNotInHand)
+	if err := g.CastSpell(0, g.Stack()[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell() of a spell on the stack: error = %v, want %v", err, engine.ErrNoPermission)
 	}
 	passAll(g)
 

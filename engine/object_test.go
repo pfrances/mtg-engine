@@ -122,8 +122,8 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 			t.Errorf("ID %d is still in a zone, want in none", old)
 		}
 	}
-	if err := g.CastSpell(0, inHandRing, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInHand) {
-		t.Errorf("CastSpell(0, %d) with Sol Ring's ID in hand error = %v, want %v", inHandRing, err, engine.ErrNotInHand)
+	if err := g.CastSpell(0, inHandRing, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(0, %d) with Sol Ring's ID in hand error = %v, want %v", inHandRing, err, engine.ErrNoPermission)
 	}
 	if err := g.TapForMana(0, onStack, engine.ManaChoice{}); !errors.Is(err, engine.ErrNoSuchPermanent) {
 		t.Errorf("TapForMana(0, %d) with Sol Ring's ID on the stack error = %v, want %v", onStack, err, engine.ErrNoSuchPermanent)

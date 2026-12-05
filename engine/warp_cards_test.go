@@ -65,8 +65,8 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 		t.Fatalf("Exile() = %v, want Knight Luminary", names(g, g.Exile()))
 	}
 	exiled := g.Exile()[i]
-	if err := g.CastSpell(0, exiled, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInHand) {
-		t.Errorf("CastSpell(0, Knight Luminary) the turn it was exiled = %v, want %v", err, engine.ErrNotInHand)
+	if err := g.CastSpell(0, exiled, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(0, Knight Luminary) the turn it was exiled = %v, want %v", err, engine.ErrNoPermission)
 	}
 
 	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
@@ -101,7 +101,7 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 	culler := g.Graveyard(0)[0]
 	engine.AddMana(g, 0, engine.ColorBlack)
 	if err := g.CastSpell(0, culler, engine.CastChoices{}); !errors.Is(err, engine.ErrNoSuchWay) {
-		t.Errorf("CastSpell(0, Timeline Culler) from the graveyard for its mana cost = %v, want %v", err, engine.ErrNotInHand)
+		t.Errorf("CastSpell(0, Timeline Culler) from the graveyard for its mana cost = %v, want %v", err, engine.ErrNoSuchWay)
 	}
 	life := g.Life(0)
 

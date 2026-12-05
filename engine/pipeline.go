@@ -17,6 +17,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -25,11 +26,71 @@ import (
 )
 
 var (
+	// ErrNoPermission is returned when no rule allows the player to cast the card from the zone it is in, as they cast it (601.3):
+	// none covers it, or none allows its mana value.
+	ErrNoPermission = errors.New("no rule allows casting this card from where it is")
 	// ErrProhibited is returned when an effect prohibits the player from casting the spell (101.2, 601.3).
 	ErrProhibited = errors.New("an effect prohibits casting this spell")
 	// ErrWhichPermission is returned when a player doesn't say which permission they cast a card through, and several allow the way they cast it.
 	ErrWhichPermission = errors.New("several permissions allow casting it that way: say which")
 )
+
+// CastStage is a stage of casting a spell, in the order the engine checks them (601.2, 601.3).
+type CastStage int
+
+const (
+	// CastStagePermission is whether a permission allows casting the card from the zone it is in, the way it is cast, with its mana value
+	// (601.2a-b, 601.3).
+	CastStagePermission CastStage = iota + 1
+	// CastStageTiming is whether the player may cast the spell now (117.1a, 601.3b-c).
+	CastStageTiming
+	// CastStageProhibition is whether a rule prohibits casting the spell, with the values of X it could be cast with (305.9, 601.3, 601.3a).
+	CastStageProhibition
+	// CastStageCost is its total cost, with the value of X chosen (107.3, 601.2f).
+	CastStageCost
+	// CastStagePayment is whether the player can pay that cost (601.2g-h).
+	CastStagePayment
+)
+
+func (s CastStage) String() string {
+	switch s {
+	case CastStagePermission:
+		return "permission"
+	case CastStageTiming:
+		return "timing"
+	case CastStageProhibition:
+		return "prohibition"
+	case CastStageCost:
+		return "cost"
+	case CastStagePayment:
+		return "payment"
+	default:
+		return fmt.Sprintf("CastStage(%d)", int(s))
+	}
+}
+
+// CastError is why a player can't cast a spell, and the stage of casting it failed at. Err is the reason: a sentinel such as [ErrNoPermission],
+// or a [*ProhibitedError], which [errors.Is] and [errors.AsType] reach through it.
+type CastError struct {
+	Stage CastStage
+	Err   error
+}
+
+func (e *CastError) Error() string { return e.Stage.String() + ": " + e.Err.Error() }
+
+// Unwrap returns the reason.
+func (e *CastError) Unwrap() error { return e.Err }
+
+// refused returns err as a [CastError] at that stage.
+func refused(stage CastStage, err error) error { return &CastError{Stage: stage, Err: err} }
+
+// stageOf returns the stage err says casting failed at, or 0 if it says none.
+func stageOf(err error) CastStage {
+	if e, ok := errors.AsType[*CastError](err); ok {
+		return e.Stage
+	}
+	return 0
+}
 
 // ProhibitedError is [ErrProhibited] with the rules that prohibit casting the spell.
 type ProhibitedError struct {
@@ -283,20 +344,20 @@ func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash
 	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && (r.r == nil || r.r(r.view, c)) })
 }
 
-// checkProposal returns why player p can't cast the proposal, through stages 1 to 3, or nil, and the stage that failed.
+// checkProposal returns why player p can't cast the proposal, through stages 1 to 3, as a [CastError], or nil.
 // When beginning, X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a),
 // and the proposal may begin if there is one. Otherwise xs is the value chosen, if it is legal (601.2e).
-func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool) (xs XValues, stage int, err error) {
+func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool) (XValues, error) {
 	c := g.casting(p, pr)
 	zero := g.xIsZero(pr, c)
 	def := g.copiable(pr.id, pr.way.As)
 	switch {
 	case pr.x > 0 && zero:
-		return xs, 1, ErrIllegalX // 107.3b
+		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
 	case !g.covers(pr.perm, c):
-		return xs, 1, ErrNotInHand // no permission covers it: as good as not there
+		return XValues{}, refused(CastStagePermission, ErrNoPermission)
 	case !timing(c, asThoughFlash(p, pr, def, c, in.flash)):
-		return xs, 2, ErrCantCastNow
+		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
 	}
 	// The mana values each rule covers, then which values of X give one: a threshold is passed or not past it, and a parity alternates.
 	bound := 0
@@ -337,27 +398,27 @@ func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool
 	if !beginning || c.Spell.ManaCost.X == 0 || zero {
 		x := pr.x
 		if !permitted(x) {
-			return xs, 1, ErrNotInHand
+			return XValues{}, refused(CastStagePermission, ErrNoPermission)
 		}
 		if rs := forbidders(func(y int) bool { return y == x }); len(rs) > 0 {
-			return xs, 3, prohibitedBy(rs) // every rule that forbids the value chosen (601.2e)
+			return XValues{}, refused(CastStageProhibition, prohibitedBy(rs)) // every rule that forbids the value chosen (601.2e)
 		}
 		if c.Spell.ManaCost.X == 0 {
-			return xs, 0, nil
+			return XValues{}, nil
 		}
-		return onlyX(x), 0, nil
+		return onlyX(x), nil
 	}
 	if solveX(permitted, bound).None() {
-		return xs, 1, ErrNotInHand
+		return XValues{}, refused(CastStagePermission, ErrNoPermission)
 	}
-	xs = solveX(func(x int) bool {
+	xs := solveX(func(x int) bool {
 		return permitted(x) && !slices.ContainsFunc(forbids, func(f forbidding) bool { return forbidsX(f, x) })
 	}, bound)
 	if xs.None() {
 		// Every rule that forbids a value of X the permission allows: together they leave none (601.3a). A cover, not the least one.
-		return xs, 3, prohibitedBy(forbidders(permitted))
+		return xs, refused(CastStageProhibition, prohibitedBy(forbidders(permitted)))
 	}
-	return xs, 0, nil
+	return xs, nil
 }
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
@@ -390,17 +451,17 @@ func blindToX[T any](c model.Casting, f func(model.Casting) T) T {
 // err is why, from the stage furthest along, if none does.
 func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
 	if len(g.spellForms(id)) == 0 {
-		return nil, ErrCantCastLand // 305.9: it is a land in every form it could be cast in
+		return nil, refused(CastStageProhibition, ErrCantCastLand) // 305.9: it is a land in every form it could be cast in
 	}
 	in := g.rulesInForce(id, p)
-	err = ErrNotInHand
-	furthest := 0
+	err = refused(CastStagePermission, ErrNoPermission)
+	var furthest CastStage
 	for _, pr := range g.proposals(p, id, 0, in) {
-		xs, stage, e := g.checkProposal(p, pr, in, true)
+		xs, e := g.checkProposal(p, pr, in, true)
 		if e == nil {
 			pr.xs = xs
 			props = append(props, pr)
-		} else if stage > furthest {
+		} else if stage := stageOf(e); stage > furthest {
 			furthest, err = stage, e
 		}
 	}
@@ -414,25 +475,26 @@ func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
 // Without a permission named, it is the only one that allows the way they cast it.
 func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, error) {
 	if choices.X < 0 {
-		return proposal{}, ErrIllegalX
+		return proposal{}, refused(CastStageCost, ErrIllegalX) // 107.1b, 107.3a
 	}
 	if g.characteristicsAs(id, choices.As).types.Has(CardTypeLand) {
-		return proposal{}, ErrCantCastLand // 305.9, of the form chosen (601.3e)
+		return proposal{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
 	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost, As: choices.As}
 	in := g.rulesInForce(id, p)
 	var legal []proposal
-	err, furthest, matched := ErrNotInHand, 0, false
+	err, matched := refused(CastStagePermission, ErrNoPermission), false
+	var furthest CastStage
 	props := g.proposals(p, id, choices.X, in)
 	for _, pr := range props {
 		if pr.way != way || !slices.Equal(pr.optional, choices.Optional) || (choices.Via != Permission{} && pr.perm.ref != choices.Via) {
 			continue
 		}
 		matched = true
-		_, stage, e := g.checkProposal(p, pr, in, false)
+		_, e := g.checkProposal(p, pr, in, false)
 		if e == nil {
 			legal = append(legal, pr)
-		} else if stage > furthest {
+		} else if stage := stageOf(e); stage > furthest {
 			furthest, err = stage, e
 		}
 	}
@@ -440,9 +502,9 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 	case len(legal) == 1:
 		return legal[0], nil
 	case len(legal) > 1:
-		return proposal{}, ErrWhichPermission
+		return proposal{}, refused(CastStagePermission, ErrWhichPermission)
 	case !matched && len(props) > 0:
-		return proposal{}, ErrNoSuchWay // a permission allows the card from here, but not that way
+		return proposal{}, refused(CastStagePermission, ErrNoSuchWay) // a permission allows the card from here, but not that way
 	}
 	return proposal{}, err
 }

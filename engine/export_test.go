@@ -281,3 +281,9 @@ func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
 	setUp(g)
 	g.addEffect(continuousEffect{you: p, cast: &model.CastRules{Permissions: []model.CastPermission{{From: zoneGraveyard, Spells: spells}}}, duration: durationEndOfTurn})
 }
+
+// CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
+func CanBegin(g *Game, p PlayerID, id ObjectID) error {
+	_, err := g.canBegin(p, id)
+	return err
+}
