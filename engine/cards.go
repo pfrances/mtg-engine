@@ -29,6 +29,8 @@ type CardDef struct {
 	// so [checkDefinition] rejects the parts of a cost that act on one: tapping it, sacrificing it, removing counters from it.
 	AdditionalCost Cost
 	// Cast, SpellCosts, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
+	AlternativeCosts          []model.AlternativeCost
+	CastPermissions           []model.CastPermission
 	Cast                      model.CastFunc
 	SpellCosts                []model.SpellCostEffect
 	SacrificeCost, ChooseCost *ObjectFilter

@@ -10,6 +10,6 @@ func knightLuminary() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Knight Luminary", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Knight"), Power: 3, Toughness: 2,
-		Cast: model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1}}),
+		AlternativeCosts: []model.AlternativeCost{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1}})},
 	})
 }

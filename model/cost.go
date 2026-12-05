@@ -11,44 +11,35 @@ type Cost struct {
 	Choose *ObjectFilter
 }
 
-// PROTOTYPE (explore/cast-func): every spell has one function, Cast, that returns the costs it can be cast for now, from where it is (601.2a-f):
-// none if it can't be. The card knows where it is; what it can't know is which cost its caster picks (601.2b), so it gives them all.
-// A card whose text says nothing about it uses DefaultCast: from its owner's hand, for its mana cost. A card whose text changes it writes its own,
-// usually starting from the default. The game state it reads holds the continuous effects that change costs (Thalia), which the default applies;
-// the rule that the cost can't go below {0} (601.2f) is the model's, Cost.Total, which the engine applies once, at the very end.
+// PROTOTYPE (explore/cast-func): the engine knows whether a card can be cast and applies what the game does to its cost;
+// the card only says what it does to its own cost, through Cast.
+//
+//   - Whether it can be cast: from the hand by default (601.2a), from another zone if the card says so (CastPermission) or an effect permits it (warp's exile).
+//   - The cost it starts from: its mana cost, or an alternative cost it has (118.9), such as Warp(cost), which the caster picks (601.2b).
+//   - Cast: what the card does to that cost ("This spell costs {2} less to cast if ..."); nil leaves it as it is.
+//   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f, Cost.Total).
 
 // WarpCost names the alternative cost of warp (702.185a).
 const WarpCost = "warp"
 
-// CastCost is one cost a card can be cast for: its mana cost, named "", or an alternative cost (118.9). The generic mana may be below 0: Cost.Total floors it.
-type CastCost struct {
+// AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9), named so that a permission can refer to it: "using its warp ability".
+type AlternativeCost struct {
 	Name string
 	Cost Cost
 }
 
-// CastFunc returns the costs the card the game state is seen from (View.Source) can be cast for now, from the zone it is in; none if it can't be cast.
-type CastFunc func(gs View) []CastCost
+// Warp returns "Warp [cost]" (702.185a): an alternative cost, for which the card is cast from its owner's hand; the engine exiles the permanent at the next end step.
+func Warp(cost Cost) AlternativeCost { return AlternativeCost{Name: WarpCost, Cost: cost} }
 
-// DefaultCast is how a card is cast when its text says nothing about it: from its owner's hand, or from where an effect permits (warp's exile),
-// for its mana cost, with the continuous effects of the game on it.
-func DefaultCast(gs View) []CastCost {
-	me := gs.Object(gs.Source())
-	if me.Zone != ZoneHand && !gs.Permitted() {
-		return nil
-	}
-	return []CastCost{{Cost: gs.WithCostEffects(Cost{Mana: me.ManaCost})}}
+// CastPermission is "You may cast this card from [zone]" (601.2a), for one of its costs: Using is the name of an alternative cost, or "" for its mana cost.
+type CastPermission struct {
+	From  Zone
+	Using string
 }
 
-// Warp returns how a card with "Warp [cost]" is cast (702.185a): as the default, and from its owner's hand for the cost too.
-func Warp(cost Cost) CastFunc {
-	return func(gs View) []CastCost {
-		costs := DefaultCast(gs)
-		if gs.Object(gs.Source()).Zone == ZoneHand {
-			costs = append(costs, CastCost{Name: WarpCost, Cost: gs.WithCostEffects(cost)})
-		}
-		return costs
-	}
-}
+// CastFunc is what a card does to its own cost as it is cast (601.2f): given the cost it starts from, its mana cost or an alternative cost, it returns the cost.
+// The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
+type CastFunc func(gs View, cost Cost) Cost
 
 // Total returns the cost as it is paid: generic mana below 0 counts as 0 (601.2f).
 func (c Cost) Total() Cost {
