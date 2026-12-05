@@ -11,14 +11,19 @@ func lunarchVeteran() *model.OracleCard {
 	veteran := model.Permanent(model.CopiableValues{
 		Name: "Lunarch Veteran", ManaCost: mana(0, model.ColorWhite),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, cleric), Power: 1, Toughness: 1,
-		Own: model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: mana(1, model.ColorWhite)})}},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(another(creatureYouControl())), gainOneLife())},
+		Own:       model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: mana(1, model.ColorWhite)})}},
 	})
 	phantom := model.Permanent(model.CopiableValues{
 		Name: "Luminous Phantom", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spirit", cleric), Power: 1, Toughness: 1,
 		Keywords: model.NewKeywordSet(model.KeywordFlying), ColorIndicator: model.NewColors(model.ColorWhite),
+		Triggered:               []model.TriggeredAbility{model.Whenever(model.LeavesTheBattlefield(another(creatureYouControl())), gainOneLife())},
 		ExileInsteadOfGraveyard: true,
 	})
 	return model.NonmodalDFC(veteran, phantom)
 }
 
 const cleric = "Cleric"
+
+// gainOneLife is "you gain 1 life".
+func gainOneLife() model.Effect { return model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }) }

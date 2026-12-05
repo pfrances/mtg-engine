@@ -228,3 +228,37 @@ func TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard(t *testing
 		t.Errorf("Graveyard(0) = %q, want Lunarch Veteran", names(g, g.Graveyard(0)))
 	}
 }
+
+// TestLunarchVeteranGainsLifeAsAnotherCreatureEnters checks Lunarch Veteran's front face: another creature its controller controls entering gains them 1 life.
+func TestLunarchVeteranGainsLifeAsAnotherCreatureEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustCastWith(t, g, 0, lunarchVeteran, engine.CastChoices{}, W)
+	mustResolveStack(t, g)
+	life := g.Life(0)
+	engine.ReturnFromExile(g, exiled(g, 0, "Grizzly Bears"))
+	g.PassPriority() // the trigger goes on the stack
+	mustResolveStack(t, g)
+	if got, want := g.Life(0), life+1; got != want {
+		t.Errorf("Life(0) = %d, want %d", got, want)
+	}
+}
+
+// TestLuminousPhantomGainsLifeAsAnotherCreatureLeaves checks Luminous Phantom (603.10a): another creature its controller controls leaving the battlefield,
+// to exile here, gains them 1 life.
+func TestLuminousPhantomGainsLifeAsAnotherCreatureLeaves(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	life := g.Life(0)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.ExilePermanent(g, bears)
+	g.PassPriority() // the trigger goes on the stack
+	mustResolveStack(t, g)
+	if got, want := g.Life(0), life+1; got != want {
+		t.Errorf("Life(0) = %d, want %d", got, want)
+	}
+}

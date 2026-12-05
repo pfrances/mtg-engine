@@ -139,7 +139,8 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 
 // TestCheckRejectsCastingRulesItCantApply checks that a card is rejected when a rule about casting it, or one its permanent has (601.3), lacks a part:
 // an alternative cost without a name, which is the mana cost's, or without the cost itself (118.9); a rule without the spells it covers
-// (model.AnySpell for every spell); a prohibition without its text, which says why a spell can't be cast.
+// (model.AnySpell for every spell); a prohibition without its text, which says why a spell can't be cast; a card's own permission to cast it transformed
+// anywhere but on the front face of a nonmodal double-faced card (712.8a, 712.8d).
 func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 	t.Parallel()
 
@@ -150,6 +151,7 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 	permits := func(p model.CastPermission) model.Statics {
 		return model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{p}}}
 	}
+	disturb := model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{})}} // 702.146a, 712.8d: of the front face of a nonmodal DFC
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -194,6 +196,10 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 			name: "unnamed_granted_cost", wantErr: true,
 			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.Alternative("", model.Cost{})})}),
 		},
+		{name: "disturb_on_a_single_faced_card", card: artifact(model.CopiableValues{Own: disturb}), wantErr: true},
+		{name: "disturb_on_the_front_face", card: model.NonmodalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{}))},
+		{name: "disturb_on_the_back_face", card: model.NonmodalDFC(artifact(model.CopiableValues{}), artifact(model.CopiableValues{Own: disturb})), wantErr: true},
+		{name: "disturb_on_a_modal_dfc", card: model.ModalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{})), wantErr: true},
 		{
 			name: "without_paying_its_mana_cost",
 			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{})})}),

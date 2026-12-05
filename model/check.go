@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Check returns why the card isn't one the rules know, if it isn't; the zero value isn't one. A catalog checks each of its cards once, as it is built,
@@ -19,9 +20,13 @@ func (c *OracleCard) Check() error {
 			return fmt.Errorf("card %q, cast as %s: %w", c.faces[0].Name, c.forms[i].Name, err)
 		}
 	}
+	nonmodal := slices.ContainsFunc(c.forms, func(f CastForm) bool { return f.Transformed })
 	for i := range c.faces {
 		if err := c.faces[i].check(); err != nil {
 			return fmt.Errorf("card %q: %w", c.faces[i].Name, err)
+		}
+		if slices.ContainsFunc(c.faces[i].Own.Permissions, func(p CastPermission) bool { return p.Transformed }) && (i != 0 || !nonmodal) {
+			return fmt.Errorf("card %q: a permission to cast it transformed not on the front face of a nonmodal double-faced card", c.faces[i].Name) // 712.8a, 712.8d
 		}
 	}
 	return nil

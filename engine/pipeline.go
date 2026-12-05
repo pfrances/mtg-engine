@@ -288,11 +288,11 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 		if perm.r.From != o.zone || perm.view.you != p || !g.availableTo(id, p) {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
-		as := forms
+		faces := forms
 		if perm.r.Transformed {
-			as = transformed // 712.8a
+			faces = transformed // 712.8a
 		}
-		for _, as := range as {
+		for _, as := range faces {
 			if perm.ref.ofOtherFace(as) && (!perm.r.Transformed || perm.ref.face != "") {
 				continue // the front face's ability to cast it transformed counts for the back face (712.8d)
 			}
