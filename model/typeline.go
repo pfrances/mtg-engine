@@ -65,3 +65,9 @@ const allSupertypes SupertypeSet = 1<<(SupertypeWorld+1) - 1<<SupertypeBasic
 
 // Has reports whether the set holds the supertype.
 func (s SupertypeSet) Has(t Supertype) bool { return s&(1<<t) != 0 }
+
+// TypeLine is the card types and subtypes an object becomes (205.1a).
+type TypeLine struct {
+	Types    TypeSet
+	Subtypes List[string]
+}

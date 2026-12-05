@@ -182,10 +182,11 @@ type castCtx struct {
 	targets []Target
 }
 
-// spellAs is the characteristics of a card in a form it would be cast in (601.3e).
+// spellAs is the characteristics of a card in a form it would be cast in (601.3e), bestowed or not (702.103d).
 type spellAs struct {
-	as string
-	c  characteristics
+	as       string
+	bestowed bool
+	c        characteristics
 }
 
 func newCastCtx(p PlayerID, id ObjectID) *castCtx { return &castCtx{p: p, id: id} }
@@ -200,12 +201,20 @@ func (g *Game) rules(cc *castCtx) *inForce {
 }
 
 // spell returns the card's characteristics in the form as ([Game.characteristicsAs]), computed once.
-func (g *Game) spell(cc *castCtx, as string) characteristics {
-	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.as == as }); i >= 0 {
+func (g *Game) spell(cc *castCtx, as string) characteristics { return g.spellIn(cc, as, false) }
+
+// castAs returns the card's characteristics as the spell it would be, cast that way: in the form, and, for its bestow cost, bestowed (702.103d).
+func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
+	return g.spellIn(cc, way.As, way.Cost == model.BestowCost)
+}
+
+// spellIn returns the card's characteristics in the form as, bestowed or not, computed once.
+func (g *Game) spellIn(cc *castCtx, as string, bestowed bool) characteristics {
+	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.as == as && s.bestowed == bestowed }); i >= 0 {
 		return cc.spells[i].c
 	}
-	c := g.beginningAs(cc.id, as, cc.p)
-	cc.spells = append(cc.spells, spellAs{as: as, c: c})
+	c := g.beginningAs(cc.id, as, bestowed, cc.p)
+	cc.spells = append(cc.spells, spellAs{as: as, bestowed: bestowed, c: c})
 	return c
 }
 
@@ -396,7 +405,7 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
-	spell := g.withFaceUp(g.objectWith(cand.id, g.spell(cc, cand.Way.As)), cand.Way.As)
+	spell := g.withFaceUp(g.objectWith(cand.id, g.castAs(cc, cand.Way)), cand.Way.As)
 	spell.Zone, spell.X, spell.Controller = zoneStack, cand.x, p
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
@@ -618,7 +627,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 		}
 		return candidate{}, CastChoices{}, err
 	}
-	announced, e := g.announce(cc.id, spellAbilityIn(g.spell(cc, way.As)), choices, cc.p)
+	announced, e := g.announce(cc.id, targetingIn(g.castAs(cc, way)), choices, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}

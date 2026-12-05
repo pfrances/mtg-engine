@@ -44,6 +44,9 @@ type CardDef struct {
 	// ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a).
 	ExileInsteadOfGraveyard bool
 
+	// Enchant is an Aura's enchant ability (702.5a); nil for what isn't an Aura.
+	Enchant *ObjectFilter
+
 	// forms are the forms it may be cast in besides itself (601.3e), and formsOnly reports whether it may be cast in those only: a split card (709.3).
 	forms     []form
 	formsOnly bool

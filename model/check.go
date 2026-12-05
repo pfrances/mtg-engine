@@ -55,6 +55,9 @@ func (v *CopiableValues) check() error {
 			return fmt.Errorf("triggered ability %d: %w", i, err)
 		}
 	}
+	if err := v.checkAura(); err != nil {
+		return err
+	}
 	for _, a := range v.AlternativeCosts {
 		if a.Name == "" || a.Of == nil {
 			return errors.New("an alternative cost without a name or a cost") // 118.9

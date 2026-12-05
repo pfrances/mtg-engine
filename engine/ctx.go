@@ -75,6 +75,7 @@ func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
 		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
 		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped && o.zone == zoneExile,
+		AttachedTo: o.attachedTo,
 	}, o.form)
 }
 

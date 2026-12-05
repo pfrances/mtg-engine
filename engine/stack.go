@@ -102,6 +102,8 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	g.objects[spell].x = choices.X                            // 107.3a
 	g.objects[spell].warped = cand.Way.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
+	// 702.103b: cast bestowed, it is an Aura spell
+	g.objects[spell].bestowed = cand.Way.Cost == model.BestowCost
 	g.payCost(p, spell, cost, choices.X)
 	if g.def(spell).SacrificeCost != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
@@ -157,6 +159,8 @@ func (g *Game) resolveTop() {
 	case g.isAbility(top):
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
+	case g.isAuraSpell(top):
+		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
 		warped := g.objects[top].warped
 		perm := g.moveObjectAs(top, zoneBattlefield, g.controller(top), g.objects[top].form) // 608.3a; prototyped, it stays so (719.3b)

@@ -31,7 +31,8 @@ func sameCharacteristics(a, b characteristics) bool {
 	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
-		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator
+		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
+		(a.enchant == nil) == (b.enchant == nil)
 }
 
 // UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
@@ -333,3 +334,8 @@ func HasType(g *Game, id ObjectID, t CardType) bool { return g.characteristics(i
 
 // Colors returns the object's colors (105.2), as a card sees it.
 func Colors(g *Game, id ObjectID) model.Colors { return g.view(id, g.owner(id)).Object(id).Colors() }
+
+// HasSubtype reports whether the object has the subtype, as the layers make it.
+func HasSubtype(g *Game, id ObjectID, subtype string) bool {
+	return g.characteristics(id).subtypes.Has(subtype)
+}

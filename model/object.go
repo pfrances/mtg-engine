@@ -25,6 +25,8 @@ type Object struct {
 	// and FrontCost is then the mana cost of its front face, which its mana value is calculated from (202.3b).
 	Transformed bool
 	FrontCost   ManaCost
+	// AttachedTo is, for a permanent, the object it is attached to (301.5a, 303.4b); 0 for none.
+	AttachedTo ObjectID
 }
 
 // ObjectKind is what an object is (109.1), which its zone decides: it is the same as long as the object exists (400.7).

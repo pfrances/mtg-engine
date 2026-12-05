@@ -71,6 +71,9 @@ type object struct {
 	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	lastKnown *characteristics
+	// attachedTo is the object the permanent is attached to (303.4b); 0 for none. bestowed reports whether the spell or permanent is bestowed (702.103b).
+	attachedTo ObjectID
+	bestowed   bool
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -127,6 +130,8 @@ type characteristics struct {
 	toughness     int
 	// colorIndicator is the colors of its color indicator (204.2).
 	colorIndicator model.Colors
+	// enchant is its enchant ability (702.5a), which an Aura has; nil for none.
+	enchant *ObjectFilter
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
@@ -151,7 +156,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 
 // characteristicsAs returns the characteristics the object has, or would have, cast in the form ("" for itself), in layers.
 func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
-	if g.layerSources == 0 && len(g.copiable(id, as).SelfGrants) == 0 {
+	if g.layerSources == 0 && len(g.copiable(id, as).SelfGrants) == 0 && !g.objects[id].bestowed {
 		c := g.printed(id, as)
 		table := [1]layeredRow{{id: id, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -165,11 +170,12 @@ func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
 
 // beginningAs returns the characteristics the card has, or would have, if the caster began to cast the card in the form: those it has in the zone it is in,
 // with the grants to itself it would have on the stack (601.3d, 113.6e), as the caster is the one they call "you" (109.5).
-func (g *Game) beginningAs(id ObjectID, as string, caster PlayerID) characteristics {
-	if g.layerSources == 0 && len(g.copiable(id, as).SelfGrants) == 0 {
+// Cast bestowed, it has them as the Aura it would be (702.103d).
+func (g *Game) beginningAs(id ObjectID, as string, bestowed bool, caster PlayerID) characteristics {
+	if g.layerSources == 0 && len(g.copiable(id, as).SelfGrants) == 0 && !bestowed {
 		return g.characteristicsAs(id, as)
 	}
-	return *rowOf(g.layeredAs(id, as, &beginning{id: id, as: as, caster: caster}), id).c
+	return *rowOf(g.layeredAs(id, as, &beginning{id: id, as: as, bestowed: bestowed, caster: caster}), id).c
 }
 
 // rowOf returns the object's row of the table, which has one.
@@ -214,7 +220,8 @@ func (g *Game) battlefieldLayers() []layeredRow {
 
 // layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
+// in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, what it is attached to and whether it is bestowed ([Game.resolveAura], [Game.unbestow]),
+// a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.LayeredEffect] reads nothing else.
 // TODO(#3): a change of control will have to call it too.
@@ -288,6 +295,7 @@ func (g *Game) printed(id ObjectID, as string) characteristics {
 		abilities:    def.Abilities,
 		power:        def.Power,
 		toughness:    def.Toughness,
+		enchant:      def.Enchant,
 	}
 	c.colorIndicator = def.ColorIndicator
 	return c
