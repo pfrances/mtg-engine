@@ -38,6 +38,11 @@ type object struct {
 	triggering *model.Triggering
 	// warped is, for a spell, whether it is cast for its warp cost (702.185c), and for a card in exile, whether it is a warped card (702.185b).
 	warped bool
+	// form is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e); "" for itself.
+	form string
+	// adventured reports whether the card is in exile as the Adventure it was cast as resolved (716.3d), and adventurer who cast it: they may cast it from there.
+	adventured bool
+	adventurer PlayerID
 	// exileInstead reports whether the spell was cast through a permission that exiles it rather than put it into a graveyard (614.1a).
 	exileInstead bool
 	// paid are the objects the caster of the spell sacrificed or chose as an additional cost (601.2b, 601.2h).
@@ -134,15 +139,30 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 	if o.lastKnown != nil {
 		return *o.lastKnown
 	}
-	c := g.printed(id)
+	return g.characteristicsAs(id, o.form)
+}
+
+// characteristicsAs returns the characteristics the object has, or would have, cast in the form ("" for itself), in layers.
+func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
+	c := g.printed(id, as)
 	table := [1]layeredRow{{id: id, c: &c}}
 	g.applyLayers(table[:])
 	return c
 }
 
-// printed returns the characteristics printed on the object's card (109.3).
-func (g *Game) printed(id ObjectID) characteristics {
+// copiable returns what layer 1 starts from (613.2): the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b).
+// A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
+func (g *Game) copiable(id ObjectID, as string) *CardDef {
 	def := g.cards[g.objects[id].card].def
+	if i := slices.IndexFunc(def.forms, func(f form) bool { return f.name == as }); i >= 0 {
+		return def.forms[i].def
+	}
+	return def
+}
+
+// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in.
+func (g *Game) printed(id ObjectID, as string) characteristics {
+	def := g.copiable(id, as)
 	return characteristics{
 		name:         def.Name,
 		cost:         def.Cost,

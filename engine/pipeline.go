@@ -9,7 +9,8 @@ package engine
 //  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
-// A [proposal] is the choices the player makes as they cast: the way, the permission, the optional costs, X. The engine chooses none of them.
+// A [proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
+// the spell is evaluated as that form only, 601.3e), the permission, the optional costs, X. The engine chooses none of them.
 // [Game.propose] checks the choices once made (601.2e). [Game.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):
 // every way, permission and optional cost there is, as there are few, with the values of X it may be cast with.
 // The rules say the mana values they cover as data ([model.Numbers]) and the rest as filters, which don't read X: the engine solves for X (601.3a).
@@ -110,7 +111,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 }
 
 // gameRules are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
-// and one's commander from the command zone, with the commander tax (903.8).
+// a card exiled as the Adventure one cast resolved, as itself (716.3d), and one's commander from the command zone, with the commander tax (903.8).
 func (g *Game) gameRules() model.CastRules {
 	warped := func(_ model.View, c model.Casting) bool {
 		o := &g.objects[c.Spell.ID]
@@ -119,9 +120,14 @@ func (g *Game) gameRules() model.CastRules {
 	commander := func(_ model.View, c model.Casting) bool {
 		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
 	}
+	adventured := func(_ model.View, c model.Casting) bool { // not as an Adventure again
+		o := &g.objects[c.Spell.ID]
+		return o.adventured && o.adventurer == c.Player && c.Spell.As == ""
+	}
 	return model.CastRules{Permissions: []model.CastPermission{
 		{From: zoneHand},
 		{From: zoneExile, Spells: warped},
+		{From: zoneExile, Spells: adventured},
 		{From: zoneCommand, Spells: commander, Tax: commanderTax},
 	}}
 }
@@ -150,12 +156,31 @@ func (g *Game) proposals(p PlayerID, id ObjectID, x int) []proposal {
 			continue // "your hand", "your graveyard", "your library": a card is in its owner's (400.3)
 		}
 		for _, way := range g.waysThrough(id, perm.r) {
-			for _, opt := range subsets(len(g.cards[o.card].def.OptionalCosts)) {
-				props = append(props, proposal{id: id, way: way, perm: perm, optional: opt, x: x})
+			for _, as := range g.formsFrom(id) {
+				way.As = as
+				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
+					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt, x: x})
+				}
 			}
 		}
 	}
 	return props
+}
+
+// formsFrom returns the forms the card may be cast in from the zone it is in, "" for itself (601.3e): itself, unless it is a split card (709.3),
+// then each form it has, fused from the hand only (702.102a).
+func (g *Game) formsFrom(id ObjectID) []string {
+	def := g.cards[g.objects[id].card].def
+	var forms []string
+	if !def.formsOnly {
+		forms = append(forms, "")
+	}
+	for _, f := range def.forms {
+		if !f.fromHand || g.objects[id].zone == zoneHand {
+			forms = append(forms, f.name)
+		}
+	}
+	return forms
 }
 
 // personal reports whether each player has a zone of that kind of their own (400.1): a permission from one names its "you"'s.
@@ -190,8 +215,8 @@ func (g *Game) waysThrough(id ObjectID, perm model.CastPermission) []CastWay {
 // casting returns the proposal as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b).
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a).
 func (g *Game) casting(p PlayerID, pr proposal) model.Casting {
-	spell := g.view(pr.id, p).Object(pr.id)
-	spell.Zone, spell.X, spell.Controller = zoneStack, pr.x, p
+	spell := g.objectWith(pr.id, g.characteristicsAs(pr.id, pr.way.As))
+	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, pr.x, p, pr.way.As
 	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
@@ -235,7 +260,7 @@ func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash
 func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool) (xs XValues, stage int, err error) {
 	c := g.casting(p, pr)
 	zero := g.xIsZero(pr, c)
-	def := g.cards[g.objects[pr.id].card].def
+	def := g.copiable(pr.id, pr.way.As)
 	switch {
 	case pr.x > 0 && zero:
 		return xs, 1, ErrIllegalX // 107.3b
@@ -358,7 +383,7 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 	if g.characteristics(id).types.Has(CardTypeLand) {
 		return proposal{}, ErrCantCastLand
 	}
-	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost}
+	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost, As: choices.As}
 	in := g.rulesInForce(id, p)
 	var legal []proposal
 	err, furthest, matched := ErrNotInHand, 0, false
@@ -391,8 +416,8 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 // plus and minus what the static abilities of permanents add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
 func (g *Game) totalCost(p PlayerID, pr proposal) Cost {
 	id := pr.id
-	c := g.characteristics(id)
-	def := g.cards[g.objects[id].card].def
+	c := g.characteristicsAs(id, pr.way.As)
+	def := g.copiable(id, pr.way.As)
 	v := g.view(id, p)
 	base := model.Cost{Mana: c.cost}
 	if pr.way.Cost != "" {

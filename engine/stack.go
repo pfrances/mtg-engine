@@ -25,6 +25,8 @@ type CastChoices struct {
 	X int
 	// Cost names the alternative cost the spell is cast for, such as [model.WarpCost], rather than its mana cost, which "" is (601.2b, 118.9a).
 	Cost string
+	// As names the form the card is cast in, as [CastWay.As] does: "" for itself (601.2b, 601.3e).
+	As string
 	// Via is the permission the player casts it through (601.3), as [Action.Via] names it; the zero Permission is the only one that allows it.
 	Via Permission
 	// Optional are the optional costs the player pays (601.2b), by index into the card's: Rout's {2} for flash.
@@ -72,7 +74,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err := g.checkCost(p, id, payable(g.totalCost(p, pr), pr), choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	if choices, err = g.announce(id, g.spellAbility(id), choices, p); err != nil {
+	if choices, err = g.announce(id, spellAbilityIn(g.characteristicsAs(id, pr.way.As)), choices, p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
@@ -93,6 +95,7 @@ func (g *Game) putOnStack(p PlayerID, pr proposal, choices CastChoices) {
 	}
 	spell := g.moveObject(id, zoneStack, p)
 	g.objects[spell].exileInstead = pr.perm.r.ExileInstead
+	g.objects[spell].form = pr.way.As                        // 601.3e
 	g.setChoices(spell, choices.Modes, choices.Targets)      // 601.2b-c
 	g.objects[spell].x = choices.X                           // 107.3a
 	g.objects[spell].warped = choices.Cost == model.WarpCost // 702.185c
@@ -153,8 +156,9 @@ func (g *Game) resolveTop() {
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.IsPermanent():
-		warped := g.objects[top].warped
+		warped, as := g.objects[top].warped, g.objects[top].form
 		perm := g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
+		g.objects[perm].form = as                                     // prototyped, it stays so (719.3b)
 		if warped {
 			g.scheduleWarpExile(perm) // 702.185a
 		}
@@ -162,9 +166,13 @@ func (g *Game) resolveTop() {
 		if ability != nil {
 			g.resolve(top, ability)
 		}
-		if g.objects[top].exileInstead {
+		switch {
+		case g.objects[top].exileInstead:
 			g.moveObject(top, zoneExile, g.owner(top)) // 614.1a: "exile it instead"
-		} else {
+		case g.isAdventure(top):
+			card := g.moveObject(top, zoneExile, g.owner(top)) // 716.3d
+			g.objects[card].adventured, g.objects[card].adventurer = true, g.controller(top)
+		default:
 			g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
 		}
 	}
@@ -176,8 +184,10 @@ func (g *Game) resolveTop() {
 // spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):
 // its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
 // It returns nil for a spell without one, and for a permanent spell, which has none (113.3a).
-func (g *Game) spellAbility(id ObjectID) *Ability {
-	c := g.characteristics(id)
+func (g *Game) spellAbility(id ObjectID) *Ability { return spellAbilityIn(g.characteristics(id)) }
+
+// spellAbilityIn returns the spell ability an object with the characteristics has, as [Game.spellAbility] does.
+func spellAbilityIn(c characteristics) *Ability {
 	if !c.types.Has(CardTypeInstant) && !c.types.Has(CardTypeSorcery) {
 		return nil
 	}
@@ -188,6 +198,11 @@ func (g *Game) spellAbility(id ObjectID) *Ability {
 		}
 	}
 	return nil
+}
+
+// isAdventure reports whether the spell was cast as an Adventure (716.3).
+func (g *Game) isAdventure(id ObjectID) bool {
+	return g.objects[id].form != "" && g.copiable(id, g.objects[id].form).Subtypes.Has(model.SubtypeAdventure)
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).

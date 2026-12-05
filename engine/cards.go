@@ -39,6 +39,17 @@ type CardDef struct {
 	SacrificeCost, ChooseCost *ObjectFilter
 	Power                     int // a creature's power (208.1)
 	Toughness                 int // a creature's toughness (208.1)
+
+	// forms are the forms it may be cast in besides itself (601.3e), and formsOnly reports whether it may be cast in those only: a split card (709.3).
+	forms     []form
+	formsOnly bool
+}
+
+// form is a form a card may be cast in: what the spell, and the permanent it becomes, are then (709.3b, 716.3b, 719.3b).
+type form struct {
+	name     string
+	def      *CardDef
+	fromHand bool // fused, from the hand only (702.102a)
 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).

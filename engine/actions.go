@@ -23,10 +23,12 @@ const (
 	ActionActivate                   // activate an activated ability that isn't a mana ability (602.2)
 )
 
-// CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9).
+// CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9),
+// as itself ("") or in the form of that name (601.3e): a half of a split card or [model.FormFused], its Adventure, [model.FormPrototype].
 type CastWay struct {
 	From model.Zone
 	Cost string
+	As   string
 }
 
 // Action is one thing the player who has priority can do now.

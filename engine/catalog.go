@@ -22,6 +22,10 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 			return nil, fmt.Errorf("building a catalog: %w", err)
 		}
 		def := definition(card.Front())
+		for _, f := range card.Forms() {
+			def.forms = append(def.forms, form{name: f.Name, def: definition(f.Values), fromHand: f.FromHand})
+		}
+		def.formsOnly = !card.CastAsItself()
 		if _, ok := c.defs[def.Name]; ok {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", def.Name)
 		}

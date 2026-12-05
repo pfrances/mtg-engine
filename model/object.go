@@ -18,6 +18,9 @@ type Object struct {
 	// Warped reports whether it is a card exiled by the delayed triggered ability of a warp ability (702.185b).
 	Warped bool
 	X      int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)
+	// As is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e): a half, its Adventure,
+	// [FormPrototype]; "" for one cast as itself.
+	As string
 }
 
 // ObjectKind is what an object is (109.1), which its zone decides: it is the same as long as the object exists (400.7).

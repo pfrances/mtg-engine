@@ -252,3 +252,13 @@ func CostLife(c Cost) int { return c.life(0) }
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
 func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
+
+// ManaValue returns the object's mana value (202.3).
+func ManaValue(g *Game, id ObjectID) int { return g.characteristics(id).cost.ManaValue() }
+
+// AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers, nil for any:
+// a rule a test needs that no card of the catalog has.
+func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
+	setUp(g)
+	g.addEffect(continuousEffect{you: p, cast: &model.CastRules{Permissions: []model.CastPermission{{From: zoneGraveyard, Spells: spells}}}, duration: durationEndOfTurn})
+}
