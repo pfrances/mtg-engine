@@ -199,7 +199,7 @@ func (g *Game) spell(cc *castCtx, as string) characteristics {
 	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.as == as }); i >= 0 {
 		return cc.spells[i].c
 	}
-	c := g.characteristicsAs(cc.id, as)
+	c := g.beginningAs(cc.id, as, cc.p)
 	cc.spells = append(cc.spells, spellAs{as: as, c: c})
 	return c
 }
@@ -352,7 +352,7 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 
 // casting returns the candidate as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b),
 // and the modes and targets chosen, once they are (601.2b-c).
-// Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a).
+// Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
 	spell := g.objectWith(cand.id, g.spell(cc, cand.Way.As))

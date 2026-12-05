@@ -149,7 +149,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 
 // characteristicsAs returns the characteristics the object has, or would have, cast in the form ("" for itself), in layers.
 func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
-	if g.layerSources == 0 {
+	if g.layerSources == 0 && len(g.cards[g.objects[id].card].def.SelfGrants) == 0 {
 		c := g.printed(id, as)
 		table := [1]layeredRow{{id: id, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -158,7 +158,16 @@ func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
 	if o := &g.objects[id]; o.zone == zoneBattlefield && !o.gone && as == o.form {
 		return *rowOf(g.battlefieldLayers(), id).c
 	}
-	return *rowOf(g.layeredAs(id, as), id).c
+	return *rowOf(g.layeredAs(id, as, nil), id).c
+}
+
+// beginningAs returns the characteristics the card has, or would have, if the caster began to cast the card in the form: those it has in the zone it is in,
+// with the grants to itself it would have on the stack (601.3d, 113.6e), as the caster is the one they call "you" (109.5).
+func (g *Game) beginningAs(id ObjectID, as string, caster PlayerID) characteristics {
+	if g.layerSources == 0 && len(g.cards[g.objects[id].card].def.SelfGrants) == 0 {
+		return g.characteristicsAs(id, as)
+	}
+	return *rowOf(g.layeredAs(id, as, &beginning{id: id, caster: caster}), id).c
 }
 
 // rowOf returns the object's row of the table, which has one.
@@ -214,16 +223,21 @@ func (g *Game) ownForm(id ObjectID) string { return g.objects[id].form }
 
 // layeredAs returns the table of the characteristics of the permanents on the battlefield, then of the object id in the form it would be cast in,
 // with the layers applied (613.1), computed afresh.
-func (g *Game) layeredAs(id ObjectID, as string) []layeredRow {
-	return g.table([]ObjectID{id}, func(o ObjectID) string {
+// A spell that is beginning to be cast is treated as on the stack ([beginning]).
+func (g *Game) layeredAs(id ObjectID, as string, begin *beginning) []layeredRow {
+	return g.tableOf([]ObjectID{id}, func(o ObjectID) string {
 		if o == id {
 			return as
 		}
 		return g.objects[o].form
-	})
+	}, begin)
 }
 
 func (g *Game) table(others []ObjectID, form func(ObjectID) string) []layeredRow {
+	return g.tableOf(others, form, nil)
+}
+
+func (g *Game) tableOf(others []ObjectID, form func(ObjectID) string, begin *beginning) []layeredRow {
 	ids := slices.Clone(g.battlefield)
 	for _, id := range others {
 		if !slices.Contains(ids, id) {
@@ -236,7 +250,7 @@ func (g *Game) table(others []ObjectID, form func(ObjectID) string) []layeredRow
 		cs[i] = g.printed(id, form(id))
 		table[i] = layeredRow{id: id, c: &cs[i]}
 	}
-	g.applyLayers(table)
+	g.applyLayers(table, begin)
 	return table
 }
 

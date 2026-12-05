@@ -29,10 +29,11 @@ type CardDef struct {
 	// "As an additional cost to cast this spell, pay X life" is Cost{Life: ValueOfX()}. A spell isn't a permanent with an ability,
 	// so [checkDefinition] rejects the parts of a cost that act on one: tapping it, sacrificing it, removing counters from it.
 	AdditionalCost Cost
-	// AlternativeCosts, Own, Statics, OptionalCosts, Cast, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
+	// AlternativeCosts, Own, Statics, SelfGrants, OptionalCosts, Cast, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
 	AlternativeCosts          []model.AlternativeCost
 	Own                       model.CastRules
 	Statics                   model.Statics
+	SelfGrants                []model.SelfGrant
 	OptionalCosts             []model.OptionalCost
 	Cast                      model.CastFunc
 	SacrificeCost, ChooseCost *ObjectFilter
@@ -51,8 +52,8 @@ type form struct {
 	fromHand bool // fused, from the hand only (702.102a)
 }
 
-// inLayers reports whether the card has a static ability that applies in a layer (613.1).
-func (c *CardDef) inLayers() bool { return len(c.Statics.Layered) > 0 }
+// inLayers reports whether the card has a static ability that applies in a layer (613.1), which a grant to itself is on the battlefield.
+func (c *CardDef) inLayers() bool { return len(c.Statics.Layered) > 0 || len(c.SelfGrants) > 0 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
 // TODO(#18): the mana symbols in its rules text, its characteristic-defining abilities and its color indicator count too.
