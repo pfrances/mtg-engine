@@ -877,6 +877,31 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	}
 }
 
+// TestRule719_3b_PrototypedPermanentEntersPrototyped checks 719.3b, 603.6a, 603.10: a prototyped permanent spell enters the battlefield prototyped,
+// so that an ability that triggers as it enters sees its prototype's power, toughness and mana value.
+func TestRule719_3b_PrototypedPermanentEntersPrototyped(t *testing.T) {
+	t.Parallel()
+
+	// "Whenever a creature with mana value 3 and power 3 enters, you gain 1 life."
+	greeter := testCreature("Greeter", model.Whenever(model.Each(func(v model.View, e model.EnteredZone) bool {
+		o := v.Object(e.Object)
+		return e.To == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && o.ManaValue() == 3 && o.Power == 3
+	}), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
+	g := mustNewMainPhaseWith(t, nil, greeter)
+	engine.PutOntoBattlefield(g, 0, "Greeter")
+	life := g.Life(0)
+
+	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
+	mustCastID(t, g, 0, card, engine.CastChoices{As: model.FormPrototype}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	for len(g.Stack()) > 0 {
+		passAll(g)
+	}
+
+	if got := g.Life(0); got != life+1 {
+		t.Errorf("Life(0) = %d, want %d: Greeter's ability triggered on Phyrexian Fleshgorger entering as a 3/3 with mana value 3", got, life+1)
+	}
+}
+
 // TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft checks 800.4g, 800.4a: another opponent of the controller makes a choice required of one who has left the game,
 // who isn't an opponent anymore and no action is done to.
 func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {

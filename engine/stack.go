@@ -165,10 +165,8 @@ func (g *Game) resolveTop() {
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.IsPermanent():
-		warped, as := g.objects[top].warped, g.objects[top].form
-		perm := g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
-		g.objects[perm].form = as                                     // prototyped, it stays so (719.3b)
-		g.layersChanged()                                             // what triggered as it entered read it without its form
+		warped := g.objects[top].warped
+		perm := g.moveObjectAs(top, zoneBattlefield, g.controller(top), g.objects[top].form) // 608.3a; prototyped, it stays so (719.3b)
 		if warped {
 			g.scheduleWarpExile(perm) // 702.185a
 		}

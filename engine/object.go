@@ -202,7 +202,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 
 // layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// with the form it was cast in ([Game.resolveTop]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
+// in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.KeywordGrant] or [model.AbilityLoss] reads nothing else.
 // TODO(#3): a change of control will have to call it too.
@@ -365,7 +365,7 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 }
 
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
-// For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.moveObject].
+// For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.moveObjectAs].
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	return g.putObject(object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
 }
@@ -393,16 +393,22 @@ func (g *Game) putObject(o object) ObjectID {
 }
 
 // moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
-// Every zone change goes through it, and it records the zone change as two events of one batch, one for the object that left and one for the object it became. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
+// Every zone change goes through it or [Game.moveObjectAs], which records the zone change as two events of one batch, one for the object that left and one for the object it became. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
 // A permanent that leaves the battlefield leaves combat (506.4).
 // An object that has ceased to exist can't move, its card being another object now (400.7): moveObject does nothing for it and returns 0.
 func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
+	return g.moveObjectAs(id, to, controller, "")
+}
+
+// moveObjectAs is [Game.moveObject] for an object that becomes one in the form, "" for itself: a prototyped spell becomes a prototyped permanent (719.3b),
+// which it already is as the events of its move are recorded, so that what triggers as it enters, and looks back at it then, sees it so (603.6a, 603.10).
+func (g *Game) moveObjectAs(id ObjectID, to zone, controller PlayerID, as string) ObjectID {
 	if !g.exists(id) {
 		return 0
 	}
 	from := g.objects[id].zone
 	g.takeOut(id)
-	moved := g.putCard(g.objects[id].card, to, controller)
+	moved := g.putObject(object{card: g.objects[id].card, zone: to, controller: controller, enteredTurn: g.turn, form: as})
 	g.beginSimultaneous()
 	g.record(model.LeftZone{Object: id, Became: moved, From: from, To: to})
 	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
