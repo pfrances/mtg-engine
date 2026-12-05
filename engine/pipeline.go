@@ -688,6 +688,9 @@ func (g *Game) spellsCast(p PlayerID) int {
 
 // Allow creates a continuous effect that holds the rules about casting, which lasts as long as until says (611.2a).
 func (r *resolution) Allow(rules model.CastRules, until model.Until) {
+	if !r.g.checkCasting(r.source, &rules) {
+		return
+	}
 	d := map[model.Until]duration{
 		model.UntilEndOfTurn: durationEndOfTurn, model.UntilEndOfYourNextTurn: durationEndOfYourNextTurn, model.UntilObjectsChange: durationObjects,
 	}[until]

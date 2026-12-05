@@ -56,17 +56,18 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost without a name or a cost") // 118.9
 		}
 	}
-	if err := v.Own.check(); err != nil {
+	if err := v.Own.Check(); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
-	if err := v.Statics.Cast.check(); err != nil {
+	if err := v.Statics.Cast.Check(); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
 	}
 	return nil
 }
 
-// check returns why the rules can't be applied, if they can't (601.3).
-func (rs *CastRules) check() error {
+// Check returns why the rules can't be applied, if they can't (601.3). A catalog checks the rules its cards hold; the engine checks, if the game verifies,
+// those a resolving spell or ability creates.
+func (rs *CastRules) Check() error {
 	for _, p := range rs.Permissions {
 		if p.Spells == nil {
 			return errors.New("a permission without the spells it covers")

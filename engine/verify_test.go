@@ -121,3 +121,38 @@ func TestVerifyTellsOfATriggeredAbilityThatDoesntFit(t *testing.T) {
 		})
 	}
 }
+
+// TestVerifyTellsOfRulesAboutCastingThatDontFit checks that a game that is verified tells of the rules about casting a resolving spell creates
+// that can't be applied, as a permission that doesn't say which spells it covers, which no catalog could check, and doesn't apply them (601.3).
+func TestVerifyTellsOfRulesAboutCastingThatDontFit(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		rules model.CastRules
+		want  bool
+	}{
+		"fits":                   {rules: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell}}}},
+		"a permission":           {rules: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard}}}, want: true},
+		"a prohibition":          {rules: model.CastRules{Prohibitions: []model.CastProhibition{{Text: "You can't cast spells."}}}, want: true},
+		"as though it had flash": {rules: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}, want: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var told int
+			cfg := testConfig(t,
+				instant("Allow", model.Do(func(ctx model.Ctx) { ctx.Allow(test.rules, model.UntilEndOfTurn) })),
+				instant("Spell", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
+			cfg.Verify = func(error) { told++ }
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustCastWith(t, g, 0, "Allow", engine.CastChoices{})
+			passAll(g)
+
+			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
+			if got := told > 0; got != test.want {
+				t.Errorf("told %d times of the rules about casting, want some %t", told, test.want)
+			}
+		})
+	}
+}
