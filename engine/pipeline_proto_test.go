@@ -227,6 +227,61 @@ func TestPrototypePipeline(t *testing.T) {
 		checkLines(t, g, "Grizzly Bears")
 	})
 
+	t.Run("2 Vedalken Orrery: the spell is cast as though it had flash, and doesn't have it (601.3b)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+		priorityTo(t, g, 0)
+		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+		if bears := lastIn(g.Stack()); engine.HasKeyword(g, bears, model.KeywordFlash) {
+			t.Errorf("Grizzly Bears cast through Vedalken Orrery has flash on the stack")
+		}
+	})
+
+	t.Run("2 Lurrus and Vedalken Orrery: a permission from one, the timing from the other", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+		engine.PutInGraveyard(g, 0, "Grizzly Bears")
+		mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+		priorityTo(t, g, 0)
+		checkLines(t, g, "Grizzly Bears")
+		engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+		checkLines(t, g, "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)")
+	})
+
+	t.Run("2 Borne Upon a Wind: as though they had flash, a rule a resolution creates for the turn (611.2c)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutInHand(g, 0, "Grizzly Bears")
+		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Borne Upon a Wind")[0], engine.CastChoices{}, U, U)
+		mustResolveStack(t, g)
+		mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+		priorityTo(t, g, 0)
+		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)") // a card it didn't affect as it began
+		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+		priorityTo(t, g, 0)
+		checkLines(t, g, "Grizzly Bears") // this turn only
+	})
+
+	t.Run("2 Teferi, Mage of Zhalfir: flash given to cards in every zone but the battlefield (613.1f, 702.8a)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
+		mine := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+		theirs := engine.PutInHand(g, 1, "Grizzly Bears")[0]
+		onBattlefield := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		for _, c := range []struct {
+			name string
+			id   engine.ObjectID
+			want bool
+		}{{"your card in hand", mine, true}, {"an opponent's card", theirs, false}, {"your permanent", onBattlefield, false}} {
+			if got := engine.HasKeyword(g, c.id, model.KeywordFlash); got != c.want {
+				t.Errorf("%s: has flash = %v, want %v", c.name, got, c.want)
+			}
+		}
+		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+		priorityTo(t, g, 0)
+		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)")
+	})
+
 	t.Run("3 Berserk: the card's own prohibition on timing", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

@@ -32,9 +32,9 @@ type CopiableValues struct {
 	Static CastRules
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
 	Cast CastFunc
-	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with the keywords it gives the spell: Rout's {2} for flash.
+	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with what it allows: Rout's {2} for casting it as though it had flash.
 	OptionalCosts []OptionalCost
-	// Grants are its static abilities that give objects keywords while it is on the battlefield (613.1f): Vedalken Orrery's flash.
+	// Grants are its static abilities that give objects keywords while it is on the battlefield (613.1f): Teferi, Mage of Zhalfir's flash.
 	Grants []KeywordGrant
 	// SpellCosts are its static abilities that change what spells cost while it is on the battlefield (611.3).
 	SpellCosts []SpellCostEffect

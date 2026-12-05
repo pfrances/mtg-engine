@@ -98,8 +98,8 @@ func (g *Game) endEffects() {
 // it applies every layer in order, the continuous effects of each in the order they were created, which is their timestamp order (613.7a),
 // and, in layer 7c, counters (613.4c).
 // Each layer applies to the whole table before the next one does.
-// Only a table of one row is passed today, [Game.characteristics]'s, as no effect yet depends on another object's characteristics;
-// several rows come with static abilities, whose effects do (613.6).
+// Only a table of one row is passed today, [Game.characteristics]'s, as no effect yet depends on another object's characteristics:
+// the static abilities that give keywords read the object they give them to only; several rows come with those that read others (613.6).
 func (g *Game) applyLayers(table []layeredRow) {
 	for l := layerCopy; l <= layerPTSwitch; l++ {
 		for i := range g.effects {
@@ -107,12 +107,36 @@ func (g *Game) applyLayers(table []layeredRow) {
 				applyEffect(e, table)
 			}
 		}
+		if l == layerAbility {
+			g.applyGrants(table)
+		}
 		if l == layerPTModify {
 			for i := range table {
 				c := &g.objects[table[i].id].counters
 				n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
 				table[i].c.power += n
 				table[i].c.toughness += n
+			}
+		}
+	}
+}
+
+// applyGrants applies, in layer 6, the static abilities of permanents that give keywords (613.1f) to the rows of the table they affect, in every zone (611.3a).
+// Each reads an object as the layers before 6 have made it.
+// PROTOTYPE: they apply after the effects of resolutions rather than in timestamp order (613.7), which only matters once an effect removes abilities;
+// and the grant is the card's, not the permanent's as the layers make it, which matters once a permanent can lose it (613.8).
+func (g *Game) applyGrants(table []layeredRow) {
+	for _, perm := range g.battlefield {
+		grants := g.cards[g.objects[perm].card].def.Grants
+		if len(grants) == 0 {
+			continue
+		}
+		v := g.view(perm, g.controller(perm))
+		for _, gr := range grants {
+			for i := range table {
+				if r := &table[i]; gr.Objects(v, g.objectWith(r.id, *r.c)) {
+					r.c.keywords |= gr.Keywords
+				}
 			}
 		}
 	}

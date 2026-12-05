@@ -3,7 +3,8 @@ package engine
 // PROTOTYPE (explore/cast-pipeline): whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
 //
 //  1. permissions ([Game.covers]): the permission the player casts it through allows it, from the zone it is in, for the cost they chose (601.3);
-//  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a);
+//  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a),
+//     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
 //  3. prohibitions ([prohibited]): none applies (101.2, 601.3);
 //  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
@@ -55,16 +56,27 @@ type rule[T any] struct {
 	r    T
 }
 
+// inForce are the rules about casting a card that are in force, of each kind.
+type inForce struct {
+	perms   []rule[model.CastPermission]
+	prohibs []rule[model.CastProhibition]
+	flash   []rule[model.CastFilter] // "you may cast ... as though they had flash" (601.3b)
+}
+
 // rulesInForce returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
 // and the static abilities of permanents.
-func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPermission], prohibs []rule[model.CastProhibition]) {
+func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
+	var in inForce
 	add := func(ref Permission, v *view, rs model.CastRules) {
 		for i, r := range rs.Permissions {
 			ref.index = i
-			perms = append(perms, rule[model.CastPermission]{ref, v, r})
+			in.perms = append(in.perms, rule[model.CastPermission]{ref, v, r})
 		}
 		for _, r := range rs.Prohibitions {
-			prohibs = append(prohibs, rule[model.CastProhibition]{ref, v, r})
+			in.prohibs = append(in.prohibs, rule[model.CastProhibition]{ref, v, r})
+		}
+		for _, r := range rs.AsThoughFlash {
+			in.flash = append(in.flash, rule[model.CastFilter]{ref, v, r})
 		}
 	}
 	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
@@ -77,7 +89,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPer
 	for _, perm := range g.battlefield {
 		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
 	}
-	return perms, prohibs
+	return in
 }
 
 // gameRules are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
@@ -111,9 +123,8 @@ type proposal struct {
 // each way each permission that is theirs gives, with each set of the optional costs.
 func (g *Game) proposals(p PlayerID, id ObjectID, x int) []proposal {
 	o := &g.objects[id]
-	perms, _ := g.rulesInForce(id, p)
 	var props []proposal
-	for _, perm := range perms {
+	for _, perm := range g.rulesInForce(id, p).perms {
 		if perm.r.From != o.zone || perm.view.you != p {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
@@ -158,24 +169,11 @@ func (g *Game) waysThrough(id ObjectID, perm model.CastPermission) []CastWay {
 	return ways
 }
 
-// casting returns the proposal as the rules about casting see it: the card as it would be on the stack, with its X and the keywords the optional costs
-// paid give it (601.3a-c).
-// PROTOTYPE: the static abilities of permanents that give keywords apply here only, to the spell proposed; the engine would apply them in layer 6 (613.1f).
+// casting returns the proposal as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b).
+// Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a).
 func (g *Game) casting(p PlayerID, pr proposal) model.Casting {
 	spell := g.view(pr.id, p).Object(pr.id)
 	spell.Zone, spell.X, spell.Controller = zoneStack, pr.x, p
-	def := g.cards[g.objects[pr.id].card].def
-	for _, i := range pr.optional {
-		spell.Keywords |= def.OptionalCosts[i].Keywords
-	}
-	for _, perm := range g.battlefield {
-		v := g.view(perm, g.controller(perm))
-		for _, gr := range g.cards[g.objects[perm].card].def.Grants {
-			if gr.Objects(v, spell) {
-				spell.Keywords |= gr.Keywords
-			}
-		}
-	}
 	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
@@ -197,9 +195,20 @@ func (g *Game) covers(perm rule[model.CastPermission], c model.Casting) bool {
 }
 
 // timing reports whether the player may cast the spell now (stage 2): at sorcery speed, or any time if it is an instant or has flash (117.1a, 702.8a),
-// read off the spell as it would be on the stack, with the keywords the optional costs paid and the static abilities of permanents give it.
-func timing(c model.Casting) bool {
-	return c.SorceryTiming || c.Spell.Types.Has(CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash)
+// read off the spell as it would be on the stack, or if they may cast it as though it had flash (601.3b-c).
+func timing(c model.Casting, asThoughFlash bool) bool {
+	return c.SorceryTiming || c.Spell.Types.Has(CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash) || asThoughFlash
+}
+
+// asThoughFlash reports whether player p may cast the proposal as though it had flash: an optional cost they pay allows it (601.3c),
+// or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
+func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash []rule[model.CastFilter]) bool {
+	for _, i := range pr.optional {
+		if def.OptionalCosts[i].AsThoughFlash {
+			return true
+		}
+	}
+	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && (r.r == nil || r.r(r.view, c)) })
 }
 
 // prohibited reports whether a prohibition applies to the casting (stage 3).
@@ -212,14 +221,15 @@ func prohibited(c model.Casting, prohibs []rule[model.CastProhibition]) bool {
 // as a value of X could get around it (601.3a).
 // PROTOTYPE: a prohibition no value of X gets around, as Gaddock Teeg's "spells with {X} in their mana costs", lets it begin all the same:
 // casting it then fails, which is the game going back to before it was proposed (601.2e, 734).
-func (g *Game) checkProposal(p PlayerID, pr proposal, prohibs []rule[model.CastProhibition], beginning bool) (stage int, err error) {
+func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool) (stage int, err error) {
 	c := g.casting(p, pr)
+	def := g.cards[g.objects[pr.id].card].def
 	switch {
 	case !g.covers(pr.perm, c):
 		return 1, ErrNotInHand // no permission covers it: as good as not there
-	case !timing(c):
+	case !timing(c, asThoughFlash(p, pr, def, c, in.flash)):
 		return 2, ErrCantCastNow
-	case prohibited(c, prohibs) && (!beginning || g.cards[g.objects[pr.id].card].def.Cost.X == 0):
+	case prohibited(c, in.prohibs) && (!beginning || def.Cost.X == 0):
 		return 3, ErrProhibited
 	}
 	return 0, nil
@@ -231,11 +241,11 @@ func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
 	if g.characteristics(id).types.Has(CardTypeLand) {
 		return nil, ErrCantCastLand
 	}
-	_, prohibs := g.rulesInForce(id, p)
+	in := g.rulesInForce(id, p)
 	err = ErrNotInHand
 	furthest := 0
 	for _, pr := range g.proposals(p, id, 0) {
-		stage, e := g.checkProposal(p, pr, prohibs, true)
+		stage, e := g.checkProposal(p, pr, in, true)
 		if e == nil {
 			props = append(props, pr)
 		} else if stage > furthest {
@@ -258,7 +268,7 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 		return proposal{}, ErrCantCastLand
 	}
 	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost}
-	_, prohibs := g.rulesInForce(id, p)
+	in := g.rulesInForce(id, p)
 	var legal []proposal
 	err, furthest, matched := ErrNotInHand, 0, false
 	props := g.proposals(p, id, choices.X)
@@ -267,7 +277,7 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 			continue
 		}
 		matched = true
-		stage, e := g.checkProposal(p, pr, prohibs, false)
+		stage, e := g.checkProposal(p, pr, in, false)
 		if e == nil {
 			legal = append(legal, pr)
 		} else if stage > furthest {
@@ -321,8 +331,7 @@ func (g *Game) totalCost(p PlayerID, pr proposal) Cost {
 // namedCost returns the alternative cost of that name the card may be cast for (118.9): one a permission in force gives, as the card's own warp does,
 // or one of the card's alternative costs.
 func (g *Game) namedCost(id ObjectID, name string, spell model.Object) model.Cost {
-	perms, _ := g.rulesInForce(id, spell.Controller)
-	for _, perm := range perms {
+	for _, perm := range g.rulesInForce(id, spell.Controller).perms {
 		if perm.r.Instead != nil && perm.r.Instead.Name == name {
 			return perm.r.Instead.Of(spell)
 		}

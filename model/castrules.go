@@ -6,12 +6,12 @@ import "slices"
 //
 //  1. permissions: some rule or effect lets them cast it, from the zone it is in, for some cost (601.3);
 //  2. timing: it is a time they may cast it: as a sorcery, or any time if the spell is an instant or has flash (117.1a, 702.8a),
-//     which it reads off the spell as it reads its types;
+//     which it reads off the spell as it reads its types, or if a rule lets them cast it as though it had flash (601.3b-c);
 //  3. prohibitions: nothing says they can't, and "can't" wins over "can" (101.2, 601.3);
 //  4. cost: the total cost, then what applies to the total cost itself (601.2f);
 //  5. payment: what mana can pay it (601.2g-h).
 //
-// Stages 1 and 3 read the same two kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
+// Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
 // a card holds some about itself (Own), a permanent holds some while it is on the battlefield (Static), and a resolving spell or ability creates some
 // that last for a while ([Ctx.Allow]).
 
@@ -35,6 +35,10 @@ type CastFilter func(v View, c Casting) bool
 type CastRules struct {
 	Permissions  []CastPermission
 	Prohibitions []CastProhibition
+	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b): the spells it covers; nil is every spell.
+	// It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
+	// which a resolution can create for spells that don't exist yet.
+	AsThoughFlash []CastFilter
 }
 
 // CastPermission is "You may cast ...": the spells it covers, from which zone, and for which cost (601.3). It is always "you" who may:
@@ -66,19 +70,19 @@ type GrantedCost struct {
 	Of   func(spell Object) Cost
 }
 
-// KeywordGrant is a static ability that gives objects keywords (613.1f): "Creature cards you own have flash".
-// PROTOTYPE: "You may cast spells as though they had flash" is one too, that gives flash to the spells you would cast, as they would be on the stack:
-// the rules say the spell doesn't have flash (601.3b), which only matters to what reads its abilities.
+// KeywordGrant is a static ability of a permanent that gives objects keywords, in every zone (613.1f, 611.3a):
+// "Creature cards you own that aren't on the battlefield have flash". "As though they had flash" isn't one: see [CastRules].AsThoughFlash.
+// Objects reads the object as the layers before 6 make it.
 type KeywordGrant struct {
 	Objects  func(v View, o Object) bool
 	Keywords KeywordSet
 }
 
-// OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and the keywords the spell has if they do:
-// "You may cast this spell as though it had flash if you pay {2} more to cast it" is {2} for flash (601.3c).
+// OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:
+// "You may cast this spell as though it had flash if you pay {2} more to cast it" is {2}, AsThoughFlash (601.3c).
 type OptionalCost struct {
-	Extra    ManaCost
-	Keywords KeywordSet
+	Extra         ManaCost
+	AsThoughFlash bool
 }
 
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.

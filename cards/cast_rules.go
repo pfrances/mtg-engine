@@ -133,11 +133,39 @@ func hostageTaker() *model.OracleCard {
 }
 
 // You may cast spells as though they had flash.
-// PROTOTYPE: flash given to the spells you would cast (see [model.KeywordGrant]).
 func vedalkenOrrery() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Vedalken Orrery", ManaCost: mana(4), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Grants: []model.KeywordGrant{{Objects: spellYouCast, Keywords: model.NewKeywordSet(model.KeywordFlash)}},
+		Static: model.CastRules{AsThoughFlash: []model.CastFilter{nil}},
+	})
+}
+
+// You may cast spells this turn as though they had flash.
+// Draw a card.
+func borneUponAWind() *model.OracleCard {
+	return model.Instant(model.CopiableValues{Name: "Borne Upon a Wind", ManaCost: mana(1, model.ColorBlue)}, model.Do(func(ctx model.Ctx) {
+		ctx.Allow(model.CastRules{AsThoughFlash: []model.CastFilter{nil}}, model.UntilEndOfTurn)
+		ctx.Draw(1, ctx.You())
+	}))
+}
+
+// Flash
+// Creature cards you own that aren't on the battlefield have flash.
+// Each opponent can cast spells only any time they could cast a sorcery.
+func teferiMageOfZhalfir() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Teferi, Mage of Zhalfir", ManaCost: mana(2, model.ColorBlue, model.ColorBlue, model.ColorBlue),
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlash),
+		Grants: []model.KeywordGrant{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Owner == v.You() && o.Zone != model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
+			},
+			Keywords: model.NewKeywordSet(model.KeywordFlash),
+		}},
+		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
+		}}},
 	})
 }
 
@@ -146,7 +174,7 @@ func vedalkenOrrery() *model.OracleCard {
 func rout() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Rout", ManaCost: mana(3, model.ColorWhite, model.ColorWhite),
-		OptionalCosts: []model.OptionalCost{{Extra: mana(2), Keywords: model.NewKeywordSet(model.KeywordFlash)}},
+		OptionalCosts: []model.OptionalCost{{Extra: mana(2), AsThoughFlash: true}},
 	}, model.Do(func(ctx model.Ctx) { ctx.Destroy(ctx.Permanents(creature())...) }))
 }
 
@@ -256,9 +284,4 @@ func trinisphere() *model.OracleCard {
 			Minimum: 3,
 		}},
 	})
-}
-
-// spellYouCast is a spell you are casting, as it would be on the stack.
-func spellYouCast(v model.View, o model.Object) bool {
-	return o.Zone == model.ZoneStack && o.Controller == v.You()
 }

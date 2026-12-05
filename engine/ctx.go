@@ -59,13 +59,17 @@ func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.known(id) {
 		return model.Object{}
 	}
-	c := v.g.characteristics(id)
-	o := &v.g.objects[id]
+	return v.g.objectWith(id, v.g.characteristics(id))
+}
+
+// objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
+func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
+	o := &g.objects[id]
 	return model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
-		ID: id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
-		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped && o.zone == zoneExile,
+		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
+		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped && o.zone == zoneExile,
 	}
 }
 

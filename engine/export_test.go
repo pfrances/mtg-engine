@@ -242,3 +242,6 @@ func Fingerprint(g *Game) string { return g.fingerprint() }
 
 // CostLife returns the life the cost has its controller pay with X at 0 (PROTOTYPE, for the demo of [Game.Actions]).
 func CostLife(c Cost) int { return c.life(0) }
+
+// HasKeyword reports whether the object has the keyword, as the layers make it.
+func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
