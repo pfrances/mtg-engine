@@ -37,7 +37,9 @@ type Action struct {
 	// Via is, for ActionCast, the permission it is cast through (601.3), and Optional the optional costs paid (601.2b): choices to pass on in [CastChoices].
 	Via      Permission
 	Optional []int
-	Ability  int // for ActionActivate, the index of the ability
+	// X is, for ActionCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
+	X       XValues
+	Ability int // for ActionActivate, the index of the ability
 	// Cost is the total cost as the game is now (601.2f). It is what the player will pay unless what they choose as they cast changes it,
 	// as the value of X does, or a reduction that depends on the targets: the cost is only locked in after the targets (601.2c, 601.2f).
 	Cost Cost
@@ -64,7 +66,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		for _, pr := range props {
 			cost := g.totalCost(p, pr)
 			actions = append(actions, Action{
-				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr)),
+				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr)),
 			})
 		}
 	}

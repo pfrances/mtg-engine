@@ -19,6 +19,10 @@ func mana(generic int, colors ...model.Color) model.ManaCost {
 
 func yourOpponentCasts(v model.View, c model.Casting) bool { return model.IsOpponent(v, c.Player) }
 
+func noncreatureSpell(_ model.View, c model.Casting) bool {
+	return !c.Spell.Types.Has(model.CardTypeCreature)
+}
+
 // oneOf is a filter of castings of these objects only: once one changes zones, it is a new object (400.7), which the rules no longer cover.
 func oneOf(ids []model.ObjectID) model.CastFilter {
 	return func(_ model.View, c model.Casting) bool { return slices.Contains(ids, c.Spell.ID) }
@@ -46,8 +50,9 @@ func lurrusOfTheDreamDen() *model.OracleCard {
 		Static: model.CastRules{Permissions: []model.CastPermission{{
 			From: model.ZoneGraveyard, PerTurn: 1,
 			Spells: func(v model.View, c model.Casting) bool {
-				return c.Active == v.You() && c.Spell.Types.IsPermanent() && c.Spell.ManaValue() <= 2
+				return c.Active == v.You() && c.Spell.Types.IsPermanent()
 			},
+			ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtMost(2) },
 		}}},
 	})
 }
@@ -188,6 +193,7 @@ func teferiTimeRaveler() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
 		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
+			Text:   "Each opponent can cast spells only any time they could cast a sorcery.",
 		}}},
 	})
 }
@@ -200,6 +206,7 @@ func berserk() *model.OracleCard {
 		Name: "Berserk", ManaCost: mana(0, model.ColorGreen),
 		Own: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(_ model.View, c model.Casting) bool { return c.Step >= model.StepCombatDamage },
+			Text:   "Cast this spell only before the combat damage step.",
 		}}},
 	}, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 		for _, t := range targets {
@@ -215,6 +222,7 @@ func drannithMagistrate() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Wizard"), Power: 1, Toughness: 3,
 		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && c.From != model.ZoneHand },
+			Text:   "Your opponents can't cast spells from anywhere other than their hands.",
 		}}},
 	})
 }
@@ -226,7 +234,9 @@ func voidWinnower() *model.OracleCard {
 		Name: "Void Winnower", ManaCost: mana(9),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Eldrazi"), Power: 11, Toughness: 9,
 		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
-			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && c.Spell.ManaValue()%2 == 0 },
+			Spells:    yourOpponentCasts,
+			ManaValue: func(model.View, model.Casting) model.Numbers { return model.Even() },
+			Text:      "Your opponents can't cast spells with even mana values.",
 		}}},
 	})
 }
@@ -238,10 +248,39 @@ func gaddockTeeg() *model.OracleCard {
 		Name: "Gaddock Teeg", ManaCost: mana(0, model.ColorGreen, model.ColorWhite),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Kithkin", "Advisor"), Power: 2, Toughness: 2,
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
-			Spells: func(_ model.View, c model.Casting) bool {
-				return !c.Spell.Types.Has(model.CardTypeCreature) && (c.Spell.ManaValue() >= 4 || c.Spell.ManaCost.X > 0)
+		Static: model.CastRules{Prohibitions: []model.CastProhibition{
+			{
+				Spells:    noncreatureSpell,
+				ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtLeast(4) },
+				Text:      "Noncreature spells with mana value 4 or greater can't be cast.",
 			},
+			{
+				Spells: func(v model.View, c model.Casting) bool { return noncreatureSpell(v, c) && c.Spell.ManaCost.X > 0 },
+				Text:   "Noncreature spells with {X} in their mana costs can't be cast.",
+			},
+		}},
+	})
+}
+
+// Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.
+// Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell. (Left out.)
+func laviniaAzoriusRenegade() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Lavinia, Azorius Renegade", ManaCost: mana(0, model.ColorWhite, model.ColorBlue),
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf(human, "Soldier"), Power: 2, Toughness: 2,
+		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && noncreatureSpell(v, c) },
+			ManaValue: func(v model.View, c model.Casting) model.Numbers {
+				lands := 0
+				for _, id := range v.Permanents(land()) {
+					if v.Object(id).Controller == c.Player {
+						lands++
+					}
+				}
+				return model.AtLeast(lands + 1)
+			},
+			Text: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.",
 		}}},
 	})
 }
@@ -252,6 +291,7 @@ func ruleOfLaw() *model.OracleCard {
 		Name: "Rule of Law", ManaCost: mana(2, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return v.SpellsCast(c.Player) >= 1 },
+			Text:   "Each player can't cast more than one spell each turn.",
 		}}},
 	})
 }
@@ -259,7 +299,7 @@ func ruleOfLaw() *model.OracleCard {
 // Your opponents can't cast spells this turn.
 func silence() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Silence", ManaCost: mana(0, model.ColorWhite)}, model.Do(func(ctx model.Ctx) {
-		ctx.Allow(model.CastRules{Prohibitions: []model.CastProhibition{{Spells: yourOpponentCasts}}}, model.UntilEndOfTurn)
+		ctx.Allow(model.CastRules{Prohibitions: []model.CastProhibition{{Spells: yourOpponentCasts, Text: "Your opponents can't cast spells this turn."}}}, model.UntilEndOfTurn)
 	}))
 }
 
@@ -271,6 +311,7 @@ func grandAbolisher() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"), Power: 2, Toughness: 2,
 		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return c.Active == v.You() && yourOpponentCasts(v, c) },
+			Text:   "During your turn, your opponents can't cast spells.",
 		}}},
 	})
 }
