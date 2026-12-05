@@ -163,6 +163,7 @@ type proposal struct {
 // each way each permission in force that is theirs gives, with each set of the optional costs.
 func (g *Game) proposals(p PlayerID, id ObjectID, x int, in inForce) []proposal {
 	o := &g.objects[id]
+	forms := g.spellForms(id)
 	var props []proposal
 	for _, perm := range in.perms {
 		if perm.r.From != o.zone || perm.view.you != p {
@@ -171,9 +172,8 @@ func (g *Game) proposals(p PlayerID, id ObjectID, x int, in inForce) []proposal 
 		if personal(o.zone) && g.owner(id) != p {
 			continue // "your hand", "your graveyard", "your library": a card is in its owner's (400.3)
 		}
-		for _, way := range g.waysThrough(id, perm.r) {
-			for _, as := range g.formsFrom(id) {
-				way.As = as
+		for _, as := range forms {
+			for _, way := range g.waysThrough(id, as, perm.r) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
 					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt, x: x})
 				}
@@ -199,6 +199,12 @@ func (g *Game) formsFrom(id ObjectID) []string {
 	return forms
 }
 
+// spellForms returns the forms the card may be cast in from the zone it is in, as [Game.formsFrom] does, but for those that are lands:
+// only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
+func (g *Game) spellForms(id ObjectID) []string {
+	return slices.DeleteFunc(g.formsFrom(id), func(as string) bool { return g.characteristicsAs(id, as).types.Has(CardTypeLand) })
+}
+
 // personal reports whether each player has a zone of that kind of their own (400.1): a permission from one names its "you"'s.
 func personal(z model.Zone) bool { return z == zoneHand || z == zoneLibrary || z == zoneGraveyard }
 
@@ -213,17 +219,18 @@ func subsets(n int) [][]int {
 	return sets
 }
 
-// waysThrough returns the ways the permission lets the card be cast: the cost it gives, if it gives one; otherwise the card's own costs, or the one it names.
-func (g *Game) waysThrough(id ObjectID, perm model.CastPermission) []CastWay {
+// waysThrough returns the ways the permission lets the card be cast in the form as: the cost it gives, if it gives one; otherwise the form's own costs,
+// or the one it names (118.9, 601.2b). The form's are those of the spell it would be: an Adventure's, not its card's (716.3a).
+func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission) []CastWay {
 	if perm.Instead != nil {
-		return []CastWay{{From: perm.From, Cost: perm.Instead.Name}}
+		return []CastWay{{From: perm.From, Cost: perm.Instead.Name, As: as}}
 	}
 	if perm.Using != "" {
-		return []CastWay{{From: perm.From, Cost: perm.Using}}
+		return []CastWay{{From: perm.From, Cost: perm.Using, As: as}}
 	}
-	ways := []CastWay{{From: perm.From}}
-	for _, alt := range g.cards[g.objects[id].card].def.AlternativeCosts {
-		ways = append(ways, CastWay{From: perm.From, Cost: alt.Name})
+	ways := []CastWay{{From: perm.From, As: as}}
+	for _, alt := range g.copiable(id, as).AlternativeCosts {
+		ways = append(ways, CastWay{From: perm.From, Cost: alt.Name, As: as})
 	}
 	return ways
 }
@@ -349,7 +356,7 @@ func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func (g *Game) xIsZero(pr proposal, c model.Casting) bool {
-	return c.Spell.ManaCost.X > 0 && pr.way.Cost != "" && g.namedCost(pr.id, pr.way.Cost, c.Spell).Mana.X == 0
+	return c.Spell.ManaCost.X > 0 && pr.way.Cost != "" && g.namedCost(c.Spell, pr.way.Cost).Mana.X == 0
 }
 
 // testHookXRead, if set, is called when a rule's filter, or the mana values it names, read X: a card written wrong, which tests set it to catch.
@@ -376,8 +383,8 @@ func blindToX[T any](c model.Casting, f func(model.Casting) T) T {
 // canBegin returns what player p may begin to cast the card as (601.3): every proposal that passes stages 1 to 3 for some value of X, with those values;
 // err is why, from the stage furthest along, if none does.
 func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
-	if g.characteristics(id).types.Has(CardTypeLand) {
-		return nil, ErrCantCastLand
+	if len(g.spellForms(id)) == 0 {
+		return nil, ErrCantCastLand // 305.9: it is a land in every form it could be cast in
 	}
 	in := g.rulesInForce(id, p)
 	err = ErrNotInHand
@@ -403,8 +410,8 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 	if choices.X < 0 {
 		return proposal{}, ErrIllegalX
 	}
-	if g.characteristics(id).types.Has(CardTypeLand) {
-		return proposal{}, ErrCantCastLand
+	if g.characteristicsAs(id, choices.As).types.Has(CardTypeLand) {
+		return proposal{}, ErrCantCastLand // 305.9, of the form chosen (601.3e)
 	}
 	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost, As: choices.As}
 	in := g.rulesInForce(id, p)
@@ -437,14 +444,15 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 // totalCost returns the total cost of the proposal (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
 // plus and minus what the static abilities of permanents add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
+// It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 func (g *Game) totalCost(p PlayerID, pr proposal) Cost {
 	id := pr.id
-	c := g.characteristicsAs(id, pr.way.As)
+	c := g.casting(p, pr)
 	def := g.copiable(id, pr.way.As)
 	v := g.view(id, p)
-	base := model.Cost{Mana: c.cost}
+	base := model.Cost{Mana: c.Spell.ManaCost}
 	if pr.way.Cost != "" {
-		base = g.namedCost(id, pr.way.Cost, g.casting(p, pr).Spell) // 118.9
+		base = g.namedCost(c.Spell, pr.way.Cost) // 118.9
 	}
 	if def.Cast != nil {
 		base = def.Cast(v, base) // 118.9d
@@ -456,9 +464,9 @@ func (g *Game) totalCost(p PlayerID, pr proposal) Cost {
 	if tax := pr.perm.r.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.cards[g.objects[id].card].commandZoneCasts // 903.8
 	}
-	base = g.costEffects(v, base)
+	base = g.costEffects(c, base)
 	base = base.Total() // 601.2f: never below {0}
-	base = g.totalCostEffects(v, base)
+	base = g.totalCostEffects(c, base)
 	total := def.AdditionalCost // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
@@ -467,30 +475,45 @@ func (g *Game) totalCost(p PlayerID, pr proposal) Cost {
 	return total
 }
 
-// namedCost returns the alternative cost of that name the card may be cast for (118.9): one a permission in force gives, as the card's own warp does,
-// or one of the card's alternative costs.
-func (g *Game) namedCost(id ObjectID, name string, spell model.Object) model.Cost {
-	for _, perm := range g.rulesInForce(id, spell.Controller).perms {
+// namedCost returns the alternative cost of that name the spell may be cast for (118.9): one a permission in force gives, as the card's own warp does,
+// or one of the alternative costs of the form it is cast in (716.3a).
+func (g *Game) namedCost(spell model.Object, name string) model.Cost {
+	for _, perm := range g.rulesInForce(spell.ID, spell.Controller).perms {
 		if perm.r.Instead != nil && perm.r.Instead.Name == name {
 			return perm.r.Instead.Of(spell)
 		}
 	}
-	def := g.cards[g.objects[id].card].def
-	i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == name })
-	return def.AlternativeCosts[i].Cost
+	alts := g.copiable(spell.ID, spell.As).AlternativeCosts
+	i := slices.IndexFunc(alts, func(a model.AlternativeCost) bool { return a.Name == name })
+	return alts[i].Cost
 }
 
-// totalCostEffects applies to the total cost what applies to it once it is determined (601.2f): Trinisphere raises it to a mana value of three with generic mana.
-func (g *Game) totalCostEffects(v *view, c model.Cost) model.Cost {
-	spell := v.Object(v.source)
+// costEffects adds what the static abilities of the permanents on the battlefield add to the cost of the spell being cast (611.3, 601.2f):
+// Thalia's {1} more. Each reads the casting, as the other rules about casting do.
+func (g *Game) costEffects(c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range g.withAbilities() {
-		for _, e := range g.cards[g.objects[id].card].def.TotalCosts {
-			if e.Spells(g.view(id, g.controller(id)), spell) {
-				c.Mana.Generic += max(e.Minimum-c.Mana.ManaValue(), 0)
+		v := g.view(id, g.controller(id))
+		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
+			if blindToX(c, func(c model.Casting) bool { return e.Spells(v, c) }) {
+				cost = cost.More(model.Generic(e.Generic))
 			}
 		}
 	}
-	return c
+	return cost
+}
+
+// totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):
+// Trinisphere raises it to a mana value of three with generic mana.
+func (g *Game) totalCostEffects(c model.Casting, cost model.Cost) model.Cost {
+	for _, id := range g.withAbilities() {
+		v := g.view(id, g.controller(id))
+		for _, e := range g.cards[g.objects[id].card].def.TotalCosts {
+			if blindToX(c, func(c model.Casting) bool { return e.Spells(v, c) }) {
+				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
+			}
+		}
+	}
+	return cost
 }
 
 // payable returns the cost as the player's mana pays it (stage 5): if mana of any type can be spent to cast the spell, every symbol is paid as generic mana is,

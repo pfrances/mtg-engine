@@ -1,0 +1,146 @@
+package engine_test
+
+import (
+	"errors"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// Cost effects read the spell being cast, as it would be on the stack in the form chosen (601.2f, 601.3e), not the card where it sits.
+
+// mustNewTestGameInMainPhase is [mustNewGameInMainPhase] for a game with the cards besides those of package cards.
+func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engine.Game {
+	t.Helper()
+
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, cards...)}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, cfg)
+	passAll(g) // upkeep
+	passAll(g) // draw
+	if got := g.Step(); got != engine.StepPrecombatMain {
+		t.Fatalf("Step() = %v, want %v", got, engine.StepPrecombatMain)
+	}
+	return g
+}
+
+// costEffectCard returns a noncreature permanent with the name whose static ability adds generic mana to the cost of the spells the filter covers (611.3).
+func costEffectCard(name string, spells model.CastFilter, generic int) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
+		SpellCosts: []model.SpellCostEffect{{Spells: spells, Generic: generic}},
+	})
+}
+
+// TestRule601_2f_ThaliaTaxesStompAsAnInstant checks 601.2f, 716.3a-b: Thalia's "Noncreature spells cost {1} more to cast" reads the spell, which cast as
+// Stomp is an instant: the card in the hand is a creature, the spell isn't.
+func TestRule601_2f_ThaliaTaxesStompAsAnInstant(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
+	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
+
+	// Bonecrusher Giant, a creature spell: {2}{R}, not taxed.
+	// Stomp, an instant spell: {1}{R} + {1} = {2}{R}.
+	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {2}{R} as Stomp (can't pay)")
+
+	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, engine.ColorRed)
+	err := g.CastSpell(0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))})
+	if !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(Stomp) with {R}{R} error = %v, want %v: it costs {2}{R}", err, engine.ErrNotEnoughMana)
+	}
+}
+
+// TestRule601_2f_CostEffectReadsTheFormCast checks 601.2f, 716.3b: a cost effect that names a subtype sees the Adventure's, which the card in the hand
+// doesn't have (716.4).
+func TestRule601_2f_CostEffectReadsTheFormCast(t *testing.T) {
+	t.Parallel()
+
+	adventures := func(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has(model.SubtypeAdventure) }
+	g := mustNewTestGameInMainPhase(t, costEffectCard("Taxing Storybook", adventures, 1))
+	engine.PutInHand(g, 0, "Bonecrusher Giant")
+	engine.PutOntoBattlefield(g, 1, "Taxing Storybook")
+
+	// Bonecrusher Giant, a Giant: {2}{R}, not taxed. Stomp, an Adventure: {1}{R} + {1} = {2}{R}.
+	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {2}{R} as Stomp (can't pay)")
+}
+
+// TestRule601_2f_CostEffectReadsTheZoneCastFrom checks 601.2a, 601.2f, 716.3d: "spells cast from exile" is the zone the spell is cast from;
+// the spell itself is on the stack.
+func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
+	t.Parallel()
+
+	fromExile := func(_ model.View, c model.Casting) bool {
+		return c.From == model.ZoneExile && c.Spell.Zone == model.ZoneStack
+	}
+	g := mustNewTestGameInMainPhase(t, costEffectCard("Exile Toll", fromExile, 1))
+	giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
+	engine.PutOntoBattlefield(g, 1, "Exile Toll")
+
+	// From the hand, not taxed: Bonecrusher Giant {2}{R}, Stomp {1}{R}.
+	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {1}{R} as Stomp (can't pay)")
+	mustCastID(t, g, 0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
+	mustResolveStack(t, g)
+	// From exile, after Stomp resolved (716.3d): {2}{R} + {1} = {3}{R}.
+	checkLines(t, g, "Bonecrusher Giant", "exile, mana cost: {3}{R} (can't pay)")
+}
+
+// TestRule118_9_AlternativeCostsOfTheFormCast checks 118.9, 601.2b, 716.3a-b: the alternative costs a spell may be cast for are the form's:
+// cast as an Adventure, the spell has the Adventure's and not the card's, and cast as itself, the card's and not the Adventure's.
+func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
+	t.Parallel()
+
+	green := func(n int) model.ManaCost {
+		return model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: n}
+	}
+	giant := model.Permanent(model.CopiableValues{
+		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
+		AlternativeCosts: []model.AlternativeCost{{Name: "shortcut", Cost: model.Cost{Mana: green(0)}}},
+	})
+	pruning := model.Instant(model.CopiableValues{
+		Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure),
+		AlternativeCosts: []model.AlternativeCost{{Name: "trim", Cost: model.Cost{}}},
+	}, model.Do(func(model.Ctx) {}))
+	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
+	card := engine.PutInHand(g, 0, "Hedge Giant")[0]
+
+	checkLines(t, g, "Hedge Giant", "hand, mana cost: {3}{G} (can't pay)", "hand, shortcut: {G} (can't pay)",
+		"hand, mana cost: {1}{G} as Pruning (can't pay)", "hand, trim: {0} as Pruning")
+	if err := g.CastSpell(0, card, engine.CastChoices{As: "Pruning", Cost: "shortcut"}); !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(Pruning for shortcut) error = %v, want %v: Pruning has no such cost", err, engine.ErrNoSuchWay)
+	}
+	if err := g.CastSpell(0, card, engine.CastChoices{Cost: "trim"}); !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(Hedge Giant for trim) error = %v, want %v: Hedge Giant has no such cost", err, engine.ErrNoSuchWay)
+	}
+}
+
+// TestRule305_9_ALandIsCastOnlyAsANonlandForm checks 305.9, 601.3e, 716.3a: the form cast is what is evaluated, so a land card may be cast as its
+// Adventure, an instant, but not as itself; and a form that is a land can't be cast either.
+func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
+	t.Parallel()
+
+	lodge := model.Permanent(model.CopiableValues{Name: "Storied Lodge", Types: model.NewTypeSet(model.CardTypeLand)})
+	tale := model.Instant(model.CopiableValues{
+		Name: "Tall Tale", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, Subtypes: model.ListOf(model.SubtypeAdventure),
+	}, model.Do(func(model.Ctx) {}))
+	arbor := model.Prototype(model.Permanent(model.CopiableValues{
+		Name: "Prototype Arbor", Types: model.NewTypeSet(model.CardTypeLand, model.CardTypeCreature), Power: 1, Toughness: 1,
+	}), model.ManaCost{Generic: 1}, 1, 1)
+	g := mustNewTestGameInMainPhase(t, model.Adventurer(lodge, tale), arbor)
+	card := engine.PutInHand(g, 0, "Storied Lodge")[0]
+	prototype := engine.PutInHand(g, 0, "Prototype Arbor")[0]
+
+	checkLines(t, g, "Storied Lodge", "hand, mana cost: {G} as Tall Tale (can't pay)")
+	if err := g.CastSpell(0, card, engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastLand) {
+		t.Errorf("CastSpell(Storied Lodge) error = %v, want %v", err, engine.ErrCantCastLand)
+	}
+	checkLines(t, g, "Prototype Arbor")
+	if err := g.CastSpell(0, prototype, engine.CastChoices{As: model.FormPrototype}); !errors.Is(err, engine.ErrCantCastLand) {
+		t.Errorf("CastSpell(Prototype Arbor prototyped) error = %v, want %v", err, engine.ErrCantCastLand)
+	}
+}

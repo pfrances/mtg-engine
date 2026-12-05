@@ -68,8 +68,9 @@ func (c Cost) Total() Cost {
 }
 
 // SpellCostEffect is a static ability of a permanent that changes what spells cost (601.2f, 611.3): "Noncreature spells cost {1} more to cast."
-// Spells says which spells, seen from the permanent's side; Generic is what it adds (negative to reduce).
+// Spells says which castings, seen from the permanent's side: it reads the spell as it would be on the stack, in the form it is cast in (601.3e),
+// and the zone it is cast from, not the card where it sits. Generic is what it adds (negative to reduce).
 type SpellCostEffect struct {
-	Spells  func(v View, spell Object) bool
+	Spells  CastFilter
 	Generic int
 }

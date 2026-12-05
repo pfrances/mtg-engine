@@ -321,7 +321,7 @@ func trinisphere() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Trinisphere", ManaCost: mana(3), Types: model.NewTypeSet(model.CardTypeArtifact),
 		TotalCosts: []model.TotalCostEffect{{
-			Spells:  func(v model.View, _ model.Object) bool { return !v.Object(v.Source()).Tapped },
+			Spells:  func(v model.View, _ model.Casting) bool { return !v.Object(v.Source()).Tapped },
 			Minimum: 3,
 		}},
 	})

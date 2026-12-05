@@ -11,7 +11,7 @@ func thaliaGuardianOfThraben() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Soldier"), Power: 2, Toughness: 1,
 		Keywords: model.NewKeywordSet(model.KeywordFirstStrike),
 		SpellCosts: []model.SpellCostEffect{{
-			Spells:  func(_ model.View, spell model.Object) bool { return !spell.Types.Has(model.CardTypeCreature) },
+			Spells:  func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) },
 			Generic: 1,
 		}},
 	})

@@ -94,19 +94,6 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 	return ids
 }
 
-// costEffects adds what the static abilities of the permanents on the battlefield add to the cost of the spell the view is from (611.3, 601.2f): Thalia's {1} more.
-func (g *Game) costEffects(v *view, c model.Cost) model.Cost {
-	spell := v.Object(v.source)
-	for _, id := range g.withAbilities() {
-		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
-			if e.Spells(g.view(id, g.controller(id)), spell) {
-				c = c.More(model.Generic(e.Generic))
-			}
-		}
-	}
-	return c
-}
-
 // canAfford reports whether player p could pay the cost of the object, with X at x: the mana from their pool and from tapping the untapped permanents they control
 // that have a mana ability, each for one mana of a color it could produce (a greedy match, which a prototype can live with), and the rest of the cost.
 func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
