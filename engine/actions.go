@@ -23,11 +23,8 @@ const (
 	ActionActivate                   // activate an activated ability that isn't a mana ability (602.2)
 )
 
-// CastWay is one way a card can be cast: from the zone it is in, for its mana cost ("") or one of its alternative costs, named (601.2a-b, 118.9).
-type CastWay struct {
-	From model.Zone
-	Cost string
-}
+// CastWay is how a card is cast: from which zone, for which cost (601.2a-b).
+type CastWay = model.CastWay
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
@@ -89,46 +86,39 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 	return ids
 }
 
-// castWays returns the ways player p can cast the card from the zone it is in (601.2a-b). The costs are its mana cost and its alternative costs (118.9);
-// the zones a cost may be used from are the hand (601.2a: the default), those its own abilities permit, and those an effect of the game permits.
+// castWays returns the ways player p can cast the card from the zone it is in: each cost the engine knows the name of, its mana cost and warp,
+// for which the card's Cast says yes (601.2a-b). A card can only be cast from a zone it is in, by its owner unless it is in their hand.
 func (g *Game) castWays(p PlayerID, id ObjectID) []CastWay {
 	o := &g.objects[id]
-	def := g.cards[o.card].def
-	costs := []string{""}
-	for _, alt := range def.AlternativeCosts {
-		costs = append(costs, alt.Name)
+	if o.zone == zoneHand && !g.inZone(id, zoneHand, p) || o.zone != zoneHand && g.owner(id) != p {
+		return nil
 	}
 	var ways []CastWay
-	for _, cost := range costs {
+	for _, cost := range []string{"", model.WarpCost} {
 		way := CastWay{From: o.zone, Cost: cost}
-		if g.permits(p, id, way) {
+		if ok, _ := g.cast(p, id, way); ok {
 			ways = append(ways, way)
 		}
 	}
 	return ways
 }
 
-// permits reports whether player p may cast the card in that way, from the three sources: the rules, the card's abilities, and the effects of the game.
+// permits reports whether player p may cast the card in that way.
 func (g *Game) permits(p PlayerID, id ObjectID, way CastWay) bool {
-	if way.From == zoneHand { // 601.2a: any cost may be used from the hand
-		return g.inZone(id, zoneHand, p)
+	return slices.Contains(g.castWays(p, id), way)
+}
+
+// cast asks the card's Cast, or [model.DefaultCast], whether player p can cast it in that way, and for what.
+func (g *Game) cast(p PlayerID, id ObjectID, way CastWay) (bool, model.Cost) {
+	f := g.cards[g.objects[id].card].def.Cast
+	if f == nil {
+		f = model.DefaultCast
 	}
-	if g.owner(id) != p {
-		return false
-	}
-	o := &g.objects[id]
-	for _, perm := range g.cards[o.card].def.CastPermissions { // "You may cast this card from your graveyard using its warp ability."
-		if perm.From == way.From && perm.Using == way.Cost {
-			return true
-		}
-	}
-	// The one effect that permits casting so far: warp's, a warped card from exile for its mana cost on a later turn (702.185a-b).
-	// More of them ("you may cast that card this turn") would be a list of such permissions the game holds, each for an object, a way and a duration.
-	return way.From == zoneExile && way.Cost == "" && o.warped && o.enteredTurn < g.turn
+	return f(g.view(id, p), way)
 }
 
 // totalCost returns the total cost for player p to cast the card in that way (601.2f), or why they can't cast it now: it's a land, or it isn't the right time.
-// It is the mana cost or the alternative cost, plus the additional cost and the additional generic mana, then the increases, then the reductions.
+// It is what the card's Cast says, plus the additional cost and the additional generic mana, floored at {0} once everything is counted.
 func (g *Game) totalCost(p PlayerID, id ObjectID, way CastWay, additional int) (Cost, error) {
 	c := g.characteristics(id)
 	if c.types.Has(CardTypeLand) {
@@ -138,25 +128,20 @@ func (g *Game) totalCost(p PlayerID, id ObjectID, way CastWay, additional int) (
 		return Cost{}, ErrCantCastNow // 117.1a, 304.1, 702.8a
 	}
 	def := g.cards[g.objects[id].card].def
-	base := model.Cost{Mana: c.cost}
-	if way.Cost != "" {
-		i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == way.Cost })
-		if i < 0 {
+	var base model.Cost
+	if way.From == zoneCommand { // a commander: 903.8, its mana cost and the tax
+		base = g.view(id, p).WithCostEffects(model.Cost{Mana: c.cost})
+	} else {
+		ok, cost := g.cast(p, id, way)
+		if !ok {
 			return Cost{}, ErrNoSuchWay
 		}
-		base = def.AlternativeCosts[i].Cost // 118.9: it stands where the mana cost does
+		base = cost
 	}
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
 	base.Mana.Generic += additional
-	v := g.view(id, p)
-	for _, stage := range []model.CostStage{model.CostIncrease, model.CostReduction} { // 601.2f
-		for _, m := range def.CostModifiers {
-			if m.Stage() == stage {
-				base = m.Modify(v, base)
-			}
-		}
-	}
-	total := def.AdditionalCost // with its X life, if it has one, which the alternative cost's life adds to
+	base = base.Total()         // 601.2f: never below {0}
+	total := def.AdditionalCost // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
 		total.Life = Fixed(total.Life.n + base.Life)

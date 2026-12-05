@@ -9,8 +9,12 @@ func lashwhipPredator() *model.OracleCard {
 		Name: "Lashwhip Predator", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Plant", "Beast"), Power: 5, Toughness: 7,
 		Keywords: model.NewKeywordSet(model.KeywordReach),
-		CostModifiers: []model.CostModifier{model.ThisCostsLess(2, func(v model.View) bool {
-			return len(v.Permanents(anOpponentControls(creature()))) >= 3
-		})},
+		Cast: func(gs model.View, way model.CastWay) (bool, model.Cost) {
+			ok, c := model.DefaultCast(gs, way)
+			if len(gs.Permanents(anOpponentControls(creature()))) >= 3 {
+				c.Mana.Generic -= 2
+			}
+			return ok, c
+		},
 	})
 }

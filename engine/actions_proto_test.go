@@ -1,6 +1,6 @@
 package engine_test
 
-// PROTOTYPE (explore/options): a demo, not a test. Run it with
+// PROTOTYPE (explore/options, explore/cast-func): a demo, not a test. Run it with
 //
 //	go test ./engine -run TestPrototypeActions -v
 //
@@ -69,7 +69,7 @@ func TestPrototypeActions(t *testing.T) {
 	for _, land := range []string{"Forest", "Forest", "Swamp", "Plains"} {
 		engine.PutOntoBattlefield(g, 0, land)
 	}
-	engine.PutInHand(g, 0, "Lashwhip Predator", "Forest")
+	engine.PutInHand(g, 0, "Lashwhip Predator", "Embrace Oblivion", "Forest")
 	engine.PutInGraveyard(g, 0, "Timeline Culler")
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
@@ -78,6 +78,9 @@ func TestPrototypeActions(t *testing.T) {
 
 	engine.PutOntoBattlefield(g, 3, "Grizzly Bears")
 	printActions(t, g, "a third creature among the opponents: Lashwhip costs {2} less, recomputed, nothing cached")
+
+	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
+	printActions(t, g, "an opponent has Thalia: noncreature spells cost {1} more, through the default Cast of each card")
 
 	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Cost: model.WarpCost}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	printActions(t, g, "Knight Luminary cast for warp, on the stack: only instant speed is left")

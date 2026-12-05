@@ -25,6 +25,10 @@ type View interface {
 	X() int
 	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
 	SpellsCast(p PlayerID) int
+	// Permitted reports whether an effect of the game lets the source be cast in that way from a zone other than the hand (601.2a), such as warp's (702.185a).
+	Permitted(way CastWay) bool
+	// WithCostEffects returns the cost with what the continuous effects of the game add to or take from it, as the source is cast (601.2f): Thalia's {1} more.
+	WithCostEffects(c Cost) Cost
 	// Paid returns the objects its caster sacrificed or chose as an additional cost, in order, as they were (608.2h): for a spell on the stack; none for anything else.
 	Paid() []ObjectID
 }

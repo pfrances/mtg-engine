@@ -36,5 +36,6 @@ func All() []*model.OracleCard {
 		voidwingHybrid(),
 		vraskasFall(),
 		zulaportCutthroat(),
+		thaliaGuardianOfThraben(),
 	}
 }

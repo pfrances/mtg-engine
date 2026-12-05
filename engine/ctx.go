@@ -35,6 +35,26 @@ func (v *view) SpellsCast(p PlayerID) int {
 	}
 	return v.g.players[p].cast
 }
+
+// Permitted: the one effect that permits casting so far is warp's, a warped card its owner may cast from exile, for its mana cost, on a later turn (702.185a-b).
+func (v *view) Permitted(way model.CastWay) bool {
+	o := &v.g.objects[v.source]
+	return way.From == zoneExile && way.Cost == "" && o.zone == zoneExile && o.warped && v.g.owner(v.source) == v.you && o.enteredTurn < v.g.turn
+}
+
+// WithCostEffects adds what the static abilities of the permanents on the battlefield add to the cost of the source as a spell (611.3, 601.2f).
+func (v *view) WithCostEffects(c model.Cost) model.Cost {
+	spell := v.Object(v.source)
+	for _, id := range v.g.battlefield {
+		for _, e := range v.g.cards[v.g.objects[id].card].def.SpellCosts {
+			if e.Spells(v.g.view(id, v.g.controller(id)), spell) {
+				c.Mana.Generic += e.Generic
+			}
+		}
+	}
+	return c
+}
+
 func (v *view) Paid() []ObjectID              { return slices.Clone(v.paid) }
 func (v *view) Life(p PlayerID) int           { return v.g.Life(p) }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }

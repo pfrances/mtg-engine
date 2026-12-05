@@ -23,14 +23,12 @@ type CopiableValues struct {
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
-	// AlternativeCosts are the costs it may be cast for rather than its mana cost (118.9): Warp(cost).
-	AlternativeCosts []AlternativeCost
-	// CastPermissions are its abilities that let it be cast from a zone other than the hand (601.2a).
-	CastPermissions []CastPermission
+	// Cast is how it is cast (601.2a-f); nil is DefaultCast.
+	Cast CastFunc
+	// SpellCosts are its static abilities that change what spells cost while it is on the battlefield (611.3).
+	SpellCosts []SpellCostEffect
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
-	// CostModifiers are its abilities that change its own total cost (601.2f): "This spell costs {N} less to cast if ...".
-	CostModifiers []CostModifier
 
 	spell   Effect
 	isSpell bool // it is built as an instant or sorcery
