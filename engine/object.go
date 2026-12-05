@@ -36,8 +36,12 @@ type object struct {
 	targets [][]Target
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of one of the engine's own cards.
 	triggering *model.Triggering
-	x          int  // the value announced for X of a spell or activated ability on the stack (107.3a)
-	zone       zone // the zone it is in, or was last in once gone
+	// warped is, for a spell, whether it is cast for its warp cost (702.185c), and for a card in exile, whether it is a warped card (702.185b).
+	warped bool
+	// paid are the objects the caster of the spell sacrificed or chose as an additional cost (601.2b, 601.2h).
+	paid []ObjectID
+	x    int  // the value announced for X of a spell or activated ability on the stack (107.3a)
+	zone zone // the zone it is in, or was last in once gone
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone bool
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).

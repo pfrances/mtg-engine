@@ -23,11 +23,16 @@ type CastChoices struct {
 	Targets [][]Target
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
+	// Warp is the announcement that the spell is cast for its warp cost, the alternative cost of 702.185a, rather than its mana cost (601.2b, 118.9a).
+	Warp bool
+	// Paid is the permanent to sacrifice, or the object to choose, for the spell's additional cost, if it has one of those (118.8, 601.2b, 601.2h).
+	Paid []ObjectID
 }
 
 // clone returns choices that share nothing with it.
 func (c CastChoices) clone() CastChoices {
 	c.Modes = slices.Clone(c.Modes)
+	c.Paid = slices.Clone(c.Paid)
 	c.Targets = slices.Clone(c.Targets)
 	for i := range c.Targets {
 		c.Targets[i] = slices.Clone(c.Targets[i])
@@ -52,14 +57,17 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if !g.hasPriority(p) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1
 	}
-	if !g.inZone(id, zoneHand, p) {
+	if !g.canCastFrom(p, id, choices.Warp) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
 	}
-	cost, err := g.checkCastable(p, id, 0, choices.X)
+	cost, err := g.checkCastable(p, id, 0, choices.X, choices.Warp)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if choices, err = g.announce(id, g.spellAbility(id), choices, p); err != nil {
+		return fmt.Errorf("casting %s: %w", g.Name(id), err)
+	}
+	if err = g.checkPaid(p, id, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	g.putOnStack(p, id, cost, choices)
@@ -68,7 +76,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 
 // checkCastable returns the total cost for player p to cast the object (601.2f): its mana cost plus the additional generic mana, and its additional cost (118.8),
 // or why they can't cast it now: it's a land, it isn't the right time, X is illegal, or they can't pay the total cost, with the value x announced for X.
-func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, error) {
+func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int, warp bool) (Cost, error) {
 	c := g.characteristics(id)
 	if c.types.Has(CardTypeLand) {
 		return Cost{}, ErrCantCastLand
@@ -76,9 +84,27 @@ func (g *Game) checkCastable(p PlayerID, id ObjectID, additional, x int) (Cost, 
 	if !c.types.Has(CardTypeInstant) && !c.keywords.Has(model.KeywordFlash) && !g.canActAtSorcerySpeed(p) {
 		return Cost{}, ErrCantCastNow // 117.1a, 304.1, 702.8a
 	}
-	cost := g.cards[g.objects[id].card].def.AdditionalCost
-	cost.Mana = cost.Mana.Plus(c.cost)
+	def := g.cards[g.objects[id].card].def
+	cost := def.AdditionalCost
+	if warp { // 118.9, 702.185a: the warp cost stands where the mana cost does
+		if def.Warp == nil {
+			return Cost{}, ErrNoWarp
+		}
+		cost.Mana = cost.Mana.Plus(def.Warp.Cost.Mana)
+		cost.Life = Fixed(cost.Life.n + def.Warp.Cost.Life)
+	} else {
+		cost.Mana = cost.Mana.Plus(c.cost)
+	}
 	cost.Mana.Generic += additional
+	// 601.2f: reductions come after increases, and only reduce generic mana, to 0 at the least. They apply to an alternative cost too (118.9d).
+	v := g.view(id, p)
+	less := 0
+	for _, r := range def.Reductions {
+		if r.If == nil || r.If(v) {
+			less += r.Generic
+		}
+	}
+	cost.Mana.Generic = max(cost.Mana.Generic-less, 0)
 	if err := g.checkCost(p, id, cost, x); err != nil {
 		return Cost{}, err
 	}
@@ -91,7 +117,13 @@ func (g *Game) putOnStack(p PlayerID, id ObjectID, cost Cost, choices CastChoice
 	spell := g.moveObject(id, zoneStack, p)
 	g.setChoices(spell, choices.Modes, choices.Targets) // 601.2b-c
 	g.objects[spell].x = choices.X                      // 107.3a
+	g.objects[spell].warped = choices.Warp              // 702.185c
+	g.objects[spell].paid = choices.Paid
 	g.payCost(p, spell, cost, choices.X)
+	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {
+		g.sacrifice(choices.Paid[0]) // 601.2h
+	}
+	g.players[p].cast++
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	g.retainPriority()
 }
@@ -143,7 +175,11 @@ func (g *Game) resolveTop() {
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.characteristics(top).types.IsPermanent():
-		g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
+		warped := g.objects[top].warped
+		perm := g.moveObject(top, zoneBattlefield, g.controller(top)) // 608.3a
+		if warped {
+			g.scheduleWarpExile(perm) // 702.185a
+		}
 	default:
 		if ability != nil {
 			g.resolve(top, ability)

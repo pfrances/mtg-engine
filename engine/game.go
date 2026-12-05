@@ -52,6 +52,8 @@ type Game struct {
 	simultaneousDepth int
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
+	// warpExiles are the delayed triggered abilities of warp spells that resolved, waiting for the next end step (603.7, 702.185a).
+	warpExiles []warpExile
 	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone.
 	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
@@ -198,6 +200,7 @@ func (g *Game) copyTo(c *Game) {
 	c.exile = refill(old.exile, g.exile)
 	c.events = refill(old.events, g.events)
 	c.pending = refill(old.pending, g.pending)
+	c.warpExiles = refill(old.warpExiles, g.warpExiles)
 	c.effects = refill(old.effects, g.effects) // their affected slices are shared, as nothing changes an effect once it is created
 	c.combat = combat{
 		declaring:   refill(old.combat.declaring, g.combat.declaring),
@@ -335,6 +338,9 @@ func (g *Game) beginStep(s Step) {
 		g.active = g.nextInGame(g.active) // 800.4k
 		g.turn++
 		g.players[g.active].landsPlayed = 0
+		for p := range g.players {
+			g.players[p].cast = 0
+		}
 		for _, id := range g.battlefield {
 			g.objects[id].goadedBy &^= 1 << g.active // 701.15a
 		}
@@ -351,6 +357,9 @@ func (g *Game) beginStep(s Step) {
 		return
 	}
 	g.record(model.StepBegan{Step: s, Active: g.active})
+	if s == StepEnd {
+		g.triggerWarpExiles()
+	}
 	g.turnBasedActions(s)
 	if len(g.combat.declaring) > 0 {
 		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority
@@ -507,6 +516,7 @@ type player struct {
 	commandZone []ObjectID
 
 	landsPlayed int // lands played this turn
+	cast        int // spells cast this turn (601.2i)
 	pool        Mana
 	life        int
 	counters    counters

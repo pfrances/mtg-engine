@@ -54,7 +54,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
 	}
 	c := &g.cards[g.objects[id].card]
-	cost, err := g.checkCastable(p, id, commanderTax*c.commandZoneCasts, choices.X)
+	cost, err := g.checkCastable(p, id, commanderTax*c.commandZoneCasts, choices.X, false)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}

@@ -143,6 +143,8 @@ type Options struct {
 	Least, Most  int
 	MoreThanOnce bool
 	Modes        []ModeOption
+	// Paid are what the player may name for the spell's additional cost, if it sacrifices or chooses an object (118.8): the engine lists them from the card's filter alone.
+	Paid []ObjectID
 }
 
 // CastOptions returns what player p can choose if they cast the card with the value x announced for X, whether or not they can cast it now: its modes and targets.
@@ -157,7 +159,9 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, x int) Options {
 	}
 	v := g.view(id, p)
 	v.x = x
-	return g.options(ability.announcement(nil), v, 0)
+	o := g.options(ability.announcement(nil), v, 0)
+	o.Paid = g.paidCandidates(p, id)
+	return o
 }
 
 // options returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.

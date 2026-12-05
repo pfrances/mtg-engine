@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // layer is a layer in which continuous effects apply to an object's characteristics (613.1), in the order the layers apply.
 // Layer 7, power and toughness, has sublayers of its own (613.4).
@@ -36,12 +40,24 @@ type continuousEffect struct {
 	affected []ObjectID
 	// power and toughness are what a layerPTModify effect adds to the power and toughness of each object it affects (613.4c).
 	power, toughness int
-	duration         duration
+	// keywords are what a layerAbility effect gives each object it affects (613.1f).
+	keywords model.KeywordSet
+	duration duration
 }
 
 // modifyPT has the objects get the change to their power and toughness until end of turn (613.4c), as one effect.
 func (g *Game) modifyPT(affected []ObjectID, power, toughness int) {
 	g.effects = append(g.effects, continuousEffect{layer: layerPTModify, affected: affected, power: power, toughness: toughness, duration: durationEndOfTurn})
+}
+
+// pump has the objects get the change to their power and toughness (613.4c) and the keywords (613.1f) until end of turn, as two effects, for the layers they are in.
+func (g *Game) pump(affected []ObjectID, power, toughness int, keywords model.KeywordSet) {
+	if power != 0 || toughness != 0 {
+		g.modifyPT(affected, power, toughness)
+	}
+	if keywords != 0 {
+		g.effects = append(g.effects, continuousEffect{layer: layerAbility, affected: affected, keywords: keywords, duration: durationEndOfTurn})
+	}
 }
 
 // endEffects ends the continuous effects of the duration (611.2a).
@@ -79,6 +95,9 @@ func applyEffect(e *continuousEffect, table []layeredRow) {
 		r := &table[i]
 		if !slices.Contains(e.affected, r.id) {
 			continue
+		}
+		if e.layer == layerAbility {
+			r.c.keywords |= e.keywords
 		}
 		if e.layer == layerPTModify { // the engine generates effects of no other layer yet
 			r.c.power += e.power

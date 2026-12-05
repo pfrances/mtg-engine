@@ -70,3 +70,20 @@ func where(f model.ObjectFilter, condition func(model.View, model.Object) bool) 
 	f.Where = func(v model.View, o model.Object) bool { return (said == nil || said(v, o)) && condition(v, o) }
 	return f
 }
+
+func artifactOrCreature() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)}
+}
+
+// aCreatureYouControlOrAWarpedCardYouOwn is "a creature you control or a warped creature card you own in exile" (702.185b).
+func aCreatureYouControlOrAWarpedCardYouOwn() model.ObjectFilter {
+	return where(creature(), func(v model.View, o model.Object) bool {
+		switch o.Zone {
+		case model.ZoneBattlefield:
+			return o.Controller == v.You()
+		case model.ZoneExile:
+			return o.Warped && o.Owner == v.You()
+		}
+		return false
+	})
+}

@@ -23,6 +23,13 @@ type CopiableValues struct {
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
+	// Warp is its warp ability (702.185a); nil without one.
+	Warp *WarpAbility
+	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
+	AdditionalCost Cost
+	// Reductions are "This spell costs {N} less to cast if ...", each applied when the total cost is determined (601.2f).
+	Reductions []CostReduction
+
 	spell   Effect
 	isSpell bool // it is built as an instant or sorcery
 }

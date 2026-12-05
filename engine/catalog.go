@@ -53,6 +53,9 @@ func definition(v model.CopiableValues) *CardDef {
 		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes,
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
 	}
+	def.Warp, def.Reductions = v.Warp, v.Reductions
+	def.SacrificeCost, def.ChooseCost = v.AdditionalCost.Sacrifice, v.AdditionalCost.Choose
+	def.AdditionalCost = Cost{Mana: v.AdditionalCost.Mana, Life: Fixed(v.AdditionalCost.Life)}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)

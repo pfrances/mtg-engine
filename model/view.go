@@ -23,6 +23,10 @@ type View interface {
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
 	// for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m); 0 for any other triggered ability.
 	X() int
+	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
+	SpellsCast(p PlayerID) int
+	// Paid returns the objects its caster sacrificed or chose as an additional cost, in order, as they were (608.2h): for a spell on the stack; none for anything else.
+	Paid() []ObjectID
 }
 
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
@@ -94,6 +98,11 @@ type Ctx interface {
 	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, for you, or all of them if there are fewer (701.21a):
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
 	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone
+
+	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
+	Damage(source ObjectID, n int, to ...Recipient)
+	// Pump has the creatures get +power/+toughness and the keywords until end of turn (611.2a, 613.4c).
+	Pump(power, toughness int, keywords KeywordSet, ids ...ObjectID)
 
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
 	Trigger(r ReflexiveTriggering)

@@ -12,6 +12,7 @@ type view struct {
 	source ObjectID
 	you    PlayerID
 	x      int // the value of X (107.3)
+	paid   []ObjectID
 }
 
 var _ model.View = (*view)(nil)
@@ -22,12 +23,19 @@ func (g *Game) view(source ObjectID, you PlayerID) *view {
 
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id ObjectID) *view {
-	return &view{g: g, source: g.Source(id), you: g.controller(id), x: g.objects[id].x}
+	return &view{g: g, source: g.Source(id), you: g.controller(id), x: g.objects[id].x, paid: g.objects[id].paid}
 }
 
-func (v *view) You() PlayerID                 { return v.you }
-func (v *view) Source() ObjectID              { return v.source }
-func (v *view) X() int                        { return v.x }
+func (v *view) You() PlayerID    { return v.you }
+func (v *view) Source() ObjectID { return v.source }
+func (v *view) X() int           { return v.x }
+func (v *view) SpellsCast(p PlayerID) int {
+	if !v.g.isPlayer(p) {
+		return 0
+	}
+	return v.g.players[p].cast
+}
+func (v *view) Paid() []ObjectID              { return slices.Clone(v.paid) }
 func (v *view) Life(p PlayerID) int           { return v.g.Life(p) }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
@@ -56,7 +64,7 @@ func (v *view) Object(id ObjectID) model.Object {
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness,
 		ID: id, Kind: v.g.kind(id), Token: v.g.cards[o.card].token, Zone: o.zone,
-		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), X: o.x,
+		Owner: v.g.owner(id), Controller: v.g.controller(id), Counters: model.Counters(o.counters), X: o.x, Warped: o.warped && o.zone == zoneExile,
 	}
 }
 
@@ -191,6 +199,28 @@ func (r *resolution) isInGame(p PlayerID) bool { return r.g.isPlayer(p) && !r.g.
 
 func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
 	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
+}
+
+func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
+	var dealt []damage
+	for _, t := range to {
+		if p, ok := t.Player(); ok && r.isInGame(p) {
+			dealt = append(dealt, damage{source: source, amount: n, player: p})
+		} else if id, ok := t.Object(); ok && r.g.permanent(id) != nil {
+			dealt = append(dealt, damage{source: source, amount: n, permanent: id})
+		}
+	}
+	r.g.dealDamage(dealt)
+}
+
+func (r *resolution) Pump(power, toughness int, keywords model.KeywordSet, ids ...ObjectID) {
+	var creatures []ObjectID
+	for _, id := range ids {
+		if r.g.permanent(id) != nil && r.g.isCreature(id) {
+			creatures = append(creatures, id)
+		}
+	}
+	r.g.pump(creatures, power, toughness, keywords)
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
