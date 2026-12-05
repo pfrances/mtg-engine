@@ -153,7 +153,21 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, x int) Options {
 	if !g.exists(id) || g.isAbility(id) {
 		return Options{}
 	}
-	ability := targetingIn(g.characteristics(id))
+	return g.castOptions(p, id, x, g.characteristics(id))
+}
+
+// CastOptionsAs is [Game.CastOptions] for the card cast the way an [Action] lists, as the spell it would then be: in the form, and,
+// for its bestow cost, the Aura it is, which targets a creature (702.103b, 702.103d). The zone of the way doesn't change the options.
+func (g *Game) CastOptionsAs(p PlayerID, id ObjectID, x int, way CastWay) Options {
+	if !g.exists(id) || g.isAbility(id) {
+		return Options{}
+	}
+	return g.castOptions(p, id, x, g.castAs(newCastCtx(p, id), way))
+}
+
+// castOptions returns the options of the card with the characteristics it would have as a spell.
+func (g *Game) castOptions(p PlayerID, id ObjectID, x int, c characteristics) Options {
+	ability := targetingIn(c)
 	if ability == nil {
 		ability = &Ability{}
 	}

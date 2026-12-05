@@ -218,7 +218,8 @@ func (g *Game) battlefieldLayers() []layeredRow {
 
 // layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
+// in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, what it is attached to and whether it is bestowed ([Game.resolveAura], [Game.unbestow]),
+// a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.LayeredEffect] reads nothing else.
 // TODO(#3): a change of control will have to call it too.
