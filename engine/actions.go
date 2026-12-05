@@ -66,7 +66,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		for _, pr := range props {
 			cost := g.totalCost(p, pr)
 			actions = append(actions, Action{
-				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr)),
+				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr), pr.xs.Min()),
 			})
 		}
 	}
@@ -75,7 +75,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			if !a.Activated || a.Mana.exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
 				continue
 			}
-			actions = append(actions, Action{Kind: ActionActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost)})
+			actions = append(actions, Action{Kind: ActionActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0)})
 		}
 	}
 	return actions
@@ -105,19 +105,20 @@ func (g *Game) costEffects(v *view, c model.Cost) model.Cost {
 	return c
 }
 
-// canAfford reports whether player p could pay the cost of the object, with X at 0: the mana from their pool and from tapping the untapped permanents they control
+// canAfford reports whether player p could pay the cost of the object, with X at x: the mana from their pool and from tapping the untapped permanents they control
 // that have a mana ability, each for one mana of a color it could produce (a greedy match, which a prototype can live with), and the rest of the cost.
-func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost) bool {
+func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 	if c.Tap && (g.objects[id].tapped || g.isSummoningSick(id)) {
 		return false
 	}
-	if life := c.life(0); life > 0 && g.players[p].life < life {
+	if life := c.life(x); life > 0 && g.players[p].life < life {
 		return false
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
 		return false
 	}
 	need := c.Mana
+	need.Generic += need.X * x
 	pool := g.players[p].pool
 	for color, n := range need.Symbols { // the pool pays the colored symbols first, then the generic
 		paid := min(n, pool[color])

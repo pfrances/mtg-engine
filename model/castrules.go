@@ -54,6 +54,10 @@ type CastPermission struct {
 	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
 	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is AtMost(2); nil is any.
+	// The spell's mana value is checked once X is chosen (601.2e): Lurrus allows X = 0 or 1 for a {X}{W} card. 601.3 gives no "consider any choices"
+	// for a permission, as 601.3a does for a prohibition; but X = 0 gives the least mana value, so for "N or less", the only kind cards print,
+	// "it allows the card with X = 0" and "it allows it with some X" are the same.
+	// PROTOTYPE: the engine solves any set as it does a prohibition's, which for "N or greater" or a parity would go past what 601.3 says.
 	ManaValue ManaValues
 	// Using limits it to one alternative cost, which another permission gives or the card has: "using its warp ability" is WarpCost.
 	// "" allows the mana cost and the card's alternative costs.

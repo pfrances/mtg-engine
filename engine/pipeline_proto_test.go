@@ -346,6 +346,56 @@ func TestPrototypePipeline(t *testing.T) {
 		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.")
 	})
 
+	// A noncreature spell with mana value 2 + X, which no card of the catalog is.
+	xSorcery := func() *engine.CardDef {
+		return &engine.CardDef{Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery)}
+	}
+	const winnower = "Your opponents can't cast spells with even mana values."
+	const lavinia = "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls."
+
+	t.Run("3 Void Winnower: whether the spell can be paid for is with the least X it may be cast with", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 1, "Void Winnower")
+		engine.PutCardInHand(g, 0, xSorcery())
+		engine.AddMana(g, 0, U)
+		engine.AddMana(g, 0, U)
+		checkLines(t, g, "X Sorcery", "hand, mana cost: {U}{U} X odd (can't pay)") // X = 0 gives mana value 2, which is even
+		engine.AddMana(g, 0, U)
+		checkLines(t, g, "X Sorcery", "hand, mana cost: {U}{U} X odd")
+	})
+
+	t.Run("3 Lavinia and Void Winnower: a refusal says every rule that prohibits the spell", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 1, "Lavinia, Azorius Renegade")
+		engine.PutOntoBattlefield(g, 1, "Void Winnower")
+		engine.PutOntoBattlefield(g, 0, "Island")
+		id := engine.PutCardInHand(g, 0, xSorcery())
+		checkLines(t, g, "X Sorcery")                       // 2 + X is always more than 1 land
+		err := g.CastSpell(0, id, engine.CastChoices{X: 0}) // mana value 2: more than 1 land, and even
+		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia, "Void Winnower", winnower)
+		for range 3 {
+			engine.PutOntoBattlefield(g, 0, "Island")
+		}
+		checkLines(t, g, "X Sorcery", "hand, mana cost: {U}{U} X 1") // 2 + X no more than 4 lands, and odd
+		err = g.CastSpell(0, id, engine.CastChoices{X: 2})           // mana value 4: Lavinia allows it
+		wantProhibitedBy(t, g, err, "Void Winnower", winnower)
+		err = g.CastSpell(0, id, engine.CastChoices{X: 3}) // mana value 5: odd
+		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia)
+	})
+
+	t.Run("3 A rule that reads X in its filter is a card written wrong, however high the threshold", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		def := xSorcery()
+		def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }}}
+		engine.PutCardInHand(g, 0, def)
+		defer func() {
+			if recover() == nil {
+				t.Error("Actions() with a filter that reads X didn't stop")
+			}
+		}()
+		g.Actions(0)
+	})
+
 	t.Run("3 Rule of Law: a prohibition that counts", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 1, "Rule of Law")
@@ -386,13 +436,19 @@ func TestPrototypePipeline(t *testing.T) {
 	})
 }
 
-// wantProhibitedBy checks that err says the rule of that card, with that text, prohibits casting the spell.
-func wantProhibitedBy(t *testing.T, g *engine.Game, err error, source, text string) {
+// wantProhibitedBy checks that err says the rules of those cards, with those texts, prohibit casting the spell: by is source, text, source, text...
+func wantProhibitedBy(t *testing.T, g *engine.Game, err error, by ...string) {
 	t.Helper()
 	pe, ok := errors.AsType[*engine.ProhibitedError](err)
-	if !ok || g.Name(pe.Source) != source || pe.Text != text {
-		t.Errorf("CastSpell() = %v, want prohibited by %s: %q", err, source, text)
+	var got []string
+	if ok {
+		for _, r := range pe.By {
+			got = append(got, g.Name(r.Source), r.Text)
+		}
+	}
+	if !slices.Equal(got, by) {
+		t.Errorf("CastSpell() = %v, want prohibited by %q", err, by)
 		return
 	}
-	t.Logf("refused: %s: %s", g.Name(pe.Source), pe.Text)
+	t.Logf("refused: %q", got)
 }

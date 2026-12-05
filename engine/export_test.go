@@ -8,7 +8,7 @@ import (
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
 	// A rule that reads X in its filter, rather than saying the mana values it covers, would have the engine wrong about what can be cast (601.3a).
-	xRead = func(c model.Casting) {
+	testHookXRead = func(c model.Casting) {
 		panic("a rule about casting reads X: " + c.Spell.Name) //nolint:forbidigo // a card written wrong is a bug the tests must stop on
 	}
 }

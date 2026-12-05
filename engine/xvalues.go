@@ -35,6 +35,16 @@ func (xs XValues) None() bool {
 	return true
 }
 
+// Min returns the least value of X allowed, or 0 if none is.
+func (xs XValues) Min() int {
+	for x := range len(xs.excluded) + 2 {
+		if xs.Has(x) {
+			return x
+		}
+	}
+	return 0
+}
+
 // Any reports whether every value of X is allowed.
 func (xs XValues) Any() bool {
 	return len(xs.excluded) == 0 && !xs.tail[0] && !xs.tail[1]
