@@ -111,7 +111,8 @@ func (g *Game) applyLayers(table []layeredRow) {
 }
 
 // applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply.
-// Nothing it calls keeps the table, which may then be on the caller's stack.
+// Nothing it calls keeps the table, which may then be on the caller's stack. It pays for itself: through applyLayers, whose layer 6 stores the table in a view
+// on the heap, escape analysis moved the table to the heap, and BenchmarkCharacteristics went from 0 B/op to 24,960 B/op and 240 allocs/op, about 7× slower.
 func (g *Game) applyResolutionLayers(table []layeredRow) {
 	for l := layerCopy; l <= layerPTSwitch; l++ {
 		g.applyLayer(l, table)
@@ -242,17 +243,20 @@ func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 		return
 	}
 	v := g.tableView(a, table)
-	var small [64]bool // up to 64 rows, no allocation
+	// Up to 64 rows, a table on the stack: BenchmarkCharacteristicsUnderDressDown with make([]bool, len(table)) instead went from ~735 to ~760 µs/op
+	// and from 610 to 732 allocs/op (go test ./engine -bench Characteristics -benchmem -run '^$' -count 5).
+	var small [64]bool
 	affected := small[:0]
 	for i := range table {
 		affected = append(affected, g.affects(a, v, table[i]))
 	}
 	for i := range table {
-		switch {
-		case !affected[i]:
-		case a.grant != nil:
+		if !affected[i] {
+			continue
+		}
+		if a.grant != nil {
 			table[i].c.keywords |= a.grant.Keywords
-		default:
+		} else {
 			table[i].c.loseAll()
 		}
 	}

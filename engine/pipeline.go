@@ -500,7 +500,7 @@ func (g *Game) costEffects(c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range g.withAbilities() {
 		v := g.view(id, g.controller(id))
 		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
-			if blindToX(c, func(c model.Casting) bool { return e.Spells(v, c) }) {
+			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
 				cost = cost.More(model.Generic(e.Generic))
 			}
 		}
@@ -514,7 +514,7 @@ func (g *Game) totalCostEffects(c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range g.withAbilities() {
 		v := g.view(id, g.controller(id))
 		for _, e := range g.cards[g.objects[id].card].def.TotalCosts {
-			if blindToX(c, func(c model.Casting) bool { return e.Spells(v, c) }) {
+			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
 				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
 			}
 		}

@@ -49,7 +49,7 @@ func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
 		}},
 	}
 
-	t.Run("flying given before the grant's source entered", func(t *testing.T) {
+	t.Run("flying_given_before_the_source_entered", func(t *testing.T) {
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
@@ -60,7 +60,7 @@ func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
 		wantKeyword(t, g, inHand, model.KeywordFlash, true, "a card in hand")
 	})
 
-	t.Run("flying given after the grant's source entered", func(t *testing.T) {
+	t.Run("flying_given_after_the_source_entered", func(t *testing.T) {
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
@@ -71,7 +71,7 @@ func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
 		wantKeyword(t, g, inHand, model.KeywordFlash, false, "a card in hand")
 	})
 
-	t.Run("a flyer under Dress Down", func(t *testing.T) {
+	t.Run("flyer_under_dress_down", func(t *testing.T) {
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
@@ -88,19 +88,21 @@ func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
 func TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities(t *testing.T) {
 	t.Parallel()
 
-	for name, dressDownFirst := range map[string]bool{"Dress Down first": true, "Teferi first": false} {
+	// Each enters in turn, under its controller: Teferi under player 0, Dress Down under player 1.
+	controllers := map[string]engine.PlayerID{"Teferi, Mage of Zhalfir": 0, "Dress Down": 1}
+	for name, order := range map[string][]string{
+		"dress_down_first": {"Dress Down", "Teferi, Mage of Zhalfir"},
+		"teferi_first":     {"Teferi, Mage of Zhalfir", "Dress Down"},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			var teferi engine.ObjectID
-			if dressDownFirst {
-				engine.PutOntoBattlefield(g, 1, "Dress Down")
-				teferi = engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
-			} else {
-				teferi = engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
-				engine.PutOntoBattlefield(g, 1, "Dress Down")
+			ids := map[string]engine.ObjectID{}
+			for _, card := range order {
+				ids[card] = engine.PutOntoBattlefield(g, controllers[card], card)
 			}
+			teferi := ids["Teferi, Mage of Zhalfir"]
 			bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 			wantKeyword(t, g, bears, model.KeywordFlash, false, "a creature card in hand")
 			wantKeyword(t, g, teferi, model.KeywordFlash, false, "Teferi itself")
