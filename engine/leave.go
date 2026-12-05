@@ -12,6 +12,7 @@ import "slices"
 func (g *Game) leave(p PlayerID) {
 	pl := &g.players[p]
 	pl.lost = true
+	g.layersChanged() // a view of another player's no longer counts them among its opponents
 
 	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.Stack(), g.exile) {
 		if !g.isAbility(id) && g.owner(id) == p {

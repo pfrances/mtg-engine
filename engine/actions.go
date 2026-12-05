@@ -64,9 +64,10 @@ func (g *Game) Actions(p PlayerID) []Action {
 		}
 	}
 	for _, id := range g.castable(p) {
-		props, _ := g.canBegin(p, id)
+		cc := newCastCtx(p, id)
+		props, _ := g.canBegin(cc)
 		for _, pr := range props {
-			cost := g.totalCost(p, pr)
+			cost := g.totalCost(cc, pr)
 			actions = append(actions, Action{
 				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr), pr.xs.Min()),
 			})

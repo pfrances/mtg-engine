@@ -51,7 +51,7 @@ func (g *Game) fingerprint() string {
 	var s strings.Builder
 	for f, field := range reflect.ValueOf(g).Elem().Fields() {
 		switch name := f.Name; name {
-		case "catalog", "chooser", "rng", "check", "unreplayable", "actsKept", "journal", "acting", "stopping", "diverged":
+		case "catalog", "chooser", "rng", "check", "unreplayable", "actsKept", "journal", "acting", "stopping", "diverged", "generation", "layerCache":
 		case "players", "objects":
 			for n := range field.Len() {
 				fmt.Fprintf(&s, "%s[%d] ", name, n)

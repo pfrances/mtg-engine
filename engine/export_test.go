@@ -1,16 +1,49 @@
 package engine
 
 import (
+	"fmt"
 	"slices"
+	"testing"
 
 	"mtg-engine/model"
 )
 
-func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
+func init() { //nolint:gochecknoinits // the seams must be set before any test builds a game
 	// A rule that reads X in its filter, rather than saying the mana values it covers, would have the engine wrong about what can be cast (601.3a).
 	testHookXRead = func(c model.Casting) {
 		panic("a rule about casting reads X: " + c.Spell.Name) //nolint:forbidigo // a card written wrong is a bug the tests must stop on
 	}
+	testHookLayerCache = checkLayerCache
+}
+
+// checkLayerCache checks the table of the battlefield read from the cache against the table computed again: a change to the game that the cache
+// isn't told of ([Game.layersChanged]), or a static ability's filter that reads what the cache doesn't follow, leaves them different.
+func checkLayerCache(g *Game, cached []layeredRow) {
+	fresh := g.table(nil, g.ownForm)
+	if len(fresh) != len(cached) {
+		panic(fmt.Sprintf("the cached battlefield has %d rows, want %d", len(cached), len(fresh))) //nolint:forbidigo // a stale cache is a bug the tests must stop on
+	}
+	for i, r := range fresh {
+		if c := cached[i]; c.id != r.id || !sameCharacteristics(*c.c, *r.c) {
+			panic(fmt.Sprintf("the cached characteristics of object %d (%s) are %+v, want %+v", r.id, r.c.name, *c.c, *r.c)) //nolint:forbidigo // as above
+		}
+	}
+}
+
+// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [CardDef]'s, or none.
+func sameCharacteristics(a, b characteristics) bool {
+	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
+	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
+		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
+		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness
+}
+
+// UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
+// it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
+func UncheckedLayerCache(b *testing.B) {
+	b.Helper()
+	testHookLayerCache = nil
+	b.Cleanup(func() { testHookLayerCache = checkLayerCache })
 }
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
@@ -227,7 +260,8 @@ func CastDuring(ctx model.Ctx, id ObjectID) {
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
-	r.g.putOnStack(r.you, proposal{id: id}, CastChoices{Modes: []int{0}})
+	pr := proposal{id: id}
+	r.g.putOnStack(r.you, pr, CastChoices{Modes: []int{0}}, payable(r.g.totalCost(newCastCtx(r.you, id), pr), pr))
 }
 
 // AtOnce has what the function does happen at once, as one event, as the spell or ability resolves.
@@ -284,6 +318,6 @@ func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
 func CanBegin(g *Game, p PlayerID, id ObjectID) error {
-	_, err := g.canBegin(p, id)
+	_, err := g.canBegin(newCastCtx(p, id))
 	return err
 }
