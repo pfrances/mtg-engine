@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -125,5 +126,96 @@ func TestRule601_3_NoPermissionWhateverX(t *testing.T) {
 	}
 	if errors.Is(err, engine.ErrNotInHand) {
 		t.Errorf("CastSpell(Stroke of Genius from the graveyard, X=3) = %v, want not %v, which is for playing a land", err, engine.ErrNotInHand)
+	}
+}
+
+// A player may begin to cast a spell with X only if some value of X gets around every prohibition (601.3a). When none does, the refusal names
+// each rule that alone leaves no value of X, if there is one; otherwise the rules that together leave none, without one the others already cover.
+func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T) {
+	t.Parallel()
+
+	const (
+		lavinia  = "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls."
+		winnower = "Your opponents can't cast spells with even mana values."
+		teegX    = "Noncreature spells with {X} in their mana costs can't be cast."
+		ban      = "Spells with mana value 4 or greater can't be cast."
+	)
+	// Each puts a permanent onto the battlefield under player 1's control. Test Ban, which the catalog doesn't hold, forbids what
+	// Gaddock Teeg's first ability does, without his second.
+	put := func(name string) func(g *engine.Game) {
+		return func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, name) }
+	}
+	putTestBan := func(g *engine.Game) {
+		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
+			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+			Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+				ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtLeast(4) },
+				Text:      ban,
+			}}},
+		})
+	}
+	lav, win, teeg := put("Lavinia, Azorius Renegade"), put("Void Winnower"), put("Gaddock Teeg")
+	tests := []struct {
+		name    string
+		rules   []func(g *engine.Game) // the permanents player 1 controls, in the order they enter
+		islands int                    // the lands player 0 controls
+		want    []string               // source, text, source, text...
+	}{
+		{
+			// X Sorcery's mana value is 2 + X. With 1 land, Lavinia forbids mana value 2 or more: every X.
+			// Void Winnower forbids even mana values, X = 0, 2, 4...: Lavinia already forbids those.
+			name: "one_rule_leaves_no_x", rules: []func(*engine.Game){lav, win}, islands: 1,
+			want: []string{"Lavinia, Azorius Renegade", lavinia},
+		},
+		{
+			// With 2 lands, Lavinia forbids mana value 3 or more, X >= 1, and leaves X = 0: mana value 2, which Void Winnower forbids.
+			// Void Winnower leaves X = 1, 3...: neither leaves no X alone.
+			name: "two_rules_leave_no_x_together", rules: []func(*engine.Game){lav, win}, islands: 2,
+			want: []string{"Lavinia, Azorius Renegade", lavinia, "Void Winnower", winnower},
+		},
+		{
+			// As above; Test Ban forbids mana value 4 or more, X >= 2, which Lavinia already forbids: Lavinia and Void Winnower leave no X without it.
+			name: "a_third_rule_the_others_cover", rules: []func(*engine.Game){lav, win, putTestBan}, islands: 2,
+			want: []string{"Lavinia, Azorius Renegade", lavinia, "Void Winnower", winnower},
+		},
+		{
+			// With 1 land, Lavinia forbids every X, and so does Gaddock Teeg's {X} ability; his mana value 4 ability forbids X >= 2 only.
+			name: "two_rules_each_leave_no_x", rules: []func(*engine.Game){lav, teeg}, islands: 1,
+			want: []string{"Lavinia, Azorius Renegade", lavinia, "Gaddock Teeg", teegX},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			for _, put := range tc.rules {
+				put(g)
+			}
+			for range tc.islands {
+				engine.PutOntoBattlefield(g, 0, "Island")
+			}
+			id := engine.PutCardInHand(g, 0, &engine.CardDef{
+				Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
+			})
+
+			err := engine.CanBegin(g, 0, id)
+			ce, ok := errors.AsType[*engine.CastError](err)
+			if !ok {
+				t.Fatalf("CanBegin(X Sorcery) = %v, want a *CastError", err)
+			}
+			if ce.Stage != engine.CastStageProhibition {
+				t.Errorf("CanBegin(X Sorcery) stage = %v, want %v", ce.Stage, engine.CastStageProhibition)
+			}
+			var got []string
+			if pe, ok := errors.AsType[*engine.ProhibitedError](err); ok {
+				for _, r := range pe.By {
+					got = append(got, g.Name(r.Source), r.Text)
+				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("CanBegin(X Sorcery) prohibited by %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

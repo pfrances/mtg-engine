@@ -385,23 +385,21 @@ func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool
 	mv := func(x int) int { s := c.Spell; s.X = x; return s.ManaValue() }
 	permitted := func(x int) bool { return permits == nil || permits.Has(mv(x)) }
 	forbidsX := func(f forbidding, x int) bool { return f.mv == nil || f.mv.Has(mv(x)) }
-	// forbidders returns the prohibitions that forbid some value of X the permission allows, out of those in.
-	forbidders := func(in func(x int) bool) []rule[model.CastProhibition] {
-		var rs []rule[model.CastProhibition]
-		for _, f := range forbids {
-			if !solveX(func(x int) bool { return in(x) && forbidsX(f, x) }, bound).None() {
-				rs = append(rs, f.r)
-			}
+	// prohibited returns the refusal that names the rules of fs.
+	prohibited := func(fs []forbidding) error {
+		rs := make([]rule[model.CastProhibition], len(fs))
+		for i, f := range fs {
+			rs[i] = f.r
 		}
-		return rs
+		return refused(CastStageProhibition, prohibitedBy(rs))
 	}
 	if !beginning || c.Spell.ManaCost.X == 0 || zero {
 		x := pr.x
 		if !permitted(x) {
 			return XValues{}, refused(CastStagePermission, ErrNoPermission)
 		}
-		if rs := forbidders(func(y int) bool { return y == x }); len(rs) > 0 {
-			return XValues{}, refused(CastStageProhibition, prohibitedBy(rs)) // every rule that forbids the value chosen (601.2e)
+		if fs := slices.DeleteFunc(slices.Clone(forbids), func(f forbidding) bool { return !forbidsX(f, x) }); len(fs) > 0 {
+			return XValues{}, prohibited(fs) // every rule that forbids the value chosen (601.2e)
 		}
 		if c.Spell.ManaCost.X == 0 {
 			return XValues{}, nil
@@ -411,14 +409,39 @@ func (g *Game) checkProposal(p PlayerID, pr proposal, in inForce, beginning bool
 	if solveX(permitted, bound).None() {
 		return XValues{}, refused(CastStagePermission, ErrNoPermission)
 	}
-	xs := solveX(func(x int) bool {
-		return permitted(x) && !slices.ContainsFunc(forbids, func(f forbidding) bool { return forbidsX(f, x) })
-	}, bound)
+	// allowed returns the values of X the permission allows and none of fs forbids.
+	allowed := func(fs []forbidding) XValues {
+		return solveX(func(x int) bool {
+			return permitted(x) && !slices.ContainsFunc(fs, func(f forbidding) bool { return forbidsX(f, x) })
+		}, bound)
+	}
+	xs := allowed(forbids)
 	if xs.None() {
-		// Every rule that forbids a value of X the permission allows: together they leave none (601.3a). A cover, not the least one.
-		return xs, refused(CastStageProhibition, prohibitedBy(forbidders(permitted)))
+		return xs, prohibited(leavingNoX(forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
 	}
 	return xs, nil
+}
+
+// leavingNoX returns the rules a refusal to begin to cast a spell names, out of fs, which together leave no value of X (601.3a), as none says:
+// each rule that alone leaves none, as with a value chosen (601.2e); if none does, fs without each rule the others left already cover,
+// tried from the last.
+func leavingNoX[F any](fs []F, leaveNone func([]F) bool) []F {
+	var alone []F
+	for _, f := range fs {
+		if leaveNone([]F{f}) {
+			alone = append(alone, f)
+		}
+	}
+	if len(alone) > 0 {
+		return alone
+	}
+	kept := slices.Clone(fs)
+	for i := range slices.Backward(fs) {
+		if without := slices.Delete(slices.Clone(kept), i, i+1); leaveNone(without) {
+			kept = without
+		}
+	}
+	return kept
 }
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
