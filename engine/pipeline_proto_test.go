@@ -389,7 +389,7 @@ func TestPrototypePipeline(t *testing.T) {
 	t.Run("3 A rule that reads X in its filter is a card written wrong, however high the threshold", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		def := xSorcery()
-		def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }}}
+		def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."}}
 		engine.PutCardInHand(g, 0, def)
 		defer func() {
 			if recover() == nil {
@@ -485,7 +485,7 @@ func TestPrototypePipeline(t *testing.T) {
 	t.Run("1 Far // Away from a graveyard: either half, but fuse only from the hand (702.102a)", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutInGraveyard(g, 0, "Far // Away")
-		engine.AllowFromGraveyard(g, 0, nil)
+		engine.AllowFromGraveyard(g, 0, model.AnySpell)
 		checkLines(t, g, "Far // Away", "graveyard, mana cost: {1}{U} as Far (can't pay)", "graveyard, mana cost: {2}{B} as Away (can't pay)")
 	})
 

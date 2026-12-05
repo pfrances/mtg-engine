@@ -309,7 +309,7 @@ func LoseAllAbilities(g *Game, id ObjectID) {
 // ManaValue returns the object's mana value (202.3).
 func ManaValue(g *Game, id ObjectID) int { return g.characteristics(id).cost.ManaValue() }
 
-// AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers, nil for any:
+// AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers:
 // a rule a test needs that no card of the catalog has.
 func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
 	setUp(g)

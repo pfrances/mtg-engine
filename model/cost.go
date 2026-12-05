@@ -43,7 +43,7 @@ func Alternative(name string, cost Cost) AlternativeCost {
 // Warp returns "Warp [cost]" (702.185a): "You may cast this card from your hand by paying [cost] rather than its mana cost", a permission of the card's own,
 // whose cost another permission can name ("using its warp ability"); the engine exiles the permanent at the next end step.
 func Warp(cost Cost) CastPermission {
-	return CastPermission{From: ZoneHand, Instead: Alternative(WarpCost, cost)}
+	return CastPermission{From: ZoneHand, Spells: AnySpell, Instead: Alternative(WarpCost, cost)}
 }
 
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the cost it starts from, its mana cost or an alternative cost, it returns the cost.

@@ -245,7 +245,7 @@ func (g *Game) gameRules() model.CastRules {
 		return o.adventured && o.adventurer == c.Player && c.Spell.As == ""
 	}
 	return model.CastRules{Permissions: []model.CastPermission{
-		{From: zoneHand},
+		{From: zoneHand, Spells: model.AnySpell},
 		{From: zoneExile, Spells: warped},
 		{From: zoneExile, Spells: adventured},
 		{From: zoneCommand, Spells: commander, Tax: commanderTax},
@@ -357,7 +357,7 @@ func (g *Game) casting(cc *castCtx, pr proposal) model.Casting {
 
 // covers reports whether the permission allows the casting (stage 1), but for its mana value: its filter, and how many spells were cast through it this turn.
 func (g *Game) covers(perm rule[model.CastPermission], c model.Casting) bool {
-	if perm.r.Spells != nil && !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) {
+	if !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) {
 		return false
 	}
 	if perm.r.PerTurn == 0 {
@@ -386,7 +386,7 @@ func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash
 			return true
 		}
 	}
-	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && (r.r == nil || r.r(r.view, c)) })
+	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && r.r(r.view, c) })
 }
 
 // checkProposal returns why the player can't cast the proposal, through stages 1 to 3, as a [CastError], or nil.
@@ -418,7 +418,7 @@ func (g *Game) checkProposal(cc *castCtx, pr proposal, beginning bool) (XValues,
 	}
 	var forbids []forbidding
 	for _, r := range in.prohibs {
-		if r.r.Spells != nil && !blindToX(c, func(c model.Casting) bool { return r.r.Spells(r.view, c) }) {
+		if !blindToX(c, func(c model.Casting) bool { return r.r.Spells(r.view, c) }) {
 			continue
 		}
 		f := forbidding{r: r}

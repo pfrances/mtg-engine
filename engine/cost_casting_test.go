@@ -130,7 +130,7 @@ func TestRule118_9_UsingACostTheFormDoesntHave(t *testing.T) {
 	giant := model.Permanent(model.CopiableValues{
 		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
 		AlternativeCosts: []model.AlternativeCost{model.Alternative("shortcut", model.Cost{Mana: green(0)})},
-		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Using: "shortcut"}}},
+		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: "shortcut"}}},
 	})
 	pruning := model.Instant(model.CopiableValues{Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure)},
 		model.Do(func(model.Ctx) {}))

@@ -32,15 +32,21 @@ type Casting struct {
 // It doesn't read the spell's mana value, nor X: a rule says the mana values it covers with a [ManaValues], which the engine solves for X (601.3a).
 type CastFilter func(v View, c Casting) bool
 
+// AnySpell is the filter of every casting: "spells", "a spell", or, for a card's own rule, the card itself.
+func AnySpell(View, Casting) bool { return true }
+
 // ManaValues says which mana values a rule covers, seen from the rule's source: "4 or greater", "greater than the number of lands that player controls".
 // It may read the game, not X.
 type ManaValues func(v View, c Casting) Numbers
+
+// Always returns the mana values ns, whatever the game: "with mana value 2 or less" is Always(AtMost(2)).
+func Always(ns Numbers) ManaValues { return func(View, Casting) Numbers { return ns } }
 
 // CastRules are what permits or prohibits casting spells (601.3).
 type CastRules struct {
 	Permissions  []CastPermission
 	Prohibitions []CastProhibition
-	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b): the spells it covers; nil is every spell.
+	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b): the spells it covers, [AnySpell] for every spell.
 	// It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
 	// which a resolution can create for spells that don't exist yet.
 	AsThoughFlash []CastFilter
@@ -51,9 +57,9 @@ type CastRules struct {
 type CastPermission struct {
 	// From is the zone; a hand, a library or a graveyard is "your" one (400.1).
 	From Zone
-	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
+	// Spells is which spells: [AnySpell] for every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
-	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is AtMost(2); nil is any.
+	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is Always(AtMost(2)); nil is any.
 	// The spell's mana value is checked once X is chosen (601.2e): Lurrus allows X = 0 or 1 for a {X}{W} card. 601.3 gives no "consider any choices"
 	// for a permission, as 601.3a does for a prohibition; but X = 0 gives the least mana value, so for "N or less", the only kind cards print,
 	// "it allows the card with X = 0" and "it allows it with some X" are the same.
@@ -85,12 +91,12 @@ type OptionalCost struct {
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.
 // The filter says who can't, as the rule names its players: "your opponents" is one of v.Opponents() casting.
 type CastProhibition struct {
-	// Spells is which spells; nil is every spell.
+	// Spells is which spells: [AnySpell] for every spell.
 	Spells CastFilter
-	// ManaValue is which mana values, with the value chosen for X (202.3e): "with even mana values" is Even(); nil is any.
+	// ManaValue is which mana values, with the value chosen for X (202.3e): "with even mana values" is Always(Even()); nil is any.
 	// A player may begin to cast a spell some value of X takes out of it (601.3a).
 	ManaValue ManaValues
-	// Text is the rule as the card words it, which says why a spell can't be cast.
+	// Text is the rule as the card words it, which says why a spell can't be cast; a card must give it.
 	Text string
 }
 

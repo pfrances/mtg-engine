@@ -172,7 +172,8 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
 			Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
-				ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtLeast(4) },
+				Spells:    model.AnySpell,
+				ManaValue: model.Always(model.AtLeast(4)),
 				Text:      ban,
 			}}}},
 		})
