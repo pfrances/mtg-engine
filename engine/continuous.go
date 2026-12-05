@@ -218,7 +218,8 @@ func (g *Game) affects(a *abilityEffect, v *view, r layeredRow) bool {
 	}
 }
 
-// applyAbility applies the effect, if it exists, to the rows of the table it affects.
+// applyAbility applies the effect, if it exists, to the rows of the table it affects, in two passes: it first finds them all, reading the table as the layers
+// have made it before the effect applies (611.3a), then modifies them, so that what it does to a row changes none of the rows it affects.
 func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 	if !a.exists(table) {
 		return
@@ -228,13 +229,17 @@ func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 		return
 	}
 	v := g.tableView(a, table)
+	var small [64]bool // up to 64 rows, no allocation
+	affected := small[:0]
 	for i := range table {
-		if !g.affects(a, v, table[i]) {
-			continue
-		}
-		if a.grant != nil {
+		affected = append(affected, g.affects(a, v, table[i]))
+	}
+	for i := range table {
+		switch {
+		case !affected[i]:
+		case a.grant != nil:
 			table[i].c.keywords |= a.grant.Keywords
-		} else {
+		default:
 			table[i].c.loseAll()
 		}
 	}
