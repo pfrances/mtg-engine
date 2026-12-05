@@ -188,7 +188,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		if o.zone != zoneBattlefield || o.gone {
 			continue
 		}
-		def := g.cards[o.card].def
+		def := g.faceDef(o.card, o.form)
 		for j := range def.Statics.Layered {
 			effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Layered[j]})
 		}

@@ -26,7 +26,7 @@ func shatterskullSmashing() *model.OracleCard {
 }
 
 // Valentin, Dean of the Vein {B} (Legendary Creature — Vampire Warlock, 1/1): Menace, lifelink. If a nontoken creature an opponent controls would die, exile it instead.
-// When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life." (left out).
+// When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life." (both left out: the exile replacement and the token).
 // Lisette, Dean of the Root {2}{G}{G} (Legendary Creature — Human Druid, 4/4): Whenever you gain life, you may pay {1}.
 // If you do, put a +1/+1 counter on each creature you control and those creatures gain trample until end of turn. (left out).
 func valentinDeanOfTheVein() *model.OracleCard {
@@ -46,5 +46,5 @@ func valentinDeanOfTheVein() *model.OracleCard {
 func landFace(name string, color model.Color) *model.OracleCard {
 	var m model.Mana
 	m[color] = 1
-	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand), TapForMana: m})
+	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand), ManaAbility: m})
 }

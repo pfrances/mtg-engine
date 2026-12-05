@@ -47,13 +47,12 @@ type Proposal struct {
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
-	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices].
+	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices]. For ActionPlayLand only its Way.As is set: the face to play as the land (712.9),
+	// which [Game.PlayLandAs] takes.
 	Proposal
 
 	Kind   ActionKind
 	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
-	// Face is, for ActionPlayLand, the face of the card to play as the land: its name, or "" for the card itself (712.9). Pass it to [Game.PlayLandAs].
-	Face string
 	// X is, for ActionCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
 	Ability int // for ActionActivate, the index of the ability
@@ -77,8 +76,8 @@ func (g *Game) Actions(p PlayerID) []Action {
 	actions := []Action{{Kind: ActionPass, Payable: true}}
 	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
 		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
-			for _, face := range g.landFaces(p, id) {
-				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Face: face, Payable: true})
+			for _, face := range g.landFaces(newCastCtx(p, id)) {
+				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Way: CastWay{As: face}, Payable: true})
 			}
 		}
 	}

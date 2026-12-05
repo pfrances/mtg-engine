@@ -34,10 +34,10 @@ func testModalDFC() *model.OracleCard {
 }
 
 // mustNewMDFCGame starts a stocked game with the test's own card in the catalog and moves it to player 0's first precombat main phase.
-func mustNewMDFCGame(t *testing.T) *engine.Game {
+func mustNewMDFCGame(t *testing.T, own ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, testModalDFC())}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, append(own, testModalDFC())...)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -255,4 +255,80 @@ func TestRule116_2a_ResolutionLetsYouPlayTheExiledCardsAsLands(t *testing.T) {
 		t.Errorf("PlayLandAs(second land) = %v, want %v", err, engine.ErrLandAlreadyPlayed)
 	}
 	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: withX(manaCost(0, R, R))}) // "cast" still
+}
+
+// anthemFace and taxFace are the faces of a card of the test's own whose front has a static ability that gives creatures +1/+1 and whose back has another: Thalia's.
+const (
+	anthemFace = "Test Anthem Face"
+	taxFace    = "Test Tax Face"
+	ownFront   = "Test Own Front"
+	ownBack    = "Test Own Back"
+)
+
+func testStaticsCards() []*model.OracleCard {
+	anthem := model.Permanent(model.CopiableValues{
+		Name: anthemFace, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
+			},
+			ModifyPT: model.PT{Power: 1, Toughness: 1},
+		}}},
+	})
+	tax := model.Permanent(model.CopiableValues{
+		Name: taxFace, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Statics: model.Statics{Costs: []model.SpellCostEffect{{
+			Spells:  func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) },
+			Generic: 1,
+		}}},
+	})
+	front := model.Permanent(model.CopiableValues{Name: ownFront, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
+	back := model.Permanent(model.CopiableValues{
+		Name: ownBack, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Own: model.CastRules{Prohibitions: []model.CastProhibition{{Spells: model.AnySpell, Text: "Can't be cast."}}},
+	})
+	return []*model.OracleCard{model.ModalDFC(anthem, tax), model.ModalDFC(front, back)}
+}
+
+// TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities checks 712.6e, 604.2: a permanent that is an MDFC has the static abilities of the face that's up:
+// the front's +1/+1 for creatures, or the back's {1} more for noncreature spells, not both.
+func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name       string
+		face       string
+		wantPower  int
+		wantSwords engine.Cost
+	}{
+		{name: "front face", face: "", wantPower: 3, wantSwords: manaCost(0, W)},
+		{name: "back face", face: taxFace, wantPower: 2, wantSwords: manaCost(1, W)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMDFCGame(t, testStaticsCards()...)
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.PutInHand(g, 0, "Swords to Plowshares")
+			mustCastID(t, g, 0, engine.PutInHand(g, 0, anthemFace)[0], engine.CastChoices{Way: engine.CastWay{As: tc.face}}, B)
+			mustResolveStack(t, g)
+			if got := g.Power(bears); got != tc.wantPower {
+				t.Errorf("Power(Grizzly Bears) = %d, want %d", got, tc.wantPower)
+			}
+			wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: tc.wantSwords})
+		})
+	}
+}
+
+// TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules checks 712.8c, 601.3: a rule the back face has about casting it doesn't stop the front face from being cast.
+func TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMDFCGame(t, testStaticsCards()...)
+	id := engine.PutInHand(g, 0, ownFront)[0]
+	wantOffers(t, g, ownFront, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1)})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{As: ownBack}})
+	if !errors.Is(err, engine.ErrProhibited) {
+		t.Errorf("CastSpell(as the back face) = %v, want %v", err, engine.ErrProhibited)
+	}
 }

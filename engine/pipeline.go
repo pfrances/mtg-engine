@@ -139,7 +139,11 @@ type Permission struct {
 	source ObjectID // the card or the permanent it is on, or what created it; 0 for the rules
 	effect int      // the id of the continuous effect it is in
 	index  int
+	face   string // for the card's own, the form it is of, "" for the card itself: only the face cast counts (712.8c)
 }
+
+// ofOtherFace reports whether the rule is a card's own, of a face other than the form as the card is cast in (712.8c).
+func (p Permission) ofOtherFace(as string) bool { return p.origin == originOwn && p.face != as }
 
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
 func (p Permission) Source() ObjectID { return p.source }
@@ -225,7 +229,9 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 		}
 	}
 	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
-	add(Permission{origin: originOwn, source: id}, g.view(id, p), g.cards[g.objects[id].card].def.Own) // its "you" is who would cast it (109.5)
+	for _, as := range append([]string{""}, g.formNames(id)...) {
+		add(Permission{origin: originOwn, source: id, face: as}, g.view(id, p), g.copiable(id, as).Own) // its "you" is who would cast it (109.5)
+	}
 	for _, e := range g.effects {
 		if e.cast != nil {
 			add(Permission{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
@@ -233,7 +239,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
-		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Statics.Cast)
+		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.def(perm).Statics.Cast)
 	}
 	return in
 }
@@ -279,13 +285,13 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 	forms := g.spellForms(cc)
 	var cands []candidate
 	for _, perm := range in.perms {
-		if perm.r.From != o.zone || perm.view.you != p {
+		if perm.r.From != o.zone || perm.view.you != p || !g.availableTo(id, p) {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
-		if personal(o.zone) && g.owner(id) != p {
-			continue // "your hand", "your graveyard", "your library": a card is in its owner's (400.3)
-		}
 		for _, as := range forms {
+			if perm.ref.ofOtherFace(as) {
+				continue
+			}
 			for _, way := range g.waysThrough(id, as, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
 					cands = append(cands, candidate{Way: way, Via: perm.ref, Optional: opt, id: id, perm: perm})
@@ -316,6 +322,22 @@ func (g *Game) formsFrom(id ObjectID) []string {
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
 func (g *Game) spellForms(cc *castCtx) []string {
 	return slices.DeleteFunc(g.formsFrom(cc.id), func(as string) bool { return g.spell(cc, as).types.Has(CardTypeLand) })
+}
+
+// formNames returns the names of the forms the card may be cast in besides itself.
+func (g *Game) formNames(id ObjectID) []string {
+	var names []string
+	for _, f := range g.cards[g.objects[id].card].def.forms {
+		names = append(names, f.name)
+	}
+	return names
+}
+
+// availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
+// ("your hand", "your graveyard", "your library": a card is in its owner's, 400.3), and of the library it is the top card, "from the top of your library".
+func (g *Game) availableTo(id ObjectID, p PlayerID) bool {
+	z := g.objects[id].zone
+	return (!personal(z) || g.owner(id) == p) && (z != zoneLibrary || g.onTopOfLibrary(id))
 }
 
 // personal reports whether each player has a zone of that kind of their own (400.1): a permission from one names its "you"'s.
@@ -406,6 +428,7 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
 func asThoughFlash(p PlayerID, cand candidate, def *CardDef, c model.Casting, flash []rule[model.CastFilter]) bool {
+	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.CastFilter]) bool { return r.ref.ofOtherFace(c.Spell.As) })
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
@@ -424,7 +447,7 @@ type forbidding struct {
 func forbiddingRules(prohibs []rule[model.CastProhibition], c model.Casting) []forbidding {
 	var fs []forbidding
 	for _, r := range prohibs {
-		if !r.r.Spells(r.view, c) {
+		if r.ref.ofOtherFace(c.Spell.As) || !r.r.Spells(r.view, c) {
 			continue
 		}
 		f := forbidding{r: r}
@@ -656,7 +679,7 @@ func (g *Game) namedCost(cc *castCtx, spell model.Object, name string) model.Cos
 func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.cards[g.objects[id].card].def.Statics.Costs {
+		for _, e := range g.def(id).Statics.Costs {
 			if e.Spells(v, c) {
 				cost = cost.More(model.Generic(e.Generic))
 			}
@@ -670,7 +693,7 @@ func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) m
 func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.cards[g.objects[id].card].def.Statics.TotalCosts {
+		for _, e := range g.def(id).Statics.TotalCosts {
 			if e.Spells(v, c) {
 				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
 			}

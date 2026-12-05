@@ -49,7 +49,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face string) error {
 	if !g.isLandFace(id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
-	if !slices.Contains(g.landFaces(p, id), face) {
+	if !slices.Contains(g.landFaces(newCastCtx(p, id)), face) {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
 	}
 	pl.landsPlayed++
@@ -65,29 +65,29 @@ func (g *Game) isLandFace(id ObjectID, face string) bool {
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
 // when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
-func (g *Game) landFaces(p PlayerID, id ObjectID) []string {
-	o := &g.objects[id]
+func (g *Game) landFaces(cc *castCtx) []string {
+	o := &g.objects[cc.id]
 	if o.gone || o.ability != nil {
 		return nil
 	}
 	var faces []string
-	for _, face := range g.formsFrom(id) {
-		if g.isLandFace(id, face) {
+	for _, face := range g.formsFrom(cc.id) {
+		if g.spell(cc, face).types.Has(CardTypeLand) {
 			faces = append(faces, face)
 		}
 	}
-	if len(faces) == 0 {
+	if len(faces) == 0 || !g.availableTo(cc.id, cc.p) {
 		return nil // most cards: don't read the rules in force
 	}
-	in := g.rulesInForce(id, p)
+	in := g.rules(cc)
 	return slices.DeleteFunc(faces, func(face string) bool {
-		land := g.objectWith(id, g.characteristicsAs(id, face))
+		land := g.objectWith(cc.id, g.spell(cc, face))
 		land.As = face
 		c := model.Casting{
-			Player: p, Spell: land, From: o.zone, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
+			Player: cc.p, Spell: land, From: o.zone, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(cc.p),
 		}
 		return !slices.ContainsFunc(in.lands, func(perm rule[model.LandPermission]) bool {
-			return perm.r.From == o.zone && perm.view.you == p && perm.r.Lands(perm.view, c) && (!personal(o.zone) || g.owner(id) == p) && (o.zone != zoneLibrary || g.onTopOfLibrary(id))
+			return perm.r.From == o.zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.r.Lands(perm.view, c)
 		})
 	})
 }

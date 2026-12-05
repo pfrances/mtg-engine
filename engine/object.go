@@ -242,8 +242,15 @@ func (g *Game) table(others []ObjectID, form func(ObjectID) string) []layeredRow
 
 // copiable returns what layer 1 starts from (613.2): the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b).
 // A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
-func (g *Game) copiable(id ObjectID, as string) *CardDef {
-	def := g.cards[g.objects[id].card].def
+func (g *Game) copiable(id ObjectID, as string) *CardDef { return g.faceDef(g.objects[id].card, as) }
+
+// def returns the definition of the object as it is: the face of its card that is up, "" for the front one (712.6e). What reads the abilities of an object,
+// on the stack or the battlefield, reads this, not its card's front face.
+func (g *Game) def(id ObjectID) *CardDef { return g.copiable(id, g.objects[id].form) }
+
+// faceDef returns the definition of the card in the form, "" for itself.
+func (g *Game) faceDef(card CardID, as string) *CardDef {
+	def := g.cards[card].def
 	if i := slices.IndexFunc(def.forms, func(f form) bool { return f.name == as }); i >= 0 {
 		return def.forms[i].def
 	}
@@ -380,7 +387,7 @@ func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID
 func (g *Game) putObject(o object) ObjectID {
 	g.clock++
 	o.timestamp = g.clock
-	if o.zone == zoneBattlefield && g.cards[o.card].def.inLayers() {
+	if o.zone == zoneBattlefield && g.faceDef(o.card, o.form).inLayers() {
 		g.layerSources++
 	}
 	g.objects = append(g.objects, o)
@@ -431,7 +438,7 @@ func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
-		if g.cards[g.objects[id].card].def.inLayers() {
+		if g.def(id).inLayers() {
 			g.layerSources--
 		}
 	}

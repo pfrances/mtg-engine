@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // landPlays returns the faces of the cards of that name that Actions offers player 0 to play as a land, in order: "" is the card itself.
@@ -15,7 +16,7 @@ func landPlays(g *engine.Game, name string) []string {
 	var faces []string
 	for _, a := range g.Actions(0) {
 		if a.Kind == engine.ActionPlayLand && g.Name(a.Object) == name {
-			faces = append(faces, a.Face)
+			faces = append(faces, a.Way.As)
 		}
 	}
 	return faces
@@ -54,4 +55,54 @@ func TestRule116_2a_BolasCitadelLetsYouPlayTheTopOfTheLibraryAsALand(t *testing.
 	if _, err := g.PlayLand(0, lastIn(engine.Library(g, 0))); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
 		t.Errorf("second PlayLand = %v, want %v (305.2)", err, engine.ErrLandAlreadyPlayed)
 	}
+}
+
+// TestRule601_3_BolasCitadelPermitsOnlyTheTopCardOfTheLibrary checks 601.3: "from the top of your library": a card under the top one can't be cast.
+func TestRule601_3_BolasCitadelPermitsOnlyTheTopCardOfTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
+	engine.PutOnTopOfLibrary(g, 0, "Grizzly Bears", "Island")
+	bears := engine.Library(g, 0)[len(engine.Library(g, 0))-2]
+	if g.Name(bears) != "Grizzly Bears" {
+		t.Fatalf("second card of the library = %s, want Grizzly Bears", g.Name(bears))
+	}
+	err := g.CastSpell(0, bears, engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}})
+	if !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(Grizzly Bears under the top card) = %v, want %v", err, engine.ErrNoPermission)
+	}
+}
+
+// TestRule611_2a_ExiledCardsMayBePlayedUntilTheEndOfYourNextTurn checks 116.2a, 611.2a: Light Up the Stage: the land is played on player 0's next turn, not on the one after.
+func TestRule611_2a_ExiledCardsMayBePlayedUntilTheEndOfYourNextTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOnTopOfLibrary(g, 0, "Mountain", "Forest")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
+	mustResolveStack(t, g)
+	wantLandPlays(t, g, "Mountain", "") // this turn
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	wantLandPlays(t, g, "Mountain", "") // the next turn
+	wantLandPlays(t, g, "Forest", "")
+	mustPassUntil(t, g, 9, engine.StepPrecombatMain)
+	wantLandPlays(t, g, "Mountain") // the turn after: the effect has ended
+	wantLandPlays(t, g, "Forest")
+}
+
+// TestRule113_6_DressDownTakesAwayAPermissionToPlayLands checks 116.2a, 604.2: Dress Down: a creature that lets you play lands from the library, without its abilities, doesn't.
+func TestRule113_6_DressDownTakesAwayAPermissionToPlayLands(t *testing.T) {
+	t.Parallel()
+
+	courser := model.Permanent(model.CopiableValues{
+		Name: "Test Courser", Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
+		Statics: model.Statics{Cast: model.CastRules{PlayLands: []model.LandPermission{{From: model.ZoneLibrary, Lands: model.AnyCard}}}},
+	})
+	g := mustNewMDFCGame(t, courser)
+	engine.PutOnTopOfLibrary(g, 0, "Mountain")
+	engine.PutOntoBattlefield(g, 0, "Test Courser")
+	wantLandPlays(t, g, "Mountain", "")
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
+	wantLandPlays(t, g, "Mountain")
 }
