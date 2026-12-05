@@ -20,9 +20,6 @@ import (
 // ErrProhibited is returned when an effect prohibits the player from casting the spell (101.2, 601.3).
 var ErrProhibited = errors.New("an effect prohibits casting this spell")
 
-// maxX is the greatest value of X the pipeline considers when it lists what can be cast. A prototype's bound: the real one is what the player can pay.
-const maxX = 9
-
 // origin is who holds a rule about casting.
 type origin int
 
@@ -203,24 +200,22 @@ type castOption struct {
 	way   CastWay
 	perm  rule[model.CastPermission]
 	extra ManaCost // the optional cost paid, if one must be for it to be cast now: Rout's {2} for flash (601.3c)
-	xs    []int    // the values of X for which it can be cast; only 0 for a spell without X
 	cost  Cost
 }
 
-// castOptions returns the ways player p can cast the card now, through stages 1 to 4. A stage that fails for every value of X leaves the way out;
-// err is why, from the stage furthest along, if no way is left.
-func (g *Game) castOptions(p PlayerID, id ObjectID) (opts []castOption, err error) {
+// castOptions returns the ways player p can cast the card now, through stages 1 to 4, with X = x; err is why, from the stage furthest along, if no way is left.
+//
+// The pipeline runs once the player has made their choices, X among them (601.2e). Before, when [Game.Actions] lists what they may begin to cast,
+// X isn't chosen yet: beginning is true, the stages see X as 0, as it is off the stack (202.3e), and a prohibition doesn't stop a spell with X,
+// as a value of X could get around it (601.3a). The choice is checked once made.
+// PROTOTYPE: a prohibition no value of X gets around, as Gaddock Teeg's "spells with {X} in their mana costs", lets it be listed all the same:
+// casting it then fails, which is the game going back to before it was proposed (601.2e, 734).
+func (g *Game) castOptions(p PlayerID, id ObjectID, x int, beginning bool) (opts []castOption, err error) {
 	c := g.characteristics(id)
 	if c.types.Has(CardTypeLand) {
 		return nil, ErrCantCastLand
 	}
-	xs := []int{0}
-	if g.cards[g.objects[id].card].def.Cost.X > 0 {
-		xs = make([]int, maxX+1)
-		for i := range xs {
-			xs[i] = i
-		}
-	}
+	hasX := g.cards[g.objects[id].card].def.Cost.X > 0
 	_, prohibs := g.rulesInForce(id, p)
 	paid := []*model.OptionalCost{nil} // paying none first, then each
 	for i := range g.cards[g.objects[id].card].def.OptionalCosts {
@@ -237,32 +232,27 @@ func (g *Game) castOptions(p PlayerID, id ObjectID) (opts []castOption, err erro
 		if slices.ContainsFunc(opts, func(o castOption) bool { return o.way == cand.way }) {
 			continue // a way another permission already allows
 		}
-		opt := castOption{way: cand.way, perm: cand.perm}
-		for _, x := range xs {
-			for _, pay := range paid {
-				cast := g.casting(p, id, cand.way, x, pay)
-				if !g.covers(cand, cast) {
-					fail(1, ErrNotInHand) // no permission covers it: as good as not there
-					continue
-				}
-				if !timing(cast) {
-					fail(2, ErrCantCastNow)
-					continue
-				}
-				if prohibited(cast, prohibs) {
-					fail(3, ErrProhibited)
-					continue
-				}
-				if len(opt.xs) == 0 && pay != nil {
-					opt.extra = pay.Extra
-				}
-				opt.xs = append(opt.xs, x)
-				break
+		for _, pay := range paid {
+			cast := g.casting(p, id, cand.way, x, pay)
+			if !g.covers(cand, cast) {
+				fail(1, ErrNotInHand) // no permission covers it: as good as not there
+				continue
 			}
-		}
-		if len(opt.xs) > 0 {
+			if !timing(cast) {
+				fail(2, ErrCantCastNow)
+				continue
+			}
+			if prohibited(cast, prohibs) && (!beginning || !hasX) {
+				fail(3, ErrProhibited)
+				continue
+			}
+			opt := castOption{way: cand.way, perm: cand.perm}
+			if pay != nil {
+				opt.extra = pay.Extra
+			}
 			opt.cost = g.totalCost(p, id, opt)
 			opts = append(opts, opt)
+			break
 		}
 	}
 	if len(opts) > 0 {
@@ -271,24 +261,18 @@ func (g *Game) castOptions(p PlayerID, id ObjectID) (opts []castOption, err erro
 	return opts, err
 }
 
-// castOption returns the way the player casts the card in, with X = x, or why they can't.
+// castOption returns the way the player casts the card in, with X = x as they chose it, or why they can't.
 func (g *Game) castOption(p PlayerID, id ObjectID, way CastWay, x int) (castOption, error) {
-	opts, err := g.castOptions(p, id)
+	if x < 0 {
+		return castOption{}, ErrIllegalX
+	}
+	opts, err := g.castOptions(p, id, x, false)
 	if err != nil {
 		return castOption{}, err
 	}
 	i := slices.IndexFunc(opts, func(o castOption) bool { return o.way == way })
 	if i < 0 {
 		return castOption{}, ErrNoSuchWay
-	}
-	if g.cards[g.objects[id].card].def.Cost.X > 0 && !slices.Contains(opts[i].xs, x) {
-		if x < 0 {
-			return castOption{}, ErrIllegalX
-		}
-		if x > maxX {
-			return opts[i], nil // beyond what the prototype looks at, it trusts the rest
-		}
-		return castOption{}, ErrProhibited
 	}
 	return opts[i], nil
 }

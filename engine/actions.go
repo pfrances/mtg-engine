@@ -35,9 +35,7 @@ type Action struct {
 	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
 	Way    CastWay  // for ActionCast
 	// Via is, for ActionCast, the source of the permission it is cast through: the card itself, a permanent, what created an effect; 0 for the rules (601.3).
-	Via ObjectID
-	// X is, for ActionCast of a spell with X, the values of X it can be cast with, of those up to the prototype's bound (601.3a); nil for one without X.
-	X       []int
+	Via     ObjectID
 	Ability int // for ActionActivate, the index of the ability
 	// Cost is the total cost as the game is now (601.2f). It is what the player will pay unless what they choose as they cast changes it,
 	// as the value of X does, or a reduction that depends on the targets: the cost is only locked in after the targets (601.2c, 601.2f).
@@ -61,12 +59,9 @@ func (g *Game) Actions(p PlayerID) []Action {
 		}
 	}
 	for _, id := range g.castable(p) {
-		opts, _ := g.castOptions(p, id)
+		opts, _ := g.castOptions(p, id, 0, true)
 		for _, opt := range opts {
 			a := Action{Kind: ActionCast, Object: id, Way: opt.way, Via: opt.perm.ref.source, Cost: opt.cost, Payable: g.canAfford(p, id, payable(opt.cost, opt))}
-			if g.cards[g.objects[id].card].def.Cost.X > 0 {
-				a.X = opt.xs
-			}
 			actions = append(actions, a)
 		}
 	}

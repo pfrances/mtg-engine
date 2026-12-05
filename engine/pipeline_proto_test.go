@@ -8,6 +8,7 @@ package engine_test
 // Each line reads: the zone, the cost it is cast for, its total cost, then the permission's source if it isn't the rules, and the values of X if it has X.
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -35,9 +36,6 @@ func castLines(g *engine.Game, p engine.PlayerID, name string) []string {
 		line := fmt.Sprintf("%s, %s: %s", zoneNames[a.Way.From], cost, formatCost(a.Cost))
 		if a.Via != 0 {
 			line += " via " + g.Name(a.Via)
-		}
-		if a.X != nil {
-			line += fmt.Sprintf(" X=%v", a.X)
 		}
 		if !a.Payable {
 			line += " (can't pay)"
@@ -211,7 +209,7 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutInHand(g, 0, "Grizzly Bears", "Swords to Plowshares", "Stroke of Genius")
 		checkLines(t, g, "Grizzly Bears")
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X=[0 2 4 6 8] (can't pay)")
+		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} (can't pay)") // X is chosen as it is cast
 		for _, c := range []engine.Color{U, U, U, U} {
 			engine.AddMana(g, 0, c)
 		}
@@ -226,7 +224,15 @@ func TestPrototypePipeline(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, "Gaddock Teeg")
 		engine.PutInHand(g, 0, "Stroke of Genius", "Rout", "Lashwhip Predator", "Swords to Plowshares")
-		checkLines(t, g, "Stroke of Genius")
+		// Listed, as X isn't chosen yet (601.3a), though no value of X gets around Teeg: casting it goes back (601.2e).
+		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} (can't pay)")
+		for _, c := range []engine.Color{U, U, U, U} {
+			engine.AddMana(g, 0, c)
+		}
+		stroke := inHand(t, g, 0, "Stroke of Genius")
+		if err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1}); !errors.Is(err, engine.ErrProhibited) {
+			t.Errorf("CastSpell(Stroke of Genius, X=1) = %v, want ErrProhibited", err)
+		}
 		checkLines(t, g, "Rout")
 		checkLines(t, g, "Lashwhip Predator", "hand, mana cost: {4}{G}{G} (can't pay)")
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
