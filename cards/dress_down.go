@@ -15,7 +15,7 @@ func dressDown() *model.OracleCard {
 			model.Whenever(model.Enters(this()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })),
 			model.Whenever(endStep, model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, this(), ctx.You()) })),
 		},
-		Statics: model.Statics{Abilities: []model.AbilityEffect{{
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			LoseAll: true,
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)

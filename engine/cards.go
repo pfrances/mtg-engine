@@ -51,8 +51,8 @@ type form struct {
 	fromHand bool // fused, from the hand only (702.102a)
 }
 
-// inLayers reports whether the card has a static ability that applies in a layer (613.1f).
-func (c *CardDef) inLayers() bool { return len(c.Statics.Abilities) > 0 }
+// inLayers reports whether the card has a static ability that applies in a layer (613.1).
+func (c *CardDef) inLayers() bool { return len(c.Statics.Layered) > 0 }
 
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
 // TODO(#18): the mana symbols in its rules text, its characteristic-defining abilities and its color indicator count too.

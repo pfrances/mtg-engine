@@ -63,7 +63,7 @@ func choosyCards() []*model.OracleCard {
 		model.Permanent(model.CopiableValues{
 			Name: "Lens", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "Tapped creatures, and creatures with counters on them, have flying."
-			Statics: model.Statics{Abilities: []model.AbilityEffect{{
+			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && (o.Tapped || o.Counters != model.Counters{})
 				},

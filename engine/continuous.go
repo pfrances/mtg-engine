@@ -99,42 +99,43 @@ func (g *Game) endEffects() {
 }
 
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
-// it applies every layer in order, the continuous effects of each in the order they were created, which is their timestamp order (613.7a),
-// and, in layer 7c, counters (613.4c). In layer 6, the static abilities of the permanents of the table apply too; see [Game.applyAbilityLayer].
-// Each layer applies to the whole table before the next one does.
+// it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
+// The effects of a layer are those of resolutions and those of the static abilities of the permanents of the table that still have them (604.2);
+// see [Game.applyLayer].
 func (g *Game) applyLayers(table []layeredRow) {
+	effects := g.layeredEffects(table)
 	for l := layerCopy; l <= layerPTSwitch; l++ {
-		if l == layerAbility {
-			g.applyAbilityLayer(table)
-			continue
+		g.applyLayer(l, table, effects)
+		if l == layerPTModify {
+			g.applyCounters(table)
 		}
-		g.applyLayer(l, table)
 	}
 }
 
-// applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply.
-// Nothing it calls keeps the table, which may then be on the caller's stack. It pays for itself: through applyLayers, whose layer 6 stores the table in a view
+// applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply,
+// in the order they were created, which is their timestamp order (613.7b), and none depends on another: each affects the objects it was created for (611.2c).
+// Nothing it calls keeps the table, which may then be on the caller's stack. It pays for itself: through applyLayers, whose layers store the table in a view
 // on the heap, escape analysis moved the table to the heap, and BenchmarkCharacteristics went from 0 B/op to 24,960 B/op and 240 allocs/op, about 7× slower.
 func (g *Game) applyResolutionLayers(table []layeredRow) {
 	for l := layerCopy; l <= layerPTSwitch; l++ {
-		g.applyLayer(l, table)
+		for i := range g.effects {
+			if e := &g.effects[i]; e.layer == l {
+				applyEffect(e, table)
+			}
+		}
+		if l == layerPTModify {
+			g.applyCounters(table)
+		}
 	}
 }
 
-// applyLayer applies the layer to the table: the effects of resolutions in it, in timestamp order (613.7a), and, in layer 7c, counters (613.4c).
-func (g *Game) applyLayer(l layer, table []layeredRow) {
-	for i := range g.effects {
-		if e := &g.effects[i]; e.layer == l {
-			applyEffect(e, table)
-		}
-	}
-	if l == layerPTModify {
-		for i := range table {
-			c := &g.objects[table[i].id].counters
-			n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
-			table[i].c.power += n
-			table[i].c.toughness += n
-		}
+// applyCounters applies the counters that modify power and toughness (613.4c).
+func (g *Game) applyCounters(table []layeredRow) {
+	for i := range table {
+		c := &g.objects[table[i].id].counters
+		n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
+		table[i].c.power += n
+		table[i].c.toughness += n
 	}
 }
 
@@ -153,24 +154,27 @@ func (g *Game) withAbilities() []ObjectID {
 	return ids
 }
 
-// abilityEffect is an effect that applies in layer 6 (613.1f): one a resolution generated, or one a static ability of the permanent on a row of the table does.
-type abilityEffect struct {
+// layeredEffect is a continuous effect that applies to a table: one a resolution generated, which has a part in one layer, or one a static ability of
+// the permanent on a row of the table does, which has a part in each layer it has a value for (613.6).
+type layeredEffect struct {
 	timestamp int
-	e         *continuousEffect    // a resolution's; nil for a static ability's
+	res       *continuousEffect    // a resolution's; nil for a static ability's
 	source    int                  // the row of the static ability's permanent; -1 for a resolution's
-	static    *model.AbilityEffect // the static ability's; nil for a resolution's
+	static    *model.LayeredEffect // the static ability's; nil for a resolution's
+	// started reports whether the effect has started to apply, in the first layer it has a part in. From then on it applies to the same objects,
+	// affected, even once its source has lost its abilities (613.6), and exists, as it was then, which a static ability's does while its permanent has it (604.2).
+	started  bool
+	exists   bool
+	affected []bool // by row of the table
+	v        *view  // the game as the static ability sees it, which [Game.tableView] makes once
 }
 
-// applyAbilityLayer applies layer 6 to the table: the effects of resolutions, and of the static abilities of the permanents on it that still have them (604.2),
-// in timestamp order (613.7), the static ability of a permanent once its source has a timestamp, which is its permanent's (613.7a).
-// An effect a removal of abilities would apply to the source of waits for it (613.8a-b): Dress Down's, for Teferi's grant, whatever their timestamps.
-// PROTOTYPE: that is the only dependency it knows of; in a loop of them, the effects apply in timestamp order (613.8b).
-func (g *Game) applyAbilityLayer(table []layeredRow) {
-	var pending []abilityEffect
+// layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
+func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
+	var effects []layeredEffect
 	for i := range g.effects {
-		if e := &g.effects[i]; e.layer == layerAbility {
-			pending = append(pending, abilityEffect{timestamp: e.timestamp, e: e, source: -1})
-		}
+		e := &g.effects[i]
+		effects = append(effects, layeredEffect{timestamp: e.timestamp, res: e, source: -1})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
@@ -178,112 +182,259 @@ func (g *Game) applyAbilityLayer(table []layeredRow) {
 			continue
 		}
 		def := g.cards[o.card].def
-		for j := range def.Statics.Abilities {
-			pending = append(pending, abilityEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Abilities[j]})
+		for j := range def.Statics.Layered {
+			effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Layered[j]})
 		}
 	}
-	slices.SortStableFunc(pending, func(a, b abilityEffect) int { return a.timestamp - b.timestamp })
+	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
+	return effects
+}
+
+// hasPart reports whether the effect has a part in the layer: a static ability's has one in each layer it has a value for (613.6).
+func (e *layeredEffect) hasPart(l layer) bool {
+	if e.res != nil {
+		return e.res.layer == l
+	}
+	switch l {
+	case layerType:
+		return e.static.AddTypes != 0
+	case layerAbility:
+		return e.static.LoseAll || e.static.Add != 0
+	case layerPTSet:
+		return e.static.SetPT != nil
+	case layerPTModify:
+		return e.static.ModifyPT != model.PT{}
+	case layerCopy, layerControl, layerText, layerColor, layerPTDefining, layerPTSwitch:
+	}
+	return false
+}
+
+// applyLayer applies the layer to the table: the part each effect has in it, in timestamp order (613.7), except that an effect waits for those it
+// depends on (613.8): see [Game.next].
+func (g *Game) applyLayer(l layer, table []layeredRow, effects []layeredEffect) {
+	var small [8]*layeredEffect
+	pending := small[:0]
+	for i := range effects {
+		if effects[i].hasPart(l) {
+			pending = append(pending, &effects[i])
+		}
+	}
 	for len(pending) > 0 {
-		// The first that waits for none, or in a loop of dependencies the first in timestamp order (613.8b).
-		k := max(slices.IndexFunc(pending, func(a abilityEffect) bool { return !g.waits(a, pending, table) }), 0)
-		a := pending[k]
+		k := 0
+		if len(pending) > 1 {
+			k = g.next(l, pending, table)
+		}
+		e := pending[k]
 		pending = slices.Delete(pending, k, k+1)
-		g.applyAbility(&a, table)
+		g.applyPart(e, l, table)
 	}
 }
 
-// waits reports whether the effect depends on another one pending (613.8a): one that would remove the abilities of the effect's source.
-func (g *Game) waits(a abilityEffect, pending []abilityEffect, table []layeredRow) bool {
-	if a.source < 0 {
+// next returns the index of the effect to apply of the pending ones, which are in timestamp order: the first that depends on none of the others,
+// which is evaluated again after each one applies (613.8b-c). When each depends on another, there is a dependency loop; the first of those in a loop
+// is the one that applies then, so that they apply in timestamp order (613.8b), the effects that depend on them waiting.
+func (g *Game) next(l layer, pending []*layeredEffect, table []layeredRow) int {
+	n := len(pending)
+	reached := make([]reach, n)
+	for i, e := range pending {
+		reached[i] = g.reach(e, table)
+	}
+	depends := make([]bool, n*n) // depends[i*n+j]: pending[i] depends on pending[j]
+	for j, b := range pending {
+		hypothetical := g.applied(b, reached[j], l, table)
+		for i, a := range pending {
+			depends[i*n+j] = i != j && g.dependsOn(a, reached[i], l, table, hypothetical)
+		}
+	}
+	free := func(i int) bool { return !slices.Contains(depends[i*n:(i+1)*n], true) }
+	for i := range pending {
+		if free(i) {
+			return i
+		}
+	}
+	// reaches[i*n+j]: pending[i] depends on pending[j], through others perhaps.
+	reaches := slices.Clone(depends)
+	for k := range n {
+		for i := range n {
+			for j := range n {
+				reaches[i*n+j] = reaches[i*n+j] || reaches[i*n+k] && reaches[k*n+j]
+			}
+		}
+	}
+	for i := range pending {
+		if reaches[i*n+i] {
+			return i
+		}
+	}
+	return 0
+}
+
+// applied returns the table with the effect's part in the layer applied, to see what that changes (613.8a): the effect itself and the table stay as they are.
+// Only the rows the effect applies to are copied.
+func (g *Game) applied(e *layeredEffect, r reach, l layer, table []layeredRow) []layeredRow {
+	exists, affected := r.exists, r.affected
+	if !exists {
+		return table
+	}
+	copied := slices.Clone(table)
+	rows := make([]characteristics, 0, countTrue(affected)) // one allocation, which no row of copied outgrows
+	for i := range copied {
+		if affected[i] {
+			rows = append(rows, *table[i].c)
+			copied[i].c = &rows[len(rows)-1]
+		}
+	}
+	g.modify(e, l, table, copied, affected)
+	return copied
+}
+
+// dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
+// would change the existence of a, what it applies to, or what it does to the things it applies to. An effect that has started applies to the same
+// objects and exists as it did (613.6), a resolution's always: only what a static ability's SetPT returns may change then.
+func (g *Game) dependsOn(a *layeredEffect, before reach, l layer, table, hypothetical []layeredRow) bool {
+	if a.res != nil || a.started && (l != layerPTSet || !before.exists) {
 		return false
 	}
-	for _, b := range pending {
-		if b.source == a.source && b.timestamp == a.timestamp && b.static == a.static {
-			continue // a itself
-		}
-		if g.removes(&b, table) && g.affects(&b, g.tableView(&b, table), table[a.source]) {
-			return true
+	existed, affected := before.exists, before.affected
+	after := g.reach(a, hypothetical)
+	exists, affectedAfter := after.exists, after.affected
+	if existed != exists {
+		return true
+	}
+	if !exists {
+		return false
+	}
+	if !slices.Equal(affected, affectedAfter) {
+		return true
+	}
+	if l == layerPTSet {
+		before, after := g.setPT(a, table), g.setPT(a, hypothetical)
+		for i := range affected {
+			if affected[i] && before[i] != after[i] {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-// removes reports whether the effect, if it exists, has objects lose all abilities.
-func (g *Game) removes(a *abilityEffect, table []layeredRow) bool {
-	return a.exists(table) && (a.static != nil && a.static.LoseAll || a.e != nil && a.e.loseAll)
+// reach is whether an effect exists and, by row of the table, the objects it applies to.
+type reach struct {
+	exists   bool
+	affected []bool
 }
 
-// exists reports whether the effect exists: a static ability's, while its permanent still has its abilities (604.2).
-func (a *abilityEffect) exists(table []layeredRow) bool {
-	return a.source < 0 || !table[a.source].c.lostAbilities
+// reach returns whether the effect exists and the objects it applies to, as the table is: those it started with once it has (613.6),
+// otherwise those its text indicates (611.3a), which a static ability's does while its permanent has its abilities (604.2). It changes nothing.
+func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
+	if e.started {
+		return reach{e.exists, e.affected}
+	}
+	if e.res != nil {
+		affected := make([]bool, len(table))
+		for i, r := range table {
+			affected[i] = slices.Contains(e.res.affected, r.id)
+		}
+		return reach{true, affected}
+	}
+	if table[e.source].c.lostAbilities {
+		return reach{}
+	}
+	v := g.tableView(e, table)
+	affected := make([]bool, len(table))
+	for i, r := range table {
+		affected[i] = e.static.Objects(v, g.objectWith(r.id, *r.c))
+	}
+	return reach{true, affected}
 }
 
-// affects reports whether the effect applies to the object on the row, as the layers have made it so far (611.3a), seen through the view of [Game.tableView].
-func (g *Game) affects(a *abilityEffect, v *view, r layeredRow) bool {
-	if a.e != nil {
-		return slices.Contains(a.e.affected, r.id)
+// setPT returns by row of the table the power and toughness the static ability's effect sets, as the table is.
+func (g *Game) setPT(e *layeredEffect, table []layeredRow) []model.PT {
+	v := g.tableView(e, table)
+	values := make([]model.PT, len(table))
+	for i, r := range table {
+		values[i] = e.static.SetPT(v, g.objectWith(r.id, *r.c))
 	}
-	return a.static.Objects(v, g.objectWith(r.id, *r.c))
+	return values
 }
 
-// applyAbility applies the effect, if it exists, to the rows of the table it affects, in two passes: it first finds them all, reading the table as the layers
-// have made it before the effect applies (611.3a), then modifies them, so that what it does to a row changes none of the rows it affects.
-func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
-	if !a.exists(table) {
-		return
+// applyPart applies the effect's part in the layer to the table, starting the effect if it hasn't (613.6).
+func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
+	if !e.started {
+		r := g.reach(e, table)
+		e.exists, e.affected, e.started = r.exists, r.affected, true
 	}
-	if a.e != nil {
-		applyEffect(a.e, table)
-		return
+	if e.exists {
+		g.modify(e, l, table, table, e.affected)
 	}
-	v := g.tableView(a, table)
-	// Up to 64 rows, a table on the stack: BenchmarkCharacteristicsUnderDressDown with make([]bool, len(table)) instead went from ~735 to ~760 µs/op
-	// and from 610 to 732 allocs/op (go test ./engine -bench Characteristics -benchmem -run '^$' -count 5).
-	var small [64]bool
-	affected := small[:0]
-	for i := range table {
-		affected = append(affected, g.affects(a, v, table[i]))
+}
+
+// modify applies the effect's part in the layer to the rows of the target table that it applies to, as the rows of the table are (611.3a): it reads
+// the whole table before it modifies any row, so that what it does to a row changes none of the rows it affects.
+func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, affected []bool) {
+	var sets []model.PT
+	if l == layerPTSet {
+		sets = g.setPT(e, table)
 	}
-	for i := range table {
+	for i := range target {
 		if !affected[i] {
 			continue
 		}
-		if a.static.LoseAll {
-			table[i].c.loseAll()
+		c := target[i].c
+		if e.res != nil {
+			e.res.apply(c)
+			continue
 		}
-		table[i].c.keywords |= a.static.Add
+		switch l {
+		case layerType:
+			c.types |= e.static.AddTypes
+		case layerAbility:
+			if e.static.LoseAll {
+				c.loseAll()
+			}
+			c.keywords |= e.static.Add
+		case layerPTSet:
+			c.power, c.toughness = sets[i].Power, sets[i].Toughness
+		case layerPTModify:
+			c.power += e.static.ModifyPT.Power
+			c.toughness += e.static.ModifyPT.Toughness
+		case layerCopy, layerControl, layerText, layerColor, layerPTDefining, layerPTSwitch:
+		}
 	}
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
-// have made them so far, read in place; nil for the effect of a resolution, which reads nothing.
-func (g *Game) tableView(a *abilityEffect, table []layeredRow) *view {
-	if a.e != nil {
-		return nil
+// have made them so far, read in place.
+func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
+	if e.v == nil {
+		source := table[e.source].id
+		e.v = g.view(source, g.controller(source))
 	}
-	source := table[a.source].id
-	v := g.view(source, g.controller(source))
-	v.table = table
-	return v
+	e.v.table = table
+	return e.v
 }
 
-// applyEffect applies the effect to the rows of the table it affects.
+// applyEffect applies the resolution's effect to the rows of the table it affects.
 func applyEffect(e *continuousEffect, table []layeredRow) {
 	for i := range table {
-		r := &table[i]
-		if !slices.Contains(e.affected, r.id) {
-			continue
+		if slices.Contains(e.affected, table[i].id) {
+			e.apply(table[i].c)
 		}
-		if e.layer == layerAbility {
-			if e.loseAll {
-				r.c.loseAll()
-			}
-			r.c.keywords |= e.keywords
+	}
+}
+
+// apply applies the resolution's effect, in its layer, to the characteristics of an object it affects.
+func (e *continuousEffect) apply(c *characteristics) {
+	switch e.layer {
+	case layerAbility:
+		if e.loseAll {
+			c.loseAll()
 		}
-		if e.layer == layerPTModify { // the engine generates effects of no other layer yet
-			r.c.power += e.power
-			r.c.toughness += e.toughness
-		}
+		c.keywords |= e.keywords
+	case layerPTModify:
+		c.power += e.power
+		c.toughness += e.toughness
+	case layerCopy, layerControl, layerText, layerType, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
 	}
 }
 
@@ -296,4 +447,15 @@ func (c *characteristics) loseAll() {
 type layeredRow struct {
 	id ObjectID
 	c  *characteristics // the object's characteristics, which the layers modify in place
+}
+
+// countTrue returns how many of the flags are set.
+func countTrue(flags []bool) int {
+	n := 0
+	for _, f := range flags {
+		if f {
+			n++
+		}
+	}
+	return n
 }

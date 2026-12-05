@@ -327,3 +327,6 @@ func CanBegin(g *Game, p PlayerID, id ObjectID) error {
 	_, err := g.canBegin(newCastCtx(p, id))
 	return err
 }
+
+// HasType reports whether the object has the card type, as the layers make it.
+func HasType(g *Game, id ObjectID, t CardType) bool { return g.characteristics(id).types.Has(t) }

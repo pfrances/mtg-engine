@@ -184,7 +184,7 @@ var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobal
 //
 // It is computed once for each generation of the game, that is until something the layers read of the battlefield changes ([Game.layersChanged]):
 // what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
-// them so far (TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps), which a table finished for the battlefield no longer shows.
+// them so far (TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn), which a table finished for the battlefield no longer shows.
 // The cache pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), per op:
 // BenchmarkCharacteristicsUnderDressDownAfterAChange, whose 120 reads follow a permanent tapped, went from ~745 µs, 1,702,155 B and 610 allocs
 // to ~9.6 µs, 13,984 B and 6 allocs, computing one table instead of 120; BenchmarkActionsUnderDressDown, from ~2,110 µs, 4,555,710 B and 3,265 allocs
@@ -205,7 +205,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
-// A [model.AbilityEffect] reads nothing else.
+// A [model.LayeredEffect] reads nothing else.
 // TODO(#3): a change of control will have to call it too.
 func (g *Game) layersChanged() { g.generation++ }
 
