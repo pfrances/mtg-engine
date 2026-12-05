@@ -19,7 +19,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -363,7 +362,7 @@ func (g *Game) permits(pr proposal, c model.Casting, s spellX) bool {
 	if perm.r.OnYourTurn && c.Active != perm.view.you {
 		return false
 	}
-	if !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) || !s.allows(permissionLimit(perm, c)) {
+	if !perm.r.Spells(perm.view, c) || !s.allows(permissionLimit(perm, c)) {
 		return false
 	}
 	if perm.r.PerTurn == 0 {
@@ -383,7 +382,7 @@ func permissionLimit(perm rule[model.CastPermission], c model.Casting) *model.Nu
 	if perm.r.ManaValue == nil {
 		return nil
 	}
-	n := blindToX(c, func(c model.Casting) model.Numbers { return perm.r.ManaValue(perm.view, c) })
+	n := perm.r.ManaValue(perm.view, c)
 	return &n
 }
 
@@ -414,12 +413,12 @@ type forbidding struct {
 func forbiddingRules(prohibs []rule[model.CastProhibition], c model.Casting) []forbidding {
 	var fs []forbidding
 	for _, r := range prohibs {
-		if !blindToX(c, func(c model.Casting) bool { return r.r.Spells(r.view, c) }) {
+		if !r.r.Spells(r.view, c) {
 			continue
 		}
 		f := forbidding{r: r}
 		if r.r.ManaValue != nil {
-			n := blindToX(c, func(c model.Casting) model.Numbers { return r.r.ManaValue(r.view, c) })
+			n := r.r.ManaValue(r.view, c)
 			f.mv = &n
 		}
 		fs = append(fs, f)
@@ -494,27 +493,6 @@ func manaValueWithX(spell model.Object) func(x int) int {
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func (g *Game) xIsZero(cc *castCtx, pr proposal, c model.Casting) bool {
 	return c.Spell.ManaCost.X > 0 && pr.Way.Cost != "" && g.namedCost(cc, c.Spell, pr.Way.Cost).Mana.X == 0
-}
-
-// testHookXRead, if set, is called when a rule's filter, or the mana values it names, read X: a card written wrong, which tests set it to catch.
-var testHookXRead func(c model.Casting) //nolint:gochecknoglobals // a test seam: only the tests set it, once, before any game
-
-// blindToX returns what f says of the casting, and, if [testHookXRead] is set and the spell has X, checks that f says the same of every value of X:
-// of 0 and 1, for a parity, and of two past any threshold a card prints or counts to, 1<<30 and the next (an XX spell's mana value is then
-// still an int).
-func blindToX[T any](c model.Casting, f func(model.Casting) T) T {
-	got := f(c)
-	if testHookXRead == nil || c.Spell.ManaCost.X == 0 {
-		return got
-	}
-	for _, x := range []int{0, 1, 1 << 30, 1<<30 + 1} {
-		other := c
-		other.Spell.X = x
-		if !reflect.DeepEqual(f(other), got) {
-			testHookXRead(c)
-		}
-	}
-	return got
 }
 
 // canBegin returns what the player may begin to cast the card as (601.3): every proposal that passes stages 1 to 3 for some value of X, with those values;
@@ -636,7 +614,7 @@ func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) m
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
 		for _, e := range g.cards[g.objects[id].card].def.Statics.Costs {
-			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
+			if e.Spells(v, c) {
 				cost = cost.More(model.Generic(e.Generic))
 			}
 		}
@@ -650,7 +628,7 @@ func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Co
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
 		for _, e := range g.cards[g.objects[id].card].def.Statics.TotalCosts {
-			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
+			if e.Spells(v, c) {
 				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
 			}
 		}

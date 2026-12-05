@@ -3,7 +3,6 @@ package model
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // Check returns why the card isn't one the rules know, if it isn't; the zero value isn't one. A catalog checks each of its cards once, as it is built,
@@ -59,14 +58,30 @@ func (v *CopiableValues) check() error {
 	if err := v.Own.Check(); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
-	if err := v.Statics.Cast.Check(); err != nil {
+	return v.Statics.Check()
+}
+
+// Check returns why the static abilities that are about casting spells can't be applied, if they can't: see [CastRules.Check];
+// the filter of one that changes what spells cost may no more read X, as it applies before X is chosen (601.2f).
+func (s *Statics) Check() error {
+	if err := s.Cast.Check(); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
+	}
+	for _, e := range s.Costs {
+		if err := blindToX(e.Spells); err != nil {
+			return fmt.Errorf("a static ability that changes what spells cost: %w", err)
+		}
+	}
+	for _, e := range s.TotalCosts {
+		if err := blindToX(e.Spells); err != nil {
+			return fmt.Errorf("a static ability that applies to the total cost of spells: %w", err)
+		}
 	}
 	return nil
 }
 
-// Check returns why the rules can't be applied, if they can't (601.3). A catalog checks the rules its cards hold; the engine checks, if the game verifies,
-// those a resolving spell or ability creates.
+// Check returns why the rules can't be applied, if they can't (601.3): a part lacks, or a filter reads X ([CastFilter]).
+// A catalog checks the rules its cards hold; the engine checks, if the game verifies, those a resolving spell or ability creates.
 func (rs *CastRules) Check() error {
 	for _, p := range rs.Permissions {
 		if p.Spells == nil {
@@ -75,16 +90,35 @@ func (rs *CastRules) Check() error {
 		if (p.Instead.Name == "") != (p.Instead.Of == nil) {
 			return errors.New("a permission whose cost lacks its name or the cost itself") // 118.9
 		}
+		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
+			return fmt.Errorf("a permission: %w", err)
+		}
 	}
 	for _, p := range rs.Prohibitions {
 		if p.Spells == nil || p.Text == "" {
 			return errors.New("a prohibition without the spells it covers or its text")
 		}
+		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
+			return fmt.Errorf("prohibition %q: %w", p.Text, err)
+		}
 	}
-	if slices.ContainsFunc(rs.AsThoughFlash, func(f CastFilter) bool { return f == nil }) {
-		return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
+	for _, f := range rs.AsThoughFlash {
+		if f == nil {
+			return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
+		}
+		if err := blindToX(f); err != nil {
+			return fmt.Errorf("an \"as though it had flash\": %w", err)
+		}
 	}
 	return nil
+}
+
+// blindToRules returns why the filter of a rule about casting, or the mana values it names, reads X.
+func blindToRules(spells CastFilter, mv ManaValues) error {
+	if err := blindToX(spells); err != nil {
+		return err
+	}
+	return blindToX(mv)
 }
 
 func (c *Characteristics) check() error {

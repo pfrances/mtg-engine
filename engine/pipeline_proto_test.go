@@ -476,20 +476,16 @@ func TestRule601_2e_RefusalNamesEveryProhibition(t *testing.T) {
 	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia)
 }
 
-// TestRule601_3a_FilterThatReadsXIsACardWrittenWrong checks 601.3a: A rule that reads X in its filter is a card written wrong, however high the threshold.
+// TestRule601_3a_FilterThatReadsXIsACardWrittenWrong checks 601.3a: a card whose rule reads X in its filter, rather than saying the mana values
+// it covers, is malformed, however high the threshold.
 func TestRule601_3a_FilterThatReadsXIsACardWrittenWrong(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
 	def := xSorcery()
 	def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."}}
-	engine.PutCardInHand(g, 0, def)
-	defer func() {
-		if recover() == nil {
-			t.Error("Actions() with a filter that reads X didn't stop")
-		}
-	}()
-	g.Actions(0)
+	if err := engine.CheckDefinition(def); err == nil {
+		t.Error("CheckDefinition() of a card whose prohibition reads X = nil, want an error")
+	}
 }
 
 // TestRule601_3_ProhibitionThatCounts checks 601.3: Rule of Law: a prohibition that counts.

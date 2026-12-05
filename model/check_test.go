@@ -209,3 +209,68 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckRejectsCastingRulesThatReadX checks that a card is rejected when a filter of a rule about casting, or the mana values it names, reads X:
+// it is applied before X is chosen, and says the mana values it covers for the engine to solve for X instead (601.3a, 601.2f).
+// A filter may read whether the spell has X in its mana cost.
+func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	cast := func(rs model.CastRules) *model.OracleCard {
+		return artifact(model.CopiableValues{Statics: model.Statics{Cast: rs}})
+	}
+	readsX := func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() <= 2 }
+	hasX := func(_ model.View, c model.Casting) bool { return c.Spell.ManaCost.X > 0 }
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "permission_of_spells_with_x", card: cast(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: hasX}}})},
+		{name: "permission", card: cast(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: readsX}}}), wantErr: true},
+		{
+			name: "permission_mana_values", wantErr: true,
+			card: cast(model.CastRules{Permissions: []model.CastPermission{{
+				From: model.ZoneGraveyard, Spells: model.AnySpell,
+				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtMost(2 - c.Spell.X) },
+			}}}),
+		},
+		{
+			name: "own_permission", wantErr: true,
+			card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: readsX}}}}),
+		},
+		{
+			name: "opponents_prohibition", wantErr: true,
+			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
+				Spells: func(v model.View, c model.Casting) bool { return model.IsOpponent(v, c.Player) && c.Spell.X%2 == 0 },
+				Text:   "Your opponents can't cast spells with even values of X.",
+			}}}),
+		},
+		{
+			name: "prohibition_mana_values", wantErr: true,
+			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
+				Spells: model.AnySpell, Text: "Spells with mana value X or greater can't be cast.",
+				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtLeast(c.Spell.X) },
+			}}}),
+		},
+		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{readsX}}), wantErr: true},
+		{name: "cost_effect", card: artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: readsX, Generic: 1}}}}), wantErr: true},
+		{
+			name: "total_cost_effect", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: model.Statics{TotalCosts: []model.TotalCostEffect{{Spells: readsX, Minimum: 3}}}}),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}

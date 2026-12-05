@@ -214,13 +214,20 @@ func mustIndexByName(defs []*CardDef) map[string]*CardDef {
 // checkDefinition returns why the card definition is malformed, if it is: an effect of one of its abilities uses a target the ability doesn't have,
 // or one of a kind that doesn't fit what the effect does with it, or has an amount that reads the permanent it modifies while it modifies none,
 // or modifies power and toughness with a fixed amount other than 1 (see [Effect.PT]);
-// or a cost has life to pay other than a fixed number or X, or the spell's additional cost acts on the permanent whose ability it would be.
+// or a cost has life to pay other than a fixed number or X, or the spell's additional cost acts on the permanent whose ability it would be;
+// or a rule about casting it, or a static ability about casting spells, can't be applied ([model.CastRules.Check], [model.Statics.Check]).
 func checkDefinition(def *CardDef) error {
 	if err := checkCostLife(def.AdditionalCost); err != nil {
 		return fmt.Errorf("card %s: its additional cost: %w", def.Name, err)
 	}
 	if c := def.AdditionalCost; c.Tap || c.SacrificeSelf || c.RemoveCounters.N != 0 {
 		return fmt.Errorf("card %s: its additional cost acts on the permanent whose ability it would be, and a spell is none", def.Name)
+	}
+	if err := def.Own.Check(); err != nil {
+		return fmt.Errorf("card %s: a rule about casting it: %w", def.Name, err)
+	}
+	if err := def.Statics.Check(); err != nil {
+		return fmt.Errorf("card %s: %w", def.Name, err)
 	}
 	for i := range def.Abilities {
 		a := &def.Abilities[i]
