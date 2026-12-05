@@ -253,15 +253,15 @@ func (g *Game) gameRules() model.CastRules {
 	}}
 }
 
-// proposal is a spell a player proposes to cast, with the choices they make as they do (601.2a-b): the way, the permission, the optional costs paid
-// (indices into the card's), and X, which is set once a proposal matches the choices; xs is, once [Game.canBegin] checked it, the values of X it may be cast with.
+// proposal is a spell a player proposes to cast, with the choices they make as they do (601.2a-b): the [Proposal], with the rule of its permission,
+// and X, which is set once a proposal matches the choices; xs is, once [Game.canBegin] checked it, the values of X it may be cast with.
 type proposal struct {
-	id       ObjectID
-	way      CastWay
-	perm     rule[model.CastPermission]
-	optional []int
-	x        int
-	xs       XValues
+	Proposal
+
+	id   ObjectID
+	perm rule[model.CastPermission] // Via is its ref
+	x    int
+	xs   XValues
 }
 
 // proposals returns the spells the player could propose by casting the card from the zone it is in, before any is checked and with X still 0:
@@ -281,7 +281,7 @@ func (g *Game) proposals(cc *castCtx) []proposal {
 		for _, as := range forms {
 			for _, way := range g.waysThrough(id, as, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
-					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt})
+					props = append(props, proposal{Way: way, Via: perm.ref, Optional: opt, id: id, perm: perm})
 				}
 			}
 		}
@@ -351,9 +351,9 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a).
 func (g *Game) casting(cc *castCtx, pr proposal) model.Casting {
 	p := cc.p
-	spell := g.objectWith(pr.id, g.spell(cc, pr.way.As))
-	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, pr.x, p, pr.way.As
-	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
+	spell := g.objectWith(pr.id, g.spell(cc, pr.Way.As))
+	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, pr.x, p, pr.Way.As
+	return model.Casting{Player: p, Spell: spell, From: pr.Way.From, Cost: pr.Way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
 // permits reports whether the permission the proposal is cast through allows the casting (stage 1, 601.3): whose turn it is, its filter,
@@ -396,7 +396,7 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 // asThoughFlash reports whether player p may cast the proposal as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
 func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash []rule[model.CastFilter]) bool {
-	for _, i := range pr.optional {
+	for _, i := range pr.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
 		}
@@ -460,7 +460,7 @@ func (g *Game) checkProposal(cc *castCtx, pr proposal, beginning bool) (XValues,
 	switch {
 	case !g.permits(pr, c, s):
 		return XValues{}, refused(CastStagePermission, ErrNoPermission)
-	case !timing(c, asThoughFlash(cc.p, pr, g.copiable(pr.id, pr.way.As), c, in.flash)):
+	case !timing(c, asThoughFlash(cc.p, pr, g.copiable(pr.id, pr.Way.As), c, in.flash)):
 		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
 	case pr.x > 0 && zero:
 		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
@@ -493,7 +493,7 @@ func manaValueWithX(spell model.Object) func(x int) int {
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func (g *Game) xIsZero(cc *castCtx, pr proposal, c model.Casting) bool {
-	return c.Spell.ManaCost.X > 0 && pr.way.Cost != "" && g.namedCost(cc, c.Spell, pr.way.Cost).Mana.X == 0
+	return c.Spell.ManaCost.X > 0 && pr.Way.Cost != "" && g.namedCost(cc, c.Spell, pr.Way.Cost).Mana.X == 0
 }
 
 // testHookXRead, if set, is called when a rule's filter, or the mana values it names, read X: a card written wrong, which tests set it to catch.
@@ -547,16 +547,19 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (proposal, error) {
 	if choices.X < 0 {
 		return proposal{}, refused(CastStageCost, ErrIllegalX) // 107.1b, 107.3a
 	}
-	if g.spell(cc, choices.As).types.Has(CardTypeLand) {
+	way := choices.Way
+	if way.From == 0 {
+		way.From = g.objects[cc.id].zone // from where it is
+	}
+	if g.spell(cc, way.As).types.Has(CardTypeLand) {
 		return proposal{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	way := CastWay{From: g.objects[cc.id].zone, Cost: choices.Cost, As: choices.As}
 	var legal []proposal
 	err, matched := refused(CastStagePermission, ErrNoPermission), false
 	var furthest CastStage
 	props := g.proposals(cc)
 	for _, pr := range props {
-		if pr.way != way || !slices.Equal(pr.optional, choices.Optional) || (choices.Via != Permission{} && pr.perm.ref != choices.Via) {
+		if pr.Way != way || !slices.Equal(pr.Optional, choices.Optional) || (choices.Via != Permission{} && pr.Via != choices.Via) {
 			continue
 		}
 		matched = true
@@ -586,17 +589,17 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (proposal, error) {
 func (g *Game) totalCost(cc *castCtx, pr proposal) Cost {
 	id := pr.id
 	c := g.casting(cc, pr)
-	def := g.copiable(id, pr.way.As)
+	def := g.copiable(id, pr.Way.As)
 	v := g.view(id, cc.p)
 	base := model.Cost{Mana: c.Spell.ManaCost}
-	if pr.way.Cost != "" {
-		base = g.namedCost(cc, c.Spell, pr.way.Cost) // 118.9
+	if pr.Way.Cost != "" {
+		base = g.namedCost(cc, c.Spell, pr.Way.Cost) // 118.9
 	}
 	if def.Cast != nil {
 		base = def.Cast(v, base) // 118.9d
 	}
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
-	for _, i := range pr.optional {
+	for _, i := range pr.Optional {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
 	if tax := pr.perm.r.Tax; tax > 0 {

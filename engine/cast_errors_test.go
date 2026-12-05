@@ -33,7 +33,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			// Grizzly Bears has no warp cost, and no permission gives it one (601.2b, 118.9).
 			name: "for_a_cost_it_has_not",
 			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
-				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Cost: model.WarpCost}
+				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}
 			},
 			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoSuchWay,
 		},
@@ -95,7 +95,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
 				return engine.PutCardInHand(g, 0, &engine.CardDef{
 					Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
-				}), engine.CastChoices{Cost: model.WithoutPayingManaCost, X: 2}
+				}), engine.CastChoices{Way: engine.CastWay{Cost: model.WithoutPayingManaCost}, X: 2}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
 		},

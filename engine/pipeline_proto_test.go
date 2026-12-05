@@ -448,7 +448,7 @@ func TestPrototypePipeline(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
 		life := g.Life(1)
-		mustCastID(t, g, 0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))}, R, R)
+		mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{As: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, R, R)
 		if stomp := lastIn(g.Stack()); g.Name(stomp) != "Stomp" || engine.ManaValue(g, stomp) != 2 {
 			t.Errorf("on the stack: %s with mana value %d, want Stomp with 2 (716.3b)", g.Name(stomp), engine.ManaValue(g, stomp))
 		}
@@ -475,7 +475,7 @@ func TestPrototypePipeline(t *testing.T) {
 		for _, c := range []engine.Color{U, U, B, B, B} {
 			engine.AddMana(g, 0, c)
 		}
-		err := g.CastSpell(0, card, engine.CastChoices{As: "fused"})
+		err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{As: "fused"}})
 		wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with mana value 4 or greater can't be cast.")
 		engine.ExilePermanent(g, teeg)
 		engine.PutOntoBattlefield(g, 1, "Void Winnower") // even mana values: 2 doesn't get by, 3 and 5 do
@@ -494,7 +494,7 @@ func TestPrototypePipeline(t *testing.T) {
 		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 		engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 		card := engine.PutInHand(g, 0, "Far // Away")[0]
-		mustCastID(t, g, 0, card, engine.CastChoices{As: "fused", Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
+		mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{As: "fused"}, Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
 		mustResolveStack(t, g)
 		if got := names(g, g.Hand(1)); !slices.Contains(got, "Grizzly Bears") {
 			t.Errorf("Hand(1) = %q, want the Grizzly Bears Far returned", got)
@@ -511,7 +511,7 @@ func TestPrototypePipeline(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
 		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)")
-		mustCastID(t, g, 0, card, engine.CastChoices{As: "prototype"}, B, B, B)
+		mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{As: "prototype"}}, B, B, B)
 		mustResolveStack(t, g)
 		perm := lastIn(g.Permanents(0))
 		if g.Name(perm) != "Phyrexian Fleshgorger" || g.Power(perm) != 3 || g.Toughness(perm) != 3 || engine.ManaValue(g, perm) != 3 {

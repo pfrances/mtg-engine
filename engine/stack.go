@@ -17,20 +17,16 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 // CastChoices holds the choices a player makes as they cast a spell or activate an ability (601.2b-c); its zero value makes none, which is all a spell without modes or targets needs.
 // [Game.CastOptions] lists what can be chosen.
 type CastChoices struct {
+	// Proposal is the way the player casts the card, the permission and the optional costs (601.2a-b, 601.3), as an [Action] lists them;
+	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
+	Proposal
+
 	// Modes are the modes the player chooses for a modal spell (601.2b), by index and in the order printed, one several times if it may be (700.2d); none for another spell.
 	Modes []int
 	// Targets are the targets the player chooses for the spell (601.2c): a list for each instance of the word "target" in the modes chosen, in order.
 	Targets [][]Target
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
-	// Cost names the alternative cost the spell is cast for, such as [model.WarpCost], rather than its mana cost, which "" is (601.2b, 118.9a).
-	Cost string
-	// As names the form the card is cast in, as [CastWay.As] does: "" for itself (601.2b, 601.3e).
-	As string
-	// Via is the permission the player casts it through (601.3), as [Action.Via] names it; the zero Permission is the only one that allows it.
-	Via Permission
-	// Optional are the optional costs the player pays (601.2b), by index into the card's: Rout's {2} for flash.
-	Optional []int
 	// Paid is the permanent to sacrifice, or the object to choose, for the spell's additional cost, if it has one of those (118.8, 601.2b, 601.2h).
 	Paid []ObjectID
 }
@@ -83,7 +79,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 		}
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
 	}
-	if choices, err = g.announce(id, spellAbilityIn(g.spell(cc, pr.way.As)), choices, p); err != nil {
+	if choices, err = g.announce(id, spellAbilityIn(g.spell(cc, pr.Way.As)), choices, p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
@@ -99,15 +95,15 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
 func (g *Game) putOnStack(p PlayerID, pr proposal, choices CastChoices, cost Cost) {
 	id := pr.id
-	if pr.way.From == zoneCommand {
+	if pr.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
 	spell := g.moveObject(id, zoneStack, p)
 	g.objects[spell].exileInstead = pr.perm.r.ExileInstead
-	g.objects[spell].form = pr.way.As                        // 601.3e
-	g.setChoices(spell, choices.Modes, choices.Targets)      // 601.2b-c
-	g.objects[spell].x = choices.X                           // 107.3a
-	g.objects[spell].warped = choices.Cost == model.WarpCost // 702.185c
+	g.objects[spell].form = pr.Way.As                       // 601.3e
+	g.setChoices(spell, choices.Modes, choices.Targets)     // 601.2b-c
+	g.objects[spell].x = choices.X                          // 107.3a
+	g.objects[spell].warped = pr.Way.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
 	g.payCost(p, spell, cost, choices.X)
 	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {

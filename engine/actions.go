@@ -31,14 +31,24 @@ type CastWay struct {
 	As   string
 }
 
-// Action is one thing the player who has priority can do now.
-type Action struct {
-	Kind   ActionKind
-	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
-	Way    CastWay  // for ActionCast
-	// Via is, for ActionCast, the permission it is cast through (601.3), and Optional the optional costs paid (601.2b): choices to pass on in [CastChoices].
+// Proposal is how a player casts a card, as they choose it (601.2a-b): the way, the permission they cast it through (601.3),
+// and the optional costs they pay, by index into the card's: Rout's {2} for flash. [Game.Actions] lists each a card may be cast with now,
+// and [CastChoices] hands the one chosen back to [Game.CastSpell]; the value of X is chosen apart (601.2b).
+type Proposal struct {
+	// Way is the zone the card is cast from, the cost and the form. A zero From in [CastChoices] is the zone the card is in.
+	Way CastWay
+	// Via is the permission; the zero Permission in [CastChoices] is the only one that allows the way and the optional costs.
 	Via      Permission
 	Optional []int
+}
+
+// Action is one thing the player who has priority can do now.
+type Action struct {
+	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices].
+	Proposal
+
+	Kind   ActionKind
+	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
 	// X is, for ActionCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
 	Ability int // for ActionActivate, the index of the ability
@@ -69,7 +79,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		for _, pr := range props {
 			cost := g.totalCost(cc, pr)
 			actions = append(actions, Action{
-				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr), pr.xs.Min()),
+				Kind: ActionCast, Object: id, Proposal: pr.Proposal, X: pr.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr), pr.xs.Min()),
 			})
 		}
 	}

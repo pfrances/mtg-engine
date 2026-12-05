@@ -82,7 +82,7 @@ func TestPrototypeActions(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	printActions(t, g, "an opponent has Thalia: noncreature spells cost {1} more, through the default Cast of each card")
 
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Cost: model.WarpCost}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	printActions(t, g, "Knight Luminary cast for warp, on the stack: only instant speed is left")
 
 	mustResolveStack(t, g)

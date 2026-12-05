@@ -50,7 +50,7 @@ func TestRule601_2f_ThaliaTaxesStompAsAnInstant(t *testing.T) {
 
 	engine.AddMana(g, 0, engine.ColorRed)
 	engine.AddMana(g, 0, engine.ColorRed)
-	err := g.CastSpell(0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))})
+	err := g.CastSpell(0, giant, engine.CastChoices{Way: engine.CastWay{As: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Stomp) with {R}{R} error = %v, want %v: it costs {2}{R}", err, engine.ErrNotEnoughMana)
 	}
@@ -84,7 +84,7 @@ func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
 
 	// From the hand, not taxed: Bonecrusher Giant {2}{R}, Stomp {1}{R}.
 	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {1}{R} as Stomp (can't pay)")
-	mustCastID(t, g, 0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{As: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
 	mustResolveStack(t, g)
 	// From exile, after Stomp resolved (716.3d): {2}{R} + {1} = {3}{R}.
 	checkLines(t, g, "Bonecrusher Giant", "exile, mana cost: {3}{R} (can't pay)")
@@ -111,10 +111,10 @@ func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
 
 	checkLines(t, g, "Hedge Giant", "hand, mana cost: {3}{G} (can't pay)", "hand, shortcut: {G} (can't pay)",
 		"hand, mana cost: {1}{G} as Pruning (can't pay)", "hand, trim: {0} as Pruning")
-	if err := g.CastSpell(0, card, engine.CastChoices{As: "Pruning", Cost: "shortcut"}); !errors.Is(err, engine.ErrNoSuchWay) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{As: "Pruning", Cost: "shortcut"}}); !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(Pruning for shortcut) error = %v, want %v: Pruning has no such cost", err, engine.ErrNoSuchWay)
 	}
-	if err := g.CastSpell(0, card, engine.CastChoices{Cost: "trim"}); !errors.Is(err, engine.ErrNoSuchWay) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{Cost: "trim"}}); !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(Hedge Giant for trim) error = %v, want %v: Hedge Giant has no such cost", err, engine.ErrNoSuchWay)
 	}
 }
@@ -161,7 +161,7 @@ func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
 		t.Errorf("CastSpell(Storied Lodge) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 	checkLines(t, g, "Prototype Arbor")
-	if err := g.CastSpell(0, prototype, engine.CastChoices{As: model.FormPrototype}); !errors.Is(err, engine.ErrCantCastLand) {
+	if err := g.CastSpell(0, prototype, engine.CastChoices{Way: engine.CastWay{As: model.FormPrototype}}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(Prototype Arbor prototyped) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 }
