@@ -74,6 +74,7 @@ type CastPermission struct {
 	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
 	PerTurn int
 	// OnYourTurn limits it to its "you"'s turns: "During each of your turns", "Once during each of your turns".
+	// A prohibition has no such field: its filter says "during your turn" (Grand Abolisher).
 	OnYourTurn bool
 	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.
 	AnyMana bool

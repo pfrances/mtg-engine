@@ -28,7 +28,7 @@ type CardDef struct {
 	// "As an additional cost to cast this spell, pay X life" is Cost{Life: ValueOfX()}. A spell isn't a permanent with an ability,
 	// so [checkDefinition] rejects the parts of a cost that act on one: tapping it, sacrificing it, removing counters from it.
 	AdditionalCost Cost
-	// Cast, Statics, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
+	// AlternativeCosts, Own, Statics, OptionalCosts, Cast, SacrificeCost and ChooseCost come from the card's copiable values (601.2a-f, 611.3, 118.8): see [model.CopiableValues].
 	AlternativeCosts          []model.AlternativeCost
 	Own                       model.CastRules
 	Statics                   model.Statics

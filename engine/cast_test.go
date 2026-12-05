@@ -305,8 +305,10 @@ func TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast(t *testing.T) {
 	}
 }
 
-// TestRule601_3_PermissionDuringEachOfYourTurnsOnly checks 601.3: Lurrus's and Kess's "Once during each of your turns, you may cast ..."
-// allows nothing on another player's turn, though Vedalken Orrery lets its controller cast spells at any time.
+// TestRule601_3_PermissionDuringEachOfYourTurnsOnly checks 601.3: Lurrus of the Dream-Den's "During each of your turns, you may cast one permanent spell
+// with mana value 2 or less from your graveyard." and Kess, Dissident Mage's "During each of your turns, you may cast an instant or sorcery spell
+// from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." allow nothing on another player's turn,
+// though Vedalken Orrery lets its controller cast spells at any time.
 func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 	t.Parallel()
 
