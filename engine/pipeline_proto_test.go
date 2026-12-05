@@ -171,13 +171,13 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutOntoBattlefield(g, 0, "Omniscience")
 		engine.PutInHand(g, 0, "Rout")
 		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)",
-			"hand, free: {0} via Omniscience", "hand, free: {2} via Omniscience optional [0] (can't pay)")
+			"hand, without paying its mana cost: {0} via Omniscience", "hand, without paying its mana cost: {2} via Omniscience optional [0] (can't pay)")
 		engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
-			"hand, free: {1} via Omniscience (can't pay)", "hand, free: {3} via Omniscience optional [0] (can't pay)")
+			"hand, without paying its mana cost: {1} via Omniscience (can't pay)", "hand, without paying its mana cost: {3} via Omniscience optional [0] (can't pay)")
 		engine.PutOntoBattlefield(g, 2, "Trinisphere")
 		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
-			"hand, free: {3} via Omniscience (can't pay)", "hand, free: {3} via Omniscience optional [0] (can't pay)")
+			"hand, without paying its mana cost: {3} via Omniscience (can't pay)", "hand, without paying its mana cost: {3} via Omniscience optional [0] (can't pay)")
 	})
 
 	t.Run("1 Garruk's Horde: the top of the library, for the spell's own costs", func(t *testing.T) {
@@ -389,7 +389,7 @@ func TestPrototypePipeline(t *testing.T) {
 	t.Run("3 A rule that reads X in its filter is a card written wrong, however high the threshold", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		def := xSorcery()
-		def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }}}
+		def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."}}
 		engine.PutCardInHand(g, 0, def)
 		defer func() {
 			if recover() == nil {
@@ -485,7 +485,7 @@ func TestPrototypePipeline(t *testing.T) {
 	t.Run("1 Far // Away from a graveyard: either half, but fuse only from the hand (702.102a)", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutInGraveyard(g, 0, "Far // Away")
-		engine.AllowFromGraveyard(g, 0, nil)
+		engine.AllowFromGraveyard(g, 0, model.AnySpell)
 		checkLines(t, g, "Far // Away", "graveyard, mana cost: {1}{U} as Far (can't pay)", "graveyard, mana cost: {2}{B} as Away (can't pay)")
 	})
 
@@ -521,7 +521,7 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutOntoBattlefield(g, 0, "Omniscience") // not an alternative cost: prototyped, it may be cast for free (118.9a)
 		engine.PutInHand(g, 0, "Phyrexian Fleshgorger")
 		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)",
-			"hand, free: {0} via Omniscience", "hand, free: {0} via Omniscience as prototype")
+			"hand, without paying its mana cost: {0} via Omniscience", "hand, without paying its mana cost: {0} via Omniscience as prototype")
 	})
 
 	t.Run("4 Trinisphere: it applies to the total cost, so only while it is untapped", func(t *testing.T) {

@@ -304,3 +304,31 @@ func TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast(t *testing.T) {
 		t.Errorf("Hand(0), Life(0) = %q, %d, want Test Spell still in hand and 1 life", names(g, g.Hand(0)), g.Life(0))
 	}
 }
+
+// TestRule601_3_PermissionDuringEachOfYourTurnsOnly checks 601.3: Lurrus's and Kess's "Once during each of your turns, you may cast ..."
+// allows nothing on another player's turn, though Vedalken Orrery lets its controller cast spells at any time.
+func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ permits, card, line string }{
+		{"Lurrus of the Dream-Den", "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)"},
+		{"Kess, Dissident Mage", "Opt", "graveyard, mana cost: {U} via Kess, Dissident Mage (can't pay)"},
+	} {
+		t.Run(tc.permits, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, tc.permits)
+			engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+			engine.PutInGraveyard(g, 0, tc.card)
+			if got := castLines(g, 0, tc.card); !slices.Equal(got, []string{tc.line}) {
+				t.Errorf("on its controller's turn, cast %s = %q, want %q", tc.card, got, tc.line)
+			}
+			mustPassUntil(t, g, 2, engine.StepUpkeep)
+			priorityTo(t, g, 0)
+			if got := castLines(g, 0, tc.card); len(got) > 0 {
+				t.Errorf("on another player's turn, cast %s = %q, want nothing", tc.card, got)
+			}
+		})
+	}
+}

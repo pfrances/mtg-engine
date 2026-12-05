@@ -225,7 +225,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
-		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
+		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Statics.Cast)
 	}
 	return in
 }
@@ -245,7 +245,7 @@ func (g *Game) gameRules() model.CastRules {
 		return o.adventured && o.adventurer == c.Player && c.Spell.As == ""
 	}
 	return model.CastRules{Permissions: []model.CastPermission{
-		{From: zoneHand},
+		{From: zoneHand, Spells: model.AnySpell},
 		{From: zoneExile, Spells: warped},
 		{From: zoneExile, Spells: adventured},
 		{From: zoneCommand, Spells: commander, Tax: commanderTax},
@@ -328,12 +328,12 @@ func subsets(n int) [][]int {
 // or the one it names, if a permission in force gives it or the form has it (118.9, 601.2b). The form's are those of the spell it would be:
 // an Adventure's, not its card's (716.3a).
 func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in *inForce) []CastWay {
-	if perm.Instead != nil {
+	if perm.Instead.Name != "" {
 		return []CastWay{{From: perm.From, Cost: perm.Instead.Name, As: as}}
 	}
 	alts := g.copiable(id, as).AlternativeCosts
 	if perm.Using != "" {
-		given := slices.ContainsFunc(in.perms, func(r rule[model.CastPermission]) bool { return r.r.Instead != nil && r.r.Instead.Name == perm.Using })
+		given := slices.ContainsFunc(in.perms, func(r rule[model.CastPermission]) bool { return r.r.Instead.Name == perm.Using })
 		if !given && !slices.ContainsFunc(alts, func(a model.AlternativeCost) bool { return a.Name == perm.Using }) {
 			return nil
 		}
@@ -355,9 +355,13 @@ func (g *Game) casting(cc *castCtx, pr proposal) model.Casting {
 	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
-// covers reports whether the permission allows the casting (stage 1), but for its mana value: its filter, and how many spells were cast through it this turn.
+// covers reports whether the permission allows the casting (stage 1), but for its mana value: whose turn it is, its filter,
+// and how many spells were cast through it this turn.
 func (g *Game) covers(perm rule[model.CastPermission], c model.Casting) bool {
-	if perm.r.Spells != nil && !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) {
+	if perm.r.OnYourTurn && c.Active != perm.view.you {
+		return false
+	}
+	if !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) {
 		return false
 	}
 	if perm.r.PerTurn == 0 {
@@ -386,7 +390,7 @@ func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash
 			return true
 		}
 	}
-	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && (r.r == nil || r.r(r.view, c)) })
+	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && r.r(r.view, c) })
 }
 
 // checkProposal returns why the player can't cast the proposal, through stages 1 to 3, as a [CastError], or nil.
@@ -418,7 +422,7 @@ func (g *Game) checkProposal(cc *castCtx, pr proposal, beginning bool) (XValues,
 	}
 	var forbids []forbidding
 	for _, r := range in.prohibs {
-		if r.r.Spells != nil && !blindToX(c, func(c model.Casting) bool { return r.r.Spells(r.view, c) }) {
+		if !blindToX(c, func(c model.Casting) bool { return r.r.Spells(r.view, c) }) {
 			continue
 		}
 		f := forbidding{r: r}
@@ -617,13 +621,13 @@ func (g *Game) totalCost(cc *castCtx, pr proposal) Cost {
 // or one of the alternative costs of the form it is cast in (716.3a).
 func (g *Game) namedCost(cc *castCtx, spell model.Object, name string) model.Cost {
 	for _, perm := range g.rules(cc).perms {
-		if perm.r.Instead != nil && perm.r.Instead.Name == name {
+		if perm.r.Instead.Name == name {
 			return perm.r.Instead.Of(spell)
 		}
 	}
 	alts := g.copiable(spell.ID, spell.As).AlternativeCosts
 	i := slices.IndexFunc(alts, func(a model.AlternativeCost) bool { return a.Name == name })
-	return alts[i].Cost
+	return alts[i].Of(spell)
 }
 
 // costEffects adds what the static abilities of the permanents that have them add to the cost of the spell being cast (611.3, 601.2f):
@@ -631,7 +635,7 @@ func (g *Game) namedCost(cc *castCtx, spell model.Object, name string) model.Cos
 func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
+		for _, e := range g.cards[g.objects[id].card].def.Statics.Costs {
 			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
 				cost = cost.More(model.Generic(e.Generic))
 			}
@@ -645,7 +649,7 @@ func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) m
 func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.cards[g.objects[id].card].def.TotalCosts {
+		for _, e := range g.cards[g.objects[id].card].def.Statics.TotalCosts {
 			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
 				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
 			}

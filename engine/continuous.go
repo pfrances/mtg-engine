@@ -156,10 +156,9 @@ func (g *Game) withAbilities() []ObjectID {
 // abilityEffect is an effect that applies in layer 6 (613.1f): one a resolution generated, or one a static ability of the permanent on a row of the table does.
 type abilityEffect struct {
 	timestamp int
-	e         *continuousEffect // a resolution's; nil for a static ability's
-	source    int               // the row of the static ability's permanent; -1 for a resolution's
-	grant     *model.KeywordGrant
-	loss      *model.AbilityLoss
+	e         *continuousEffect    // a resolution's; nil for a static ability's
+	source    int                  // the row of the static ability's permanent; -1 for a resolution's
+	static    *model.AbilityEffect // the static ability's; nil for a resolution's
 }
 
 // applyAbilityLayer applies layer 6 to the table: the effects of resolutions, and of the static abilities of the permanents on it that still have them (604.2),
@@ -179,11 +178,8 @@ func (g *Game) applyAbilityLayer(table []layeredRow) {
 			continue
 		}
 		def := g.cards[o.card].def
-		for j := range def.Grants {
-			pending = append(pending, abilityEffect{timestamp: o.timestamp, source: i, grant: &def.Grants[j]})
-		}
-		for j := range def.Losses {
-			pending = append(pending, abilityEffect{timestamp: o.timestamp, source: i, loss: &def.Losses[j]})
+		for j := range def.Statics.Abilities {
+			pending = append(pending, abilityEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Abilities[j]})
 		}
 	}
 	slices.SortStableFunc(pending, func(a, b abilityEffect) int { return a.timestamp - b.timestamp })
@@ -202,7 +198,7 @@ func (g *Game) waits(a abilityEffect, pending []abilityEffect, table []layeredRo
 		return false
 	}
 	for _, b := range pending {
-		if b.source == a.source && b.timestamp == a.timestamp && b.grant == a.grant && b.loss == a.loss {
+		if b.source == a.source && b.timestamp == a.timestamp && b.static == a.static {
 			continue // a itself
 		}
 		if g.removes(&b, table) && g.affects(&b, g.tableView(&b, table), table[a.source]) {
@@ -214,7 +210,7 @@ func (g *Game) waits(a abilityEffect, pending []abilityEffect, table []layeredRo
 
 // removes reports whether the effect, if it exists, has objects lose all abilities.
 func (g *Game) removes(a *abilityEffect, table []layeredRow) bool {
-	return a.exists(table) && (a.loss != nil || a.e != nil && a.e.loseAll)
+	return a.exists(table) && (a.static != nil && a.static.LoseAll || a.e != nil && a.e.loseAll)
 }
 
 // exists reports whether the effect exists: a static ability's, while its permanent still has its abilities (604.2).
@@ -224,14 +220,10 @@ func (a *abilityEffect) exists(table []layeredRow) bool {
 
 // affects reports whether the effect applies to the object on the row, as the layers have made it so far (611.3a), seen through the view of [Game.tableView].
 func (g *Game) affects(a *abilityEffect, v *view, r layeredRow) bool {
-	switch {
-	case a.e != nil:
+	if a.e != nil {
 		return slices.Contains(a.e.affected, r.id)
-	case a.grant != nil:
-		return a.grant.Objects(v, g.objectWith(r.id, *r.c))
-	default:
-		return a.loss.Objects(v, g.objectWith(r.id, *r.c))
 	}
+	return a.static.Objects(v, g.objectWith(r.id, *r.c))
 }
 
 // applyAbility applies the effect, if it exists, to the rows of the table it affects, in two passes: it first finds them all, reading the table as the layers
@@ -256,11 +248,10 @@ func (g *Game) applyAbility(a *abilityEffect, table []layeredRow) {
 		if !affected[i] {
 			continue
 		}
-		if a.grant != nil {
-			table[i].c.keywords |= a.grant.Keywords
-		} else {
+		if a.static.LoseAll {
 			table[i].c.loseAll()
 		}
+		table[i].c.keywords |= a.static.Add
 	}
 }
 

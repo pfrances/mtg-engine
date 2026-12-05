@@ -20,11 +20,12 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 	engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
-		Losses: []model.AbilityLoss{{
+		Statics: model.Statics{Abilities: []model.AbilityEffect{{
+			LoseAll: true,
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
 			},
-		}},
+		}}},
 	})
 	for _, id := range angels {
 		wantKeyword(t, g, id, engine.KeywordFlying, false, "a Serra Angel")
@@ -39,14 +40,14 @@ func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
 	// "Creature cards in your hand have flash as long as you control a creature with flying."
 	academy := &engine.CardDef{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Grants: []model.KeywordGrant{{
+		Statics: model.Statics{Abilities: []model.AbilityEffect{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(model.ObjectFilter{
 					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
 				})) > 0
 			},
-			Keywords: model.NewKeywordSet(model.KeywordFlash),
-		}},
+			Add: model.NewKeywordSet(model.KeywordFlash),
+		}}},
 	}
 
 	t.Run("flying_given_before_the_source_entered", func(t *testing.T) {
@@ -106,6 +107,52 @@ func TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities(t *testing.T) {
 			bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 			wantKeyword(t, g, bears, model.KeywordFlash, false, "a creature card in hand")
 			wantKeyword(t, g, teferi, model.KeywordFlash, false, "Teferi itself")
+		})
+	}
+}
+
+// TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole checks a static ability that both removes abilities and adds one (613.1f):
+// it has the objects lose all abilities, then gain the one it adds; and once its permanent loses its abilities, the whole of it stops (604.2).
+func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
+	t.Parallel()
+
+	// "Creatures lose all abilities and have reach."
+	treant := &engine.CardDef{
+		Name: "Test Treant", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Statics: model.Statics{Abilities: []model.AbilityEffect{{
+			Objects: func(_ model.View, o model.Object) bool {
+				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
+			},
+			LoseAll: true,
+			Add:     model.NewKeywordSet(model.KeywordReach),
+		}}},
+	}
+
+	t.Run("alone", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
+		engine.PutCardOntoBattlefield(g, 1, treant)
+		wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel")
+		wantKeyword(t, g, angel, model.KeywordReach, true, "Serra Angel")
+	})
+
+	for name, dressDownFirst := range map[string]bool{"dress_down_first": true, "dress_down_last": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
+			if dressDownFirst {
+				engine.PutOntoBattlefield(g, 0, "Dress Down")
+			}
+			engine.PutCardOntoBattlefield(g, 1, treant)
+			if !dressDownFirst {
+				engine.PutOntoBattlefield(g, 0, "Dress Down")
+			}
+			wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel")
+			wantKeyword(t, g, angel, model.KeywordReach, false, "Serra Angel")
 		})
 	}
 }

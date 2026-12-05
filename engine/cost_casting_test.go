@@ -31,7 +31,7 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 func costEffectCard(name string, spells model.CastFilter, generic int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
-		SpellCosts: []model.SpellCostEffect{{Spells: spells, Generic: generic}},
+		Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: spells, Generic: generic}}},
 	})
 }
 
@@ -100,11 +100,11 @@ func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
 	}
 	giant := model.Permanent(model.CopiableValues{
 		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
-		AlternativeCosts: []model.AlternativeCost{{Name: "shortcut", Cost: model.Cost{Mana: green(0)}}},
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("shortcut", model.Cost{Mana: green(0)})},
 	})
 	pruning := model.Instant(model.CopiableValues{
 		Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure),
-		AlternativeCosts: []model.AlternativeCost{{Name: "trim", Cost: model.Cost{}}},
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("trim", model.Cost{})},
 	}, model.Do(func(model.Ctx) {}))
 	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
 	card := engine.PutInHand(g, 0, "Hedge Giant")[0]
@@ -129,8 +129,8 @@ func TestRule118_9_UsingACostTheFormDoesntHave(t *testing.T) {
 	}
 	giant := model.Permanent(model.CopiableValues{
 		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
-		AlternativeCosts: []model.AlternativeCost{{Name: "shortcut", Cost: model.Cost{Mana: green(0)}}},
-		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Using: "shortcut"}}},
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("shortcut", model.Cost{Mana: green(0)})},
+		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: "shortcut"}}},
 	})
 	pruning := model.Instant(model.CopiableValues{Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure)},
 		model.Do(func(model.Ctx) {}))

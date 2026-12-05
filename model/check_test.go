@@ -136,3 +136,76 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckRejectsCastingRulesItCantApply checks that a card is rejected when a rule about casting it, or one its permanent has (601.3), lacks a part:
+// an alternative cost without a name, which is the mana cost's, or without the cost itself (118.9); a rule without the spells it covers
+// (model.AnySpell for every spell); a prohibition without its text, which says why a spell can't be cast.
+func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	permits := func(p model.CastPermission) model.Statics {
+		return model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{p}}}
+	}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})}})},
+		{name: "unnamed_alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("", model.Cost{})}}), wantErr: true},
+		{name: "alternative_cost_of_nothing", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{{Name: "dash"}}}), wantErr: true},
+		{
+			name: "permission_of_no_spells", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneLibrary})}),
+		},
+		{
+			name: "permission_of_any_spell",
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneLibrary, Spells: model.AnySpell, ManaValue: model.Always(model.AtMost(2))})}),
+		},
+		{
+			name: "own_permission_of_no_spells", wantErr: true,
+			card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard}}}}),
+		},
+		{
+			name: "prohibition", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{
+				{Spells: model.AnySpell, ManaValue: model.Always(model.Even()), Text: "Spells with even mana values can't be cast."},
+			}}}}),
+		},
+		{
+			name: "prohibition_without_text", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{Spells: model.AnySpell}}}}}),
+		},
+		{
+			name: "prohibition_of_no_spells", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{Text: "Spells can't be cast."}}}}}),
+		},
+		{name: "as_though_flash", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{model.AnySpell}}}})},
+		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}}}), wantErr: true},
+		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
+		{
+			name: "granted_cost_of_nothing", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.AlternativeCost{Name: "free"}})}),
+		},
+		{
+			name: "unnamed_granted_cost", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.Alternative("", model.Cost{})})}),
+		},
+		{
+			name: "without_paying_its_mana_cost",
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{})})}),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}

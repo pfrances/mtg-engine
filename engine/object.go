@@ -205,7 +205,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
-// A [model.KeywordGrant] or [model.AbilityLoss] reads nothing else.
+// A [model.AbilityEffect] reads nothing else.
 // TODO(#3): a change of control will have to call it too.
 func (g *Game) layersChanged() { g.generation++ }
 

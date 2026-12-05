@@ -82,7 +82,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
 				return engine.PutCardInHand(g, 0, &engine.CardDef{
 					Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
-				}), engine.CastChoices{Cost: "free", X: 2}
+				}), engine.CastChoices{Cost: model.WithoutPayingManaCost, X: 2}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
 		},
@@ -171,10 +171,11 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 	putTestBan := func(g *engine.Game) {
 		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-			Static: model.CastRules{Prohibitions: []model.CastProhibition{{
-				ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtLeast(4) },
+			Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
+				Spells:    model.AnySpell,
+				ManaValue: model.Always(model.AtLeast(4)),
 				Text:      ban,
-			}}},
+			}}}},
 		})
 	}
 	lav, win, teeg := put("Lavinia, Azorius Renegade"), put("Void Winnower"), put("Gaddock Teeg")

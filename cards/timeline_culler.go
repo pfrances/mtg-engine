@@ -12,7 +12,7 @@ func timelineCuller() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordHaste),
 		Own: model.CastRules{Permissions: []model.CastPermission{
 			model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Life: 2}),
-			{From: model.ZoneGraveyard, Using: model.WarpCost},
+			{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.WarpCost},
 		}},
 	})
 }

@@ -12,7 +12,7 @@ import "slices"
 //  5. payment: what mana can pay it (601.2g-h).
 //
 // Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
-// a card holds some about itself (Own), a permanent holds some while it is on the battlefield (Static), and a resolving spell or ability creates some
+// a card holds some about itself (Own), a permanent holds some while it is on the battlefield ([Statics].Cast), and a resolving spell or ability creates some
 // that last for a while ([Ctx.Allow]).
 
 // Casting is a spell a player proposes to cast, as the permissions and prohibitions see it (601.3).
@@ -32,15 +32,21 @@ type Casting struct {
 // It doesn't read the spell's mana value, nor X: a rule says the mana values it covers with a [ManaValues], which the engine solves for X (601.3a).
 type CastFilter func(v View, c Casting) bool
 
+// AnySpell is the filter of every casting: "spells", "a spell", or, for a card's own rule, the card itself.
+func AnySpell(View, Casting) bool { return true }
+
 // ManaValues says which mana values a rule covers, seen from the rule's source: "4 or greater", "greater than the number of lands that player controls".
 // It may read the game, not X.
 type ManaValues func(v View, c Casting) Numbers
+
+// Always returns the mana values ns, whatever the game: "with mana value 2 or less" is Always(AtMost(2)).
+func Always(ns Numbers) ManaValues { return func(View, Casting) Numbers { return ns } }
 
 // CastRules are what permits or prohibits casting spells (601.3).
 type CastRules struct {
 	Permissions  []CastPermission
 	Prohibitions []CastProhibition
-	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b): the spells it covers; nil is every spell.
+	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b): the spells it covers, [AnySpell] for every spell.
 	// It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
 	// which a resolution can create for spells that don't exist yet.
 	AsThoughFlash []CastFilter
@@ -51,9 +57,9 @@ type CastRules struct {
 type CastPermission struct {
 	// From is the zone; a hand, a library or a graveyard is "your" one (400.1).
 	From Zone
-	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
+	// Spells is which spells: [AnySpell] for every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
-	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is AtMost(2); nil is any.
+	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is Always(AtMost(2)); nil is any.
 	// The spell's mana value is checked once X is chosen (601.2e): Lurrus allows X = 0 or 1 for a {X}{W} card. 601.3 gives no "consider any choices"
 	// for a permission, as 601.3a does for a prohibition; but X = 0 gives the least mana value, so for "N or less", the only kind cards print,
 	// "it allows the card with X = 0" and "it allows it with some X" are the same.
@@ -63,39 +69,18 @@ type CastPermission struct {
 	// "" allows the mana cost and the card's alternative costs.
 	Using string
 	// Instead is the only cost it lets the spell be cast for (118.9): "pay life equal to its mana value rather than pay its mana cost".
-	// The card's own costs come through other permissions, as the rules' for the hand.
-	Instead *GrantedCost
+	// The card's own costs come through other permissions, as the rules' for the hand. The zero value gives none.
+	Instead AlternativeCost
 	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
 	PerTurn int
+	// OnYourTurn limits it to its "you"'s turns: "During each of your turns", "Once during each of your turns".
+	OnYourTurn bool
 	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.
 	AnyMana bool
 	// ExileInstead is "If a spell cast this way would be put into a graveyard, exile it instead": a replacement that comes with the permission (614.1a).
 	ExileInstead bool
 	// Tax is generic mana added to the cost each time, as the commander tax is (903.8): the engine counts the times.
 	Tax int
-}
-
-// GrantedCost is an alternative cost a permission gives (118.9), which may depend on the spell: Bolas's Citadel's life equal to its mana value.
-type GrantedCost struct {
-	Name string
-	Of   func(spell Object) Cost
-}
-
-// KeywordGrant is a static ability of a permanent that gives objects keywords, in every zone (613.1f, 611.3a):
-// "Creature cards you own that aren't on the battlefield have flash". "As though they had flash" isn't one: see [CastRules].AsThoughFlash.
-// Objects reads objects as layers 1 to 5 make them (613.1): the object, and through the view the permanents, of which it must read nothing that
-// layer 6 or 7 changes, as abilities and power. It reads no other object off the battlefield, and nothing of the players but who is still
-// in the game and whose turn it is, the first of v.Players() ("as long as it's your turn"): not their life, counters, hands or spells cast,
-// which the engine doesn't compute the characteristics of the battlefield again for.
-type KeywordGrant struct {
-	Objects  func(v View, o Object) bool
-	Keywords KeywordSet
-}
-
-// AbilityLoss is a static ability of a permanent that has objects lose all their abilities (613.1f): "Creatures lose all abilities".
-// Objects reads objects as [KeywordGrant].Objects does.
-type AbilityLoss struct {
-	Objects func(v View, o Object) bool
 }
 
 // OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:
@@ -108,12 +93,12 @@ type OptionalCost struct {
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.
 // The filter says who can't, as the rule names its players: "your opponents" is one of v.Opponents() casting.
 type CastProhibition struct {
-	// Spells is which spells; nil is every spell.
+	// Spells is which spells: [AnySpell] for every spell.
 	Spells CastFilter
-	// ManaValue is which mana values, with the value chosen for X (202.3e): "with even mana values" is Even(); nil is any.
+	// ManaValue is which mana values, with the value chosen for X (202.3e): "with even mana values" is Always(Even()); nil is any.
 	// A player may begin to cast a spell some value of X takes out of it (601.3a).
 	ManaValue ManaValues
-	// Text is the rule as the card words it, which says why a spell can't be cast.
+	// Text is the rule as the card words it, which says why a spell can't be cast; a card must give it.
 	Text string
 }
 

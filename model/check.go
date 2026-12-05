@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Check returns why the card isn't one the rules know, if it isn't; the zero value isn't one. A catalog checks each of its cards once, as it is built,
@@ -49,6 +50,38 @@ func (v *CopiableValues) check() error {
 		if err := v.Triggered[i].check(); err != nil {
 			return fmt.Errorf("triggered ability %d: %w", i, err)
 		}
+	}
+	for _, a := range v.AlternativeCosts {
+		if a.Name == "" || a.Of == nil {
+			return errors.New("an alternative cost without a name or a cost") // 118.9
+		}
+	}
+	if err := v.Own.check(); err != nil {
+		return fmt.Errorf("a rule about casting it: %w", err)
+	}
+	if err := v.Statics.Cast.check(); err != nil {
+		return fmt.Errorf("a static ability about casting spells: %w", err)
+	}
+	return nil
+}
+
+// check returns why the rules can't be applied, if they can't (601.3).
+func (rs *CastRules) check() error {
+	for _, p := range rs.Permissions {
+		if p.Spells == nil {
+			return errors.New("a permission without the spells it covers")
+		}
+		if (p.Instead.Name == "") != (p.Instead.Of == nil) {
+			return errors.New("a permission whose cost lacks its name or the cost itself") // 118.9
+		}
+	}
+	for _, p := range rs.Prohibitions {
+		if p.Spells == nil || p.Text == "" {
+			return errors.New("a prohibition without the spells it covers or its text")
+		}
+	}
+	if slices.ContainsFunc(rs.AsThoughFlash, func(f CastFilter) bool { return f == nil }) {
+		return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
 	}
 	return nil
 }
