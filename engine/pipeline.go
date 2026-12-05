@@ -210,7 +210,7 @@ func (g *Game) gameRules() model.CastRules {
 }
 
 // proposal is a spell a player proposes to cast, with the choices they make as they do (601.2a-b): the way, the permission, the optional costs paid
-// (indices into the card's), and X; xs is, once [Game.canBegin] checked it, the values of X it may be cast with.
+// (indices into the card's), and X, which is set once a proposal matches the choices; xs is, once [Game.canBegin] checked it, the values of X it may be cast with.
 type proposal struct {
 	id       ObjectID
 	way      CastWay
@@ -220,9 +220,9 @@ type proposal struct {
 	xs       XValues
 }
 
-// proposals returns the spells player p could propose by casting the card from the zone it is in with X = x, before any is checked:
+// proposals returns the spells player p could propose by casting the card from the zone it is in, before any is checked and with X still 0:
 // each way each permission in force that is theirs gives, with each set of the optional costs.
-func (g *Game) proposals(p PlayerID, id ObjectID, x int, in inForce) []proposal {
+func (g *Game) proposals(p PlayerID, id ObjectID, in inForce) []proposal {
 	o := &g.objects[id]
 	forms := g.spellForms(id)
 	var props []proposal
@@ -236,7 +236,7 @@ func (g *Game) proposals(p PlayerID, id ObjectID, x int, in inForce) []proposal 
 		for _, as := range forms {
 			for _, way := range g.waysThrough(id, as, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
-					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt, x: x})
+					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt})
 				}
 			}
 		}
@@ -479,7 +479,7 @@ func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
 	in := g.rulesInForce(id, p)
 	err = refused(CastStagePermission, ErrNoPermission)
 	var furthest CastStage
-	for _, pr := range g.proposals(p, id, 0, in) {
+	for _, pr := range g.proposals(p, id, in) {
 		xs, e := g.checkProposal(p, pr, in, true)
 		if e == nil {
 			pr.xs = xs
@@ -495,7 +495,8 @@ func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
 }
 
 // propose returns the spell player p proposes with the choices they made, once checked (601.2e), or why it can't be cast.
-// Without a permission named, it is the only one that allows the way they cast it.
+// Without a permission named, it is the only one that allows the way they cast it. The proposals are matched on the way, the optional costs
+// and the permission; the value of X chosen is then the matched one's.
 func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, error) {
 	if choices.X < 0 {
 		return proposal{}, refused(CastStageCost, ErrIllegalX) // 107.1b, 107.3a
@@ -508,12 +509,13 @@ func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, 
 	var legal []proposal
 	err, matched := refused(CastStagePermission, ErrNoPermission), false
 	var furthest CastStage
-	props := g.proposals(p, id, choices.X, in)
+	props := g.proposals(p, id, in)
 	for _, pr := range props {
 		if pr.way != way || !slices.Equal(pr.optional, choices.Optional) || (choices.Via != Permission{} && pr.perm.ref != choices.Via) {
 			continue
 		}
 		matched = true
+		pr.x = choices.X
 		_, e := g.checkProposal(p, pr, in, false)
 		if e == nil {
 			legal = append(legal, pr)
