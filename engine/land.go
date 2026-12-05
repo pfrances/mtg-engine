@@ -3,10 +3,14 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
+
+	"mtg-engine/model"
 )
 
-// ErrNotInHand is returned when a player tries to play a card that isn't in their hand.
-var ErrNotInHand = errors.New("card not in hand")
+// ErrNoPermissionToPlay is returned when a player tries to play a card as a land from where it is, and no rule lets them (116.2a, 305.1): by default
+// only the hand's lands, which a static ability or a resolution may add to ([model.CastRules]).
+var ErrNoPermissionToPlay = errors.New("no rule allows playing this card from where it is")
 
 // ErrNotALand is returned when a player tries to play a card that isn't a land as a land (305.1).
 var ErrNotALand = errors.New("not a land card")
@@ -17,16 +21,21 @@ var ErrCantPlayLandNow = errors.New("can't play a land now")
 // ErrLandAlreadyPlayed is returned when a player tries to play a land after playing one this turn (305.2).
 var ErrLandAlreadyPlayed = errors.New("already played a land this turn")
 
-// PlayLand has the player play a land card from their hand (305.1) and returns the permanent it becomes.
-func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
+// PlayLand has the player play a land card, which the rules let them play from the zone it is in, as the card itself (305.1, 116.2a)
+// and returns the permanent it becomes. It is [Game.PlayLandAs] with the front face.
+func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) { return g.PlayLandAs(p, id, "") }
+
+// PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), by its name, "" for the front face: the card enters the battlefield with that face up.
+// A card that is a land and another type is played as a land only (305.9).
+func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face string) (ObjectID, error) {
 	perm := ObjectID(len(g.objects)) // the first object that the act makes
-	if err := g.act(func(g *Game) error { return g.playLand(p, id) }); err != nil {
+	if err := g.act(func(g *Game) error { return g.playLand(p, id, face) }); err != nil {
 		return 0, err
 	}
 	return perm, nil
 }
 
-func (g *Game) playLand(p PlayerID, id ObjectID) error {
+func (g *Game) playLand(p PlayerID, id ObjectID, face string) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("playing %s: %w", g.label(id), err)
 	}
@@ -37,16 +46,56 @@ func (g *Game) playLand(p PlayerID, id ObjectID) error {
 	if pl.landsPlayed > 0 {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrLandAlreadyPlayed)
 	}
-	if !g.inZone(id, zoneHand, p) {
-		return fmt.Errorf("playing %s: %w", g.label(id), ErrNotInHand)
-	}
-	if !g.characteristics(id).types.Has(CardTypeLand) {
+	if !g.isLandFace(id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
+	if !slices.Contains(g.landFaces(p, id), face) {
+		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
+	}
 	pl.landsPlayed++
-	g.moveObject(id, zoneBattlefield, p)
-	g.retainPriority() // 117.3c: playing a land is a special action (116.2a)
+	g.moveObjectAs(id, zoneBattlefield, p, face) // it enters with the face up it was played as (712.9)
+	g.retainPriority()                           // 117.3c: playing a land is a special action (116.2a)
 	return nil
+}
+
+// isLandFace reports whether the card has a face of that name, "" for the front, which is a land; the object's own zone and owner aside.
+func (g *Game) isLandFace(id ObjectID, face string) bool {
+	return slices.Contains(g.formsFrom(id), face) && g.characteristicsAs(id, face).types.Has(CardTypeLand)
+}
+
+// landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
+// when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
+func (g *Game) landFaces(p PlayerID, id ObjectID) []string {
+	o := &g.objects[id]
+	if o.gone || o.ability != nil {
+		return nil
+	}
+	var faces []string
+	for _, face := range g.formsFrom(id) {
+		if g.isLandFace(id, face) {
+			faces = append(faces, face)
+		}
+	}
+	if len(faces) == 0 {
+		return nil // most cards: don't read the rules in force
+	}
+	in := g.rulesInForce(id, p)
+	return slices.DeleteFunc(faces, func(face string) bool {
+		land := g.objectWith(id, g.characteristicsAs(id, face))
+		land.As = face
+		c := model.Casting{
+			Player: p, Spell: land, From: o.zone, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
+		}
+		return !slices.ContainsFunc(in.lands, func(perm rule[model.LandPermission]) bool {
+			return perm.r.From == o.zone && perm.view.you == p && perm.r.Lands(perm.view, c) && (!personal(o.zone) || g.owner(id) == p) && (o.zone != zoneLibrary || g.onTopOfLibrary(id))
+		})
+	})
+}
+
+// onTopOfLibrary reports whether the card is the top card of its owner's library: the only one a player may play from it, as "the top of your library" says (Bolas's Citadel).
+func (g *Game) onTopOfLibrary(id ObjectID) bool {
+	lib := g.players[g.owner(id)].library
+	return len(lib) > 0 && lib[len(lib)-1] == id
 }
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield.

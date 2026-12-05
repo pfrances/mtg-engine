@@ -160,8 +160,8 @@ func TestRule601_3_NoPermissionWhateverX(t *testing.T) {
 	if !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Stroke of Genius from the graveyard, X=3) = %v, want %v", err, engine.ErrNoPermission)
 	}
-	if errors.Is(err, engine.ErrNotInHand) {
-		t.Errorf("CastSpell(Stroke of Genius from the graveyard, X=3) = %v, want not %v, which is for playing a land", err, engine.ErrNotInHand)
+	if errors.Is(err, engine.ErrNoPermissionToPlay) {
+		t.Errorf("CastSpell(Stroke of Genius from the graveyard, X=3) = %v, want not %v, which is for playing a land", err, engine.ErrNoPermissionToPlay)
 	}
 }
 

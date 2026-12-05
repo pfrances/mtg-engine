@@ -156,7 +156,8 @@ type rule[T any] struct {
 type inForce struct {
 	perms   []rule[model.CastPermission]
 	prohibs []rule[model.CastProhibition]
-	flash   []rule[model.CastFilter] // "you may cast ... as though they had flash" (601.3b)
+	flash   []rule[model.CastFilter]     // "you may cast ... as though they had flash" (601.3b)
+	lands   []rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [Game.landFaces]
 	abled   []ObjectID
 }
 
@@ -219,6 +220,9 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 		for _, r := range rs.AsThoughFlash {
 			in.flash = append(in.flash, rule[model.CastFilter]{ref, v, r})
 		}
+		for _, r := range rs.PlayLands {
+			in.lands = append(in.lands, rule[model.LandPermission]{ref, v, r})
+		}
 	}
 	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
 	add(Permission{origin: originOwn, source: id}, g.view(id, p), g.cards[g.objects[id].card].def.Own) // its "you" is who would cast it (109.5)
@@ -235,7 +239,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 }
 
 // gameRules are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
-// a card exiled as the Adventure one cast resolved, as itself (716.3d), and one's commander from the command zone, with the commander tax (903.8).
+// a card exiled as the Adventure one cast resolved, as itself (716.3d), one's commander from the command zone, with the commander tax (903.8).
 func (g *Game) gameRules() model.CastRules {
 	warped := func(_ model.View, c model.Casting) bool {
 		o := &g.objects[c.Spell.ID]
@@ -248,7 +252,7 @@ func (g *Game) gameRules() model.CastRules {
 		o := &g.objects[c.Spell.ID]
 		return o.adventured && o.adventurer == c.Player && c.Spell.As == ""
 	}
-	return model.CastRules{Permissions: []model.CastPermission{
+	return model.CastRules{PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}}, Permissions: []model.CastPermission{
 		{From: zoneHand, Spells: model.AnySpell},
 		{From: zoneExile, Spells: warped},
 		{From: zoneExile, Spells: adventured},
