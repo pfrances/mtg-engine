@@ -20,7 +20,7 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 	engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
-		Statics: model.Statics{Abilities: []model.AbilityEffect{{
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			LoseAll: true,
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
@@ -32,21 +32,22 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 	}
 }
 
-// TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps checks that a static ability's effect in layer 6 reads the objects as the layers have made them so far:
-// a resolution's effect with an earlier timestamp has applied, one with a later timestamp hasn't (611.3a, 613.7a).
-func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
+// TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn checks that a static ability's effect in layer 6 reads the objects as the layers have made them so far:
+// a resolution's effect with an earlier timestamp has applied (611.3a, 613.7a), and one with a later timestamp has too when applying it would change what
+// the static ability's effect applies to, which makes the static ability's effect depend on it (613.8a).
+func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 	t.Parallel()
 
 	// "Creature cards in your hand have flash as long as you control a creature with flying."
 	academy := &engine.CardDef{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Abilities: []model.AbilityEffect{{
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(model.ObjectFilter{
 					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
 				})) > 0
 			},
-			Add: model.NewKeywordSet(model.KeywordFlash),
+			AddKeywords: model.NewKeywordSet(model.KeywordFlash),
 		}}},
 	}
 
@@ -69,7 +70,7 @@ func TestRule613_7_StaticGrantReadsEffectsWithEarlierTimestamps(t *testing.T) {
 		engine.PutCardOntoBattlefield(g, 0, academy)
 		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
 		inHand := engine.PutInHand(g, 0, "Grizzly Bears")[0]
-		wantKeyword(t, g, inHand, model.KeywordFlash, false, "a card in hand")
+		wantKeyword(t, g, inHand, model.KeywordFlash, true, "a card in hand")
 	})
 
 	t.Run("flyer_under_dress_down", func(t *testing.T) {
@@ -119,12 +120,12 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 	// "Creatures lose all abilities and have reach."
 	treant := &engine.CardDef{
 		Name: "Test Treant", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Statics: model.Statics{Abilities: []model.AbilityEffect{{
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 			},
-			LoseAll: true,
-			Add:     model.NewKeywordSet(model.KeywordReach),
+			LoseAll:     true,
+			AddKeywords: model.NewKeywordSet(model.KeywordReach),
 		}}},
 	}
 

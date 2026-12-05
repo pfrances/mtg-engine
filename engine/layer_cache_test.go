@@ -10,7 +10,7 @@ import (
 // testHumility is "Creatures lose all abilities", as Dress Down has, on a permanent that stays.
 var testHumility = &engine.CardDef{ //nolint:gochecknoglobals // a read-only fixture
 	Name: "Test Humility", Types: model.NewTypeSet(model.CardTypeEnchantment),
-	Statics: model.Statics{Abilities: []model.AbilityEffect{{
+	Statics: model.Statics{Layered: []model.LayeredEffect{{
 		LoseAll: true,
 		Objects: func(_ model.View, o model.Object) bool {
 			return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
@@ -77,11 +77,11 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 			Name: "Test Updraft", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "Tapped creatures have flying."
-			Statics: model.Statics{Abilities: []model.AbilityEffect{{
+			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && o.Tapped
 				},
-				Add: model.NewKeywordSet(engine.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -97,11 +97,11 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
 			Name: "Test Crowd", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as you have three or more opponents, creatures you control have flying."
-			Statics: model.Statics{Abilities: []model.AbilityEffect{{
+			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && len(v.Opponents()) >= 3
 				},
-				Add: model.NewKeywordSet(engine.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -118,11 +118,11 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
 			Name: "Test Tailwind", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as it's your turn, creatures you control have flying."
-			Statics: model.Statics{Abilities: []model.AbilityEffect{{
+			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && v.Players()[0] == v.You()
 				},
-				Add: model.NewKeywordSet(engine.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

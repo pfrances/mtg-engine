@@ -161,11 +161,11 @@ func teferiMageOfZhalfir() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Statics: model.Statics{
-			Abilities: []model.AbilityEffect{{
+			Layered: []model.LayeredEffect{{
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Owner == v.You() && o.Zone != model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 				},
-				Add: model.NewKeywordSet(model.KeywordFlash),
+				AddKeywords: model.NewKeywordSet(model.KeywordFlash),
 			}},
 			Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
