@@ -59,7 +59,9 @@ type Action struct {
 	// as the value of X does, or a reduction that depends on the targets: the cost is only locked in after the targets (601.2c, 601.2f).
 	Cost Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the untapped permanents they could tap for mana, and the rest of the cost.
-	// It doesn't look at whether there is a legal target, nor at mana abilities with a cost of their own.
+	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
+	// listed unpayable with {B}, though cast at the Scion it costs {B}. It doesn't look at whether there is a legal target either,
+	// nor at mana abilities with a cost of their own.
 	Payable bool
 }
 
