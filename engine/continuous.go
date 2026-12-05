@@ -167,6 +167,8 @@ type layeredEffect struct {
 	exists   bool
 	affected []bool // by row of the table
 	v        *view  // the game as the static ability sees it, which [Game.tableView] makes once
+	// seen is what [Game.reachOn] found of the table as it is, until a part applies to it; nil until then.
+	seen *reach
 }
 
 // layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
@@ -174,7 +176,12 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 	var effects []layeredEffect
 	for i := range g.effects {
 		e := &g.effects[i]
-		effects = append(effects, layeredEffect{timestamp: e.timestamp, res: e, source: -1})
+		// What a resolution's effect affects is fixed as it began (611.2c), so it has started.
+		affected := make([]bool, len(table))
+		for j, r := range table {
+			affected[j] = slices.Contains(e.affected, r.id)
+		}
+		effects = append(effects, layeredEffect{timestamp: e.timestamp, res: e, source: -1, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
@@ -191,6 +198,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 }
 
 // hasPart reports whether the effect has a part in the layer: a static ability's has one in each layer it has a value for (613.6).
+// TODO: when a static ability can have a part in layer 7a (characteristic-defining abilities), have an effect depend only on one of its own kind (613.8a).
 func (e *layeredEffect) hasPart(l layer) bool {
 	if e.res != nil {
 		return e.res.layer == l
@@ -199,7 +207,7 @@ func (e *layeredEffect) hasPart(l layer) bool {
 	case layerType:
 		return e.static.AddTypes != 0
 	case layerAbility:
-		return e.static.LoseAll || e.static.Add != 0
+		return e.static.LoseAll || e.static.AddKeywords != 0
 	case layerPTSet:
 		return e.static.SetPT != nil
 	case layerPTModify:
@@ -210,11 +218,12 @@ func (e *layeredEffect) hasPart(l layer) bool {
 }
 
 // applyLayer applies the layer to the table: the part each effect has in it, in timestamp order (613.7), except that an effect waits for those it
-// depends on (613.8): see [Game.next].
+// depends on (613.8): see [Game.nextToApply].
 func (g *Game) applyLayer(l layer, table []layeredRow, effects []layeredEffect) {
 	var small [8]*layeredEffect
 	pending := small[:0]
 	for i := range effects {
+		effects[i].seen = nil // the previous layer changed the table
 		if effects[i].hasPart(l) {
 			pending = append(pending, &effects[i])
 		}
@@ -222,38 +231,62 @@ func (g *Game) applyLayer(l layer, table []layeredRow, effects []layeredEffect) 
 	for len(pending) > 0 {
 		k := 0
 		if len(pending) > 1 {
-			k = g.next(l, pending, table)
+			k = g.nextToApply(l, pending, table)
 		}
 		e := pending[k]
 		pending = slices.Delete(pending, k, k+1)
 		g.applyPart(e, l, table)
+		for _, p := range pending {
+			p.seen = nil // the table changed
+		}
 	}
 }
 
-// next returns the index of the effect to apply of the pending ones, which are in timestamp order: the first that depends on none of the others,
-// which is evaluated again after each one applies (613.8b-c). When each depends on another, there is a dependency loop; the first of those in a loop
+// reachOn is [Game.reach] for the table as it is, which it keeps until a part applies to it.
+func (g *Game) reachOn(e *layeredEffect, table []layeredRow) reach {
+	if e.seen == nil {
+		r := g.reach(e, table)
+		e.seen = &r
+	}
+	return *e.seen
+}
+
+// nextToApply returns the index of the effect to apply of the pending ones, which are in timestamp order: the first that depends on none of the others,
+// which is evaluated again after each one applies (613.8b-c). It looks only as far as it must: an effect that can't depend on any is taken at once, and
+// the table with another's part applied is made once, and only if that part affects a row. When each depends on another, there is a dependency loop; the first of those in a loop
 // is the one that applies then, so that they apply in timestamp order (613.8b), the effects that depend on them waiting.
-func (g *Game) next(l layer, pending []*layeredEffect, table []layeredRow) int {
+func (g *Game) nextToApply(l layer, pending []*layeredEffect, table []layeredRow) int {
 	n := len(pending)
-	reached := make([]reach, n)
-	for i, e := range pending {
-		reached[i] = g.reach(e, table)
+	type applied struct {
+		done  bool
+		table []layeredRow // nil if the part changes nothing
 	}
-	depends := make([]bool, n*n) // depends[i*n+j]: pending[i] depends on pending[j]
-	for j, b := range pending {
-		hypothetical := g.applied(b, reached[j], l, table)
-		for i, a := range pending {
-			depends[i*n+j] = i != j && g.dependsOn(a, reached[i], l, table, hypothetical)
+	hypotheticals := make([]applied, n)
+	depends := func(i, j int) bool {
+		if !hypotheticals[j].done {
+			hypotheticals[j] = applied{done: true, table: g.applied(pending[j], l, table)}
 		}
+		return hypotheticals[j].table != nil && g.dependsOn(pending[i], l, table, hypotheticals[j].table)
 	}
-	free := func(i int) bool { return !slices.Contains(depends[i*n:(i+1)*n], true) }
-	for i := range pending {
-		if free(i) {
+	for i, a := range pending {
+		if !a.canDepend(l) {
+			return i
+		}
+		waits := false
+		for j := 0; j < n && !waits; j++ {
+			waits = j != i && depends(i, j)
+		}
+		if !waits {
 			return i
 		}
 	}
 	// reaches[i*n+j]: pending[i] depends on pending[j], through others perhaps.
-	reaches := slices.Clone(depends)
+	reaches := make([]bool, n*n)
+	for i := range n {
+		for j := range n {
+			reaches[i*n+j] = i != j && depends(i, j)
+		}
+	}
 	for k := range n {
 		for i := range n {
 			for j := range n {
@@ -269,32 +302,39 @@ func (g *Game) next(l layer, pending []*layeredEffect, table []layeredRow) int {
 	return 0
 }
 
+// canDepend reports whether the effect may depend on another one in the layer: a resolution's doesn't, nor does one that has started, which applies to
+// the same objects and exists as it did (613.6), unless what it does reads them, as the power and toughness a static ability sets in 7b.
+func (e *layeredEffect) canDepend(l layer) bool {
+	return e.res == nil && (!e.started || l == layerPTSet && e.exists)
+}
+
 // applied returns the table with the effect's part in the layer applied, to see what that changes (613.8a): the effect itself and the table stay as they are.
-// Only the rows the effect applies to are copied.
-func (g *Game) applied(e *layeredEffect, r reach, l layer, table []layeredRow) []layeredRow {
-	exists, affected := r.exists, r.affected
-	if !exists {
-		return table
+// Only the rows the effect applies to are copied. It returns nil if there is none.
+func (g *Game) applied(e *layeredEffect, l layer, table []layeredRow) []layeredRow {
+	r := g.reachOn(e, table)
+	if !r.exists || !slices.Contains(r.affected, true) {
+		return nil
 	}
 	copied := slices.Clone(table)
-	rows := make([]characteristics, 0, countTrue(affected)) // one allocation, which no row of copied outgrows
+	rows := make([]characteristics, 0, countTrue(r.affected)) // one allocation, which no row of copied outgrows
 	for i := range copied {
-		if affected[i] {
+		if r.affected[i] {
 			rows = append(rows, *table[i].c)
 			copied[i].c = &rows[len(rows)-1]
 		}
 	}
-	g.modify(e, l, table, copied, affected)
+	g.modify(e, l, table, copied, r.affected)
 	return copied
 }
 
 // dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
 // would change the existence of a, what it applies to, or what it does to the things it applies to. An effect that has started applies to the same
 // objects and exists as it did (613.6), a resolution's always: only what a static ability's SetPT returns may change then.
-func (g *Game) dependsOn(a *layeredEffect, before reach, l layer, table, hypothetical []layeredRow) bool {
-	if a.res != nil || a.started && (l != layerPTSet || !before.exists) {
+func (g *Game) dependsOn(a *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
+	if !a.canDepend(l) {
 		return false
 	}
+	before := g.reachOn(a, table)
 	existed, affected := before.exists, before.affected
 	after := g.reach(a, hypothetical)
 	exists, affectedAfter := after.exists, after.affected
@@ -330,13 +370,6 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	if e.started {
 		return reach{e.exists, e.affected}
 	}
-	if e.res != nil {
-		affected := make([]bool, len(table))
-		for i, r := range table {
-			affected[i] = slices.Contains(e.res.affected, r.id)
-		}
-		return reach{true, affected}
-	}
 	if table[e.source].c.lostAbilities {
 		return reach{}
 	}
@@ -361,7 +394,7 @@ func (g *Game) setPT(e *layeredEffect, table []layeredRow) []model.PT {
 // applyPart applies the effect's part in the layer to the table, starting the effect if it hasn't (613.6).
 func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
 	if !e.started {
-		r := g.reach(e, table)
+		r := g.reachOn(e, table)
 		e.exists, e.affected, e.started = r.exists, r.affected, true
 	}
 	if e.exists {
@@ -392,7 +425,7 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 			if e.static.LoseAll {
 				c.loseAll()
 			}
-			c.keywords |= e.static.Add
+			c.keywords |= e.static.AddKeywords
 		case layerPTSet:
 			c.power, c.toughness = sets[i].Power, sets[i].Toughness
 		case layerPTModify:

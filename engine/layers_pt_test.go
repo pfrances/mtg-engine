@@ -168,3 +168,47 @@ func TestRule613_8b_ADependencyLoopAppliesInTimestampOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt checks, in layer 7b, a loop of two effects that set each other's reads, and an older effect that depends on
+// one of them. Rook is 5/5, Pawn 1/1 and Anvil 9/9. "Pawn has base power and toughness each equal to Rook's power" (older) and "Rook has base power and toughness each equal
+// to Pawn's power" depend on each other, so apply in timestamp order: Pawn becomes 5/5, then Rook 5/5. "Anvil has base power and toughness each equal to Pawn's power" is the oldest
+// but depends on the first, so applies right after it, before the second: Anvil is 5/5, where timestamp order alone would have it 1/1 (613.8a-b).
+func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
+	t.Parallel()
+
+	creature := func(name string, power int) *engine.CardDef {
+		return &engine.CardDef{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power}
+	}
+	powerOf := func(v model.View, name string) int {
+		for _, id := range v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}) {
+			if o := v.Object(id); o.Name == name {
+				return o.Power
+			}
+		}
+		return 0
+	}
+	// "<target> has base power and toughness each equal to <read>'s power."
+	copies := func(name, target, read string) *engine.CardDef {
+		return &engine.CardDef{
+			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
+			Statics: model.Statics{Layered: []model.LayeredEffect{{
+				Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Name == target },
+				SetPT: func(v model.View, _ model.Object) model.PT {
+					p := powerOf(v, read)
+					return model.PT{Power: p, Toughness: p}
+				},
+			}}},
+		}
+	}
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, copies("Test Anvil Effect", "Test Anvil", "Test Pawn"))
+	pawn := engine.PutCardOntoBattlefield(g, 0, creature("Test Pawn", 1))
+	rook := engine.PutCardOntoBattlefield(g, 0, creature("Test Rook", 5))
+	anvil := engine.PutCardOntoBattlefield(g, 0, creature("Test Anvil", 9))
+	engine.PutCardOntoBattlefield(g, 0, copies("Test Pawn Effect", "Test Pawn", "Test Rook"))
+	engine.PutCardOntoBattlefield(g, 0, copies("Test Rook Effect", "Test Rook", "Test Pawn"))
+	wantPower(t, g, pawn, 5, 5, "Pawn")
+	wantPower(t, g, rook, 5, 5, "Rook")
+	wantPower(t, g, anvil, 5, 5, "Anvil")
+}

@@ -81,7 +81,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && o.Tapped
 				},
-				Add: model.NewKeywordSet(engine.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -101,7 +101,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && len(v.Opponents()) >= 3
 				},
-				Add: model.NewKeywordSet(engine.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -122,7 +122,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && v.Players()[0] == v.You()
 				},
-				Add: model.NewKeywordSet(engine.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

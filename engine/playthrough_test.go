@@ -67,7 +67,7 @@ func choosyCards() []*model.OracleCard {
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && (o.Tapped || o.Counters != model.Counters{})
 				},
-				Add: model.NewKeywordSet(model.KeywordFlying),
+				AddKeywords: model.NewKeywordSet(model.KeywordFlying),
 			}}},
 		}),
 		gamble(),

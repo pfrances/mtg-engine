@@ -47,7 +47,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
 				})) > 0
 			},
-			Add: model.NewKeywordSet(model.KeywordFlash),
+			AddKeywords: model.NewKeywordSet(model.KeywordFlash),
 		}}},
 	}
 
@@ -124,8 +124,8 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 			},
-			LoseAll: true,
-			Add:     model.NewKeywordSet(model.KeywordReach),
+			LoseAll:     true,
+			AddKeywords: model.NewKeywordSet(model.KeywordReach),
 		}}},
 	}
 
