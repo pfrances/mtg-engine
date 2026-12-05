@@ -22,6 +22,12 @@ type Casting struct {
 	Spell Object
 	From  Zone   // the zone it is cast from (601.2a)
 	Cost  string // the alternative cost it is cast for, or "" for its mana cost (601.2b)
+	// Modes are the modes chosen (601.2b, 700.2) and Targets the targets chosen for every instance of the word "target", in order (601.2c);
+	// both are nil while the player only may begin to cast the spell (601.3), before they choose them. A rule that reads them must then cover
+	// no spell, as some choice may get around it (601.3a): it covers spells for what they target, never for targeting nothing.
+	// The legality check (601.2e) and the total cost (601.2f) see them.
+	Modes   []int
+	Targets []Target
 	// Active is whose turn it is and Step the step; SorceryTiming reports whether the player could cast a sorcery now (117.1a).
 	Active        PlayerID
 	Step          Step

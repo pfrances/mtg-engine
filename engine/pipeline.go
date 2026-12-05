@@ -171,6 +171,10 @@ type castCtx struct {
 	id     ObjectID
 	in     *inForce // nil until read
 	spells []spellAs
+	// modes and targets are those the player chose (601.2b-c), which the legality check and the total cost read (601.2e-f);
+	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
+	modes   []int
+	targets []Target
 }
 
 // spellAs is the characteristics of a card in a form it would be cast in (601.3e).
@@ -346,13 +350,17 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 	return ways
 }
 
-// casting returns the candidate as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b).
+// casting returns the candidate as the rules about casting see it: the card as it would be on the stack, with its X (601.3a-b),
+// and the modes and targets chosen, once they are (601.2b-c).
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
 	spell := g.objectWith(cand.id, g.spell(cc, cand.Way.As))
 	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, cand.x, p, cand.Way.As
-	return model.Casting{Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
+	return model.Casting{
+		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
+		Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
+	}
 }
 
 // permits reports whether the permission allows the casting (stage 1, 601.3), but for the mana values it allows ([permissionLimit]):
@@ -520,23 +528,30 @@ func (g *Game) canBegin(cc *castCtx) (cands []candidate, err error) {
 	return cands, err
 }
 
-// propose returns the spell the player proposes with the choices they made, once checked (601.2e), or why it can't be cast.
-// Without a permission named, it is the only one that allows the way they cast it. The candidates are matched on the way, the optional costs
-// and the permission; the value of X chosen is then the matched one's.
-func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, error) {
+// propose returns the spell the player proposes with the choices they made, with the modes and targets as the spell keeps them, once checked,
+// or why it can't be cast, in the order of 601.2: whether they may begin to cast it (601.3), with the value of X they announce legal for the cost
+// they chose (107.3b, 601.2b); then the modes and targets (601.2b-c), which cc keeps for the rest of the casting; then whether it can legally be cast,
+// with them and X (601.2e). The candidates are matched on the way, the optional costs and the permission; without a permission named,
+// it is the only one that allows the way they cast it.
+func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices, error) {
 	if choices.X < 0 {
-		return candidate{}, refused(CastStageCost, ErrIllegalX) // 107.1b, 107.3a
+		return candidate{}, CastChoices{}, refused(CastStageCost, ErrIllegalX) // 107.1b, 107.3a
 	}
 	way := choices.Way
 	if way.fromWhereItIs() {
 		way.From = g.objects[cc.id].zone
 	}
 	if g.spell(cc, way.As).types.Has(CardTypeLand) {
-		return candidate{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
+		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	var legal []candidate
 	err, matched := refused(CastStagePermission, ErrNoPermission), false
 	var furthest CastStage
+	note := func(e error) {
+		if stage := stageOf(e); stage > furthest {
+			furthest, err = stage, e
+		}
+	}
+	var begun []candidate
 	cands := g.castCandidates(cc)
 	for _, cand := range cands {
 		if cand.Way != way || !slices.Equal(cand.Optional, choices.Optional) || (choices.Via != Permission{} && cand.Via != choices.Via) {
@@ -544,22 +559,44 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, error) {
 		}
 		matched = true
 		cand.x = choices.X
-		_, e := g.checkCandidate(cc, cand, false)
-		if e == nil {
-			legal = append(legal, cand)
-		} else if stage := stageOf(e); stage > furthest {
-			furthest, err = stage, e
+		if _, e := g.checkCandidate(cc, cand, true); e != nil {
+			if stageOf(e) == CastStageProhibition { // no value of X gets around it: the refusal names every rule that forbids the one chosen (601.2e)
+				if _, chosen := g.checkCandidate(cc, cand, false); chosen != nil {
+					e = chosen
+				}
+			}
+			note(e)
+			continue
 		}
+		begun = append(begun, cand)
 	}
-	switch {
-	case len(legal) == 1:
-		return legal[0], nil
-	case len(legal) > 1:
-		return candidate{}, refused(CastStagePermission, ErrWhichPermission)
-	case !matched && len(cands) > 0:
-		return candidate{}, refused(CastStagePermission, ErrNoSuchWay) // a permission allows the card from here, but not that way
+	if len(begun) == 0 {
+		if !matched && len(cands) > 0 {
+			return candidate{}, CastChoices{}, refused(CastStagePermission, ErrNoSuchWay) // a permission allows the card from here, but not that way
+		}
+		return candidate{}, CastChoices{}, err
 	}
-	return candidate{}, err
+	announced, e := g.announce(cc.id, spellAbilityIn(g.spell(cc, way.As)), choices, cc.p)
+	if e != nil {
+		return candidate{}, CastChoices{}, e
+	}
+	cc.modes, cc.targets = announced.Modes, slices.Concat(announced.Targets...)
+	var legal []candidate
+	for _, cand := range begun {
+		if _, e := g.checkCandidate(cc, cand, false); e != nil {
+			note(e)
+			continue
+		}
+		legal = append(legal, cand)
+	}
+	switch len(legal) {
+	case 0:
+		return candidate{}, CastChoices{}, err
+	case 1:
+		return legal[0], announced, nil
+	default:
+		return candidate{}, CastChoices{}, refused(CastStagePermission, ErrWhichPermission)
+	}
 }
 
 // totalCost returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
