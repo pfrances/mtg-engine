@@ -110,6 +110,26 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		wantKeyword(t, g, bears, engine.KeywordFlying, false, "Grizzly Bears with two opponents")
 	})
 
+	t.Run("the_turn_passing", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
+			Name: "Test Tailwind", Types: model.NewTypeSet(model.CardTypeEnchantment),
+			// "As long as it's your turn, creatures you control have flying."
+			Grants: []model.KeywordGrant{{
+				Objects: func(v model.View, o model.Object) bool {
+					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && v.Players()[0] == v.You()
+				},
+				Keywords: model.NewKeywordSet(engine.KeywordFlying),
+			}},
+		})
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears on its controller's turn")
+		mustPassUntil(t, g, 2, engine.StepUpkeep)
+		wantKeyword(t, g, bears, engine.KeywordFlying, false, "Grizzly Bears on the next player's turn")
+	})
+
 	t.Run("a_prototyped_permanent_entering_as_a_creature_entering_triggers", func(t *testing.T) {
 		t.Parallel()
 

@@ -350,6 +350,7 @@ func (g *Game) playersInGame() int {
 func (g *Game) beginStep(s Step) {
 	if s > StepCleanup {
 		g.active = g.nextInGame(g.active) // 800.4k
+		g.layersChanged()                 // a view lists the players from the active one
 		g.turn++
 		g.players[g.active].landsPlayed = 0
 		g.castThisTurn = g.castThisTurn[:0]

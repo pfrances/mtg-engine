@@ -84,8 +84,9 @@ type GrantedCost struct {
 // KeywordGrant is a static ability of a permanent that gives objects keywords, in every zone (613.1f, 611.3a):
 // "Creature cards you own that aren't on the battlefield have flash". "As though they had flash" isn't one: see [CastRules].AsThoughFlash.
 // Objects reads objects as layers 1 to 5 make them (613.1): the object, and through the view the permanents, of which it must read nothing that
-// layer 6 or 7 changes, as abilities and power. It reads no other object off the battlefield, and nothing of the players but who they are:
-// not their life, counters, hands or spells cast, which the engine doesn't compute the characteristics of the battlefield again for.
+// layer 6 or 7 changes, as abilities and power. It reads no other object off the battlefield, and nothing of the players but who is still
+// in the game and whose turn it is, the first of v.Players() ("as long as it's your turn"): not their life, counters, hands or spells cast,
+// which the engine doesn't compute the characteristics of the battlefield again for.
 type KeywordGrant struct {
 	Objects  func(v View, o Object) bool
 	Keywords KeywordSet
