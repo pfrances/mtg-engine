@@ -10,11 +10,12 @@ import (
 // testHumility is "Creatures lose all abilities", as Dress Down has, on a permanent that stays.
 var testHumility = &engine.CardDef{ //nolint:gochecknoglobals // a read-only fixture
 	Name: "Test Humility", Types: model.NewTypeSet(model.CardTypeEnchantment),
-	Losses: []model.AbilityLoss{{
+	Statics: model.Statics{Abilities: []model.AbilityEffect{{
+		LoseAll: true,
 		Objects: func(_ model.View, o model.Object) bool {
 			return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 		},
-	}},
+	}}},
 }
 
 // TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility checks that, while a permanent has a static ability that applies in a layer,
@@ -76,12 +77,12 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 			Name: "Test Updraft", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "Tapped creatures have flying."
-			Grants: []model.KeywordGrant{{
+			Statics: model.Statics{Abilities: []model.AbilityEffect{{
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && o.Tapped
 				},
-				Keywords: model.NewKeywordSet(engine.KeywordFlying),
-			}},
+				Add: model.NewKeywordSet(engine.KeywordFlying),
+			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, false, "untapped Grizzly Bears")
@@ -96,12 +97,12 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
 			Name: "Test Crowd", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as you have three or more opponents, creatures you control have flying."
-			Grants: []model.KeywordGrant{{
+			Statics: model.Statics{Abilities: []model.AbilityEffect{{
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && len(v.Opponents()) >= 3
 				},
-				Keywords: model.NewKeywordSet(engine.KeywordFlying),
-			}},
+				Add: model.NewKeywordSet(engine.KeywordFlying),
+			}}},
 		})
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears with three opponents")

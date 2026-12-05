@@ -225,7 +225,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
-		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
+		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Statics.Cast)
 	}
 	return in
 }
@@ -631,7 +631,7 @@ func (g *Game) namedCost(cc *castCtx, spell model.Object, name string) model.Cos
 func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
+		for _, e := range g.cards[g.objects[id].card].def.Statics.Costs {
 			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
 				cost = cost.More(model.Generic(e.Generic))
 			}
@@ -645,7 +645,7 @@ func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) m
 func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.cards[g.objects[id].card].def.TotalCosts {
+		for _, e := range g.cards[g.objects[id].card].def.Statics.TotalCosts {
 			if blindToX(c, func(cast model.Casting) bool { return e.Spells(v, cast) }) {
 				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
 			}

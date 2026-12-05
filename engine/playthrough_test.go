@@ -63,12 +63,12 @@ func choosyCards() []*model.OracleCard {
 		model.Permanent(model.CopiableValues{
 			Name: "Lens", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "Tapped creatures, and creatures with counters on them, have flying."
-			Grants: []model.KeywordGrant{{
+			Statics: model.Statics{Abilities: []model.AbilityEffect{{
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && (o.Tapped || o.Counters != model.Counters{})
 				},
-				Keywords: model.NewKeywordSet(model.KeywordFlying),
-			}},
+				Add: model.NewKeywordSet(model.KeywordFlying),
+			}}},
 		}),
 		gamble(),
 		testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(7, ps...) }))),

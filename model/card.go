@@ -28,20 +28,12 @@ type CopiableValues struct {
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".
 	Own CastRules
-	// Static are its static abilities that permit or prohibit casting spells while it is on the battlefield (601.3, 611.3): Lurrus, Drannith Magistrate.
-	Static CastRules
+	// Statics are its static abilities that apply while it is on the battlefield and has them (604.2, 611.3).
+	Statics Statics
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
 	Cast CastFunc
 	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with what it allows: Rout's {2} for casting it as though it had flash.
 	OptionalCosts []OptionalCost
-	// Grants are its static abilities that give objects keywords while it is on the battlefield (613.1f): Teferi, Mage of Zhalfir's flash.
-	Grants []KeywordGrant
-	// Losses are its static abilities that have objects lose all abilities while it is on the battlefield (613.1f): Dress Down.
-	Losses []AbilityLoss
-	// SpellCosts are its static abilities that change what spells cost while it is on the battlefield (611.3).
-	SpellCosts []SpellCostEffect
-	// TotalCosts are its static abilities that apply to the total cost of spells once it is determined, while it is on the battlefield (601.2f): Trinisphere.
-	TotalCosts []TotalCostEffect
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
 

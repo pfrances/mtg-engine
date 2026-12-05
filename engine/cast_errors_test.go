@@ -171,10 +171,10 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 	putTestBan := func(g *engine.Game) {
 		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
 			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-			Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+			Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 				ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtLeast(4) },
 				Text:      ban,
-			}}},
+			}}}},
 		})
 	}
 	lav, win, teeg := put("Lavinia, Azorius Renegade"), put("Void Winnower"), put("Gaddock Teeg")

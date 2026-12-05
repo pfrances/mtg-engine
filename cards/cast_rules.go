@@ -47,13 +47,13 @@ func lurrusOfTheDreamDen() *model.OracleCard {
 		Name: "Lurrus of the Dream-Den", ManaCost: mana(1, model.ColorWhite, model.ColorBlack),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Cat", "Nightmare"), Power: 3, Toughness: 2, Keywords: model.NewKeywordSet(model.KeywordLifelink),
-		Static: model.CastRules{Permissions: []model.CastPermission{{
+		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
 			From: model.ZoneGraveyard, PerTurn: 1,
 			Spells: func(v model.View, c model.Casting) bool {
 				return c.Active == v.You() && c.Spell.Types.IsPermanent()
 			},
 			ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtMost(2) },
-		}}},
+		}}}},
 	})
 }
 
@@ -64,12 +64,12 @@ func kessDissidentMage() *model.OracleCard {
 		Name: "Kess, Dissident Mage", ManaCost: mana(1, model.ColorBlue, model.ColorBlack, model.ColorRed),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlying),
-		Static: model.CastRules{Permissions: []model.CastPermission{{
+		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
 			From: model.ZoneGraveyard, PerTurn: 1, ExileInstead: true,
 			Spells: func(v model.View, c model.Casting) bool {
 				return c.Active == v.You() && (c.Spell.Types.Has(model.CardTypeInstant) || c.Spell.Types.Has(model.CardTypeSorcery))
 			},
-		}}},
+		}}}},
 	})
 }
 
@@ -81,10 +81,10 @@ func bolassCitadel() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Bolas's Citadel", ManaCost: mana(3, model.ColorBlack, model.ColorBlack, model.ColorBlack),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Static: model.CastRules{Permissions: []model.CastPermission{{
+		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
 			From:    model.ZoneLibrary,
 			Instead: &model.GrantedCost{Name: "life", Of: func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }},
-		}}},
+		}}}},
 	})
 }
 
@@ -92,9 +92,9 @@ func bolassCitadel() *model.OracleCard {
 func omniscience() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Omniscience", ManaCost: mana(7, model.ColorBlue, model.ColorBlue, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Static: model.CastRules{Permissions: []model.CastPermission{{
+		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
 			From: model.ZoneHand, Instead: &model.GrantedCost{Name: "free", Of: func(model.Object) model.Cost { return model.Cost{} }},
-		}}},
+		}}}},
 	})
 }
 
@@ -105,10 +105,10 @@ func garruksHorde() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Garruk's Horde", ManaCost: mana(5, model.ColorGreen, model.ColorGreen),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Beast"), Power: 7, Toughness: 7,
-		Static: model.CastRules{Permissions: []model.CastPermission{{
+		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
 			From:   model.ZoneLibrary,
 			Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) },
-		}}},
+		}}}},
 	})
 }
 
@@ -141,7 +141,7 @@ func hostageTaker() *model.OracleCard {
 func vedalkenOrrery() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Vedalken Orrery", ManaCost: mana(4), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Static: model.CastRules{AsThoughFlash: []model.CastFilter{nil}},
+		Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}},
 	})
 }
 
@@ -162,15 +162,17 @@ func teferiMageOfZhalfir() *model.OracleCard {
 		Name: "Teferi, Mage of Zhalfir", ManaCost: mana(2, model.ColorBlue, model.ColorBlue, model.ColorBlue),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlash),
-		Grants: []model.KeywordGrant{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Owner == v.You() && o.Zone != model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
-			},
-			Keywords: model.NewKeywordSet(model.KeywordFlash),
-		}},
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
-			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
-		}}},
+		Statics: model.Statics{
+			Abilities: []model.AbilityEffect{{
+				Objects: func(v model.View, o model.Object) bool {
+					return o.Owner == v.You() && o.Zone != model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
+				},
+				Add: model.NewKeywordSet(model.KeywordFlash),
+			}},
+			Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
+				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
+			}}},
+		},
 	})
 }
 
@@ -191,10 +193,10 @@ func teferiTimeRaveler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Teferi, Time Raveler", ManaCost: mana(1, model.ColorWhite, model.ColorBlue),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
 			Text:   "Each opponent can cast spells only any time they could cast a sorcery.",
-		}}},
+		}}}},
 	})
 }
 
@@ -220,10 +222,10 @@ func drannithMagistrate() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Drannith Magistrate", ManaCost: mana(1, model.ColorWhite),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Wizard"), Power: 1, Toughness: 3,
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && c.From != model.ZoneHand },
 			Text:   "Your opponents can't cast spells from anywhere other than their hands.",
-		}}},
+		}}}},
 	})
 }
 
@@ -233,11 +235,11 @@ func voidWinnower() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Void Winnower", ManaCost: mana(9),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Eldrazi"), Power: 11, Toughness: 9,
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells:    yourOpponentCasts,
 			ManaValue: func(model.View, model.Casting) model.Numbers { return model.Even() },
 			Text:      "Your opponents can't cast spells with even mana values.",
-		}}},
+		}}}},
 	})
 }
 
@@ -248,7 +250,7 @@ func gaddockTeeg() *model.OracleCard {
 		Name: "Gaddock Teeg", ManaCost: mana(0, model.ColorGreen, model.ColorWhite),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Kithkin", "Advisor"), Power: 2, Toughness: 2,
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{
 			{
 				Spells:    noncreatureSpell,
 				ManaValue: func(model.View, model.Casting) model.Numbers { return model.AtLeast(4) },
@@ -258,7 +260,7 @@ func gaddockTeeg() *model.OracleCard {
 				Spells: func(v model.View, c model.Casting) bool { return noncreatureSpell(v, c) && c.Spell.ManaCost.X > 0 },
 				Text:   "Noncreature spells with {X} in their mana costs can't be cast.",
 			},
-		}},
+		}}},
 	})
 }
 
@@ -269,7 +271,7 @@ func laviniaAzoriusRenegade() *model.OracleCard {
 		Name: "Lavinia, Azorius Renegade", ManaCost: mana(0, model.ColorWhite, model.ColorBlue),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf(human, "Soldier"), Power: 2, Toughness: 2,
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && noncreatureSpell(v, c) },
 			ManaValue: func(v model.View, c model.Casting) model.Numbers {
 				lands := 0
@@ -281,7 +283,7 @@ func laviniaAzoriusRenegade() *model.OracleCard {
 				return model.AtLeast(lands + 1)
 			},
 			Text: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.",
-		}}},
+		}}}},
 	})
 }
 
@@ -289,10 +291,10 @@ func laviniaAzoriusRenegade() *model.OracleCard {
 func ruleOfLaw() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Rule of Law", ManaCost: mana(2, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return v.SpellsCast(c.Player) >= 1 },
 			Text:   "Each player can't cast more than one spell each turn.",
-		}}},
+		}}}},
 	})
 }
 
@@ -309,10 +311,10 @@ func grandAbolisher() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Grand Abolisher", ManaCost: mana(0, model.ColorWhite, model.ColorWhite),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"), Power: 2, Toughness: 2,
-		Static: model.CastRules{Prohibitions: []model.CastProhibition{{
+		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return c.Active == v.You() && yourOpponentCasts(v, c) },
 			Text:   "During your turn, your opponents can't cast spells.",
-		}}},
+		}}}},
 	})
 }
 
@@ -320,9 +322,9 @@ func grandAbolisher() *model.OracleCard {
 func trinisphere() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Trinisphere", ManaCost: mana(3), Types: model.NewTypeSet(model.CardTypeArtifact),
-		TotalCosts: []model.TotalCostEffect{{
+		Statics: model.Statics{TotalCosts: []model.TotalCostEffect{{
 			Spells:  func(v model.View, _ model.Casting) bool { return !v.Object(v.Source()).Tapped },
 			Minimum: 3,
-		}},
+		}}},
 	})
 }

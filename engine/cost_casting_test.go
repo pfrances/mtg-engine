@@ -31,7 +31,7 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 func costEffectCard(name string, spells model.CastFilter, generic int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
-		SpellCosts: []model.SpellCostEffect{{Spells: spells, Generic: generic}},
+		Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: spells, Generic: generic}}},
 	})
 }
 

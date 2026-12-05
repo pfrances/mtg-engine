@@ -12,7 +12,7 @@ import "slices"
 //  5. payment: what mana can pay it (601.2g-h).
 //
 // Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
-// a card holds some about itself (Own), a permanent holds some while it is on the battlefield (Static), and a resolving spell or ability creates some
+// a card holds some about itself (Own), a permanent holds some while it is on the battlefield ([Statics].Cast), and a resolving spell or ability creates some
 // that last for a while ([Ctx.Allow]).
 
 // Casting is a spell a player proposes to cast, as the permissions and prohibitions see it (601.3).
@@ -79,22 +79,6 @@ type CastPermission struct {
 type GrantedCost struct {
 	Name string
 	Of   func(spell Object) Cost
-}
-
-// KeywordGrant is a static ability of a permanent that gives objects keywords, in every zone (613.1f, 611.3a):
-// "Creature cards you own that aren't on the battlefield have flash". "As though they had flash" isn't one: see [CastRules].AsThoughFlash.
-// Objects reads objects as layers 1 to 5 make them (613.1): the object, and through the view the permanents, of which it must read nothing that
-// layer 6 or 7 changes, as abilities and power. It reads no other object off the battlefield, and nothing of the players but who they are:
-// not their life, counters, hands or spells cast, which the engine doesn't compute the characteristics of the battlefield again for.
-type KeywordGrant struct {
-	Objects  func(v View, o Object) bool
-	Keywords KeywordSet
-}
-
-// AbilityLoss is a static ability of a permanent that has objects lose all their abilities (613.1f): "Creatures lose all abilities".
-// Objects reads objects as [KeywordGrant].Objects does.
-type AbilityLoss struct {
-	Objects func(v View, o Object) bool
 }
 
 // OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:
