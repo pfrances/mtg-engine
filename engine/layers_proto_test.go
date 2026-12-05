@@ -47,18 +47,18 @@ func TestPrototypeLayers(t *testing.T) {
 		engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 		engine.PutInGraveyard(g, 0, "Grizzly Bears")
 		engine.PutInHand(g, 0, "Swords to Plowshares")
-		checkLines(t, g, "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)")
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {1}{W} (can't pay)")
+		wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
+		wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, W)})
 		engine.PutOntoBattlefield(g, 1, "Dress Down")
-		checkLines(t, g, "Grizzly Bears")
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
+		wantOffers(t, g, "Grizzly Bears")
+		wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 
 		g = mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 1, "Drannith Magistrate")
 		engine.PutInGraveyard(g, 0, "Timeline Culler")
-		checkLines(t, g, "Timeline Culler")
+		wantOffers(t, g, "Timeline Culler")
 		engine.PutOntoBattlefield(g, 1, "Dress Down")
-		checkLines(t, g, "Timeline Culler", "graveyard, warp: {B} + 2 life via Timeline Culler (can't pay)") // its own ability works from the graveyard
+		wantOffers(t, g, "Timeline Culler", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: model.WarpCost}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)}) // its own ability works from the graveyard
 	})
 
 	t.Run("Vedalken Orrery losing its abilities: no more casting as though spells had flash", func(t *testing.T) {
@@ -67,9 +67,9 @@ func TestPrototypeLayers(t *testing.T) {
 		engine.PutInHand(g, 0, "Grizzly Bears")
 		mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
 		priorityTo(t, g, 0)
-		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)")
+		wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
 		engine.LoseAllAbilities(g, orrery)
-		checkLines(t, g, "Grizzly Bears")
+		wantOffers(t, g, "Grizzly Bears")
 	})
 
 	t.Run("Flying and Dress Down: the later timestamp wins (613.7, 613.9)", func(t *testing.T) {

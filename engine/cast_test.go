@@ -311,9 +311,12 @@ func TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast(t *testing.T) {
 func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct{ permits, card, line string }{
-		{"Lurrus of the Dream-Den", "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)"},
-		{"Kess, Dissident Mage", "Opt", "graveyard, mana cost: {U} via Kess, Dissident Mage (can't pay)"},
+	for _, tc := range []struct {
+		permits, card string
+		cost          engine.Cost
+	}{
+		{"Lurrus of the Dream-Den", "Grizzly Bears", manaCost(1, G)},
+		{"Kess, Dissident Mage", "Opt", manaCost(0, U)},
 	} {
 		t.Run(tc.permits, func(t *testing.T) {
 			t.Parallel()
@@ -322,14 +325,10 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, tc.permits)
 			engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 			engine.PutInGraveyard(g, 0, tc.card)
-			if got := castLines(g, 0, tc.card); !slices.Equal(got, []string{tc.line}) {
-				t.Errorf("on its controller's turn, cast %s = %q, want %q", tc.card, got, tc.line)
-			}
+			wantOffers(t, g, tc.card, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: tc.permits, Cost: tc.cost}) // on its controller's turn
 			mustPassUntil(t, g, 2, engine.StepUpkeep)
 			priorityTo(t, g, 0)
-			if got := castLines(g, 0, tc.card); len(got) > 0 {
-				t.Errorf("on another player's turn, cast %s = %q, want nothing", tc.card, got)
-			}
+			wantOffers(t, g, tc.card) // on another player's turn
 		})
 	}
 }
