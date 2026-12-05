@@ -102,6 +102,8 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	g.objects[spell].x = choices.X                            // 107.3a
 	g.objects[spell].warped = cand.Way.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
+	// 702.103b: cast bestowed, it is an Aura spell
+	g.objects[spell].bestowed = cand.Way.Cost == model.BestowCost
 	g.payCost(p, spell, cost, choices.X)
 	if g.def(spell).SacrificeCost != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h

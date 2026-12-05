@@ -175,9 +175,10 @@ type layeredEffect struct {
 // beginning is the spell a player may begin to cast, whose card is in another zone: the layers treat it as on the stack, with the grants to itself it would have
 // there (601.3d), for the player who would cast it, whom its text calls "you" (109.5). A nil beginning is no such spell.
 type beginning struct {
-	id     ObjectID
-	as     string // the form it is cast in, "" for itself
-	caster PlayerID
+	id       ObjectID
+	as       string // the form it is cast in, "" for itself
+	bestowed bool   // cast bestowed (702.103d)
+	caster   PlayerID
 }
 
 // layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
@@ -215,6 +216,9 @@ func (g *Game) layeredEffects(table []layeredRow, begin *beginning) []layeredEff
 				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: grantTo(grant), you: you})
 			}
 		}
+		if o.bestowed || begin != nil && begin.id == r.id && begin.bestowed {
+			effects = append(effects, bestowing(o.timestamp, i, len(table)))
+		}
 	}
 	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
 	return effects
@@ -228,9 +232,9 @@ func (e *layeredEffect) hasPart(l layer) bool {
 	}
 	switch l {
 	case layerType:
-		return e.static.AddTypes != 0
+		return e.static.Become != nil || e.static.AddTypes != 0
 	case layerAbility:
-		return e.static.LoseAll || e.static.AddKeywords != 0
+		return e.static.LoseAll || e.static.AddKeywords != 0 || e.static.AddEnchant != nil
 	case layerPTSet:
 		return e.static.SetPT != nil
 	case layerPTModify:
@@ -443,12 +447,18 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 		}
 		switch l {
 		case layerType:
+			if b := e.static.Become; b != nil {
+				c.types, c.subtypes = b.Types, b.Subtypes
+			}
 			c.types |= e.static.AddTypes
 		case layerAbility:
 			if e.static.LoseAll {
 				c.loseAll()
 			}
 			c.keywords |= e.static.AddKeywords
+			if e.static.AddEnchant != nil {
+				c.enchant = e.static.AddEnchant
+			}
 		case layerPTSet:
 			c.power, c.toughness = sets[i].Power, sets[i].Toughness
 		case layerPTModify:

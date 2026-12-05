@@ -29,33 +29,62 @@ func isAura(c characteristics) bool { return c.subtypes.Has(model.SubtypeAura) &
 // isAuraSpell reports whether the spell on the stack is an Aura spell (303.4a).
 func (g *Game) isAuraSpell(id ObjectID) bool { return isAura(g.characteristics(id)) }
 
-// resolveAura resolves the Aura spell (608.3b-c): with its target still legal (608.2b), it becomes a permanent attached to it, as it enters the battlefield,
-// so that what triggers on it entering sees it attached; otherwise it doesn't resolve and is put into its owner's graveyard.
+// resolveAura resolves the Aura spell (608.3b-c): with its target still legal (608.2b), it becomes a permanent attached to it, bestowed if the spell was,
+// as it enters the battlefield, so that what triggers on it entering sees it so. Otherwise it doesn't resolve and is put into its owner's graveyard;
+// but a bestowed spell ceases to be bestowed, and resolves as the creature spell it is then, unattached (702.103e).
 func (g *Game) resolveAura(id ObjectID) {
+	bestowed := g.objects[id].bestowed
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
+		if bestowed {
+			g.objects[id].bestowed = false
+			g.moveObjectAs(id, zoneBattlefield, g.controller(id), g.objects[id].form) // 608.3a
+			return
+		}
 		g.moveObject(id, zoneGraveyard, g.owner(id))
 		return
 	}
 	g.beginSimultaneous()
 	perm := g.moveObjectAs(id, zoneBattlefield, g.controller(id), g.objects[id].form)
-	g.objects[perm].attachedTo = g.objects[id].targets[0][0].Object
+	g.objects[perm].attachedTo, g.objects[perm].bestowed = g.objects[id].targets[0][0].Object, bestowed
 	g.layersChanged() // an effect's filter may read it
 	g.endSimultaneous()
 }
 
-// illegalAuras returns the Auras on the battlefield attached to an illegal object or to none, which state-based actions put into their owners' graveyards (704.5m).
-func (g *Game) illegalAuras() []ObjectID {
-	var unattached []ObjectID
+// illegalAuras returns the Auras on the battlefield attached to an illegal object or to none, which state-based actions put into their owners' graveyards (704.5m),
+// but for the bestowed ones, which become unattached and cease to be bestowed instead (702.103f).
+func (g *Game) illegalAuras() (unattached, unbestowed []ObjectID) {
 	for _, id := range g.battlefield {
 		if c := g.characteristics(id); isAura(c) && !g.legallyAttached(id, c) {
-			unattached = append(unattached, id)
+			if g.objects[id].bestowed {
+				unbestowed = append(unbestowed, id)
+			} else {
+				unattached = append(unattached, id)
+			}
 		}
 	}
-	return unattached
+	return unattached, unbestowed
 }
 
 // legallyAttached reports whether the Aura with the characteristics is attached to a permanent its enchant ability allows (303.4c, 702.5a), other than itself (303.4d).
 func (g *Game) legallyAttached(id ObjectID, c characteristics) bool {
 	to := g.objects[id].attachedTo
 	return to != id && g.permanent(to) != nil && g.view(id, g.controller(id)).matches(c.enchant, to)
+}
+
+// bestowing returns the effect that makes the bestowed spell or permanent on the row of the table an Aura enchantment with enchant creature (702.103b),
+// from the time it was put onto the stack, as it is, until it ceases to be bestowed. It affects that row only, so it has started, as a resolution's.
+func bestowing(timestamp, row, rows int) layeredEffect {
+	affected := make([]bool, rows)
+	affected[row] = true
+	static := &model.LayeredEffect{
+		Become:     &model.TypeLine{Types: model.NewTypeSet(CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura)},
+		AddEnchant: model.EnchantCreature(),
+	}
+	return layeredEffect{timestamp: timestamp, source: row, static: static, started: true, exists: true, affected: affected}
+}
+
+// unbestow has the permanent cease to be bestowed (702.103f): it becomes unattached, and the effect that made it an Aura ends.
+func (g *Game) unbestow(id ObjectID) {
+	g.objects[id].attachedTo, g.objects[id].bestowed = 0, false
+	g.layersChanged()
 }
