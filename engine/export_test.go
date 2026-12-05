@@ -31,7 +31,7 @@ func sameCharacteristics(a, b characteristics) bool {
 	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
-		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness
+		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator
 }
 
 // UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
@@ -312,8 +312,8 @@ func LoseAllAbilities(g *Game, id ObjectID) {
 	g.addEffect(continuousEffect{layer: layerAbility, affected: []ObjectID{id}, loseAll: true, duration: durationEndOfTurn})
 }
 
-// ManaValue returns the object's mana value (202.3).
-func ManaValue(g *Game, id ObjectID) int { return g.characteristics(id).cost.ManaValue() }
+// ManaValue returns the object's mana value (202.3), as a card sees it.
+func ManaValue(g *Game, id ObjectID) int { return g.view(id, g.owner(id)).Object(id).ManaValue() }
 
 // AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers:
 // a rule a test needs that no card of the catalog has.
@@ -330,3 +330,6 @@ func CanBegin(g *Game, p PlayerID, id ObjectID) error {
 
 // HasType reports whether the object has the card type, as the layers make it.
 func HasType(g *Game, id ObjectID, t CardType) bool { return g.characteristics(id).types.Has(t) }
+
+// Colors returns the object's colors (105.2), as a card sees it.
+func Colors(g *Game, id ObjectID) model.Colors { return g.view(id, g.owner(id)).Object(id).Colors() }

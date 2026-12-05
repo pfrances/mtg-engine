@@ -23,7 +23,7 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 		}
 		def := definition(card.Front())
 		for _, f := range card.Forms() {
-			def.forms = append(def.forms, form{name: f.Name, def: definition(f.Values), fromHand: f.FromHand})
+			def.forms = append(def.forms, form{name: f.Name, def: definition(f.Values), fromHand: f.FromHand, transformed: f.Transformed})
 		}
 		def.formsOnly = !card.CastAsItself()
 		if _, ok := c.defs[def.Name]; ok {
@@ -56,9 +56,11 @@ func definition(v model.CopiableValues) *CardDef {
 	def := &CardDef{
 		Name: v.Name, Cost: v.ManaCost, Supertypes: v.Supertypes, Types: v.Types, Subtypes: v.Subtypes,
 		Keywords: v.Keywords, Toxic: v.Toxic, Restrictions: v.Restrictions, Power: v.Power, Toughness: v.Toughness,
+		ColorIndicator: v.ColorIndicator,
 	}
 	def.AlternativeCosts, def.Own, def.Statics, def.Cast, def.OptionalCosts = v.AlternativeCosts, v.Own, v.Statics, v.Cast, v.OptionalCosts
 	def.SelfGrants = v.SelfGrants
+	def.ExileInsteadOfGraveyard = v.ExileInsteadOfGraveyard
 	def.SacrificeCost, def.ChooseCost = v.AdditionalCost.Sacrifice, v.AdditionalCost.Choose
 	def.AdditionalCost = Cost{Mana: v.AdditionalCost.Mana, Life: Fixed(v.AdditionalCost.Life)}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6

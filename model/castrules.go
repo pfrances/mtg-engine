@@ -105,6 +105,9 @@ type CastPermission struct {
 	ExileInstead bool
 	// Tax is generic mana added to the cost each time, as the commander tax is (903.8): the engine counts the times.
 	Tax int
+	// Transformed is "cast this card transformed" (712.8a): it allows the card to be cast with the back face of a nonmodal double-faced card up, and only so.
+	// A card's own one is of its front face, and is considered as the back face is cast, though no other rule of the front face is (712.8c-d).
+	Transformed bool
 }
 
 // OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:

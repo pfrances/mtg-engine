@@ -21,6 +21,10 @@ type Object struct {
 	// As is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e): a half, its Adventure,
 	// [FormPrototype]; "" for one cast as itself.
 	As string
+	// Transformed reports whether it is a nonmodal double-faced spell or permanent with its back face up (701.27h, 712.6b, 712.6d),
+	// and FrontCost is then the mana cost of its front face, which its mana value is calculated from (202.3b).
+	Transformed bool
+	FrontCost   ManaCost
 }
 
 // ObjectKind is what an object is (109.1), which its zone decides: it is the same as long as the object exists (400.7).
@@ -40,10 +44,15 @@ const (
 )
 
 // ManaValue returns the mana value of the object (202.3), X being 0 except on the stack (202.3e).
+// A transformed one's is calculated as though it had the mana cost of its front face (202.3b).
 func (o Object) ManaValue() int {
-	value := o.ManaCost.ManaValue()
+	cost := o.ManaCost
+	if o.Transformed {
+		cost = o.FrontCost
+	}
+	value := cost.ManaValue()
 	if o.Zone == ZoneStack {
-		value += o.X * o.ManaCost.X
+		value += o.X * cost.X
 	}
 	return value
 }

@@ -18,6 +18,8 @@ type CastForm struct {
 	Values CopiableValues
 	// FromHand reports whether it may be cast so from the hand only: fused (702.102a).
 	FromHand bool
+	// Transformed reports whether it is the back face of a nonmodal double-faced card, which is cast so only "transformed" (712.8, 712.8a).
+	Transformed bool
 }
 
 const (
@@ -75,6 +77,24 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 func ModalDFC(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
 	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b}}, err: cmp.Or(front.err, back.err)}
+}
+
+// NonmodalDFC returns the nonmodal double-faced card (712.2) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
+// which are the card's own. It is cast with its front face up (712.8), and with its back face up only "transformed" (712.8a): the back face is a form named by the face,
+// [CastForm].Transformed, which only a permission that casts the card transformed reaches. Spell or permanent, it then has only the back face's characteristics,
+// but its front face's mana value (712.6b, 712.6d, 202.3b).
+func NonmodalDFC(front, back *OracleCard) *OracleCard {
+	b := back.faces[0]
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b, Transformed: true}}, err: cmp.Or(front.err, back.err)}
+}
+
+// DisturbCost names the alternative cost of disturb (702.146a).
+const DisturbCost = "disturb"
+
+// Disturb returns "Disturb [cost]" (702.146a): "You may cast this card transformed from your graveyard by paying [cost] rather than its mana cost",
+// a permission of the front face of a nonmodal double-faced card. The spell, back face up, becomes a permanent with that face up (702.146b, 712.10).
+func Disturb(cost Cost) CastPermission {
+	return CastPermission{From: ZoneGraveyard, Spells: AnySpell, Instead: Alternative(DisturbCost, cost), Transformed: true}
 }
 
 // Prototype returns the prototype card (719.1): the card, which may be cast prototyped, with that mana cost, power and toughness,
