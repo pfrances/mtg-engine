@@ -40,6 +40,9 @@ type CardDef struct {
 	Power                     int // a creature's power (208.1)
 	Toughness                 int // a creature's toughness (208.1)
 
+	// Enchant is an Aura's enchant ability (702.5a); nil for what isn't an Aura.
+	Enchant *ObjectFilter
+
 	// forms are the forms it may be cast in besides itself (601.3e), and formsOnly reports whether it may be cast in those only: a split card (709.3).
 	forms     []form
 	formsOnly bool

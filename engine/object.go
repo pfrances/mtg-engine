@@ -71,6 +71,8 @@ type object struct {
 	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	lastKnown *characteristics
+	// attachedTo is the object the permanent is attached to (303.4b); 0 for none.
+	attachedTo ObjectID
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -125,6 +127,8 @@ type characteristics struct {
 	lostAbilities bool
 	power         int
 	toughness     int
+	// enchant is its enchant ability (702.5a), which an Aura has; nil for none.
+	enchant *ObjectFilter
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
@@ -286,6 +290,7 @@ func (g *Game) printed(id ObjectID, as string) characteristics {
 		abilities:    def.Abilities,
 		power:        def.Power,
 		toughness:    def.Toughness,
+		enchant:      def.Enchant,
 	}
 }
 

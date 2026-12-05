@@ -603,7 +603,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 		}
 		return candidate{}, CastChoices{}, err
 	}
-	announced, e := g.announce(cc.id, spellAbilityIn(g.spell(cc, way.As)), choices, cc.p)
+	announced, e := g.announce(cc.id, targetingIn(g.spell(cc, way.As)), choices, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}

@@ -153,7 +153,7 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, x int) Options {
 	if !g.exists(id) || g.isAbility(id) {
 		return Options{}
 	}
-	ability := g.spellAbility(id)
+	ability := targetingIn(g.characteristics(id))
 	if ability == nil {
 		ability = &Ability{}
 	}

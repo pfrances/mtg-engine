@@ -21,6 +21,8 @@ type Object struct {
 	// As is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e): a half, its Adventure,
 	// [FormPrototype]; "" for one cast as itself.
 	As string
+	// AttachedTo is, for a permanent, the object it is attached to (301.5a, 303.4b); 0 for none.
+	AttachedTo ObjectID
 }
 
 // ObjectKind is what an object is (109.1), which its zone decides: it is the same as long as the object exists (400.7).

@@ -157,6 +157,8 @@ func (g *Game) resolveTop() {
 	case g.isAbility(top):
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
+	case g.isAuraSpell(top):
+		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
 		warped := g.objects[top].warped
 		perm := g.moveObjectAs(top, zoneBattlefield, g.controller(top), g.objects[top].form) // 608.3a; prototyped, it stays so (719.3b)
