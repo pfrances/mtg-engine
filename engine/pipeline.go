@@ -370,8 +370,8 @@ func (g *Game) permits(pr proposal, c model.Casting, s spellX) bool {
 		return true
 	}
 	used := 0
-	for _, s := range g.castThisTurn {
-		if s.via == perm.ref {
+	for _, cast := range g.castThisTurn {
+		if cast.via == perm.ref {
 			used++
 		}
 	}
