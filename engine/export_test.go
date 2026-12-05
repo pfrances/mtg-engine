@@ -252,3 +252,22 @@ func CostLife(c Cost) int { return c.life(0) }
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
 func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
+
+// PutCardOntoBattlefield puts a new card of the definition, which the catalog needn't hold, onto the battlefield under the player's control,
+// and returns the permanent it becomes; see [PutCardInHand].
+func PutCardOntoBattlefield(g *Game, p PlayerID, def *CardDef) ObjectID {
+	setUp(g)
+	id := g.putCard(g.newCard(def, p, false), zoneBattlefield, p)
+	g.objects[id].enteredTurn = 0
+	return id
+}
+
+// GiveUntilEndOfTurn has the object gain the keywords until end of turn, as the resolution of a spell would (613.1f).
+func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
+	g.pump([]ObjectID{id}, 0, 0, keywords)
+}
+
+// LoseAllAbilities has the object lose all abilities until end of turn, as the resolution of a spell would (613.1f).
+func LoseAllAbilities(g *Game, id ObjectID) {
+	g.addEffect(continuousEffect{layer: layerAbility, affected: []ObjectID{id}, loseAll: true, duration: durationEndOfTurn})
+}

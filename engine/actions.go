@@ -95,7 +95,7 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 // costEffects adds what the static abilities of the permanents on the battlefield add to the cost of the spell the view is from (611.3, 601.2f): Thalia's {1} more.
 func (g *Game) costEffects(v *view, c model.Cost) model.Cost {
 	spell := v.Object(v.source)
-	for _, id := range g.battlefield {
+	for _, id := range g.withAbilities() {
 		for _, e := range g.cards[g.objects[id].card].def.SpellCosts {
 			if e.Spells(g.view(id, g.controller(id)), spell) {
 				c = c.More(model.Generic(e.Generic))

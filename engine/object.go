@@ -61,6 +61,8 @@ type object struct {
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
 	// TODO(#3): a change of control would have to reset it once control can change.
 	enteredTurn int
+	// timestamp is the object's timestamp (613.7d), which the effects of its static abilities have too (613.7a).
+	timestamp int
 	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	lastKnown *characteristics
@@ -114,17 +116,19 @@ type characteristics struct {
 	toxic        int // the total toxic value (702.164b)
 	restrictions RestrictionSet
 	abilities    []Ability
-	power        int
-	toughness    int
+	// lostAbilities reports whether it has lost all its abilities (613.1f): the static abilities of its card generate no effect then (604.2).
+	lostAbilities bool
+	power         int
+	toughness     int
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
 // modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Game.applyLayers].
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
-// The characteristics are computed for the object read alone, the table the layers apply to holding it only: every continuous effect the engine generates
-// affects a set of objects locked in as it began (611.2c), so no permanent's characteristics depend on another's. A static ability's effect, whose set
-// does (611.3a, 613.6), will need the whole battlefield computed at once; BenchmarkCharacteristics and BenchmarkCharacteristicsWithEffects are to measure that computation then.
+// A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield
+// has one that applies in a layer, the characteristics are computed with those of the whole battlefield, in one table (613.1). Otherwise every effect
+// affects a set of objects locked in as it began (611.2c), and the table holds the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
 	if o.ability != nil {
@@ -134,10 +138,33 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 	if o.lastKnown != nil {
 		return *o.lastKnown
 	}
-	c := g.printed(id)
-	table := [1]layeredRow{{id: id, c: &c}}
-	g.applyLayers(table[:])
-	return c
+	if g.layerSources == 0 {
+		c := g.printed(id)
+		table := [1]layeredRow{{id: id, c: &c}}
+		g.applyLayers(table[:])
+		return c
+	}
+	t := g.layered(id)
+	return *t[slices.IndexFunc(t, func(r layeredRow) bool { return r.id == id })].c
+}
+
+// layered returns the table of the characteristics of the permanents on the battlefield, then of the other objects given, with the layers applied (613.1):
+// a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them.
+func (g *Game) layered(others ...ObjectID) []layeredRow {
+	ids := slices.Clone(g.battlefield)
+	for _, id := range others {
+		if !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	table := make([]layeredRow, len(ids))
+	cs := make([]characteristics, len(ids))
+	for i, id := range ids {
+		cs[i] = g.printed(id)
+		table[i] = layeredRow{id: id, c: &cs[i]}
+	}
+	g.applyLayers(table)
+	return table
 }
 
 // printed returns the characteristics printed on the object's card (109.3).
@@ -268,6 +295,11 @@ func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
+	g.clock++
+	o.timestamp = g.clock
+	if o.zone == zoneBattlefield && g.cards[o.card].def.inLayers() {
+		g.layerSources++
+	}
 	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
@@ -307,6 +339,9 @@ func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
+		if g.cards[g.objects[id].card].def.inLayers() {
+			g.layerSources--
+		}
 	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))

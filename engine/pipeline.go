@@ -119,7 +119,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 			add(Permission{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
 		}
 	}
-	for _, perm := range g.battlefield {
+	for _, perm := range g.withAbilities() {
 		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
 	}
 	return in
@@ -458,7 +458,7 @@ func (g *Game) namedCost(id ObjectID, name string, spell model.Object) model.Cos
 // totalCostEffects applies to the total cost what applies to it once it is determined (601.2f): Trinisphere raises it to a mana value of three with generic mana.
 func (g *Game) totalCostEffects(v *view, c model.Cost) model.Cost {
 	spell := v.Object(v.source)
-	for _, id := range g.battlefield {
+	for _, id := range g.withAbilities() {
 		for _, e := range g.cards[g.objects[id].card].def.TotalCosts {
 			if e.Spells(g.view(id, g.controller(id)), spell) {
 				c.Mana.Generic += max(e.Minimum-c.Mana.ManaValue(), 0)
