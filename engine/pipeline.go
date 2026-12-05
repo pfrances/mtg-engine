@@ -3,12 +3,12 @@ package engine
 // PROTOTYPE (explore/cast-pipeline): whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
 //
 //  1. permissions ([Game.castCandidates], [Game.covers]): the ways the card may be cast, each through a permission (601.3);
-//  2. timing ([Game.timing]): as a sorcery, or as though it had flash, maybe for more (117.1a, 601.3b-c);
-//  3. prohibitions ([Game.prohibited]): none applies, with every value of X considered (101.2, 601.3a);
+//  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a);
+//  3. prohibitions ([prohibited]): none applies (101.2, 601.3);
 //  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
-// Stages 1 to 3 run for each value of X the player could announce, so that "castable if X is odd" comes out as the set of values for which it is.
+// The stages run once the player has made their choices, X among them (601.2e); [Game.Actions] runs them before, to list what may be begun (601.3).
 
 import (
 	"errors"
