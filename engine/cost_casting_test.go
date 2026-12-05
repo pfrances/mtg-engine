@@ -100,11 +100,11 @@ func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
 	}
 	giant := model.Permanent(model.CopiableValues{
 		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
-		AlternativeCosts: []model.AlternativeCost{{Name: "shortcut", Cost: model.Cost{Mana: green(0)}}},
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("shortcut", model.Cost{Mana: green(0)})},
 	})
 	pruning := model.Instant(model.CopiableValues{
 		Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure),
-		AlternativeCosts: []model.AlternativeCost{{Name: "trim", Cost: model.Cost{}}},
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("trim", model.Cost{})},
 	}, model.Do(func(model.Ctx) {}))
 	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
 	card := engine.PutInHand(g, 0, "Hedge Giant")[0]
@@ -129,7 +129,7 @@ func TestRule118_9_UsingACostTheFormDoesntHave(t *testing.T) {
 	}
 	giant := model.Permanent(model.CopiableValues{
 		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
-		AlternativeCosts: []model.AlternativeCost{{Name: "shortcut", Cost: model.Cost{Mana: green(0)}}},
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("shortcut", model.Cost{Mana: green(0)})},
 		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Using: "shortcut"}}},
 	})
 	pruning := model.Instant(model.CopiableValues{Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure)},

@@ -82,7 +82,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
 				return engine.PutCardInHand(g, 0, &engine.CardDef{
 					Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
-				}), engine.CastChoices{Cost: "free", X: 2}
+				}), engine.CastChoices{Cost: model.WithoutPayingManaCost, X: 2}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
 		},

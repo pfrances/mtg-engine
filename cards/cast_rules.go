@@ -83,7 +83,7 @@ func bolassCitadel() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
 		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
 			From:    model.ZoneLibrary,
-			Instead: &model.GrantedCost{Name: "life", Of: func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }},
+			Instead: model.AlternativeCost{Name: "life", Of: func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }},
 		}}}},
 	})
 }
@@ -93,7 +93,7 @@ func omniscience() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Omniscience", ManaCost: mana(7, model.ColorBlue, model.ColorBlue, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
-			From: model.ZoneHand, Instead: &model.GrantedCost{Name: "free", Of: func(model.Object) model.Cost { return model.Cost{} }},
+			From: model.ZoneHand, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}),
 		}}}},
 	})
 }

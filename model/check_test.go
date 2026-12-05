@@ -136,3 +136,48 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckRejectsCastingRulesItCantApply checks that a card is rejected when a rule about casting it, or one its permanent has (601.3), lacks a part:
+// an alternative cost without a name, which is the mana cost's, or without the cost itself (118.9).
+func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	permits := func(p model.CastPermission) model.Statics {
+		return model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{p}}}
+	}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})}})},
+		{name: "unnamed_alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("", model.Cost{})}}), wantErr: true},
+		{name: "alternative_cost_of_nothing", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{{Name: "dash"}}}), wantErr: true},
+		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
+		{
+			name: "granted_cost_of_nothing", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.AlternativeCost{Name: "free"}})}),
+		},
+		{
+			name: "unnamed_granted_cost", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.Alternative("", model.Cost{})})}),
+		},
+		{
+			name: "without_paying_its_mana_cost",
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{})})}),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}

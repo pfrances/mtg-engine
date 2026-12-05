@@ -171,13 +171,13 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutOntoBattlefield(g, 0, "Omniscience")
 		engine.PutInHand(g, 0, "Rout")
 		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)",
-			"hand, free: {0} via Omniscience", "hand, free: {2} via Omniscience optional [0] (can't pay)")
+			"hand, without paying its mana cost: {0} via Omniscience", "hand, without paying its mana cost: {2} via Omniscience optional [0] (can't pay)")
 		engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
-			"hand, free: {1} via Omniscience (can't pay)", "hand, free: {3} via Omniscience optional [0] (can't pay)")
+			"hand, without paying its mana cost: {1} via Omniscience (can't pay)", "hand, without paying its mana cost: {3} via Omniscience optional [0] (can't pay)")
 		engine.PutOntoBattlefield(g, 2, "Trinisphere")
 		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
-			"hand, free: {3} via Omniscience (can't pay)", "hand, free: {3} via Omniscience optional [0] (can't pay)")
+			"hand, without paying its mana cost: {3} via Omniscience (can't pay)", "hand, without paying its mana cost: {3} via Omniscience optional [0] (can't pay)")
 	})
 
 	t.Run("1 Garruk's Horde: the top of the library, for the spell's own costs", func(t *testing.T) {
@@ -521,7 +521,7 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutOntoBattlefield(g, 0, "Omniscience") // not an alternative cost: prototyped, it may be cast for free (118.9a)
 		engine.PutInHand(g, 0, "Phyrexian Fleshgorger")
 		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)",
-			"hand, free: {0} via Omniscience", "hand, free: {0} via Omniscience as prototype")
+			"hand, without paying its mana cost: {0} via Omniscience", "hand, without paying its mana cost: {0} via Omniscience as prototype")
 	})
 
 	t.Run("4 Trinisphere: it applies to the total cost, so only while it is untapped", func(t *testing.T) {

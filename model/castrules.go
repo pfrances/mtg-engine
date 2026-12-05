@@ -63,8 +63,8 @@ type CastPermission struct {
 	// "" allows the mana cost and the card's alternative costs.
 	Using string
 	// Instead is the only cost it lets the spell be cast for (118.9): "pay life equal to its mana value rather than pay its mana cost".
-	// The card's own costs come through other permissions, as the rules' for the hand.
-	Instead *GrantedCost
+	// The card's own costs come through other permissions, as the rules' for the hand. The zero value gives none.
+	Instead AlternativeCost
 	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
 	PerTurn int
 	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.
@@ -73,12 +73,6 @@ type CastPermission struct {
 	ExileInstead bool
 	// Tax is generic mana added to the cost each time, as the commander tax is (903.8): the engine counts the times.
 	Tax int
-}
-
-// GrantedCost is an alternative cost a permission gives (118.9), which may depend on the spell: Bolas's Citadel's life equal to its mana value.
-type GrantedCost struct {
-	Name string
-	Of   func(spell Object) Cost
 }
 
 // OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:

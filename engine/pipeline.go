@@ -328,12 +328,12 @@ func subsets(n int) [][]int {
 // or the one it names, if a permission in force gives it or the form has it (118.9, 601.2b). The form's are those of the spell it would be:
 // an Adventure's, not its card's (716.3a).
 func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in *inForce) []CastWay {
-	if perm.Instead != nil {
+	if perm.Instead.Name != "" {
 		return []CastWay{{From: perm.From, Cost: perm.Instead.Name, As: as}}
 	}
 	alts := g.copiable(id, as).AlternativeCosts
 	if perm.Using != "" {
-		given := slices.ContainsFunc(in.perms, func(r rule[model.CastPermission]) bool { return r.r.Instead != nil && r.r.Instead.Name == perm.Using })
+		given := slices.ContainsFunc(in.perms, func(r rule[model.CastPermission]) bool { return r.r.Instead.Name == perm.Using })
 		if !given && !slices.ContainsFunc(alts, func(a model.AlternativeCost) bool { return a.Name == perm.Using }) {
 			return nil
 		}
@@ -617,13 +617,13 @@ func (g *Game) totalCost(cc *castCtx, pr proposal) Cost {
 // or one of the alternative costs of the form it is cast in (716.3a).
 func (g *Game) namedCost(cc *castCtx, spell model.Object, name string) model.Cost {
 	for _, perm := range g.rules(cc).perms {
-		if perm.r.Instead != nil && perm.r.Instead.Name == name {
+		if perm.r.Instead.Name == name {
 			return perm.r.Instead.Of(spell)
 		}
 	}
 	alts := g.copiable(spell.ID, spell.As).AlternativeCosts
 	i := slices.IndexFunc(alts, func(a model.AlternativeCost) bool { return a.Name == name })
-	return alts[i].Cost
+	return alts[i].Of(spell)
 }
 
 // costEffects adds what the static abilities of the permanents that have them add to the cost of the spell being cast (611.3, 601.2f):

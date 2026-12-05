@@ -50,6 +50,27 @@ func (v *CopiableValues) check() error {
 			return fmt.Errorf("triggered ability %d: %w", i, err)
 		}
 	}
+	for _, a := range v.AlternativeCosts {
+		if a.Name == "" || a.Of == nil {
+			return errors.New("an alternative cost without a name or a cost") // 118.9
+		}
+	}
+	if err := v.Own.check(); err != nil {
+		return fmt.Errorf("a rule about casting it: %w", err)
+	}
+	if err := v.Statics.Cast.check(); err != nil {
+		return fmt.Errorf("a static ability about casting spells: %w", err)
+	}
+	return nil
+}
+
+// check returns why the rules can't be applied, if they can't (601.3).
+func (rs *CastRules) check() error {
+	for _, p := range rs.Permissions {
+		if (p.Instead.Name == "") != (p.Instead.Of == nil) {
+			return errors.New("a permission whose cost lacks its name or the cost itself") // 118.9
+		}
+	}
 	return nil
 }
 
