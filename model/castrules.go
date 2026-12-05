@@ -56,7 +56,24 @@ type CastRules struct {
 	// It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
 	// which a resolution can create for spells that don't exist yet.
 	AsThoughFlash []CastFilter
+	// PlayLands are "You may play lands from [a zone]" (116.2a, 305.1): the other half of "play", whose first half is casting spells. The rules of the game
+	// hold the hand's. They are separate from Permissions because a land isn't cast, so none of what a permission says of a spell (cost, timing, X) applies:
+	// a land play is a special action, only at sorcery speed, and counts against the land drop (305.2).
+	PlayLands []LandPermission
 }
+
+// LandPermission is "You may play lands from ...": the lands it covers, and from which zone (116.2a, 305.1). It is always "you" who may, as for a [CastPermission].
+type LandPermission struct {
+	// From is the zone; a hand, a library or a graveyard is "your" one (400.1).
+	From Zone
+	// Lands is which cards: [AnyCard] for every card, or for what a resolution lets you play, those objects. The Casting it reads has the card as it would be
+	// as a land, in the face it is played as (712.9), and no cost. Its Spell is that card, which isn't a spell, as a land never is (305.1).
+	// The engine plays only a face that is a land, so a filter needn't say "lands".
+	Lands CastFilter
+}
+
+// AnyCard is the filter of every card: "lands", for a [LandPermission].
+func AnyCard(View, Casting) bool { return true }
 
 // CastPermission is "You may cast ...": the spells it covers, from which zone, and for which cost (601.3). It is always "you" who may:
 // the controller of what holds it, or, for a card's Own, the player who would cast it (109.5).

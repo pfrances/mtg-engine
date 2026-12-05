@@ -103,7 +103,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	g.objects[spell].warped = cand.Way.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
 	g.payCost(p, spell, cost, choices.X)
-	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {
+	if g.def(spell).SacrificeCost != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
 	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})

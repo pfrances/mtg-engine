@@ -65,6 +65,9 @@ func definition(v model.CopiableValues) *CardDef {
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)
 	}
+	if v.ManaAbility != (model.Mana{}) {
+		def.Abilities = append(def.Abilities, Ability{Mana: AddsMana(v.ManaAbility)})
+	}
 	for i := range v.Triggered {
 		a := &v.Triggered[i]
 		def.Abilities = append(def.Abilities, Ability{triggered: a, zones: cmp.Or(a.Zones(), usual)})

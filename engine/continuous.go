@@ -176,6 +176,7 @@ type layeredEffect struct {
 // there (601.3d), for the player who would cast it, whom its text calls "you" (109.5). A nil beginning is no such spell.
 type beginning struct {
 	id     ObjectID
+	as     string // the form it is cast in, "" for itself
 	caster PlayerID
 }
 
@@ -197,9 +198,11 @@ func (g *Game) layeredEffects(table []layeredRow, begin *beginning) []layeredEff
 		if o.gone || o.ability != nil {
 			continue
 		}
-		def := g.cards[o.card].def
+		// The face that is up is the one whose abilities apply (712.6e); the spell beginning to be cast is the face it is cast as (712.8c).
+		def := g.def(r.id)
 		you := g.controller(r.id)
 		if begin != nil && begin.id == r.id {
+			def = g.copiable(r.id, begin.as)
 			you = begin.caster
 		}
 		if o.zone == zoneBattlefield {

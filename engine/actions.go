@@ -24,7 +24,7 @@ const (
 )
 
 // CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9),
-// as itself ("") or in the form of that name (601.3e): a half of a split card or [model.FormFused], its Adventure, [model.FormPrototype].
+// as itself ("") or in the form of that name (601.3e): a half of a split card or [model.FormFused], its Adventure, [model.FormPrototype], the back face of a modal double-faced card (712.8b).
 type CastWay struct {
 	From model.Zone
 	Cost string
@@ -47,7 +47,8 @@ type Proposal struct {
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
-	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices].
+	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices]. For ActionPlayLand only its Way.As is set: the face to play as the land (712.9),
+	// which [Game.PlayLandAs] takes.
 	Proposal
 
 	Kind   ActionKind
@@ -73,9 +74,11 @@ func (g *Game) Actions(p PlayerID) []Action {
 		return nil
 	}
 	actions := []Action{{Kind: ActionPass, Payable: true}}
-	for _, id := range g.players[p].hand {
-		if g.characteristics(id).types.Has(CardTypeLand) && g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
-			actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Payable: true})
+	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
+		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
+			for _, face := range g.landFaces(newCastCtx(p, id)) {
+				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Way: CastWay{As: face}, Payable: true})
+			}
 		}
 	}
 	for _, id := range g.castable(p) {

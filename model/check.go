@@ -124,6 +124,14 @@ func (rs *CastRules) Check(costs ...string) error {
 			return fmt.Errorf("a permission: %w", err)
 		}
 	}
+	for _, p := range rs.PlayLands {
+		if p.Lands == nil {
+			return errors.New("a permission to play lands without the cards it covers") // 116.2a
+		}
+		if err := blindToRules(p.Lands, nil, costs); err != nil {
+			return fmt.Errorf("a permission to play lands: %w", err)
+		}
+	}
 	for _, p := range rs.Prohibitions {
 		if p.Spells == nil || p.Text == "" {
 			return errors.New("a prohibition without the spells it covers or its text")

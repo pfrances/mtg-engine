@@ -74,12 +74,12 @@ func kessDissidentMage() *model.OracleCard {
 // You may look at the top card of your library any time. (left out)
 // You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.
 // {T}, Sacrifice ten nonland permanents: Each opponent loses 10 life. (left out)
-// PROTOTYPE: playing lands from the top of the library is left out too; it is the same question for ActionPlayLand.
+// Playing a land from the top of the library is free: the life is for a spell's cost only, and the land counts as the turn's land drop (305.2).
 func bolassCitadel() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Bolas's Citadel", ManaCost: mana(3, model.ColorBlack, model.ColorBlack, model.ColorBlack),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
+		Statics: model.Statics{Cast: model.CastRules{PlayLands: []model.LandPermission{{From: model.ZoneLibrary, Lands: model.AnyCard}}, Permissions: []model.CastPermission{{
 			From: model.ZoneLibrary, Spells: model.AnySpell,
 			Instead: model.AlternativeCost{Name: "life", Of: func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }},
 		}}}},
@@ -115,7 +115,10 @@ func garruksHorde() *model.OracleCard {
 func lightUpTheStage() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: "Light Up the Stage", ManaCost: mana(2, model.ColorRed)}, model.Do(func(ctx model.Ctx) {
 		exiled := became(ctx.ExileTop(2, ctx.You()))
-		ctx.Allow(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled)}}}, model.UntilEndOfYourNextTurn)
+		ctx.Allow(model.CastRules{
+			Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled)}},
+			PlayLands:   []model.LandPermission{{From: model.ZoneExile, Lands: oneOf(exiled)}}, // "play": lands too
+		}, model.UntilEndOfYourNextTurn)
 	}))
 }
 
