@@ -6,6 +6,13 @@ import (
 	"mtg-engine/model"
 )
 
+func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
+	// A rule that reads X in its filter, rather than saying the mana values it covers, would have the engine wrong about what can be cast (601.3a).
+	xRead = func(c model.Casting) {
+		panic("a rule about casting reads X: " + c.Spell.Name) //nolint:forbidigo // a card written wrong is a bug the tests must stop on
+	}
+}
+
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
 // setUp has the game be set up as it is about to be, by no act of a player: the acts before can't be done again from there.

@@ -5,7 +5,8 @@ package engine_test
 //
 //	go test ./engine -run TestPrototypePipeline -v
 //
-// Each line reads: the zone, the cost it is cast for, its total cost, then the permission's source if it isn't the rules, and the values of X if it has X.
+// Each line reads: the zone, the cost it is cast for, its total cost, then the permission's source if it isn't the rules, and the values of X
+// if the rules allow only some.
 
 import (
 	"errors"
@@ -36,6 +37,9 @@ func castLines(g *engine.Game, p engine.PlayerID, name string) []string {
 		line := fmt.Sprintf("%s, %s: %s", zoneNames[a.Way.From], cost, formatCost(a.Cost))
 		if a.Via.Source() != 0 {
 			line += " via " + g.Name(a.Via.Source())
+		}
+		if !a.X.Any() {
+			line += " X " + a.X.String()
 		}
 		if len(a.Optional) > 0 {
 			line += fmt.Sprintf(" optional %v", a.Optional)
@@ -242,14 +246,13 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutInHand(g, 0, "Grizzly Bears", "Swords to Plowshares", "Stroke of Genius")
 		checkLines(t, g, "Grizzly Bears")
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} (can't pay)") // X is chosen as it is cast
+		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X even (can't pay)") // its mana value is 3 + X
 		for _, c := range []engine.Color{U, U, U, U} {
 			engine.AddMana(g, 0, c)
 		}
 		id := inHand(t, g, 0, "Stroke of Genius")
-		if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1}); err == nil {
-			t.Errorf("CastSpell(Stroke of Genius, X=1) = nil, want an error: its mana value would be 4")
-		}
+		err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1})
+		wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 		mustCastID(t, g, 0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
 	})
 
@@ -257,18 +260,35 @@ func TestPrototypePipeline(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, "Gaddock Teeg")
 		engine.PutInHand(g, 0, "Stroke of Genius", "Rout", "Lashwhip Predator", "Swords to Plowshares")
-		// Listed, as X isn't chosen yet (601.3a), though no value of X gets around Teeg: casting it goes back (601.2e).
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} (can't pay)")
+		// No value of X gets around "{X} in their mana costs" (601.3a).
+		checkLines(t, g, "Stroke of Genius")
 		for _, c := range []engine.Color{U, U, U, U} {
 			engine.AddMana(g, 0, c)
 		}
 		stroke := inHand(t, g, 0, "Stroke of Genius")
-		if err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1}); !errors.Is(err, engine.ErrProhibited) {
-			t.Errorf("CastSpell(Stroke of Genius, X=1) = %v, want ErrProhibited", err)
-		}
+		err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
+		wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with {X} in their mana costs can't be cast.")
 		checkLines(t, g, "Rout")
 		checkLines(t, g, "Lashwhip Predator", "hand, mana cost: {4}{G}{G} (can't pay)")
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
+	})
+
+	t.Run("3 Lavinia and Void Winnower: the values of X that get around both (601.3a)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 1, "Lavinia, Azorius Renegade")
+		for range 3 {
+			engine.PutOntoBattlefield(g, 0, "Island")
+		}
+		engine.PutInHand(g, 0, "Stroke of Genius")
+		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X 0") // 3 + X no more than 3 lands
+		for range 3 {
+			engine.PutOntoBattlefield(g, 0, "Island")
+		}
+		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X 0, 1, 2, 3")
+		engine.PutOntoBattlefield(g, 1, "Void Winnower")
+		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X 0, 2") // and odd
+		err := g.CastSpell(0, inHand(t, g, 0, "Stroke of Genius"), engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 4})
+		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.")
 	})
 
 	t.Run("3 Rule of Law: a prohibition that counts", func(t *testing.T) {
@@ -309,4 +329,15 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.Tap(g, sphere)
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
 	})
+}
+
+// wantProhibitedBy checks that err says the rule of that card, with that text, prohibits casting the spell.
+func wantProhibitedBy(t *testing.T, g *engine.Game, err error, source, text string) {
+	t.Helper()
+	pe, ok := errors.AsType[*engine.ProhibitedError](err)
+	if !ok || g.Name(pe.Source) != source || pe.Text != text {
+		t.Errorf("CastSpell() = %v, want prohibited by %s: %q", err, source, text)
+		return
+	}
+	t.Logf("refused: %s: %s", g.Name(pe.Source), pe.Text)
 }

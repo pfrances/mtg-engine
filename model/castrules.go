@@ -29,7 +29,12 @@ type Casting struct {
 }
 
 // CastFilter says which castings a rule covers, seen from the rule's source, whose controller its "you" is.
+// It doesn't read the spell's mana value, nor X: a rule says the mana values it covers with a [ManaValues], which the engine solves for X (601.3a).
 type CastFilter func(v View, c Casting) bool
+
+// ManaValues says which mana values a rule covers, seen from the rule's source: "4 or greater", "greater than the number of lands that player controls".
+// It may read the game, not X.
+type ManaValues func(v View, c Casting) Numbers
 
 // CastRules are what permits or prohibits casting spells (601.3).
 type CastRules struct {
@@ -44,6 +49,8 @@ type CastPermission struct {
 	From Zone
 	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
+	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is AtMost(2); nil is any.
+	ManaValue ManaValues
 	// Using limits it to one alternative cost, which another permission gives or the card has: "using its warp ability" is WarpCost.
 	// "" allows the mana cost and the card's alternative costs.
 	Using string
@@ -84,7 +91,13 @@ type OptionalCost struct {
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.
 // The filter says who can't, as the rule names its players: "your opponents" is one of v.Opponents() casting.
 type CastProhibition struct {
+	// Spells is which spells; nil is every spell.
 	Spells CastFilter
+	// ManaValue is which mana values, with the value chosen for X (202.3e): "with even mana values" is Even(); nil is any.
+	// A player may begin to cast a spell some value of X takes out of it (601.3a).
+	ManaValue ManaValues
+	// Text is the rule as the card words it, which says why a spell can't be cast.
+	Text string
 }
 
 // Until is how long rules created by a resolving spell or ability last (611.2a).
