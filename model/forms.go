@@ -68,6 +68,15 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 	return c
 }
 
+// ModalDFC returns the modal double-faced card (712.3) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
+// which are the card's own; the back face is a form named by the face (712.8b), which the player chooses to cast it as (712.8c), or to play it as, if it is a land (712.9, 305.9).
+// On the stack and the battlefield it has only the characteristics of the face that's up (712.6e), which the form gives, until it leaves them (400.7).
+// A face that is a land is a form that can't be cast, as the engine lists the forms (305.9); a front face that is a land can't be cast as the card itself either.
+func ModalDFC(front, back *OracleCard) *OracleCard {
+	b := back.faces[0]
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b}}, err: cmp.Or(front.err, back.err)}
+}
+
 // Prototype returns the prototype card (719.1): the card, which may be cast prototyped, with that mana cost, power and toughness,
 // and the colors of that mana cost, its other characteristics the same (719.3b, 719.5).
 func Prototype(card *OracleCard, cost ManaCost, power, toughness int) *OracleCard {

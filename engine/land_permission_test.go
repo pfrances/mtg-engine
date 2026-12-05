@@ -55,4 +55,3 @@ func TestRule116_2a_BolasCitadelLetsYouPlayTheTopOfTheLibraryAsALand(t *testing.
 		t.Errorf("second PlayLand = %v, want %v (305.2)", err, engine.ErrLandAlreadyPlayed)
 	}
 }
-
