@@ -2,13 +2,15 @@ package engine
 
 // PROTOTYPE (explore/cast-pipeline): whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
 //
-//  1. permissions ([Game.castCandidates], [Game.covers]): the ways the card may be cast, each through a permission (601.3);
+//  1. permissions ([Game.covers]): the permission the player casts it through allows it, from the zone it is in, for the cost they chose (601.3);
 //  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a);
 //  3. prohibitions ([prohibited]): none applies (101.2, 601.3);
 //  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
-// The stages run once the player has made their choices, X among them (601.2e); [Game.Actions] runs them before, to list what may be begun (601.3).
+// A [proposal] is the choices the player makes as they cast: the way, the permission, the optional costs, X. The engine chooses none of them.
+// [Game.propose] checks the choices once made (601.2e). [Game.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):
+// every way, permission and optional cost there is, as there are few, with X left open.
 
 import (
 	"errors"
@@ -17,48 +19,46 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrProhibited is returned when an effect prohibits the player from casting the spell (101.2, 601.3).
-var ErrProhibited = errors.New("an effect prohibits casting this spell")
+var (
+	// ErrProhibited is returned when an effect prohibits the player from casting the spell (101.2, 601.3).
+	ErrProhibited = errors.New("an effect prohibits casting this spell")
+	// ErrWhichPermission is returned when a player doesn't say which permission they cast a card through, and several allow the way they cast it.
+	ErrWhichPermission = errors.New("several permissions allow casting it that way: say which")
+)
 
 // origin is who holds a rule about casting.
 type origin int
 
 const (
-	originRules  origin = iota + 1 // the rules of the game: the hand (601.3), 117.1a, warp (702.185b), the command zone (903.8)
+	originRules  origin = iota + 1 // the rules of the game: the hand (601.3), warp (702.185b), the command zone (903.8)
 	originOwn                      // the card itself (113.6e-f)
 	originStatic                   // a static ability of a permanent on the battlefield (611.3)
-	originHeld                     // an effect created by a resolving spell or ability, for a while (611.2a)
+	originEffect                   // a continuous effect a resolving spell or ability created (611.2)
 )
 
-// heldRules are rules about casting a resolving spell or ability created ([model.Ctx.Allow]), with whose they are and how long they last.
-type heldRules struct {
-	id     int // unique in the game, so that a permission of it can be counted
-	source ObjectID
-	you    PlayerID
-	rules  model.CastRules
-	until  model.Until
-	turn   int // the turn it was created
-}
-
-// permissionRef names a permission in force, so that the spells cast through it this turn can be counted (PerTurn).
-type permissionRef struct {
+// Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
+// (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
+type Permission struct {
 	origin origin
 	source ObjectID // the card or the permanent it is on, or what created it; 0 for the rules
-	held   int      // the id of the heldRules it is in
+	effect int      // the id of the continuous effect it is in
 	index  int
 }
 
+// Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
+func (p Permission) Source() ObjectID { return p.source }
+
 // rule is a rule in force, with the view its filter reads: from its source, for its controller.
 type rule[T any] struct {
-	ref  permissionRef
+	ref  Permission
 	view *view
 	r    T
 }
 
-// rulesInForce returns the rules about casting the card that are in force, besides the rules of the game: the card's own, the static abilities of permanents,
-// and those resolving spells and abilities created.
+// rulesInForce returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
+// and the static abilities of permanents.
 func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPermission], prohibs []rule[model.CastProhibition]) {
-	add := func(ref permissionRef, v *view, rs model.CastRules) {
+	add := func(ref Permission, v *view, rs model.CastRules) {
 		for i, r := range rs.Permissions {
 			ref.index = i
 			perms = append(perms, rule[model.CastPermission]{ref, v, r})
@@ -67,32 +67,52 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPer
 			prohibs = append(prohibs, rule[model.CastProhibition]{ref, v, r})
 		}
 	}
-	own := g.cards[g.objects[id].card].def.Own
-	add(permissionRef{origin: originOwn, source: id}, g.view(id, p), own) // its "you" is who casts it
-	for _, h := range g.heldRules {
-		add(permissionRef{origin: originHeld, source: h.source, held: h.id}, g.view(h.source, h.you), h.rules)
+	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
+	add(Permission{origin: originOwn, source: id}, g.view(id, p), g.cards[g.objects[id].card].def.Own) // its "you" is who casts it
+	for _, e := range g.effects {
+		if e.cast != nil {
+			add(Permission{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
+		}
 	}
 	for _, perm := range g.battlefield {
-		add(permissionRef{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
+		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.cards[g.objects[perm].card].def.Static)
 	}
 	return perms, prohibs
 }
 
-// candidate is a way a permission lets the card be cast, before its filter is checked against the spell (stage 1).
-type candidate struct {
-	way  CastWay
-	perm rule[model.CastPermission]
+// gameRules are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
+// and one's commander from the command zone, with the commander tax (903.8).
+func (g *Game) gameRules() model.CastRules {
+	warped := func(_ model.View, c model.Casting) bool {
+		o := &g.objects[c.Spell.ID]
+		return o.warped && o.enteredTurn < g.turn
+	}
+	commander := func(_ model.View, c model.Casting) bool {
+		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
+	}
+	return model.CastRules{Permissions: []model.CastPermission{
+		{From: zoneHand},
+		{From: zoneExile, Spells: warped},
+		{From: zoneCommand, Spells: commander, Tax: commanderTax},
+	}}
 }
 
-// castCandidates returns the ways player p may cast the card from the zone it is in, each through a permission that allows it: the rules' first, then the card's,
-// then effects', then permanents', and those with a limit after those without, so that Lurrus isn't used up for a way another permission allows.
-// A way several permissions allow is listed once for each: their filters decide, in stage 1, which of them applies.
-func (g *Game) castCandidates(p PlayerID, id ObjectID) []candidate {
+// proposal is a spell a player proposes to cast, with the choices they make as they do (601.2a-b): the way, the permission, the optional costs paid
+// (indices into the card's), and X.
+type proposal struct {
+	id       ObjectID
+	way      CastWay
+	perm     rule[model.CastPermission]
+	optional []int
+	x        int
+}
+
+// proposals returns the spells player p could propose by casting the card from the zone it is in with X = x, before any is checked:
+// each way each permission that is theirs gives, with each set of the optional costs.
+func (g *Game) proposals(p PlayerID, id ObjectID, x int) []proposal {
 	o := &g.objects[id]
 	perms, _ := g.rulesInForce(id, p)
-	perms = append(g.rulePermissions(p), perms...)
-	slices.SortStableFunc(perms, func(a, b rule[model.CastPermission]) int { return min(a.r.PerTurn, 1) - min(b.r.PerTurn, 1) })
-	var cands []candidate
+	var props []proposal
 	for _, perm := range perms {
 		if perm.r.From != o.zone || perm.view.you != p {
 			continue // "you may cast": a permission is for its controller
@@ -101,62 +121,49 @@ func (g *Game) castCandidates(p PlayerID, id ObjectID) []candidate {
 			continue // "You may cast this card from your graveyard": its owner's
 		}
 		for _, way := range g.waysThrough(id, perm.r) {
-			cands = append(cands, candidate{way, perm})
+			for _, opt := range subsets(len(g.cards[o.card].def.OptionalCosts)) {
+				props = append(props, proposal{id: id, way: way, perm: perm, optional: opt, x: x})
+			}
 		}
 	}
-	return cands
+	return props
 }
 
-// rulePermissions are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
-// and one's commander from the command zone, with the commander tax (903.8).
-func (g *Game) rulePermissions(p PlayerID) []rule[model.CastPermission] {
-	v := g.view(0, p)
-	ref := permissionRef{origin: originRules}
-	warped := func(_ model.View, c model.Casting) bool {
-		o := &g.objects[c.Spell.ID]
-		return o.warped && o.enteredTurn < g.turn
+// subsets returns the sets of indices below n, the empty one first.
+func subsets(n int) [][]int {
+	sets := [][]int{nil}
+	for i := range n {
+		for _, s := range sets {
+			sets = append(sets, append(slices.Clone(s), i))
+		}
 	}
-	commander := func(_ model.View, c model.Casting) bool {
-		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
-	}
-	return []rule[model.CastPermission]{
-		{ref, v, model.CastPermission{From: zoneHand}},
-		{ref, v, model.CastPermission{From: zoneExile, Spells: warped}},
-		{ref, v, model.CastPermission{From: zoneCommand, Spells: commander, Tax: commanderTax}},
-	}
+	return sets
 }
 
-// waysThrough returns the ways the permission lets the card be cast: the cost it gives, and, unless that one is required, the card's own costs,
-// or the one it names. An alternative cost the card may be cast for from the hand only, as warp is, is one only from the hand, or if the permission names it.
+// waysThrough returns the ways the permission lets the card be cast: the cost it gives, if it gives one; otherwise the card's own costs, or the one it names.
 func (g *Game) waysThrough(id ObjectID, perm model.CastPermission) []CastWay {
-	var ways []CastWay
 	if perm.Instead != nil {
-		ways = append(ways, CastWay{From: perm.From, Cost: perm.Instead.Name})
-		if perm.Required {
-			return ways
-		}
+		return []CastWay{{From: perm.From, Cost: perm.Instead.Name}}
 	}
-	def := g.cards[g.objects[id].card].def
-	if perm.Using == "" {
-		ways = append(ways, CastWay{From: perm.From})
+	if perm.Using != "" {
+		return []CastWay{{From: perm.From, Cost: perm.Using}}
 	}
-	for _, alt := range def.AlternativeCosts {
-		named := perm.Using == alt.Name
-		if named || (perm.Using == "" && (!alt.FromHand || perm.From == zoneHand)) {
-			ways = append(ways, CastWay{From: perm.From, Cost: alt.Name})
-		}
+	ways := []CastWay{{From: perm.From}}
+	for _, alt := range g.cards[g.objects[id].card].def.AlternativeCosts {
+		ways = append(ways, CastWay{From: perm.From, Cost: alt.Name})
 	}
 	return ways
 }
 
-// casting returns the spell player p proposes to cast, as the rules about casting see it: the card as it would be on the stack, with X = x
-// and the optional cost paid, if one is (601.3a-c).
+// casting returns the proposal as the rules about casting see it: the card as it would be on the stack, with its X and the keywords the optional costs
+// paid give it (601.3a-c).
 // PROTOTYPE: the static abilities of permanents that give keywords apply here only, to the spell proposed; the engine would apply them in layer 6 (613.1f).
-func (g *Game) casting(p PlayerID, id ObjectID, way CastWay, x int, paid *model.OptionalCost) model.Casting {
-	spell := g.view(id, p).Object(id)
-	spell.Zone, spell.X, spell.Controller = zoneStack, x, p
-	if paid != nil {
-		spell.Keywords |= paid.Keywords
+func (g *Game) casting(p PlayerID, pr proposal) model.Casting {
+	spell := g.view(pr.id, p).Object(pr.id)
+	spell.Zone, spell.X, spell.Controller = zoneStack, pr.x, p
+	def := g.cards[g.objects[pr.id].card].def
+	for _, i := range pr.optional {
+		spell.Keywords |= def.OptionalCosts[i].Keywords
 	}
 	for _, perm := range g.battlefield {
 		v := g.view(perm, g.controller(perm))
@@ -166,26 +173,28 @@ func (g *Game) casting(p PlayerID, id ObjectID, way CastWay, x int, paid *model.
 			}
 		}
 	}
-	return model.Casting{Player: p, Spell: spell, From: way.From, Cost: way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
+	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
-// covers reports whether the permission allows the casting (stage 1): its filter, and how many spells it let be cast this turn.
-func (g *Game) covers(cand candidate, c model.Casting) bool {
-	perm := cand.perm
+// covers reports whether the permission allows the casting (stage 1): its filter, and how many spells were cast through it this turn.
+func (g *Game) covers(perm rule[model.CastPermission], c model.Casting) bool {
 	if perm.r.Spells != nil && !perm.r.Spells(perm.view, c) {
 		return false
 	}
+	if perm.r.PerTurn == 0 {
+		return true
+	}
 	used := 0
-	for _, ref := range g.castThrough {
-		if ref == perm.ref {
+	for _, s := range g.castThisTurn {
+		if s.via == perm.ref {
 			used++
 		}
 	}
-	return perm.r.PerTurn == 0 || used < perm.r.PerTurn
+	return used < perm.r.PerTurn
 }
 
 // timing reports whether the player may cast the spell now (stage 2): at sorcery speed, or any time if it is an instant or has flash (117.1a, 702.8a),
-// read off the spell as it would be on the stack, with the keywords the optional costs chosen and the static abilities of permanents give it.
+// read off the spell as it would be on the stack, with the keywords the optional costs paid and the static abilities of permanents give it.
 func timing(c model.Casting) bool {
 	return c.SorceryTiming || c.Spell.Types.Has(CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash)
 }
@@ -195,108 +204,104 @@ func prohibited(c model.Casting, prohibs []rule[model.CastProhibition]) bool {
 	return slices.ContainsFunc(prohibs, func(r rule[model.CastProhibition]) bool { return r.r.Spells(r.view, c) })
 }
 
-// castOption is a way the card can be cast now, found by stages 1 to 4.
-type castOption struct {
-	way   CastWay
-	perm  rule[model.CastPermission]
-	extra ManaCost // the optional cost paid, if one must be for it to be cast now: Rout's {2} for flash (601.3c)
-	cost  Cost
+// checkProposal returns why player p can't cast the proposal, through stages 1 to 3, or nil, and the stage that failed.
+// When beginning, X isn't chosen yet: it counts as 0, as it does off the stack (202.3e), and a prohibition doesn't stop a spell with X,
+// as a value of X could get around it (601.3a).
+// PROTOTYPE: a prohibition no value of X gets around, as Gaddock Teeg's "spells with {X} in their mana costs", lets it begin all the same:
+// casting it then fails, which is the game going back to before it was proposed (601.2e, 734).
+func (g *Game) checkProposal(p PlayerID, pr proposal, prohibs []rule[model.CastProhibition], beginning bool) (stage int, err error) {
+	c := g.casting(p, pr)
+	switch {
+	case !g.covers(pr.perm, c):
+		return 1, ErrNotInHand // no permission covers it: as good as not there
+	case !timing(c):
+		return 2, ErrCantCastNow
+	case prohibited(c, prohibs) && (!beginning || g.cards[g.objects[pr.id].card].def.Cost.X == 0):
+		return 3, ErrProhibited
+	}
+	return 0, nil
 }
 
-// castOptions returns the ways player p can cast the card now, through stages 1 to 4, with X = x; err is why, from the stage furthest along, if no way is left.
-//
-// The pipeline runs once the player has made their choices, X among them (601.2e). Before, when [Game.Actions] lists what they may begin to cast,
-// X isn't chosen yet: beginning is true, the stages see X as 0, as it is off the stack (202.3e), and a prohibition doesn't stop a spell with X,
-// as a value of X could get around it (601.3a). The choice is checked once made.
-// PROTOTYPE: a prohibition no value of X gets around, as Gaddock Teeg's "spells with {X} in their mana costs", lets it be listed all the same:
-// casting it then fails, which is the game going back to before it was proposed (601.2e, 734).
-func (g *Game) castOptions(p PlayerID, id ObjectID, x int, beginning bool) (opts []castOption, err error) {
-	c := g.characteristics(id)
-	if c.types.Has(CardTypeLand) {
+// canBegin returns what player p may begin to cast the card as (601.3): every proposal that passes stages 1 to 3, with X left open;
+// err is why, from the stage furthest along, if none does.
+func (g *Game) canBegin(p PlayerID, id ObjectID) (props []proposal, err error) {
+	if g.characteristics(id).types.Has(CardTypeLand) {
 		return nil, ErrCantCastLand
 	}
-	hasX := g.cards[g.objects[id].card].def.Cost.X > 0
 	_, prohibs := g.rulesInForce(id, p)
-	paid := []*model.OptionalCost{nil} // paying none first, then each
-	for i := range g.cards[g.objects[id].card].def.OptionalCosts {
-		paid = append(paid, &g.cards[g.objects[id].card].def.OptionalCosts[i])
-	}
 	err = ErrNotInHand
-	stage := 0
-	fail := func(s int, e error) {
-		if s > stage {
-			stage, err = s, e
+	furthest := 0
+	for _, pr := range g.proposals(p, id, 0) {
+		stage, e := g.checkProposal(p, pr, prohibs, true)
+		if e == nil {
+			props = append(props, pr)
+		} else if stage > furthest {
+			furthest, err = stage, e
 		}
 	}
-	for _, cand := range g.castCandidates(p, id) {
-		if slices.ContainsFunc(opts, func(o castOption) bool { return o.way == cand.way }) {
-			continue // a way another permission already allows
-		}
-		for _, pay := range paid {
-			cast := g.casting(p, id, cand.way, x, pay)
-			if !g.covers(cand, cast) {
-				fail(1, ErrNotInHand) // no permission covers it: as good as not there
-				continue
-			}
-			if !timing(cast) {
-				fail(2, ErrCantCastNow)
-				continue
-			}
-			if prohibited(cast, prohibs) && (!beginning || !hasX) {
-				fail(3, ErrProhibited)
-				continue
-			}
-			opt := castOption{way: cand.way, perm: cand.perm}
-			if pay != nil {
-				opt.extra = pay.Extra
-			}
-			opt.cost = g.totalCost(p, id, opt)
-			opts = append(opts, opt)
-			break
-		}
-	}
-	if len(opts) > 0 {
+	if len(props) > 0 {
 		err = nil
 	}
-	return opts, err
+	return props, err
 }
 
-// castOption returns the way the player casts the card in, with X = x as they chose it, or why they can't.
-func (g *Game) castOption(p PlayerID, id ObjectID, way CastWay, x int) (castOption, error) {
-	if x < 0 {
-		return castOption{}, ErrIllegalX
+// propose returns the spell player p proposes with the choices they made, once checked (601.2e), or why it can't be cast.
+// Without a permission named, it is the only one that allows the way they cast it.
+func (g *Game) propose(p PlayerID, id ObjectID, choices CastChoices) (proposal, error) {
+	if choices.X < 0 {
+		return proposal{}, ErrIllegalX
 	}
-	opts, err := g.castOptions(p, id, x, false)
-	if err != nil {
-		return castOption{}, err
+	if g.characteristics(id).types.Has(CardTypeLand) {
+		return proposal{}, ErrCantCastLand
 	}
-	i := slices.IndexFunc(opts, func(o castOption) bool { return o.way == way })
-	if i < 0 {
-		return castOption{}, ErrNoSuchWay
+	way := CastWay{From: g.objects[id].zone, Cost: choices.Cost}
+	_, prohibs := g.rulesInForce(id, p)
+	var legal []proposal
+	err, furthest, matched := ErrNotInHand, 0, false
+	props := g.proposals(p, id, choices.X)
+	for _, pr := range props {
+		if pr.way != way || !slices.Equal(pr.optional, choices.Optional) || (choices.Via != Permission{} && pr.perm.ref != choices.Via) {
+			continue
+		}
+		matched = true
+		stage, e := g.checkProposal(p, pr, prohibs, false)
+		if e == nil {
+			legal = append(legal, pr)
+		} else if stage > furthest {
+			furthest, err = stage, e
+		}
 	}
-	return opts[i], nil
+	switch {
+	case len(legal) == 1:
+		return legal[0], nil
+	case len(legal) > 1:
+		return proposal{}, ErrWhichPermission
+	case !matched && len(props) > 0:
+		return proposal{}, ErrNoSuchWay // a permission allows the card from here, but not that way
+	}
+	return proposal{}, err
 }
 
-// totalCost returns the total cost of the spell cast in that way (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the card's own, or the one
-// the permission gives), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional one paid, the commander tax;
+// totalCost returns the total cost of the proposal (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
+// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
 // plus and minus what the static abilities of permanents add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
-func (g *Game) totalCost(p PlayerID, id ObjectID, opt castOption) Cost {
+func (g *Game) totalCost(p PlayerID, pr proposal) Cost {
+	id := pr.id
 	c := g.characteristics(id)
 	def := g.cards[g.objects[id].card].def
 	v := g.view(id, p)
 	base := model.Cost{Mana: c.cost}
-	switch perm := opt.perm.r; {
-	case perm.Instead != nil && opt.way.Cost == perm.Instead.Name:
-		base = perm.Instead.Of(g.casting(p, id, opt.way, 0, nil).Spell) // 118.9
-	case opt.way.Cost != "":
-		i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == opt.way.Cost })
-		base = def.AlternativeCosts[i].Cost // 118.9
+	if pr.way.Cost != "" {
+		base = g.namedCost(id, pr.way.Cost, g.casting(p, pr).Spell) // 118.9
 	}
 	if def.Cast != nil {
 		base = def.Cast(v, base) // 118.9d
 	}
-	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana).Plus(opt.extra)
-	if tax := opt.perm.r.Tax; tax > 0 {
+	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
+	for _, i := range pr.optional {
+		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
+	}
+	if tax := pr.perm.r.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.cards[g.objects[id].card].commandZoneCasts // 903.8
 	}
 	base = g.costEffects(v, base)
@@ -308,6 +313,20 @@ func (g *Game) totalCost(p PlayerID, id ObjectID, opt castOption) Cost {
 		total.Life = Fixed(total.Life.n + base.Life)
 	}
 	return total
+}
+
+// namedCost returns the alternative cost of that name the card may be cast for (118.9): one a permission in force gives, as the card's own warp does,
+// or one of the card's alternative costs.
+func (g *Game) namedCost(id ObjectID, name string, spell model.Object) model.Cost {
+	perms, _ := g.rulesInForce(id, spell.Controller)
+	for _, perm := range perms {
+		if perm.r.Instead != nil && perm.r.Instead.Name == name {
+			return perm.r.Instead.Of(spell)
+		}
+	}
+	def := g.cards[g.objects[id].card].def
+	i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == name })
+	return def.AlternativeCosts[i].Cost
 }
 
 // totalCostEffects applies to the total cost what applies to it once it is determined (601.2f): Trinisphere raises it to a mana value of three with generic mana.
@@ -325,31 +344,36 @@ func (g *Game) totalCostEffects(v *view, c model.Cost) model.Cost {
 
 // payable returns the cost as the player's mana pays it (stage 5): if mana of any type can be spent to cast the spell, every symbol is paid as generic mana is,
 // though the cost doesn't change (609.4b).
-func payable(c Cost, opt castOption) Cost {
-	if opt.perm.r.AnyMana {
+func payable(c Cost, pr proposal) Cost {
+	if pr.perm.r.AnyMana {
 		c.Mana = ManaCost{Generic: c.Mana.ManaValue(), X: c.Mana.X}
 	}
 	return c
 }
 
-// endCastRules ends the rules about casting that last until the end of this turn, as the cleanup step begins (514.2),
-// and those that last until the end of their controller's next turn, at the end of that one.
-func (g *Game) endCastRules() {
-	g.heldRules = slices.DeleteFunc(g.heldRules, func(h heldRules) bool {
-		switch h.until {
-		case model.UntilEndOfTurn:
-			return true
-		case model.UntilEndOfYourNextTurn:
-			return g.active == h.you && g.turn > h.turn
-		case model.UntilObjectsChange:
-		}
-		return false
-	})
+// castRecord is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
+// The counts read it: Lurrus's once each turn, Rule of Law, and what Ethersworn Canonist or Muldrotha would ask.
+type castRecord struct {
+	player PlayerID
+	spell  model.Object
+	via    Permission
 }
 
-// Allow creates the rules about casting, which last as long as until says (611.2a).
+// spellsCast returns how many spells player p cast this turn.
+func (g *Game) spellsCast(p PlayerID) int {
+	n := 0
+	for _, s := range g.castThisTurn {
+		if s.player == p {
+			n++
+		}
+	}
+	return n
+}
+
+// Allow creates a continuous effect that holds the rules about casting, which lasts as long as until says (611.2a).
 func (r *resolution) Allow(rules model.CastRules, until model.Until) {
-	g := r.g
-	g.heldRulesMade++
-	g.heldRules = append(g.heldRules, heldRules{id: g.heldRulesMade, source: r.source, you: r.you, rules: rules, until: until, turn: g.turn})
+	d := map[model.Until]duration{
+		model.UntilEndOfTurn: durationEndOfTurn, model.UntilEndOfYourNextTurn: durationEndOfYourNextTurn, model.UntilObjectsChange: durationObjects,
+	}[until]
+	r.g.addEffect(continuousEffect{source: r.source, you: r.you, cast: &rules, duration: d})
 }

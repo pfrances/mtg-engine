@@ -23,7 +23,7 @@ type CopiableValues struct {
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
-	// AlternativeCosts are the costs it may be cast for rather than its mana cost (118.9): Warp(cost).
+	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): evoke, dash. Warp is a permission (Own).
 	AlternativeCosts []AlternativeCost
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".

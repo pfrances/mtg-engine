@@ -42,12 +42,12 @@ type CastPermission struct {
 	From Zone
 	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
-	// Using limits it to one of the card's own costs: "using its warp ability" is WarpCost. "" allows any of them.
+	// Using limits it to one alternative cost, which another permission gives or the card has: "using its warp ability" is WarpCost.
+	// "" allows the mana cost and the card's alternative costs.
 	Using string
-	// Instead is the cost it lets the spell be cast for rather than the card's own: "pay life equal to its mana value rather than pay its mana cost" (118.9).
-	// Required makes it the only one: "If you cast a spell this way, pay life ..."; otherwise the card's own costs remain.
-	Instead  *GrantedCost
-	Required bool
+	// Instead is the only cost it lets the spell be cast for (118.9): "pay life equal to its mana value rather than pay its mana cost".
+	// The card's own costs come through other permissions, as the rules' for the hand.
+	Instead *GrantedCost
 	// PerTurn is how many spells it lets be cast each turn: "Once during each of your turns" is 1; 0 is no limit.
 	PerTurn int
 	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.

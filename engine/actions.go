@@ -34,9 +34,10 @@ type Action struct {
 	Kind   ActionKind
 	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
 	Way    CastWay  // for ActionCast
-	// Via is, for ActionCast, the source of the permission it is cast through: the card itself, a permanent, what created an effect; 0 for the rules (601.3).
-	Via     ObjectID
-	Ability int // for ActionActivate, the index of the ability
+	// Via is, for ActionCast, the permission it is cast through (601.3), and Optional the optional costs paid (601.2b): choices to pass on in [CastChoices].
+	Via      Permission
+	Optional []int
+	Ability  int // for ActionActivate, the index of the ability
 	// Cost is the total cost as the game is now (601.2f). It is what the player will pay unless what they choose as they cast changes it,
 	// as the value of X does, or a reduction that depends on the targets: the cost is only locked in after the targets (601.2c, 601.2f).
 	Cost Cost
@@ -59,10 +60,12 @@ func (g *Game) Actions(p PlayerID) []Action {
 		}
 	}
 	for _, id := range g.castable(p) {
-		opts, _ := g.castOptions(p, id, 0, true)
-		for _, opt := range opts {
-			a := Action{Kind: ActionCast, Object: id, Way: opt.way, Via: opt.perm.ref.source, Cost: opt.cost, Payable: g.canAfford(p, id, payable(opt.cost, opt))}
-			actions = append(actions, a)
+		props, _ := g.canBegin(p, id)
+		for _, pr := range props {
+			cost := g.totalCost(p, pr)
+			actions = append(actions, Action{
+				Kind: ActionCast, Object: id, Way: pr.way, Via: pr.perm.ref, Optional: pr.optional, Cost: cost, Payable: g.canAfford(p, id, payable(cost, pr)),
+			})
 		}
 	}
 	for _, id := range g.permanentsControlledBy(p) {
@@ -76,7 +79,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	return actions
 }
 
-// castable returns the cards player p might cast from where they are, which [Game.castOptions] then narrows: their hand, their graveyard, the top of their library,
+// castable returns the cards player p might cast from where they are, which [Game.canBegin] then narrows: their hand, their graveyard, the top of their library,
 // their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
 func (g *Game) castable(p PlayerID) []ObjectID {
 	pl := &g.players[p]

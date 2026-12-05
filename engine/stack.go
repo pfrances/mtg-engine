@@ -25,6 +25,10 @@ type CastChoices struct {
 	X int
 	// Cost names the alternative cost the spell is cast for, such as [model.WarpCost], rather than its mana cost, which "" is (601.2b, 118.9a).
 	Cost string
+	// Via is the permission the player casts it through (601.3), as [Action.Via] names it; the zero Permission is the only one that allows it.
+	Via Permission
+	// Optional are the optional costs the player pays (601.2b), by index into the card's: Rout's {2} for flash.
+	Optional []int
 	// Paid is the permanent to sacrifice, or the object to choose, for the spell's additional cost, if it has one of those (118.8, 601.2b, 601.2h).
 	Paid []ObjectID
 }
@@ -33,6 +37,7 @@ type CastChoices struct {
 func (c CastChoices) clone() CastChoices {
 	c.Modes = slices.Clone(c.Modes)
 	c.Paid = slices.Clone(c.Paid)
+	c.Optional = slices.Clone(c.Optional)
 	c.Targets = slices.Clone(c.Targets)
 	for i := range c.Targets {
 		c.Targets[i] = slices.Clone(c.Targets[i])
@@ -60,11 +65,11 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if !g.exists(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInHand)
 	}
-	opt, err := g.castOption(p, id, CastWay{From: g.objects[id].zone, Cost: choices.Cost}, choices.X)
+	pr, err := g.propose(p, id, choices)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	if err := g.checkCost(p, id, payable(opt.cost, opt), choices.X); err != nil {
+	if err := g.checkCost(p, id, payable(g.totalCost(p, pr), pr), choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if choices, err = g.announce(id, g.spellAbility(id), choices, p); err != nil {
@@ -73,31 +78,30 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	g.putOnStack(p, id, opt, choices)
+	g.putOnStack(p, pr, choices)
 	return nil
 }
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
 // and has them pay its total cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
-// It counts the spell against the permission it is cast through, if that one has a limit, and a commander cast from the command zone against its tax (903.8).
-func (g *Game) putOnStack(p PlayerID, id ObjectID, opt castOption, choices CastChoices) {
-	if opt.perm.r.PerTurn > 0 {
-		g.castThrough = append(g.castThrough, opt.perm.ref)
-	}
-	if opt.way.From == zoneCommand {
+// It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
+func (g *Game) putOnStack(p PlayerID, pr proposal, choices CastChoices) {
+	id := pr.id
+	cost := payable(g.totalCost(p, pr), pr) // 609.4b
+	if pr.way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
 	spell := g.moveObject(id, zoneStack, p)
-	g.objects[spell].exileInstead = opt.perm.r.ExileInstead
+	g.objects[spell].exileInstead = pr.perm.r.ExileInstead
 	g.setChoices(spell, choices.Modes, choices.Targets)      // 601.2b-c
 	g.objects[spell].x = choices.X                           // 107.3a
 	g.objects[spell].warped = choices.Cost == model.WarpCost // 702.185c
 	g.objects[spell].paid = choices.Paid
-	g.payCost(p, spell, payable(opt.cost, opt), choices.X) // 609.4b
+	g.payCost(p, spell, cost, choices.X)
 	if g.cards[g.objects[spell].card].def.SacrificeCost != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
-	g.players[p].cast++
+	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: pr.perm.ref})
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	g.retainPriority()
 }

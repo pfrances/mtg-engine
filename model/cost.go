@@ -15,24 +15,24 @@ type Cost struct {
 // the card only says what it does to its own cost, through Cast.
 //
 //   - Whether it can be cast: from the hand by default (601.2a), from another zone if a permission says so (CastRules).
-//   - The cost it starts from: its mana cost, or an alternative cost it has (118.9), such as Warp(cost), which the caster picks (601.2b).
+//   - The cost it starts from: its mana cost, or an alternative cost a permission gives, such as Warp(cost), or the card has (118.9), which the caster picks (601.2b).
 //   - Cast: what the card does to that cost ("This spell costs {2} less to cast if ..."); nil leaves it as it is.
 //   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f, Cost.Total).
 
 // WarpCost names the alternative cost of warp (702.185a).
 const WarpCost = "warp"
 
-// AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9), named so that a permission can refer to it: "using its warp ability".
+// AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9) through any permission, as it names no zone: evoke, dash, overload.
+// One that names a zone is a permission of the card's own with a cost instead ([Warp]).
 type AlternativeCost struct {
 	Name string
 	Cost Cost
-	// FromHand reports whether the card may be cast for it from its owner's hand only, unless a permission names it ("using its warp ability").
-	FromHand bool
 }
 
-// Warp returns "Warp [cost]" (702.185a): "You may cast this card from your hand by paying [cost] rather than its mana cost"; the engine exiles the permanent at the next end step.
-func Warp(cost Cost) AlternativeCost {
-	return AlternativeCost{Name: WarpCost, Cost: cost, FromHand: true}
+// Warp returns "Warp [cost]" (702.185a): "You may cast this card from your hand by paying [cost] rather than its mana cost", a permission of the card's own,
+// whose cost another permission can name ("using its warp ability"); the engine exiles the permanent at the next end step.
+func Warp(cost Cost) CastPermission {
+	return CastPermission{From: ZoneHand, Instead: &GrantedCost{Name: WarpCost, Of: func(Object) Cost { return cost }}}
 }
 
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the cost it starts from, its mana cost or an alternative cost, it returns the cost.

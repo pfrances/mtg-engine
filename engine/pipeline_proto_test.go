@@ -34,8 +34,11 @@ func castLines(g *engine.Game, p engine.PlayerID, name string) []string {
 			cost = "mana cost"
 		}
 		line := fmt.Sprintf("%s, %s: %s", zoneNames[a.Way.From], cost, formatCost(a.Cost))
-		if a.Via != 0 {
-			line += " via " + g.Name(a.Via)
+		if a.Via.Source() != 0 {
+			line += " via " + g.Name(a.Via.Source())
+		}
+		if len(a.Optional) > 0 {
+			line += fmt.Sprintf(" optional %v", a.Optional)
 		}
 		if !a.Payable {
 			line += " (can't pay)"
@@ -105,6 +108,33 @@ func TestPrototypePipeline(t *testing.T) {
 		checkLines(t, g, "Grizzly Bears") // once each turn: used up
 	})
 
+	t.Run("1 Two Lurrus: which permission is the player's choice", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+		engine.PutInGraveyard(g, 0, "Grizzly Bears")
+		engine.PutInGraveyard(g, 0, "Grizzly Bears")
+		lurrus := "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)"
+		checkLines(t, g, "Grizzly Bears", lurrus, lurrus, lurrus, lurrus) // two cards, two permissions each
+		for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen} {
+			engine.AddMana(g, 0, c)
+		}
+		bears := lastIn(g.Graveyard(0))
+		if err := g.CastSpell(0, bears, engine.CastChoices{}); !errors.Is(err, engine.ErrWhichPermission) {
+			t.Fatalf("CastSpell(Grizzly Bears) without a permission = %v, want ErrWhichPermission", err)
+		}
+		var via []engine.Permission
+		for _, a := range g.Actions(0) {
+			if a.Kind == engine.ActionCast && a.Object == bears {
+				via = append(via, a.Via)
+			}
+		}
+		mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
+		mustResolveStack(t, g)
+		checkLines(t, g, "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den") // the other one is left
+		mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{})                             // the only one now
+	})
+
 	t.Run("1 Kess: exile instead, a replacement that comes with the permission", func(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, "Kess, Dissident Mage")
@@ -133,11 +163,14 @@ func TestPrototypePipeline(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, "Omniscience")
 		engine.PutInHand(g, 0, "Rout")
-		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, free: {0} via Omniscience")
+		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)",
+			"hand, free: {0} via Omniscience", "hand, free: {2} via Omniscience optional [0] (can't pay)")
 		engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
-		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, free: {1} via Omniscience (can't pay)")
+		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
+			"hand, free: {1} via Omniscience (can't pay)", "hand, free: {3} via Omniscience optional [0] (can't pay)")
 		engine.PutOntoBattlefield(g, 2, "Trinisphere")
-		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, free: {3} via Omniscience (can't pay)")
+		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
+			"hand, free: {3} via Omniscience (can't pay)", "hand, free: {3} via Omniscience optional [0] (can't pay)")
 	})
 
 	t.Run("1 Garruk's Horde: the top of the library, for the spell's own costs", func(t *testing.T) {
@@ -184,10 +217,10 @@ func TestPrototypePipeline(t *testing.T) {
 		engine.PutInHand(g, 0, "Rout", "Grizzly Bears")
 		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 		priorityTo(t, g, 0)
-		checkLines(t, g, "Rout", "hand, mana cost: {5}{W}{W} (can't pay)") // 601.3c
+		checkLines(t, g, "Rout", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)") // 601.3c: paying {2} is the player's choice
 		checkLines(t, g, "Grizzly Bears")
 		engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
-		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)")
+		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)")
 		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)")
 		engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler")
 		checkLines(t, g, "Rout")
@@ -272,7 +305,7 @@ func TestPrototypePipeline(t *testing.T) {
 		sphere := engine.PutOntoBattlefield(g, 1, "Trinisphere")
 		engine.PutInHand(g, 0, "Swords to Plowshares", "Timeline Culler")
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {2}{W} (can't pay)")
-		checkLines(t, g, "Timeline Culler", "hand, mana cost: {1}{B}{B} (can't pay)", "hand, warp: {2}{B} + 2 life (can't pay)")
+		checkLines(t, g, "Timeline Culler", "hand, mana cost: {1}{B}{B} (can't pay)", "hand, warp: {2}{B} + 2 life via Timeline Culler (can't pay)")
 		engine.Tap(g, sphere)
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
 	})

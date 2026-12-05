@@ -77,7 +77,7 @@ func bolassCitadel() *model.OracleCard {
 		Name: "Bolas's Citadel", ManaCost: mana(3, model.ColorBlack, model.ColorBlack, model.ColorBlack),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
 		Static: model.CastRules{Permissions: []model.CastPermission{{
-			From: model.ZoneLibrary, Required: true,
+			From:    model.ZoneLibrary,
 			Instead: &model.GrantedCost{Name: "life", Of: func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }},
 		}}},
 	})

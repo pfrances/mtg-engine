@@ -9,8 +9,10 @@ func timelineCuller() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Timeline Culler", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Drix", "Warlock"), Power: 2, Toughness: 2,
-		Keywords:         model.NewKeywordSet(model.KeywordHaste),
-		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Using: model.WarpCost}}},
-		AlternativeCosts: []model.AlternativeCost{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Life: 2})},
+		Keywords: model.NewKeywordSet(model.KeywordHaste),
+		Own: model.CastRules{Permissions: []model.CastPermission{
+			model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Life: 2}),
+			{From: model.ZoneGraveyard, Using: model.WarpCost},
+		}},
 	})
 }

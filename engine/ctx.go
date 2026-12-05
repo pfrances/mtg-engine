@@ -33,7 +33,7 @@ func (v *view) SpellsCast(p PlayerID) int {
 	if !v.g.isPlayer(p) {
 		return 0
 	}
-	return v.g.players[p].cast
+	return v.g.spellsCast(p)
 }
 
 func (v *view) Paid() []ObjectID              { return slices.Clone(v.paid) }
