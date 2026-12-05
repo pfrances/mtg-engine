@@ -173,7 +173,7 @@ func (g *Game) proposals(p PlayerID, id ObjectID, x int, in inForce) []proposal 
 			continue // "your hand", "your graveyard", "your library": a card is in its owner's (400.3)
 		}
 		for _, as := range forms {
-			for _, way := range g.waysThrough(id, as, perm.r) {
+			for _, way := range g.waysThrough(id, as, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
 					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt, x: x})
 				}
@@ -220,16 +220,22 @@ func subsets(n int) [][]int {
 }
 
 // waysThrough returns the ways the permission lets the card be cast in the form as: the cost it gives, if it gives one; otherwise the form's own costs,
-// or the one it names (118.9, 601.2b). The form's are those of the spell it would be: an Adventure's, not its card's (716.3a).
-func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission) []CastWay {
+// or the one it names, if a permission in force gives it or the form has it (118.9, 601.2b). The form's are those of the spell it would be:
+// an Adventure's, not its card's (716.3a).
+func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in inForce) []CastWay {
 	if perm.Instead != nil {
 		return []CastWay{{From: perm.From, Cost: perm.Instead.Name, As: as}}
 	}
+	alts := g.copiable(id, as).AlternativeCosts
 	if perm.Using != "" {
+		given := slices.ContainsFunc(in.perms, func(r rule[model.CastPermission]) bool { return r.r.Instead != nil && r.r.Instead.Name == perm.Using })
+		if !given && !slices.ContainsFunc(alts, func(a model.AlternativeCost) bool { return a.Name == perm.Using }) {
+			return nil
+		}
 		return []CastWay{{From: perm.From, Cost: perm.Using, As: as}}
 	}
 	ways := []CastWay{{From: perm.From, As: as}}
-	for _, alt := range g.copiable(id, as).AlternativeCosts {
+	for _, alt := range alts {
 		ways = append(ways, CastWay{From: perm.From, Cost: alt.Name, As: as})
 	}
 	return ways

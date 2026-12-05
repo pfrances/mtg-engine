@@ -119,6 +119,27 @@ func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
 	}
 }
 
+// TestRule118_9_UsingACostTheFormDoesntHave checks 118.9, 601.3e, 716.3a: a permission to cast the card "using" an alternative cost of its creature
+// half allows only that half: cast as an Adventure, the spell has only the Adventure's characteristics, and no such cost.
+func TestRule118_9_UsingACostTheFormDoesntHave(t *testing.T) {
+	t.Parallel()
+
+	green := func(n int) model.ManaCost {
+		return model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: n}
+	}
+	giant := model.Permanent(model.CopiableValues{
+		Name: "Hedge Giant", ManaCost: green(3), Types: model.NewTypeSet(model.CardTypeCreature), Power: 3, Toughness: 3,
+		AlternativeCosts: []model.AlternativeCost{{Name: "shortcut", Cost: model.Cost{Mana: green(0)}}},
+		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Using: "shortcut"}}},
+	})
+	pruning := model.Instant(model.CopiableValues{Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure)},
+		model.Do(func(model.Ctx) {}))
+	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
+	engine.PutInGraveyard(g, 0, "Hedge Giant")
+
+	checkLines(t, g, "Hedge Giant", "graveyard, shortcut: {G} via Hedge Giant (can't pay)")
+}
+
 // TestRule305_9_ALandIsCastOnlyAsANonlandForm checks 305.9, 601.3e, 716.3a: the form cast is what is evaluated, so a land card may be cast as its
 // Adventure, an instant, but not as itself; and a form that is a land can't be cast either.
 func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
