@@ -11,6 +11,14 @@ func (c *OracleCard) Check() error {
 	if c == nil || len(c.faces) == 0 {
 		return errors.New("a card without a face")
 	}
+	if c.err != nil {
+		return fmt.Errorf("card %q: %w", c.faces[0].Name, c.err)
+	}
+	for i := range c.forms {
+		if err := c.forms[i].Values.check(); err != nil {
+			return fmt.Errorf("card %q, cast as %s: %w", c.faces[0].Name, c.forms[i].Name, err)
+		}
+	}
 	for i := range c.faces {
 		if err := c.faces[i].check(); err != nil {
 			return fmt.Errorf("card %q: %w", c.faces[i].Name, err)

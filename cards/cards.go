@@ -40,5 +40,6 @@ func All() []*model.OracleCard {
 		lurrusOfTheDreamDen(), kessDissidentMage(), bolassCitadel(), omniscience(), garruksHorde(), lightUpTheStage(), hostageTaker(),
 		vedalkenOrrery(), rout(), teferiTimeRaveler(), berserk(), drannithMagistrate(), voidWinnower(), gaddockTeeg(), laviniaAzoriusRenegade(), ruleOfLaw(),
 		silence(), grandAbolisher(), trinisphere(), borneUponAWind(), teferiMageOfZhalfir(), dressDown(),
+		bonecrusherGiant(), farAway(), phyrexianFleshgorger(),
 	}
 }

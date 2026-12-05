@@ -41,6 +41,9 @@ func castLines(g *engine.Game, p engine.PlayerID, name string) []string {
 		if !a.X.Any() {
 			line += " X " + a.X.String()
 		}
+		if a.Way.As != "" {
+			line += " as " + a.Way.As
+		}
 		if len(a.Optional) > 0 {
 			line += fmt.Sprintf(" optional %v", a.Optional)
 		}
@@ -423,6 +426,102 @@ func TestPrototypePipeline(t *testing.T) {
 		mustPassUntil(t, g, 4, engine.StepUpkeep)
 		priorityTo(t, g, 0)
 		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
+	})
+
+	t.Run("1 Bonecrusher Giant: the card or its Adventure, each with its own characteristics (716.3a)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutInHand(g, 0, "Bonecrusher Giant")
+		checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {1}{R} as Stomp (can't pay)")
+		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+		priorityTo(t, g, 0)
+		checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {1}{R} as Stomp (can't pay)") // Stomp is an instant
+	})
+
+	t.Run("1 Bonecrusher Giant from a graveyard: a permission for creature spells allows the card, not Stomp (716.3a)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
+		engine.AllowFromGraveyard(g, 0, func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) })
+		checkLines(t, g, "Bonecrusher Giant", "graveyard, mana cost: {2}{R} (can't pay)")
+	})
+
+	t.Run("1 Stomp: an Adventure is exiled as it resolves, and its card may be cast from there, not as an Adventure (716.3d)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
+		life := g.Life(1)
+		mustCastID(t, g, 0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))}, R, R)
+		if stomp := lastIn(g.Stack()); g.Name(stomp) != "Stomp" || engine.ManaValue(g, stomp) != 2 {
+			t.Errorf("on the stack: %s with mana value %d, want Stomp with 2 (716.3b)", g.Name(stomp), engine.ManaValue(g, stomp))
+		}
+		mustResolveStack(t, g)
+		if got := g.Life(1); got != life-2 {
+			t.Errorf("Life(1) = %d, want %d", got, life-2)
+		}
+		if len(g.Exile()) != 1 || g.Name(g.Exile()[0]) != "Bonecrusher Giant" {
+			t.Fatalf("Exile() = %q, want the Bonecrusher Giant", names(g, g.Exile()))
+		}
+		checkLines(t, g, "Bonecrusher Giant", "exile, mana cost: {2}{R} (can't pay)")
+	})
+
+	t.Run("1 and 3 Far // Away: a half, or both fused from the hand, each with its own mana value (709.3a, 702.102)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		card := engine.PutInHand(g, 0, "Far // Away")[0]
+		if got := engine.ManaValue(g, card); got != 5 {
+			t.Errorf("ManaValue(Far // Away in hand) = %d, want 5, its halves' combined (709.4b)", got)
+		}
+		checkLines(t, g, "Far // Away", "hand, mana cost: {1}{U} as Far (can't pay)", "hand, mana cost: {2}{B} as Away (can't pay)",
+			"hand, mana cost: {3}{U}{B} as fused (can't pay)")
+		teeg := engine.PutOntoBattlefield(g, 1, "Gaddock Teeg") // noncreature, mana value 4 or greater: 2 and 3 get by, 5 doesn't
+		checkLines(t, g, "Far // Away", "hand, mana cost: {1}{U} as Far (can't pay)", "hand, mana cost: {2}{B} as Away (can't pay)")
+		for _, c := range []engine.Color{U, U, B, B, B} {
+			engine.AddMana(g, 0, c)
+		}
+		err := g.CastSpell(0, card, engine.CastChoices{As: "fused"})
+		wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with mana value 4 or greater can't be cast.")
+		engine.ExilePermanent(g, teeg)
+		engine.PutOntoBattlefield(g, 1, "Void Winnower") // even mana values: 2 doesn't get by, 3 and 5 do
+		checkLines(t, g, "Far // Away", "hand, mana cost: {2}{B} as Away", "hand, mana cost: {3}{U}{B} as fused")
+	})
+
+	t.Run("1 Far // Away from a graveyard: either half, but fuse only from the hand (702.102a)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		engine.PutInGraveyard(g, 0, "Far // Away")
+		engine.AllowFromGraveyard(g, 0, nil)
+		checkLines(t, g, "Far // Away", "graveyard, mana cost: {1}{U} as Far (can't pay)", "graveyard, mana cost: {2}{B} as Away (can't pay)")
+	})
+
+	t.Run("1 Far // Away fused: the left half, then the right half (702.102d)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+		engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+		card := engine.PutInHand(g, 0, "Far // Away")[0]
+		mustCastID(t, g, 0, card, engine.CastChoices{As: "fused", Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
+		mustResolveStack(t, g)
+		if got := names(g, g.Hand(1)); !slices.Contains(got, "Grizzly Bears") {
+			t.Errorf("Hand(1) = %q, want the Grizzly Bears Far returned", got)
+		}
+		if got := len(g.Permanents(1)); got != 0 {
+			t.Errorf("player 1 has %d permanents, want 0: the other bears sacrificed to Away", got)
+		}
+		if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Far // Away"}) {
+			t.Errorf("Graveyard(0) = %q, want Far // Away", got)
+		}
+	})
+
+	t.Run("1 Phyrexian Fleshgorger: prototyped, another mana cost, color and size for the spell and the permanent (719.3)", func(t *testing.T) {
+		g := mustNewGameInMainPhase(t)
+		card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
+		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)")
+		mustCastID(t, g, 0, card, engine.CastChoices{As: "prototype"}, B, B, B)
+		mustResolveStack(t, g)
+		perm := lastIn(g.Permanents(0))
+		if g.Name(perm) != "Phyrexian Fleshgorger" || g.Power(perm) != 3 || g.Toughness(perm) != 3 || engine.ManaValue(g, perm) != 3 {
+			t.Errorf("%s: %d/%d, mana value %d, want Phyrexian Fleshgorger 3/3, mana value 3 (719.3b)",
+				g.Name(perm), g.Power(perm), g.Toughness(perm), engine.ManaValue(g, perm))
+		}
+		engine.PutOntoBattlefield(g, 0, "Omniscience") // not an alternative cost: prototyped, it may be cast for free (118.9a)
+		engine.PutInHand(g, 0, "Phyrexian Fleshgorger")
+		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)",
+			"hand, free: {0} via Omniscience", "hand, free: {0} via Omniscience as prototype")
 	})
 
 	t.Run("4 Trinisphere: it applies to the total cost, so only while it is untapped", func(t *testing.T) {

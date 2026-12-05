@@ -58,6 +58,9 @@ func (v *CopiableValues) Spell() (spell Effect, ok bool) {
 // A constructor builds it, [OracleCard.Check] says whether it is one the rules know, and nothing changes it afterward.
 type OracleCard struct {
 	faces []CopiableValues
+	forms []CastForm // the forms it may be cast in besides itself (601.3e)
+	split bool       // a split card, cast as one half or fused, never as itself (709.3)
+	err   error      // why it isn't a card the rules know, if a constructor found it isn't
 }
 
 // Permanent returns the card that becomes a permanent as it resolves (608.3a), which is the engine's to do: it has no spell ability (113.3a).
