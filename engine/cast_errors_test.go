@@ -48,6 +48,19 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
 		},
 		{
+			// Lurrus allows a permanent spell from the graveyard with mana value 2 or less, and Bonecrusher Giant's is 3: no permission allows it,
+			// which is the first stage, before the timing that Opt on the stack fails too (601.3, 117.1a).
+			name: "over_the_permission_mana_value_on_a_spell",
+			setup: func(t *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+				t.Helper()
+				engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+				engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
+				return g.Graveyard(0)[0], engine.CastChoices{}
+			},
+			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+		},
+		{
 			// Void Winnower's controller is player 1, and Grizzly Bears's mana value is 2, which is even.
 			name: "an_even_mana_value_against_void_winnower",
 			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
@@ -149,6 +162,27 @@ func TestRule601_3_NoPermissionWhateverX(t *testing.T) {
 	}
 	if errors.Is(err, engine.ErrNotInHand) {
 		t.Errorf("CastSpell(Stroke of Genius from the graveyard, X=3) = %v, want not %v, which is for playing a land", err, engine.ErrNotInHand)
+	}
+}
+
+// Whether a permission allows a card's mana value is part of whether it allows the card (601.3), the first stage of casting it:
+// a card over its limit can't be begun at a time the player couldn't cast it either, and the refusal says the permission, not the timing.
+func TestRule601_3_PermissionManaValueBeforeTiming(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+	engine.PutInGraveyard(g, 0, "Bonecrusher Giant") // mana value 3; Stomp, its Adventure, is an instant, which Lurrus doesn't allow
+	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	priorityTo(t, g, 0)
+
+	err := engine.CanBegin(g, 0, g.Graveyard(0)[0])
+	ce, ok := errors.AsType[*engine.CastError](err)
+	if !ok {
+		t.Fatalf("CanBegin(Bonecrusher Giant) = %v, want a *CastError", err)
+	}
+	if ce.Stage != engine.CastStagePermission || !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CanBegin(Bonecrusher Giant) = %v at stage %v, want %v at stage %v", err, ce.Stage, engine.ErrNoPermission, engine.CastStagePermission)
 	}
 }
 
