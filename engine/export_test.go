@@ -260,7 +260,8 @@ func CastDuring(ctx model.Ctx, id ObjectID) {
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
-	r.g.putOnStack(r.you, proposal{id: id}, CastChoices{Modes: []int{0}})
+	pr := proposal{id: id}
+	r.g.putOnStack(r.you, pr, CastChoices{Modes: []int{0}}, payable(r.g.totalCost(newCastCtx(r.you, id), pr), pr))
 }
 
 // AtOnce has what the function does happen at once, as one event, as the spell or ability resolves.
@@ -317,6 +318,6 @@ func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
 func CanBegin(g *Game, p PlayerID, id ObjectID) error {
-	_, err := g.canBegin(p, id)
+	_, err := g.canBegin(newCastCtx(p, id))
 	return err
 }

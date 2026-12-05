@@ -67,33 +67,34 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if !g.exists(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
-	pr, err := g.propose(p, id, choices)
+	cc := newCastCtx(p, id)
+	pr, err := g.propose(cc, choices)
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	cost := payable(g.totalCost(p, pr), pr)
+	cost := payable(g.totalCost(cc, pr), pr) // 609.4b
 	if choices.X > 0 && !cost.hasX() {
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(CastStageCost, ErrIllegalX)) // 107.3
 	}
 	if err := g.checkCost(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(CastStagePayment, err))
 	}
-	if choices, err = g.announce(id, spellAbilityIn(g.characteristicsAs(id, pr.way.As)), choices, p); err != nil {
+	if choices, err = g.announce(id, spellAbilityIn(g.spell(cc, pr.way.As)), choices, p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	if err = g.checkPaid(p, id, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	g.putOnStack(p, pr, choices)
+	g.putOnStack(p, pr, choices, cost)
 	return nil
 }
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
-// and has them pay its total cost (601.2h), after which it becomes cast (601.2i); they then receive priority (117.3c).
+// and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
+// they then receive priority (117.3c).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
-func (g *Game) putOnStack(p PlayerID, pr proposal, choices CastChoices) {
+func (g *Game) putOnStack(p PlayerID, pr proposal, choices CastChoices, cost Cost) {
 	id := pr.id
-	cost := payable(g.totalCost(p, pr), pr) // 609.4b
 	if pr.way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
