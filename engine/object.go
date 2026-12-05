@@ -176,7 +176,8 @@ type layerCache struct {
 
 // testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it against
 // the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
-var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam: only the tests set it, once, before any game
+// The tests set it before any game; UncheckedLayerCache unsets it while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
+var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
 // (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
