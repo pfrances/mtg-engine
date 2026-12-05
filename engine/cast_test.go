@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule601_2a_CastingPutsTheCardOnTheStack checks 601.2a, 117.3c: casting a spell moves the card from the caster's hand to the top of the stack,
@@ -312,9 +313,12 @@ func TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast(t *testing.T) {
 func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct{ permits, card, line string }{
-		{"Lurrus of the Dream-Den", "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)"},
-		{"Kess, Dissident Mage", "Opt", "graveyard, mana cost: {U} via Kess, Dissident Mage (can't pay)"},
+	for _, tc := range []struct {
+		permits, card string
+		cost          engine.Cost
+	}{
+		{"Lurrus of the Dream-Den", "Grizzly Bears", manaCost(1, G)},
+		{"Kess, Dissident Mage", "Opt", manaCost(0, U)},
 	} {
 		t.Run(tc.permits, func(t *testing.T) {
 			t.Parallel()
@@ -323,14 +327,56 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, tc.permits)
 			engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 			engine.PutInGraveyard(g, 0, tc.card)
-			if got := castLines(g, 0, tc.card); !slices.Equal(got, []string{tc.line}) {
-				t.Errorf("on its controller's turn, cast %s = %q, want %q", tc.card, got, tc.line)
-			}
+			wantOffers(t, g, tc.card, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: tc.permits, Cost: tc.cost}) // on its controller's turn
 			mustPassUntil(t, g, 2, engine.StepUpkeep)
 			priorityTo(t, g, 0)
-			if got := castLines(g, 0, tc.card); len(got) > 0 {
-				t.Errorf("on another player's turn, cast %s = %q, want nothing", tc.card, got)
-			}
+			wantOffers(t, g, tc.card) // on another player's turn
 		})
+	}
+}
+
+// What a player may begin to cast a card as is a [engine.Proposal] (601.2a-b, 601.3): the way, the permission and the optional costs,
+// which an action lists and the player hands back as their choices.
+func TestRule601_2b_AnActionsProposalIsCastAsListed(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Omniscience")
+	rout := engine.PutInHand(g, 0, "Rout")[0]
+	free := engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}
+	var listed []engine.Action
+	for _, a := range g.Actions(0) {
+		if a.Kind == engine.ActionCast && a.Object == rout && a.Way == free && len(a.Optional) == 0 {
+			listed = append(listed, a)
+		}
+	}
+	if len(listed) != 1 {
+		t.Fatalf("Actions(0) lists %d ways to cast Rout without paying its mana cost, want 1", len(listed))
+	}
+
+	if err := g.CastSpell(0, rout, engine.CastChoices{Proposal: listed[0].Proposal}); err != nil {
+		t.Fatalf("CastSpell(Rout, %+v) = %v", listed[0].Proposal, err)
+	}
+
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
+		t.Errorf("Stack() = %q, want Rout, cast for {0} with no mana", got)
+	}
+}
+
+// A proposal's way names the zone the card is cast from (601.2a): a card in the hand isn't cast from the graveyard, and the zero zone is
+// the one it is in.
+func TestRule601_2a_ProposalFromAnotherZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	opt := engine.PutInHand(g, 0, "Opt")[0]
+	engine.AddMana(g, 0, engine.ColorBlue)
+
+	err := g.CastSpell(0, opt, engine.CastChoices{Way: engine.CastWay{From: model.ZoneGraveyard}})
+	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStagePermission || !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(Opt from the graveyard, in hand) = %v, want %v at stage %v", err, engine.ErrNoSuchWay, engine.CastStagePermission)
+	}
+	if err := g.CastSpell(0, opt, engine.CastChoices{}); err != nil {
+		t.Errorf("CastSpell(Opt) = %v, want it cast from the hand", err)
 	}
 }

@@ -2,10 +2,11 @@ package engine
 
 // PROTOTYPE (explore/cast-pipeline): whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
 //
-//  1. permissions ([Game.covers]): the permission the player casts it through allows it, from the zone it is in, for the cost they chose (601.3);
+//  1. permissions ([Game.permits]): the permission the player casts it through allows it, from the zone it is in, for the cost they chose,
+//     with its mana value (601.3);
 //  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a),
 //     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
-//  3. prohibitions ([prohibited]): none applies (101.2, 601.3);
+//  3. prohibitions ([forbiddingRules]): none applies (101.2, 601.3), for the values of X the permission allows too ([spellX], 601.3a);
 //  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
@@ -252,15 +253,15 @@ func (g *Game) gameRules() model.CastRules {
 	}}
 }
 
-// proposal is a spell a player proposes to cast, with the choices they make as they do (601.2a-b): the way, the permission, the optional costs paid
-// (indices into the card's), and X, which is set once a proposal matches the choices; xs is, once [Game.canBegin] checked it, the values of X it may be cast with.
+// proposal is a spell a player proposes to cast, with the choices they make as they do (601.2a-b): the [Proposal], with the rule of its permission,
+// and X, which is set once a proposal matches the choices; xs is, once [Game.canBegin] checked it, the values of X it may be cast with.
 type proposal struct {
-	id       ObjectID
-	way      CastWay
-	perm     rule[model.CastPermission]
-	optional []int
-	x        int
-	xs       XValues
+	Proposal
+
+	id   ObjectID
+	perm rule[model.CastPermission] // Via is its ref
+	x    int
+	xs   XValues
 }
 
 // proposals returns the spells the player could propose by casting the card from the zone it is in, before any is checked and with X still 0:
@@ -280,7 +281,7 @@ func (g *Game) proposals(cc *castCtx) []proposal {
 		for _, as := range forms {
 			for _, way := range g.waysThrough(id, as, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
-					props = append(props, proposal{id: id, way: way, perm: perm, optional: opt})
+					props = append(props, proposal{Way: way, Via: perm.ref, Optional: opt, id: id, perm: perm})
 				}
 			}
 		}
@@ -350,30 +351,40 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a).
 func (g *Game) casting(cc *castCtx, pr proposal) model.Casting {
 	p := cc.p
-	spell := g.objectWith(pr.id, g.spell(cc, pr.way.As))
-	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, pr.x, p, pr.way.As
-	return model.Casting{Player: p, Spell: spell, From: pr.way.From, Cost: pr.way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
+	spell := g.objectWith(pr.id, g.spell(cc, pr.Way.As))
+	spell.Zone, spell.X, spell.Controller, spell.As = zoneStack, pr.x, p, pr.Way.As
+	return model.Casting{Player: p, Spell: spell, From: pr.Way.From, Cost: pr.Way.Cost, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p)}
 }
 
-// covers reports whether the permission allows the casting (stage 1), but for its mana value: whose turn it is, its filter,
-// and how many spells were cast through it this turn.
-func (g *Game) covers(perm rule[model.CastPermission], c model.Casting) bool {
+// permits reports whether the permission the proposal is cast through allows the casting (stage 1, 601.3): whose turn it is, its filter,
+// the mana values it allows, for the value of X chosen or, X still to be chosen, for some value, and how many spells were cast through it this turn.
+func (g *Game) permits(pr proposal, c model.Casting, s spellX) bool {
+	perm := pr.perm
 	if perm.r.OnYourTurn && c.Active != perm.view.you {
 		return false
 	}
-	if !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) {
+	if !blindToX(c, func(c model.Casting) bool { return perm.r.Spells(perm.view, c) }) || !s.allows(permissionLimit(perm, c)) {
 		return false
 	}
 	if perm.r.PerTurn == 0 {
 		return true
 	}
 	used := 0
-	for _, s := range g.castThisTurn {
-		if s.via == perm.ref {
+	for _, cast := range g.castThisTurn {
+		if cast.via == perm.ref {
 			used++
 		}
 	}
 	return used < perm.r.PerTurn
+}
+
+// permissionLimit returns the mana values the permission allows, as Lurrus's "mana value 2 or less", or nil for every one.
+func permissionLimit(perm rule[model.CastPermission], c model.Casting) *model.Numbers {
+	if perm.r.ManaValue == nil {
+		return nil
+	}
+	n := blindToX(c, func(c model.Casting) model.Numbers { return perm.r.ManaValue(perm.view, c) })
+	return &n
 }
 
 // timing reports whether the player may cast the spell now (stage 2): at sorcery speed, or any time if it is an instant or has flash (117.1a, 702.8a),
@@ -385,7 +396,7 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 // asThoughFlash reports whether player p may cast the proposal as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
 func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash []rule[model.CastFilter]) bool {
-	for _, i := range pr.optional {
+	for _, i := range pr.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
 		}
@@ -393,78 +404,78 @@ func asThoughFlash(p PlayerID, pr proposal, def *CardDef, c model.Casting, flash
 	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && r.r(r.view, c) })
 }
 
-// checkProposal returns why the player can't cast the proposal, through stages 1 to 3, as a [CastError], or nil.
-// When beginning, X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a),
-// and the proposal may begin if there is one. Otherwise xs is the value chosen, if it is legal (601.2e).
-func (g *Game) checkProposal(cc *castCtx, pr proposal, beginning bool) (XValues, error) {
-	p, in := cc.p, g.rules(cc)
-	c := g.casting(cc, pr)
-	zero := g.xIsZero(cc, pr, c)
-	def := g.copiable(pr.id, pr.way.As)
-	switch {
-	case !g.covers(pr.perm, c):
-		return XValues{}, refused(CastStagePermission, ErrNoPermission)
-	case !timing(c, asThoughFlash(p, pr, def, c, in.flash)):
-		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
-	case pr.x > 0 && zero:
-		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
-	}
-	// The mana values each rule covers, then which values of X give one: a threshold is passed or not past it, and a parity alternates.
-	bound := 0
-	var permits *model.Numbers
-	if f := pr.perm.r.ManaValue; f != nil {
-		n := blindToX(c, func(c model.Casting) model.Numbers { return f(pr.perm.view, c) })
-		permits, bound = &n, max(bound, n.Bound())
-	}
-	type forbidding struct {
-		r  rule[model.CastProhibition]
-		mv *model.Numbers // nil: every mana value
-	}
-	var forbids []forbidding
-	for _, r := range in.prohibs {
+// forbidding is a prohibition in force whose filter covers the spell (stage 3), with the mana values it forbids: nil for every one.
+type forbidding struct {
+	r  rule[model.CastProhibition]
+	mv *model.Numbers
+}
+
+// forbiddingRules returns the prohibitions in force whose filter covers the casting, whatever its mana value.
+func forbiddingRules(prohibs []rule[model.CastProhibition], c model.Casting) []forbidding {
+	var fs []forbidding
+	for _, r := range prohibs {
 		if !blindToX(c, func(c model.Casting) bool { return r.r.Spells(r.view, c) }) {
 			continue
 		}
 		f := forbidding{r: r}
 		if r.r.ManaValue != nil {
 			n := blindToX(c, func(c model.Casting) model.Numbers { return r.r.ManaValue(r.view, c) })
-			f.mv, bound = &n, max(bound, n.Bound())
+			f.mv = &n
 		}
-		forbids = append(forbids, f)
+		fs = append(fs, f)
 	}
-	mv := func(x int) int { s := c.Spell; s.X = x; return s.ManaValue() }
-	permitted := func(x int) bool { return permits == nil || permits.Has(mv(x)) }
-	forbidsX := func(f forbidding, x int) bool { return f.mv == nil || f.mv.Has(mv(x)) }
-	// prohibited returns the refusal that names the rules of fs.
-	prohibited := func(fs []forbidding) error {
-		rs := make([]rule[model.CastProhibition], len(fs))
-		for i, f := range fs {
-			rs[i] = f.r
-		}
-		return refused(CastStageProhibition, prohibitedBy(rs))
+	return fs
+}
+
+// manaValuesOf returns the mana values each of fs forbids.
+func manaValuesOf(fs []forbidding) []*model.Numbers {
+	mvs := make([]*model.Numbers, len(fs))
+	for i, f := range fs {
+		mvs[i] = f.mv
 	}
-	if !beginning || c.Spell.ManaCost.X == 0 || zero {
-		x := pr.x
-		if !permitted(x) {
-			return XValues{}, refused(CastStagePermission, ErrNoPermission)
-		}
-		if fs := slices.DeleteFunc(slices.Clone(forbids), func(f forbidding) bool { return !forbidsX(f, x) }); len(fs) > 0 {
+	return mvs
+}
+
+// prohibited returns the refusal that names the rules of fs.
+func prohibited(fs []forbidding) error {
+	rs := make([]rule[model.CastProhibition], len(fs))
+	for i, f := range fs {
+		rs[i] = f.r
+	}
+	return refused(CastStageProhibition, prohibitedBy(rs))
+}
+
+// checkProposal returns why the player can't cast the proposal, through stages 1 to 3, as a [CastError], or nil: the permission with the mana values
+// it allows ([Game.permits]), the timing ([timing]), then the prohibitions (601.3). When beginning, X isn't chosen yet: xs is the values of X that
+// the permission's mana values allow and no prohibition's forbids (601.3a), and the proposal may begin if there is one.
+// Otherwise xs is the value chosen, if it is legal (601.2e).
+func (g *Game) checkProposal(cc *castCtx, pr proposal, beginning bool) (XValues, error) {
+	in := g.rules(cc)
+	c := g.casting(cc, pr)
+	zero := g.xIsZero(cc, pr, c)
+	s := spellX{manaValue: manaValueWithX(c.Spell), x: pr.x, choosing: beginning && c.Spell.ManaCost.X > 0 && !zero}
+	if zero {
+		s.x = 0 // 107.3b
+	}
+	switch {
+	case !g.permits(pr, c, s):
+		return XValues{}, refused(CastStagePermission, ErrNoPermission)
+	case !timing(c, asThoughFlash(cc.p, pr, g.copiable(pr.id, pr.Way.As), c, in.flash)):
+		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
+	case pr.x > 0 && zero:
+		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
+	}
+	limit, forbids := permissionLimit(pr.perm, c), forbiddingRules(in.prohibs, c)
+	if !s.choosing {
+		if fs := forbiddenBy(s, forbids, func(f forbidding) *model.Numbers { return f.mv }); len(fs) > 0 {
 			return XValues{}, prohibited(fs) // every rule that forbids the value chosen (601.2e)
 		}
 		if c.Spell.ManaCost.X == 0 {
 			return XValues{}, nil
 		}
-		return onlyX(x), nil
+		return onlyX(s.x), nil
 	}
-	if solveX(permitted, bound).None() {
-		return XValues{}, refused(CastStagePermission, ErrNoPermission)
-	}
-	// allowed returns the values of X the permission allows and none of fs forbids.
-	allowed := func(fs []forbidding) XValues {
-		return solveX(func(x int) bool {
-			return permitted(x) && !slices.ContainsFunc(fs, func(f forbidding) bool { return forbidsX(f, x) })
-		}, bound)
-	}
+	allowed := func(fs []forbidding) XValues { return s.allowed(limit, manaValuesOf(fs)) }
 	xs := allowed(forbids)
 	if xs.None() {
 		return xs, prohibited(leavingNoX(forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
@@ -472,31 +483,17 @@ func (g *Game) checkProposal(cc *castCtx, pr proposal, beginning bool) (XValues,
 	return xs, nil
 }
 
-// leavingNoX returns the rules a refusal to begin to cast a spell names, out of fs, which together leave no value of X (601.3a), as none says:
-// each rule that alone leaves none, as with a value chosen (601.2e); if none does, fs without each rule the others left already cover,
-// tried from the last.
-func leavingNoX[F any](fs []F, leaveNone func([]F) bool) []F {
-	var alone []F
-	for _, f := range fs {
-		if leaveNone([]F{f}) {
-			alone = append(alone, f)
-		}
+// manaValueWithX returns the spell's mana value for each value of X (202.3e).
+func manaValueWithX(spell model.Object) func(x int) int {
+	return func(x int) int {
+		spell.X = x
+		return spell.ManaValue()
 	}
-	if len(alone) > 0 {
-		return alone
-	}
-	kept := slices.Clone(fs)
-	for i := range slices.Backward(fs) {
-		if without := slices.Delete(slices.Clone(kept), i, i+1); leaveNone(without) {
-			kept = without
-		}
-	}
-	return kept
 }
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func (g *Game) xIsZero(cc *castCtx, pr proposal, c model.Casting) bool {
-	return c.Spell.ManaCost.X > 0 && pr.way.Cost != "" && g.namedCost(cc, c.Spell, pr.way.Cost).Mana.X == 0
+	return c.Spell.ManaCost.X > 0 && pr.Way.Cost != "" && g.namedCost(cc, c.Spell, pr.Way.Cost).Mana.X == 0
 }
 
 // testHookXRead, if set, is called when a rule's filter, or the mana values it names, read X: a card written wrong, which tests set it to catch.
@@ -550,16 +547,19 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (proposal, error) {
 	if choices.X < 0 {
 		return proposal{}, refused(CastStageCost, ErrIllegalX) // 107.1b, 107.3a
 	}
-	if g.spell(cc, choices.As).types.Has(CardTypeLand) {
+	way := choices.Way
+	if way.From == 0 {
+		way.From = g.objects[cc.id].zone // from where it is
+	}
+	if g.spell(cc, way.As).types.Has(CardTypeLand) {
 		return proposal{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	way := CastWay{From: g.objects[cc.id].zone, Cost: choices.Cost, As: choices.As}
 	var legal []proposal
 	err, matched := refused(CastStagePermission, ErrNoPermission), false
 	var furthest CastStage
 	props := g.proposals(cc)
 	for _, pr := range props {
-		if pr.way != way || !slices.Equal(pr.optional, choices.Optional) || (choices.Via != Permission{} && pr.perm.ref != choices.Via) {
+		if pr.Way != way || !slices.Equal(pr.Optional, choices.Optional) || (choices.Via != Permission{} && pr.Via != choices.Via) {
 			continue
 		}
 		matched = true
@@ -589,17 +589,17 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (proposal, error) {
 func (g *Game) totalCost(cc *castCtx, pr proposal) Cost {
 	id := pr.id
 	c := g.casting(cc, pr)
-	def := g.copiable(id, pr.way.As)
+	def := g.copiable(id, pr.Way.As)
 	v := g.view(id, cc.p)
 	base := model.Cost{Mana: c.Spell.ManaCost}
-	if pr.way.Cost != "" {
-		base = g.namedCost(cc, c.Spell, pr.way.Cost) // 118.9
+	if pr.Way.Cost != "" {
+		base = g.namedCost(cc, c.Spell, pr.Way.Cost) // 118.9
 	}
 	if def.Cast != nil {
 		base = def.Cast(v, base) // 118.9d
 	}
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
-	for _, i := range pr.optional {
+	for _, i := range pr.Optional {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
 	if tax := pr.perm.r.Tax; tax > 0 {

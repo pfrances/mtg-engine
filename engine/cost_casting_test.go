@@ -46,11 +46,14 @@ func TestRule601_2f_ThaliaTaxesStompAsAnInstant(t *testing.T) {
 
 	// Bonecrusher Giant, a creature spell: {2}{R}, not taxed.
 	// Stomp, an instant spell: {1}{R} + {1} = {2}{R}.
-	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {2}{R} as Stomp (can't pay)")
+	wantOffers(t, g, "Bonecrusher Giant",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(2, R)},
+	)
 
 	engine.AddMana(g, 0, engine.ColorRed)
 	engine.AddMana(g, 0, engine.ColorRed)
-	err := g.CastSpell(0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))})
+	err := g.CastSpell(0, giant, engine.CastChoices{Way: engine.CastWay{As: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Stomp) with {R}{R} error = %v, want %v: it costs {2}{R}", err, engine.ErrNotEnoughMana)
 	}
@@ -67,7 +70,10 @@ func TestRule601_2f_CostEffectReadsTheFormCast(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Taxing Storybook")
 
 	// Bonecrusher Giant, a Giant: {2}{R}, not taxed. Stomp, an Adventure: {1}{R} + {1} = {2}{R}.
-	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {2}{R} as Stomp (can't pay)")
+	wantOffers(t, g, "Bonecrusher Giant",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(2, R)},
+	)
 }
 
 // TestRule601_2f_CostEffectReadsTheZoneCastFrom checks 601.2a, 601.2f, 716.3d: "spells cast from exile" is the zone the spell is cast from;
@@ -83,11 +89,14 @@ func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Exile Toll")
 
 	// From the hand, not taxed: Bonecrusher Giant {2}{R}, Stomp {1}{R}.
-	checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {1}{R} as Stomp (can't pay)")
-	mustCastID(t, g, 0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
+	wantOffers(t, g, "Bonecrusher Giant",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(1, R)},
+	)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{As: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
 	mustResolveStack(t, g)
 	// From exile, after Stomp resolved (716.3d): {2}{R} + {1} = {3}{R}.
-	checkLines(t, g, "Bonecrusher Giant", "exile, mana cost: {3}{R} (can't pay)")
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Cost: manaCost(3, R)})
 }
 
 // TestRule118_9_AlternativeCostsOfTheFormCast checks 118.9, 601.2b, 716.3a-b: the alternative costs a spell may be cast for are the form's:
@@ -109,12 +118,16 @@ func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
 	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
 	card := engine.PutInHand(g, 0, "Hedge Giant")[0]
 
-	checkLines(t, g, "Hedge Giant", "hand, mana cost: {3}{G} (can't pay)", "hand, shortcut: {G} (can't pay)",
-		"hand, mana cost: {1}{G} as Pruning (can't pay)", "hand, trim: {0} as Pruning")
-	if err := g.CastSpell(0, card, engine.CastChoices{As: "Pruning", Cost: "shortcut"}); !errors.Is(err, engine.ErrNoSuchWay) {
+	wantOffers(t, g, "Hedge Giant",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(3, G)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: "shortcut"}, Cost: manaCost(0, G)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Pruning"}, Cost: manaCost(1, G)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: "trim", As: "Pruning"}, Cost: manaCost(0), Payable: true},
+	)
+	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{As: "Pruning", Cost: "shortcut"}}); !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(Pruning for shortcut) error = %v, want %v: Pruning has no such cost", err, engine.ErrNoSuchWay)
 	}
-	if err := g.CastSpell(0, card, engine.CastChoices{Cost: "trim"}); !errors.Is(err, engine.ErrNoSuchWay) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{Cost: "trim"}}); !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(Hedge Giant for trim) error = %v, want %v: Hedge Giant has no such cost", err, engine.ErrNoSuchWay)
 	}
 }
@@ -137,7 +150,7 @@ func TestRule118_9_UsingACostTheFormDoesntHave(t *testing.T) {
 	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
 	engine.PutInGraveyard(g, 0, "Hedge Giant")
 
-	checkLines(t, g, "Hedge Giant", "graveyard, shortcut: {G} via Hedge Giant (can't pay)")
+	wantOffers(t, g, "Hedge Giant", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: "shortcut"}, Via: "Hedge Giant", Cost: manaCost(0, G)})
 }
 
 // TestRule305_9_ALandIsCastOnlyAsANonlandForm checks 305.9, 601.3e, 716.3a: the form cast is what is evaluated, so a land card may be cast as its
@@ -156,12 +169,12 @@ func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
 	card := engine.PutInHand(g, 0, "Storied Lodge")[0]
 	prototype := engine.PutInHand(g, 0, "Prototype Arbor")[0]
 
-	checkLines(t, g, "Storied Lodge", "hand, mana cost: {G} as Tall Tale (can't pay)")
+	wantOffers(t, g, "Storied Lodge", castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Tall Tale"}, Cost: manaCost(0, G)})
 	if err := g.CastSpell(0, card, engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(Storied Lodge) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
-	checkLines(t, g, "Prototype Arbor")
-	if err := g.CastSpell(0, prototype, engine.CastChoices{As: model.FormPrototype}); !errors.Is(err, engine.ErrCantCastLand) {
+	wantOffers(t, g, "Prototype Arbor")
+	if err := g.CastSpell(0, prototype, engine.CastChoices{Way: engine.CastWay{As: model.FormPrototype}}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(Prototype Arbor prototyped) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 }

@@ -1,71 +1,94 @@
 package engine_test
 
-// PROTOTYPE (explore/cast-pipeline): each scenario puts one card that permits or prohibits casting into a game, and checks what Game.Actions offers
-// player 0 for the card it is about, through the five stages. Run it with
-//
-//	go test ./engine -run TestPrototypePipeline -v
-//
-// Each line reads: the zone, the cost it is cast for, its total cost, then the permission's source if it isn't the rules, and the values of X
-// if the rules allow only some.
+// Each test puts the cards that permit or prohibit casting into a game, and checks what Game.Actions offers player 0 for the card it is about,
+// through the stages of casting (601.2, 601.3): the permission, the timing, the prohibitions, the total cost, then the payment.
 
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
-	"strings"
 	"testing"
 
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
 
-var zoneNames = map[model.Zone]string{
-	model.ZoneHand: "hand", model.ZoneGraveyard: "graveyard", model.ZoneExile: "exile", model.ZoneLibrary: "library", model.ZoneCommand: "command",
+const W, U, B, R, G = engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen
+
+// castOffer is an action to cast a card as a test expects [engine.Game.Actions] to list it: its proposal, with the permission by the name of its
+// source ("" for the rules of the game), the values of X it may be cast with ("" for any), its total cost and whether the player can pay it.
+type castOffer struct {
+	Way      engine.CastWay
+	Via      string
+	Optional []int
+	X        string
+	Cost     engine.Cost
+	Payable  bool
 }
 
-// castLines returns what Actions offers player p for casting the cards of that name, one line for each way.
-func castLines(g *engine.Game, p engine.PlayerID, name string) []string {
-	var lines []string
+// String returns the offer as a failure message shows it.
+func (o castOffer) String() string {
+	return fmt.Sprintf("{%+v via %q optional %v X %q cost %s+%dX payable %t}", o.Way, o.Via, o.Optional, o.X, formatCost(o.Cost), o.Cost.Mana.X, o.Payable)
+}
+
+// castOffers returns the actions to cast the cards of that name that Actions offers player p, in order.
+func castOffers(g *engine.Game, p engine.PlayerID, name string) []castOffer {
+	var offers []castOffer
 	for _, a := range g.Actions(p) {
 		if a.Kind != engine.ActionCast || g.Name(a.Object) != name {
 			continue
 		}
-		cost := a.Way.Cost
-		if cost == "" {
-			cost = "mana cost"
-		}
-		line := fmt.Sprintf("%s, %s: %s", zoneNames[a.Way.From], cost, formatCost(a.Cost))
+		o := castOffer{Way: a.Way, Optional: a.Optional, Cost: a.Cost, Payable: a.Payable}
 		if a.Via.Source() != 0 {
-			line += " via " + g.Name(a.Via.Source())
+			o.Via = g.Name(a.Via.Source())
 		}
 		if !a.X.Any() {
-			line += " X " + a.X.String()
+			o.X = a.X.String()
 		}
-		if a.Way.As != "" {
-			line += " as " + a.Way.As
-		}
-		if len(a.Optional) > 0 {
-			line += fmt.Sprintf(" optional %v", a.Optional)
-		}
-		if !a.Payable {
-			line += " (can't pay)"
-		}
-		lines = append(lines, line)
+		offers = append(offers, o)
 	}
-	return lines
+	return offers
 }
 
-func checkLines(t *testing.T, g *engine.Game, name string, want ...string) {
+// wantOffers checks that Actions offers player 0 those actions to cast the cards of that name, in that order; none if it can't cast them.
+func wantOffers(t *testing.T, g *engine.Game, name string, want ...castOffer) {
 	t.Helper()
-	got := castLines(g, 0, name)
-	t.Logf("%-22s %s", name+":", strings.Join(got, " | "))
-	if len(got) == 0 {
-		t.Logf("%-22s (can't be cast)", "")
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("cast %s:\n got  %q\n want %q", name, got, want)
+	if got := castOffers(g, 0, name); !reflect.DeepEqual(got, want) {
+		t.Errorf("Actions(0) to cast %s:\n got  %v\n want %v", name, got, want)
 	}
 }
+
+// manaCost returns the cost of that much generic mana and those mana symbols.
+func manaCost(generic int, symbols ...engine.Color) engine.Cost {
+	c := engine.Cost{Mana: engine.ManaCost{Generic: generic}}
+	for _, s := range symbols {
+		c.Mana.Symbols[s]++
+	}
+	return c
+}
+
+// withX returns the cost with an {X} besides.
+func withX(c engine.Cost) engine.Cost {
+	c.Mana.X = 1
+	return c
+}
+
+// withLife returns the cost with n life to pay besides.
+func withLife(c engine.Cost, n int) engine.Cost {
+	c.Life = engine.Fixed(n)
+	return c
+}
+
+// xSorcery returns a noncreature spell with mana value 2 + X, which no card of the catalog is.
+func xSorcery() *engine.CardDef {
+	return &engine.CardDef{Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery)}
+}
+
+const (
+	winnower = "Your opponents can't cast spells with even mana values."
+	lavinia  = "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls."
+)
 
 func mustCastID(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID, choices engine.CastChoices, colors ...engine.Color) {
 	t.Helper()
@@ -99,440 +122,564 @@ func endStep(g *engine.Game) {
 
 func lastIn(ids []engine.ObjectID) engine.ObjectID { return ids[len(ids)-1] }
 
-func TestPrototypePipeline(t *testing.T) {
-	const W, U, B, R = engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed
+// TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow checks 601.3: Lurrus: a permission with a filter, a count and a window.
+func TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow(t *testing.T) {
+	t.Parallel()
 
-	t.Run("1 Lurrus: a permission with a filter, a count and a window", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-		engine.PutInGraveyard(g, 0, "Grizzly Bears")
-		engine.PutInGraveyard(g, 0, "Timeline Culler")
-		checkLines(t, g, "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)")
-		// Timeline Culler has its own permission for warp, and Lurrus allows its mana cost.
-		checkLines(t, g, "Timeline Culler", "graveyard, warp: {B} + 2 life via Timeline Culler (can't pay)", "graveyard, mana cost: {B}{B} via Lurrus of the Dream-Den (can't pay)")
-		mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{}, B, B) // Timeline Culler for its mana cost: through Lurrus
-		mustResolveStack(t, g)
-		checkLines(t, g, "Grizzly Bears") // once each turn: used up
-	})
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Timeline Culler")
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
+	// Timeline Culler has its own permission for warp, and Lurrus allows its mana cost.
+	wantOffers(t, g, "Timeline Culler",
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: model.WarpCost}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)},
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(0, B, B)},
+	)
+	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{}, B, B) // Timeline Culler for its mana cost: through Lurrus
+	mustResolveStack(t, g)
+	wantOffers(t, g, "Grizzly Bears") // once each turn: used up
+}
 
-	t.Run("1 Two Lurrus: which permission is the player's choice", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-		engine.PutInGraveyard(g, 0, "Grizzly Bears")
-		engine.PutInGraveyard(g, 0, "Grizzly Bears")
-		lurrus := "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)"
-		checkLines(t, g, "Grizzly Bears", lurrus, lurrus, lurrus, lurrus) // two cards, two permissions each
-		for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen} {
-			engine.AddMana(g, 0, c)
-		}
-		bears := lastIn(g.Graveyard(0))
-		if err := g.CastSpell(0, bears, engine.CastChoices{}); !errors.Is(err, engine.ErrWhichPermission) {
-			t.Fatalf("CastSpell(Grizzly Bears) without a permission = %v, want ErrWhichPermission", err)
-		}
-		var via []engine.Permission
-		for _, a := range g.Actions(0) {
-			if a.Kind == engine.ActionCast && a.Object == bears {
-				via = append(via, a.Via)
-			}
-		}
-		mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
-		mustResolveStack(t, g)
-		checkLines(t, g, "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den") // the other one is left
-		mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{})                             // the only one now
-	})
+// TestRule601_3_WhichPermissionIsThePlayersChoice checks 601.3: Two Lurrus: which permission is the player's choice.
+func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
+	t.Parallel()
 
-	t.Run("1 Kess: exile instead, a replacement that comes with the permission", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Kess, Dissident Mage")
-		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-		engine.PutInGraveyard(g, 0, "Swords to Plowshares")
-		checkLines(t, g, "Swords to Plowshares", "graveyard, mana cost: {W} via Kess, Dissident Mage (can't pay)")
-		mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
-		mustResolveStack(t, g)
-		if names := names(g, g.Exile()); !slices.Contains(names, "Swords to Plowshares") {
-			t.Errorf("exile = %v, want Swords to Plowshares there", names)
-		}
-	})
-
-	t.Run("1 Bolas's Citadel: a required alternative cost given by the permission", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
-		engine.PutOnTopOfLibrary(g, 0, "Lashwhip Predator")
-		checkLines(t, g, "Lashwhip Predator", "library, life: {0} + 6 life via Bolas's Citadel")
-		engine.PutOntoBattlefield(g, 1, "Trinisphere")
-		checkLines(t, g, "Lashwhip Predator", "library, life: {3} + 6 life via Bolas's Citadel (can't pay)")
-		engine.PutOntoBattlefield(g, 1, "Drannith Magistrate")
-		checkLines(t, g, "Lashwhip Predator") // 101.2: "can't" wins
-	})
-
-	t.Run("1 Omniscience: an optional alternative cost from the hand, then the cost stage", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Omniscience")
-		engine.PutInHand(g, 0, "Rout")
-		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)",
-			"hand, without paying its mana cost: {0} via Omniscience", "hand, without paying its mana cost: {2} via Omniscience optional [0] (can't pay)")
-		engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
-		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
-			"hand, without paying its mana cost: {1} via Omniscience (can't pay)", "hand, without paying its mana cost: {3} via Omniscience optional [0] (can't pay)")
-		engine.PutOntoBattlefield(g, 2, "Trinisphere")
-		checkLines(t, g, "Rout", "hand, mana cost: {4}{W}{W} (can't pay)", "hand, mana cost: {6}{W}{W} optional [0] (can't pay)",
-			"hand, without paying its mana cost: {3} via Omniscience (can't pay)", "hand, without paying its mana cost: {3} via Omniscience optional [0] (can't pay)")
-	})
-
-	t.Run("1 Garruk's Horde: the top of the library, for the spell's own costs", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Garruk's Horde")
-		engine.PutOnTopOfLibrary(g, 0, "Rout")
-		checkLines(t, g, "Rout")
-		engine.PutOnTopOfLibrary(g, 0, "Nova Hellkite")
-		checkLines(t, g, "Nova Hellkite", "library, mana cost: {3}{R}{R} via Garruk's Horde (can't pay)") // not warp: it is from the hand only (702.185a)
-	})
-
-	t.Run("1 Light Up the Stage: a permission created by a resolution, for two objects, until the end of your next turn", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOnTopOfLibrary(g, 0, "Grizzly Bears", "Swords to Plowshares")
-		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
-		mustResolveStack(t, g)
-		checkLines(t, g, "Swords to Plowshares", "exile, mana cost: {W} via Light Up the Stage (can't pay)")
-		checkLines(t, g, "Grizzly Bears", "exile, mana cost: {1}{G} via Light Up the Stage (can't pay)")
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Swords to Plowshares", "exile, mana cost: {W} via Light Up the Stage (can't pay)")
-		checkLines(t, g, "Grizzly Bears") // a creature, on another player's turn
-		endStep(g)
-		mustPassUntil(t, g, 5, engine.StepPrecombatMain)
-		checkLines(t, g, "Grizzly Bears", "exile, mana cost: {1}{G} via Light Up the Stage (can't pay)")
-		mustPassUntil(t, g, 6, engine.StepUpkeep)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Swords to Plowshares") // over at the end of player 0's next turn
-	})
-
-	t.Run("1 and 5 Hostage Taker: another player's card, and mana of any type", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
-		mustResolveStack(t, g) // the creature, then its trigger: Grizzly Bears is the only legal target
-		checkLines(t, g, "Grizzly Bears", "exile, mana cost: {1}{G} via Hostage Taker (can't pay)")
-		engine.AddMana(g, 0, B)
-		engine.AddMana(g, 0, B)
-		checkLines(t, g, "Grizzly Bears", "exile, mana cost: {1}{G} via Hostage Taker") // {B}{B} pays {1}{G} (609.4b)
-	})
-
-	t.Run("2 Rout and Vedalken Orrery: flash for more, flash for free, and a prohibition over both", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutInHand(g, 0, "Rout", "Grizzly Bears")
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Rout", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)") // 601.3c: paying {2} is the player's choice
-		checkLines(t, g, "Grizzly Bears")
-		engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
-		checkLines(t, g, "Rout", "hand, mana cost: {3}{W}{W} (can't pay)", "hand, mana cost: {5}{W}{W} optional [0] (can't pay)")
-		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)")
-		engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler")
-		checkLines(t, g, "Rout")
-		checkLines(t, g, "Grizzly Bears")
-	})
-
-	t.Run("2 Vedalken Orrery: the spell is cast as though it had flash, and doesn't have it (601.3b)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
-		if bears := lastIn(g.Stack()); engine.HasKeyword(g, bears, model.KeywordFlash) {
-			t.Errorf("Grizzly Bears cast through Vedalken Orrery has flash on the stack")
-		}
-	})
-
-	t.Run("2 Lurrus and Vedalken Orrery: a permission from one, the timing from the other", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-		engine.PutInGraveyard(g, 0, "Grizzly Bears")
-		mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Grizzly Bears")
-		engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
-		checkLines(t, g, "Grizzly Bears", "graveyard, mana cost: {1}{G} via Lurrus of the Dream-Den (can't pay)")
-	})
-
-	t.Run("2 Borne Upon a Wind: as though they had flash, a rule a resolution creates for the turn (611.2c)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutInHand(g, 0, "Grizzly Bears")
-		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Borne Upon a Wind")[0], engine.CastChoices{}, U, U)
-		mustResolveStack(t, g)
-		mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)") // a card it didn't affect as it began
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Grizzly Bears") // this turn only
-	})
-
-	t.Run("2 Teferi, Mage of Zhalfir: flash given to cards in every zone but the battlefield (613.1f, 702.8a)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
-		mine := engine.PutInHand(g, 0, "Grizzly Bears")[0]
-		theirs := engine.PutInHand(g, 1, "Grizzly Bears")[0]
-		onBattlefield := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-		for _, c := range []struct {
-			name string
-			id   engine.ObjectID
-			want bool
-		}{{"your card in hand", mine, true}, {"an opponent's card", theirs, false}, {"your permanent", onBattlefield, false}} {
-			if got := engine.HasKeyword(g, c.id, model.KeywordFlash); got != c.want {
-				t.Errorf("%s: has flash = %v, want %v", c.name, got, c.want)
-			}
-		}
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Grizzly Bears", "hand, mana cost: {1}{G} (can't pay)")
-	})
-
-	t.Run("3 Berserk: the card's own prohibition on timing", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-		engine.PutInHand(g, 0, "Berserk")
-		checkLines(t, g, "Berserk", "hand, mana cost: {G} (can't pay)")
-		mustPassUntil(t, g, 1, engine.StepPostcombatMain)
-		checkLines(t, g, "Berserk")
-	})
-
-	t.Run("3 Void Winnower: a prohibition the value of X can get around (601.3a)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Void Winnower")
-		engine.PutInHand(g, 0, "Grizzly Bears", "Swords to Plowshares", "Stroke of Genius")
-		checkLines(t, g, "Grizzly Bears")
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X even (can't pay)") // its mana value is 3 + X
-		for _, c := range []engine.Color{U, U, U, U} {
-			engine.AddMana(g, 0, c)
-		}
-		id := inHand(t, g, 0, "Stroke of Genius")
-		err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1})
-		wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
-		mustCastID(t, g, 0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
-	})
-
-	t.Run("3 Gaddock Teeg: a prohibition on any player, on what the spell is", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 0, "Gaddock Teeg")
-		engine.PutInHand(g, 0, "Stroke of Genius", "Rout", "Lashwhip Predator", "Swords to Plowshares")
-		// No value of X gets around "{X} in their mana costs" (601.3a).
-		checkLines(t, g, "Stroke of Genius")
-		for _, c := range []engine.Color{U, U, U, U} {
-			engine.AddMana(g, 0, c)
-		}
-		stroke := inHand(t, g, 0, "Stroke of Genius")
-		err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
-		wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with {X} in their mana costs can't be cast.")
-		checkLines(t, g, "Rout")
-		checkLines(t, g, "Lashwhip Predator", "hand, mana cost: {4}{G}{G} (can't pay)")
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-	})
-
-	t.Run("3 Lavinia and Void Winnower: the values of X that get around both (601.3a)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Lavinia, Azorius Renegade")
-		for range 3 {
-			engine.PutOntoBattlefield(g, 0, "Island")
-		}
-		engine.PutInHand(g, 0, "Stroke of Genius")
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X 0") // 3 + X no more than 3 lands
-		for range 3 {
-			engine.PutOntoBattlefield(g, 0, "Island")
-		}
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X 0, 1, 2, 3")
-		engine.PutOntoBattlefield(g, 1, "Void Winnower")
-		checkLines(t, g, "Stroke of Genius", "hand, mana cost: {2}{U} X 0, 2") // and odd
-		err := g.CastSpell(0, inHand(t, g, 0, "Stroke of Genius"), engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 4})
-		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.")
-	})
-
-	// A noncreature spell with mana value 2 + X, which no card of the catalog is.
-	xSorcery := func() *engine.CardDef {
-		return &engine.CardDef{Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery)}
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	lurrus := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)}
+	wantOffers(t, g, "Grizzly Bears", lurrus, lurrus, lurrus, lurrus) // two cards, two permissions each
+	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen} {
+		engine.AddMana(g, 0, c)
 	}
-	const winnower = "Your opponents can't cast spells with even mana values."
-	const lavinia = "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls."
+	bears := lastIn(g.Graveyard(0))
+	if err := g.CastSpell(0, bears, engine.CastChoices{}); !errors.Is(err, engine.ErrWhichPermission) {
+		t.Fatalf("CastSpell(Grizzly Bears) without a permission = %v, want ErrWhichPermission", err)
+	}
+	var via []engine.Permission
+	for _, a := range g.Actions(0) {
+		if a.Kind == engine.ActionCast && a.Object == bears {
+			via = append(via, a.Via)
+		}
+	}
+	mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
+	mustResolveStack(t, g)
+	// The other one is left, and is the only one now.
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G), Payable: true})
+	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{})
+}
 
-	t.Run("3 Void Winnower: whether the spell can be paid for is with the least X it may be cast with", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Void Winnower")
-		engine.PutCardInHand(g, 0, xSorcery())
-		engine.AddMana(g, 0, U)
-		engine.AddMana(g, 0, U)
-		checkLines(t, g, "X Sorcery", "hand, mana cost: {U}{U} X odd (can't pay)") // X = 0 gives mana value 2, which is even
-		engine.AddMana(g, 0, U)
-		checkLines(t, g, "X Sorcery", "hand, mana cost: {U}{U} X odd")
-	})
+// TestRule601_3_KessExilesInsteadThroughItsPermission checks 601.3: Kess: exile instead, a replacement that comes with the permission.
+func TestRule601_3_KessExilesInsteadThroughItsPermission(t *testing.T) {
+	t.Parallel()
 
-	t.Run("3 Lavinia and Void Winnower: a refusal says every rule that prohibits the spell", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Lavinia, Azorius Renegade")
-		engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Kess, Dissident Mage")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Swords to Plowshares")
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Kess, Dissident Mage", Cost: manaCost(0, W)})
+	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustResolveStack(t, g)
+	if names := names(g, g.Exile()); !slices.Contains(names, "Swords to Plowshares") {
+		t.Errorf("exile = %v, want Swords to Plowshares there", names)
+	}
+}
+
+// TestRule118_9_PermissionGivesARequiredAlternativeCost checks 118.9, 601.3: Bolas's Citadel: a required alternative cost given by the permission.
+func TestRule118_9_PermissionGivesARequiredAlternativeCost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
+	engine.PutOnTopOfLibrary(g, 0, "Lashwhip Predator")
+	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}, Via: "Bolas's Citadel", Cost: withLife(manaCost(0), 6), Payable: true})
+	engine.PutOntoBattlefield(g, 1, "Trinisphere")
+	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}, Via: "Bolas's Citadel", Cost: withLife(manaCost(3), 6)})
+	engine.PutOntoBattlefield(g, 1, "Drannith Magistrate")
+	wantOffers(t, g, "Lashwhip Predator") // 101.2: "can't" wins
+}
+
+// TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost checks 118.9, 601.2f: Omniscience: an optional alternative cost from the hand, then the cost stage.
+func TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Omniscience")
+	engine.PutInHand(g, 0, "Rout")
+	wantOffers(t, g, "Rout",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(3, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(2)},
+	)
+	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
+	wantOffers(t, g, "Rout",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(4, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(6, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(1)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(3)},
+	)
+	engine.PutOntoBattlefield(g, 2, "Trinisphere")
+	wantOffers(t, g, "Rout",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(4, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(6, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(3)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(3)},
+	)
+}
+
+// TestRule601_3_TopOfTheLibraryForTheSpellsOwnCosts checks 601.3, 702.185a: Garruk's Horde: the top of the library, for the spell's own costs.
+func TestRule601_3_TopOfTheLibraryForTheSpellsOwnCosts(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Garruk's Horde")
+	engine.PutOnTopOfLibrary(g, 0, "Rout")
+	wantOffers(t, g, "Rout")
+	engine.PutOnTopOfLibrary(g, 0, "Nova Hellkite")
+	wantOffers(t, g, "Nova Hellkite", castOffer{Way: engine.CastWay{From: model.ZoneLibrary}, Via: "Garruk's Horde", Cost: manaCost(3, R, R)}) // not warp: it is from the hand only (702.185a)
+}
+
+// TestRule611_2a_PermissionFromAResolutionUntilTheEndOfYourNextTurn checks 601.3, 611.2a: Light Up the Stage: a permission created by a resolution, for two objects, until the end of your next turn.
+func TestRule611_2a_PermissionFromAResolutionUntilTheEndOfYourNextTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOnTopOfLibrary(g, 0, "Grizzly Bears", "Swords to Plowshares")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
+	mustResolveStack(t, g)
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
+	wantOffers(t, g, "Grizzly Bears") // a creature, on another player's turn
+	endStep(g)
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
+	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Swords to Plowshares") // over at the end of player 0's next turn
+}
+
+// TestRule609_4b_AnotherPlayersCardWithManaOfAnyType checks 601.3, 609.4b: Hostage Taker: another player's card, and mana of any type.
+func TestRule609_4b_AnotherPlayersCardWithManaOfAnyType(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g) // the creature, then its trigger: Grizzly Bears is the only legal target
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(1, G)})
+	engine.AddMana(g, 0, B)
+	engine.AddMana(g, 0, B)
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(1, G), Payable: true}) // {B}{B} pays {1}{G} (609.4b)
+}
+
+// TestRule601_3c_FlashForMoreFlashForFreeAndAProhibitionOverBoth checks 601.3, 601.3b-c: Rout and Vedalken Orrery: flash for more, flash for free, and a prohibition over both.
+func TestRule601_3c_FlashForMoreFlashForFreeAndAProhibitionOverBoth(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Rout", "Grizzly Bears")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Rout", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)}) // 601.3c: paying {2} is the player's choice
+	wantOffers(t, g, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+	wantOffers(t, g, "Rout",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(3, W, W)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)},
+	)
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
+	engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler")
+	wantOffers(t, g, "Rout")
+	wantOffers(t, g, "Grizzly Bears")
+}
+
+// TestRule601_3b_AsThoughFlashDoesntGiveFlash checks 601.3b: Vedalken Orrery: the spell is cast as though it had flash, and doesn't have it.
+func TestRule601_3b_AsThoughFlashDoesntGiveFlash(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+	if bears := lastIn(g.Stack()); engine.HasKeyword(g, bears, model.KeywordFlash) {
+		t.Errorf("Grizzly Bears cast through Vedalken Orrery has flash on the stack")
+	}
+}
+
+// TestRule601_3b_PermissionFromOneTimingFromTheOther checks 601.3, 601.3b: Lurrus and Vedalken Orrery: a permission from one, the timing from the other.
+func TestRule601_3b_PermissionFromOneTimingFromTheOther(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
+}
+
+// TestRule611_2c_AsThoughFlashForTheTurn checks 601.3b, 611.2c: Borne Upon a Wind: as though they had flash, a rule a resolution creates for the turn.
+func TestRule611_2c_AsThoughFlashForTheTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Grizzly Bears")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Borne Upon a Wind")[0], engine.CastChoices{}, U, U)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)}) // a card it didn't affect as it began
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Grizzly Bears") // this turn only
+}
+
+// TestRule702_8a_TeferiGivesFlashOutsideTheBattlefield checks 613.1f, 702.8a: Teferi, Mage of Zhalfir: flash given to cards in every zone but the battlefield.
+func TestRule702_8a_TeferiGivesFlashOutsideTheBattlefield(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
+	mine := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+	theirs := engine.PutInHand(g, 1, "Grizzly Bears")[0]
+	onBattlefield := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	for _, c := range []struct {
+		name string
+		id   engine.ObjectID
+		want bool
+	}{{"your card in hand", mine, true}, {"an opponent's card", theirs, false}, {"your permanent", onBattlefield, false}} {
+		if got := engine.HasKeyword(g, c.id, model.KeywordFlash); got != c.want {
+			t.Errorf("%s: has flash = %v, want %v", c.name, got, c.want)
+		}
+	}
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
+}
+
+// TestRule601_3_CardsOwnProhibitionOnTiming checks 601.3: Berserk: the card's own prohibition on timing.
+func TestRule601_3_CardsOwnProhibitionOnTiming(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutInHand(g, 0, "Berserk")
+	wantOffers(t, g, "Berserk", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, G)})
+	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	wantOffers(t, g, "Berserk")
+}
+
+// TestRule601_3a_ValueOfXGetsAroundAProhibition checks 601.3a: Void Winnower: a prohibition the value of X can get around.
+func TestRule601_3a_ValueOfXGetsAroundAProhibition(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	engine.PutInHand(g, 0, "Grizzly Bears", "Swords to Plowshares", "Stroke of Genius")
+	wantOffers(t, g, "Grizzly Bears")
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "even", Cost: withX(manaCost(2, U))}) // its mana value is 3 + X
+	for _, c := range []engine.Color{U, U, U, U} {
+		engine.AddMana(g, 0, c)
+	}
+	id := inHand(t, g, 0, "Stroke of Genius")
+	err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1})
+	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
+	mustCastID(t, g, 0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
+}
+
+// TestRule601_3_ProhibitionOnAnyPlayerOnWhatTheSpellIs checks 601.3, 601.3a: Gaddock Teeg: a prohibition on any player, on what the spell is.
+func TestRule601_3_ProhibitionOnAnyPlayerOnWhatTheSpellIs(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Gaddock Teeg")
+	engine.PutInHand(g, 0, "Stroke of Genius", "Rout", "Lashwhip Predator", "Swords to Plowshares")
+	// No value of X gets around "{X} in their mana costs" (601.3a).
+	wantOffers(t, g, "Stroke of Genius")
+	for _, c := range []engine.Color{U, U, U, U} {
+		engine.AddMana(g, 0, c)
+	}
+	stroke := inHand(t, g, 0, "Stroke of Genius")
+	err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
+	wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with {X} in their mana costs can't be cast.")
+	wantOffers(t, g, "Rout")
+	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(4, G, G)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+}
+
+// TestRule601_3a_ValuesOfXThatGetAroundTwoProhibitions checks 601.3a: Lavinia and Void Winnower: the values of X that get around both.
+func TestRule601_3a_ValuesOfXThatGetAroundTwoProhibitions(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Lavinia, Azorius Renegade")
+	for range 3 {
 		engine.PutOntoBattlefield(g, 0, "Island")
-		id := engine.PutCardInHand(g, 0, xSorcery())
-		checkLines(t, g, "X Sorcery")                       // 2 + X is always more than 1 land
-		err := g.CastSpell(0, id, engine.CastChoices{X: 0}) // mana value 2: more than 1 land, and even
-		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia, "Void Winnower", winnower)
-		for range 3 {
-			engine.PutOntoBattlefield(g, 0, "Island")
+	}
+	engine.PutInHand(g, 0, "Stroke of Genius")
+	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0", Cost: withX(manaCost(2, U)), Payable: true}) // 3 + X no more than 3 lands
+	for range 3 {
+		engine.PutOntoBattlefield(g, 0, "Island")
+	}
+	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0, 1, 2, 3", Cost: withX(manaCost(2, U)), Payable: true})
+	engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0, 2", Cost: withX(manaCost(2, U)), Payable: true}) // and odd
+	err := g.CastSpell(0, inHand(t, g, 0, "Stroke of Genius"), engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 4})
+	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.")
+}
+
+// TestRule601_3a_PayableWithTheLeastX checks 601.3a: Void Winnower: whether the spell can be paid for is with the least X it may be cast with.
+func TestRule601_3a_PayableWithTheLeastX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	engine.PutCardInHand(g, 0, xSorcery())
+	engine.AddMana(g, 0, U)
+	engine.AddMana(g, 0, U)
+	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "odd", Cost: withX(manaCost(0, U, U))}) // X = 0 gives mana value 2, which is even
+	engine.AddMana(g, 0, U)
+	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "odd", Cost: withX(manaCost(0, U, U)), Payable: true})
+}
+
+// TestRule601_2e_RefusalNamesEveryProhibition checks 601.2e, 601.3: Lavinia and Void Winnower: a refusal says every rule that prohibits the spell.
+func TestRule601_2e_RefusalNamesEveryProhibition(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Lavinia, Azorius Renegade")
+	engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	engine.PutOntoBattlefield(g, 0, "Island")
+	id := engine.PutCardInHand(g, 0, xSorcery())
+	wantOffers(t, g, "X Sorcery")                       // 2 + X is always more than 1 land
+	err := g.CastSpell(0, id, engine.CastChoices{X: 0}) // mana value 2: more than 1 land, and even
+	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia, "Void Winnower", winnower)
+	for range 3 {
+		engine.PutOntoBattlefield(g, 0, "Island")
+	}
+	// 2 + X no more than 4 lands, and odd
+	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "1", Cost: withX(manaCost(0, U, U)), Payable: true})
+	err = g.CastSpell(0, id, engine.CastChoices{X: 2}) // mana value 4: Lavinia allows it
+	wantProhibitedBy(t, g, err, "Void Winnower", winnower)
+	err = g.CastSpell(0, id, engine.CastChoices{X: 3}) // mana value 5: odd
+	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia)
+}
+
+// TestRule601_3a_FilterThatReadsXIsACardWrittenWrong checks 601.3a: A rule that reads X in its filter is a card written wrong, however high the threshold.
+func TestRule601_3a_FilterThatReadsXIsACardWrittenWrong(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	def := xSorcery()
+	def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."}}
+	engine.PutCardInHand(g, 0, def)
+	defer func() {
+		if recover() == nil {
+			t.Error("Actions() with a filter that reads X didn't stop")
 		}
-		checkLines(t, g, "X Sorcery", "hand, mana cost: {U}{U} X 1") // 2 + X no more than 4 lands, and odd
-		err = g.CastSpell(0, id, engine.CastChoices{X: 2})           // mana value 4: Lavinia allows it
-		wantProhibitedBy(t, g, err, "Void Winnower", winnower)
-		err = g.CastSpell(0, id, engine.CastChoices{X: 3}) // mana value 5: odd
-		wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", lavinia)
-	})
+	}()
+	g.Actions(0)
+}
 
-	t.Run("3 A rule that reads X in its filter is a card written wrong, however high the threshold", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		def := xSorcery()
-		def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."}}
-		engine.PutCardInHand(g, 0, def)
-		defer func() {
-			if recover() == nil {
-				t.Error("Actions() with a filter that reads X didn't stop")
-			}
-		}()
-		g.Actions(0)
-	})
+// TestRule601_3_ProhibitionThatCounts checks 601.3: Rule of Law: a prohibition that counts.
+func TestRule601_3_ProhibitionThatCounts(t *testing.T) {
+	t.Parallel()
 
-	t.Run("3 Rule of Law: a prohibition that counts", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Rule of Law")
-		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-		engine.PutInHand(g, 0, "Swords to Plowshares")
-		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Swords to Plowshares")[0], engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
-		checkLines(t, g, "Swords to Plowshares")
-	})
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Rule of Law")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutInHand(g, 0, "Swords to Plowshares")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Swords to Plowshares")[0], engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	wantOffers(t, g, "Swords to Plowshares")
+}
 
-	t.Run("3 Silence and Grand Abolisher: prohibitions for a while", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutOntoBattlefield(g, 1, "Grand Abolisher")
-		engine.PutInHand(g, 0, "Swords to Plowshares")
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Swords to Plowshares") // during player 1's turn
-		endStep(g)
-		mustPassUntil(t, g, 3, engine.StepPrecombatMain)
-		mustCastID(t, g, 2, engine.PutInHand(g, 2, "Silence")[0], engine.CastChoices{}, W)
-		mustResolveStack(t, g)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Swords to Plowshares") // player 2 cast Silence
-		endStep(g)
-		mustPassUntil(t, g, 4, engine.StepUpkeep)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-	})
+// TestRule601_3_ProhibitionsForAWhile checks 601.3, 611.2: Silence and Grand Abolisher: prohibitions for a while.
+func TestRule601_3_ProhibitionsForAWhile(t *testing.T) {
+	t.Parallel()
 
-	t.Run("1 Bonecrusher Giant: the card or its Adventure, each with its own characteristics (716.3a)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutInHand(g, 0, "Bonecrusher Giant")
-		checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {2}{R} (can't pay)", "hand, mana cost: {1}{R} as Stomp (can't pay)")
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		priorityTo(t, g, 0)
-		checkLines(t, g, "Bonecrusher Giant", "hand, mana cost: {1}{R} as Stomp (can't pay)") // Stomp is an instant
-	})
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Grand Abolisher")
+	engine.PutInHand(g, 0, "Swords to Plowshares")
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Swords to Plowshares") // during player 1's turn
+	endStep(g)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustCastID(t, g, 2, engine.PutInHand(g, 2, "Silence")[0], engine.CastChoices{}, W)
+	mustResolveStack(t, g)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Swords to Plowshares") // player 2 cast Silence
+	endStep(g)
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+}
 
-	t.Run("1 Bonecrusher Giant from a graveyard: a permission for creature spells allows the card, not Stomp (716.3a)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
-		engine.AllowFromGraveyard(g, 0, func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) })
-		checkLines(t, g, "Bonecrusher Giant", "graveyard, mana cost: {2}{R} (can't pay)")
-	})
+// TestRule716_3a_CardOrItsAdventure checks 716.3a: Bonecrusher Giant: the card or its Adventure, each with its own characteristics.
+func TestRule716_3a_CardOrItsAdventure(t *testing.T) {
+	t.Parallel()
 
-	t.Run("1 Stomp: an Adventure is exiled as it resolves, and its card may be cast from there, not as an Adventure (716.3d)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
-		life := g.Life(1)
-		mustCastID(t, g, 0, giant, engine.CastChoices{As: "Stomp", Targets: oneEach(engine.TargetPlayer(1))}, R, R)
-		if stomp := lastIn(g.Stack()); g.Name(stomp) != "Stomp" || engine.ManaValue(g, stomp) != 2 {
-			t.Errorf("on the stack: %s with mana value %d, want Stomp with 2 (716.3b)", g.Name(stomp), engine.ManaValue(g, stomp))
-		}
-		mustResolveStack(t, g)
-		if got := g.Life(1); got != life-2 {
-			t.Errorf("Life(1) = %d, want %d", got, life-2)
-		}
-		if len(g.Exile()) != 1 || g.Name(g.Exile()[0]) != "Bonecrusher Giant" {
-			t.Fatalf("Exile() = %q, want the Bonecrusher Giant", names(g, g.Exile()))
-		}
-		checkLines(t, g, "Bonecrusher Giant", "exile, mana cost: {2}{R} (can't pay)")
-	})
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Bonecrusher Giant")
+	wantOffers(t, g, "Bonecrusher Giant",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(1, R)},
+	)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	priorityTo(t, g, 0)
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Stomp"}, Cost: manaCost(1, R)}) // Stomp is an instant
+}
 
-	t.Run("1 and 3 Far // Away: a half, or both fused from the hand, each with its own mana value (709.3a, 702.102)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		card := engine.PutInHand(g, 0, "Far // Away")[0]
-		if got := engine.ManaValue(g, card); got != 5 {
-			t.Errorf("ManaValue(Far // Away in hand) = %d, want 5, its halves' combined (709.4b)", got)
-		}
-		checkLines(t, g, "Far // Away", "hand, mana cost: {1}{U} as Far (can't pay)", "hand, mana cost: {2}{B} as Away (can't pay)",
-			"hand, mana cost: {3}{U}{B} as fused (can't pay)")
-		teeg := engine.PutOntoBattlefield(g, 1, "Gaddock Teeg") // noncreature, mana value 4 or greater: 2 and 3 get by, 5 doesn't
-		checkLines(t, g, "Far // Away", "hand, mana cost: {1}{U} as Far (can't pay)", "hand, mana cost: {2}{B} as Away (can't pay)")
-		for _, c := range []engine.Color{U, U, B, B, B} {
-			engine.AddMana(g, 0, c)
-		}
-		err := g.CastSpell(0, card, engine.CastChoices{As: "fused"})
-		wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with mana value 4 or greater can't be cast.")
-		engine.ExilePermanent(g, teeg)
-		engine.PutOntoBattlefield(g, 1, "Void Winnower") // even mana values: 2 doesn't get by, 3 and 5 do
-		checkLines(t, g, "Far // Away", "hand, mana cost: {2}{B} as Away", "hand, mana cost: {3}{U}{B} as fused")
-	})
+// TestRule716_3a_PermissionForCreaturesAllowsTheCardNotTheAdventure checks 601.3, 716.3a: Bonecrusher Giant from a graveyard: a permission for creature spells allows the card, not Stomp.
+func TestRule716_3a_PermissionForCreaturesAllowsTheCardNotTheAdventure(t *testing.T) {
+	t.Parallel()
 
-	t.Run("1 Far // Away from a graveyard: either half, but fuse only from the hand (702.102a)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		engine.PutInGraveyard(g, 0, "Far // Away")
-		engine.AllowFromGraveyard(g, 0, model.AnySpell)
-		checkLines(t, g, "Far // Away", "graveyard, mana cost: {1}{U} as Far (can't pay)", "graveyard, mana cost: {2}{B} as Away (can't pay)")
-	})
+	g := mustNewGameInMainPhase(t)
+	engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
+	engine.AllowFromGraveyard(g, 0, func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) })
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Cost: manaCost(2, R)})
+}
 
-	t.Run("1 Far // Away fused: the left half, then the right half (702.102d)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-		engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-		card := engine.PutInHand(g, 0, "Far // Away")[0]
-		mustCastID(t, g, 0, card, engine.CastChoices{As: "fused", Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
-		mustResolveStack(t, g)
-		if got := names(g, g.Hand(1)); !slices.Contains(got, "Grizzly Bears") {
-			t.Errorf("Hand(1) = %q, want the Grizzly Bears Far returned", got)
-		}
-		if got := len(g.Permanents(1)); got != 0 {
-			t.Errorf("player 1 has %d permanents, want 0: the other bears sacrificed to Away", got)
-		}
-		if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Far // Away"}) {
-			t.Errorf("Graveyard(0) = %q, want Far // Away", got)
-		}
-	})
+// TestRule716_3d_AdventureExiledAndItsCardCastFromThere checks 716.3b, 716.3d: Stomp: an Adventure is exiled as it resolves, and its card may be cast from there, not as an Adventure.
+func TestRule716_3d_AdventureExiledAndItsCardCastFromThere(t *testing.T) {
+	t.Parallel()
 
-	t.Run("1 Phyrexian Fleshgorger: prototyped, another mana cost, color and size for the spell and the permanent (719.3)", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
-		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)")
-		mustCastID(t, g, 0, card, engine.CastChoices{As: "prototype"}, B, B, B)
-		mustResolveStack(t, g)
-		perm := lastIn(g.Permanents(0))
-		if g.Name(perm) != "Phyrexian Fleshgorger" || g.Power(perm) != 3 || g.Toughness(perm) != 3 || engine.ManaValue(g, perm) != 3 {
-			t.Errorf("%s: %d/%d, mana value %d, want Phyrexian Fleshgorger 3/3, mana value 3 (719.3b)",
-				g.Name(perm), g.Power(perm), g.Toughness(perm), engine.ManaValue(g, perm))
-		}
-		engine.PutOntoBattlefield(g, 0, "Omniscience") // not an alternative cost: prototyped, it may be cast for free (118.9a)
-		engine.PutInHand(g, 0, "Phyrexian Fleshgorger")
-		checkLines(t, g, "Phyrexian Fleshgorger", "hand, mana cost: {7} (can't pay)", "hand, mana cost: {1}{B}{B} as prototype (can't pay)",
-			"hand, without paying its mana cost: {0} via Omniscience", "hand, without paying its mana cost: {0} via Omniscience as prototype")
-	})
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
+	life := g.Life(1)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{As: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, R, R)
+	if stomp := lastIn(g.Stack()); g.Name(stomp) != "Stomp" || engine.ManaValue(g, stomp) != 2 {
+		t.Errorf("on the stack: %s with mana value %d, want Stomp with 2 (716.3b)", g.Name(stomp), engine.ManaValue(g, stomp))
+	}
+	mustResolveStack(t, g)
+	if got := g.Life(1); got != life-2 {
+		t.Errorf("Life(1) = %d, want %d", got, life-2)
+	}
+	if len(g.Exile()) != 1 || g.Name(g.Exile()[0]) != "Bonecrusher Giant" {
+		t.Fatalf("Exile() = %q, want the Bonecrusher Giant", names(g, g.Exile()))
+	}
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Cost: manaCost(2, R)})
+}
 
-	t.Run("4 Trinisphere: it applies to the total cost, so only while it is untapped", func(t *testing.T) {
-		g := mustNewGameInMainPhase(t)
-		sphere := engine.PutOntoBattlefield(g, 1, "Trinisphere")
-		engine.PutInHand(g, 0, "Swords to Plowshares", "Timeline Culler")
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {2}{W} (can't pay)")
-		checkLines(t, g, "Timeline Culler", "hand, mana cost: {1}{B}{B} (can't pay)", "hand, warp: {2}{B} + 2 life via Timeline Culler (can't pay)")
-		engine.Tap(g, sphere)
-		checkLines(t, g, "Swords to Plowshares", "hand, mana cost: {W} (can't pay)")
-	})
+// TestRule709_3a_HalfOrBothFusedEachWithItsManaValue checks 601.3, 702.102, 709.3a, 709.4b: Far // Away: a half, or both fused from the hand, each with its own mana value.
+func TestRule709_3a_HalfOrBothFusedEachWithItsManaValue(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	card := engine.PutInHand(g, 0, "Far // Away")[0]
+	if got := engine.ManaValue(g, card); got != 5 {
+		t.Errorf("ManaValue(Far // Away in hand) = %d, want 5, its halves' combined (709.4b)", got)
+	}
+	wantOffers(t, g, "Far // Away",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Far"}, Cost: manaCost(1, U)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Away"}, Cost: manaCost(2, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: model.FormFused}, Cost: manaCost(3, U, B)},
+	)
+	teeg := engine.PutOntoBattlefield(g, 1, "Gaddock Teeg") // noncreature, mana value 4 or greater: 2 and 3 get by, 5 doesn't
+	wantOffers(t, g, "Far // Away",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Far"}, Cost: manaCost(1, U)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Away"}, Cost: manaCost(2, B)},
+	)
+	for _, c := range []engine.Color{U, U, B, B, B} {
+		engine.AddMana(g, 0, c)
+	}
+	err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{As: "fused"}})
+	wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with mana value 4 or greater can't be cast.")
+	engine.ExilePermanent(g, teeg)
+	engine.PutOntoBattlefield(g, 1, "Void Winnower") // even mana values: 2 doesn't get by, 3 and 5 do
+	wantOffers(t, g, "Far // Away",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: "Away"}, Cost: manaCost(2, B), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: model.FormFused}, Cost: manaCost(3, U, B), Payable: true},
+	)
+}
+
+// TestRule702_102a_FuseOnlyFromTheHand checks 702.102a: Far // Away from a graveyard: either half, but fuse only from the hand.
+func TestRule702_102a_FuseOnlyFromTheHand(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInGraveyard(g, 0, "Far // Away")
+	engine.AllowFromGraveyard(g, 0, model.AnySpell)
+	wantOffers(t, g, "Far // Away",
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, As: "Far"}, Cost: manaCost(1, U)},
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, As: "Away"}, Cost: manaCost(2, B)},
+	)
+}
+
+// TestRule702_102d_LeftHalfThenRightHalf checks 702.102d: Far // Away fused: the left half, then the right half.
+func TestRule702_102d_LeftHalfThenRightHalf(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	card := engine.PutInHand(g, 0, "Far // Away")[0]
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{As: "fused"}, Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
+	mustResolveStack(t, g)
+	if got := names(g, g.Hand(1)); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Hand(1) = %q, want the Grizzly Bears Far returned", got)
+	}
+	if got := len(g.Permanents(1)); got != 0 {
+		t.Errorf("player 1 has %d permanents, want 0: the other bears sacrificed to Away", got)
+	}
+	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Far // Away"}) {
+		t.Errorf("Graveyard(0) = %q, want Far // Away", got)
+	}
+}
+
+// TestRule719_3_PrototypedSpellAndPermanent checks 118.9a, 719.3a-b: Phyrexian Fleshgorger: prototyped, another mana cost, color and size for the spell and the permanent.
+func TestRule719_3_PrototypedSpellAndPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
+	wantOffers(t, g, "Phyrexian Fleshgorger",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(7)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: model.FormPrototype}, Cost: manaCost(1, B, B)},
+	)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{As: "prototype"}}, B, B, B)
+	mustResolveStack(t, g)
+	perm := lastIn(g.Permanents(0))
+	if g.Name(perm) != "Phyrexian Fleshgorger" || g.Power(perm) != 3 || g.Toughness(perm) != 3 || engine.ManaValue(g, perm) != 3 {
+		t.Errorf("%s: %d/%d, mana value %d, want Phyrexian Fleshgorger 3/3, mana value 3 (719.3b)",
+			g.Name(perm), g.Power(perm), g.Toughness(perm), engine.ManaValue(g, perm))
+	}
+	engine.PutOntoBattlefield(g, 0, "Omniscience") // not an alternative cost: prototyped, it may be cast for free (118.9a)
+	engine.PutInHand(g, 0, "Phyrexian Fleshgorger")
+	wantOffers(t, g, "Phyrexian Fleshgorger",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(7)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: model.FormPrototype}, Cost: manaCost(1, B, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost, As: model.FormPrototype}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
+	)
+}
+
+// TestRule601_2f_TotalCostOnlyWhileUntapped checks 601.2f: Trinisphere: it applies to the total cost, so only while it is untapped.
+func TestRule601_2f_TotalCostOnlyWhileUntapped(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	sphere := engine.PutOntoBattlefield(g, 1, "Trinisphere")
+	engine.PutInHand(g, 0, "Swords to Plowshares", "Timeline Culler")
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, W)})
+	wantOffers(t, g, "Timeline Culler",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, B, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost}, Via: "Timeline Culler", Cost: withLife(manaCost(2, B), 2)},
+	)
+	engine.Tap(g, sphere)
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 }
 
 // wantProhibitedBy checks that err says the rules of those cards, with those texts, prohibit casting the spell: by is source, text, source, text...
