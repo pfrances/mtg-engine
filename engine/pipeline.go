@@ -68,7 +68,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) (perms []rule[model.CastPer
 		}
 	}
 	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
-	add(Permission{origin: originOwn, source: id}, g.view(id, p), g.cards[g.objects[id].card].def.Own) // its "you" is who casts it
+	add(Permission{origin: originOwn, source: id}, g.view(id, p), g.cards[g.objects[id].card].def.Own) // its "you" is who would cast it (109.5)
 	for _, e := range g.effects {
 		if e.cast != nil {
 			add(Permission{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
@@ -115,10 +115,10 @@ func (g *Game) proposals(p PlayerID, id ObjectID, x int) []proposal {
 	var props []proposal
 	for _, perm := range perms {
 		if perm.r.From != o.zone || perm.view.you != p {
-			continue // "you may cast": a permission is for its controller
+			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
-		if perm.ref.origin == originOwn && g.owner(id) != p {
-			continue // "You may cast this card from your graveyard": its owner's
+		if personal(o.zone) && g.owner(id) != p {
+			continue // "your hand", "your graveyard", "your library": a card is in its owner's (400.3)
 		}
 		for _, way := range g.waysThrough(id, perm.r) {
 			for _, opt := range subsets(len(g.cards[o.card].def.OptionalCosts)) {
@@ -128,6 +128,9 @@ func (g *Game) proposals(p PlayerID, id ObjectID, x int) []proposal {
 	}
 	return props
 }
+
+// personal reports whether each player has a zone of that kind of their own (400.1): a permission from one names its "you"'s.
+func personal(z model.Zone) bool { return z == zoneHand || z == zoneLibrary || z == zoneGraveyard }
 
 // subsets returns the sets of indices below n, the empty one first.
 func subsets(n int) [][]int {

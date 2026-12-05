@@ -37,8 +37,10 @@ type CastRules struct {
 	Prohibitions []CastProhibition
 }
 
-// CastPermission is "You may cast ...": the spells it covers, from which zone, and for which cost (601.3). It is always "you" who may.
+// CastPermission is "You may cast ...": the spells it covers, from which zone, and for which cost (601.3). It is always "you" who may:
+// the controller of what holds it, or, for a card's Own, the player who would cast it (109.5).
 type CastPermission struct {
+	// From is the zone; a hand, a library or a graveyard is "your" one (400.1).
 	From Zone
 	// Spells is which spells; nil is every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
