@@ -254,3 +254,26 @@ func TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage(t *testing.T) {
 		t.Errorf("Life(0) = %d, want %d", got, life-2)
 	}
 }
+
+// TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie checks Vengeful Townsfolk and 603.2c, 603.10a: "whenever one or more other creatures you control die"
+// triggers once for all those that die at once, as Zulaport Cutthroat's "whenever this creature or another creature you control dies" triggers for each of them,
+// both looking back at what died with them.
+func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for _, name := range []string{"Vengeful Townsfolk", "Zulaport Cutthroat", "Grizzly Bears", "Grizzly Bears"} {
+		engine.PutOntoBattlefield(g, 0, name)
+	}
+	engine.PutInHand(g, 0, "Rout")
+	for range 5 {
+		engine.AddMana(g, 0, engine.ColorWhite)
+	}
+
+	mustCast(t, g, 0, "Rout")
+	passAll(g)
+
+	if got := len(g.Stack()); got != 5 {
+		t.Errorf("len(Stack()) = %d, want 5: Vengeful Townsfolk once, Zulaport Cutthroat once for each of the four creatures", got)
+	}
+}

@@ -338,7 +338,7 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	mourner := testCreature("Mourner", model.Whenever(model.A(model.ObjectFilter{}).Dies(), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
+	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
 	g := mustNewMainPhaseWith(t, countingWaiter(&asked), mourner)
 	first, second := engine.PutOntoBattlefield(g, 0, "Mourner"), engine.PutOntoBattlefield(g, 0, "Mourner")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
@@ -389,7 +389,7 @@ func gainTarget() model.Effect {
 func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Landfaller", model.Whenever(model.A(model.ObjectFilter{}).Enters(), gainTarget())))
+	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Landfaller", model.Whenever(model.Enters(model.A(model.ObjectFilter{})), gainTarget())))
 	engine.PutOntoBattlefield(g, 0, "Landfaller")
 	lands := engine.PutInHand(g, 0, "Forest", "Forest")
 	forest, err := g.PlayLand(0, lands[0])
@@ -415,7 +415,7 @@ func TestRule305_2_LandWhoseTriggerIsWaitedForIsPlayed(t *testing.T) {
 func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Charger", model.Whenever(model.A(model.ObjectFilter{}).Attacks(), gainTarget())))
+	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Charger", model.Whenever(model.Attacks(model.A(model.ObjectFilter{})), gainTarget())))
 	charger := engine.PutOntoBattlefield(g, 0, "Charger")
 	mustPassUntil(t, g, 1, engine.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: charger, Defender: 1})
@@ -433,7 +433,7 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Caster", model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), gainTarget())))
+	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Caster", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), gainTarget())))
 	engine.PutOntoBattlefield(g, 0, "Caster")
 	commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Commander", Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Power: 1, Toughness: 1,
@@ -493,7 +493,7 @@ func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Magecraft", model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))))
+	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Magecraft", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))))
 	engine.PutOntoBattlefield(g, 0, "Magecraft")
 	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorRed, engine.ColorGreen)
 	if c, ok := g.Waiting(); !ok || c.Player != 0 || c.Purpose.Action != model.ActionPayMana || len(c.Options) != 3 || c.Least != 2 || c.Most != 2 {
@@ -581,7 +581,7 @@ func TestRule608_2g_SpellCastInAResolution(t *testing.T) {
 					ctx.GainLife(50, ctx.You())
 				}
 			}))
-			bell := testCreature("Bell", model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(1, ps...) })))
+			bell := testCreature("Bell", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(1, ps...) })))
 			blank := instant("Blank", model.Do(func(model.Ctx) {}))
 			g := mustNewMainPhaseWith(t, chooser, outer, bell, blank)
 			mustCastWith(t, g, 0, "Outer", engine.CastChoices{})
@@ -829,7 +829,7 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 	t.Parallel()
 
-	uprising := testCreature("Uprising", model.Whenever(model.A(model.ObjectFilter{}).Enters(), model.Do(func(ctx model.Ctx) {
+	uprising := testCreature("Uprising", model.Whenever(model.Enters(model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) {
 		ctx.Draw(1, ctx.You())
 		if id, ok := ctx.Choose(ctx.You(), model.Purpose{}, ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})); ok {
 			ctx.Destroy(id)

@@ -121,7 +121,7 @@ func hostageTaker() *model.OracleCard {
 		Oracle: "When this creature enters, exile another target creature or artifact until this creature leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Pirate"), Power: 2, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.This().Enters(), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				exiled := model.Became(ctx.Exile(targets...))
 				ctx.Allow(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled), AnyMana: true}}}, model.UntilObjectsChange)
 			})).Paragraph(1),

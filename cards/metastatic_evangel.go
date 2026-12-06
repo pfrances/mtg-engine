@@ -9,7 +9,7 @@ func metastaticEvangel() *model.OracleCard {
 		Oracle: "Whenever another nontoken creature you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, human, "Cleric"), Power: 3, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.A(another(nontoken(creatureYouControl()))).Enters(), model.Do(model.Ctx.Proliferate)).Paragraph(1),
+			model.Whenever(model.Enters(model.A(another(nontoken(creatureYouControl())))), model.Do(model.Ctx.Proliferate)).Paragraph(1),
 		},
 	})
 }

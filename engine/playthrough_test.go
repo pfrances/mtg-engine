@@ -71,8 +71,8 @@ func choosyCards() []*model.OracleCard {
 			}}},
 		}),
 		gamble(),
-		testCreature("Mourner", model.Whenever(model.A(model.ObjectFilter{}).Dies(), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(7, ps...) }))),
-		testCreature("Bell", model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.ChooseUpToOne(
+		testCreature("Mourner", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, ps []model.PlayerID) { ctx.LoseLife(7, ps...) }))),
+		testCreature("Bell", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.ChooseUpToOne(
 			model.NewMode("Return target permanent to its owner's hand.", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) { ctx.ReturnToHand(ids...) })),
 			model.NewMode("Destroy up to two target permanents.", model.Reflexive(func(whenYouDo func(model.Ctx)) model.Effect {
 				return model.On(model.UpTo(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) {

@@ -12,14 +12,14 @@ func lunarchVeteran() *model.OracleCard {
 		Name: "Lunarch Veteran", ManaCost: mana(0, model.ColorWhite),
 		Oracle: "Whenever another creature you control enters, you gain 1 life.\nDisturb {1}{W} (You may cast this card from your graveyard transformed for its disturb cost.)",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, cleric), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.A(another(creatureYouControl())).Enters(), gainOneLife()).Paragraph(1)},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.A(another(creatureYouControl()))), gainOneLife()).Paragraph(1)},
 		Own:       model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: mana(1, model.ColorWhite)})}},
 	})
 	phantom := model.Permanent(model.CopiableValues{
 		Name: "Luminous Phantom", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spirit", cleric), Power: 1, Toughness: 1,
 		Oracle:   "Flying\nWhenever another creature you control leaves the battlefield, you gain 1 life.\nIf Luminous Phantom would be put into a graveyard from anywhere, exile it instead.",
 		Keywords: model.NewKeywordSet(model.KeywordFlying), ColorIndicator: model.NewColors(model.ColorWhite),
-		Triggered:    []model.TriggeredAbility{model.Whenever(model.A(another(creatureYouControl())).LeavesTheBattlefield(), gainOneLife()).Paragraph(2)},
+		Triggered:    []model.TriggeredAbility{model.Whenever(model.LeavesTheBattlefield(model.A(another(creatureYouControl()))), gainOneLife()).Paragraph(2)},
 		Replacements: []model.Replacement{model.ExileInsteadOfGraveyard()},
 	})
 	return model.NonmodalDFC(veteran, phantom)

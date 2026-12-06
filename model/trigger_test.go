@@ -12,7 +12,7 @@ func TestRule113_2c_ATriggeredAbilityIsAParagraphOfItsOracleText(t *testing.T) {
 	t.Parallel()
 
 	const oracle = "Whenever you proliferate, draw a card." // Ezuri, Stalker of Spheres, second paragraph
-	ability := model.Whenever(model.You().Proliferate(), model.Do(nothing))
+	ability := model.Whenever(model.Proliferate(model.You()), model.Do(nothing))
 	ezuri := func(oracle string, a model.TriggeredAbility) *model.OracleCard {
 		return model.Permanent(model.CopiableValues{Name: "Ezuri, Stalker of Spheres", Types: model.NewTypeSet(model.CardTypeCreature), Oracle: oracle, Triggered: []model.TriggeredAbility{a}})
 	}
@@ -43,6 +43,53 @@ func TestRule113_2c_ATriggeredAbilityIsAParagraphOfItsOracleText(t *testing.T) {
 			t.Parallel()
 			if err := tt.card.Check(); err == nil {
 				t.Error("Check() = nil, want an error")
+			}
+		})
+	}
+}
+
+// battlefield is a view of player 0 in which every object is a creature player 0 controls.
+type battlefield struct{ watching }
+
+func (battlefield) Object(id model.ObjectID) model.Object {
+	return model.Object{ID: id, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature)}
+}
+
+// TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences checks 603.2c, 510.2, 120.1: of the same combat damage,
+// each quantifier of what deals it and of what is dealt it, a player or a creature, makes its own occurrences: "a" one for each object or player it names,
+// "one or more" one for all of them.
+func TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences(t *testing.T) {
+	t.Parallel()
+
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	damage := func(source model.ObjectID, to model.Recipient) model.Event {
+		return model.DamageDealt{Source: source, Amount: 1, To: to, Combat: true}
+	}
+	batch := model.Batch{Events: []model.Event{
+		damage(10, model.RecipientPlayer(1)), damage(11, model.RecipientPlayer(1)), damage(12, model.RecipientPlayer(2)),
+		damage(13, model.RecipientObject(20)), damage(14, model.RecipientObject(20)), damage(14, model.RecipientObject(21)),
+		model.DamageDealt{Source: 15, Amount: 1, To: model.RecipientPlayer(1)}, // not combat damage
+	}}
+	tests := []struct {
+		name      string
+		condition model.TriggerCondition[model.List[model.DamageDealt]]
+		want      int
+	}{
+		{name: "a_creature_to_a_player", condition: model.DealCombatDamage(model.A(creature), model.APlayer()), want: 3},
+		{name: "a_creature_to_one_or_more_players", condition: model.DealCombatDamage(model.A(creature), model.OneOrMorePlayers()), want: 3},
+		{name: "one_or_more_to_a_player", condition: model.DealCombatDamage(model.OneOrMore(creature), model.APlayer()), want: 2},
+		{name: "one_or_more_to_one_or_more_players", condition: model.DealCombatDamage(model.OneOrMore(creature), model.OneOrMorePlayers()), want: 1},
+		{name: "one_or_more_to_an_opponent", condition: model.DealCombatDamage(model.OneOrMore(creature), model.AnOpponent()), want: 2},
+		{name: "one_or_more_to_you", condition: model.DealCombatDamage(model.OneOrMore(creature), model.You())},
+		{name: "a_creature_to_a_creature", condition: model.DealCombatDamage(model.A(creature), model.A(creature)), want: 3},
+		{name: "one_or_more_to_a_creature", condition: model.DealCombatDamage(model.OneOrMore(creature), model.A(creature)), want: 2},
+		{name: "one_or_more_to_one_or_more_creatures", condition: model.DealCombatDamage(model.OneOrMore(creature), model.OneOrMore(creature)), want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := len(model.Whenever(tt.condition, model.Do(nothing)).Triggers(battlefield{}, batch)); got != tt.want {
+				t.Errorf("len(Triggers()) = %d, want %d", got, tt.want)
 			}
 		})
 	}

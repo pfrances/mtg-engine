@@ -24,7 +24,7 @@ func testPulseDFC() *model.OracleCard {
 	another := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou, Another: true}
 	back := model.Permanent(model.CopiableValues{
 		Name: pulseBack, ManaCost: model.ManaCost{Generic: 2}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.A(another).LeavesTheBattlefield(), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.LeavesTheBattlefield(model.A(another)), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
 	})
 	return model.ModalDFC(front, back)
 }

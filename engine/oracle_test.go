@@ -388,14 +388,15 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	t.Parallel()
 
 	gain := func(ctx model.Ctx, _ model.SpellCast) { ctx.GainLife(1, ctx.You()) }
-	thisIsCast := model.You().Cast(model.This())
+	thisIsCast := model.Cast(model.You(), model.This())
 	thisCast := model.Each(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
-	youCast := model.You().Cast(model.A(model.ObjectFilter{}))
+	youCast := model.Cast(model.You(), model.A(model.ObjectFilter{}))
 	upkeep := model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
 	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisCast, model.DoThat(gain))}},
 		model.Do(func(model.Ctx) {}))
-	titan := testCreature("Titan", model.WheneverThat(thisIsCast, model.DoThat(gain)))
-	emissary := testCreature("Emissary", model.WheneverThat(youCast, model.DoThat(gain)).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
+	gainOnce := func(ctx model.Ctx, _ model.List[model.SpellCast]) { ctx.GainLife(1, ctx.You()) }
+	titan := testCreature("Titan", model.WheneverThat(thisIsCast, model.DoThat(gainOnce)))
+	emissary := testCreature("Emissary", model.WheneverThat(youCast, model.DoThat(gainOnce)).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
 	monarch := model.Permanent(model.CopiableValues{
 		Name: "Monarch", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Triggered: []model.TriggeredAbility{model.WheneverThat(upkeep, model.DoThat(func(ctx model.Ctx, _ model.StepBegan) {
@@ -858,9 +859,9 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	gainX := func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }
 	hydra := model.Permanent(model.CopiableValues{
 		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), // a 0/0, which dies at once
-		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(gainX))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), model.Do(gainX))},
 	})
-	greeter := testCreature("Greeter", model.Whenever(model.A(model.ObjectFilter{Another: true}).Enters(), model.Do(gainX)))
+	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.A(model.ObjectFilter{Another: true})), model.Do(gainX)))
 	g := mustNewGameFrom(t, testConfig(t, hydra, greeter))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Greeter")

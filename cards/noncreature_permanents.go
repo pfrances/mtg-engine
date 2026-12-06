@@ -19,7 +19,7 @@ func inexorableTide() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Inexorable Tide", ManaCost: cost(3, blue, blue), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Oracle:    "Whenever you cast a spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
-		Triggered: []model.TriggeredAbility{model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.Do(model.Ctx.Proliferate)).Paragraph(1)},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(model.Ctx.Proliferate)).Paragraph(1)},
 	})
 }
 
@@ -29,7 +29,7 @@ func contagionEngine() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Contagion Engine", ManaCost: cost(6), Types: model.NewTypeSet(model.CardTypeArtifact),
 		Oracle: "When this artifact enters, put a -1/-1 counter on each creature target player controls.\n{4}, {T}: Proliferate twice. (Choose any number of permanents and/or players, then give each another counter of each kind already there. Then do it again.)",
-		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
 			for _, p := range players {
 				ctx.PutCounters(model.CounterKindMinusOneMinusOne, 1, ctx.Permanents(controlledBy(p, creature()))...)
 			}

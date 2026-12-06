@@ -7,7 +7,7 @@ import "mtg-engine/model"
 // Final Iteration (blue; Creature — Eldrazi Insect, 6/5): Flying. Wizards you control get +2/+1 and have flying.
 // Whenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.
 func docentOfPerfection() *model.OracleCard {
-	castSpell := model.You().Cast(model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeInstant, model.CardTypeSorcery)}))
+	castSpell := model.Cast(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeInstant, model.CardTypeSorcery)}))
 	docent := model.Permanent(model.CopiableValues{
 		Name: "Docent of Perfection", ManaCost: mana(3, model.ColorBlue, model.ColorBlue),
 		Oracle: "Flying\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token. Then if you control three or more Wizards, transform this creature.",

@@ -15,7 +15,7 @@ func hullbreakerHorror() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Kraken", "Horror"), Power: 7, Toughness: 8,
 		Keywords: model.NewKeywordSet(model.KeywordFlash), Restrictions: model.NewRestrictionSet(model.RestrictionCantBeCountered),
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.ChooseUpToOne(
+			model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.ChooseUpToOne(
 				model.NewMode("Return target spell you don't control to its owner's hand.", model.On(model.TargetSpell(youDontControl(model.ObjectFilter{})), bounce)),
 				model.NewMode("Return target nonland permanent to its owner's hand.", model.On(model.TargetPermanent(nonland()), bounce)),
 			)).Paragraph(3),

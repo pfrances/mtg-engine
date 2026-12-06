@@ -9,7 +9,7 @@ func zulaportCutthroat() *model.OracleCard {
 		Oracle: "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Rogue", "Ally"), Power: 1, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.A(creatureYouControl()).Dies(), model.Do(func(ctx model.Ctx) {
+			model.Whenever(model.Dies(model.A(creatureYouControl())), model.Do(func(ctx model.Ctx) {
 				ctx.LoseLife(1, ctx.Opponents()...)
 				ctx.GainLife(1, ctx.You())
 			})).Paragraph(1),

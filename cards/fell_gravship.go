@@ -11,7 +11,7 @@ func fellGravship() *model.OracleCard {
 		Oracle: "When this Spacecraft enters, mill three cards, then return a creature or Spacecraft card from your graveyard to your hand.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n8+ | Flying, lifelink",
 		Types:  model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Spacecraft"),
 		Activated: []model.ActivatedAbility{model.Station()},
-		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(func(ctx model.Ctx) {
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
 			ctx.Mill(3, ctx.You())
 			if card, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionReturnToHand}, ctx.Graveyard(ctx.You(), creatureOrSpacecraft())); ok {
 				ctx.ReturnToHand(card)

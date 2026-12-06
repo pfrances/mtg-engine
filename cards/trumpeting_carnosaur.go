@@ -11,6 +11,6 @@ func trumpetingCarnosaur() *model.OracleCard {
 		Oracle: "Trample\nWhen this creature enters, discover 5.\n{2}{R}, Discard this card: It deals 3 damage to target creature or planeswalker.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Dinosaur"), Power: 7, Toughness: 6,
 		Keywords:  model.NewKeywordSet(model.KeywordTrample),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(func(ctx model.Ctx) { discover(ctx, 5) })).Paragraph(2)},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { discover(ctx, 5) })).Paragraph(2)},
 	})
 }

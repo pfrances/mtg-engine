@@ -21,6 +21,14 @@ func (l List[T]) All(yield func(T) bool) {
 	}
 }
 
+// First returns its first element; ok is false if it is empty.
+func (l List[T]) First() (first T, ok bool) {
+	if len(l.elems) == 0 {
+		return first, false
+	}
+	return l.elems[0], true
+}
+
 func (l List[T]) Has(e T) bool { return slices.Contains(l.elems, e) }
 
 // hasAny reports whether the list has one of the elements of the other.

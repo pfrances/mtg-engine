@@ -11,8 +11,8 @@ func nornsDecree() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(
-				model.OneOrMore(anOpponentControls(creature())).DealCombatDamageTo(model.You()),
-				model.DoThat(func(ctx model.Ctx, dealt model.List[model.PlayerDamaged]) {
+				model.DealCombatDamage(model.OneOrMore(anOpponentControls(creature())), model.You()),
+				model.DoThat(func(ctx model.Ctx, dealt model.List[model.DamageDealt]) {
 					// "That opponent" controls them all: only the active player's creatures attack, and one that changes control leaves combat (506.4).
 					for d := range dealt.All {
 						ctx.GetCounters(model.CounterKindPoison, 1, ctx.Object(d.Source).Controller)
@@ -21,15 +21,18 @@ func nornsDecree() *model.OracleCard {
 				}),
 			).Paragraph(1),
 			model.WheneverThat(
-				model.APlayer().Attack().If(func(v model.View, attack model.Group[model.PlayerID, model.Recipient]) bool {
-					for attacked := range attack.Members.All {
-						if p, ok := attacked.Player(); ok && v.PoisonCounters(p) > 0 {
+				model.Attacks(model.APlayer()).If(func(v model.View, attacks model.List[model.AttackerDeclared]) bool {
+					for a := range attacks.All {
+						if p, ok := a.Attacked.Player(); ok && v.PoisonCounters(p) > 0 {
 							return true
 						}
 					}
 					return false
 				}),
-				model.DoThat(func(ctx model.Ctx, attack model.Group[model.PlayerID, model.Recipient]) { ctx.Draw(1, attack.Key) })).Paragraph(2),
+				model.DoThat(func(ctx model.Ctx, attacks model.List[model.AttackerDeclared]) {
+					a, _ := attacks.First()
+					ctx.Draw(1, a.Player)
+				})).Paragraph(2),
 		},
 	})
 }

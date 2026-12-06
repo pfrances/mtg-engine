@@ -14,12 +14,14 @@ func grenzoHavocRaiser() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goblin", "Rogue"), Power: 2, Toughness: 2,
 		Triggered: []model.TriggeredAbility{
-			model.WheneverThat(model.A(creatureYouControl()).DealsCombatDamageTo(model.APlayer()), func(damage model.PlayerDamaged) model.Effect {
+			model.WheneverThat(model.DealCombatDamage(model.A(creatureYouControl()), model.APlayer()), func(dealt model.List[model.DamageDealt]) model.Effect {
+				damage, _ := dealt.First()
+				player, _ := damage.To.Player()
 				return model.ChooseOne(
 					model.NewMode("Goad target creature that player controls.",
-						model.On(model.TargetPermanent(controlledBy(damage.Player, creature())), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })),
+						model.On(model.TargetPermanent(controlledBy(player, creature())), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })),
 					model.NewMode("Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
-						model.Do(func(ctx model.Ctx) { ctx.ExileTop(1, damage.Player) })),
+						model.Do(func(ctx model.Ctx) { ctx.ExileTop(1, player) })),
 				)
 			}).Paragraph(1),
 		},

@@ -10,7 +10,7 @@ func voidwingHybrid() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bat"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Toxic: 1, Power: 2, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.You().Proliferate(), model.Do(func(ctx model.Ctx) {
+			model.Whenever(model.Proliferate(model.You()), model.Do(func(ctx model.Ctx) {
 				ctx.ReturnToHand(ctx.Source())
 			})).Paragraph(3).
 				FunctioningIn(model.ZoneGraveyard),
