@@ -61,6 +61,14 @@ func mustLookupCard(g *Game, name string) *entry {
 // Library returns the objects in the player's library, from the bottom up: the last one is on top.
 func Library(g *Game, p PlayerID) []ObjectID { return slices.Clone(g.players[p].library) }
 
+// EmptyLibrary removes every card from the player's library, as if they had drawn them all earlier in the game.
+func EmptyLibrary(g *Game, p PlayerID) {
+	setUp(g)
+	for _, id := range slices.Clone(g.players[p].library) {
+		g.removeObject(id)
+	}
+}
+
 // PutOnTopOfLibrary puts new cards the player owns on their library one at a time, so the last one given ends up on top.
 func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 	setUp(g)

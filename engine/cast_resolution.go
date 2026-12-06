@@ -53,9 +53,10 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	choices.Way = g.chooseForm(p, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != choices.Way })
 	for i := range g.copiable(id, choices.Way.As).OptionalCosts {
-		if slices.ContainsFunc(begin, func(c candidate) bool { return slices.Contains(c.Optional, i) }) &&
+		with := append(slices.Clone(choices.Optional), i)
+		if j := slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, with) }); j >= 0 && g.payableNow(cc, begin[j]) &&
 			len(g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []Option{{Kind: OptionKindDo, Number: i}}, Most: 1})) > 0 {
-			choices.Optional = append(choices.Optional, i)
+			choices.Optional = with
 		}
 	}
 	spell := g.castAs(cc, choices.Way)
@@ -82,6 +83,12 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 		}
 	}
 	return choices, true
+}
+
+// payableNow reports whether the player can pay the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
+// they can't choose to pay an optional cost they can't pay (608.2d).
+func (g *Game) payableNow(cc *castCtx, cand candidate) bool {
+	return g.checkCost(cc.p, cc.id, payable(g.totalCost(cc, cand), cand), 0) == nil
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.

@@ -5,23 +5,45 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const (
 	bloodbraid = "Bloodbraid Elf"
 	lightUp    = "Light Up the Stage"
+	bears      = "Grizzly Bears"
 )
 
-// cascadeFrom has player 0 cast Bloodbraid Elf, whose controller's library holds the cards, the last one given on top, and resolves its cascade trigger.
-// The players choose as the chooser does, nil being DefaultChooser.
-func cascadeFrom(t *testing.T, chooser engine.Chooser, library ...string) *engine.Game {
+// cascadeFrom has player 0 cast Bloodbraid Elf, with the cards on top of their library, the last one given on top, and everyone pass until its cascade trigger resolved.
+// The players choose as the chooser does, nil being DefaultChooser. set puts the game as the test needs it before Bloodbraid Elf is cast; it may be nil.
+func cascadeFrom(t *testing.T, chooser engine.Chooser, set func(*engine.Game), library ...string) *engine.Game {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, chooser)
 	engine.PutOnTopOfLibrary(g, 0, library...)
+	if set != nil {
+		set(g)
+	}
 	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
 	passAll(g) // the cascade trigger is put on the stack above Bloodbraid Elf as player 0 receives priority, and everyone passes it
 	return g
+}
+
+// declines is the chooser of a player who doesn't cast what an effect has them cast, and chooses everything else as DefaultChooser does.
+func declines() engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCast {
+			return []int{}
+		}
+		return nil
+	}}
+}
+
+// bottomOfLibrary returns the names of the n cards at the bottom of player 0's library, in alphabetical order, which a random order puts in no other.
+func bottomOfLibrary(g *engine.Game, n int) []string {
+	bottom := names(g, engine.Library(g, 0)[:n])
+	slices.Sort(bottom)
+	return bottom
 }
 
 // TestRule608_2g_CascadeCastsTheSpellAboveTheResolvingOne checks 608.2g, 117.1a, 702.85a: cascade has player 0 cast Light Up the Stage, a sorcery, as it resolves,
@@ -29,11 +51,287 @@ func cascadeFrom(t *testing.T, chooser engine.Chooser, library ...string) *engin
 func TestRule608_2g_CascadeCastsTheSpellAboveTheResolvingOne(t *testing.T) {
 	t.Parallel()
 
-	g := cascadeFrom(t, nil, lightUp, "Forest", "Island")
+	g := cascadeFrom(t, nil, nil, lightUp, "Forest", "Island")
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
 		t.Errorf("Stack() = %q, want Light Up the Stage above Bloodbraid Elf", got)
 	}
 	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want player 0, who receives priority once the cascade has resolved", p, ok)
+	}
+}
+
+// TestRule702_85a_CascadeExilesUntilANonlandCardThatCostsLessAndPutsTheRestOnTheBottom checks 702.85a, 401.4: lands and a card whose mana value isn't less than
+// Bloodbraid Elf's are exiled and put on the bottom of the library, in a random order, and the card cast is not.
+func TestRule702_85a_CascadeExilesUntilANonlandCardThatCostsLessAndPutsTheRestOnTheBottom(t *testing.T) {
+	t.Parallel()
+
+	g := cascadeFrom(t, nil, nil, "Mountain", lightUp, "Rout", "Forest")
+	if got := bottomOfLibrary(g, 2); !slices.Equal(got, []string{"Forest", "Rout"}) {
+		t.Errorf("the bottom of the library = %q, want Forest and Rout", got)
+	}
+	if got := g.Exile(); len(got) != 0 {
+		t.Errorf("Exile() = %q, want no cards: the others were put on the bottom, and Light Up the Stage was cast", names(g, got))
+	}
+}
+
+// TestRule608_2g_DecliningToCastPutsTheCardOnTheBottom checks 608.2g, 702.85a: the player may cast the card; if they don't, it is put on the bottom with the others.
+func TestRule608_2g_DecliningToCastPutsTheCardOnTheBottom(t *testing.T) {
+	t.Parallel()
+
+	g := cascadeFrom(t, declines(), nil, lightUp, "Forest")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() = %q, want only Bloodbraid Elf", got)
+	}
+	if got := bottomOfLibrary(g, 2); !slices.Equal(got, []string{"Forest", lightUp}) {
+		t.Errorf("the bottom of the library = %q, want Forest and Light Up the Stage", got)
+	}
+}
+
+// TestRule107_3b_CastWithoutPayingItsManaCostXIsZero checks 107.3b, 118.9: Walking Ballista, with {X}{X} in its mana cost, is cast for free with X = 0,
+// so it enters with no counters and, as a 0/0, is put into its owner's graveyard (704.5f).
+func TestRule107_3b_CastWithoutPayingItsManaCostXIsZero(t *testing.T) {
+	t.Parallel()
+
+	g := cascadeFrom(t, nil, nil, "Walking Ballista")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Walking Ballista"}) {
+		t.Fatalf("Stack() = %q, want Walking Ballista above Bloodbraid Elf", got)
+	}
+	passAll(g)
+	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Walking Ballista"}) {
+		t.Errorf("Graveyard(0) = %q, want Walking Ballista, which entered with no counters", got)
+	}
+}
+
+// TestRule118_9d_CastWithoutPayingItsManaCostTheTotalCostStillAppliesCostEffects checks 118.9d, 601.2f, 601.2h: Trinisphere makes each spell cost at least {3}
+// even cast without paying its mana cost: with no mana the spell can't be cast, and with three it is, and they are spent.
+func TestRule118_9d_CastWithoutPayingItsManaCostTheTotalCostStillAppliesCostEffects(t *testing.T) {
+	t.Parallel()
+
+	trinisphere := func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, "Trinisphere") }
+	g := cascadeFrom(t, nil, trinisphere, lightUp)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() = %q, want Light Up the Stage not cast without the {3} to pay", got)
+	}
+	if got := bottomOfLibrary(g, 1); !slices.Equal(got, []string{lightUp}) {
+		t.Errorf("the bottom of the library = %q, want the card that wasn't cast", got)
+	}
+
+	g = cascadeFrom(t, nil, func(g *engine.Game) {
+		trinisphere(g)
+		for range 3 {
+			engine.AddMana(g, 0, engine.ColorColorless)
+		}
+	}, lightUp)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
+		t.Errorf("Stack() = %q, want Light Up the Stage cast, for {3}", got)
+	}
+}
+
+// TestRule101_2_CastWithoutPayingItsManaCostProhibitionsStillApply checks 101.2, 601.3: Drannith Magistrate keeps its controller's opponent from casting Light Up the Stage
+// from exile, though an effect has them cast it: it is put on the bottom of the library.
+func TestRule101_2_CastWithoutPayingItsManaCostProhibitionsStillApply(t *testing.T) {
+	t.Parallel()
+
+	g := cascadeFrom(t, nil, func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, "Drannith Magistrate") }, lightUp)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() = %q, want Light Up the Stage not cast", got)
+	}
+	if got := bottomOfLibrary(g, 1); !slices.Equal(got, []string{lightUp}) {
+		t.Errorf("the bottom of the library = %q, want Light Up the Stage", got)
+	}
+}
+
+// TestRule601_2c_SpellCastDuringAResolutionHasItsTargetsChosenThroughTheChooser checks 601.2c, 608.2g: Swords to Plowshares, cast by cascade, has the player choose
+// its target among the creatures, as the Chooser does, and one is needed: with none it can't be cast.
+func TestRule601_2c_SpellCastDuringAResolutionHasItsTargetsChosenThroughTheChooser(t *testing.T) {
+	t.Parallel()
+
+	var second engine.ObjectID
+	pickSecond := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionTarget {
+			return indexes(c, second)
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, pickSecond, func(g *engine.Game) {
+		engine.PutOntoBattlefield(g, 1, bears)
+		second = engine.PutOntoBattlefield(g, 2, bears)
+	}, "Swords to Plowshares")
+	swords := g.Stack()[len(g.Stack())-1]
+	if got := g.Name(swords); got != "Swords to Plowshares" {
+		t.Fatalf("Name(top of the Stack()) = %q, want Swords to Plowshares", got)
+	}
+	if got := g.Targets(swords); !slices.Equal(got, []engine.Target{engine.TargetObject(second)}) {
+		t.Errorf("Targets(Swords to Plowshares) = %v, want the creature the Chooser chose", got)
+	}
+
+	g = cascadeFrom(t, nil, nil, "Swords to Plowshares")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() without a creature to target = %q, want Swords to Plowshares not cast", got)
+	}
+}
+
+// TestRule601_2b_SpellCastDuringAResolutionHasItsModeChosenThroughTheChooser checks 601.2b, 700.2, 608.2g: Heartless Act, cast by cascade, has the player choose
+// its mode, then the targets of that mode.
+func TestRule601_2b_SpellCastDuringAResolutionHasItsModeChosenThroughTheChooser(t *testing.T) {
+	t.Parallel()
+
+	secondMode := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionChooseMode {
+			return []int{1}
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, secondMode, func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, bears) }, "Heartless Act")
+	act := g.Stack()[len(g.Stack())-1]
+	if got := g.Modes(act); !slices.Equal(got, []int{1}) {
+		t.Errorf("Modes(Heartless Act) = %v, want the second", got)
+	}
+}
+
+// TestRule601_2b_SpellCastDuringAResolutionIsCastInTheFormTheChooserChose checks 601.2b, 601.3e, 716.3a: Bonecrusher Giant, cast by cascade, is cast as the creature
+// or as Stomp, its Adventure, as the player chooses, whose mana value is the one the resulting spell has.
+func TestRule601_2b_SpellCastDuringAResolutionIsCastInTheFormTheChooserChose(t *testing.T) {
+	t.Parallel()
+
+	stomp := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCast {
+			for i, o := range c.Options {
+				if o.Text == "Stomp" {
+					return []int{i}
+				}
+			}
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, stomp, nil, "Bonecrusher Giant")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Stomp"}) {
+		t.Errorf("Stack() = %q, want Stomp above Bloodbraid Elf", got)
+	}
+}
+
+// TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid checks 601.2b, 601.2h, 118.8: Embrace Oblivion, cast by cascade without paying its mana cost,
+// still has its additional cost paid: the player sacrifices a creature, which they must have.
+func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testing.T) {
+	t.Parallel()
+
+	var mine engine.ObjectID
+	g := cascadeFrom(t, nil, func(g *engine.Game) {
+		mine = engine.PutOntoBattlefield(g, 0, bears)
+		engine.PutOntoBattlefield(g, 1, bears)
+	}, "Embrace Oblivion")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Embrace Oblivion"}) {
+		t.Fatalf("Stack() = %q, want Embrace Oblivion above Bloodbraid Elf", got)
+	}
+	if slices.Contains(g.Permanents(0), mine) {
+		t.Errorf("Permanents(0) = %q, want the creature sacrificed for the additional cost gone", names(g, g.Permanents(0)))
+	}
+
+	g = cascadeFrom(t, nil, func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, bears) }, "Embrace Oblivion")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() without a creature to sacrifice = %q, want Embrace Oblivion not cast", got)
+	}
+}
+
+const carnosaur = "Trumpeting Carnosaur"
+
+var carnosaurMana = []engine.Color{engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless} //nolint:gochecknoglobals // read-only
+
+// discoverFrom has player 0 cast Trumpeting Carnosaur, with the cards on top of their library, the last one given on top, and everyone pass until its discover 5 resolved.
+func discoverFrom(t *testing.T, chooser engine.Chooser, library ...string) *engine.Game {
+	t.Helper()
+
+	g := mustNewGameInMainPhaseWith(t, chooser)
+	engine.PutOnTopOfLibrary(g, 0, library...)
+	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
+	passAll(g) // the creature spell resolves
+	passAll(g) // the discover trigger goes on the stack and resolves
+	return g
+}
+
+// TestRule701_57a_DiscoverCastsTheCardWithoutPayingItsManaCost checks 701.57a, 608.2g: discover 5 exiles cards until a nonland card with mana value 5 or less,
+// skipping lands and Void Winnower, with mana value 9, and has player 0 cast it without paying its mana cost: it goes on the stack, and the others on the bottom of the library.
+func TestRule701_57a_DiscoverCastsTheCardWithoutPayingItsManaCost(t *testing.T) {
+	t.Parallel()
+
+	g := discoverFrom(t, nil, "Rout", "Void Winnower", "Island")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
+		t.Errorf("Stack() = %q, want Rout, a sorcery cast with the Carnosaur's ability gone", got)
+	}
+	if got := bottomOfLibrary(g, 2); !slices.Equal(got, []string{"Island", "Void Winnower"}) {
+		t.Errorf("the bottom of the library = %q, want Island and Void Winnower", got)
+	}
+}
+
+// TestRule701_57a_DiscoverPutsTheCardIntoHandIfItIsNotCast checks 701.57a: a card that isn't cast is put into its owner's hand, and the others on the bottom.
+func TestRule701_57a_DiscoverPutsTheCardIntoHandIfItIsNotCast(t *testing.T) {
+	t.Parallel()
+
+	g := discoverFrom(t, declines(), "Rout", "Island")
+	if got := len(g.Stack()); got != 0 {
+		t.Errorf("len(Stack()) = %d, want 0: nothing was cast", got)
+	}
+	if got := g.Hand(0); !slices.ContainsFunc(g.Hand(0), func(id engine.ObjectID) bool { return g.Name(id) == "Rout" }) {
+		t.Errorf("Hand(0) = %q, want Rout, discovered", names(g, got))
+	}
+	if got := bottomOfLibrary(g, 1); !slices.Equal(got, []string{"Island"}) {
+		t.Errorf("the bottom of the library = %q, want Island", got)
+	}
+}
+
+// TestRule701_57b_DiscoverWithoutANonlandCardStillFinishes checks 701.57b, 701.57a: a library with only lands is exiled whole and put back on the bottom, and the player has discovered.
+func TestRule701_57b_DiscoverWithoutANonlandCardStillFinishes(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.EmptyLibrary(g, 0)
+	engine.PutOnTopOfLibrary(g, 0, "Island", "Forest")
+	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
+	passAll(g)
+	passAll(g)
+	if got := bottomOfLibrary(g, 2); !slices.Equal(got, []string{"Forest", "Island"}) {
+		t.Errorf("the library = %q, want the two lands", got)
+	}
+	if got := len(g.Exile()); got != 0 {
+		t.Errorf("len(Exile()) = %d, want 0", got)
+	}
+}
+
+// TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid checks 601.2b, 601.2f, 608.2d: Rout, discovered, may be cast paying the {2} of its optional cost, which the player
+// can't choose without the mana to pay it: with it floating they are asked whether to pay it, and the mana is spent; without, they are only asked whether to cast Rout.
+func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		mana      int
+		wantAsked int
+	}{"with_the_mana": {mana: 2, wantAsked: 2}, "without_the_mana": {mana: 0, wantAsked: 1}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			asked := 0
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				if c.Purpose.Action == model.ActionCast {
+					asked++ // whether to cast it, then whether to pay the optional cost
+				}
+				return nil
+			}})
+			engine.PutOnTopOfLibrary(g, 0, "Rout")
+			mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
+			passAll(g)
+			for range test.mana {
+				engine.AddMana(g, 0, engine.ColorColorless)
+			}
+			passAll(g)
+			if asked != test.wantAsked {
+				t.Errorf("asked %d choices to cast Rout, want %d", asked, test.wantAsked)
+			}
+			if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+				t.Errorf("ManaInPool(0, colorless) = %d, want 0: the {2} of the optional cost spent", got)
+			}
+			if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
+				t.Errorf("Stack() = %q, want Rout", got)
+			}
+		})
 	}
 }
