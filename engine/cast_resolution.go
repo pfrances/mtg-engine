@@ -1,0 +1,118 @@
+package engine
+
+import (
+	"cmp"
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// A spell or ability may instruct a player to cast a card as it resolves (608.2g): cascade, discover, "cast it without paying its mana cost". The player casts it
+// by the one sequence of 601.2 ([Game.castSpell]) in [castMode] duringResolution; what differs from casting with priority is only that they need none,
+// that no timing restriction applies, and that none is passed after it. The choices the sequence needs aren't given beforehand, as the player's act gives them:
+// the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734).
+// TODO(707.12): casting a copy of a card goes through the same sequence in this mode, once an object that is a copy can be created in the zone the card is in
+// and cast from there: the permission and the choices don't depend on the object, so the copy needs only a way to be made first.
+
+// MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
+func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {
+	if !r.isInGame(r.you) || !r.g.exists(id) || r.g.isAbility(id) {
+		return false
+	}
+	mode := castMode{duringResolution: true, granted: r.freeCast(id, values)}
+	cc := newCastCtxIn(r.you, id, mode)
+	begin, err := r.g.canBegin(cc)
+	if err != nil || !r.May(r.you, model.Purpose{Action: model.ActionCast}) {
+		return false
+	}
+	choices, ok := r.g.chooseCasting(cc, begin, r.object)
+	return ok && r.g.castSpell(r.you, id, choices, mode) == nil
+}
+
+// freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.
+func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.CastPermission] {
+	return &rule[model.CastPermission]{
+		ref:  Permission{origin: originInstruction, source: r.object},
+		view: r.g.view(r.source, r.you),
+		r: model.CastPermission{
+			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}), ManaValue: model.Always(values),
+		},
+	}
+}
+
+// chooseCasting has the player choose, as the Chooser does for them, what 601.2b-c asks of them as they begin to cast the card, among what they may begin it as:
+// the form, the optional costs paid, the modes and targets, and what they name for the additional cost. X is 0, as the cost has none to pay (107.3b).
+// ok is false if some choice can't be made: no mode with a legal choice of targets, or nothing for an additional cost.
+func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID) (choices CastChoices, ok bool) {
+	p, id := cc.p, cc.id
+	granted := cc.mode.granted.ref
+	begin = slices.DeleteFunc(slices.Clone(begin), func(c candidate) bool { return c.perm.ref != granted })
+	if len(begin) == 0 {
+		return CastChoices{}, false
+	}
+	choices.Way = g.chooseForm(p, begin, resolving)
+	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != choices.Way })
+	for i := range g.copiable(id, choices.Way.As).OptionalCosts {
+		if slices.ContainsFunc(begin, func(c candidate) bool { return slices.Contains(c.Optional, i) }) &&
+			len(g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []Option{{Kind: OptionKindDo, Number: i}}, Most: 1})) > 0 {
+			choices.Optional = append(choices.Optional, i)
+		}
+	}
+	spell := g.castAs(cc, choices.Way)
+	ability := targetingIn(spell)
+	if ability == nil {
+		ability = &Ability{}
+	}
+	announcement := ability.announcement(nil)
+	modes, targets, ok := g.chooseAnnounced(id, g.options(announcement, g.view(id, p), 0), p)
+	if !ok {
+		return CastChoices{}, false
+	}
+	if announcement.Modal {
+		choices.Modes = modes
+	}
+	choices.Targets = targets
+	if candidates := g.paidCandidates(p, id, choices.Way.As); len(candidates) > 0 {
+		action := model.ActionSacrifice
+		if g.copiable(id, choices.Way.As).AdditionalCost.Sacrifice == nil {
+			action = 0
+		}
+		for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: objectOptions(candidates), Least: 1, Most: 1}) {
+			choices.Paid = append(choices.Paid, o.Object)
+		}
+	}
+	return choices, true
+}
+
+// chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.
+func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay {
+	var ways []CastWay
+	for _, c := range begin {
+		if !slices.Contains(ways, c.Way) {
+			ways = append(ways, c.Way)
+		}
+	}
+	slices.SortStableFunc(ways, func(a, b CastWay) int { return cmp.Compare(a.As, b.As) })
+	if len(ways) == 1 {
+		return ways[0]
+	}
+	options := make([]Option, len(ways))
+	for i, w := range ways {
+		options[i] = Option{Kind: OptionKindText, Number: i, Text: w.As}
+	}
+	chosen := g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
+	return ways[chosen[0].Number]
+}
+
+// PutOnBottom puts the cards on the bottom of their owners' libraries at once, in a random order (401.4), one owner's cards after another's.
+func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.exists(id) || r.g.isAbility(id) })
+	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	var moved []model.LeftZone
+	r.g.beginSimultaneous()
+	for _, id := range ids {
+		moved = append(moved, r.g.move(zoneMove{id: id, to: zoneLibrary, bottom: true}))
+	}
+	r.g.endSimultaneous()
+	return moved
+}

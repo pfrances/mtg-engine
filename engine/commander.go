@@ -53,7 +53,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 	if !g.inZone(id, zoneCommand, p) || !g.isCommander(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
 	}
-	return g.castSpell(p, id, choices) // 903.8: a permission of the rules, with the tax
+	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
 }
 
 // commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions

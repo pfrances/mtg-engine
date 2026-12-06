@@ -495,6 +495,7 @@ type zoneMove struct {
 	attachTo   ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
 	bestowed   bool     // it enters the battlefield bestowed (702.103b)
 	altCost    string   // the alternative cost paid to cast the spell it was, which the permanent remembers (400.7d)
+	bottom     bool     // it is put on the bottom of its owner's library rather than on top (401.4)
 }
 
 // move makes the zone change, as the replacement effects that apply to it make it ([Game.replace]), and returns what really happened (400.7): the object that left,
@@ -517,7 +518,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
 		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
 	}
-	p := model.ProposedMove{Object: id, From: from, To: m.to, Controller: g.controllerIn(id, m.to, m.controller), Tapped: m.tapped}
+	p := model.ProposedMove{Object: id, From: from, To: m.to, Controller: g.controllerIn(id, m.to, m.controller), Tapped: m.tapped, Bottom: m.bottom}
 	g.replace(&p, g.replacements(m))
 	to := p.To
 	m.to, m.controller = to, p.Controller

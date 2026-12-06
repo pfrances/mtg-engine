@@ -53,7 +53,7 @@ var ErrIllegalX = errors.New("illegal value for X")
 // [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets or the modes, aren't a [*CastError].
 func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	choices = choices.clone()
-	return g.act(func(g *Game) error { return g.castSpell(p, id, choices) })
+	return g.act(func(g *Game) error { return g.castSpell(p, id, choices, castMode{}) })
 }
 
 // CastCost returns the total cost of the card if player p cast it with the choices (601.2f): the spell proposed, its modes, X and targets announced
@@ -80,17 +80,22 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (Cost, err
 	return cost, nil
 }
 
-func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
+// castSpell is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g):
+// the mode says which, and is the only thing that differs. The choices are those the player made, or the Chooser made for them.
+func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	if !g.hasPriority(p) {
-		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1
+	if !mode.duringResolution && !g.hasPriority(p) {
+		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1; 608.2g needs none
 	}
 	if !g.exists(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
-	cc := newCastCtx(p, id)
+	cc := newCastCtxIn(p, id, mode)
+	if mode.granted != nil {
+		choices.Via = mode.granted.ref // through it and no other (608.2g)
+	}
 	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
@@ -106,15 +111,15 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err = g.checkPaid(p, id, cand.Way.As, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
-	g.putOnStack(p, cand, choices, cost)
+	g.putOnStack(p, cand, choices, cost, mode)
 	return nil
 }
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
 // and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
-// they then receive priority (117.3c).
+// they then receive priority (117.3c), unless the spell is cast as another resolves, when no player does (608.2g).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
-func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost Cost) {
+func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost Cost, mode castMode) {
 	id := cand.id
 	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
@@ -133,7 +138,9 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	}
 	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
-	g.retainPriority()
+	if !mode.duringResolution {
+		g.retainPriority() // 608.2g: no player receives priority as a spell is cast as another resolves
+	}
 }
 
 // setChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),

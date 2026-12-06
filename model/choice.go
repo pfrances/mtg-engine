@@ -46,6 +46,9 @@ const (
 	ActionSacrifice
 	// ActionSearch is finding cards in a library (701.23a).
 	ActionSearch
+	// ActionCast is casting a spell as another spell or ability resolves (608.2g): whether to, the form it is cast in and the optional costs paid (601.2b).
+	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice].
+	ActionCast
 	// ActionApplyReplacement is choosing the replacement effect to apply next to an event (616.1), among those that may be.
 	ActionApplyReplacement
 )

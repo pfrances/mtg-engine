@@ -259,14 +259,17 @@ func Resolving(g *Game, name string) (again func()) {
 	return func() { _ = g.act(resolve) }
 }
 
-// CastDuring has the controller of the spell or ability resolving cast the card, without paying its mana cost, as it would direct them to (608.2g), which no card does yet.
+// CastDuring has the controller of the spell or ability resolving cast the card, without paying its mana cost, as it would direct them to (608.2g),
+// with the choices of a spell without modes or targets, and without being asked whether they do.
 func CastDuring(ctx model.Ctx, id ObjectID) {
 	r, ok := ctx.(*resolution)
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
-	cand := candidate{id: id}
-	r.g.putOnStack(r.you, cand, CastChoices{Modes: []int{0}}, payable(r.g.totalCost(newCastCtx(r.you, id), cand), cand))
+	mode := castMode{duringResolution: true, granted: r.freeCast(id, model.AtLeast(0))}
+	if err := r.g.castSpell(r.you, id, CastChoices{Way: CastWay{Cost: model.WithoutPayingManaCost}}, mode); err != nil {
+		panic("casting during a resolution: " + err.Error()) //nolint:forbidigo // a bug in the test
+	}
 }
 
 // AtOnce has what the function does happen at once, as one event, as the spell or ability resolves.

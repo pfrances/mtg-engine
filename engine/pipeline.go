@@ -126,10 +126,11 @@ func prohibitedBy(rs []rule[model.CastProhibition]) error {
 type origin int
 
 const (
-	originRules  origin = iota + 1 // the rules of the game: the hand (601.3), warp (702.185b), the command zone (903.8)
-	originOwn                      // the card itself (113.6e-f)
-	originStatic                   // a static ability of a permanent on the battlefield (611.3)
-	originEffect                   // a continuous effect a resolving spell or ability created (611.2)
+	originRules       origin = iota + 1 // the rules of the game: the hand (601.3), warp (702.185b), the command zone (903.8)
+	originOwn                           // the card itself (113.6e-f)
+	originStatic                        // a static ability of a permanent on the battlefield (611.3)
+	originEffect                        // a continuous effect a resolving spell or ability created (611.2)
+	originInstruction                   // the instruction of a resolving spell or ability that has a player cast a card, for that one cast only (608.2g)
 )
 
 // Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
@@ -180,6 +181,17 @@ type castCtx struct {
 	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
 	modes   []int
 	targets []Target
+	mode    castMode
+}
+
+// castMode is where in the game a player casts: the one 601.2 sequence is the same in both, but for the two things only having priority gives (117.1).
+// Its zero value is with priority.
+type castMode struct {
+	// duringResolution reports whether an effect has the player cast the spell as a spell or ability resolves (608.2g): they need no priority,
+	// no timing restriction applies (117.1a), and none receives priority after the spell is cast. Every rule that prohibits it and every cost still applies.
+	duringResolution bool
+	// granted is the permission the instruction gives for the one cast, which the spell is cast through and no other (608.2g): nil with priority.
+	granted *rule[model.CastPermission]
 }
 
 // spellAs is the characteristics of a card in a form it would be cast in (601.3e), bestowed or not (702.103d).
@@ -191,10 +203,18 @@ type spellAs struct {
 
 func newCastCtx(p PlayerID, id ObjectID) *castCtx { return &castCtx{p: p, id: id} }
 
+// newCastCtxIn is [newCastCtx] for a spell cast in the mode.
+func newCastCtxIn(p PlayerID, id ObjectID, mode castMode) *castCtx {
+	return &castCtx{p: p, id: id, mode: mode}
+}
+
 // rules returns the rules in force about casting the card ([Game.rulesInForce]), read once.
 func (g *Game) rules(cc *castCtx) *inForce {
 	if cc.in == nil {
 		in := g.rulesInForce(cc.id, cc.p)
+		if cc.mode.granted != nil {
+			in.perms = append(in.perms, *cc.mode.granted)
+		}
 		cc.in = &in
 	}
 	return cc.in
@@ -546,7 +566,7 @@ func (g *Game) checkCandidate(cc *castCtx, cand candidate, beginning bool) (XVal
 	switch {
 	case !g.permits(cand.perm, c) || !s.allows(limit):
 		return XValues{}, refused(CastStagePermission, ErrNoPermission)
-	case !timing(c, asThoughFlash(cc.p, cand, g.copiable(cand.id, cand.Way.As), c, in.flash)):
+	case !cc.mode.duringResolution && !timing(c, asThoughFlash(cc.p, cand, g.copiable(cand.id, cand.Way.As), c, in.flash)):
 		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
 	case cand.x > 0 && zero:
 		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
