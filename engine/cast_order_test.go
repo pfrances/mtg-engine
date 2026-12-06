@@ -323,7 +323,7 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
-	for _, tt := range []struct {
+	for _, tc := range []struct {
 		name   string
 		target engine.ObjectID
 		want   engine.Cost
@@ -331,12 +331,12 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 		{name: "Kopala", target: merfolk, want: manaCost(2, W)},
 		{name: "Grizzly Bears", target: bears, want: manaCost(0, W)},
 	} {
-		got, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(tt.target))})
+		got, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(tc.target))})
 		if err != nil {
-			t.Fatalf("CastCost(0, Swords to Plowshares at %s) returned unexpected error: %v", tt.name, err)
+			t.Fatalf("CastCost(0, Swords to Plowshares at %s) returned unexpected error: %v", tc.name, err)
 		}
-		if !reflect.DeepEqual(got, tt.want) {
-			t.Errorf("CastCost(0, Swords to Plowshares at %s) = %s, want %s", tt.name, formatCost(got), formatCost(tt.want))
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("CastCost(0, Swords to Plowshares at %s) = %s, want %s", tc.name, formatCost(got), formatCost(tc.want))
 		}
 	}
 	if _, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrIllegalTarget) {
@@ -347,5 +347,19 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 	}
 	if got := g.Hand(0); !slices.Contains(got, swords) {
 		t.Errorf("Hand(0) after CastCost = %v, want it to hold Swords to Plowshares", got)
+	}
+}
+
+// TestRule107_3_CastCostRefusesXForATotalCostWithoutX checks 107.3, 601.2f: a value of X for a spell whose total cost has no X is refused
+// by CastCost at the stage CastSpell refuses it, rather than priced.
+func TestRule107_3_CastCostRefusesXForATotalCostWithoutX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+
+	cost, err := g.CastCost(0, bears, engine.CastChoices{X: 2})
+	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStageCost || !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("CastCost(0, Grizzly Bears, X=2) = %s, %v; want a refusal at stage %v: %v", formatCost(cost), err, engine.CastStageCost, engine.ErrIllegalX)
 	}
 }

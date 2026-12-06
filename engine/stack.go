@@ -59,7 +59,8 @@ func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 // CastCost returns the total cost of the card if player p cast it with the choices (601.2f): the spell proposed, its modes, X and targets announced
 // and checked as [Game.CastSpell] does them (601.2a-e), which they may change, as a cost effect for the spells that target a permanent does.
 // It is exact where [Action.Cost], determined before any target, is an estimate. It doesn't check that p has priority, nor that they can pay the cost,
-// and it changes nothing: the card stays where it is. A refusal is the one [Game.CastSpell] would return up to 601.2e.
+// and it changes nothing: the card stays where it is. A refusal is the one [Game.CastSpell] would return before payment: up to 601.2e,
+// or a value of X for a total cost without X (107.3, 118.9d).
 func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (Cost, error) {
 	if err := g.checkInGame(p); err != nil {
 		return Cost{}, fmt.Errorf("costing %s: %w", g.label(id), err)
@@ -72,7 +73,11 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (Cost, err
 	if err != nil {
 		return Cost{}, fmt.Errorf("costing %s: %w", g.label(id), err)
 	}
-	return g.totalCost(cc, cand), nil // 601.2f
+	cost := g.totalCost(cc, cand) // 601.2f
+	if !legalX(cost, choices.X) {
+		return Cost{}, fmt.Errorf("costing %s: %w", g.label(id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
+	}
+	return cost, nil
 }
 
 func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
