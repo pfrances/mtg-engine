@@ -15,7 +15,9 @@ const (
 )
 
 // transformThis is "Transform this permanent.".
-func transformThis() model.Effect { return model.Do(func(ctx model.Ctx) { ctx.Transform(ctx.Source()) }) }
+func transformThis() model.Effect {
+	return model.Do(func(ctx model.Ctx) { ctx.Transform(ctx.Source()) })
+}
 
 // testTransformingDFC is a nonmodal double-faced card: a 1/1 creature with "{0}: Transform this permanent" whose back face, a 2/2 creature
 // of the same ability, also has "Creatures you control get +1/+1.".
