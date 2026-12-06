@@ -16,7 +16,7 @@ const (
 )
 
 // testPulseDFC is a modal double-faced card whose front face has no ability and whose back face is a creature
-// reading "Whenever another creature you control leaves the battlefield, you gain 1 life."
+// reading "Whenever another creature you control leaves the battlefield, you gain 1 life" (603.2).
 func testPulseDFC() *model.OracleCard {
 	front := model.Permanent(model.CopiableValues{
 		Name: plainFront, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,

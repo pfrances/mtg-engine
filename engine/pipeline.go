@@ -432,7 +432,7 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
-	spell := g.withFaceUp(g.objectWith(cand.id, g.castAs(cc, cand.Way)), cand.Way.As)
+	spell := g.objectAs(cand.id, g.castAs(cc, cand.Way), cand.Way.As)
 	spell.Zone, spell.X, spell.Controller = zoneStack, cand.x, p
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
