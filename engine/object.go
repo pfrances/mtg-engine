@@ -36,8 +36,10 @@ type object struct {
 	targets [][]Target
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of one of the engine's own cards.
 	triggering *model.Triggering
-	// warped is, for a spell, whether it is cast for its warp cost (702.185c), and for a card in exile, whether it is a warped card (702.185b).
+	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
+	// altCost names the alternative cost paid to cast the spell (118.9a, 601.2b), which the permanent it became remembers (400.7d); "" for none.
+	altCost string
 	// form is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e); "" for itself.
 	form string
 	// adventured reports whether the card is in exile as the Adventure it was cast as resolved (716.3d), and adventurer who cast it: they may cast it from there.
@@ -438,6 +440,7 @@ type zoneMove struct {
 	tapped     bool     // it enters the battlefield tapped (110.5b)
 	attachTo   ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c)
 	bestowed   bool     // it enters the battlefield bestowed (702.103b)
+	altCost    string   // the alternative cost paid to cast the spell it was, which the permanent remembers (400.7d)
 }
 
 // move makes the zone change, and returns what really happened (400.7): the object that left, the new object it became, the zone it came from,
@@ -467,6 +470,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	o := object{card: g.objects[id].card, zone: to, controller: controller, enteredTurn: g.turn, form: m.as}
 	if to == zoneBattlefield {
 		o.tapped, o.attachedTo, o.bestowed = m.tapped, m.attachTo, m.bestowed
+		o.altCost = m.altCost
 	}
 	moved := g.putObject(o)
 	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
