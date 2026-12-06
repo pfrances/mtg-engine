@@ -448,7 +448,7 @@ func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
 	r.g.checkTriggering(r.source, t)
 	r.g.triggerings++
 	r.g.pending = append(r.g.pending, pendingTrigger{
-		Source: r.source, Ability: -1, ID: r.g.triggerings, Condition: reflexive.String(), triggering: t,
+		Source: r.source, Ability: noAbility, ID: r.g.triggerings, Condition: reflexive.String(), triggering: t,
 		controller: r.you, ability: &Ability{},
 	})
 }
