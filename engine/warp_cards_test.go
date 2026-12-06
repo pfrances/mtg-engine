@@ -354,3 +354,36 @@ func TestRule603_7c_TheDelayedTriggeredAbilityOfWarpDoesNothingToAPermanentThatL
 		t.Errorf("Permanents(0) = %v, Exile() = %v, want the new Knight Luminary on the battlefield and nothing exiled", names(g, g.Permanents(0)), names(g, g.Exile()))
 	}
 }
+
+// TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNextOne checks 603.7a, 702.185a: a delayed triggered ability triggers only at an event after its creation,
+// so a warped creature cast with flash during an end step stays there, and is exiled as the next turn's end step begins.
+func TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNextOne(t *testing.T) {
+	t.Parallel()
+
+	const name = "Flash Warper"
+	warper := model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlash),
+		Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Generic: 1}})}},
+	})
+	g := mustNewGameFrom(t, testConfig(t, warper))
+	mustPassUntil(t, g, 1, engine.StepEnd)
+
+	mustCastWith(t, g, 0, name, engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorColorless)...)
+	mustResolveStack(t, g)
+	if got := g.Step(); got != engine.StepEnd {
+		t.Fatalf("Step() = %v, want %v", got, engine.StepEnd)
+	}
+	if !onBattlefield(g, 0, name) {
+		t.Fatalf("Permanents(0) = %v, want %s still there: this end step began before the delayed triggered ability was created", names(g, g.Permanents(0)), name)
+	}
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	if !onBattlefield(g, 0, name) {
+		t.Fatalf("Permanents(0) = %v, want %s there until the next end step", names(g, g.Permanents(0)), name)
+	}
+	mustPassUntil(t, g, 2, engine.StepEnd)
+	mustResolveStack(t, g)
+
+	if onBattlefield(g, 0, name) || !slices.Contains(names(g, g.Exile()), name) {
+		t.Errorf("Permanents(0) = %v, Exile() = %v, want %s exiled at the next end step", names(g, g.Permanents(0)), names(g, g.Exile()), name)
+	}
+}
