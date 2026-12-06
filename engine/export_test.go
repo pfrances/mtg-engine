@@ -317,11 +317,6 @@ func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
 	g.pump([]ObjectID{id}, 0, 0, keywords)
 }
 
-// LoseAllAbilities has the object lose all abilities until end of turn, as the resolution of a spell would (613.1f).
-func LoseAllAbilities(g *Game, id ObjectID) {
-	g.addEffect(continuousEffect{layer: layerAbility, affected: []ObjectID{id}, loseAll: true, duration: durationEndOfTurn})
-}
-
 // ManaValue returns the object's mana value (202.3), as a card sees it.
 func ManaValue(g *Game, id ObjectID) int { return g.view(id, g.owner(id)).Object(id).ManaValue() }
 
