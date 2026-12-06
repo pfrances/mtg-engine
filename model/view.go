@@ -99,6 +99,10 @@ type Ctx interface {
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
 	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone
 
+	// CreateTokens has you create n tokens defined by the card (111.1, 111.3), all at once, and returns them: each enters the battlefield under your control,
+	// as a permanent that is owned by you (111.2), through every replacement effect that applies to its entering (614.16).
+	CreateTokens(token *OracleCard, n int) []ObjectID
+
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)
 	// Pump has the creatures get +power/+toughness and the keywords until end of turn (611.2a, 613.4c).

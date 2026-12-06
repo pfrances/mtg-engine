@@ -223,6 +223,22 @@ func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
 	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
 }
 
+func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
+	if token.Check() != nil {
+		return nil
+	}
+	def := definition(token.Front())
+	var created []ObjectID
+	r.g.beginSimultaneous()
+	for range max(n, 0) {
+		if id := r.g.createToken(def, r.you); id != 0 {
+			created = append(created, id)
+		}
+	}
+	r.g.endSimultaneous()
+	return created
+}
+
 func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	var dealt []damage
 	for _, t := range to {
