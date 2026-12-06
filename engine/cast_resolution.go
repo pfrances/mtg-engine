@@ -19,7 +19,7 @@ import (
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {
-	if !r.isInGame(r.you) || !r.g.exists(id) || r.g.isAbility(id) {
+	if !r.g.inGame(r.you) || !r.g.exists(id) || r.g.isAbility(id) {
 		return false
 	}
 	mode := castMode{duringResolution: true, granted: r.freeCast(id, values)}

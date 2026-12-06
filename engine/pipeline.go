@@ -393,11 +393,8 @@ func (g *Game) formNames(id ObjectID) []model.Form {
 // ("your hand", "your graveyard", "your library": a card is in its owner's, 400.3), and of the library it is the top card, "from the top of your library".
 func (g *Game) availableTo(id ObjectID, p PlayerID) bool {
 	z := g.objects[id].zone
-	return (!personal(z) || g.owner(id) == p) && (z != zoneLibrary || g.onTopOfLibrary(id))
+	return (z.IsShared() || g.owner(id) == p) && (z != zoneLibrary || g.onTopOfLibrary(id))
 }
-
-// personal reports whether each player has a zone of that kind of their own (400.1): a permission from one names its "you"'s.
-func personal(z model.Zone) bool { return z == zoneHand || z == zoneLibrary || z == zoneGraveyard }
 
 // subsets returns the sets of indices below n, the empty one first.
 func subsets(n int) [][]int {

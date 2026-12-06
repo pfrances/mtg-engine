@@ -300,7 +300,7 @@ func (g *Game) Life(p PlayerID) int {
 }
 
 // HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
-func (g *Game) HasLost(p PlayerID) bool { return g.isPlayer(p) && g.players[p].lost }
+func (g *Game) HasLost(p PlayerID) bool { return g.isPlayer(p) && g.players[p].left }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p PlayerID, ok bool) {
@@ -347,7 +347,7 @@ func (g *Game) passPriority() {
 func (g *Game) playersInGame() int {
 	n := 0
 	for _, pl := range g.players {
-		if !pl.lost {
+		if !pl.left {
 			n++
 		}
 	}
@@ -450,7 +450,7 @@ func (g *Game) givePriority(p PlayerID) {
 		return
 	}
 	g.priority = p
-	if g.players[p].lost {
+	if !g.inGame(p) {
 		g.priority = g.nextInGame(p)
 	}
 }
@@ -499,12 +499,15 @@ func (g *Game) untap(p PlayerID) {
 func (g *Game) nextInGame(p PlayerID) PlayerID {
 	for range g.players {
 		p = (p + 1) % g.playerCount()
-		if !g.players[p].lost {
+		if g.inGame(p) {
 			return p
 		}
 	}
 	return p
 }
+
+// inGame reports whether player p is one, still in the game: they haven't left it (800.4).
+func (g *Game) inGame(p PlayerID) bool { return g.isPlayer(p) && !g.players[p].left }
 
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
 func (g *Game) checkInGame(p PlayerID) error {
@@ -514,7 +517,7 @@ func (g *Game) checkInGame(p PlayerID) error {
 	if g.over {
 		return ErrGameOver
 	}
-	if g.players[p].lost {
+	if !g.inGame(p) {
 		return ErrLeftGame
 	}
 	return nil
@@ -535,7 +538,7 @@ type player struct {
 	library   []ObjectID // the top of the library is the last element
 	hand      []ObjectID
 	graveyard []ObjectID // the top of the graveyard is the last element
-	// commandZone holds the objects the player owns in the command zone (408.1).
+	// commandZone holds the objects the player owns in the command zone, which all players share (400.1): the game keeps it by owner.
 	commandZone []ObjectID
 
 	landsPlayed int // lands played this turn
@@ -547,7 +550,7 @@ type player struct {
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
-	lost          bool // lost the game, so has left it (800.4)
+	left          bool // has left the game (800.4), as a player does who loses it (104.3)
 }
 
 // controlledSinceTurnBegan reports whether the player has controlled the permanent continuously since their most recent turn began (302.6).
@@ -594,7 +597,7 @@ func (g *Game) apnap(players []PlayerID) []PlayerID {
 func (g *Game) inAPNAPOrder() []PlayerID {
 	players := make([]PlayerID, 0, len(g.players))
 	for i := range g.playerCount() {
-		if p := (g.active + i) % g.playerCount(); !g.players[p].lost {
+		if p := (g.active + i) % g.playerCount(); g.inGame(p) {
 			players = append(players, p)
 		}
 	}

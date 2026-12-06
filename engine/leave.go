@@ -11,7 +11,7 @@ import "slices"
 // The engine has no control-changing effects to end (800.4a).
 func (g *Game) leave(p PlayerID) {
 	pl := &g.players[p]
-	pl.lost = true
+	pl.left = true
 	g.layersChanged() // a view of another player's no longer counts them among its opponents
 
 	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.Stack(), g.exile) {

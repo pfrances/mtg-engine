@@ -71,7 +71,7 @@ func (g *Game) putTriggersOnStack() (put bool) {
 		}
 	}
 	// 800.4a: an ability its controller would control after leaving the game ceases to exist.
-	g.pending = slices.DeleteFunc(g.pending, func(t pendingTrigger) bool { return g.players[t.controller].lost })
+	g.pending = slices.DeleteFunc(g.pending, func(t pendingTrigger) bool { return !g.inGame(t.controller) })
 	return put
 }
 
@@ -287,7 +287,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 			continue
 		}
 		owners := PlayerID(1) // any owner stands for all in a zone all players share
-		if z.IsOwned() {
+		if listedByOwner(z) {
 			owners = g.playerCount()
 		}
 		for p := range owners {

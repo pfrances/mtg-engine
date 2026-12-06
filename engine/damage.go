@@ -29,7 +29,7 @@ func (g *Game) dealDamage(dealt []damage) {
 func (g *Game) dealOne(d damage) {
 	toPlayer := d.permanent == 0
 	pl := &g.players[d.player]
-	if d.amount <= 0 || (toPlayer && pl.lost) {
+	if d.amount <= 0 || (toPlayer && pl.left) {
 		return // 120.8, 800.4e
 	}
 	to := model.RecipientObject(d.permanent)
@@ -49,7 +49,7 @@ func (g *Game) dealOne(d damage) {
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b
 	}
-	if gainer := g.controller(d.source); keywords.Has(KeywordLifelink) && !g.players[gainer].lost {
+	if gainer := g.controller(d.source); keywords.Has(KeywordLifelink) && g.inGame(gainer) {
 		g.gainLife(gainer, d.amount) // 702.15b, 120.3f
 	}
 	switch {
