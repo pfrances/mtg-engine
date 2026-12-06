@@ -43,7 +43,7 @@ type CounterCost struct {
 const WarpCost = "warp"
 
 // WithoutPayingManaCost names the alternative cost of casting a spell without paying its mana cost (118.9, 601.2f): {0}, to which additional costs
-// and cost increases still apply. Omniscience gives it; cascade and suspend would.
+// and cost increases still apply. Omniscience gives it, and a resolving spell or ability that has a card cast ([Ctx.MayCastWithoutPaying]): cascade, discover.
 const WithoutPayingManaCost = "without paying its mana cost"
 
 // AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9): one a card has, through any permission, as it names no zone

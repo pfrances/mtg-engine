@@ -90,6 +90,14 @@ type Ctx interface {
 	LoseLife(n int, players ...PlayerID) int
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4).
 	MayPayLife(p PlayerID, n int) bool
+	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
+	// the mana value of the resulting spell must be among the values, and its X is 0 (107.3b). No timing restriction applies and no player receives priority:
+	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, optional costs and additional cost,
+	// and pay what the total cost is, with additional costs and cost increases (118.9d). It reports whether you cast it: you can't if you choose not to,
+	// if a rule prohibits it, if a land is cast, or if you can't pay or choose legally.
+	MayCastWithoutPaying(id ObjectID, values Numbers) bool
+	// PutOnBottom puts the cards on the bottom of their owners' libraries, each owner's in a random order (401.4).
+	PutOnBottom(ids ...ObjectID) []LeftZone
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).
