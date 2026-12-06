@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -89,31 +90,22 @@ func TestRule701_34a_ProliferateGivesAnotherCounterOfEachKind(t *testing.T) {
 	}
 }
 
-// fixedProliferateChooser proliferates the permanents and players it holds, whatever the game, and chooses everything else as DefaultChooser does.
-type fixedProliferateChooser struct {
-	engine.DefaultChooser
-
-	permanents []engine.ObjectID
-	players    []engine.PlayerID
-}
-
-func (c fixedProliferateChooser) Proliferate(*engine.Game, engine.PlayerID) (permanents []engine.ObjectID, players []engine.PlayerID) {
-	return c.permanents, c.players
-}
-
-// TestRule701_34a_ProliferateSkipsWhatIsNoLongerThere checks 701.34a, 800.4a: proliferating gives no counter to a chosen object that is no longer a permanent,
-// nor to a chosen player who has left the game, and still gives one to the rest of what was chosen.
-func TestRule701_34a_ProliferateSkipsWhatIsNoLongerThere(t *testing.T) {
+// TestRule701_34a_ProliferateAmongWhatHasACounter checks 701.34a, 800.4a: a player who proliferates chooses among the permanents and players with a counter,
+// not an object that is no longer a permanent, nor a player who has left the game.
+func TestRule701_34a_ProliferateAmongWhatHasACounter(t *testing.T) {
 	t.Parallel()
 
-	const noObject engine.ObjectID = 1 << 20 // an ID no object has had
-	chooser := &fixedProliferateChooser{players: []engine.PlayerID{1, 3}}
-	g := mustNewGameInMainPhaseWith(t, chooser)
-	engine.PutOntoBattlefield(g, 0, atraxa)
+	var offered []engine.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		offered = c.Options
+		return []int{1}
+	}})
+	countered := engine.PutOntoBattlefield(g, 0, atraxa)
+	engine.PutCounters(g, countered, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	exiled := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutCounters(g, exiled, engine.CounterKindPlusOnePlusOne, 1)
 	engine.ExilePermanent(g, exiled)
-	chooser.permanents = []engine.ObjectID{exiled, noObject}
 	engine.GivePoisonCounters(g, 1, 1)
 	engine.GivePoisonCounters(g, 3, 10)
 	mustPassUntil(t, g, 1, engine.StepEnd) // player 3 loses on the way; Atraxa's ability triggers
@@ -123,13 +115,13 @@ func TestRule701_34a_ProliferateSkipsWhatIsNoLongerThere(t *testing.T) {
 
 	passAll(g) // it resolves
 
-	if got := g.Counters(exiled, engine.CounterKindPlusOnePlusOne); got != 1 {
-		t.Errorf("Counters(exiled Grizzly Bears, +1/+1) = %d, want 1", got)
-	}
-	if got := g.PoisonCounters(3); got != 10 {
-		t.Errorf("PoisonCounters(3) = %d, want 10", got)
+	if want := []engine.Option{{Kind: engine.OptionKindObject, Object: countered}, {Kind: engine.OptionKindPlayer, Player: 1}}; !slices.Equal(offered, want) {
+		t.Errorf("options = %+v, want %+v", offered, want)
 	}
 	if got := g.PoisonCounters(1); got != 2 {
 		t.Errorf("PoisonCounters(1) = %d, want 2", got)
+	}
+	if got := g.Counters(countered, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Counters(Atraxa, +1/+1) = %d, want 1", got)
 	}
 }

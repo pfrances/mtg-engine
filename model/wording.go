@@ -1,0 +1,292 @@
+package model
+
+import "errors"
+
+// The vocabulary trigger conditions are written in, after the rules' own decomposition of a trigger event (603.2, 700.1):
+// what happens ([Dies], [DealCombatDamage]), to what or whom, each part named with its quantifier: "a creature" ([A]), "this creature" ([This]),
+// "one or more creatures" ([OneOrMore]), "you" ([You]), "a player" ([APlayer]), "one or more players" ([OneOrMorePlayers]).
+// Each event is defined once, for every quantifier: the ability triggers once for the events that name the same objects and players (603.2c),
+// "a creature" naming each creature, "one or more creatures" none in particular. What it determines is those events, in order.
+// The text of the ability is the card's Oracle text ([TriggeredAbility.Paragraph]), not words made from these parts.
+
+// Objects is objects a trigger event names, with their quantifier: [A], [This] or [OneOrMore].
+type Objects interface {
+	Recipients
+
+	// object reports whether the object is one of them, with what the occurrence it is of is told apart by: the object for "a", nothing for "one or more".
+	object(v View, id ObjectID) (key Recipient, ok bool)
+	// triggeringFrom returns the zones the ability triggers from as it names an object in the zone: the zone, if the object is its source, "this" (113.6k); none otherwise.
+	triggeringFrom(z Zone) []Zone
+}
+
+// Players is players a trigger event names, relative to the controller of the ability, "you" (109.5), with their quantifier:
+// [You], [AnOpponent], [APlayer] or [OneOrMorePlayers].
+type Players interface {
+	Recipients
+
+	// player reports whether the player is one of them, with what the occurrence it is of is told apart by: the player for "a", nothing for "one or more".
+	player(v View, p PlayerID) (key Recipient, ok bool)
+}
+
+// Recipients is players or objects a trigger event names as what is dealt damage (120.1) or attacked (508.1b): [Objects] or [Players].
+type Recipients interface {
+	recipient(v View, r Recipient) (key Recipient, ok bool)
+	// check returns why it names nothing, if it doesn't.
+	check() error
+}
+
+// AnObject is "a [filter]", "another [filter]" or "this [object]": the ability triggers for each object the event happens to (603.2c).
+type AnObject struct{ filter ObjectFilter }
+
+// A is "a [filter]", or "another [filter]" for a filter that says so.
+func A(f ObjectFilter) AnObject { return AnObject{f} }
+
+// This is "this [object]": the source of the ability itself, even if it no longer has the quality the text names it by (700.7).
+func This() AnObject { return AnObject{ObjectFilter{This: true}} }
+
+func (o AnObject) object(v View, id ObjectID) (Recipient, bool) {
+	return RecipientObject(id), o.filter.Matches(v, v.Object(id))
+}
+
+func (o AnObject) triggeringFrom(z Zone) []Zone {
+	if o.filter.This {
+		return []Zone{z}
+	}
+	return nil
+}
+
+func (o AnObject) check() error {
+	if o.filter.This && o.filter.Another {
+		return errors.New("\"this\" and \"another\" object at once")
+	}
+	return nil
+}
+
+func (o AnObject) recipient(v View, r Recipient) (Recipient, bool) { return objectRecipient(o, v, r) }
+
+// SomeObjects is "one or more [filter]": the ability triggers once for all the objects the event happens to at once (603.2c),
+// or once for each player its controller part names: "one or more creatures an opponent controls", "that opponent".
+type SomeObjects struct {
+	filter     ObjectFilter
+	controller Players // who controls them, as a part of the event that names players; nil if it isn't one
+}
+
+// OneOrMore is "one or more [filter]".
+func OneOrMore(f ObjectFilter) SomeObjects { return SomeObjects{filter: f} }
+
+// ControlledBy returns the objects controlled by the players, which tell apart the occurrences as any part of the event does:
+// "one or more creatures an opponent controls" is OneOrMore(creature).ControlledBy(AnOpponent()), triggering once for each opponent,
+// and "one or more creatures you control" OneOrMore(creature).ControlledBy(You()). The filter's own Controller is rejected, so there is one way to say it.
+func (o SomeObjects) ControlledBy(p Players) SomeObjects {
+	o.controller = p
+	return o
+}
+
+func (o SomeObjects) object(v View, id ObjectID) (Recipient, bool) {
+	obj := v.Object(id)
+	if !o.filter.Matches(v, obj) {
+		return Recipient{}, false
+	}
+	if o.controller == nil {
+		return Recipient{}, true
+	}
+	return o.controller.player(v, obj.Controller)
+}
+
+func (SomeObjects) triggeringFrom(Zone) []Zone { return nil }
+
+func (o SomeObjects) check() error {
+	switch {
+	case o.filter.Controller != ControllerAny:
+		return errors.New("one or more objects whose controller the filter says: it is a part of the event, ControlledBy")
+	case o.filter.This:
+		return errors.New("\"one or more\" of \"this\" object")
+	case o.controller != nil:
+		return o.controller.check()
+	}
+	return nil
+}
+
+func (o SomeObjects) recipient(v View, r Recipient) (Recipient, bool) {
+	return objectRecipient(o, v, r)
+}
+
+// objectRecipient is what the objects say of the recipient: nothing of a player.
+func objectRecipient(o Objects, v View, r Recipient) (Recipient, bool) {
+	if id, ok := r.Object(); ok {
+		return o.object(v, id)
+	}
+	return Recipient{}, false
+}
+
+// Player is "you", "an opponent" or "a player", relative to the controller of the ability (109.5): the ability triggers for each player the event happens to.
+type Player struct{ relation ControllerFilter }
+
+// You is "you": the controller of the ability (109.5).
+func You() Player { return Player{ControllerYou} }
+
+// AnOpponent is "an opponent" (102.3).
+func AnOpponent() Player { return Player{ControllerOpponent} }
+
+// APlayer is "a player", any of them.
+func APlayer() Player { return Player{ControllerAny} }
+
+func (s Player) player(v View, p PlayerID) (Recipient, bool) {
+	return RecipientPlayer(p), s.relation.Allows(p, v.You())
+}
+
+func (Player) check() error { return nil }
+
+func (s Player) recipient(v View, r Recipient) (Recipient, bool) { return playerRecipient(s, v, r) }
+
+// SomePlayers is "one or more players": the ability triggers once for all the players the event happens to at once (603.2c).
+type SomePlayers struct{}
+
+// OneOrMorePlayers is "one or more players".
+func OneOrMorePlayers() SomePlayers { return SomePlayers{} }
+
+func (SomePlayers) player(View, PlayerID) (Recipient, bool) { return Recipient{}, true }
+
+func (SomePlayers) check() error { return nil }
+
+func (s SomePlayers) recipient(v View, r Recipient) (Recipient, bool) {
+	return playerRecipient(s, v, r)
+}
+
+// playerRecipient is what the players say of the recipient: nothing of an object.
+func playerRecipient(s Players, v View, r Recipient) (Recipient, bool) {
+	if p, ok := r.Player(); ok {
+		return s.player(v, p)
+	}
+	return Recipient{}, false
+}
+
+// Enters is "[objects] enter" (603.6a).
+func Enters(o Objects) TriggerCondition[List[EnteredZone]] {
+	return occurrences(func(v View, e EnteredZone) (k key, _ EnteredZone, ok bool) {
+		k[0], ok = o.object(v, e.Object)
+		return k, e, ok && e.To == ZoneBattlefield
+	}, o)
+}
+
+// Dies is "[objects] die" (700.4), which looks back at them as they were on the battlefield (603.10a).
+func Dies(o Objects) TriggerCondition[List[LeftZone]] {
+	return occurrences(func(v View, e LeftZone) (k key, _ LeftZone, ok bool) {
+		k[0], ok = o.object(v, e.Object)
+		return k, e, ok && e.Dies()
+	}, o)
+}
+
+// LeavesTheBattlefield is "[objects] leave the battlefield" (603.6c), which looks back at them as they were there (603.10a).
+func LeavesTheBattlefield(o Objects) TriggerCondition[List[LeftZone]] {
+	return occurrences(func(v View, e LeftZone) (k key, _ LeftZone, ok bool) {
+		k[0], ok = o.object(v, e.Object)
+		return k, e, ok && e.From == ZoneBattlefield
+	}, o)
+}
+
+// Transforms is "[permanents] transform" (701.27), each as it is immediately after it does so:
+// "this creature transforms into [its back face]" is This on that face (701.27f).
+func Transforms(o Objects) TriggerCondition[List[Transformed]] {
+	return occurrences(func(v View, e Transformed) (k key, _ Transformed, ok bool) {
+		k[0], ok = o.object(v, e.Object)
+		return k, e, ok
+	}, o)
+}
+
+// Attacks is "[creatures] attack [whom]" (508.3a): whom is at most one, what the creatures attack, any player, planeswalker or battle if it isn't said.
+func Attacks(creatures Objects, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
+	return attacks(creatures, func(v View, e AttackerDeclared) (Recipient, bool) { return creatures.object(v, e.Attacker) }, whom)
+}
+
+// PlayerAttacks is "[a player] attacks [whom]" (508.3d-e), once for all the creatures they attack with: whom is at most one, as for [Attacks].
+func PlayerAttacks(who Players, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
+	return attacks(who, func(v View, e AttackerDeclared) (Recipient, bool) { return who.player(v, e.Player) }, whom)
+}
+
+// attacks is the trigger condition of the declarations of attackers whose attacker the function names, attacking whom.
+func attacks(who Recipients, named func(View, AttackerDeclared) (Recipient, bool), whom []Recipients) TriggerCondition[List[AttackerDeclared]] {
+	if len(whom) > 1 {
+		return TriggerCondition[List[AttackerDeclared]]{err: errTooManyRecipients}
+	}
+	return occurrences(func(v View, e AttackerDeclared) (k key, _ AttackerDeclared, ok bool) {
+		k[0], ok = named(v, e)
+		if ok && len(whom) == 1 {
+			k[1], ok = whom[0].recipient(v, e.Attacked)
+		}
+		return k, e, ok
+	}, append([]Recipients{who}, whom...)...)
+}
+
+// errTooManyRecipients is why an event with more than one "whom" isn't a trigger condition.
+var errTooManyRecipients = errors.New("a trigger event attacking more than one kind of recipient")
+
+// CombatDamage is combat damage dealt (510.2), with the controller of its source as it dealt it: "that creature's controller", "that opponent".
+type CombatDamage struct {
+	DamageDealt
+
+	Controller PlayerID
+}
+
+// DealCombatDamage is "[creatures] deal combat damage to [recipients]" (510.2).
+func DealCombatDamage(who Objects, to Recipients) TriggerCondition[List[CombatDamage]] {
+	return occurrences(func(v View, e DamageDealt) (k key, _ CombatDamage, ok bool) {
+		if k[0], ok = who.object(v, e.Source); ok {
+			k[1], ok = to.recipient(v, e.To)
+		}
+		return k, CombatDamage{e, v.Object(e.Source).Controller}, ok && e.Combat
+	}, who, to)
+}
+
+// BecomesTheTargetOf is "[permanents] become the target of [spells]" (115.1, 112.1).
+func BecomesTheTargetOf(what, of Objects) TriggerCondition[List[BecameTarget]] {
+	return occurrences(func(v View, e BecameTarget) (k key, _ BecameTarget, ok bool) {
+		if k[0], ok = what.object(v, e.Object); ok {
+			k[1], ok = of.object(v, e.Of)
+		}
+		return k, e, ok && v.Object(e.Object).Kind == ObjectKindPermanent && v.Object(e.Of).Kind == ObjectKindSpell
+	}, what, of)
+}
+
+// Cast is "[players] cast [spells]" (601.2i); "when you cast this spell" can trigger only from the stack (113.6k).
+func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
+	c := occurrences(func(v View, e SpellCast) (k key, _ SpellCast, ok bool) {
+		if k[0], ok = who.player(v, v.Object(e.Spell).Controller); ok {
+			k[1], ok = spell.object(v, e.Spell)
+		}
+		return k, e, ok
+	}, who, spell)
+	if zones := spell.triggeringFrom(ZoneStack); zones != nil {
+		c = c.TriggeringFrom(zones...)
+	}
+	return c
+}
+
+// Proliferate is "[players] proliferate" (701.34a).
+func Proliferate(who Players) TriggerCondition[List[Proliferated]] {
+	return occurrences(func(v View, e Proliferated) (k key, _ Proliferated, ok bool) {
+		k[0], ok = who.player(v, e.Player)
+		return k, e, ok
+	}, who)
+}
+
+// BeginningOf is "at the beginning of [whose] [step]" (603.2b): "your end step", "each opponent's upkeep", or "the end step" of every turn for [APlayer].
+func BeginningOf(whose Player, step Step) TriggerCondition[StepBegan] {
+	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.relation.Allows(e.Active, v.You()) })
+}
+
+// key tells apart the occurrences of a trigger event (603.2c): what the parts of the event that name each of their objects or players name, in order.
+type key [2]Recipient
+
+// occurrences is the trigger condition of the events of type E the function finds, those with the same key being one occurrence (603.2c),
+// which determines what the function says of each of them, in order.
+// The parts are those the event names, which say why they name nothing, if they don't.
+func occurrences[E comparableEvent, D comparable](find func(View, E) (key, D, bool), parts ...Recipients) TriggerCondition[List[D]] {
+	c := inGroups(find, func(_ key, found []D) List[D] { return ListOf(found...) })
+	for _, p := range parts {
+		if err := p.check(); err != nil {
+			c = c.failing(err)
+		}
+	}
+	return c
+}

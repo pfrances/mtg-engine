@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule508_1_ActivePlayerDeclaresAttackersBeforePriority checks 508.1, 508.2: as the declare attackers step begins, the active player declares attackers,
@@ -460,51 +461,45 @@ func TestRule509_1b_OnlyPlayersWhoCanBlockDeclareBlockers(t *testing.T) {
 	}
 }
 
-// fixedCombatDamageChooser assigns combat damage as it holds, whatever the attacker and its blockers, and chooses everything else as DefaultChooser does.
-type fixedCombatDamageChooser struct {
-	engine.DefaultChooser
-
-	toBlockers []int
-	toPlayer   int
-}
-
-func (c fixedCombatDamageChooser) CombatDamage(*engine.Game, engine.ObjectID, []engine.ObjectID, int) (toBlockers []int, toPlayer int) {
-	return c.toBlockers, c.toPlayer
-}
-
-// TestRule510_1c_CombatDamageChoiceIsCorrected checks the engine's correction of [engine.Chooser.CombatDamage] for a Grizzly Bears (2/2) blocked by Giant Spider (2/4):
-// an assignment that doesn't give an amount to each blocker is replaced by DefaultChooser's, so the blocker is dealt 2,
-// and an attacker without trample assigns no combat damage to the player it attacks, whatever the chooser says (510.1c, 702.19b).
+// TestRule510_1c_CombatDamageChoiceIsCorrected checks the engine's correction of how combat damage is assigned, for a Hill Giant (3/3) blocked by two Giant Spiders (2/4):
+// an assignment that doesn't add up to its power is replaced by DefaultChooser's, all 3 to the first,
+// and an attacker without trample can't assign any to the player it attacks (510.1c, 702.19b).
 func TestRule510_1c_CombatDamageChoiceIsCorrected(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name        string
-		chooser     fixedCombatDamageChooser
-		wantBlocker int
+		name     string
+		assigned []int
+		want     [2]int
 	}{
-		{name: "no_amount_per_blocker", chooser: fixedCombatDamageChooser{toPlayer: 2}, wantBlocker: 2},
-		{name: "too_many_amounts", chooser: fixedCombatDamageChooser{toBlockers: []int{1, 1}}, wantBlocker: 2},
-		{name: "to_player_without_trample", chooser: fixedCombatDamageChooser{toBlockers: []int{1}, toPlayer: 1}, wantBlocker: 1},
+		{name: "divided", assigned: []int{1, 0, 1}, want: [2]int{1, 2}},
+		{name: "too_little", assigned: []int{0, 1}, want: [2]int{3, 0}},
+		{name: "too_much", assigned: []int{0, 1, 1, 1}, want: [2]int{3, 0}},
+		{name: "to_player_without_trample", assigned: []int{0, 1, 2}, want: [2]int{3, 0}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, tc.chooser)
-			attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-			blocker := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				if c.Purpose.Action != model.ActionAssignDamage || c.Player != 0 || len(c.Options) != 2 {
+					t.Errorf("choice = %+v, want player 0's, of damage assigned to 2 blockers", c)
+				}
+				return tc.assigned
+			}})
+			attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+			blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 			passAll(g)
-			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
 			passAll(g) // declare blockers
 
 			if got := g.Life(1); got != 40 {
 				t.Errorf("Life(1) after combat damage = %d, want 40", got)
 			}
-			if got, ok := damageOn(g, 1, blocker); !ok || got != tc.wantBlocker {
-				t.Errorf("damageOn(1, blocking Giant Spider) = %d, %t, want %d, true", got, ok, tc.wantBlocker)
+			if got := [2]int{g.Damage(blockers[0]), g.Damage(blockers[1])}; got != tc.want {
+				t.Errorf("damage on the blocking Giant Spiders = %v, want %v", got, tc.want)
 			}
 		})
 	}

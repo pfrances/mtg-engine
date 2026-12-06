@@ -1,0 +1,126 @@
+package model
+
+// Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
+// It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
+// It holds comparable values only, so that a copy shares nothing with it.
+type Event interface {
+	// kind returns its kind, alone in the set.
+	kind() EventKinds
+}
+
+// StepBegan is a step, or a phase without steps, beginning (603.2b).
+type StepBegan struct {
+	Step   Step
+	Active PlayerID // the player whose turn it is
+}
+
+// LeftZone is an object leaving its zone (400.7): the half of a zone change that is about the object that was.
+// What looks back in time does so for this half (603.10a): a permanent leaving the battlefield is seen by what was there immediately before.
+type LeftZone struct {
+	Object   ObjectID // the object that left, which has ceased to exist
+	Became   ObjectID // the object it became; 0 if it became none
+	From, To Zone     // To is 0 if the object became none
+}
+
+// Became returns the object each of those that left became (400.7), for each that became one: "exile it, then you may cast it".
+func Became(left []LeftZone) []ObjectID {
+	var ids []ObjectID
+	for _, l := range left {
+		if l.Became != 0 {
+			ids = append(ids, l.Became)
+		}
+	}
+	return ids
+}
+
+// Dies reports whether the object was put into a graveyard from the battlefield (700.4).
+func (e LeftZone) Dies() bool { return e.From == ZoneBattlefield && e.To == ZoneGraveyard }
+
+// EnteredZone is an object entering a zone (400.7): the half of a zone change that is about the object that now is. It is never looked back on,
+// even by an ability that triggers when a card is put into a zone from anywhere (603.6a, 603.6c).
+type EnteredZone struct {
+	Object   ObjectID // the object that entered
+	Was      ObjectID // the object it was in the zone it left
+	From, To Zone
+}
+
+// Transformed is a permanent having transformed (701.27a), which it still is: it has turned over to its other face (701.27c).
+type Transformed struct {
+	Object ObjectID
+}
+
+// DamageDealt is damage dealt to a player or a permanent (120.1).
+type DamageDealt struct {
+	Source ObjectID
+	Amount int
+	To     Recipient // the player or permanent dealt it
+	Combat bool      // it is combat damage (510.2)
+}
+
+// BecameTarget is an object becoming the target of a spell or ability (115.1, 601.2c).
+type BecameTarget struct {
+	Object ObjectID
+	Of     ObjectID // the spell or ability it is a target of
+}
+
+// SpellCast is a spell becoming cast (601.2i).
+type SpellCast struct {
+	Spell ObjectID
+}
+
+// Proliferated is a player having proliferated (701.34a), whatever they chose.
+type Proliferated struct {
+	Player PlayerID
+}
+
+// AttackerDeclared is a creature being declared as an attacker (508.1m), which happens to all those declared at once.
+type AttackerDeclared struct {
+	Attacker  ObjectID
+	Player    PlayerID  // the attacking player
+	Attacked  Recipient // the player, planeswalker or battle it attacks (508.1b)
+	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
+}
+
+// EventKinds is a set of the kinds of events, one for each type of event; its zero value is the empty set.
+type EventKinds uint16
+
+const (
+	eventKindStepBegan EventKinds = 1 << iota
+	eventKindLeftZone
+	eventKindEnteredZone
+	eventKindDamageDealt
+	eventKindBecameTarget
+	eventKindSpellCast
+	eventKindProliferated
+	eventKindAttackerDeclared
+	eventKindTransformed
+)
+
+func (StepBegan) kind() EventKinds        { return eventKindStepBegan }
+func (LeftZone) kind() EventKinds         { return eventKindLeftZone }
+func (EnteredZone) kind() EventKinds      { return eventKindEnteredZone }
+func (DamageDealt) kind() EventKinds      { return eventKindDamageDealt }
+func (BecameTarget) kind() EventKinds     { return eventKindBecameTarget }
+func (SpellCast) kind() EventKinds        { return eventKindSpellCast }
+func (Proliferated) kind() EventKinds     { return eventKindProliferated }
+func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }
+
+func (Transformed) kind() EventKinds { return eventKindTransformed }
+
+// KindsOf returns the kinds of the events.
+func KindsOf(events ...Event) EventKinds {
+	var kinds EventKinds
+	for _, e := range events {
+		kinds |= e.kind()
+	}
+	return kinds
+}
+
+// kindsOf returns the kind of the events of the type; all of them for [Event] itself.
+func kindsOf[E Event]() EventKinds {
+	var e E
+	if any(e) == nil {
+		return ^EventKinds(0)
+	}
+	return e.kind()
+}

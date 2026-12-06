@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // Cost is the activation cost of an activated ability (602.1a), everything before the colon, or the additional cost of a spell (118.8);
@@ -17,14 +19,11 @@ type Cost struct {
 	SacrificeSelf bool
 	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a).
 	Life Amount
+	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
+	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
+	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
-	RemoveCounters CounterCost
-}
-
-// CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.
-type CounterCost struct {
-	Kind CounterKind
-	N    int
+	RemoveCounters model.CounterCost
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
@@ -42,10 +41,15 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 var ErrCantActivateNow = errors.New("can't activate this ability now")
 
 // ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
-// its targets and the value of X (601.2b-c, 602.2b): the ability goes on the stack as an object that isn't a card (602.2a),
+// its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before.
 func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
+	choices = choices.clone()
+	return g.act(func(g *Game) error { return g.activateAbility(p, id, ability, choices) })
+}
+
+func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), err)
 	}
@@ -56,18 +60,26 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
 	}
 	abilities := g.characteristics(id).abilities
-	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.exists() { // 602.1, 605.3b
+	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.Exists() { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	a := &abilities[ability]
 	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
 	}
-	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
+	if !legalX(a.Cost, choices.X) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	if err := g.checkTargets(a.Targets, choices.Targets, p); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2c
+	choices, err := g.announce(id, a, choices, p)
+	if err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
+	}
+	if err := g.checkTapped(p, id, a.Cost, choices.Paid); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
+	}
+	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
+	if err := g.checkCost(p, id, a.Cost, choices.X, nil); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
 	g.activate(p, id, a, choices)
 	return nil
@@ -77,14 +89,44 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 // they then receive priority again (117.3c).
 func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastChoices) {
 	id := g.putAbility(source, a, p)
-	g.setTargets(id, choices.Targets)
+	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
+	g.objects[id].paid = choices.Paid
+	for _, tapped := range choices.Paid {
+		g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
+	}
 	g.payCost(p, source, a.Cost, choices.X)
 	g.retainPriority()
 }
 
+// tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
+func (g *Game) tapCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
+	if c.TapUntapped == nil {
+		return nil
+	}
+	return g.view(source, p).matching(slices.DeleteFunc(g.permanentsControlledBy(p), func(id ObjectID) bool { return g.objects[id].tapped }), c.TapUntapped)
+}
+
+// checkTapped returns why what player p names to be tapped as the cost of the source's ability isn't legal, if it isn't: one untapped permanent they control that
+// matches, for a cost that has them tap one, and nothing for another cost (ErrIllegalPaid).
+func (g *Game) checkTapped(p PlayerID, source ObjectID, c Cost, paid []ObjectID) error {
+	if c.TapUntapped == nil {
+		if len(paid) != 0 {
+			return ErrIllegalPaid
+		}
+		return nil
+	}
+	if len(paid) != 1 || !slices.Contains(g.tapCandidates(p, source, c), paid[0]) {
+		return ErrIllegalPaid
+	}
+	return nil
+}
+
 // hasX reports whether the cost has X in it (107.3a): {X} in its mana, or X life to pay.
 func (c Cost) hasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
+
+// legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
+func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.hasX()) }
 
 // life returns the life the cost has its controller pay, with the value x announced for X (119.4).
 func (c Cost) life(x int) int {
@@ -96,17 +138,17 @@ func (c Cost) life(x int) int {
 
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
-	if x < 0 || (x > 0 && !c.hasX()) {
+// The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
+func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) error {
+	if !legalX(c, x) {
 		return ErrIllegalX // 107.1b, 107.3
 	}
-	if c.Tap && g.objects[id].tapped {
-		return ErrTapped // 107.5
+	if c.Tap {
+		if err := g.checkTap(id); err != nil {
+			return err // 107.5, 302.6, 602.5a
+		}
 	}
-	if c.Tap && g.isSummoningSick(id) {
-		return ErrSummoningSick // 302.6, 602.5a
-	}
-	if !g.players[p].pool.canPay(c.Mana.withX(x)) {
+	if !canPayWith(g.players[p].pool, c.Mana.WithX(x), sources) {
 		return ErrNotEnoughMana // 118.3
 	}
 	if life := c.life(x); life > 0 && g.players[p].life < life {
@@ -121,7 +163,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
 // payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
-	g.pay(p, c.Mana.withX(x))
+	g.pay(p, id, c.Mana.WithX(x))
 	if c.Tap {
 		g.setTapped(id, true)
 	}
@@ -134,46 +176,40 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 	}
 }
 
-// sacrificeEach has each of the players sacrifice n permanents they control matching the filter, relative to them (701.21a), as they choose:
+// sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
 // each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
 // A player who controls fewer such permanents sacrifices each of them.
-func (g *Game) sacrificeEach(players []PlayerID, f ObjectFilter, n int) {
+func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) (sacrificed []model.LeftZone) {
 	var chosen []ObjectID
 	for _, p := range g.apnap(players) {
 		var candidates []ObjectID
 		for _, id := range g.permanentsControlledBy(p) {
-			if g.matches(f, id, p) {
+			if matches(p, id) {
 				candidates = append(candidates, id)
 			}
 		}
-		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n)...)
+		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n, resolving)...)
 	}
 	g.beginSimultaneous()
 	for _, id := range chosen {
-		g.sacrifice(id)
+		sacrificed = append(sacrificed, g.sacrifice(id))
 	}
 	g.endSimultaneous()
+	return sacrificed
 }
 
-// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice, or every candidate if there are no more than n.
-// It keeps what [Chooser.Sacrifice] returns that is a candidate, once each, and adds the first candidates not chosen if it returns too few.
-func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int) []ObjectID {
-	if len(candidates) <= n {
-		return candidates
-	}
+// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.
+func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
+	n = min(n, len(candidates))
 	var chosen []ObjectID
-	for _, id := range g.chooser.Sacrifice(g, p, slices.Clone(candidates), n) {
-		if len(chosen) < n && slices.Contains(candidates, id) && !slices.Contains(chosen, id) {
-			chosen = append(chosen, id)
-		}
-	}
-	for _, id := range candidates {
-		if len(chosen) < n && !slices.Contains(chosen, id) {
-			chosen = append(chosen, id)
-		}
+	for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: objectOptions(candidates), Least: n, Most: n}) {
+		chosen = append(chosen, o.Object)
 	}
 	return chosen
 }
 
-// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a); it isn't destroyed.
-func (g *Game) sacrifice(id ObjectID) { g.moveObject(id, zoneGraveyard, g.owner(id)) }
+// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
+// a replacement may put it elsewhere (614.1a). It isn't destroyed.
+func (g *Game) sacrifice(id ObjectID) model.LeftZone {
+	return g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+}

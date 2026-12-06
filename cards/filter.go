@@ -1,0 +1,105 @@
+package cards
+
+import "mtg-engine/model"
+
+// What several cards say of objects.
+
+func this() model.ObjectFilter { return model.ObjectFilter{This: true} }
+
+func creature() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+}
+
+func land() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}
+}
+
+func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
+
+// youControl is what the filter says, "you control".
+func youControl(f model.ObjectFilter) model.ObjectFilter {
+	f.Controller = model.ControllerYou
+	return f
+}
+
+// another is "another" and what the filter says.
+func another(f model.ObjectFilter) model.ObjectFilter {
+	f.Another = true
+	return f
+}
+
+// anOpponentControls is what the filter says, "an opponent controls".
+func anOpponentControls(f model.ObjectFilter) model.ObjectFilter {
+	f.Controller = model.ControllerOpponent
+	return f
+}
+
+// nontoken is "nontoken" and what the filter says.
+func nontoken(f model.ObjectFilter) model.ObjectFilter {
+	f.Nontoken = true
+	return f
+}
+
+// withDeathtouch is what the filter says, "with deathtouch".
+func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
+	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)
+	return f
+}
+
+// youDontControl is what the filter says, "you don't control".
+func youDontControl(f model.ObjectFilter) model.ObjectFilter { return anOpponentControls(f) }
+
+// nonland is "nonland".
+func nonland() model.ObjectFilter {
+	return model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}
+}
+
+// controlledBy is what the filter says, "that player controls".
+func controlledBy(p model.PlayerID, f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Controller == p })
+}
+
+// withNoCounters is what the filter says, "with no counters on it".
+func withNoCounters(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Counters == model.Counters{} })
+}
+
+// where is what the filter says, and the condition.
+func where(f model.ObjectFilter, condition func(model.View, model.Object) bool) model.ObjectFilter {
+	said := f.Where
+	f.Where = func(v model.View, o model.Object) bool { return (said == nil || said(v, o)) && condition(v, o) }
+	return f
+}
+
+func artifactOrCreature() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)}
+}
+
+// aCreatureYouControlOrAWarpedCardYouOwn is "a creature you control or a warped creature card you own in exile" (702.185b).
+func aCreatureYouControlOrAWarpedCardYouOwn() model.ObjectFilter {
+	return where(creature(), func(v model.View, o model.Object) bool {
+		switch o.Zone {
+		case model.ZoneBattlefield:
+			return o.Controller == v.You()
+		case model.ZoneExile:
+			return o.Warped && o.Owner == v.You()
+		case model.ZoneLibrary, model.ZoneHand, model.ZoneGraveyard, model.ZoneStack, model.ZoneCommand:
+			return false
+		}
+		return false
+	})
+}
+
+// basicLand is "basic land".
+func basicLand() model.ObjectFilter {
+	f := land()
+	f.Supertypes = model.NewSupertypeSet(model.SupertypeBasic)
+	return f
+}
+
+// creatureOrSpacecraft is "creature or Spacecraft".
+func creatureOrSpacecraft() model.ObjectFilter {
+	return where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool {
+		return o.Types.Has(model.CardTypeCreature) || o.Subtypes.Has("Spacecraft")
+	})
+}

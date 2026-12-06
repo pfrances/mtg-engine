@@ -26,6 +26,12 @@ The target deck, its variants, the opponents' decks and the Forge results used f
 - `gh issue view` and `gh pr edit --base` fail on this repo (Projects classic GraphQL deprecation). Use `gh api repos/pfrances/mtg-engine/issues/N --jq .body`, and `gh api -X PATCH repos/pfrances/mtg-engine/pulls/N -f base=main` to retarget a PR.
 - gopls "undefined: Game" diagnostics are workspace noise. Trust `go test` and the linter.
 
+## Working rules for cards and the engine
+
+Read `docs/working-rules.md` before changing cards or the engine: real cards only, Oracle text from Scryfall, names from the Comprehensive Rules, composable vocabulary, no per-mechanic flags in generic code, and where the Comprehensive Rules file comes from (it is gitignored).
+
+The current integration branch is `explore/cast-pipeline`; `main` is behind it. A readable state of affairs of the code is kept (in French) on the user's claude.ai page, when that tool is available.
+
 ## Go style guide
 
 Conventions for every line of Go written in this repo. See `docs/go-style-guide/README.md`. Decisions it relies on live in `docs/adr/`.

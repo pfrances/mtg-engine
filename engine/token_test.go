@@ -1,0 +1,165 @@
+package engine_test
+
+import (
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+const testTokenMaker = "Test Token Maker"
+
+// tokenMaker is a test sorcery that creates the tokens, n of them at once, and records what it sees of them as it goes on.
+func tokenMaker(token *model.OracleCard, n int, created *[]model.Object) *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{Name: testTokenMaker}, model.Do(func(ctx model.Ctx) {
+		*created = nil // an act may be done again to be checked (Config.Verify)
+		for _, id := range ctx.CreateTokens(token, n) {
+			*created = append(*created, ctx.Object(id))
+		}
+	}))
+}
+
+func testToken(name string, replacements ...model.Replacement) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Replacements: replacements,
+	})
+}
+
+// TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl checks 111.1, 111.2, 110.1: the tokens a spell creates are permanents on the battlefield,
+// owned and controlled by the player who creates them, with the characteristics the effect defines (111.3).
+func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.T) {
+	t.Parallel()
+
+	var created []model.Object
+	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 2, &created)))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	passAll(g)
+
+	if got, want := permanentNames(g, 0), []string{"Test Token", "Test Token"}; !slices.Equal(got, want) {
+		t.Fatalf("Permanents(0) = %q, want %q", got, want)
+	}
+	if len(created) != 2 {
+		t.Fatalf("tokens created = %d, want 2", len(created))
+	}
+	for _, o := range created {
+		if !o.Token || o.Kind != model.ObjectKindPermanent || o.Zone != model.ZoneBattlefield || o.Owner != 0 || o.Controller != 0 || o.Power != 1 || o.Toughness != 1 || o.Tapped {
+			t.Errorf("token = %+v, want an untapped 1/1 token permanent player 0 owns and controls", o)
+		}
+	}
+}
+
+// TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering checks 614.16, 614.1c, 614.12: a token with "This enters tapped", and one entering under a static
+// replacement of a permanent that has every creature enter tapped, enters tapped, and what triggers on it entering sees it tapped (603.6a).
+func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T) {
+	t.Parallel()
+
+	const slowing = "Test Slowing Field"
+	field := model.Permanent(model.CopiableValues{
+		Name: slowing, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Statics: model.Statics{Replacements: []model.Replacement{{
+			Text: "Creatures enter tapped.",
+			Applies: func(v model.View, m model.ProposedMove) bool {
+				return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+			},
+			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				m.Tapped = true
+				return m
+			},
+		}}},
+	})
+	for _, tc := range []struct {
+		name  string
+		token *model.OracleCard
+		field bool
+	}{
+		{name: "its own", token: testToken("Tapped Token", model.EntersTapped())},
+		{name: "a permanent's", token: testToken("Test Token"), field: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var created []model.Object
+			seen := map[model.ObjectID]model.Object{} // an act may be done again to be checked (Config.Verify)
+			watcher := testCreature("Test Watcher", model.WheneverThat(model.Enters(model.A(model.ObjectFilter{Token: true})), model.DoThat(func(ctx model.Ctx, entered model.List[model.EnteredZone]) {
+				e, _ := entered.First()
+				seen[e.Object] = ctx.Object(e.Object)
+			})))
+			g := mustNewGameFrom(t, testConfig(t, tokenMaker(tc.token, 1, &created), field, watcher))
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 0, "Test Watcher")
+			if tc.field {
+				engine.PutOntoBattlefield(g, 1, slowing)
+			}
+
+			mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+			passAll(g)
+			passAll(g) // the watcher's trigger
+
+			if len(created) != 1 || !created[0].Tapped {
+				t.Errorf("tokens created = %+v, want one tapped", created)
+			}
+			if len(created) == 1 {
+				if o, ok := seen[created[0].ID]; !ok || len(seen) != 1 || !o.Token || !o.Tapped {
+					t.Errorf("tokens the watcher saw enter = %+v, want the one created, a tapped token", seen)
+				}
+			}
+		})
+	}
+}
+
+// TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist checks 704.5d, 111.7, 603.10a: a token put into a graveyard from the battlefield is there only until
+// state-based actions are next checked, and what triggers on it dying does, as it saw it die.
+func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
+	t.Parallel()
+
+	var created []model.Object
+	mourner := testCreature("Test Mourner", model.WheneverThat(model.Dies(model.A(model.ObjectFilter{Token: true})), model.DoThat(func(ctx model.Ctx, _ model.List[model.LeftZone]) {
+		ctx.GainLife(1, ctx.You())
+	})))
+	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), mourner))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Test Mourner")
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	passAll(g)
+	token := created[0].ID
+	life := g.Life(0)
+
+	engine.PutIntoGraveyard(g, token)
+
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Test Token") {
+		t.Fatalf("Graveyard(0) = %q, want the token until state-based actions are checked", got)
+	}
+	passAll(g) // state-based actions, then the trigger goes on the stack
+	if got := names(g, g.Graveyard(0)); slices.Contains(got, "Test Token") {
+		t.Errorf("Graveyard(0) = %q, want no token left", got)
+	}
+	passAll(g)
+	if got := g.Life(0) - life; got != 1 {
+		t.Errorf("life gained = %d, want 1 from the trigger on the token dying", got)
+	}
+}
+
+// TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain checks 111.8: a token in a graveyard that would be returned to its owner's hand stays in the graveyard.
+func TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain(t *testing.T) {
+	t.Parallel()
+
+	var created []model.Object
+	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created)))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	passAll(g)
+	engine.PutIntoGraveyard(g, created[0].ID)
+	token := lastIn(g.Graveyard(0))
+
+	engine.ReturnToHand(g, token)
+
+	if got := g.Graveyard(0); lastIn(got) != token {
+		t.Errorf("Graveyard(0) = %q, want the token still there", names(g, got))
+	}
+	if got := names(g, g.Hand(0)); slices.Contains(got, "Test Token") {
+		t.Errorf("Hand(0) = %q, want no token", got)
+	}
+}

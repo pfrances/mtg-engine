@@ -1,0 +1,451 @@
+package model_test
+
+import (
+	"testing"
+
+	"mtg-engine/model"
+)
+
+// draw is a trigger condition.
+func draw() model.TriggerCondition[model.StepBegan] {
+	return model.BeginningOf(model.You(), model.StepDraw)
+}
+
+func holds(model.View, model.StepBegan) bool { return true }
+
+func creature(triggered ...model.TriggeredAbility) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: "Test Creature", Types: model.NewTypeSet(model.CardTypeCreature), Triggered: triggered})
+}
+
+func nothing(model.Ctx) {}
+
+func reflexive(effect model.Effect) model.Effect {
+	return model.Reflexive(model.Do, "when you do", effect)
+}
+
+func onObjects(model.Ctx, []model.ObjectID) {}
+
+func onPlayers(model.Ctx, []model.PlayerID) {}
+
+// TestCheckRejectsWhatIsNotACard checks that a card is rejected when the rules know none like it: without a face (the zero value) or a name (201.1),
+// with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), or with a negative number (107.1b).
+func TestCheckRejectsWhatIsNotACard(t *testing.T) {
+	t.Parallel()
+
+	spell := model.Do(nothing)
+	named := model.CopiableValues{Name: "Test Spell"}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "creature", card: creature()},
+		{name: "instant", card: model.Instant(named, spell)},
+		{
+			name: "kindred_sorcery",
+			card: model.Sorcery(model.CopiableValues{Name: "Test Kindred", Types: model.NewTypeSet(model.CardTypeKindred)}, spell),
+		},
+		{name: "triggered_ability", card: creature(model.Whenever(draw().If(holds), model.Do(nothing)).FunctioningIn(model.ZoneGraveyard))},
+		{name: "nil", wantErr: true},
+		{name: "no_face", card: &model.OracleCard{}, wantErr: true},
+		{name: "no_name", card: model.Instant(model.CopiableValues{}, spell), wantErr: true},
+		{name: "no_types", card: model.Permanent(named), wantErr: true},
+		{
+			name: "permanent_of_an_instant", wantErr: true,
+			card: model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeInstant)}),
+		},
+		{
+			name: "instant_creature", wantErr: true,
+			card: model.Instant(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature)}, spell),
+		},
+		{name: "instant_sorcery", card: model.Instant(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeSorcery)}, spell), wantErr: true},
+		{name: "unknown_type", card: model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature) | 1<<14}), wantErr: true},
+		{name: "values_of_an_instant", card: model.Permanent(model.Instant(named, spell).Front()), wantErr: true},
+		{name: "no_spell_ability", card: model.Instant(named, model.Effect{}), wantErr: true},
+		{name: "no_instructions", card: model.Sorcery(named, model.Do(nil)), wantErr: true},
+		{name: "no_target", card: model.Sorcery(named, model.On(model.Targets[model.ObjectID]{}, onObjects)), wantErr: true},
+		{name: "no_instructions_on_a_target", card: model.Sorcery(named, model.On[model.ObjectID](model.TargetPermanent(model.ObjectFilter{}), nil)), wantErr: true},
+		{name: "target_card_in_a_hand", card: model.Sorcery(named, model.On(model.TargetCardIn(model.ZoneHand, model.ObjectFilter{}), onObjects)), wantErr: true},
+		{name: "target_card_in_a_graveyard", card: model.Sorcery(named, model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{}), onObjects))},
+		{name: "up_to_minus_one_target", card: model.Sorcery(named, model.On(model.UpTo(-1, model.TargetOpponent()), onPlayers)), wantErr: true},
+		{name: "up_to_no_target", card: model.Sorcery(named, model.On(model.UpTo(0, model.TargetOpponent()), onPlayers))},
+		{name: "x_targets", card: model.Sorcery(named, model.On(model.Exactly(model.View.X, model.TargetOpponent()), onPlayers))},
+		{
+			name: "up_to_that_many_targets",
+			card: creature(model.WheneverThat(model.DealCombatDamage(model.A(model.ObjectFilter{}), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
+				damage, _ := dealt.First()
+				return model.On(model.UpTo(damage.Amount, model.TargetOpponent()), onPlayers)
+			})),
+		},
+		{name: "choose_one_to_x", card: model.Sorcery(named, model.Choose(1, model.View.X, model.NewMode("Do nothing.", spell)))},
+		{name: "choose_minus_one", card: model.Sorcery(named, model.Choose(-1, model.View.X, model.NewMode("Do nothing.", spell))), wantErr: true},
+		{name: "up_to_two_up_to_two", card: model.Sorcery(named, model.On(model.UpTo(2, model.UpTo(2, model.TargetOpponent())), onPlayers)), wantErr: true},
+		{name: "choose_one", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell)))},
+		{name: "choose_three_of_two", card: model.Sorcery(named, model.Choose(3, 3, model.NewMode("Do nothing.", spell), model.NewMode("Do nothing else.", spell))), wantErr: true},
+		{name: "choose_two_to_one", card: model.Sorcery(named, model.Choose(2, 1, model.NewMode("Do nothing.", spell))), wantErr: true},
+		{name: "choose_none", card: model.Sorcery(named, model.ChooseOne()), wantErr: true},
+		{name: "mode_without_text", card: model.Sorcery(named, model.ChooseOne(model.NewMode("", spell))), wantErr: true},
+		{name: "zero_mode", card: model.Sorcery(named, model.ChooseOne(model.Mode{})), wantErr: true},
+		{name: "mode_of_modes", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Choose one.", model.ChooseOne(model.NewMode("Do nothing.", spell))))), wantErr: true},
+		{name: "more_than_once_without_modes", card: model.Sorcery(named, spell.MoreThanOnce()), wantErr: true},
+		{name: "no_second_target", card: model.Sorcery(named, model.OnTwo(model.TargetOpponent(), model.Targets[model.ObjectID]{}, func(model.Ctx, []model.PlayerID, []model.ObjectID) {})), wantErr: true},
+		{name: "no_instructions_on_two_targets", card: model.Sorcery(named, model.OnTwo[model.PlayerID, model.PlayerID](model.TargetOpponent(), model.TargetOpponent(), nil)), wantErr: true},
+		{name: "reflexive", card: model.Sorcery(named, reflexive(spell))},
+		{name: "reflexive_without_effect", card: model.Sorcery(named, reflexive(model.Effect{})), wantErr: true},
+		{name: "reflexive_without_instructions", card: model.Sorcery(named, model.Reflexive(func(func(model.Ctx)) model.Effect { return model.Do(nil) }, "when you do", spell)), wantErr: true},
+		{name: "reflexive_of_nothing", card: model.Sorcery(named, model.ReflexiveThat[int](nil, "when you do", func(int) model.Effect { return spell })), wantErr: true},
+		{name: "reflexive_that_of_nothing", card: model.Sorcery(named, model.ReflexiveThat(func(func(model.Ctx, int)) model.Effect { return spell }, "when you do", nil)), wantErr: true},
+		{name: "reflexive_of_a_mode_without_effect", card: model.Sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", reflexive(model.Do(nil))))), wantErr: true},
+		{name: "reflexive_of_a_reflexive_without_effect", card: model.Sorcery(named, reflexive(reflexive(model.Do(nil)))), wantErr: true},
+		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
+		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, model.Do(nothing))), wantErr: true},
+		{
+			name:    "one_or_more_controlled_in_the_filter", // the controller of "one or more" objects is a part of the event: ControlledBy
+			card:    creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{Controller: model.ControllerOpponent})), model.Do(nothing))),
+			wantErr: true,
+		},
+		{name: "one_or_more_this", card: creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{This: true})), model.Do(nothing))), wantErr: true},
+		{name: "this_and_another", card: creature(model.Whenever(model.Enters(model.A(model.ObjectFilter{This: true, Another: true})), model.Do(nothing))), wantErr: true},
+		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), model.Do(nothing))), wantErr: true},
+		{name: "each_that_of_no_match", card: creature(model.Whenever(model.EachThat[model.StepBegan, int](nil), model.Do(nothing))), wantErr: true},
+		{name: "once_per_nothing", card: creature(model.Whenever(model.OncePer[model.StepBegan, int](nil), model.Do(nothing))), wantErr: true},
+		{name: "in_groups_of_nothing", card: creature(model.Whenever(model.InGroups[model.StepBegan, int, int](nil), model.Do(nothing))), wantErr: true},
+		{name: "no_effect", card: creature(model.Whenever(draw(), model.Do(nil))), wantErr: true},
+		{name: "no_effect_that", card: creature(model.WheneverThat(draw(), nil)), wantErr: true},
+		{name: "if_nothing", card: creature(model.Whenever(draw().If(nil), model.Do(nothing))), wantErr: true},
+		{name: "if_twice", card: creature(model.Whenever(draw().If(holds).If(holds), model.Do(nothing))), wantErr: true},
+		{name: "if_of_no_condition", card: creature(model.Whenever(model.TriggerCondition[model.StepBegan]{}.If(holds), model.Do(nothing))), wantErr: true},
+		{name: "functions_nowhere", card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn()), wantErr: true},
+		{name: "functions_in_no_zone", card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.Zone(0))), wantErr: true},
+		{name: "functions_in_zone_9", card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.ZoneExile, model.Zone(9))), wantErr: true},
+		{name: "triggers_from_zone_9", card: creature(model.Whenever(draw().TriggeringFrom(model.Zone(9)), model.Do(nothing))), wantErr: true},
+		{
+			name: "zones_stated_twice", wantErr: true,
+			card: creature(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.ZoneExile).FunctioningIn(model.ZoneGraveyard)),
+		},
+		{
+			name: "triggered_ability_with_no_target_that", wantErr: true,
+			card: creature(model.WheneverThat(draw(), func(model.StepBegan) model.Effect { return model.On(model.Targets[model.ObjectID]{}, onObjects) })),
+		},
+		{
+			name: "negative_mana", wantErr: true,
+			card: model.Instant(model.CopiableValues{Name: "Test Spell", ManaCost: model.ManaCost{Generic: -1}}, spell),
+		},
+		{
+			name: "empty_subtype", wantErr: true,
+			card: model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("")}),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestCheckRejectsCastingRulesItCantApply checks that a card is rejected when a rule about casting it, or one its permanent has (601.3), lacks a part:
+// an alternative cost without a name, which is the mana cost's, or without the cost itself (118.9); a rule without the spells it covers
+// (model.AnySpell for every spell); a prohibition without its text, which says why a spell can't be cast; a card's own permission to cast it transformed
+// anywhere but on the front face of a nonmodal double-faced card (712.8a, 712.8d).
+func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	permits := func(p model.CastPermission) model.Statics {
+		return model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{p}}}
+	}
+	disturb := model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{})}} // 702.146a, 712.8d: of the front face of a nonmodal DFC
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})}})},
+		{name: "unnamed_alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("", model.Cost{})}}), wantErr: true},
+		{name: "alternative_cost_of_nothing", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{{Name: "dash"}}}), wantErr: true},
+		{
+			name: "permission_of_no_spells", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneLibrary})}),
+		},
+		{
+			name: "permission_of_any_spell",
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneLibrary, Spells: model.AnySpell, ManaValue: model.Always(model.AtMost(2))})}),
+		},
+		{
+			name: "own_permission_of_no_spells", wantErr: true,
+			card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard}}}}),
+		},
+		{
+			name: "prohibition", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{
+				{Spells: model.AnySpell, ManaValue: model.Always(model.Even()), Text: "Spells with even mana values can't be cast."},
+			}}}}),
+		},
+		{
+			name: "prohibition_without_text", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{Spells: model.AnySpell}}}}}),
+		},
+		{
+			name: "prohibition_of_no_spells", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{Text: "Spells can't be cast."}}}}}),
+		},
+		{name: "as_though_flash", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{model.AnySpell}}}})},
+		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}}}), wantErr: true},
+		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
+		{
+			name: "granted_cost_of_nothing", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.AlternativeCost{Name: "free"}})}),
+		},
+		{
+			name: "unnamed_granted_cost", wantErr: true,
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Instead: model.Alternative("", model.Cost{})})}),
+		},
+		{name: "disturb_on_a_single_faced_card", card: artifact(model.CopiableValues{Own: disturb}), wantErr: true},
+		{name: "disturb_on_the_front_face", card: model.NonmodalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{}))},
+		{name: "disturb_on_the_back_face", card: model.NonmodalDFC(artifact(model.CopiableValues{}), artifact(model.CopiableValues{Own: disturb})), wantErr: true},
+		{name: "disturb_on_a_modal_dfc", card: model.ModalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{})), wantErr: true},
+		{
+			name: "without_paying_its_mana_cost",
+			card: artifact(model.CopiableValues{Statics: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{})})}),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// guarded returns the filter of the castings both filters cover: a clause that reads X behind one that holds of some spells only.
+func guarded(guard, f model.CastFilter) model.CastFilter {
+	return func(v model.View, c model.Casting) bool { return guard(v, c) && f(v, c) }
+}
+
+func atLeast4(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 4 }
+
+func isSorcery(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeSorcery) }
+
+func isEnchantment(_ model.View, c model.Casting) bool {
+	return c.Spell.Types.Has(model.CardTypeEnchantment)
+}
+
+func isLegendary(_ model.View, c model.Casting) bool {
+	return c.Spell.Supertypes&model.NewSupertypeSet(model.SupertypeLegendary) != 0
+}
+
+func isAdventure(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has("Adventure") }
+
+func isGreen(_ model.View, c model.Casting) bool {
+	return c.Spell.ManaCost.Symbols[model.ColorGreen] > 0
+}
+
+func using(cost string) model.CastFilter {
+	return func(_ model.View, c model.Casting) bool { return c.Cost == cost }
+}
+
+// TestRule601_3a_OnlyThePermissionFilterIsBlindToX checks 601.3a, 601.2f: the same filter, which reads the mana value with X chosen, is rejected as the filter
+// of a permission to cast, which applies before X is chosen, and accepted as the filter of a cost effect, which applies after.
+func TestRule601_3a_OnlyThePermissionFilterIsBlindToX(t *testing.T) {
+	t.Parallel()
+
+	atLeast5 := func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 5 }
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	permission := artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: atLeast5}}}}})
+	if err := permission.Check(); err == nil {
+		t.Error("Check() of a permission whose filter reads X = nil, want an error")
+	}
+	cost := artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: atLeast5, Generic: -1}}}})
+	if err := cost.Check(); err != nil {
+		t.Errorf("Check() of a cost effect whose filter reads X = %v, want none", err)
+	}
+}
+
+// TestCheckRejectsCastingRulesThatReadX checks that a card is rejected when a filter of a rule about casting, or the mana values it names, reads X:
+// it is applied before X is chosen, and says the mana values it covers for the engine to solve for X instead (601.3a, 601.2f).
+// A filter may read whether the spell has X in its mana cost. It is rejected too when the clause that reads X holds only of some spells,
+// for some alternative costs, or against what the game holds.
+func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	cast := func(rs model.CastRules) *model.OracleCard {
+		return artifact(model.CopiableValues{Statics: model.Statics{Cast: rs}})
+	}
+	readsX := func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() <= 2 }
+	hasX := func(_ model.View, c model.Casting) bool { return c.Spell.ManaCost.X > 0 }
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "permission_of_spells_with_x", card: cast(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: hasX}}})},
+		{name: "permission", card: cast(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: readsX}}}), wantErr: true},
+		{
+			name: "permission_mana_values", wantErr: true,
+			card: cast(model.CastRules{Permissions: []model.CastPermission{{
+				From: model.ZoneGraveyard, Spells: model.AnySpell,
+				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtMost(2 - c.Spell.X) },
+			}}}),
+		},
+		{
+			name: "own_permission", wantErr: true,
+			card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: readsX}}}}),
+		},
+		{
+			name: "opponents_prohibition", wantErr: true,
+			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
+				Spells: func(v model.View, c model.Casting) bool { return model.IsOpponent(v, c.Player) && c.Spell.X%2 == 0 },
+				Text:   "Your opponents can't cast spells with even values of X.",
+			}}}),
+		},
+		{
+			name: "prohibition_mana_values", wantErr: true,
+			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
+				Spells: model.AnySpell, Text: "Spells with mana value X or greater can't be cast.",
+				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtLeast(c.Spell.X) },
+			}}}),
+		},
+		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{readsX}}), wantErr: true},
+		{name: "cost_effect", card: artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: readsX, Generic: 1}}}})}, // 601.2f: X is chosen
+		{
+			name: "total_cost_effect",
+			card: artifact(model.CopiableValues{Statics: model.Statics{TotalCosts: []model.TotalCostEffect{{Spells: readsX, Minimum: 3}}}}),
+		},
+		{name: "targets", card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
+			Spells: func(_ model.View, c model.Casting) bool { return len(c.Targets) > 0 && len(c.Modes) > 0 },
+			Text:   "Spells that target can't be cast.",
+		}}})},
+		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, using(model.WarpCost))}})},
+		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, atLeast4)}}), wantErr: true},
+		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isEnchantment, atLeast4)}}), wantErr: true},
+		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isLegendary, atLeast4)}}), wantErr: true},
+		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isAdventure, atLeast4)}}), wantErr: true},
+		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isGreen, atLeast4)}}), wantErr: true},
+		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WarpCost), atLeast4)}}), wantErr: true},
+		{
+			name: "without_paying", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WithoutPayingManaCost), atLeast4)}}),
+		},
+		{
+			name: "using_its_own_alternative_cost", wantErr: true,
+			card: artifact(model.CopiableValues{
+				AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
+				Own:              model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using("dash"), atLeast4)}},
+			}),
+		},
+		{
+			name: "using_the_cost_a_permission_gives", wantErr: true,
+			card: cast(model.CastRules{
+				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.Alternative("flashback", model.Cost{})}},
+				AsThoughFlash: []model.CastFilter{guarded(using("flashback"), atLeast4)},
+			}),
+		},
+		{
+			name: "against_the_lands_you_control", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}))
+			}}}),
+		},
+		{
+			name: "against_the_cards_in_hand", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= len(v.Hand(v.You(), model.ObjectFilter{}))
+			}}}),
+		},
+		{
+			name: "against_the_spells_cast", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= v.SpellsCast(c.Player)
+			}}}),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule614_15_CheckRejectsASelfReplacementAsAnAbility checks 614.1, 614.15: a card's replacement effect needs its text, what it applies to and what it does,
+// and can't be a self-replacement effect, which is a resolving spell's or ability's own and no ability's continuous effect.
+func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
+	t.Parallel()
+
+	self := model.ExileInsteadOfGraveyard()
+	self.Kind = model.ReplacementKindSelf
+	untold := model.ExileInsteadOfGraveyard()
+	untold.Text = ""
+	tests := []struct {
+		name    string
+		r       model.Replacement
+		wantErr bool
+	}{
+		{name: "ordinary", r: model.ExileInsteadOfGraveyard()},
+		{name: "self_replacement", r: self, wantErr: true},
+		{name: "no_text", r: untold, wantErr: true},
+		{name: "no_functions", r: model.Replacement{Text: "Test text."}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, card := range []*model.OracleCard{
+				model.Permanent(model.CopiableValues{Name: "Test Own", Types: model.NewTypeSet(model.CardTypeCreature), Replacements: []model.Replacement{tt.r}}),
+				model.Permanent(model.CopiableValues{Name: "Test Static", Types: model.NewTypeSet(model.CardTypeEnchantment), Statics: model.Statics{Replacements: []model.Replacement{tt.r}}}),
+			} {
+				if err := card.Check(); (err != nil) != tt.wantErr {
+					t.Errorf("Check(%s) = %v, want error %t", card.Front().Name, err, tt.wantErr)
+				}
+			}
+		})
+	}
+}
+
+// TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf checks 118.8 that a spell's additional cost that taps, sacrifices or removes counters from the permanent
+// whose ability it would be is rejected, as a spell is none, and that one that pays life, X life included, isn't.
+func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		cost    model.Cost
+		wantErr bool
+	}{
+		{name: "pays_2_life", cost: model.Cost{Life: 2}},
+		{name: "pays_x_life", cost: model.Cost{XLife: true}},
+		{name: "taps_itself", cost: model.Cost{Tap: true}, wantErr: true},
+		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
+		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Instant(model.CopiableValues{Name: "Test Spell", AdditionalCost: tc.cost}, model.Do(nothing))
+
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}

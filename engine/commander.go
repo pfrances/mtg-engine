@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"mtg-engine/model"
 )
 
 // ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3).
@@ -37,40 +39,38 @@ const commanderTax = 2
 // CastCommander has the player cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [Game.CastSpell] does,
 // paying its mana cost, with the value announced for X, plus the commander tax.
 func (g *Game) CastCommander(p PlayerID, id ObjectID, choices CastChoices) error {
+	choices = choices.clone()
+	return g.act(func(g *Game) error { return g.castCommander(p, id, choices) })
+}
+
+func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting commander: %w", err)
 	}
 	if !g.hasPriority(p) {
 		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
 	}
-	if !g.inZone(id, zoneCommand, p) || !g.isCommander(id) {
+	if !g.inZone(id, zoneCommand, p) || !g.isCommander(id) || g.owner(id) != p { // 903.8: a commander they own
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
 	}
-	c := &g.cards[g.objects[id].card]
-	cost, err := g.checkCastable(p, id, commanderTax*c.commandZoneCasts, choices.X)
-	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.Name(id), err)
-	}
-	if err := g.checkTargets(g.targetSpecs(id), choices.Targets, p); err != nil {
-		return fmt.Errorf("casting %s: %w", g.Name(id), err)
-	}
-	c.commandZoneCasts++
-	g.putOnStack(p, id, cost, choices)
-	return nil
+	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
 }
 
 // commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
+// TODO(#16): let the owner leave it there.
 // TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
-	for p := range g.playerCount() {
+	for i := range g.playerCount() {
+		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
 		for _, id := range slices.Concat(g.players[p].graveyard, g.exile) {
 			o := &g.objects[id]
 			if !g.isCommander(id) || g.owner(id) != p || o.stayedOutOfCommandZone {
 				continue
 			}
-			if g.chooser.ReturnCommander(g, id) {
+			returns := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
+			if len(g.chosen(returns)) > 0 {
 				commanders = append(commanders, id)
 			} else {
 				o.stayedOutOfCommandZone = true

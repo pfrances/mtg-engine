@@ -1,0 +1,252 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestHeartlessAct checks Heartless Act, 700.2a, 601.2c: the creature it destroys has no counters on it, which is a mode that can't be chosen if there is none such;
+// it removes the counters its caster chooses, at most three.
+func TestHeartlessAct(t *testing.T) {
+	t.Parallel()
+
+	var options []engine.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		options = c.Options
+		return []int{0, 3, 4}
+	}})
+	bears := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 5)
+	card, target := engine.PutInHand(g, 0, "Heartless Act")[0], oneEach(engine.TargetObject(bears))
+	mana := []engine.Color{engine.ColorBlack, engine.ColorBlack}
+
+	if modes := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(modes) != 1 || modes[0].Mode != 1 || !slices.Equal(modes[0].Targets[0].Candidates, target[0]) {
+		t.Errorf("modes that can be chosen = %+v, want the second one, the creature as its target", modes)
+	}
+	for _, c := range mana {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.CastSpell(0, card, engine.CastChoices{Modes: []int{0}, Targets: target}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(destroying the creature with counters) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{1}, Targets: target})
+	passAll(g)
+
+	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("+1/+1 counters = %d, want 2", got)
+	}
+	if len(options) != 5 {
+		t.Errorf("options = %+v, want each of the 5 counters", options)
+	}
+}
+
+// TestBrokersConfluence checks Brokers Confluence, 700.2d, 701.6a: three modes, the same one several times; an ability countered leaves the stack without having its effect,
+// and the mode whose target is illegal does nothing while the others do (608.2b).
+func TestBrokersConfluence(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.GivePoisonCounters(g, 3, 1)
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest), engine.TargetObject(bears))}, engine.ColorGreen, engine.ColorGreen)
+	stack := g.Stack()
+	if len(stack) != 3 {
+		t.Fatalf("Stack() = %q, want Infectious Bite and two abilities", names(g, stack))
+	}
+	mana := []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue}
+	options := g.CastOptions(0, engine.PutInHand(g, 0, "Brokers Confluence")[0], engine.CastChoices{})
+	if got, want := options.Modes[2].Targets[0].Candidates, []engine.Target{engine.TargetObject(stack[1]), engine.TargetObject(stack[2])}; !slices.Equal(got, want) {
+		t.Errorf("abilities that can be countered = %v, want %v", got, want)
+	}
+	options = g.CastOptions(0, engine.PutInHand(g, 0, "Counterspell")[0], engine.CastChoices{})
+	if got, want := options.Modes[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(stack[0])}; !slices.Equal(got, want) {
+		t.Errorf("spells that can be countered = %v, want %v", got, want)
+	}
+	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 2, 2}, Targets: oneEach(engine.TargetObject(stack[1]), engine.TargetObject(stack[2]))}, mana...)
+	confluence := g.Stack()[3]
+	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, 2}, Targets: oneEach(engine.TargetObject(stack[2]))}, mana...)
+	passAll(g)
+	if got, want := g.Stack(), []engine.ObjectID{stack[0], stack[1], confluence}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() = %v, want %v: the ability is countered", got, want)
+	}
+	passAll(g) // one of its targets is gone
+
+	if got, want := g.Stack(), stack[:1]; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %v, want %v", got, want)
+	}
+	if got := g.PoisonCounters(3); got != 4 {
+		t.Errorf("PoisonCounters(3) = %d, want 4: proliferated three times", got)
+	}
+	if got := g.PoisonCounters(1); got != 0 {
+		t.Errorf("PoisonCounters(1) = %d, want 0: the abilities were countered", got)
+	}
+}
+
+// TestGrenzoHavocRaiser checks Grenzo, Havoc Raiser, 603.3c-d, 603.2c, 701.15a: each time it triggers, its controller chooses a mode, with a creature the player damaged controls as a target,
+// and what chooses can tell each time from the others by what caused it.
+func TestGrenzoHavocRaiser(t *testing.T) {
+	t.Parallel()
+
+	damaged := map[engine.PlayerID]bool{}
+	candidates := map[engine.PlayerID][]engine.Option{}
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionOrderTriggers {
+			return nil
+		}
+		to, _ := g.Causes(c.Object)[0].(model.DamageDealt)
+		p, _ := to.To.Player()
+		damaged[p] = true
+		if c.Purpose.Action == model.ActionTarget {
+			if want := "Goad target creature that player controls."; c.Text != want {
+				t.Errorf("text of the mode whose target is chosen = %q, want %q", c.Text, want)
+			}
+			candidates[p] = c.Options
+		}
+		return nil
+	}})
+	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	first, second := engine.PutOntoBattlefield(g, 1, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 2})
+	engine.PutOnTopOfLibrary(g, 2, "Sol Ring")
+	library := g.LibrarySize(2)
+	mustDealCombatDamage(t, g)
+
+	if len(damaged) != 1 || !damaged[1] {
+		t.Errorf("players damaged by what caused the choices = %v, want player 1: player 2 controls no creature to goad", damaged)
+	}
+	if want := []engine.Option{{Kind: engine.OptionKindObject, Object: first}, {Kind: engine.OptionKindObject, Object: second}}; !slices.Equal(candidates[1], want) {
+		t.Errorf("targets offered = %v, want %v", candidates[1], want)
+	}
+	passAll(g)
+	passAll(g)
+	if !g.IsGoaded(first) || g.IsGoaded(second) {
+		t.Errorf("IsGoaded() = %t, %t, want true, false", g.IsGoaded(first), g.IsGoaded(second))
+	}
+	if got := library - g.LibrarySize(2); got != 1 || !slices.Equal(names(g, g.Exile()), []string{"Sol Ring"}) {
+		t.Errorf("cards exiled from player 2's library = %d, in exile %q, want 1, the top one, Sol Ring", got, names(g, g.Exile()))
+	}
+	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	if g.IsGoaded(first) {
+		t.Error("IsGoaded() on player 0's next turn = true, want false")
+	}
+}
+
+// TestHullbreakerHorror checks Hullbreaker Horror, 702.8a, 113.6g, 603.3c: it has flash, can't be countered, and whenever its controller casts a spell
+// returns a spell they don't control or a nonland permanent, or neither.
+func TestHullbreakerHorror(t *testing.T) {
+	t.Parallel()
+
+	var pick [][]int
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int {
+		chosen := pick[0]
+		pick = pick[1:]
+		return chosen
+	}})
+	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+	g.PassPriority()
+	mustCastWithFloatingMana(t, g, 1, "Hullbreaker Horror", slices.Repeat([]engine.Color{engine.ColorBlue}, 7)...) // flash
+	horror := g.Stack()[1]
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(horror))}, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Reject Imperfection", engine.CastChoices{Targets: oneEach(engine.TargetObject(horror))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+	passAll(g)
+	passAll(g)
+	if got := permanentNames(g, 1); !slices.Equal(got, []string{"Hullbreaker Horror"}) {
+		t.Fatalf("Permanents(1) = %q, want the Horror, which can't be countered", got)
+	}
+
+	g.PassPriority()
+	pick = [][]int{{}}
+	mustCastWithFloatingMana(t, g, 1, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("len(Stack()) = %d, want 2: no mode chosen", got)
+	}
+	pick = [][]int{{0}} // the spell player 0 controls, the only one
+	mustCastWithFloatingMana(t, g, 1, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Steady Progress", "Steady Progress"}) {
+		t.Errorf("Stack() = %q, want the Bears returned", got)
+	}
+	if got := names(g, g.Hand(0)); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Hand(0) = %q, want it to hold Grizzly Bears", got)
+	}
+}
+
+// TestDiabolicEdict checks Diabolic Edict, 701.21a: the player targeted chooses the creature they sacrifice.
+func TestDiabolicEdict(t *testing.T) {
+	t.Parallel()
+
+	var chooser engine.PlayerID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		chooser = c.Player
+		return []int{1}
+	}})
+	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 2, "Hill Giant")
+	engine.PutOntoBattlefield(g, 2, "Sol Ring")
+	mustCastWith(t, g, 0, "Diabolic Edict", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))}, engine.ColorBlack, engine.ColorBlack)
+
+	passAll(g)
+
+	if got, want := permanentNames(g, 2), []string{"Grizzly Bears", "Sol Ring"}; !slices.Equal(got, want) || chooser != 2 {
+		t.Errorf("Permanents(2) = %q, chosen by player %d, want %q, player 2", got, chooser, want)
+	}
+}
+
+// TestRejectImperfection checks Reject Imperfection, 202.3e, 608.2h: it proliferates if the mana value of the spell it countered was 3 or less, X included.
+func TestRejectImperfection(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct{ x, poison int }{"3": {3, 2}, "4": {4, 1}} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMainPhaseWith(t, nil, model.Instant(model.CopiableValues{Name: "Blaze", ManaCost: model.ManaCost{X: 1}}, model.Do(func(model.Ctx) {})))
+			engine.GivePoisonCounters(g, 1, 1)
+			mustCastWith(t, g, 0, "Blaze", engine.CastChoices{X: test.x}, slices.Repeat([]engine.Color{engine.ColorRed}, test.x)...)
+			mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(engine.TargetObject(g.Stack()[0]))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+
+			passAll(g)
+
+			if got := g.PoisonCounters(1); got != test.poison || len(g.Stack()) != 0 {
+				t.Errorf("PoisonCounters(1) = %d, len(Stack()) = %d, want %d, 0", got, len(g.Stack()), test.poison)
+			}
+		})
+	}
+}
+
+// TestSinkIntoStupor checks Sink into Stupor, 115.1: its one target is a spell or a nonland permanent, either one an opponent controls.
+func TestSinkIntoStupor(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 1, "Island")
+	theirs := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mySpell := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+	g.PassPriority()
+	theirSpell := mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	for range 3 {
+		g.PassPriority()
+	}
+
+	options := g.CastOptions(0, engine.PutInHand(g, 0, "Sink into Stupor")[0], engine.CastChoices{})
+	want := []engine.Target{engine.TargetObject(theirs), engine.TargetObject(theirSpell)}
+	if got := options.Modes[0].Targets[0].Candidates; !slices.Equal(got, want) {
+		t.Errorf("candidates = %v, want %v, without %v", got, want, []engine.ObjectID{mine, mySpell})
+	}
+	for _, id := range []engine.ObjectID{theirs, theirSpell} {
+		mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(id))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+		passAll(g)
+	}
+	if got := names(g, g.Hand(1)); !slices.Contains(got, "Hill Giant") || !slices.Contains(got, "Steady Progress") {
+		t.Errorf("Hand(1) = %q, want it to hold Hill Giant and Steady Progress", got)
+	}
+}

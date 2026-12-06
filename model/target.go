@@ -1,0 +1,177 @@
+package model
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
+
+// Target is an object or a player a spell or ability targets (115.1).
+type Target struct {
+	// Object is the targeted object; 0 for a targeted player: no object has ID 0.
+	Object ObjectID
+	// Player is the targeted player, if no object is targeted.
+	Player PlayerID
+}
+
+// TargetObject returns the target that is the object.
+func TargetObject(id ObjectID) Target { return Target{Object: id} }
+
+// TargetPlayer returns the target that is the player.
+func TargetPlayer(p PlayerID) Target { return Target{Player: p} }
+
+// TargetKind is what a target is (115.1-2).
+type TargetKind int
+
+const (
+	// TargetKindPermanent is "target [permanent]": a permanent on the battlefield matching the spec's filter, which a target is unless the text says otherwise (115.2).
+	TargetKindPermanent TargetKind = iota + 1
+	// TargetKindSpell is "target [spell]": a spell on the stack matching the spec's filter, which isn't an ability (113.1c).
+	TargetKindSpell
+	// TargetKindPlayer is "target player", a player still in the game (800.4a); its filter's controller restricts who, such as "target opponent".
+	TargetKindPlayer
+	// TargetKindAbility is "target [activated or triggered ability]": an ability on the stack (113.1c).
+	TargetKindAbility
+	// TargetKindCard is "target [card] in [a zone]": a card matching the spec's filter in the spec's zone, a graveyard or exile.
+	TargetKindCard
+)
+
+// TargetSpec describes a "target [something]" (115.1).
+type TargetSpec struct {
+	Kind TargetKind
+	// Filter is what the target must be, such as a creature: "target creature".
+	Filter ObjectFilter
+	// Zone is the zone a target that is a card is in.
+	Zone Zone
+	// Player is what a target that is a player must be too; nil for anyone.
+	Player func(v View, p PlayerID) bool
+}
+
+// TargetInstance is one instance of the word "target" in a text (115.1, 115.3): what its targets can be, any of the specs, and how many are chosen (601.2c).
+type TargetInstance struct {
+	AnyOf       []TargetSpec
+	least, most count
+}
+
+// OneTarget is one instance of the word "target" with one target, of the spec.
+func OneTarget(s TargetSpec) TargetInstance {
+	return TargetInstance{AnyOf: []TargetSpec{s}, least: count{fixed: 1}, most: count{fixed: 1}}
+}
+
+// Number returns at least and at most how many targets are chosen, as the view sees it as they are (601.2c): it doesn't change from then on.
+func (t TargetInstance) Number(v View) (least, most int) { return t.least.in(v), t.most.in(v) }
+
+// Targets is one instance of the word "target" for an effect that is given what each of its targets is to it, an object ID or a player say.
+type Targets[R any] struct {
+	instance TargetInstance
+	read     func(Target) R
+}
+
+// of returns what the targets are to the effect.
+func (t Targets[R]) of(targets []Target) []R {
+	all := make([]R, len(targets))
+	for i := range targets {
+		all[i] = t.read(targets[i])
+	}
+	return all
+}
+
+// TargetPermanent is "target [permanent]".
+func TargetPermanent(f ObjectFilter) Targets[ObjectID] {
+	return targetAnObject(TargetSpec{Kind: TargetKindPermanent, Filter: f})
+}
+
+// TargetSpell is "target [spell]".
+func TargetSpell(f ObjectFilter) Targets[ObjectID] {
+	return targetAnObject(TargetSpec{Kind: TargetKindSpell, Filter: f})
+}
+
+// TargetAbility is "target activated or triggered ability".
+func TargetAbility(f ObjectFilter) Targets[ObjectID] {
+	return targetAnObject(TargetSpec{Kind: TargetKindAbility, Filter: f})
+}
+
+// TargetCardIn is "target [card] in [a zone]": a graveyard or exile.
+func TargetCardIn(z Zone, f ObjectFilter) Targets[ObjectID] {
+	return targetAnObject(TargetSpec{Kind: TargetKindCard, Zone: z, Filter: f})
+}
+
+// TargetAPlayer is "target player", who fulfills the condition if it isn't nil.
+func TargetAPlayer(condition func(v View, p PlayerID) bool) Targets[PlayerID] {
+	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Player: condition})
+}
+
+// TargetOpponent is "target opponent".
+func TargetOpponent() Targets[PlayerID] {
+	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Filter: ObjectFilter{Controller: ControllerOpponent}})
+}
+
+// Or is "target [spell] or [permanent]": one instance of the word "target", of either.
+func Or(a, b Targets[ObjectID]) Targets[ObjectID] {
+	a.instance.AnyOf = slices.Concat(a.instance.AnyOf, b.instance.AnyOf)
+	return a
+}
+
+// PlayerOr is "target player or [permanent]", one instance of the word "target", which is a [Recipient] to the effect.
+func PlayerOr(p Targets[PlayerID], o Targets[ObjectID]) Targets[Recipient] {
+	return Targets[Recipient]{
+		instance: TargetInstance{AnyOf: slices.Concat(p.instance.AnyOf, o.instance.AnyOf), least: count{fixed: 1}, most: count{fixed: 1}},
+		read: func(t Target) Recipient {
+			if t.Object == 0 {
+				return RecipientPlayer(t.Player)
+			}
+			return RecipientObject(t.Object)
+		},
+	}
+}
+
+// UpTo is "up to [a number of] target [something]" (115.6).
+func UpTo[R any, N Number](n N, t Targets[R]) Targets[R] { return several(count{}, countOf(n), t) }
+
+// Exactly is "[a number of] target [something]": "X target creatures" is Exactly(View.X, ...).
+func Exactly[R any, N Number](n N, t Targets[R]) Targets[R] {
+	return several(countOf(n), countOf(n), t)
+}
+
+func several[R any](least, most count, t Targets[R]) Targets[R] {
+	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
+		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects
+	}
+	t.instance.least, t.instance.most = least, most
+	return t
+}
+
+func targetAnObject(s TargetSpec) Targets[ObjectID] {
+	return Targets[ObjectID]{instance: OneTarget(s), read: func(t Target) ObjectID { return t.Object }}
+}
+
+func targetThePlayer(s TargetSpec) Targets[PlayerID] {
+	return Targets[PlayerID]{instance: OneTarget(s), read: func(t Target) PlayerID { return t.Player }}
+}
+
+// check returns why it isn't an instance of the word "target", if it isn't.
+func (t TargetInstance) check() error {
+	if len(t.AnyOf) == 0 {
+		return errors.New("nothing that can be targeted") // 115.1
+	}
+	if t.least.isLess(count{}) || t.most.isLess(count{}) {
+		return fmt.Errorf("%d to %d targets", t.least.fixed, t.most.fixed) // 107.1b; there may be 0, as X may be
+	}
+	for _, s := range t.AnyOf {
+		switch s.Kind {
+		case TargetKindPermanent, TargetKindSpell, TargetKindPlayer, TargetKindAbility:
+		case TargetKindCard:
+			if s.Zone != ZoneGraveyard && s.Zone != ZoneExile {
+				return fmt.Errorf("a target card in zone %d", s.Zone) // the others have no cards all players can see to target, or hold spells and permanents
+			}
+		default:
+			return errors.New("no kind of target")
+		}
+	}
+	return nil
+}
+
+// AnyTarget is "any target": a creature, a player, a planeswalker or a battle (115.4).
+func AnyTarget() Targets[Recipient] {
+	return PlayerOr(TargetAPlayer(nil), TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker, CardTypeBattle)}))
+}

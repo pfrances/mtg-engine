@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach checks 702.9b, 702.17b, 509.1b: a creature with flying can't be blocked except by creatures with flying and/or reach.
@@ -143,8 +144,7 @@ func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	def := healerDef()
-	def.Keywords = engine.NewKeywordSet(engine.KeywordHaste)
+	def := healerWith(engine.NewKeywordSet(engine.KeywordHaste))
 	healer, hasty := mustCastDef(t, g, def, engine.ColorGreen), mustCastDef(t, g, def, engine.ColorGreen)
 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); err != nil {
@@ -322,10 +322,10 @@ func TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) 
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	trampler := mustCastDef(t, g, &engine.CardDef{
-		Name: "Test Trampler", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+	trampler := mustCastDef(t, g, model.Permanent(model.CopiableValues{
+		Name: "Test Trampler", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDeathtouch, engine.KeywordHaste), Power: 3, Toughness: 3,
-	}, engine.ColorGreen)
+	}), engine.ColorGreen)
 	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: trampler, Defender: 1})
@@ -434,7 +434,7 @@ func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
 			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 			engine.AddMana(g, 0, engine.ColorWhite)
 
-			if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(scout)}}); !errors.Is(err, tc.wantErr) {
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(scout))}); !errors.Is(err, tc.wantErr) {
 				t.Errorf("CastSpell(0, Swords to Plowshares, Gladecover Scout of player %d) error = %v, want %v", tc.controller, err, tc.wantErr)
 			}
 		})
@@ -450,7 +450,7 @@ func TestRule702_18a_ShroudCantBeTargeted(t *testing.T) {
 	id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 	engine.AddMana(g, 0, engine.ColorWhite)
 
-	if err := g.CastSpell(0, id, engine.CastChoices{Targets: []engine.Target{engine.TargetObject(swallower)}}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(swallower))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(0, Swords to Plowshares, its own Simic Sky Swallower) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 }
@@ -489,7 +489,7 @@ func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
 
-	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(myr)}}, engine.ColorBlack, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(engine.TargetObject(myr))}, engine.ColorBlack, engine.ColorGreen)
 	passAll(g)
 
 	if got, want := permanentNames(g, 1), []string{"Darksteel Myr", "Island"}; !slices.Equal(got, want) {
@@ -503,14 +503,11 @@ func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	striker := mustCastDef(t, g, &engine.CardDef{
-		Name: "Test Striker", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+	striker := mustCastDef(t, g, model.Permanent(model.CopiableValues{
+		Name: "Test Striker", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike, engine.KeywordHaste), Power: 1, Toughness: 1,
-		Abilities: []engine.Ability{{
-			Trigger: engine.Trigger{Kind: engine.TriggerKindDealsCombatDamageToAPlayer},
-			Effects: []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersEachOpponent, Amount: engine.Fixed(1)}},
-		}},
-	}, engine.ColorGreen)
+		Triggered: []model.TriggeredAbility{model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.LoseLife(1, ctx.Opponents()...) }))},
+	}), engine.ColorGreen)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: striker, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})

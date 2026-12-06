@@ -1,12 +1,31 @@
 package engine
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3).
 // It is controlled by the player who controlled its source as it triggered (603.3a).
 type TriggeredAbility struct {
 	Source  ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
 	Ability int      // the index of the ability among the source's abilities
+	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
+	ID int
+	// Condition is a short description of the trigger condition of an ability of a card of a [Catalog], for what chooses; empty if it has none.
+	Condition string
+
+	triggering *model.Triggering // what this triggering determined; nil for an ability the engine itself puts on the stack
+}
+
+// Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for an ability the engine itself puts on the stack.
+func (t TriggeredAbility) Causes() []model.Event {
+	if t.triggering == nil {
+		return nil
+	}
+	return t.triggering.Causes()
 }
 
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:
@@ -15,164 +34,281 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	ability    *Ability // points into the source's [CardDef], so it is read-only
+	ability    *Ability // points into the source's [face], so it is read-only
 }
 
-// putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it, and forgets them:
-// each player in APNAP order puts the ones they control (603.3b). It reports whether it put any.
-// Every player orders theirs before any goes on the stack, so that each [Chooser.OrderTriggers] call sees the same game, every ability still waiting.
-func (g *Game) putTriggersOnStack() bool {
-	type ordered struct {
-		player    PlayerID
-		triggered []TriggeredAbility
-	}
-	var orders []ordered
-	for i := range g.playerCount() {
-		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
-		if g.players[p].lost {
-			continue // 800.4a: an ability its controller would control after leaving the game ceases to exist
-		}
-		var theirs []TriggeredAbility
-		for _, t := range g.pending {
-			if t.controller == p {
-				theirs = append(theirs, t.TriggeredAbility)
-			}
-		}
-		if len(theirs) > 0 {
-			orders = append(orders, ordered{p, g.chooser.OrderTriggers(g, p, theirs)})
-		}
-	}
-	pending := g.pending
-	g.pending = nil
-	for _, o := range orders {
-		for _, t := range o.triggered {
-			g.putTrigger(t.Source, abilityOf(pending, t), o.player)
-		}
-	}
-	return len(orders) > 0
-}
-
-// putTrigger puts the triggered ability of the source on the stack under the controller's control (603.3), who chooses its targets, if it has any (603.3d);
-// an ability for one of whose targets there is no legal choice is removed from the stack instead, and so is one for which the [Chooser] returns targets that aren't legal.
-func (g *Game) putTrigger(source ObjectID, ability *Ability, controller PlayerID) {
-	id := g.putAbility(source, ability, controller)
-	if len(ability.Targets) == 0 {
-		return
-	}
-	candidates := g.targetCandidates(ability.Targets, controller)
-	if slices.ContainsFunc(candidates, func(legal []Target) bool { return len(legal) == 0 }) {
-		g.removeObject(id) // 603.3d
-		return
-	}
-	targets := g.chooser.Targets(g, controller, id, candidates)
-	if g.checkTargets(ability.Targets, targets, controller) != nil {
-		g.removeObject(id)
-		return
-	}
-	g.setTargets(id, targets)
-}
-
-// abilityOf returns the ability of the source the triggered ability is, as it triggered; the pending triggers hold it.
-func abilityOf(pending []pendingTrigger, t TriggeredAbility) *Ability {
-	for _, pt := range pending {
-		if pt.TriggeredAbility == t {
-			return pt.ability
-		}
-	}
-	return nil
-}
-
-// triggered returns the triggered abilities the batch of events that just happened triggers, in the order the events happened, then by source.
-// The sources checked are the permanents on the battlefield immediately after the batch (603.10),
-// and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
-// It runs as the batch closes, so each source's controller and abilities, and the state its trigger condition reads, are those of that moment.
-func (g *Game) triggered() []pendingTrigger {
-	if len(g.events) == 0 {
-		return nil
-	}
-	sources := g.possibleSources()
-	var triggered []pendingTrigger
-	for _, e := range g.events {
-		for _, s := range sources {
-			abilities := g.characteristics(s.id).abilities
-			for i := range abilities {
-				if g.triggersOn(abilities[i].Trigger, s, e) {
-					triggered = append(triggered, pendingTrigger{TriggeredAbility{Source: s.id, Ability: i}, g.controller(s.id), &abilities[i]})
-				}
-			}
-		}
+// Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
+func (g *Game) Triggered() []TriggeredAbility {
+	triggered := make([]TriggeredAbility, len(g.pending))
+	for i, t := range g.pending {
+		triggered[i] = t.TriggeredAbility
 	}
 	return triggered
 }
 
-// possibleSource is a permanent that was on the battlefield immediately before or immediately after the batch of events.
+// putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it:
+// each player in APNAP order puts the ones they control (603.3b), in the order they choose, knowing what the players before them chose (101.4b).
+// Those that trigger as it does go on waiting. It reports whether it put any.
+func (g *Game) putTriggersOnStack() (put bool) {
+	if len(g.pending) == 0 {
+		return false
+	}
+	triggered := g.triggerings // those with a later ID trigger meanwhile
+	for _, p := range g.inAPNAPOrder() {
+		c := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
+		for _, t := range g.pending {
+			if t.controller == p && t.ID <= triggered {
+				c.Options = append(c.Options, Option{Kind: OptionKindTriggered, Object: t.Source, Number: t.ID, Text: t.Condition})
+			}
+		}
+		c.Least, c.Most = len(c.Options), len(c.Options)
+		for _, o := range g.choose(c) {
+			i := slices.IndexFunc(g.pending, func(t pendingTrigger) bool { return t.ID == o.Number })
+			t := g.pending[i]
+			g.pending = slices.Delete(g.pending, i, i+1)
+			g.putTrigger(t, p)
+			put = true
+		}
+	}
+	// 800.4a: an ability its controller would control after leaving the game ceases to exist.
+	g.pending = slices.DeleteFunc(g.pending, func(t pendingTrigger) bool { return !g.inGame(t.controller) })
+	return put
+}
+
+// putTrigger puts the triggered ability on the stack under the controller's control (603.3), who chooses its modes, if it is modal (603.3c), then their targets (603.3d);
+// an ability for which no mode is chosen, or for which there is no legal choice, is removed from the stack instead.
+func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
+	id := g.putAbility(t.Source, t.ability, controller)
+	g.objects[id].triggering = t.triggering
+	g.objects[id].x = g.xAsEntered(t)
+	modes, targets, ok := g.chooseAnnounced(id, g.options(t.ability.announcement(t.triggering), g.viewOf(id), id), controller)
+	if !ok {
+		g.removeObject(id) // 603.3c-d
+		return
+	}
+	g.setChoices(id, modes, targets)
+}
+
+// chooseAnnounced has the player choose, among the options, the modes and targets of the triggered ability they put on the stack (603.3c-d);
+// ok is false if no mode is chosen, or none can be.
+func (g *Game) chooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
+	if len(o.Modes) == 0 || (!o.MoreThanOnce && len(o.Modes) < o.Least) {
+		return nil, nil, false
+	}
+	most := o.Most
+	if !o.MoreThanOnce {
+		most = min(most, len(o.Modes))
+	}
+	chosen := []Option{{}}
+	if len(o.Modes) > 1 || o.Least != 1 || most != 1 {
+		c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
+		for i, m := range o.Modes {
+			c.Options = append(c.Options, Option{Kind: OptionKindText, Number: i, Text: m.Text})
+		}
+		chosen = g.choose(c)
+	}
+	slices.SortFunc(chosen, func(a, b Option) int { return cmp.Compare(a.Number, b.Number) }) // the order printed
+	for _, m := range chosen {
+		mode := o.Modes[m.Number]
+		modes = append(modes, mode.Mode)
+		for _, t := range mode.Targets {
+			targets = append(targets, g.chooseTargets(id, t, mode.Text, p))
+		}
+	}
+	return modes, targets, len(modes) > 0
+}
+
+// chooseTargets has the player choose the targets for an instance of the word "target" of the triggered ability they put on the stack, in the mode with the text.
+func (g *Game) chooseTargets(id ObjectID, t TargetOptions, text string, p PlayerID) []Target {
+	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates))}
+	for _, candidate := range t.Candidates {
+		c.Options = append(c.Options, targetOption(candidate))
+	}
+	var targets []Target
+	for _, o := range g.choose(c) {
+		targets = append(targets, o.target())
+	}
+	return targets
+}
+
+// xAsEntered returns X for a triggered ability that triggered as its source entered: the value announced for the spell that became it (107.3m); 0 for any other.
+func (g *Game) xAsEntered(t pendingTrigger) int {
+	if t.triggering == nil {
+		return 0
+	}
+	for _, e := range t.triggering.Causes() {
+		if e, ok := e.(model.EnteredZone); ok && e.Object == t.Source && e.To == zoneBattlefield && e.From == zoneStack {
+			return g.objects[e.Was].x
+		}
+	}
+	return 0
+}
+
+// triggered returns the triggered abilities the batch of events that just happened triggers, in the order the events happened, then by source.
+// The sources checked are the objects that exist immediately after the batch (603.10),
+// and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
+// It runs as the batch closes, so each source's controller and abilities, and the state its trigger condition reads, are those of that moment.
+func (g *Game) triggered(events []model.Event) []pendingTrigger {
+	if len(events) == 0 {
+		return nil
+	}
+	var found []foundTrigger
+	b := batch{events: events, kinds: model.KindsOf(events...)}
+	for _, s := range g.possibleSources(&b) {
+		abilities := g.characteristics(s.id).abilities
+		for i := range abilities {
+			a := &abilities[i]
+			zones, kinds := a.triggersIn()
+			if !zones.Has(s.zone) || kinds&b.kinds == 0 { // 113.6
+				continue
+			}
+			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
+			found = append(found, g.triggers(&b, s, t)...)
+		}
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	next := make([]int, len(events)+1) // where the next ability each event triggers goes, once the abilities of the events before it are counted
+	for _, f := range found {
+		next[f.event+1]++
+	}
+	for e := range events {
+		next[e+1] += next[e]
+	}
+	triggered := make([]pendingTrigger, len(found))
+	for _, f := range found {
+		triggered[next[f.event]] = f.pendingTrigger
+		next[f.event]++
+	}
+	for i := range triggered {
+		g.triggerings++
+		triggered[i].ID = g.triggerings
+	}
+	return triggered
+}
+
+// foundTrigger is an ability that triggered, with the index in the batch of the first event that triggered it.
+type foundTrigger struct {
+	pendingTrigger
+
+	event int
+}
+
+// triggers returns the ability of a card, once for each time it triggers on the events of the batch its source sees (603.2c)
+// with the condition of its intervening "if" clause holding (603.4).
+func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTrigger {
+	if s.entered && s.left {
+		return nil // it was in its zone neither immediately before nor immediately after the batch
+	}
+	v := g.view(t.Source, t.controller)
+	triggerings := t.ability.triggered.Triggers(v, b.seenBy(s))
+	var found []foundTrigger
+	for i := range triggerings {
+		if triggerings[i].If(v) {
+			t.triggering = &triggerings[i]
+			g.checkTriggering(t.Source, t.triggering)
+			t.Condition = t.ability.triggered.String()
+			found = append(found, foundTrigger{t, t.triggering.First()})
+		}
+	}
+	return found
+}
+
+// batch is the events that happened at once, as each source sees them. Sources share what they see.
+type batch struct {
+	events []model.Event
+	kinds  model.EventKinds
+	// hiddenAhead are the events a source that entered its zone in the batch doesn't see, and hiddenBack those that one that left it doesn't; nil until a source needs them.
+	hiddenAhead, hiddenBack []bool
+}
+
+// seenBy returns the events the source sees: all of them if it is in its zone immediately before and after the batch,
+// or else those that are looked back on if it left (603.10a), or the others if it entered (603.10).
+func (b *batch) seenBy(s possibleSource) model.Batch {
+	if !s.entered && !s.left {
+		return model.Batch{Events: b.events}
+	}
+	if b.hiddenAhead == nil {
+		b.hiddenAhead, b.hiddenBack = make([]bool, len(b.events)), make([]bool, len(b.events))
+		for i, e := range b.events {
+			left, ok := e.(model.LeftZone)
+			b.hiddenAhead[i] = ok && looksBack(left)
+			b.hiddenBack[i] = !b.hiddenAhead[i]
+		}
+	}
+	if s.left {
+		return model.Batch{Events: b.events, Hidden: b.hiddenBack}
+	}
+	return model.Batch{Events: b.events, Hidden: b.hiddenAhead}
+}
+
+// possibleSource is an object with a triggered ability functioning in the zone it was in immediately before or immediately after the batch of events.
 type possibleSource struct {
-	id ObjectID
-	// entered and left report whether it entered or left the battlefield in the batch.
+	id   ObjectID
+	zone zone // the zone it is in, or was in as it left
+	// entered and left report whether it entered or left its zone in the batch.
 	entered, left bool
 }
 
-// saw reports whether the permanent was on the battlefield immediately after the batch (603.10).
-func (s possibleSource) saw() bool { return !s.left }
-
-// sawLookingBack reports whether the permanent was on the battlefield immediately before the batch (603.10a).
-func (s possibleSource) sawLookingBack() bool { return !s.entered }
-
-// possibleSources returns the permanents on the battlefield now or that left it in the batch, in the order they became objects.
-func (g *Game) possibleSources() []possibleSource {
-	ids := slices.Clone(g.battlefield)
-	for _, e := range g.events {
-		if e.kind == eventKindZoneChange && e.from == zoneBattlefield {
-			ids = append(ids, e.object)
-		}
+// looksBack reports whether the abilities that trigger on the object leaving its zone look back in time (603.10a): it left the battlefield or a graveyard,
+// or was put into a hand or library from a zone whose objects all players can see (400.2).
+func looksBack(e model.LeftZone) bool {
+	switch e.From {
+	case zoneBattlefield, zoneGraveyard:
+		return true
+	case zoneStack, zoneExile, zoneCommand:
+		return e.To == zoneHand || e.To == zoneLibrary
+	case zoneLibrary, zoneHand:
+		return false
+	default:
+		return false
 	}
-	slices.Sort(ids)
-	sources := make([]possibleSource, 0, len(ids))
-	for _, id := range ids {
-		s := possibleSource{id: id}
-		for _, e := range g.events {
-			switch {
-			case e.kind == eventKindZoneChange && e.newObject == id:
-				s.entered = true
-			case e.kind == eventKindZoneChange && e.object == id:
-				s.left = true
+}
+
+// possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
+// in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
+// and not through hands and libraries: [NewCatalog] rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
+func (g *Game) possibleSources(b *batch) []possibleSource {
+	var sources []possibleSource
+	entered := ObjectID(len(g.objects)) // the first object that entered a zone in the batch: the later ones did too
+	for _, e := range b.events {
+		switch e := e.(type) {
+		case model.EnteredZone:
+			entered = min(entered, e.Object)
+		case model.LeftZone:
+			if g.mayTrigger(e.Object, b.kinds) {
+				sources = append(sources, possibleSource{id: e.Object, zone: e.From, left: true})
 			}
 		}
-		sources = append(sources, s)
 	}
+	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
+		if g.triggerKinds[z]&b.kinds == 0 {
+			continue
+		}
+		owners := PlayerID(1) // any owner stands for all in a zone all players share
+		if listedByOwner(z) {
+			owners = g.playerCount()
+		}
+		for p := range owners {
+			for _, id := range *g.zoneList(z, p) {
+				if g.mayTrigger(id, b.kinds) {
+					sources = append(sources, possibleSource{id: id, zone: z})
+				}
+			}
+		}
+	}
+	for i := range sources {
+		sources[i].entered = sources[i].id >= entered
+	}
+	slices.SortFunc(sources, func(a, b possibleSource) int { return cmp.Compare(a.id, b.id) })
 	return sources
 }
 
-// triggersOn reports whether the trigger condition of the source's ability is met by the event (603.2).
-func (g *Game) triggersOn(t Trigger, s possibleSource, e event) bool {
-	switch t.Kind {
-	case TriggerKindCreatureYouControlDies:
-		dies := e.kind == eventKindZoneChange && e.from == zoneBattlefield && e.to == zoneGraveyard // 700.4
-		return dies && s.sawLookingBack() && g.isCreature(e.object) && g.controller(e.object) == g.controller(s.id)
-	case TriggerKindDealsCombatDamageToAPlayer:
-		return e.kind == eventKindDamage && e.damage.combat && e.damage.permanent == 0 && e.damage.source == s.id && s.saw()
-	case TriggerKindBecomesTargetOfSpell:
-		return g.becameTargetOfSpell(t, s, e)
-	case TriggerKindEnters:
-		enters := e.kind == eventKindZoneChange && e.to == zoneBattlefield
-		if t.Self {
-			return enters && e.newObject == s.id
-		}
-		return enters && s.saw() && g.matches(t.Filter, e.newObject, g.controller(s.id))
-	case TriggerKindYouCastSpell:
-		return e.kind == eventKindCast && g.controller(e.object) == g.controller(s.id) && g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
-	case TriggerKindYouProliferate:
-		return e.kind == eventKindProliferate && e.player == g.controller(s.id) && s.saw()
-	case TriggerKindBeginningOfYourStep:
-		return e.kind == eventKindStepBegins && e.step == t.Step && e.active == g.controller(s.id) && s.saw()
-	default:
-		return false // not a triggered ability
-	}
-}
-
-// becameTargetOfSpell reports whether the event is a permanent matching the trigger's filter, relative to the source's controller, becoming the target of a spell,
-// with the source on the battlefield (603.2e). A creature spell isn't a creature (109.2), so it doesn't count.
-func (g *Game) becameTargetOfSpell(t Trigger, s possibleSource, e event) bool {
-	return e.kind == eventKindBecomesTarget && !g.isAbility(e.targeting) && g.permanent(e.object) != nil &&
-		g.matches(t.Filter, e.object, g.controller(s.id)) && s.saw()
+// mayTrigger reports whether a triggered ability printed on the object's card functions in the zone it is in, or last was in, and one can trigger on the kinds of events.
+// An ability an effect gives it will count too, once an effect can (613.1f).
+func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
+	o := &g.objects[id]
+	c := &g.cards[o.card]
+	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone)
 }

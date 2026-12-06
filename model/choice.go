@@ -1,0 +1,59 @@
+package model
+
+// Purpose is what a choice is for: what is done with what is chosen, or with the rest of it. It is what tells the choice of a creature that gets +1/+1 counters
+// from that of one to sacrifice. The rules have no word for it: they have players read the text. Its zero value is a purpose the text doesn't say in those terms.
+type Purpose struct {
+	Action Action
+	// Counter is the kind of counters, for an action on counters of one kind.
+	Counter CounterKind
+}
+
+// Action is what is done with what is chosen: a keyword action (701), or another thing the rules have a spell or ability do.
+type Action int
+
+const (
+	// ActionTarget is choosing targets as a spell or ability is put on the stack (115.1).
+	ActionTarget Action = iota + 1
+	// ActionChooseMode is choosing modes as a spell or ability is put on the stack (700.2).
+	ActionChooseMode
+	// ActionAssignDamage is an attacking creature assigning combat damage (510.1c), each option chosen being assigned 1.
+	ActionAssignDamage
+	// ActionAttach is choosing what an Aura entering the battlefield enchants, other than by resolving, without targeting it (303.4f).
+	ActionAttach
+	// ActionDraw is drawing cards (121.1).
+	ActionDraw
+	// ActionExile is exiling (406.2).
+	ActionExile
+	// ActionOrderTriggers is putting triggered abilities on the stack in an order (603.3b), the first one first.
+	ActionOrderTriggers
+	// ActionPayLife is paying life (119.4).
+	ActionPayLife
+	// ActionPayMana is spending mana on the generic part of a cost (107.4b, 601.2h).
+	ActionPayMana
+	// ActionProliferate is proliferating (701.34a).
+	ActionProliferate
+	// ActionPutCounters is putting counters on an object or giving a player some (122.6).
+	ActionPutCounters
+	// ActionPutOntoBattlefield is putting cards onto the battlefield (403.3).
+	ActionPutOntoBattlefield
+	// ActionRemoveCounters is removing counters from an object or a player (122.1).
+	ActionRemoveCounters
+	// ActionReturnToCommandZone is putting a commander into the command zone (903.9a).
+	ActionReturnToCommandZone
+	// ActionReturnToHand is returning objects to their owners' hands (402.1).
+	ActionReturnToHand
+	// ActionSacrifice is sacrificing permanents (701.21a).
+	ActionSacrifice
+	// ActionSearch is finding cards in a library (701.23a).
+	ActionSearch
+	// ActionCast is casting a spell as another spell or ability resolves (608.2g): whether to, the form it is cast in and the optional costs paid (601.2b).
+	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice].
+	ActionCast
+	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
+	// ability lets the player choose one. A choice of none is the player having activated all they want.
+	ActionActivateMana
+	// ActionCopy is choosing what a permanent enters as a copy of (707.5, 614.1c): none, if the effect says "you may" and the player declines.
+	ActionCopy
+	// ActionApplyReplacement is choosing the replacement effect to apply next to an event (616.1), among those that may be.
+	ActionApplyReplacement
+)

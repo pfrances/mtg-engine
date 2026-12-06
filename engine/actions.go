@@ -1,0 +1,130 @@
+package engine
+
+// PROTOTYPE (explore/options): at each priority, after the game has done what it does first (117.5: state-based actions, then triggered abilities),
+// the engine lists what the player can do. Nothing is cached: every option, and its cost, is computed again from the game as it is when asked.
+
+import (
+	"errors"
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// ErrNoSuchWay is returned when a player casts a card in a way it can't be cast now: from the zone it is in, for the cost they name (601.2a-b).
+var ErrNoSuchWay = errors.New("the card can't be cast that way")
+
+// ActionKind is what an option has the player do.
+type ActionKind int
+
+const (
+	ActionKindPass     ActionKind = iota + 1 // pass priority (117.3d)
+	ActionKindPlayLand                       // play a land, a special action (116.2a, 305.1)
+	ActionKindCast                           // cast a spell (601.2)
+	ActionKindActivate                       // activate an activated ability that isn't a mana ability (602.2)
+)
+
+// CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9),
+// as itself ("") or in the form of that name (601.3e): a half of a split card or [model.FormFused], its Adventure, [model.FormPrototype], the back face of a modal double-faced card (712.8b).
+type CastWay struct {
+	From model.Zone
+	Cost string
+	Form model.Form
+}
+
+// fromWhereItIs reports whether the way leaves the zone unsaid, as [CastChoices] may: the card is cast from the zone it is in.
+func (w CastWay) fromWhereItIs() bool { return w.From == 0 }
+
+// Proposal is how a player casts a card, as they choose it (601.2a-b): the way, the permission they cast it through (601.3),
+// and the optional costs they pay, by index into the card's: Rout's {2} for flash. [Game.Actions] lists each a card may be cast with now,
+// and [CastChoices] hands the one chosen back to [Game.CastSpell]; the value of X is chosen apart (601.2b).
+type Proposal struct {
+	// Way is the zone the card is cast from, the cost and the form. A zero From in [CastChoices] is the zone the card is in.
+	Way CastWay
+	// Via is the permission; the zero Permission in [CastChoices] is the only one that allows the way and the optional costs.
+	Via      Permission
+	Optional []int
+}
+
+// Action is one thing the player who has priority can do now.
+type Action struct {
+	// Proposal is, for ActionKindCast, how the card is cast: what to pass on in [CastChoices]. For ActionKindPlayLand only its Way.Form is set: the face to play as the land (712.9),
+	// which [Game.PlayLandAs] takes.
+	Proposal
+
+	Kind   ActionKind
+	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
+	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
+	X       XValues
+	Ability int // for ActionKindActivate, the index of the ability
+	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
+	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
+	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
+	Cost Cost
+	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost.
+	// A mana ability that deals damage, such as Ancient Tomb's, isn't counted: the game never activates it for them (see [Game.activateManaAbilities]).
+	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
+	// listed unpayable with {B}, though cast at the Scion it costs {B}. It doesn't look at whether there is a legal target either,
+	// nor at mana abilities with a cost of their own.
+	Payable bool
+}
+
+// Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
+// and activate the abilities of their permanents. A card that can be cast in several ways is listed once for each.
+// Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
+func (g *Game) Actions(p PlayerID) []Action {
+	if !g.hasPriority(p) {
+		return nil
+	}
+	actions := []Action{{Kind: ActionKindPass, Payable: true}}
+	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
+	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
+		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
+			for _, face := range g.landFaces(newCastCtx(p, id)) {
+				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
+			}
+		}
+	}
+	for _, id := range g.castable(p) {
+		cc := newCastCtx(p, id)
+		cands, _ := g.canBegin(cc)
+		for _, cand := range cands {
+			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
+			cost := g.totalCost(cc, cand)
+			actions = append(actions, Action{
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
+			})
+		}
+	}
+	for _, id := range g.permanentsControlledBy(p) {
+		for i, a := range g.characteristics(id).abilities {
+			if !a.Activated || a.Mana.Exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
+				continue
+			}
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0, sources)})
+		}
+	}
+	return actions
+}
+
+// castable returns the cards player p might cast from where they are, which [Game.canBegin] then narrows: their hand, their graveyard, the top of their library,
+// their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
+func (g *Game) castable(p PlayerID) []ObjectID {
+	pl := &g.players[p]
+	ids := slices.Concat(pl.hand, pl.graveyard, pl.commandZone, g.exile)
+	if n := len(pl.library); n > 0 {
+		ids = append(ids, pl.library[n-1])
+	}
+	return ids
+}
+
+// canAfford reports whether player p could pay the cost of the object, with X at x: with the mana in their pool and that of the sources, which they could tap for mana first,
+// except the object itself when the cost taps it (see [Game.checkCost]).
+func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) bool {
+	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
+		return false
+	}
+	if c.Tap {
+		sources = slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return s.id == id })
+	}
+	return g.checkCost(p, id, c, x, sources) == nil
+}

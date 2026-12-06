@@ -2,9 +2,12 @@ package engine_test
 
 import (
 	"slices"
+	"sync"
 	"testing"
 
+	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 func mustNewGame(t *testing.T, n int) *engine.Game {
@@ -13,9 +16,34 @@ func mustNewGame(t *testing.T, n int) *engine.Game {
 	return mustNewGameFrom(t, engine.Config{Players: make([]engine.PlayerConfig, n)})
 }
 
+// sharedCatalog is the catalog of package cards, which every test's games share.
+var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
+
+// mustCatalog returns the catalog of package cards, with the test's own cards.
+func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
+	tb.Helper()
+
+	build := sharedCatalog
+	if len(own) > 0 {
+		build = func() (*engine.Catalog, error) { return engine.NewCatalog(append(cards.All(), own...)...) }
+	}
+	catalog, err := build()
+	if err != nil {
+		tb.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	return catalog
+}
+
+// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog.
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()
 
+	if cfg.Catalog == nil {
+		cfg.Catalog = mustCatalog(t)
+	}
+	if cfg.Verify == nil {
+		cfg.Verify = func(err error) { t.Errorf("an act done again: %v", err) }
+	}
 	g, err := engine.NewGame(cfg)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
@@ -30,6 +58,38 @@ func commanderConfig(commanders ...string) engine.Config {
 		cfg.Players = append(cfg.Players, engine.PlayerConfig{Commanders: []string{name}})
 	}
 	return cfg
+}
+
+// picker chooses the options its function returns, by index, unless it returns nil, and everything else as DefaultChooser does.
+type picker struct {
+	engine.DefaultChooser
+
+	pick func(g *engine.Game, c engine.Choice) []int
+}
+
+func (p picker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+	if chosen = p.pick(g, c); chosen != nil {
+		return chosen, true
+	}
+	return p.DefaultChooser.Choose(g, c)
+}
+
+// indexes returns the indexes of the objects among the options of the choice, and -1 for one that isn't one.
+func indexes(c engine.Choice, objects ...engine.ObjectID) []int {
+	chosen := []int{}
+	for _, id := range objects {
+		chosen = append(chosen, slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Object == id }))
+	}
+	return chosen
+}
+
+// oneEach returns the targets, one for each instance of the word "target".
+func oneEach(targets ...engine.Target) [][]engine.Target {
+	each := make([][]engine.Target, len(targets))
+	for i, t := range targets {
+		each[i] = []engine.Target{t}
+	}
+	return each
 }
 
 // passAll has every player pass priority once, in turn order.

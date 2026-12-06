@@ -1,0 +1,219 @@
+package engine_test
+
+// Transforming a permanent (701.27): a double-faced permanent turns over to its other face and stays the same object (712.15).
+
+import (
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+const (
+	docent         = "Docent of Perfection"
+	finalIteration = "Final Iteration"
+	avacyn         = "Archangel Avacyn"
+	avacynPurifier = "Avacyn, the Purifier"
+	magistrate     = "Drannith Magistrate" // a Human Wizard
+)
+
+// mustCastInstant has player 0 cast Steady Progress, an instant, which triggers Docent of Perfection.
+func mustCastInstant(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+}
+
+// docentWithTwoWizards puts Docent of Perfection onto the battlefield with two Wizards, so that the next Wizard it creates has it transform.
+func docentWithTwoWizards(t *testing.T) (g *engine.Game, id engine.ObjectID, wizards []engine.ObjectID) {
+	t.Helper()
+
+	g = mustNewGameInMainPhase(t)
+	id = engine.PutOntoBattlefield(g, 0, docent)
+	for range 2 {
+		wizards = append(wizards, engine.PutOntoBattlefield(g, 0, magistrate))
+	}
+	return g, id, wizards
+}
+
+// mustTransformDocent has Docent of Perfection transform as its own triggered ability resolves.
+func mustTransformDocent(t *testing.T, g *engine.Game, id engine.ObjectID) {
+	t.Helper()
+
+	mustCastInstant(t, g)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != finalIteration {
+		t.Fatalf("Name after the third Wizard = %q, want %q", got, finalIteration)
+	}
+}
+
+// TestRule701_27c_ATransformedPermanentIsTheSameObject checks 701.27a, 701.27c, 712.15: the permanent turns over to its back face and stays the one object,
+// keeping its counters and its tapped status, and it turns back to its front face.
+func TestRule701_27c_ATransformedPermanentIsTheSameObject(t *testing.T) {
+	t.Parallel()
+
+	g, id, _ := docentWithTwoWizards(t)
+	engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 1)
+	engine.Tap(g, id)
+	before := len(g.Permanents(0))
+	mustTransformDocent(t, g, id)
+
+	if got := g.Power(id); got != 7 { // 6, and the +1/+1 counter
+		t.Errorf("Power = %d, want 7", got)
+	}
+	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Counters = %d, want 1: it isn't a new object (701.27c)", got)
+	}
+	if tapped, _ := g.IsTapped(id); !tapped {
+		t.Error("IsTapped = false, want it still tapped")
+	}
+	if got, want := len(g.Permanents(0)), before+1; got != want { // the Wizard token
+		t.Errorf("len(Permanents(0)) = %d, want %d", got, want)
+	}
+
+	if got := engine.TransformPermanent(g, id); len(got) != 1 {
+		t.Fatalf("Transform = %v, want it transformed", got)
+	}
+	if got := g.Name(id); got != docent {
+		t.Errorf("Name after transforming again = %q, want %q", got, docent)
+	}
+}
+
+// TestRule701_27c_OnlyTheFaceThatIsUpHasItsStaticAbilities checks 701.27c, 613.1, 604.2: Final Iteration's "Wizards you control get +2/+1 and have flying" applies
+// to the Wizards once it is up, and stops as it turns back to Docent of Perfection, which has none.
+func TestRule701_27c_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
+	t.Parallel()
+
+	g, id, wizards := docentWithTwoWizards(t)
+	if got := g.Power(wizards[0]); got != 1 {
+		t.Fatalf("Power(Drannith Magistrate) = %d, want 1 while the front face is up", got)
+	}
+	mustTransformDocent(t, g, id)
+	if got := g.Power(wizards[0]); got != 3 {
+		t.Errorf("Power(Drannith Magistrate) = %d, want 3 with the back face up", got)
+	}
+	if !engine.HasKeyword(g, wizards[0], model.KeywordFlying) {
+		t.Error("Drannith Magistrate has no flying, want it with the back face up")
+	}
+	engine.TransformPermanent(g, id)
+	if got := g.Power(wizards[0]); got != 1 {
+		t.Errorf("Power(Drannith Magistrate) = %d, want 1 again with the front face up", got)
+	}
+	if engine.HasKeyword(g, wizards[0], model.KeywordFlying) {
+		t.Error("Drannith Magistrate has flying, want it lost with the front face up")
+	}
+}
+
+// TestRule701_27d_ANonDoubleFacedPermanentDoesNotTransform checks 701.27d: an instruction to transform a permanent that isn't double-faced does nothing.
+func TestRule701_27d_ANonDoubleFacedPermanentDoesNotTransform(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	if got := engine.TransformPermanent(g, bears); len(got) != 0 {
+		t.Errorf("Transform(Bears) = %v, want nothing transformed", got)
+	}
+	if got := g.Name(bears); got != "Grizzly Bears" {
+		t.Errorf("Name = %q, want Grizzly Bears", got)
+	}
+}
+
+// TestRule701_27e_AnInstantOrSorceryFaceIsNotTransformedInto checks 701.27e, 712.3: Shatterskull, the Hammer Pass, the land face of a modal double-faced card
+// whose other face is a sorcery, doesn't transform.
+func TestRule701_27e_AnInstantOrSorceryFaceIsNotTransformedInto(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	card := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
+	id, err := g.PlayLandAs(0, card, hammerPass)
+	if err != nil {
+		t.Fatalf("PlayLandAs(%s) returned unexpected error: %v", hammerPass, err)
+	}
+	if got := engine.TransformPermanent(g, id); len(got) != 0 {
+		t.Errorf("Transform = %v, want nothing transformed", got)
+	}
+	if got := g.Name(id); got != hammerPass {
+		t.Errorf("Name = %q, want %q still up", got, hammerPass)
+	}
+}
+
+// TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWasPutOnTheStack checks 701.27g: two Docent of Perfection triggers, one per instant
+// cast: the second, resolving first, turns it over, and the first still creates its Wizard but doesn't turn it back, as it has transformed since.
+func TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWasPutOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	g, id, _ := docentWithTwoWizards(t)
+	mustCastInstant(t, g)
+	mustCastInstant(t, g)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != finalIteration {
+		t.Errorf("Name = %q, want %q: the first ability did nothing more (701.27g)", got, finalIteration)
+	}
+	if got := len(g.Permanents(0)); got != 5 { // Docent, two Magistrates, two Wizard tokens
+		t.Errorf("len(Permanents(0)) = %d, want 5: each trigger created a Wizard", got)
+	}
+}
+
+// TestRule701_27f_ATransformsIntoAbilityTriggersOnTheFaceItHasAfterwards checks 701.27f, 603.2: Avacyn, the Purifier's "whenever this creature transforms into Avacyn"
+// triggers as Archangel Avacyn turns over to it, dealing 3 damage to each other creature and each opponent, and not as it turns back to the front face, which has no such ability.
+func TestRule701_27f_ATransformsIntoAbilityTriggersOnTheFaceItHasAfterwards(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutOntoBattlefield(g, 0, avacyn)
+	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	life := g.Life(1)
+	if got := engine.TransformPermanent(g, id); len(got) != 1 {
+		t.Fatalf("Transform = %v, want it transformed", got)
+	}
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacynPurifier {
+		t.Fatalf("Name = %q, want %q", got, avacynPurifier)
+	}
+	if got, want := g.Life(1), life-3; got != want {
+		t.Errorf("Life(1) = %d, want %d: an opponent takes 3", got, want)
+	}
+	if got := g.Life(0); got != life {
+		t.Errorf("Life(0) = %d, want %d: its controller takes nothing", got, life)
+	}
+	if got := g.Permanents(0); len(got) != 1 || got[0] != id {
+		t.Errorf("Permanents(0) = %v, want only Avacyn, the other creature dying: %d died", got, mine)
+	}
+	if got := g.Permanents(1); len(got) != 0 {
+		t.Errorf("Permanents(1) = %v, want none: %d died", got, theirs)
+	}
+
+	again := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.TransformPermanent(g, id)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacyn {
+		t.Fatalf("Name = %q, want %q", got, avacyn)
+	}
+	if got := g.Life(1); got != life-3 {
+		t.Errorf("Life(1) after transforming back = %d, want %d", got, life-3)
+	}
+	if got := g.Name(again); got != "Grizzly Bears" {
+		t.Errorf("Name = %q, want the Bears to be alive: nothing triggers as it turns back", got)
+	}
+}
+
+// TestRule712_15_APermanentThatEnteredTransformedTurnsOverToItsFrontFace checks 712.15, 712.10, 701.27c, 202.3b: Luminous Phantom, which entered with its back face up,
+// transforms to Lunarch Veteran, the same object, whose mana value is 1 either way.
+func TestRule712_15_APermanentThatEnteredTransformedTurnsOverToItsFrontFace(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	id := lastIn(g.Permanents(0))
+	if got := engine.TransformPermanent(g, id); len(got) != 1 {
+		t.Fatalf("Transform(%s) = %v, want it transformed", g.Name(id), got)
+	}
+	if got := g.Name(id); got != lunarchVeteran {
+		t.Errorf("Name = %q, want %q", got, lunarchVeteran)
+	}
+	if got := engine.ManaValue(g, id); got != 1 {
+		t.Errorf("ManaValue = %d, want 1", got)
+	}
+}

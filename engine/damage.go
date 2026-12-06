@@ -1,5 +1,7 @@
 package engine
 
+import "mtg-engine/model"
+
 // damage is an amount of damage a source deals to a player or a permanent (120.1).
 type damage struct {
 	source    ObjectID // the object dealing it (120.1)
@@ -27,10 +29,14 @@ func (g *Game) dealDamage(dealt []damage) {
 func (g *Game) dealOne(d damage) {
 	toPlayer := d.permanent == 0
 	pl := &g.players[d.player]
-	if d.amount <= 0 || (toPlayer && pl.lost) {
+	if d.amount <= 0 || (toPlayer && pl.left) {
 		return // 120.8, 800.4e
 	}
-	g.record(event{kind: eventKindDamage, damage: d})
+	to := model.RecipientObject(d.permanent)
+	if toPlayer {
+		to = model.RecipientPlayer(d.player)
+	}
+	g.record(model.DamageDealt{Source: d.source, Amount: d.amount, To: to, Combat: d.combat})
 	if toPlayer && d.combat && g.isCommander(d.source) {
 		pl.addCommanderDamage(g.objects[d.source].card, d.amount) // 903.10a
 	}
@@ -43,7 +49,7 @@ func (g *Game) dealOne(d damage) {
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b
 	}
-	if gainer := g.controller(d.source); keywords.Has(KeywordLifelink) && !g.players[gainer].lost {
+	if gainer := g.controller(d.source); keywords.Has(KeywordLifelink) && g.inGame(gainer) {
 		g.gainLife(gainer, d.amount) // 702.15b, 120.3f
 	}
 	switch {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule603_3_TriggeredAbilityGoesOnTheStackBeforePriority checks 603.2, 603.3, 700.4, 405.1: a creature put into a graveyard from the battlefield dies,
@@ -106,56 +107,62 @@ func TestRule603_3b_TriggeredAbilitiesGoOnTheStackInAPNAPOrder(t *testing.T) {
 	}
 }
 
-// cloningChooser clones the game each time a player orders their triggered abilities, keeping the clones, and chooses everything as DefaultChooser does.
-type cloningChooser struct {
-	engine.DefaultChooser
-
-	clones *[]*engine.Game
-}
-
-func (c cloningChooser) OrderTriggers(g *engine.Game, p engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
-	*c.clones = append(*c.clones, g.Clone())
-	return c.DefaultChooser.OrderTriggers(g, p, triggered)
-}
-
-// TestRule603_3b_GameClonedWhileOrderingTriggersKeepsThemWaiting checks 603.3b: a chooser that clones the game while a player orders their triggered abilities
-// gets a game in which every ability that triggered still waits to be put on the stack, whichever player is choosing, so that playing the clone on puts them all there.
-func TestRule603_3b_GameClonedWhileOrderingTriggersKeepsThemWaiting(t *testing.T) {
+// TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder checks 603.3b: a chooser that clones the game while a player orders their triggered abilities
+// gets a game in which the abilities to be ordered wait to be put on the stack, whichever player is choosing, and answering it puts them all there, in the order answered.
+func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.T) {
 	t.Parallel()
 
 	var clones []*engine.Game
-	g := mustNewGameInMainPhaseWith(t, cloningChooser{clones: &clones})
-	nonactive := engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
-	active := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
-	engine.PutCounters(g, nonactive, engine.CounterKindMinusOneMinusOne, 1)
-	engine.PutCounters(g, active, engine.CounterKindMinusOneMinusOne, 1)
+	cloning := true
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if cloning && c.Purpose.Action == model.ActionOrderTriggers {
+			clones = append(clones, g.Clone())
+		}
+		return nil
+	}})
+	var cutthroats []engine.ObjectID
+	for _, p := range []engine.PlayerID{1, 1, 0, 0} {
+		cutthroats = append(cutthroats, engine.PutOntoBattlefield(g, p, "Zulaport Cutthroat"))
+	}
+	engine.PutCounters(g, cutthroats[0], engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, cutthroats[2], engine.CounterKindMinusOneMinusOne, 1)
 
-	g.PassPriority() // both die simultaneously; players 0 then 1 order their ability
+	g.PassPriority() // one of each player's dies; players 0 then 1 order their two abilities
 
 	if len(clones) != 2 {
-		t.Fatalf("OrderTriggers called %d times, want 2", len(clones))
+		t.Fatalf("triggered abilities ordered %d times, want 2", len(clones))
 	}
-	ordering := slices.Clone(clones) // playing a clone on orders triggers again, which adds clones
-	for p, clone := range ordering {
-		clone.PassPriority() // player 0 passes again in the clone, and the abilities go on the stack before player 1 receives priority
+	cloning = false
+	for p, want := range [][]engine.ObjectID{{cutthroats[3], cutthroats[2], cutthroats[0], cutthroats[1]}, {cutthroats[2], cutthroats[3], cutthroats[1], cutthroats[0]}} {
+		c, _ := clones[p].Waiting()
+		waiting := clones[p].Triggered()
+		for _, o := range c.Options {
+			if !slices.ContainsFunc(waiting, func(a engine.TriggeredAbility) bool { return a.ID == o.Number && a.Source == o.Object }) {
+				t.Errorf("Triggered() = %+v as player %d orders theirs, want it to hold %+v", waiting, p, o)
+			}
+		}
+		mustAnswer(t, clones[p], 1, 0)
 
 		var sources []engine.ObjectID
-		for _, id := range clone.Stack() {
-			sources = append(sources, clone.Source(id))
+		for _, id := range clones[p].Stack() {
+			sources = append(sources, clones[p].Source(id))
 		}
-		if want := []engine.ObjectID{active, nonactive}; !slices.Equal(sources, want) {
+		if !slices.Equal(sources, want) {
 			t.Errorf("sources of Stack() in the clone taken as player %d ordered = %v, want %v", p, sources, want)
 		}
 	}
 }
 
-// reversingChooser puts the triggered abilities each player controls on the stack in the reverse of the order it is given them, and chooses everything else as DefaultChooser does.
-type reversingChooser struct{ engine.DefaultChooser }
-
-func (reversingChooser) OrderTriggers(_ *engine.Game, _ engine.PlayerID, triggered []engine.TriggeredAbility) []engine.TriggeredAbility {
-	reversed := slices.Clone(triggered)
-	slices.Reverse(reversed)
-	return reversed
+// reversing puts the triggered abilities each player controls on the stack in the reverse of the order it is given them.
+func reversing(_ *engine.Game, c engine.Choice) []int {
+	if c.Purpose.Action != model.ActionOrderTriggers {
+		return nil
+	}
+	chosen := make([]int, len(c.Options))
+	for i := range chosen {
+		chosen[i] = len(chosen) - 1 - i
+	}
+	return chosen
 }
 
 // TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose checks 603.3b: each player puts the triggered abilities they control on the stack in any order they choose.
@@ -168,7 +175,7 @@ func TestRule603_3b_PlayerPutsTheirTriggeredAbilitiesInTheOrderTheyChoose(t *tes
 		want    []int // the sources of the abilities on the stack, from the bottom up, by their index among the two Zulaport Cutthroats
 	}{
 		{name: "default_by_event_then_source", chooser: engine.DefaultChooser{}, want: []int{0, 1, 0, 1}},
-		{name: "reversed", chooser: reversingChooser{}, want: []int{1, 0, 1, 0}},
+		{name: "reversed", chooser: picker{pick: reversing}, want: []int{1, 0, 1, 0}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -294,42 +301,28 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 	}
 }
 
-// lastTargetChooser chooses the last legal target it is offered for each target of a triggered ability, recording what it was offered,
-// and chooses everything else as DefaultChooser does.
-type lastTargetChooser struct {
-	engine.DefaultChooser
-
-	offered *[][][]engine.Target
-}
-
-func (c lastTargetChooser) Targets(_ *engine.Game, _ engine.PlayerID, _ engine.ObjectID, candidates [][]engine.Target) []engine.Target {
-	*c.offered = append(*c.offered, candidates)
-	var chosen []engine.Target
-	for _, legal := range candidates {
-		chosen = append(chosen, legal[len(legal)-1])
-	}
-	return chosen
-}
-
 // TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses checks 603.3d, 601.2c, 603.2e: a creature Venerated Rotpriest's controller controls becoming the target of a spell
 // triggers its ability, whose controller chooses its target, an opponent, as it is put on the stack; as it resolves, that opponent gets a poison counter.
 func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T) {
 	t.Parallel()
 
-	var offered [][][]engine.Target
-	g := mustNewGameInMainPhaseWith(t, lastTargetChooser{offered: &offered})
+	var offered []engine.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		offered = c.Options
+		return []int{len(c.Options) - 1}
+	}})
 	rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(rotpriest), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest), engine.TargetObject(bears))}, engine.ColorGreen, engine.ColorGreen)
 
 	stack := g.Stack()
 	if len(stack) != 2 || g.Source(stack[1]) != rotpriest {
 		t.Fatalf("Stack() = %q, want Infectious Bite under Venerated Rotpriest's ability: only the creature player 0 controls triggers it", names(g, stack))
 	}
-	opponents := []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(2), engine.TargetPlayer(3)}
-	if len(offered) != 1 || len(offered[0]) != 1 || !slices.Equal(offered[0][0], opponents) {
-		t.Errorf("Targets offered %v, want [[%v]]", offered, opponents)
+	opponents := []engine.Option{{Kind: engine.OptionKindPlayer, Player: 1}, {Kind: engine.OptionKindPlayer, Player: 2}, {Kind: engine.OptionKindPlayer, Player: 3}}
+	if !slices.Equal(offered, opponents) {
+		t.Errorf("targets offered %+v, want %+v", offered, opponents)
 	}
 	if got, want := g.Targets(stack[1]), []engine.Target{engine.TargetPlayer(3)}; !slices.Equal(got, want) {
 		t.Errorf("Targets(the ability) = %v, want %v", got, want)
@@ -353,50 +346,31 @@ func TestRule109_2_CreatureSpellBecomingATargetIsntACreature(t *testing.T) {
 	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
 	g.PassPriority()
 
-	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(bears)}}, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorBlue)
 
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Counterspell"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
 }
 
-// fixedTargetsChooser chooses the targets it holds for each triggered ability, whatever it is offered, and chooses everything else as DefaultChooser does.
-type fixedTargetsChooser struct {
-	engine.DefaultChooser
-
-	targets []engine.Target
-}
-
-func (c fixedTargetsChooser) Targets(*engine.Game, engine.PlayerID, engine.ObjectID, [][]engine.Target) []engine.Target {
-	return c.targets
-}
-
-// TestRule603_3d_TriggeredAbilityWithIllegalChosenTargetsIsRemoved checks 603.3d: the engine checks the targets a Chooser returns for a triggered ability,
-// and removes from the stack an ability for which they aren't legal, as for one for which no legal choice exists: Venerated Rotpriest's ability can't target its own controller,
-// nor have two targets.
-func TestRule603_3d_TriggeredAbilityWithIllegalChosenTargetsIsRemoved(t *testing.T) {
+// TestRule603_3d_IllegalChoiceOfTargetsIsntOne checks 603.3d, 601.2c: the engine checks the targets a Chooser returns for a triggered ability, and has [engine.DefaultChooser] choose
+// if they aren't legal, since the choice isn't optional.
+func TestRule603_3d_IllegalChoiceOfTargetsIsntOne(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name    string
-		targets []engine.Target
-	}{
-		{name: "not_an_opponent", targets: []engine.Target{engine.TargetPlayer(0)}},
-		{name: "too_many", targets: []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(2)}},
-		{name: "none", targets: nil},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
+	for name, chosen := range map[string][]int{"not_an_option": {3}, "negative": {-1}, "too_many": {0, 1}, "none": {}} {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, fixedTargetsChooser{targets: tc.targets})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int { return chosen }})
 			rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-			mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: []engine.Target{engine.TargetObject(rotpriest), engine.TargetObject(bears)}}, engine.ColorGreen, engine.ColorGreen)
+			mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest), engine.TargetObject(bears))}, engine.ColorGreen, engine.ColorGreen)
 
-			if got, want := names(g, g.Stack()), []string{"Infectious Bite"}; !slices.Equal(got, want) {
-				t.Errorf("Stack() with targets %v chosen = %q, want %q", tc.targets, got, want)
+			stack := g.Stack()
+			if got, want := g.Targets(stack[len(stack)-1]), []engine.Target{engine.TargetPlayer(1)}; !slices.Equal(got, want) {
+				t.Errorf("Targets(the ability) with %v chosen = %v, want %v", chosen, got, want)
 			}
 		})
 	}
