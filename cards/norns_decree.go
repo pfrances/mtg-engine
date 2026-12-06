@@ -11,7 +11,7 @@ func nornsDecree() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(
-				model.DealCombatDamage(model.OneOrMore(anOpponentControls(creature())), model.You()),
+				model.DealCombatDamage(model.OneOrMore(creature()).ControlledBy(model.AnOpponent()), model.You()),
 				model.DoThat(func(ctx model.Ctx, dealt model.List[model.CombatDamage]) {
 					if d, ok := dealt.First(); ok {
 						ctx.GetCounters(model.CounterKindPoison, 1, d.Controller) // "that opponent", as the ability triggered

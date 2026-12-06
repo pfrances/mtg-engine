@@ -130,7 +130,8 @@ func (owned) Object(id model.ObjectID) model.Object {
 }
 
 // TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent checks 603.2c, 510.2: "whenever one or more creatures an opponent controls
-// deal combat damage to you, that opponent [...]" (Norn's Decree) triggers once for each opponent whose creatures deal it, which it determines as it triggers.
+// deal combat damage to you, that opponent [...]" (Norn's Decree) triggers once for each opponent whose creatures deal it, which it determines as it triggers:
+// the player part of the objects splits occurrences as any part does, "an opponent" one for each, "one or more players" or a filter's "an opponent" none.
 func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +139,10 @@ func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(
 		return model.DamageDealt{Source: source, Amount: 1, To: model.RecipientPlayer(0), Combat: true}
 	}
 	batch := model.Batch{Events: []model.Event{damage(11), damage(12), damage(21), damage(30)}}
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 	var controllers []model.PlayerID
 	ability := model.WheneverThat(
-		model.DealCombatDamage(model.OneOrMore(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerOpponent}), model.You()),
+		model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.AnOpponent()), model.You()),
 		func(dealt model.List[model.CombatDamage]) model.Effect {
 			if d, ok := dealt.First(); ok {
 				controllers = append(controllers, d.Controller)
@@ -153,5 +155,18 @@ func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(
 	}
 	if want := []model.PlayerID{1, 2}; !slices.Equal(controllers, want) {
 		t.Errorf("controllers = %v, want %v", controllers, want)
+	}
+	for name, test := range map[string]struct {
+		condition model.TriggerCondition[model.List[model.CombatDamage]]
+		want      int
+	}{
+		"one_or_more_players_control": {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.OneOrMorePlayers()), model.You()), 1},
+		"an_opponent_in_the_filter":   {model.DealCombatDamage(model.OneOrMore(model.ObjectFilter{Types: creature.Types, Controller: model.ControllerOpponent}), model.You()), 1},
+		"you_control":                 {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.You()), model.You()), 1},
+		"a_player_controls":           {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.APlayer()), model.You()), 3},
+	} {
+		if got := len(model.Whenever(test.condition, model.Do(nothing)).Triggers(owned{}, batch)); got != test.want {
+			t.Errorf("%s: len(Triggers()) = %d, want %d", name, got, test.want)
+		}
 	}
 }

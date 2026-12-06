@@ -55,21 +55,41 @@ func (o AnObject) check() error {
 
 func (o AnObject) recipient(v View, r Recipient) (Recipient, bool) { return objectRecipient(o, v, r) }
 
-// SomeObjects is "one or more [filter]": the ability triggers once for all the objects the event happens to at once (603.2c).
-type SomeObjects struct{ filter ObjectFilter }
+// SomeObjects is "one or more [filter]": the ability triggers once for all the objects the event happens to at once (603.2c),
+// or once for each player its controller part names: "one or more creatures an opponent controls", "that opponent".
+type SomeObjects struct {
+	filter     ObjectFilter
+	controller Players // who controls them, as a part of the event that names players; nil if it isn't one
+}
 
 // OneOrMore is "one or more [filter]".
-func OneOrMore(f ObjectFilter) SomeObjects { return SomeObjects{f} }
+func OneOrMore(f ObjectFilter) SomeObjects { return SomeObjects{filter: f} }
+
+// ControlledBy returns the objects controlled by the players, which tell apart the occurrences as any part of the event does:
+// "one or more creatures an opponent controls" is OneOrMore(creature).ControlledBy(AnOpponent()), triggering once for each opponent;
+// a filter's Controller says whom only, as "you control".
+func (o SomeObjects) ControlledBy(p Players) SomeObjects {
+	o.controller = p
+	return o
+}
 
 func (o SomeObjects) object(v View, id ObjectID) (Recipient, bool) {
 	obj := v.Object(id)
-	if o.filter.Controller == ControllerOpponent { // "one or more creatures an opponent controls": those of each opponent, "that opponent"
-		return RecipientPlayer(obj.Controller), o.filter.Matches(v, obj)
+	if !o.filter.Matches(v, obj) {
+		return Recipient{}, false
 	}
-	return Recipient{}, o.filter.Matches(v, obj)
+	if o.controller == nil {
+		return Recipient{}, true
+	}
+	return o.controller.player(v, obj.Controller)
 }
 
-func (SomeObjects) check() error { return nil }
+func (o SomeObjects) check() error {
+	if o.controller != nil {
+		return o.controller.check()
+	}
+	return nil
+}
 
 func (o SomeObjects) recipient(v View, r Recipient) (Recipient, bool) {
 	return objectRecipient(o, v, r)
