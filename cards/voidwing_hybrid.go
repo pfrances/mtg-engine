@@ -6,12 +6,13 @@ import "mtg-engine/model"
 func voidwingHybrid() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Voidwing Hybrid", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}},
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bat"),
+		Oracle: "Flying\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen you proliferate, return this card from your graveyard to your hand.",
+		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bat"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Toxic: 1, Power: 2, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(model.You().Proliferate(), model.Do(func(ctx model.Ctx) {
 				ctx.ReturnToHand(ctx.Source())
-			})).
+			})).Paragraph(3).
 				FunctioningIn(model.ZoneGraveyard),
 		},
 	})

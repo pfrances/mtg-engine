@@ -2,19 +2,22 @@ package model
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 )
 
 // TriggeredAbility is a triggered ability (113.3c): a trigger condition and an effect (603.1). [Whenever] and [WheneverThat] build it;
 // its zero value, which has neither, isn't one.
 type TriggeredAbility struct {
-	text     string
-	kinds    EventKinds
-	zones    ZoneSet
-	triggers func(v View, b Batch) []Triggering
-	sample   Effect  // its effect, or the one it has for the zero value of what its trigger event determines: what is checked of it
-	stated   ZoneSet // the zones stated for the ability, which prevail over those of its trigger condition
-	err      error   // why it isn't a triggered ability, if it isn't
+	text      string // its paragraph of the Oracle text of its face, once the face is built
+	paragraph int    // which paragraph of that text it is, from 1 (113.2c); 0 if it isn't said
+	kinds     EventKinds
+	zones     ZoneSet
+	triggers  func(v View, b Batch) []Triggering
+	sample    Effect  // its effect, or the one it has for the zero value of what its trigger event determines: what is checked of it
+	stated    ZoneSet // the zones stated for the ability, which prevail over those of its trigger condition
+	err       error   // why it isn't a triggered ability, if it isn't
 }
 
 // Whenever returns the triggered ability with the trigger condition and the effect (603.1), be it written "when", "whenever" or "at".
@@ -45,7 +48,7 @@ func whenever[T any](condition TriggerCondition[T], sample Effect, effect func(d
 		return TriggeredAbility{err: errors.New("a triggered ability without a trigger condition")}
 	}
 	return TriggeredAbility{
-		text: condition.text, kinds: condition.kinds, zones: condition.zones, sample: sample,
+		kinds: condition.kinds, zones: condition.zones, sample: sample,
 		triggers: func(v View, b Batch) []Triggering {
 			occurrences := condition.occurrences(v, b)
 			if len(occurrences) == 0 {
@@ -74,7 +77,36 @@ func (a TriggeredAbility) FunctioningIn(zones ...Zone) TriggeredAbility {
 	return a
 }
 
-// String returns a short description of its trigger condition.
+// Paragraph returns the ability printed as the paragraph of its face's Oracle text, from 1 (113.2c), which is its text.
+func (a TriggeredAbility) Paragraph(n int) TriggeredAbility {
+	if n < 1 {
+		a = a.failing(errors.New("a paragraph before the first"))
+	}
+	a.paragraph = n
+	return a
+}
+
+// printedIn returns the ability with its text, the paragraph it is of the Oracle text.
+func (a TriggeredAbility) printedIn(oracle string) TriggeredAbility {
+	if a.paragraph == 0 {
+		return a
+	}
+	var paragraphs []string
+	for line := range strings.SplitSeq(oracle, "\n") {
+		if strings.HasPrefix(line, "• ") && len(paragraphs) > 0 { // a mode, of the modal ability above it (700.2)
+			paragraphs[len(paragraphs)-1] += "\n" + line
+			continue
+		}
+		paragraphs = append(paragraphs, line)
+	}
+	if a.paragraph > len(paragraphs) || oracle == "" {
+		return a.failing(fmt.Errorf("paragraph %d of an Oracle text of %d", a.paragraph, len(paragraphs)))
+	}
+	a.text = paragraphs[a.paragraph-1]
+	return a
+}
+
+// String returns its text: its paragraph of the Oracle text of its face, or "" if it isn't said.
 func (a TriggeredAbility) String() string { return a.text }
 
 // Kinds returns the kinds of events it can trigger on.

@@ -5,7 +5,9 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestPhyrexianArenaDrawsAndLosesLifeInItsControllersUpkeep checks Phyrexian Arena: at the beginning of its controller's upkeep (603.2b), they draw a card and lose 1 life;
@@ -518,6 +520,26 @@ func TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters(t *t
 	for _, c := range creatures {
 		if got := [2]int{g.Power(c.id), g.Toughness(c.id)}; got != c.want {
 			t.Errorf("Power, Toughness of %s = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// TestRule113_2c_EveryTriggeredAbilityOfTheCatalogIsItsOracleParagraph checks 113.2c, 108.1: each face of the catalog's cards with triggered abilities has its Oracle text,
+// so each of those abilities is a paragraph of it, the text its controller is shown.
+func TestRule113_2c_EveryTriggeredAbilityOfTheCatalogIsItsOracleParagraph(t *testing.T) {
+	t.Parallel()
+
+	for _, card := range cards.All() {
+		faces := []model.CopiableValues{card.Front()}
+		for _, f := range card.Forms() {
+			faces = append(faces, f.Values)
+		}
+		for _, face := range faces {
+			for i, a := range face.Triggered {
+				if a.String() == "" {
+					t.Errorf("%s: triggered ability %d has no text: the face lacks its Oracle text", face.Name, i)
+				}
+			}
 		}
 	}
 }

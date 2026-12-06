@@ -712,7 +712,7 @@ func conditionsRecorder(conditions *[]string) engine.Chooser {
 	}}
 }
 
-// TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions checks 603.3b: the player who orders the abilities that triggered is given what each triggers on.
+// TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions checks 603.3b, 113.2c: the player who orders the abilities that triggered is given the text of each, its paragraph of its card's Oracle text.
 func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
 	t.Parallel()
 
@@ -724,7 +724,10 @@ func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: thrummingbird, Defender: 1})
 	mustDealCombatDamage(t, g)
 
-	want := []string{"whenever one or more creatures you control deal combat damage to one or more players", "whenever this permanent deals combat damage to a player"}
+	want := []string{
+		"Whenever one or more creatures you control deal combat damage to one or more players, proliferate.",
+		"Whenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+	}
 	if !slices.Equal(got, want) {
 		t.Errorf("conditions = %q, want %q", got, want)
 	}

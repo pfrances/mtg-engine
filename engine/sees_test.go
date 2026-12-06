@@ -61,10 +61,13 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 	t.Parallel()
 
-	amphibian := testCreature("Amphibian",
-		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep).Described("here"), model.Do(func(model.Ctx) {})),
-		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep).Described("there"), model.Do(func(model.Ctx) {})).FunctioningIn(model.ZoneGraveyard),
-	)
+	amphibian := model.Permanent(model.CopiableValues{
+		Name: "Amphibian", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Oracle: "here\nthere",
+		Triggered: []model.TriggeredAbility{
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(model.Ctx) {})).Paragraph(1),
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(model.Ctx) {})).FunctioningIn(model.ZoneGraveyard).Paragraph(2),
+		},
+	})
 	var conditions []string
 	cfg := testConfig(t, amphibian)
 	cfg.Chooser = conditionsRecorder(&conditions)

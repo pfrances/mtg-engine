@@ -54,6 +54,9 @@ func (v *CopiableValues) check() error {
 		if err := v.Triggered[i].check(); err != nil {
 			return fmt.Errorf("triggered ability %d: %w", i, err)
 		}
+		if v.Oracle != "" && v.Triggered[i].paragraph == 0 {
+			return fmt.Errorf("triggered ability %d: not said which paragraph of the Oracle text it is", i) // 113.2c
+		}
 	}
 	for i := range v.Activated {
 		if err := v.Activated[i].check(); err != nil {

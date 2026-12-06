@@ -7,7 +7,8 @@ import "mtg-engine/model"
 func nornsDecree() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Norn's Decree", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
-		Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle: "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter.\nWhenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card.",
+		Types:  model.NewTypeSet(model.CardTypeEnchantment),
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(
 				model.OneOrMore(anOpponentControls(creature())).DealCombatDamageTo(model.You()),
@@ -18,7 +19,7 @@ func nornsDecree() *model.OracleCard {
 						return
 					}
 				}),
-			),
+			).Paragraph(1),
 			model.WheneverThat(
 				model.APlayer().Attack().If(func(v model.View, attack model.Group[model.PlayerID, model.Recipient]) bool {
 					for attacked := range attack.Members.All {
@@ -28,7 +29,7 @@ func nornsDecree() *model.OracleCard {
 					}
 					return false
 				}),
-				model.DoThat(func(ctx model.Ctx, attack model.Group[model.PlayerID, model.Recipient]) { ctx.Draw(1, attack.Key) })),
+				model.DoThat(func(ctx model.Ctx, attack model.Group[model.PlayerID, model.Recipient]) { ctx.Draw(1, attack.Key) })).Paragraph(2),
 		},
 	})
 }
