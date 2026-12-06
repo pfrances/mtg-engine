@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-Rules engine for Magic: The Gathering, built to simulate games for deckbuilding in every format from 2 players up (Commander and others; Archenemy, Planechase, Two-Headed Giant are out of scope).
+Rules engine for Magic: The Gathering, built to simulate games for deckbuilding: Commander and other formats, from 2 players up. Special variants (Archenemy, Planechase, Two-Headed Giant) are out of scope.
 
-State and next steps: issue #45, "Roadmap and handoff"; the backlog is the open issues. `gh issue view` fails on this repo: read an issue with `gh api repos/pfrances/mtg-engine/issues/N --jq .body`.
+State and next steps: issue #45, "Roadmap and handoff"; the backlog is the open issues. Read an issue with `gh api repos/pfrances/mtg-engine/issues/N --jq .body` (`gh issue view` fails on this repo).
 
-Talk with the user in French. Code, commits, PRs and issues are in English. A commit message is one sentence describing the behavior, rule numbers in parentheses. No attribution lines in commits or PRs.
+Talk with the user in French; write code, commits, PRs and issues in English. A commit message is one sentence describing the behavior, rule numbers in parentheses. Commits and PR bodies end on their own text, with no attribution lines.
 
 ## What to read
 
@@ -19,6 +19,6 @@ Talk with the user in French. Code, commits, PRs and issues are in English. A co
 
 `docs/adr/` holds the decisions behind the style guide.
 
-## Checks
+## Done
 
-`task check` before calling a change done.
+A change is done when `task check` passes.
