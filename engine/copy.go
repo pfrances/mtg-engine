@@ -13,12 +13,12 @@ import "mtg-engine/model"
 // TODO(707.4): a copy effect that has a permanent copy another, and the copy effects that apply to it in timestamp order (613.7).
 
 // copyingAsItEnters has the player who puts the permanent onto the battlefield choose what it enters as a copy of, among the permanents on the battlefield that the effect allows
-// (614.12a), and returns the copiable values it acquires, or nil if they choose none, or there is none to choose (707.5). The permanent is read where it is until it enters (614.12).
+// (614.12a), not one entering at the same time, and returns the copiable values it acquires, or nil if they choose none, or there is none to choose (707.5). The permanent is read where it is until it enters (614.12).
 func (g *Game) copyingAsItEnters(m zoneMove, as *model.EntersAsCopy) *face {
 	v := g.view(m.id, m.enters.controller)
 	var can []ObjectID
-	for _, id := range g.battlefield {
-		if v.matches(&as.Of, id) {
+	for _, id := range g.beforeEvent().battlefield { // 614.12a: what is already there, not what enters with it
+		if g.permanent(id) != nil && v.matches(&as.Of, id) {
 			can = append(can, id)
 		}
 	}

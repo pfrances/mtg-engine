@@ -29,20 +29,22 @@ func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replace
 // the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it, as a spell from its permission;
 // then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered.
 //
-// TODO(614.12): to determine those that apply to a permanent entering, and how, read the permanent as it would exist on the battlefield, in layers,
-// with the replacements applied so far. Only the face it enters as is read, for its own replacements, without the continuous effects that would apply to it.
+// A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:
+// under Humility, Chameleon has no "enter as a copy" to apply.
+// TODO(614.12): with the replacements applied so far, as a copy's own "enters with" once it enters as a copy (707.5).
 // TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
 func (g *Game) replacements(m zoneMove) []replacementOf {
 	id := m.id
 	before := g.beforeEvent()
 	var rs []replacementOf
-	def, you := g.faceUp(id), g.controller(id)
+	st := g.objects[id].objectState
 	if m.enters.zone == zoneBattlefield {
-		def, you = g.copiable(id, m.enters.form), m.enters.controller // 614.12
+		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
+	def, you := g.copiable(id, st.form), st.controller
 	if len(def.Replacements) > 0 {
-		lost := g.characteristics(id).lostAbilities
+		lost := g.characteristicsIn(id, st).lostAbilities
 		if g.objects[id].zone == zoneBattlefield {
 			lost = slices.Contains(before.lost, id)
 		}
@@ -64,6 +66,8 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 type beforeEvent struct {
 	statics []replacementOf // those of the static abilities of the permanents that had them (604.2), in the order the permanents entered
 	lost    []ObjectID      // the permanents with replacements of their own that had lost their abilities (613.1f)
+	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
+	battlefield []ObjectID
 }
 
 // beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first zone change of the batch read
@@ -72,7 +76,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	if g.before != nil {
 		return g.before
 	}
-	b := &beforeEvent{}
+	b := &beforeEvent{battlefield: slices.Clone(g.battlefield)}
 	for _, perm := range g.battlefield {
 		def := g.faceUp(perm)
 		if len(def.Statics.Replacements) == 0 && len(def.Replacements) == 0 {
