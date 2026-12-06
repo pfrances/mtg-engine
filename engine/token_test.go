@@ -50,3 +50,61 @@ func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.
 		}
 	}
 }
+
+// TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering checks 614.16, 614.1c, 614.12: a token with "This enters tapped", and one entering under a static
+// replacement of a permanent that has every creature enter tapped, enters tapped, and what triggers on it entering sees it tapped (603.6a).
+func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T) {
+	t.Parallel()
+
+	const slowing = "Test Slowing Field"
+	field := model.Permanent(model.CopiableValues{
+		Name: slowing, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Statics: model.Statics{Replacements: []model.Replacement{{
+			Text: "Creatures enter tapped.",
+			Applies: func(v model.View, m model.ProposedMove) bool {
+				return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+			},
+			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				m.Tapped = true
+				return m
+			},
+		}}},
+	})
+	for _, tc := range []struct {
+		name  string
+		token *model.OracleCard
+		field bool
+	}{
+		{name: "its own", token: testToken("Tapped Token", model.EntersTapped())},
+		{name: "a permanent's", token: testToken("Test Token"), field: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var created []model.Object
+			seen := map[model.ObjectID]model.Object{} // an act may be done again to be checked (Config.Verify)
+			watcher := testCreature("Test Watcher", model.WheneverThat(model.Enters(model.ObjectFilter{Token: true}), model.DoThat(func(ctx model.Ctx, e model.EnteredZone) {
+				seen[e.Object] = ctx.Object(e.Object)
+			})))
+			g := mustNewGameFrom(t, testConfig(t, tokenMaker(tc.token, 1, &created), field, watcher))
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 0, "Test Watcher")
+			if tc.field {
+				engine.PutOntoBattlefield(g, 1, slowing)
+			}
+
+			mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+			passAll(g)
+			passAll(g) // the watcher's trigger
+
+			if len(created) != 1 || !created[0].Tapped {
+				t.Errorf("tokens created = %+v, want one tapped", created)
+			}
+			if len(created) == 1 {
+				if o, ok := seen[created[0].ID]; !ok || len(seen) != 1 || !o.Token || !o.Tapped {
+					t.Errorf("tokens the watcher saw enter = %+v, want the one created, a tapped token", seen)
+				}
+			}
+		})
+	}
+}
