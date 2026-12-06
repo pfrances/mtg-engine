@@ -45,6 +45,6 @@ func All() []*model.OracleCard {
 		humility(), opalescence(), gloriousAnthem(),
 		crashingTide(), mutualDestruction(), colossalRattlewurm(),
 		nyxbornRollicker(),
-		galacticWayfarer(),
+		galacticWayfarer(), lumenClassFrigate(),
 	}
 }
