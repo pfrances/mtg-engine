@@ -253,3 +253,67 @@ func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
 		t.Errorf("Exile() = %q, want empty", got)
 	}
 }
+
+// TestRule800_4a_SpellControlledButNotOwnedIsExiled checks 800.4a: Hostage Taker: a spell the player who left controls but doesn't own, another player's card, is exiled with them.
+func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g)
+	var bears engine.ObjectID
+	for _, id := range g.Exile() {
+		if g.Name(id) == "Grizzly Bears" {
+			bears = id
+		}
+	}
+	mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
+	engine.SetLife(g, 0, 0)
+	g.PassPriority() // player 0 loses and leaves
+
+	if !g.HasLost(0) {
+		t.Fatal("HasLost(0) = false, want true")
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() after player 0 left = %q, want empty", got)
+	}
+	if got := names(g, g.Exile()); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Exile() after player 0 left = %q, want the Grizzly Bears in it", got)
+	}
+}
+
+// TestUnknownPlayerCantAct checks that a player ID no player has is refused with ErrUnknownPlayer, not a panic, by every call that takes a player to act:
+// the entry points reject invalid input (docs/adr/0001).
+func TestUnknownPlayerCantAct(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutInHand(g, 0, "Arcane Signet")[0]
+	land := engine.PutInHand(g, 0, "Island")[0]
+	perm := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	for _, p := range []engine.PlayerID{-1, 99} {
+		calls := map[string]func() error{
+			"CastSpell":        func() error { return g.CastSpell(p, id, engine.CastChoices{}) },
+			"CastCost":         func() error { _, err := g.CastCost(p, id, engine.CastChoices{}); return err },
+			"CastCommander":    func() error { return g.CastCommander(p, id, engine.CastChoices{}) },
+			"PlayLand":         func() error { _, err := g.PlayLand(p, land); return err },
+			"TapForMana":       func() error { return g.TapForMana(p, perm, engine.ManaChoice{}) },
+			"ActivateAbility":  func() error { return g.ActivateAbility(p, perm, 0, engine.CastChoices{}) },
+			"DeclareAttackers": func() error { return g.DeclareAttackers(p, nil) },
+			"DeclareBlockers":  func() error { return g.DeclareBlockers(p, nil) },
+		}
+		for name, call := range calls {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						t.Errorf("%s(%d) panicked: %v", name, p, r)
+					}
+				}()
+				if err := call(); !errors.Is(err, engine.ErrUnknownPlayer) {
+					t.Errorf("%s(%d) = %v, want %v", name, p, err, engine.ErrUnknownPlayer)
+				}
+			}()
+		}
+	}
+}

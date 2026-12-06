@@ -155,6 +155,9 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 	return undo
 }
 
+// autoActivated reports whether the ability is a mana ability the game activates for the player to pay a cost: one that deals no damage, which can't be undone (see [Game.activateManaAbilities]).
+func autoActivated(a Ability) bool { return a.Mana.Exists() && a.Mana.Damage == 0 }
+
 // helpfulMana returns the mana abilities player p could activate, of the permanents they control that aren't tapped, aren't in skip and can be tapped,
 // whose mana brings the pool closer to paying the cost.
 func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID) []Option {
@@ -164,7 +167,7 @@ func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID
 			continue
 		}
 		for i, a := range g.characteristics(id).abilities {
-			for color := Color(0); color <= ColorColorless && a.Mana.Exists() && a.Mana.Damage == 0; color++ {
+			for color := Color(0); color <= ColorColorless && autoActivated(a); color++ {
 				mana, err := g.manaAdded(p, a.Mana, ManaChoice{Ability: i, Color: color})
 				if err != nil || shortfall(cost, pool) <= shortfall(cost, withMana(pool, mana)) {
 					continue
