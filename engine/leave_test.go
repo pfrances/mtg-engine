@@ -253,3 +253,32 @@ func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
 		t.Errorf("Exile() = %q, want empty", got)
 	}
 }
+
+// TestRule800_4a_SpellControlledButNotOwnedIsExiled checks 800.4a: Hostage Taker: a spell the player who left controls but doesn't own, another player's card, is exiled with them.
+func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g)
+	var bears engine.ObjectID
+	for _, id := range g.Exile() {
+		if g.Name(id) == "Grizzly Bears" {
+			bears = id
+		}
+	}
+	mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
+	engine.SetLife(g, 0, 0)
+	g.PassPriority() // player 0 loses and leaves
+
+	if !g.HasLost(0) {
+		t.Fatal("HasLost(0) = false, want true")
+	}
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() after player 0 left = %q, want empty", got)
+	}
+	if got := names(g, g.Exile()); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Exile() after player 0 left = %q, want the Grizzly Bears in it", got)
+	}
+}
