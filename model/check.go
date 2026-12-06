@@ -237,6 +237,10 @@ func (e Effect) check() error {
 	return nil
 }
 
+// Check returns why the ability can't be one (603.2): it lacks its trigger event or its effect, or is built wrongly.
+// A catalog checks the abilities its cards hold; the engine checks, if the game verifies, the delayed triggered abilities a resolving spell or ability creates (603.7).
+func (a TriggeredAbility) Check() error { return a.check() }
+
 func (a TriggeredAbility) check() error {
 	if a.err != nil {
 		return a.err

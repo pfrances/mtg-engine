@@ -448,9 +448,13 @@ func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
 	r.g.checkTriggering(r.source, t)
 	r.g.triggerings++
 	r.g.pending = append(r.g.pending, pendingTrigger{
-		Source: r.source, Ability: -1, ID: r.g.triggerings, Condition: reflexive.String(), triggering: t,
+		Source: r.source, Ability: noAbility, ID: r.g.triggerings, Condition: reflexive.String(), triggering: t,
 		controller: r.you, ability: &Ability{},
 	})
+}
+
+func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
+	r.g.createDelayed(r.source, r.you, a) // 603.7d-e
 }
 
 func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.isAbility(id) }

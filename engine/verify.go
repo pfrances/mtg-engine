@@ -41,6 +41,18 @@ func (g *Game) checkTriggering(source ObjectID, t *model.Triggering) {
 	}
 }
 
+// checkDelayed tells, if the game verifies, why the delayed triggered ability the source creates as it resolves isn't one, which no catalog could check, and reports whether it is (603.7).
+func (g *Game) checkDelayed(source ObjectID, a model.TriggeredAbility) bool {
+	if g.check == nil {
+		return true
+	}
+	if err := a.Check(); err != nil {
+		g.check(fmt.Errorf("a delayed triggered ability of %s: %w", g.Name(source), err))
+		return false
+	}
+	return true
+}
+
 // checkCasting tells, if the game verifies, why the rules about casting that the source creates as it resolves can't be applied, which no catalog could check,
 // and reports whether they can (601.3).
 func (g *Game) checkCasting(source ObjectID, rules *model.CastRules) bool {

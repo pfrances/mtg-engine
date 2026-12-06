@@ -163,3 +163,33 @@ func TestVerifyTellsOfRulesAboutCastingThatDontFit(t *testing.T) {
 		})
 	}
 }
+
+// TestVerifyTellsOfADelayedTriggeredAbilityThatIsntOne checks that a game that is verified tells, as a resolving spell creates it, of a delayed triggered ability that lacks
+// its trigger event and its effect, which no catalog could check, and doesn't create it (603.7).
+func TestVerifyTellsOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		ability model.TriggeredAbility
+		want    bool
+	}{
+		"fits":  {ability: model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+		"empty": {ability: model.TriggeredAbility{}, want: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var told int
+			cfg := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(test.ability) })))
+			cfg.Verify = func(error) { told++ }
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+
+			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
+			passAll(g)
+			if got := told > 0; got != test.want {
+				t.Errorf("told %d times of the delayed triggered ability, want some %t", told, test.want)
+			}
+		})
+	}
+}

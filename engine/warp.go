@@ -40,22 +40,13 @@ func (g *Game) checkPaid(p PlayerID, id ObjectID, form model.Form, paid []Object
 	return nil
 }
 
-// scheduleWarpExile has the permanent a spell cast for its warp cost became be exiled at the beginning of the next end step (702.185a): a delayed triggered ability (603.7).
-func (g *Game) scheduleWarpExile(perm ObjectID) {
-	after := 0 // cast during an end step, the next one is the following turn's
-	if g.step == StepEnd {
-		after = g.turn
-	}
-	g.warpExiles = append(g.warpExiles, warpExile{permanent: perm, notOnTurn: after})
+// warpExile is the delayed triggered ability the resolution of a spell cast for its warp cost creates for the permanent it became:
+// at the beginning of the next end step, exile the permanent (702.185a, 603.7a).
+func warpExile(perm ObjectID) model.TriggeredAbility {
+	return model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), warpExileEffect(perm))
 }
 
-// warpExile is a delayed triggered ability of a warp spell that resolved: it waits for the next end step to trigger.
-type warpExile struct {
-	permanent ObjectID
-	notOnTurn int
-}
-
-// warpExileEffect is what the delayed triggered ability does: the permanent, if it is still the same one, is exiled as a warped card (702.185a-b),
+// warpExileEffect is what the delayed triggered ability does: the permanent, if it is still the same one (603.7c), is exiled as a warped card (702.185a-b),
 // and its owner may cast the card after the current turn has ended for as long as it remains exiled (702.185a).
 func warpExileEffect(perm ObjectID) model.Effect {
 	return model.Do(func(ctx model.Ctx) {
@@ -74,22 +65,4 @@ func warpExileEffect(perm ObjectID) model.Effect {
 			r.g.allow(r.source, r.g.owner(card), model.CastRules{Permissions: []model.CastPermission{{From: zoneExile, Spells: later}}}, model.UntilObjectsChange)
 		}
 	})
-}
-
-// triggerWarpExiles has the delayed triggered abilities of warp trigger as the end step begins (603.7, 702.185a).
-func (g *Game) triggerWarpExiles() {
-	for _, w := range g.warpExiles {
-		if w.notOnTurn == g.turn {
-			continue
-		}
-		if g.permanent(w.permanent) != nil {
-			effect := warpExileEffect(w.permanent)
-			g.triggerings++
-			g.pending = append(g.pending, pendingTrigger{
-				Source: w.permanent, Ability: -1, ID: g.triggerings, Condition: "warp",
-				controller: g.controller(w.permanent), ability: &Ability{effect: &effect},
-			})
-		}
-	}
-	g.warpExiles = slices.DeleteFunc(g.warpExiles, func(w warpExile) bool { return w.notOnTurn != g.turn })
 }

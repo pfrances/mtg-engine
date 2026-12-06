@@ -40,6 +40,12 @@ func nontoken(f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
+// nonAngel is "non-Angel" and what the filter says.
+func nonAngel(f model.ObjectFilter) model.ObjectFilter {
+	f.ExcludedSubtypes = model.ListOf("Angel")
+	return f
+}
+
 // withDeathtouch is what the filter says, "with deathtouch".
 func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
 	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)
