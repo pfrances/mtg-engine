@@ -11,7 +11,7 @@ import (
 func magnificentEnd() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: "Magnificent End", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
-		Cast: model.CostsLessIf(model.Generic(3), func(v model.View, c model.Casting) bool {
+		Cast: model.CostsLessIf(3, func(v model.View, c model.Casting) bool {
 			return slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object != 0 && v.Object(t.Object).Tapped })
 		}),
 	}, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {

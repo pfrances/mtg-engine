@@ -4,33 +4,17 @@ import "slices"
 
 // The trigger conditions named after a wording, each of which says where the object its filter is of is (109.2).
 
-// stepWording is how the rules name the step in a trigger condition (500.1, 513): "end step", "precombat main phase".
-func stepWording(s Step) string {
-	switch s {
-	case StepUntap:
-		return "untap step"
+// triggerWording is how Oracle texts name the step in "at the beginning of [it]" (500.1, 505.1, 513.1a): "upkeep", "end step", "first main phase".
+func (s Step) triggerWording() string {
+	switch s { //nolint:exhaustive // the other steps are named as Step.String does
 	case StepUpkeep:
-		return "upkeep step"
-	case StepDraw:
-		return "draw step"
+		return "upkeep"
 	case StepPrecombatMain:
-		return "precombat main phase"
-	case StepBeginningOfCombat:
-		return "beginning of combat step"
-	case StepDeclareAttackers:
-		return "declare attackers step"
-	case StepDeclareBlockers:
-		return "declare blockers step"
-	case StepCombatDamage:
-		return "combat damage step"
-	case StepEndOfCombat:
-		return "end of combat step"
+		return "first main phase" // 505.1
 	case StepPostcombatMain:
-		return "postcombat main phase"
+		return "second main phase"
 	case StepEnd:
 		return "end step"
-	case StepCleanup:
-		return "cleanup step"
 	default:
 		return s.String()
 	}
@@ -38,12 +22,12 @@ func stepWording(s Step) string {
 
 // BeginningOfYour is "at the beginning of your [step]" (603.2b).
 func BeginningOfYour(step Step) TriggerCondition[StepBegan] {
-	return Each(func(v View, e StepBegan) bool { return e.Step == step && e.Active == v.You() }).Described("at the beginning of your " + stepWording(step))
+	return Each(func(v View, e StepBegan) bool { return e.Step == step && e.Active == v.You() }).Described("at the beginning of your " + step.triggerWording())
 }
 
 // BeginningOfThe is "at the beginning of the [step]" (603.2b): of every such step, whoever's turn it is, as "at the beginning of the end step".
 func BeginningOfThe(step Step) TriggerCondition[StepBegan] {
-	return Each(func(_ View, e StepBegan) bool { return e.Step == step }).Described("at the beginning of the " + stepWording(step))
+	return Each(func(_ View, e StepBegan) bool { return e.Step == step }).Described("at the beginning of the " + step.triggerWording())
 }
 
 // Enters is "whenever [a permanent] enters" (603.6a).
@@ -106,13 +90,14 @@ func DealsCombatDamageToAPlayer(f ObjectFilter) TriggerCondition[PlayerDamaged] 
 	}).Described("whenever a creature deals combat damage to a player")
 }
 
-// OneOrMoreDealCombatDamageToPlayers is "whenever one or more [creatures] deal combat damage to one or more players" (603.2c):
-// once for all the combat damage dealt at the same time by the creatures the filter matches, which the description names: "creatures you control".
-func OneOrMoreDealCombatDamageToPlayers(creatures string, f ObjectFilter) TriggerCondition[struct{}] {
+// OneOrMoreCreaturesYouControlDealCombatDamageToPlayers is "whenever one or more creatures you control deal combat damage to one or more players" (603.2c):
+// once for all the combat damage dealt at the same time by creatures its controller controls.
+func OneOrMoreCreaturesYouControlDealCombatDamageToPlayers() TriggerCondition[struct{}] {
 	return OncePer(func(v View, e DamageDealt) (struct{}, bool) {
 		_, toPlayer := e.To.Player()
-		return struct{}{}, e.Combat && toPlayer && f.Matches(v, v.Object(e.Source))
-	}).Described("whenever one or more " + creatures + " deal combat damage to one or more players")
+		source := v.Object(e.Source)
+		return struct{}{}, e.Combat && toPlayer && source.Kind == ObjectKindPermanent && source.Types.Has(CardTypeCreature) && source.Controller == v.You()
+	}).Described("whenever one or more creatures you control deal combat damage to one or more players")
 }
 
 // BecomesTargetOfASpell is "whenever [a permanent] becomes the target of a spell" (115.1, 112.1).

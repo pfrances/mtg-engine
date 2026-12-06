@@ -424,7 +424,7 @@ func (g *Game) hasZeroToughness(id ObjectID) bool {
 }
 
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
-// one with lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
+// one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
 func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects[id]

@@ -22,7 +22,7 @@ type LeftZone struct {
 	From, To Zone     // To is 0 if the object became none
 }
 
-// Became returns the objects the objects that left became (400.7), those that became one: "exile it, then you may cast it".
+// Became returns the object each of those that left became (400.7), for each that became one: "exile it, then you may cast it".
 func Became(left []LeftZone) []ObjectID {
 	var ids []ObjectID
 	for _, l := range left {

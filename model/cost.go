@@ -71,11 +71,11 @@ func Warp(cost Cost) CastPermission {
 // alternative cost, it returns the cost. The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
 type CastFunc func(v View, c Casting, cost Cost) Cost
 
-// CostsLessIf is the [CastFunc] of "This spell costs {n} less to cast if [condition]": the cost less m when the condition holds (118.7).
-func CostsLessIf(m ManaCost, when func(v View, c Casting) bool) CastFunc {
+// CostsLessIf is the [CastFunc] of "This spell costs {n} less to cast if [condition]": the cost less {n} when the condition holds (118.7).
+func CostsLessIf(n int, when func(v View, c Casting) bool) CastFunc {
 	return func(v View, c Casting, cost Cost) Cost {
 		if when(v, c) {
-			return cost.Less(m)
+			return cost.Less(Generic(n))
 		}
 		return cost
 	}

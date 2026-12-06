@@ -7,6 +7,6 @@ func gigastormTitan() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Gigastorm Titan", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elemental"), Power: 4, Toughness: 4,
-		Cast: model.CostsLessIf(model.Generic(3), func(v model.View, _ model.Casting) bool { return v.SpellsCast(v.You()) > 0 }),
+		Cast: model.CostsLessIf(3, func(v model.View, _ model.Casting) bool { return v.SpellsCast(v.You()) > 0 }),
 	})
 }

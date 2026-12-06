@@ -15,7 +15,7 @@ func contaminantGrafter() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, druid),
 		Keywords: model.NewKeywordSet(model.KeywordTrample), Toxic: 1, Power: 5, Toughness: 5,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.OneOrMoreDealCombatDamageToPlayers("creatures you control", creatureYouControl()), model.Do(model.Ctx.Proliferate)),
+			model.Whenever(model.OneOrMoreCreaturesYouControlDealCombatDamageToPlayers(), model.Do(model.Ctx.Proliferate)),
 
 			model.Whenever(
 				model.BeginningOfYour(model.StepEnd).If(func(v model.View, _ model.StepBegan) bool {
