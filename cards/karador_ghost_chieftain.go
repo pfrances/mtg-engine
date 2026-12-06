@@ -8,7 +8,7 @@ func karadorGhostChieftain() *model.OracleCard {
 		Name: "Karador, Ghost Chieftain", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1, model.ColorGreen: 1}, Generic: 5},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Centaur", "Spirit"), Power: 3, Toughness: 4,
-		Oracle: "This spell costs {1} less to cast for each creature card in your graveyard.\nDuring each of your turns, you may cast a creature spell from your graveyard.",
+		Oracle: "This spell costs {1} less to cast for each creature card in your graveyard.\nOnce during each of your turns, you may cast a creature spell from your graveyard.",
 		Cast: func(v model.View, _ model.Casting, cost model.Cost) model.Cost {
 			return cost.Less(model.Generic(len(v.Graveyard(v.You(), creature()))))
 		},
