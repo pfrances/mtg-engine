@@ -66,9 +66,10 @@ func Warp(cost Cost) CastPermission {
 	return CastPermission{From: ZoneHand, Spells: AnySpell, Instead: Alternative(WarpCost, cost)}
 }
 
-// CastFunc is what a card does to its own cost as it is cast (601.2f): given the cost it starts from, its mana cost or an alternative cost, it returns the cost.
-// The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
-type CastFunc func(gs View, cost Cost) Cost
+// CastFunc is what a card does to its own cost as it is cast (601.2f): given the casting, which holds what the caster chose (the form and the zone it is cast
+// from, X, the modes, the targets: "This spell costs {3} less to cast if it targets a tapped creature"), and the cost it starts from, its mana cost or an
+// alternative cost, it returns the cost. The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
+type CastFunc func(v View, c Casting, cost Cost) Cost
 
 // Generic returns {n}: n generic mana, what "costs {n} less" or "{n} more" names.
 func Generic(n int) ManaCost { return ManaCost{Generic: n} }

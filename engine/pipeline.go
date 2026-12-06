@@ -691,7 +691,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 		base = cand.alt.Of(c.Spell) // 118.9
 	}
 	if def.Cast != nil {
-		base = def.Cast(v, base) // 118.9d
+		base = def.Cast(v, c, base) // 118.9d
 	}
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
 	for _, i := range cand.Optional {

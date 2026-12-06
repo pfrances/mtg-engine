@@ -178,3 +178,36 @@ func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
 		t.Errorf("CastSpell(Prototype Arbor prototyped) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 }
+
+// TestRule601_2f_ASpellCostsLessIfItTargetsATappedCreature checks 601.2f, 601.2c: Magnificent End's "This spell costs {3} less to cast if it targets a tapped
+// creature" reads the target chosen, which the cost of a spell that is only begun (601.3) doesn't yet know.
+func TestRule601_2f_ASpellCostsLessIfItTargetsATappedCreature(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		tapped  bool
+		wantErr error
+	}{
+		{name: "tapped", tapped: true},
+		{name: "untapped", wantErr: engine.ErrNotEnoughMana},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			if tc.tapped {
+				engine.Tap(g, bears)
+			}
+			end := engine.PutInHand(g, 0, "Magnificent End")[0]
+			engine.AddMana(g, 0, engine.ColorWhite)
+			engine.AddMana(g, 0, engine.ColorWhite)
+
+			err := g.CastSpell(0, end, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(Magnificent End) with {W}{W} targeting a creature that is tapped = %v: error = %v, want %v", tc.tapped, err, tc.wantErr)
+			}
+		})
+	}
+}
