@@ -603,7 +603,7 @@ func TestRule716_3d_AdventureExiledAndItsCardCastFromThere(t *testing.T) {
 	if len(g.Exile()) != 1 || g.Name(g.Exile()[0]) != "Bonecrusher Giant" {
 		t.Fatalf("Exile() = %q, want the Bonecrusher Giant", names(g, g.Exile()))
 	}
-	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Cost: manaCost(2, R)})
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(2, R)}) // the permission its resolution created
 }
 
 // TestRule709_3a_HalfOrBothFusedEachWithItsManaValue checks 601.3, 702.102, 709.3a, 709.4b: Far // Away: a half, or both fused from the hand, each with its own mana value.

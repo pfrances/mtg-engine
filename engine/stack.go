@@ -209,8 +209,9 @@ func (g *Game) resolveTop() {
 		}
 		switch {
 		case g.isAdventure(top):
-			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became // 716.3d
-			g.objects[card].adventured, g.objects[card].adventurer = true, g.controller(top)
+			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became
+			itself := func(_ model.View, c model.Casting) bool { return c.Spell.ID == card && c.Spell.Form == "" }                                             // not as an Adventure this way
+			g.allow(top, g.controller(top), model.CastRules{Permissions: []model.CastPermission{{From: zoneExile, Spells: itself}}}, model.UntilObjectsChange) // 716.3d
 		default:
 			g.move(zoneMove{id: top, enters: objectState{zone: zoneGraveyard}}) // 608.2n
 		}

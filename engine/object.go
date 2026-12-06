@@ -73,9 +73,6 @@ type object struct {
 	triggering *model.Triggering
 	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
-	// adventured reports whether the card is in exile as the Adventure it was cast as resolved (716.3d), and adventurer who cast it: they may cast it from there.
-	adventured bool
-	adventurer PlayerID
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone   bool
 	tapped bool

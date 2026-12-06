@@ -290,24 +290,14 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	return in
 }
 
-// gameRules are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
-// a card exiled as the Adventure one cast resolved, as itself (716.3d), one's commander from the command zone, with the commander tax (903.8).
+// gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,
+// with the commander tax (903.8). Those that follow a card's resolution, a warped card's (702.185a) or an Adventure's (716.3d), are effects that resolution creates.
 func (g *Game) gameRules() model.CastRules {
-	warped := func(_ model.View, c model.Casting) bool {
-		o := &g.objects[c.Spell.ID]
-		return o.warped && o.enteredTurn < g.turn
-	}
 	commander := func(_ model.View, c model.Casting) bool {
 		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
 	}
-	adventured := func(_ model.View, c model.Casting) bool { // not as an Adventure again
-		o := &g.objects[c.Spell.ID]
-		return o.adventured && o.adventurer == c.Player && c.Spell.Form == ""
-	}
 	return model.CastRules{PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}}, Permissions: []model.CastPermission{
 		{From: zoneHand, Spells: model.AnySpell},
-		{From: zoneExile, Spells: warped},
-		{From: zoneExile, Spells: adventured},
 		{From: zoneCommand, Spells: commander, Tax: commanderTax},
 	}}
 }
@@ -455,7 +445,7 @@ func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	spell.X = cand.x
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
-		Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
+		Active: g.active, Turn: g.turn, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
 	}
 }
 
@@ -830,11 +820,17 @@ func (g *Game) spellsCast(p PlayerID) int {
 
 // Allow creates a continuous effect that holds the rules about casting, which lasts as long as until says (611.2a).
 func (r *resolution) Allow(rules model.CastRules, until model.Until) {
-	if !r.g.checkCasting(r.source, &rules) {
+	r.g.allow(r.source, r.you, rules, until)
+}
+
+// allow creates the continuous effect the resolution of the source generates that holds the rules about casting, whose "you" is player you,
+// and which lasts as long as until says (611.2a): those of [model.Ctx.Allow], and those the rules of the game have a resolution create (702.185a, 716.3d).
+func (g *Game) allow(source ObjectID, you PlayerID, rules model.CastRules, until model.Until) {
+	if !g.checkCasting(source, &rules) {
 		return
 	}
 	d := map[model.Until]duration{
 		model.UntilEndOfTurn: durationEndOfTurn, model.UntilEndOfYourNextTurn: durationEndOfYourNextTurn, model.UntilObjectsChange: durationObjects,
 	}[until]
-	r.g.addEffect(continuousEffect{source: r.source, you: r.you, cast: &rules, duration: d})
+	g.addEffect(continuousEffect{source: source, you: you, cast: &rules, duration: d})
 }
