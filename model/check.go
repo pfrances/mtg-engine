@@ -55,6 +55,14 @@ func (v *CopiableValues) check() error {
 			return fmt.Errorf("triggered ability %d: %w", i, err)
 		}
 	}
+	for i := range v.Activated {
+		if err := v.Activated[i].check(); err != nil {
+			return fmt.Errorf("activated ability %d: %w", i, err)
+		}
+	}
+	if c := v.AdditionalCost; c.Tap || c.SacrificeSelf || c.TapUntapped != nil {
+		return errors.New("an additional cost that taps or sacrifices the permanent whose ability it would be, which a spell isn't") // 118.8
+	}
 	if err := v.checkAura(); err != nil {
 		return err
 	}

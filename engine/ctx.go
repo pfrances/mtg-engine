@@ -343,13 +343,34 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 }
 
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {
+	return r.putOntoBattlefield(ids, false)
+}
+
+func (r *resolution) PutOntoBattlefieldTapped(ids ...ObjectID) []model.LeftZone {
+	return r.putOntoBattlefield(ids, true)
+}
+
+func (r *resolution) putOntoBattlefield(ids []ObjectID, tapped bool) []model.LeftZone {
 	var put []model.LeftZone
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects[id].zone != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
-			put = append(put, r.g.putOntoBattlefield(id, r.you, false))
+			put = append(put, r.g.putOntoBattlefield(id, r.you, tapped))
 		}
 	})
 	return put
+}
+
+func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool) {
+	p, ok = r.whoChooses(p)
+	if !ok {
+		return 0, false
+	}
+	found = r.g.search(p, f, r.ctx.object)
+	return found, found != 0
+}
+
+func (r *resolution) Shuffle(players ...PlayerID) {
+	r.each(players, r.g.shuffle)
 }
 
 func (r *resolution) RemoveUpTo(n int, id ObjectID) int {

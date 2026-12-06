@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -18,6 +19,9 @@ type Cost struct {
 	SacrificeSelf bool
 	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a).
 	Life Amount
+	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
+	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
+	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters CounterCost
 }
@@ -76,6 +80,9 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
+	if err := g.checkTapped(p, id, a.Cost, choices.Paid); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
+	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
 	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
@@ -90,8 +97,35 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 	id := g.putAbility(source, a, p)
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
+	g.objects[id].paid = choices.Paid
+	for _, tapped := range choices.Paid {
+		g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
+	}
 	g.payCost(p, source, a.Cost, choices.X)
 	g.retainPriority()
+}
+
+// tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
+func (g *Game) tapCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
+	if c.TapUntapped == nil {
+		return nil
+	}
+	return g.view(source, p).matching(slices.DeleteFunc(g.permanentsControlledBy(p), func(id ObjectID) bool { return g.objects[id].tapped }), c.TapUntapped)
+}
+
+// checkTapped returns why what player p names to be tapped as the cost of the source's ability isn't legal, if it isn't: one untapped permanent they control that
+// matches, for a cost that has them tap one, and nothing for another cost (ErrIllegalPaid).
+func (g *Game) checkTapped(p PlayerID, source ObjectID, c Cost, paid []ObjectID) error {
+	if c.TapUntapped == nil {
+		if len(paid) != 0 {
+			return ErrIllegalPaid
+		}
+		return nil
+	}
+	if len(paid) != 1 || !slices.Contains(g.tapCandidates(p, source, c), paid[0]) {
+		return ErrIllegalPaid
+	}
+	return nil
 }
 
 // hasX reports whether the cost has X in it (107.3a): {X} in its mana, or X life to pay.

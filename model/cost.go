@@ -9,6 +9,16 @@ type Cost struct {
 	Sacrifice *ObjectFilter
 	// Choose is "choose a [filter]" among the permanents and the cards in exile: nothing is paid, but what the spell does may use the one chosen, [View.Paid].
 	Choose *ObjectFilter
+
+	// The rest are the costs of an activated ability only (602.1b), which the cost of a spell can't have.
+
+	// Tap is {T} (107.5): tapping the permanent whose ability it is.
+	Tap bool
+	// SacrificeSelf is "Sacrifice [this permanent]" (701.21a).
+	SacrificeSelf bool
+	// TapUntapped is "tap an untapped [filter] you control" (118.3): one permanent its controller controls that matches and is untapped, which they name as they activate the ability
+	// and which is tapped as they pay (602.2b). The permanent's summoning sickness doesn't matter (302.6), and [View.Paid] is it as it resolves.
+	TapUntapped *ObjectFilter
 }
 
 // PROTOTYPE (explore/cast-func): the engine knows whether a card can be cast and applies what the game does to its cost;

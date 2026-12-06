@@ -87,3 +87,10 @@ func aCreatureYouControlOrAWarpedCardYouOwn() model.ObjectFilter {
 		return false
 	})
 }
+
+// basicLand is "basic land".
+func basicLand() model.ObjectFilter {
+	f := land()
+	f.Supertypes = model.NewSupertypeSet(model.SupertypeBasic)
+	return f
+}

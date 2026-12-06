@@ -25,7 +25,8 @@ type View interface {
 	X() int
 	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
 	SpellsCast(p PlayerID) int
-	// Paid returns the objects its caster sacrificed or chose as an additional cost, in order, as they were (608.2h): for a spell on the stack; none for anything else.
+	// Paid returns the objects its caster sacrificed or chose as an additional cost, or its controller tapped as the cost of an ability, in order, as they were (608.2h):
+	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
 }
 
@@ -91,6 +92,13 @@ type Ctx interface {
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
 	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be.
 	PutOntoBattlefield(ids ...ObjectID) []LeftZone
+	// PutOntoBattlefieldTapped is PutOntoBattlefield for the cards to enter tapped (110.5b): they are seen so as they enter.
+	PutOntoBattlefieldTapped(ids ...ObjectID) []LeftZone
+	// Search has the player search their library for a card that matches (701.23a), and returns the one they find; ok is false if they find none.
+	// A search for a card with a stated quality may find none even if the library holds one (701.23b), and one for any card finds one if there is any (701.23d).
+	Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool)
+	// Shuffle has the players shuffle their libraries (701.24a).
+	Shuffle(players ...PlayerID)
 	// RemoveUpTo removes up to n counters from the permanent, as you choose, and returns how many.
 	RemoveUpTo(n int, id ObjectID) int
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
