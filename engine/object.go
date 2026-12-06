@@ -411,13 +411,38 @@ func (g *Game) isSummoningSick(id ObjectID) bool {
 	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
 }
 
-// dies reports whether the object is a creature that state-based actions put into its owner's graveyard:
-// one with toughness 0 or less (704.5f), or one without indestructible (702.12b) with lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h).
-func (g *Game) dies(id ObjectID) bool {
+// canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).
+func (g *Game) canBeDestroyed(id ObjectID) bool {
+	return g.permanent(id) != nil && !g.hasKeyword(id, KeywordIndestructible)
+}
+
+// hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
+// It is put into its owner's graveyard, not destroyed (701.8b).
+func (g *Game) hasZeroToughness(id ObjectID) bool {
+	c := g.characteristics(id)
+	return c.types.Has(CardTypeCreature) && c.toughness <= 0
+}
+
+// isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
+// one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
+func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects[id]
-	destroyed := !c.keywords.Has(KeywordIndestructible) && (o.damage >= c.toughness || o.deathtouched)
-	return c.types.Has(CardTypeCreature) && (c.toughness <= 0 || destroyed)
+	return c.types.Has(CardTypeCreature) && g.canBeDestroyed(id) && (o.damage >= c.toughness || o.deathtouched)
+}
+
+// destroy destroys the permanents (701.8a): each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
+// It reports where each went.
+func (g *Game) destroy(ids ...ObjectID) []model.LeftZone {
+	var destroyed []model.LeftZone
+	g.beginSimultaneous()
+	for _, id := range ids {
+		if g.exists(id) && g.canBeDestroyed(id) {
+			destroyed = append(destroyed, g.move(zoneMove{id: id, to: zoneGraveyard}))
+		}
+	}
+	g.endSimultaneous()
+	return destroyed
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

@@ -333,7 +333,7 @@ func (g *Game) passPriority() {
 		g.resolveTop()
 		return
 	}
-	g.endStep()
+	g.stepEnds()
 	switch {
 	case g.step == StepCleanup:
 		g.beginStep(StepCleanup) // 514.3a: another cleanup step
@@ -393,13 +393,13 @@ func (g *Game) beginStep(s Step) {
 		case acted:
 			g.givePriority(g.active)
 		default:
-			g.endStep()
+			g.stepEnds()
 			g.beginStep(StepCleanup + 1)
 		}
 		return
 	}
 	if s == StepUntap {
-		g.endStep()
+		g.stepEnds()
 		g.beginStep(s + 1)
 		return
 	}
@@ -472,8 +472,8 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 	return g.move(zoneMove{id: top, to: zoneHand}), true
 }
 
-// endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
-func (g *Game) endStep() {
+// stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
+func (g *Game) stepEnds() {
 	for p := range g.players {
 		g.players[p].emptyPool()
 	}

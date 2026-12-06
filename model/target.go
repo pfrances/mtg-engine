@@ -170,3 +170,8 @@ func (t TargetInstance) check() error {
 	}
 	return nil
 }
+
+// AnyTarget is "any target": a creature, a player, a planeswalker or a battle (115.4).
+func AnyTarget() Targets[Recipient] {
+	return PlayerOr(TargetAPlayer(nil), TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker, CardTypeBattle)}))
+}

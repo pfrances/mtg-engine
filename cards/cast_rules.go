@@ -28,16 +28,6 @@ func oneOf(ids []model.ObjectID) model.CastFilter {
 	return func(_ model.View, c model.Casting) bool { return slices.Contains(ids, c.Spell.ID) }
 }
 
-func became(left []model.LeftZone) []model.ObjectID {
-	var ids []model.ObjectID
-	for _, l := range left {
-		if l.Became != 0 {
-			ids = append(ids, l.Became)
-		}
-	}
-	return ids
-}
-
 // Companion — Each permanent card in your starting deck has mana value 2 or less. (left out)
 // Lifelink
 // Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.
@@ -114,7 +104,7 @@ func garruksHorde() *model.OracleCard {
 // Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
 func lightUpTheStage() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: "Light Up the Stage", ManaCost: mana(2, model.ColorRed)}, model.Do(func(ctx model.Ctx) {
-		exiled := became(ctx.ExileTop(2, ctx.You()))
+		exiled := model.Became(ctx.ExileTop(2, ctx.You()))
 		ctx.Allow(model.CastRules{
 			Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled)}},
 			PlayLands:   []model.LandPermission{{From: model.ZoneExile, Lands: oneOf(exiled)}}, // "play": lands too
@@ -131,7 +121,7 @@ func hostageTaker() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Pirate"), Power: 2, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(model.Enters(this()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
-				exiled := became(ctx.Exile(targets...))
+				exiled := model.Became(ctx.Exile(targets...))
 				ctx.Allow(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled), AnyMana: true}}}, model.UntilObjectsChange)
 			})),
 		},

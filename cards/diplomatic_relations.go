@@ -12,14 +12,6 @@ func diplomaticRelations() *model.OracleCard {
 				return
 			}
 			ctx.Pump(1, 0, model.NewKeywordSet(model.KeywordVigilance), mine...)
-			ctx.Damage(mine[0], ctx.Object(mine[0]).Power, recipients(theirs)...)
+			ctx.Damage(mine[0], ctx.Object(mine[0]).Power, model.RecipientObjects(theirs...)...)
 		}))
-}
-
-func recipients(ids []model.ObjectID) []model.Recipient {
-	var r []model.Recipient
-	for _, id := range ids {
-		r = append(r, model.RecipientObject(id))
-	}
-	return r
 }

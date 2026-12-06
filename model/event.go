@@ -22,6 +22,17 @@ type LeftZone struct {
 	From, To Zone     // To is 0 if the object became none
 }
 
+// Became returns the object each of those that left became (400.7), for each that became one: "exile it, then you may cast it".
+func Became(left []LeftZone) []ObjectID {
+	var ids []ObjectID
+	for _, l := range left {
+		if l.Became != 0 {
+			ids = append(ids, l.Became)
+		}
+	}
+	return ids
+}
+
 // Dies reports whether the object was put into a graveyard from the battlefield (700.4).
 func (e LeftZone) Dies() bool { return e.From == ZoneBattlefield && e.To == ZoneGraveyard }
 

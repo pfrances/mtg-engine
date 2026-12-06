@@ -111,11 +111,11 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		if errors.Is(err, ErrIllegalX) {
 			stage = CastStageCost // X for a total cost without X (107.3)
 		}
-		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
+		return fmt.Errorf("casting %s: %w", g.label(id), refused(stage, err))
 	}
 	if err = g.checkPaid(p, id, cand.Way.As, choices.Paid); err != nil {
 		undo()
-		return fmt.Errorf("casting %s: %w", g.Name(id), err)
+		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	g.putOnStack(p, cand, choices, cost, mode)
 	return nil

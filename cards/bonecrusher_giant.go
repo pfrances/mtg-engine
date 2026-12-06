@@ -17,12 +17,6 @@ func bonecrusherGiant() *model.OracleCard {
 	})
 	stomp := model.Instant(model.CopiableValues{
 		Name: "Stomp", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1}, Subtypes: model.ListOf(model.SubtypeAdventure),
-	}, model.On(anyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) }))
+	}, model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) }))
 	return model.Adventurer(giant, stomp)
-}
-
-// anyTarget is "any target": a creature, a player, a planeswalker or a battle (115.4).
-func anyTarget() model.Targets[model.Recipient] {
-	return model.PlayerOr(model.TargetAPlayer(nil),
-		model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker, model.CardTypeBattle)}))
 }

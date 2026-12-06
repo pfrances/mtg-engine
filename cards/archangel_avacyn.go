@@ -1,6 +1,10 @@
 package cards
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // Archangel Avacyn {3}{W}{W} (Legendary Creature — Angel, 4/4): Flash. Flying, vigilance.
 // When Archangel Avacyn enters, creatures you control gain indestructible until end of turn.
@@ -19,14 +23,7 @@ func archangelAvacyn() *model.OracleCard {
 		Name: "Avacyn, the Purifier", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), ColorIndicator: model.NewColors(model.ColorRed),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: angel, Power: 6, Toughness: 5, Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Triggered: []model.TriggeredAbility{model.Whenever(model.TransformsInto(this()), model.Do(func(ctx model.Ctx) {
-			var to []model.Recipient
-			for _, id := range ctx.Permanents(another(creature())) {
-				to = append(to, model.RecipientObject(id))
-			}
-			for _, p := range ctx.Opponents() {
-				to = append(to, model.RecipientPlayer(p))
-			}
-			ctx.Damage(ctx.Source(), 3, to...)
+			ctx.Damage(ctx.Source(), 3, slices.Concat(model.RecipientObjects(ctx.Permanents(another(creature()))...), model.RecipientPlayers(ctx.Opponents()...))...)
 		}))},
 	})
 	return model.NonmodalDFC(archangel, purifier)
