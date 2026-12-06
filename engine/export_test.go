@@ -101,6 +101,12 @@ func PutCommanderInCommandZone(g *Game, p PlayerID, card *model.OracleCard) Obje
 	return g.putCard(g.newCard(mustCheck(card), p, true), zoneCommand, p)
 }
 
+// PutCommanderOnTopOfLibrary puts a new commander the player owns, as the named card, on top of their library (903.3), and returns the object it becomes.
+func PutCommanderOnTopOfLibrary(g *Game, p PlayerID, name string) ObjectID {
+	setUp(g)
+	return g.putCard(g.newCard(mustLookupCard(g, name), p, true), zoneLibrary, p)
+}
+
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
 func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	setUp(g)

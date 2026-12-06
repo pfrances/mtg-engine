@@ -206,6 +206,24 @@ func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
 	}
 }
 
+// TestRule903_9b_DrawnCommanderGoesToTheCommandZone checks 903.9b: a commander that would be put into its owner's hand from anywhere, their library too as they draw it,
+// may be put into the command zone instead.
+func TestRule903_9b_DrawnCommanderGoesToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	engine.PutCommanderOnTopOfLibrary(g, 0, atraxa)
+
+	engine.Draw(g, 0)
+
+	if got, want := names(g, g.CommandZone(0)), []string{atraxa, atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(0) after player 0 drew their commander = %q, want %q", got, want)
+	}
+	if got := names(g, g.Hand(0)); slices.Contains(got, atraxa) {
+		t.Errorf("Hand(0) after player 0 drew their commander = %q, want it without %s", got, atraxa)
+	}
+}
+
 // TestRule903_8_CommanderTax checks 903.8, 601.2f: casting a commander from the command zone costs {2} more for each previous time its owner cast it from there this game.
 func TestRule903_8_CommanderTax(t *testing.T) {
 	t.Parallel()

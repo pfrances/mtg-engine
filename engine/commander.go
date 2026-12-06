@@ -79,8 +79,9 @@ func (g *Game) commandersToReturn() []ObjectID {
 }
 
 // commandZoneInstead is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,
-// may be put into the command zone instead. It gets one opportunity at an event here, as 614.5 has it: the exception 903.9b makes to that rule would matter
-// only if another replacement sent the commander to a hand or library after its owner declined, which no card does yet.
+// may be put into the command zone instead.
+// TODO(903.9b): it gets one opportunity at an event, as 614.5 has it; the exception 903.9b makes to that rule matters once a replacement can send
+// a commander whose owner declined to a hand or library again.
 func commandZoneInstead() model.Replacement {
 	return model.Replacement{
 		Text:    "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
