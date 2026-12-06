@@ -297,22 +297,23 @@ func (r *resolution) Exile(ids ...ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) ExileTop(n int, players ...PlayerID) []model.LeftZone {
-	var ids []ObjectID
-	r.each(players, func(p PlayerID) {
-		library := slices.Clone(r.g.players[p].library)
-		slices.Reverse(library)
-		ids = append(ids, library[:min(max(n, 0), len(library))]...)
-	})
+	ids := r.topCards(n, players)
 	return r.Exile(ids...)
 }
 
-func (r *resolution) Mill(n int, players ...PlayerID) []model.LeftZone {
+// topCards returns the top n cards of each player's library, the topmost first (the library is stored bottom first).
+func (r *resolution) topCards(n int, players []PlayerID) []ObjectID {
 	var ids []ObjectID
 	r.each(players, func(p PlayerID) {
 		library := slices.Clone(r.g.players[p].library)
 		slices.Reverse(library)
 		ids = append(ids, library[:min(max(n, 0), len(library))]...)
 	})
+	return ids
+}
+
+func (r *resolution) Mill(n int, players ...PlayerID) []model.LeftZone {
+	ids := r.topCards(n, players)
 	return r.move(ids, zoneGraveyard, r.isNotAbility)
 }
 
