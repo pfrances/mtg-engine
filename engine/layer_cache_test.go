@@ -8,7 +8,7 @@ import (
 )
 
 // testHumility is "Creatures lose all abilities", as Dress Down has, on a permanent that stays.
-var testHumility = &engine.CardDef{ //nolint:gochecknoglobals // a read-only fixture
+var testHumility = model.Permanent(model.CopiableValues{ //nolint:gochecknoglobals // a read-only fixture
 	Name: "Test Humility", Types: model.NewTypeSet(model.CardTypeEnchantment),
 	Statics: model.Statics{Layered: []model.LayeredEffect{{
 		LoseAll: true,
@@ -16,7 +16,7 @@ var testHumility = &engine.CardDef{ //nolint:gochecknoglobals // a read-only fix
 			return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 		},
 	}}},
-}
+})
 
 // TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility checks that, while a permanent has a static ability that applies in a layer,
 // the characteristics of an object read after a change to the game are those the layers make of the game as it now is (613.1, 611.3a),
@@ -74,7 +74,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
+		engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 			Name: "Test Updraft", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "Tapped creatures have flying."
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
@@ -83,7 +83,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				},
 				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
-		})
+		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, false, "untapped Grizzly Bears")
 		engine.Tap(g, bears)
@@ -94,7 +94,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
+		engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 			Name: "Test Crowd", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as you have three or more opponents, creatures you control have flying."
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
@@ -103,7 +103,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				},
 				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
-		})
+		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears with three opponents")
 		engine.SetLife(g, 3, 0)
@@ -115,7 +115,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
+		engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 			Name: "Test Tailwind", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as it's your turn, creatures you control have flying."
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
@@ -124,7 +124,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				},
 				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
 			}}},
-		})
+		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears on its controller's turn")
 		mustPassUntil(t, g, 2, engine.StepUpkeep)

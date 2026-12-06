@@ -127,28 +127,46 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 }
 
 // healerDef returns the definition of a creature, outside the catalog, with the activated ability "{T}: You gain 1 life".
-func healerDef() *engine.CardDef {
-	return &engine.CardDef{
-		Name: "Test Healer", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
-		Power: 1, Toughness: 1,
-		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}}}},
-	}
+func healerDef() *model.OracleCard { return healerWith(0) }
+
+// healerWith is healerDef with the keywords.
+func healerWith(keywords model.KeywordSet) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Test Healer", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Keywords: keywords, Power: 1, Toughness: 1,
+		Activated: []model.ActivatedAbility{{Cost: model.Cost{Tap: true}, Effect: gainLife(1)}},
+	})
+}
+
+// gainLife is the effect "You gain [n] life".
+func gainLife(n int) model.Effect {
+	return model.Do(func(ctx model.Ctx) { ctx.GainLife(n, ctx.You()) })
+}
+
+// drawACard is the effect "Draw a card".
+func drawACard() model.Effect {
+	return model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })
 }
 
 // mustCastDef has the active player cast a new card of the definition with the mana, and every player pass so that it resolves; it returns the permanent it becomes.
-func mustCastDef(t *testing.T, g *engine.Game, def *engine.CardDef, mana ...engine.Color) engine.ObjectID {
+func mustCastDef(t *testing.T, g *engine.Game, card *model.OracleCard, mana ...engine.Color) engine.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.CastSpell(p, engine.PutCardInHand(g, p, def), engine.CastChoices{}); err != nil {
-		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, def.Name, err)
+	if err := g.CastSpell(p, engine.PutCardInHand(g, p, card), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, card.Front().Name, err)
 	}
 	passAll(g)
 	perms := g.Permanents(p)
 	return perms[len(perms)-1]
+}
+
+// loseLifeOfTargetOpponent is the effect "Target opponent loses 1 life".
+func loseLifeOfTargetOpponent() model.Effect {
+	return model.On(model.TargetOpponent(), func(ctx model.Ctx, players []model.PlayerID) { ctx.LoseLife(1, players...) })
 }
 
 // TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility checks 302.6, 602.5a: a creature's ability with {T} in its cost can't be activated
@@ -177,12 +195,10 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
+	def := model.Permanent(model.CopiableValues{
 		Name: "Test Totem", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{
-			Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(1)}},
-		}},
-	}
+		Activated: []model.ActivatedAbility{{Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effect: gainLife(1)}},
+	})
 	g := mustNewGameInMainPhase(t)
 	totem := mustCastDef(t, g, def)
 
@@ -199,11 +215,11 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 }
 
 // artifactWithCost returns the definition of an artifact, outside the catalog, with the activated ability "[cost]: Draw a card".
-func artifactWithCost(c engine.Cost) *engine.CardDef {
-	return &engine.CardDef{
+func artifactWithCost(c model.Cost) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
 		Name: "Test Relic", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{Activated: true, Cost: c, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}}},
-	}
+		Activated: []model.ActivatedAbility{{Cost: c, Effect: drawACard()}},
+	})
 }
 
 // TestRule119_4_PayingLifeNeedsThatMuchLife checks 119.4, 118.3b, 601.2h: paying life as a cost subtracts it from the player's life total,
@@ -212,7 +228,7 @@ func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: engine.Fixed(2)}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{Life: 2}))
 
 	mustActivate(t, g, relic)
 	if got := g.Life(0); got != 38 {
@@ -233,7 +249,7 @@ func TestRule107_3a_PayingXLifeAsAnActivationCost(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: engine.ValueOfX()}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{XLife: true}))
 
 	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{X: 3}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Relic, X=3) returned unexpected error: %v", err)
@@ -248,15 +264,10 @@ func TestRule107_3a_PayingXLifeAsAnActivationCost(t *testing.T) {
 func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
+	def := model.Permanent(model.CopiableValues{
 		Name: "Test Wand", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{
-			Activated: true,
-			Cost:      engine.Cost{Tap: true},
-			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
-			Effects:   []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
-		}},
-	}
+		Activated: []model.ActivatedAbility{{Cost: model.Cost{Tap: true}, Effect: loseLifeOfTargetOpponent()}},
+	})
 	g := mustNewGameInMainPhase(t)
 	wand := mustCastDef(t, g, def)
 
@@ -289,15 +300,10 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 func TestRule602_2b_TargetsAreAnnouncedBeforeTheCostIsChecked(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
+	def := model.Permanent(model.CopiableValues{
 		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{
-			Activated: true,
-			Cost:      engine.Cost{Mana: engine.ManaCost{Generic: 4}, Tap: true},
-			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
-			Effects:   []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
-		}},
-	}
+		Activated: []model.ActivatedAbility{{Cost: model.Cost{Mana: engine.ManaCost{Generic: 4}, Tap: true}, Effect: loseLifeOfTargetOpponent()}},
+	})
 	for _, tc := range []struct {
 		name    string
 		target  engine.PlayerID
@@ -331,7 +337,7 @@ func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{SacrificeSelf: true}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{SacrificeSelf: true}))
 	hand := len(g.Hand(0))
 
 	mustActivate(t, g, relic)
@@ -351,7 +357,7 @@ func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{RemoveCounters: engine.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 2}}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{RemoveCounters: model.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 2}}))
 	engine.PutCounters(g, relic, engine.CounterKindPlusOnePlusOne, 3)
 
 	mustActivate(t, g, relic)
@@ -368,12 +374,13 @@ func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
 func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
+	def := model.Permanent(model.CopiableValues{
 		Name: "Test Font", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{
-			Activated: true, Cost: engine.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.ValueOfX()}},
+		Activated: []model.ActivatedAbility{{
+			Cost:   model.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}},
+			Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }),
 		}},
-	}
+	})
 	g := mustNewGameInMainPhase(t)
 	font := mustCastDef(t, g, def)
 	for range 4 {
@@ -404,7 +411,7 @@ func TestRule602_1a_AbilityWithAZeroCostIsActivated(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{}))
 	hand := len(g.Hand(0))
 
 	mustActivate(t, g, relic)
@@ -420,10 +427,9 @@ func TestRule602_1a_AbilityWithAZeroCostIsActivated(t *testing.T) {
 func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
-		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Mana: model.AddsMana(engine.Mana{engine.ColorGreen: 1})}},
-	}
+	def := model.Permanent(model.CopiableValues{
+		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact), ManaAbility: model.AddsMana(engine.Mana{engine.ColorGreen: 1}),
+	})
 	g := mustNewGameInMainPhase(t)
 	talisman := mustCastDef(t, g, def)
 
@@ -444,7 +450,7 @@ func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Mana: engine.ManaCost{Generic: 1}}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{Mana: engine.ManaCost{Generic: 1}}))
 	for range 3 {
 		engine.AddMana(g, 0, engine.ColorColorless)
 	}
@@ -462,15 +468,16 @@ func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
 func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
+	def := model.Permanent(model.CopiableValues{
 		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{
-			Activated: true,
-			Cost:      engine.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
-			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPermanent, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}}},
-			Effects:   []engine.Effect{{Kind: engine.EffectKindDestroy}, {Kind: engine.EffectKindGainLife, Amount: engine.Fixed(3)}},
+		Activated: []model.ActivatedAbility{{
+			Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
+			Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Destroy(targets...)
+				ctx.GainLife(3, ctx.You())
+			}),
 		}},
-	}
+	})
 	g := mustNewGameInMainPhase(t)
 	rod := mustCastDef(t, g, def)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -502,13 +509,11 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T) {
 	t.Parallel()
 
-	def := &engine.CardDef{
-		Name: "Test Martyr", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
-		Abilities: []engine.Ability{
-			{Activated: true, Cost: engine.Cost{SacrificeSelf: true}, Effects: []engine.Effect{{Kind: engine.EffectKindDraw, Amount: engine.Fixed(1)}}},
-			{Trigger: engine.Trigger{Kind: engine.TriggerKindCreatureYouControlDies}, Effects: []engine.Effect{{Kind: engine.EffectKindGainLife, Amount: engine.Fixed(2)}}},
-		},
-	}
+	def := model.Permanent(model.CopiableValues{
+		Name: "Test Martyr", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
+		Activated: []model.ActivatedAbility{{Cost: model.Cost{SacrificeSelf: true}, Effect: drawACard()}},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Dies(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.ControllerYou}), gainLife(2))},
+	})
 	g := mustNewGameInMainPhase(t)
 	martyr := mustCastDef(t, g, def, engine.ColorBlack)
 	hand := len(g.Hand(0))

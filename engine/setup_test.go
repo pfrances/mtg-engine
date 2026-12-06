@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule103_3_LibrariesAreShuffledFromTheSeed checks 103.3: each player's library is shuffled as the game starts,
@@ -68,11 +69,11 @@ func TestCloneSharesNothingWithTheOriginal(t *testing.T) {
 func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	t.Parallel()
 
-	commander := func(name string) *engine.CardDef {
-		return &engine.CardDef{
+	commander := func(name string) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{
 			Name: name, Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary),
 			Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike), Power: 1, Toughness: 1,
-		}
+		})
 	}
 	g := mustNewGameInMainPhase(t)
 	first := engine.PutCommanderInCommandZone(g, 0, commander("First"))

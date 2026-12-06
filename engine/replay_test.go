@@ -435,9 +435,9 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 
 	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Caster", model.Whenever(model.YouCast(model.ObjectFilter{}), gainTarget())))
 	engine.PutOntoBattlefield(g, 0, "Caster")
-	commander := engine.PutCommanderInCommandZone(g, 0, &engine.CardDef{
+	commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Commander", Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Power: 1, Toughness: 1,
-	})
+	}))
 	if err := g.CastCommander(0, commander, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander() returned unexpected error: %v", err)
 	}

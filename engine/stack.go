@@ -128,7 +128,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	g.objects[spell].paid = choices.Paid
 	g.objects[spell].bestowed = castBestowed(cand.Way.Cost) // 702.103b: cast bestowed, it is an Aura spell
 	g.payCost(p, spell, cost, choices.X)
-	if g.def(spell).SacrificeCost != nil {
+	if g.def(spell).AdditionalCost.Sacrifice != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
 	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
@@ -219,7 +219,7 @@ func spellAbilityIn(c characteristics) *Ability {
 	}
 	abilities := c.abilities
 	for i := range abilities {
-		if !abilities[i].Mana.Exists() && abilities[i].Trigger.Kind == 0 && abilities[i].triggered == nil && !abilities[i].Activated {
+		if !abilities[i].Mana.Exists() && abilities[i].triggered == nil && !abilities[i].Activated {
 			return &abilities[i]
 		}
 	}

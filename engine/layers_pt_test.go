@@ -112,7 +112,7 @@ func TestRule613_6_HumilityAndOpalescence(t *testing.T) {
 func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 	t.Parallel()
 
-	artifacts := &engine.CardDef{
+	artifacts := model.Permanent(model.CopiableValues{
 		Name: "Test Rust", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(_ model.View, o model.Object) bool {
@@ -120,8 +120,8 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 			},
 			AddTypes: model.NewTypeSet(model.CardTypeArtifact),
 		}}},
-	}
-	creatures := &engine.CardDef{
+	})
+	creatures := model.Permanent(model.CopiableValues{
 		Name: "Test Animation", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(_ model.View, o model.Object) bool {
@@ -129,7 +129,7 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 			},
 			AddTypes: model.NewTypeSet(model.CardTypeCreature),
 		}}},
-	}
+	})
 
 	g := mustNewGameInMainPhase(t)
 	rust := engine.PutCardOntoBattlefield(g, 0, artifacts)
@@ -147,20 +147,20 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 func TestRule613_8b_ADependencyLoopAppliesInTimestampOrder(t *testing.T) {
 	t.Parallel()
 
-	makes := func(name string, from, to model.CardType) *engine.CardDef {
-		return &engine.CardDef{
+	makes := func(name string, from, to model.CardType) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{
 			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects:  func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Types.Has(from) },
 				AddTypes: model.NewTypeSet(to),
 			}}},
-		}
+		})
 	}
 	g := mustNewGameInMainPhase(t)
 	engine.PutCardOntoBattlefield(g, 0, makes("Test Loop One", model.CardTypeCreature, model.CardTypeArtifact))
 	engine.PutCardOntoBattlefield(g, 0, makes("Test Loop Two", model.CardTypeArtifact, model.CardTypeCreature))
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	trinket := engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{Name: "Test Trinket", Types: model.NewTypeSet(model.CardTypeArtifact)})
+	trinket := engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{Name: "Test Trinket", Types: model.NewTypeSet(model.CardTypeArtifact)}))
 	for _, id := range []engine.ObjectID{bears, trinket} {
 		wantCreature(t, g, id, true, "an artifact or creature")
 		if !engine.HasType(g, id, model.CardTypeArtifact) {
@@ -176,8 +176,8 @@ func TestRule613_8b_ADependencyLoopAppliesInTimestampOrder(t *testing.T) {
 func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
 	t.Parallel()
 
-	creature := func(name string, power int) *engine.CardDef {
-		return &engine.CardDef{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power}
+	creature := func(name string, power int) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power})
 	}
 	powerOf := func(v model.View, name string) int {
 		for _, id := range v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}) {
@@ -188,8 +188,8 @@ func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
 		return 0
 	}
 	// "<target> has base power and toughness each equal to <read>'s power."
-	copies := func(name, target, read string) *engine.CardDef {
-		return &engine.CardDef{
+	copies := func(name, target, read string) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{
 			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Name == target },
@@ -198,7 +198,7 @@ func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
 					return model.PT{Power: p, Toughness: p}
 				},
 			}}},
-		}
+		})
 	}
 
 	g := mustNewGameInMainPhase(t)

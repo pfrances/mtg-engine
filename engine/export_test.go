@@ -26,8 +26,8 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 	}
 }
 
-// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [CardDef]'s, or none,
-// and their enchant abilities the same filter, a [CardDef]'s or a layered effect's, or none.
+// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [face]'s, or none,
+// and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
 	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
@@ -50,7 +50,7 @@ func UncheckedLayerCache(b *testing.B) {
 func setUp(g *Game) { g.journal = journal{} }
 
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
-func mustLookupCard(g *Game, name string) *CardDef {
+func mustLookupCard(g *Game, name string) *entry {
 	def, ok := g.catalog.lookup(name)
 	if !ok {
 		panic("test names a card the catalog doesn't hold: " + name) //nolint:forbidigo // a static-arg Must helper of the test bridges: a misspelt card name is a bug in the test
@@ -71,26 +71,26 @@ func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 
 // PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
 // a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
-// It panics if the definition is malformed ([checkDefinition]), as a catalog would reject it: a test checks a malformed one with [CheckDefinition].
-func PutCardInHand(g *Game, p PlayerID, def *CardDef) ObjectID {
+// It panics if the definition is malformed ([model.OracleCard.Check]), as a catalog would reject it.
+func PutCardInHand(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
-	return g.putCard(g.newCard(mustCheck(def), p, false), zoneHand, p)
+	return g.putCard(g.newCard(mustCheck(card), p, false), zoneHand, p)
 }
 
-// mustCheck returns the definition of a card a test puts into the game without the catalog, and panics if it is malformed:
-// the helpers that take one have no [testing.TB] to fail.
-func mustCheck(def *CardDef) *CardDef {
-	if err := checkDefinition(def); err != nil {
-		panic("malformed test card definition: " + err.Error()) //nolint:forbidigo // a Must helper of the tests: a malformed test card is a bug in the test
+// mustCheck returns the entry of a card a test puts into the game without the catalog, and panics if it is malformed ([model.OracleCard.Check]) or has a triggered ability
+// that functions in a hand or library, as a catalog would reject it: the helpers that take one have no [testing.TB] to fail.
+func mustCheck(card *model.OracleCard) *entry {
+	if _, err := NewCatalog(card); err != nil {
+		panic("malformed test card: " + err.Error()) //nolint:forbidigo // a Must helper of the tests: a malformed test card is a bug in the test
 	}
-	return def
+	return newEntry(card)
 }
 
 // PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
 // and returns the object it becomes; see [PutCardInHand].
-func PutCommanderInCommandZone(g *Game, p PlayerID, def *CardDef) ObjectID {
+func PutCommanderInCommandZone(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
-	return g.putCard(g.newCard(mustCheck(def), p, true), zoneCommand, p)
+	return g.putCard(g.newCard(mustCheck(card), p, true), zoneCommand, p)
 }
 
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
@@ -185,9 +185,6 @@ func ExilePermanent(g *Game, id ObjectID) {
 	g.move(zoneMove{id: id, to: zoneExile})
 }
 
-// CheckDefinition returns why the card definition is malformed, if it is, as the catalog checks each of its definitions as it is built.
-var CheckDefinition = checkDefinition //nolint:gochecknoglobals // a test bridge to an internal leaf, the stdlib's export_test.go shape
-
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
 func PerformStateBasedActions(g *Game) {
 	_ = g.act(func(g *Game) error { // it fails only while the game waits for a choice
@@ -250,7 +247,7 @@ func ReturnToHand(g *Game, id ObjectID) {
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
-	ability := &mustLookupCard(g, name).Abilities[0]
+	ability := &mustLookupCard(g, name).abilities[0]
 	source, n := g.battlefield[0], len(g.objects)
 	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects = g.objects[:n] // the object it was is forgotten, so that the game doesn't grow
@@ -297,9 +294,9 @@ func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, 
 
 // PutCardOntoBattlefield puts a new card of the definition, which the catalog needn't hold, onto the battlefield under the player's control,
 // and returns the permanent it becomes; see [PutCardInHand].
-func PutCardOntoBattlefield(g *Game, p PlayerID, def *CardDef) ObjectID {
+func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
-	id := g.putCard(g.newCard(mustCheck(def), p, false), zoneBattlefield, p)
+	id := g.putCard(g.newCard(mustCheck(card), p, false), zoneBattlefield, p)
 	g.objects[id].enteredTurn = 0
 	return id
 }

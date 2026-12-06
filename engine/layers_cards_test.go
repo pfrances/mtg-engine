@@ -115,7 +115,7 @@ func TestRule611_3a_GrantReadsAnotherPermanent(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	wizard := model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.ControllerYou}
-	engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
+	engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(v model.View, o model.Object) bool {
@@ -123,7 +123,7 @@ func TestRule611_3a_GrantReadsAnotherPermanent(t *testing.T) {
 			},
 			AddKeywords: model.NewKeywordSet(model.KeywordFlash),
 		}}},
-	})
+	}))
 	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 	wantKeyword(t, g, bears, model.KeywordFlash, false, "without a Wizard")
 	engine.PutOntoBattlefield(g, 0, "Drannith Magistrate") // a Human Wizard

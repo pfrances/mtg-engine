@@ -17,10 +17,10 @@ func (g *Game) paidCandidates(p PlayerID, id ObjectID) []ObjectID {
 	def := g.cards[g.objects[id].card].def
 	v := g.view(id, p)
 	switch {
-	case def.SacrificeCost != nil:
-		return v.matching(g.permanentsControlledBy(p), def.SacrificeCost)
-	case def.ChooseCost != nil:
-		return v.matching(slices.Concat(g.battlefield, g.exile), def.ChooseCost)
+	case def.AdditionalCost.Sacrifice != nil:
+		return v.matching(g.permanentsControlledBy(p), def.AdditionalCost.Sacrifice)
+	case def.AdditionalCost.Choose != nil:
+		return v.matching(slices.Concat(g.battlefield, g.exile), def.AdditionalCost.Choose)
 	}
 	return nil
 }
@@ -28,7 +28,7 @@ func (g *Game) paidCandidates(p PlayerID, id ObjectID) []ObjectID {
 // checkPaid returns why what player p names for the additional cost of the card isn't legal, if it isn't.
 func (g *Game) checkPaid(p PlayerID, id ObjectID, paid []ObjectID) error {
 	def := g.cards[g.objects[id].card].def
-	if def.SacrificeCost == nil && def.ChooseCost == nil {
+	if def.AdditionalCost.Sacrifice == nil && def.AdditionalCost.Choose == nil {
 		if len(paid) != 0 {
 			return ErrIllegalPaid
 		}

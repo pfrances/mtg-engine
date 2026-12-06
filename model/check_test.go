@@ -390,3 +390,32 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf checks 118.8 that a spell's additional cost that taps, sacrifices or removes counters from the permanent
+// whose ability it would be is rejected, as a spell is none, and that one that pays life, X life included, isn't.
+func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		cost    model.Cost
+		wantErr bool
+	}{
+		{name: "pays_2_life", cost: model.Cost{Life: 2}},
+		{name: "pays_x_life", cost: model.Cost{XLife: true}},
+		{name: "taps_itself", cost: model.Cost{Tap: true}, wantErr: true},
+		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
+		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Instant(model.CopiableValues{Name: "Test Spell", AdditionalCost: tc.cost}, model.Do(nothing))
+
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}

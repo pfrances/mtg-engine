@@ -23,13 +23,7 @@ type Cost struct {
 	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
 	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
-	RemoveCounters CounterCost
-}
-
-// CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.
-type CounterCost struct {
-	Kind CounterKind
-	N    int
+	RemoveCounters model.CounterCost
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),

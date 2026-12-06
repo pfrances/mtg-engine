@@ -56,13 +56,10 @@ func TestRule701_21a_DefaultChooserSacrificesTheOldestPermanent(t *testing.T) {
 }
 
 // sacrificeTwoDef returns the definition of an instant, outside the catalog, reading "Each opponent sacrifices two creatures of their choice".
-func sacrificeTwoDef() *engine.CardDef {
-	return &engine.CardDef{
-		Name: "Test Edict", Types: engine.NewTypeSet(engine.CardTypeInstant),
-		Abilities: []engine.Ability{{Effects: []engine.Effect{{
-			Kind: engine.EffectKindSacrifice, Players: engine.PlayersEachOpponent, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}, Amount: engine.Fixed(2),
-		}}}},
-	}
+func sacrificeTwoDef() *model.OracleCard {
+	return model.Instant(model.CopiableValues{Name: "Test Edict"}, model.Do(func(ctx model.Ctx) {
+		ctx.SacrificeChosen(2, model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}, ctx.Opponents()...)
+	}))
 }
 
 // TestRule701_21a_PlayerChoosesWhatTheySacrifice checks 701.21a: a player told to sacrifice some permanents chooses them among those they control, as many as the effect says;

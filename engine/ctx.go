@@ -92,7 +92,7 @@ func (g *Game) withFaceUp(obj model.Object, as string) model.Object {
 	obj.As = as
 	card := g.cards[g.objects[obj.ID].card].def
 	if i := slices.IndexFunc(card.forms, func(f form) bool { return f.name == as }); i >= 0 && card.forms[i].transformed {
-		obj.Transformed, obj.FrontCost = true, card.Cost
+		obj.Transformed, obj.FrontCost = true, card.ManaCost
 	}
 	return obj
 }
@@ -107,14 +107,14 @@ func (v *view) Players() []PlayerID { return v.g.inAPNAPOrder() }
 type resolution struct {
 	view
 
-	ctx *ResolveCtx
+	object ObjectID // the spell or ability resolving
 }
 
 var _ model.Ctx = (*resolution)(nil)
 
 // end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
 func (r *resolution) end() {
-	r.g = &Game{cards: []card{{def: &CardDef{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
+	r.g = &Game{cards: []card{{def: &entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
@@ -190,7 +190,7 @@ func (r *resolution) choose(p PlayerID, c Choice) []Option {
 	if !ok {
 		return nil
 	}
-	c.Player, c.Object = p, r.ctx.object
+	c.Player, c.Object = p, r.object
 	c.Most = min(c.Most, len(c.Options))
 	c.Least = max(min(c.Least, c.Most), 0)
 	return r.g.choose(c)
@@ -234,7 +234,7 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 	if token.Check() != nil {
 		return nil
 	}
-	def := definition(token.Front())
+	def := newEntry(token)
 	var created []ObjectID
 	r.g.beginSimultaneous()
 	for range max(n, 0) {
@@ -346,7 +346,7 @@ func (r *resolution) MayPayLife(p PlayerID, n int) bool {
 	return true
 }
 
-func (r *resolution) Proliferate() { r.g.proliferate(r.you, r.ctx.object) }
+func (r *resolution) Proliferate() { r.g.proliferate(r.you, r.object) }
 
 func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	if !isCounterKind(kind) {
@@ -393,7 +393,7 @@ func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool
 	if !ok {
 		return 0, false
 	}
-	found = r.g.search(p, f, r.ctx.object)
+	found = r.g.search(p, f, r.object)
 	return found, found != 0
 }
 
@@ -425,7 +425,7 @@ func (r *resolution) ReturnToHand(ids ...ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []model.LeftZone {
-	return r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.ctx.object)
+	return r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {

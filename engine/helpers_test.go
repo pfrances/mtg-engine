@@ -34,8 +34,7 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	return catalog
 }
 
-// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog:
-// they prevail over the engine's own cards with the same name.
+// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog.
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()
 
