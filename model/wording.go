@@ -29,6 +29,8 @@ type Players interface {
 // Recipients is players or objects a trigger event names as what is dealt damage (120.1) or attacked (508.1b): [Objects] or [Players].
 type Recipients interface {
 	recipient(v View, r Recipient) (key Recipient, ok bool)
+	// check returns why it names nothing, if it doesn't.
+	check() error
 }
 
 // AnObject is "a [filter]", "another [filter]" or "this [object]": the ability triggers for each object the event happens to (603.2c).
@@ -42,6 +44,13 @@ func This() AnObject { return AnObject{ObjectFilter{This: true}} }
 
 func (o AnObject) object(v View, id ObjectID) (Recipient, bool) {
 	return RecipientObject(id), o.filter.Matches(v, v.Object(id))
+}
+
+func (o AnObject) check() error {
+	if o.filter.This && o.filter.Another {
+		return errors.New("\"this\" and \"another\" object at once")
+	}
+	return nil
 }
 
 func (o AnObject) recipient(v View, r Recipient) (Recipient, bool) { return objectRecipient(o, v, r) }
@@ -59,6 +68,8 @@ func (o SomeObjects) object(v View, id ObjectID) (Recipient, bool) {
 	}
 	return Recipient{}, o.filter.Matches(v, obj)
 }
+
+func (SomeObjects) check() error { return nil }
 
 func (o SomeObjects) recipient(v View, r Recipient) (Recipient, bool) {
 	return objectRecipient(o, v, r)
@@ -88,6 +99,8 @@ func (s Player) player(v View, p PlayerID) (Recipient, bool) {
 	return RecipientPlayer(p), s.relation.Allows(p, v.You())
 }
 
+func (Player) check() error { return nil }
+
 func (s Player) recipient(v View, r Recipient) (Recipient, bool) { return playerRecipient(s, v, r) }
 
 // SomePlayers is "one or more players": the ability triggers once for all the players the event happens to at once (603.2c).
@@ -97,6 +110,8 @@ type SomePlayers struct{}
 func OneOrMorePlayers() SomePlayers { return SomePlayers{} }
 
 func (SomePlayers) player(View, PlayerID) (Recipient, bool) { return Recipient{}, true }
+
+func (SomePlayers) check() error { return nil }
 
 func (s SomePlayers) recipient(v View, r Recipient) (Recipient, bool) {
 	return playerRecipient(s, v, r)
@@ -115,7 +130,7 @@ func Enters(o Objects) TriggerCondition[List[EnteredZone]] {
 	return occurrences(func(v View, e EnteredZone) (k key, _ EnteredZone, ok bool) {
 		k[0], ok = o.object(v, e.Object)
 		return k, e, ok && e.To == ZoneBattlefield
-	})
+	}, o)
 }
 
 // Dies is "[objects] die" (700.4), which looks back at them as they were on the battlefield (603.10a).
@@ -123,7 +138,7 @@ func Dies(o Objects) TriggerCondition[List[LeftZone]] {
 	return occurrences(func(v View, e LeftZone) (k key, _ LeftZone, ok bool) {
 		k[0], ok = o.object(v, e.Object)
 		return k, e, ok && e.Dies()
-	})
+	}, o)
 }
 
 // LeavesTheBattlefield is "[objects] leave the battlefield" (603.6c), which looks back at them as they were there (603.10a).
@@ -131,7 +146,7 @@ func LeavesTheBattlefield(o Objects) TriggerCondition[List[LeftZone]] {
 	return occurrences(func(v View, e LeftZone) (k key, _ LeftZone, ok bool) {
 		k[0], ok = o.object(v, e.Object)
 		return k, e, ok && e.From == ZoneBattlefield
-	})
+	}, o)
 }
 
 // Transforms is "[permanents] transform" (701.27), each as it is immediately after it does so:
@@ -140,7 +155,7 @@ func Transforms(o Objects) TriggerCondition[List[Transformed]] {
 	return occurrences(func(v View, e Transformed) (k key, _ Transformed, ok bool) {
 		k[0], ok = o.object(v, e.Object)
 		return k, e, ok
-	})
+	}, o)
 }
 
 // Attacks is "[creatures] attack [whom]" (508.3a), or "[a player] attacks [whom]" (508.3d-e) for players, once for all the creatures they attack with:
@@ -157,7 +172,7 @@ func Attacks(who Recipients, whom ...Recipients) TriggerCondition[List[AttackerD
 			k[1], ok = whom[0].recipient(v, e.Attacked)
 		}
 		return k, e, ok
-	})
+	}, append([]Recipients{who}, whom...)...)
 }
 
 // errTooManyRecipients is why an event with more than one "whom" isn't a trigger condition.
@@ -177,7 +192,7 @@ func DealCombatDamage(who Objects, to Recipients) TriggerCondition[List[CombatDa
 			k[1], ok = to.recipient(v, e.To)
 		}
 		return k, CombatDamage{e, v.Object(e.Source).Controller}, ok && e.Combat
-	})
+	}, who, to)
 }
 
 // BecomesTheTargetOf is "[permanents] become the target of [spells]" (115.1, 112.1).
@@ -187,7 +202,7 @@ func BecomesTheTargetOf(what, of Objects) TriggerCondition[List[BecameTarget]] {
 			k[1], ok = of.object(v, e.Of)
 		}
 		return k, e, ok && v.Object(e.Object).Kind == ObjectKindPermanent && v.Object(e.Of).Kind == ObjectKindSpell
-	})
+	}, what, of)
 }
 
 // Cast is "[players] cast [spells]" (601.2i); "when you cast this spell" can trigger only from the stack (113.6k).
@@ -197,7 +212,7 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 			k[1], ok = spell.object(v, e.Spell)
 		}
 		return k, e, ok
-	})
+	}, who, spell)
 	if this, ok := spell.(AnObject); ok && this.filter.This {
 		c = c.TriggeringFrom(ZoneStack)
 	}
@@ -209,7 +224,7 @@ func Proliferate(who Players) TriggerCondition[List[Proliferated]] {
 	return occurrences(func(v View, e Proliferated) (k key, _ Proliferated, ok bool) {
 		k[0], ok = who.player(v, e.Player)
 		return k, e, ok
-	})
+	}, who)
 }
 
 // BeginningOf is "at the beginning of [whose] [step]" (603.2b): "your end step", "each opponent's upkeep", or "the end step" of every turn for [APlayer].
@@ -222,6 +237,13 @@ type key [2]Recipient
 
 // occurrences is the trigger condition of the events of type E the function finds, those with the same key being one occurrence (603.2c),
 // which determines what the function says of each of them, in order.
-func occurrences[E comparableEvent, D comparable](find func(View, E) (key, D, bool)) TriggerCondition[List[D]] {
-	return inGroups(find, func(_ key, found []D) List[D] { return ListOf(found...) })
+// The parts are those the event names, which say why they name nothing, if they don't.
+func occurrences[E comparableEvent, D comparable](find func(View, E) (key, D, bool), parts ...Recipients) TriggerCondition[List[D]] {
+	c := inGroups(find, func(_ key, found []D) List[D] { return ListOf(found...) })
+	for _, p := range parts {
+		if err := p.check(); err != nil {
+			c = c.failing(err)
+		}
+	}
+	return c
 }
