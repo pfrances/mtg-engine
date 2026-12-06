@@ -70,9 +70,9 @@ type Game struct {
 	effectsMade int
 	// clock gives timestamps: an object one as it enters a zone (613.7d), a continuous effect one as it is created (613.7b).
 	clock int
-	// layerSources counts the permanents on the battlefield whose card has a static ability that applies in a layer ([model.Statics].Layered):
-	// while there is none, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
-	layerSources int
+	// layerSourcesAt is the generation plus one at which hasLayerSources was deduced ([Game.anyLayerSources]); 0 before the first.
+	layerSourcesAt  int
+	hasLayerSources bool
 	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]), and layerCache is the table of its characteristics
 	// computed at one of them; nil until one is.
 	generation int
