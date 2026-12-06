@@ -353,8 +353,14 @@ func Timestamp(g *Game, id ObjectID) int { return g.objects[id].timestamp }
 // TransformPermanent transforms the permanent, as if a spell or ability had, and returns the permanents that did.
 func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	setUp(g)
-	if g.transform(id) {
-		return []ObjectID{id}
-	}
-	return nil
+	var transformed []ObjectID
+	_ = g.act(func(g *Game) error {
+		transformed = nil // an act may be done again to be checked (Config.Verify)
+		if g.transform(id) {
+			transformed = []ObjectID{id}
+		}
+		g.retainPriority() // the abilities that triggered go on the stack
+		return nil
+	})
+	return transformed
 }
