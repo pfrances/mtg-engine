@@ -75,6 +75,10 @@ type object struct {
 	// attachedTo is the object the permanent is attached to (303.4b); 0 for none. bestowed reports whether the spell or permanent is bestowed (702.103b).
 	attachedTo ObjectID
 	bestowed   bool
+	// copying is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
+	// nil for a permanent that isn't a copy. The effect itself, in [Game.effects], applies them in layer 1 to its characteristics.
+	// TODO(707.4): a permanent that becomes a copy of another while it stays on the battlefield, with the copy effects after the first.
+	copying *face
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
 	turnedOver, sourceTurnedOver int
 }
@@ -283,9 +287,15 @@ func (g *Game) tableOf(others []ObjectID, form func(ObjectID) string, begin *beg
 	return table
 }
 
-// copiable returns what layer 1 starts from (613.2): the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b).
-// A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
-func (g *Game) copiable(id ObjectID, as string) *face { return g.faceDef(g.objects[id].card, as) }
+// copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
+// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
+// What reads the abilities of an object reads these, which the other layers don't change (613.1f).
+func (g *Game) copiable(id ObjectID, as string) *face {
+	if o := &g.objects[id]; o.copying != nil && as == o.form {
+		return o.copying
+	}
+	return g.faceDef(g.objects[id].card, as)
+}
 
 // def returns the definition of the object as it is: the face of its card that is up, "" for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
@@ -308,7 +318,8 @@ const (
 	mvOwn mvRule = iota
 	// mvFront is from the mana cost of its card's front face: the back face of a nonmodal double-faced permanent or spell (202.3b, 712.6b, 712.6d).
 	mvFront
-	// mvZero is 0: a copy of the back face of a nonmodal double-faced object (202.3b, 712.6d). No copy effect exists yet to give it.
+	// mvZero is 0: a copy of the back face of a nonmodal double-faced object (202.3b, 712.6d).
+	// A copy has the mana cost of the face it copies, which that back face has none of, so the copy is mvOwn and 0 (707.2); nothing gives mvZero yet.
 	mvZero
 )
 
@@ -321,12 +332,16 @@ func (g *Game) mvRuleOf(card CardID, as string) mvRule {
 	return mvOwn
 }
 
-// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in.
+// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
 func (g *Game) printed(id ObjectID, as string) characteristics {
-	def := g.copiable(id, as)
+	return valuesAs(g.faceDef(g.objects[id].card, as), g.mvRuleOf(g.objects[id].card, as))
+}
+
+// valuesAs returns the characteristics that are the copiable values of the face (707.2), with the mana value calculated as mv says.
+func valuesAs(def *face, mv mvRule) characteristics {
 	c := characteristics{
 		values:       def,
-		mv:           g.mvRuleOf(g.objects[id].card, as),
+		mv:           mv,
 		name:         def.Name,
 		cost:         def.ManaCost,
 		supertypes:   def.Supertypes,
@@ -428,19 +443,24 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 	c := card{def: def, owner: owner, commander: commander}
 	for _, f := range def.faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
-		for i := range f.abilities {
-			zones, kinds := f.abilities[i].triggersIn()
-			c.triggerZones |= zones
-			c.triggerKinds |= kinds
-			for z := range model.Zone(len(g.triggerKinds)) {
-				if zones.Has(z) {
-					g.triggerKinds[z] |= kinds
-				}
-			}
-		}
+		g.noteTriggers(&c, f)
 	}
 	g.cards = append(g.cards, c)
 	return CardID(len(g.cards) - 1)
+}
+
+// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
+func (g *Game) noteTriggers(c *card, f *face) {
+	for i := range f.abilities {
+		zones, kinds := f.abilities[i].triggersIn()
+		c.triggerZones |= zones
+		c.triggerKinds |= kinds
+		for z := range model.Zone(len(g.triggerKinds)) {
+			if zones.Has(z) {
+				g.triggerKinds[z] |= kinds
+			}
+		}
+	}
 }
 
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
@@ -525,6 +545,10 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if left, enters := g.attachingAsItEnters(&m); !enters {
 		return left
 	}
+	var copying *face
+	if to == zoneBattlefield && p.AsCopy != nil {
+		copying = g.copyingAsItEnters(m, p.AsCopy)
+	}
 	g.takeOut(id)
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
@@ -532,9 +556,13 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	o := object{card: g.objects[id].card, zone: to, controller: g.controllerIn(id, to, p.Controller), enteredTurn: g.turn}
 	if to == zoneBattlefield {
 		o.form, o.tapped, o.bestowed = m.as, p.Tapped, m.bestowed
-		o.altCost = m.altCost
+		o.altCost, o.copying = m.altCost, copying
 	}
 	moved := g.putObject(o)
+	if copying != nil {
+		g.noteTriggers(&g.cards[o.card], copying)
+		g.addEffect(continuousEffect{layer: layerCopy, affected: []ObjectID{moved}, copying: copying, source: moved, you: o.controller, duration: durationObjects}) // 613.2a
+	}
 	if to == zoneLibrary && p.Bottom {
 		library := g.zoneList(zoneLibrary, g.owner(moved))
 		copy((*library)[1:], (*library)[:len(*library)-1])

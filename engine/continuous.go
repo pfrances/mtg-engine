@@ -48,6 +48,8 @@ type continuousEffect struct {
 	// keywords are what a layerAbility effect gives each object it affects (613.1f), once it has them lose all their abilities if loseAll.
 	keywords model.KeywordSet
 	loseAll  bool
+	// copying are the copiable values a layerCopy effect gives each object it affects (613.2a, 707.2), which replace those it had: what it copied, with its exceptions (707.9).
+	copying *face
 	// cast are the rules about casting it holds ([model.Ctx.Allow]): it applies in no layer, and the pipeline reads it (601.3).
 	// source is what created it and you the player its rules call "you".
 	cast   *model.CastRules
@@ -492,6 +494,8 @@ func applyEffect(e *continuousEffect, table []layeredRow) {
 // apply applies the resolution's effect, in its layer, to the characteristics of an object it affects.
 func (e *continuousEffect) apply(c *characteristics) {
 	switch e.layer {
+	case layerCopy:
+		*c = valuesAs(e.copying, mvOwn)
 	case layerAbility:
 		if e.loseAll {
 			c.loseAll()
@@ -500,7 +504,7 @@ func (e *continuousEffect) apply(c *characteristics) {
 	case layerPTModify:
 		c.power += e.power
 		c.toughness += e.toughness
-	case layerCopy, layerControl, layerText, layerType, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
+	case layerControl, layerText, layerType, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
 	}
 }
 
