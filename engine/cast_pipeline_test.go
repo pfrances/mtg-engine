@@ -163,36 +163,17 @@ func TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow(t *testing.T) {
 	wantOffers(t, g, "Grizzly Bears") // once each turn: used up
 }
 
-// understudy is a permanent that gives the permission Lurrus of the Dream-Den gives, with no supertype: two Lurrus can't stay on the battlefield together (704.5j).
-func understudy() *model.OracleCard {
-	const name = "Lurrus's Understudy"
-	return model.Permanent(model.CopiableValues{
-		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{
-			From: model.ZoneGraveyard, PerTurn: 1, OnYourTurn: true,
-			Spells:    func(_ model.View, c model.Casting) bool { return c.Spell.Types.IsPermanent() },
-			ManaValue: model.Always(model.AtMost(2)),
-		}}}},
-	})
-}
-
-// TestRule601_3_WhichPermissionIsThePlayersChoice checks 601.3: Lurrus and a permanent with the same permission: which permission is the player's choice.
+// TestRule601_3_WhichPermissionIsThePlayersChoice checks 601.3: Lurrus and Karador: which permission is the player's choice.
 func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	t.Parallel()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, understudy())}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
-	}
-	g := mustNewGameFrom(t, cfg)
-	passAll(g) // upkeep
-	passAll(g) // draw
+	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-	engine.PutOntoBattlefield(g, 0, "Lurrus's Understudy")
+	engine.PutOntoBattlefield(g, 0, "Karador, Ghost Chieftain")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	lurrus := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)}
-	other := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus's Understudy", Cost: manaCost(1, G)}
+	other := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Karador, Ghost Chieftain", Cost: manaCost(1, G)}
 	wantOffers(t, g, "Grizzly Bears", lurrus, other, lurrus, other) // two cards, two permissions each
 	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen} {
 		engine.AddMana(g, 0, c)
@@ -210,7 +191,7 @@ func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
 	mustResolveStack(t, g)
 	// The other one is left, and is the only one now.
-	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus's Understudy", Cost: manaCost(1, G), Payable: true})
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Karador, Ghost Chieftain", Cost: manaCost(1, G), Payable: true})
 	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{})
 }
 
