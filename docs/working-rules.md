@@ -1,6 +1,6 @@
 # Working rules for cards and the engine
 
-Rules the user set while exploring how cards and rules are written (branch `explore/cast-pipeline`). They apply to every change, by a person or an agent. `CLAUDE.md` covers the general workflow, and `docs/go-style-guide/` covers Go style.
+Rules the user set while exploring how cards and rules are written (on the `explore/cast-pipeline` branch, now merged). They apply to every change, by a person or an agent. `CLAUDE.md` covers the general workflow, and `docs/go-style-guide/` covers Go style.
 
 ## Sources
 
