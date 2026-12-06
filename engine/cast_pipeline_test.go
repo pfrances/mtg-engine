@@ -777,6 +777,20 @@ func TestRule118_3_ActionsCountsAllTheManaOfASource(t *testing.T) {
 	wantOffers(t, g, "Arcane Signet", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2), Payable: true})
 }
 
+// TestRule118_3_ActionsChoosesTheColorOfEachSource checks 118.3, 605.3b: Ezuri, Stalker of Spheres ({2}{G}{U}) is payable with Chromatic Lantern, an Island and two Plains,
+// as the player taps Chromatic Lantern for {G}: a source of a color of their choice pays the symbol no other source can.
+func TestRule118_3_ActionsChoosesTheColorOfEachSource(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Ezuri, Stalker of Spheres")
+	for _, name := range []string{"Chromatic Lantern", "Island", "Plains", "Plains"} {
+		engine.PutOntoBattlefield(g, 0, name)
+	}
+	wantOffers(t, g, "Ezuri, Stalker of Spheres",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorGreen, engine.ColorBlue), Payable: true})
+}
+
 // TestRule118_3_ActionsSkipsASourceThatDealsDamage checks 118.3: Ancient Tomb deals damage as it taps, so the cast never taps it for the player: {2} isn't payable with it alone.
 func TestRule118_3_ActionsSkipsASourceThatDealsDamage(t *testing.T) {
 	t.Parallel()

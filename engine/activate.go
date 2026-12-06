@@ -78,7 +78,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
-	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
+	if err := g.checkCost(p, id, a.Cost, choices.X, nil); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
 	g.activate(p, id, a, choices)
@@ -138,17 +138,17 @@ func (c Cost) life(x int) int {
 
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
+// The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
+func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) error {
 	if !legalX(c, x) {
 		return ErrIllegalX // 107.1b, 107.3
 	}
-	if c.Tap && g.objects[id].tapped {
-		return ErrTapped // 107.5
+	if c.Tap {
+		if err := g.checkTap(id); err != nil {
+			return err // 107.5, 302.6, 602.5a
+		}
 	}
-	if c.Tap && g.isSummoningSick(id) {
-		return ErrSummoningSick // 302.6, 602.5a
-	}
-	if !g.players[p].pool.CanPay(c.Mana.WithX(x)) {
+	if !canPayWith(g.players[p].pool, c.Mana.WithX(x), sources) {
 		return ErrNotEnoughMana // 118.3
 	}
 	if life := c.life(x); life > 0 && g.players[p].life < life {

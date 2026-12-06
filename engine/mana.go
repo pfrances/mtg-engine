@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -164,17 +165,10 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if !g.hasPriority(p) {
 		return ErrNoPriority // 605.3a
 	}
-	perm := g.permanentControlledBy(p, id)
-	if perm == nil {
+	if g.permanentControlledBy(p, id) == nil {
 		return ErrNoSuchPermanent
 	}
-	if perm.tapped {
-		return ErrTapped
-	}
-	if g.isSummoningSick(id) {
-		return ErrSummoningSick // 302.6
-	}
-	return nil
+	return g.checkTap(id)
 }
 
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the permanent deals them the damage, if any;
@@ -192,4 +186,141 @@ func (g *Game) ManaInPool(p PlayerID, c Color) int {
 		return 0
 	}
 	return g.players[p].pool[c]
+}
+
+// manaSource is a permanent the game could tap for mana to pay a cost for its controller (601.2g), with what each way of activating its mana abilities adds.
+type manaSource struct {
+	id      ObjectID
+	options []manaOption
+}
+
+// manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, and the mana it adds (605.3b).
+type manaOption struct {
+	ability int
+	color   Color
+	mana    Mana
+}
+
+// manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g): those that can be tapped for mana,
+// with each way of activating their mana abilities. An ability that deals damage, such as Ancient Tomb's, is left out: damage can't be undone,
+// so the game never activates it for a cast that may turn out illegal (see [Game.activateManaAbilities]), and the player activates it themselves.
+func (g *Game) manaAvailable(p PlayerID) []manaSource {
+	var sources []manaSource
+	for _, id := range g.permanentsControlledBy(p) {
+		if !g.canTapForMana(id) {
+			continue
+		}
+		var options []manaOption
+		for i, a := range g.characteristics(id).abilities {
+			if !a.Mana.Exists() || a.Mana.Damage > 0 {
+				continue
+			}
+			for color := Color(0); color <= ColorColorless; color++ {
+				mana, err := g.manaAdded(p, a.Mana, ManaChoice{Ability: i, Color: color})
+				if err != nil {
+					continue
+				}
+				options = append(options, manaOption{ability: i, color: color, mana: mana})
+				if a.Mana.Kind == model.ManaAbilityKindFixed {
+					break // it makes no choice of color
+				}
+			}
+		}
+		if len(options) > 0 {
+			sources = append(sources, manaSource{id: id, options: options})
+		}
+	}
+	return sources
+}
+
+// canTapForMana reports whether the permanent can be tapped to activate one of its mana abilities: see [Game.checkTap].
+func (g *Game) canTapForMana(id ObjectID) bool { return g.checkTap(id) == nil }
+
+// checkTap returns why the permanent can't be tapped to pay a {T} cost, if it can't: it is already tapped (107.5),
+// or it is a creature its controller hasn't controlled continuously since their most recent turn began (302.6).
+func (g *Game) checkTap(id ObjectID) error {
+	if g.objects[id].tapped {
+		return ErrTapped
+	}
+	if g.isSummoningSick(id) {
+		return ErrSummoningSick
+	}
+	return nil
+}
+
+// canPayWith reports whether the mana in the pool, with one way of activating each of the sources at most, pays the cost, X already a number (118.3, 107.3a):
+// whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left.
+func canPayWith(pool Mana, cost ManaCost, sources []manaSource) bool {
+	need := unpaid(cost, pool)
+	if need == (ManaCost{}) {
+		return true
+	}
+	type state struct {
+		source int
+		need   ManaCost
+	}
+	failed := map[state]bool{} // what is left to pay, which the sources from that one on can't pay
+	var pays func(i int, need ManaCost) bool
+	pays = func(i int, need ManaCost) bool {
+		if need == (ManaCost{}) {
+			return true
+		}
+		if i == len(sources) || failed[state{i, need}] {
+			return false
+		}
+		for _, o := range sources[i].options { // mana added never makes a cost harder to pay, so each source is used
+			if pays(i+1, unpaid(need, o.mana)) {
+				return true
+			}
+		}
+		failed[state{i, need}] = true
+		return false
+	}
+	return pays(0, need)
+}
+
+// unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).
+func unpaid(cost ManaCost, mana Mana) ManaCost {
+	rest := 0
+	for color, n := range mana {
+		paid := min(n, cost.Symbols[color])
+		cost.Symbols[color] -= paid
+		rest += n - paid
+	}
+	cost.Generic = max(cost.Generic-rest, 0)
+	return cost
+}
+
+// helpfulMana returns the ways player p could activate a mana ability of the sources that aren't in skip, among those the game could activate for them (see [Game.manaAvailable]),
+// whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources.
+func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID) []Option {
+	sources := slices.DeleteFunc(g.manaAvailable(p), func(s manaSource) bool { return slices.Contains(skip, s.id) })
+	var options []Option
+	for i, s := range sources {
+		others := slices.Delete(slices.Clone(sources), i, i+1)
+		for _, o := range s.options {
+			after := withMana(pool, o.mana)
+			if shortfall(cost, pool) <= shortfall(cost, after) || !canPayWith(after, cost, others) {
+				continue
+			}
+			options = append(options, Option{Kind: OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
+		}
+	}
+	return options
+}
+
+// withMana returns the pool with the mana added.
+func withMana(pool Mana, mana Mana) Mana {
+	pool.Add(mana)
+	return pool
+}
+
+// shortfall returns how much mana the pool lacks to pay the cost: colored symbols it holds none of, and generic mana beyond what is left.
+func shortfall(cost ManaCost, pool Mana) int {
+	missing, left := 0, 0
+	for color, n := range cost.Symbols {
+		missing += max(n-pool[color], 0)
+		left += max(pool[color]-n, 0)
+	}
+	return missing + max(cost.Generic-left, 0)
 }

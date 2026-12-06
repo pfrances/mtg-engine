@@ -105,7 +105,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if mode.duringResolution {
 		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting
 	}
-	if err := g.checkCost(p, id, cost, choices.X); err != nil {
+	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
 		undo()
 		stage := CastStagePayment
 		if errors.Is(err, ErrIllegalX) {
