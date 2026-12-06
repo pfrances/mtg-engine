@@ -9,7 +9,7 @@ import (
 
 // card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in [Game.cards].
 type card struct {
-	def       *entry
+	entry     *entry
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1), which an effect creates ([Game.createToken]) and which ceases to exist anywhere but on the battlefield (704.5d).
@@ -30,8 +30,9 @@ type card struct {
 // which the layers compute the same way ([Game.characteristicsIn]). It is comparable, so that it keys what was computed for it.
 type objectState struct {
 	zone zone // the zone it is in, or was last in once gone
-	// form is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e); "" for itself.
-	form string
+	// form is, for a spell or a permanent, the form it has the characteristics of: the alternative characteristics it was cast with (601.3e),
+	// or the face that is up (712.6); "" for the card itself.
+	form model.Form
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).
 	controller PlayerID
 	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost].Becomes), from the time it is put on the stack,
@@ -259,7 +260,7 @@ func (g *Game) layersChanged() { g.generation++ }
 // is counted as what it is now, and nothing keeps a count by hand.
 func (g *Game) anyLayerSources() bool {
 	if g.layerSourcesAt != g.generation+1 {
-		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.def(id).inLayers() })
+		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).inLayers() })
 		g.layerSourcesAt = g.generation + 1
 	}
 	return g.hasLayerSources
@@ -302,24 +303,24 @@ func (g *Game) table(others []ObjectID, stateOf func(ObjectID) objectState) []la
 // copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
 // or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
-func (g *Game) copiable(id ObjectID, as string) *face {
-	if o := &g.objects[id]; o.copying != nil && as == o.form {
+func (g *Game) copiable(id ObjectID, form model.Form) *face {
+	if o := &g.objects[id]; o.copying != nil && form == o.form {
 		return o.copying
 	}
-	return g.faceDef(g.objects[id].card, as)
+	return g.faceOf(g.objects[id].card, form)
 }
 
-// def returns the definition of the object as it is: the face of its card that is up, "" for the front one (712.6e). What reads the abilities of an object,
+// faceUp returns the face of the object that is up, as it is, "" for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
-func (g *Game) def(id ObjectID) *face { return g.copiable(id, g.objects[id].form) }
+func (g *Game) faceUp(id ObjectID) *face { return g.copiable(id, g.objects[id].form) }
 
-// faceDef returns the definition of the card in the form, "" for itself.
-func (g *Game) faceDef(card CardID, as string) *face {
-	def := g.cards[card].def
-	if i := slices.IndexFunc(def.forms, func(f form) bool { return f.name == as }); i >= 0 {
-		return def.forms[i].face
+// faceOf returns the face the card has in the form, "" for itself: its printed values then (601.3e, 712.6).
+func (g *Game) faceOf(card CardID, form model.Form) *face {
+	e := g.cards[card].entry
+	if f, ok := e.form(form); ok {
+		return f.face
 	}
-	return &def.face
+	return &e.face
 }
 
 // mvRule is how an object's mana value is calculated (202.3).
@@ -337,16 +338,16 @@ const (
 
 // mvRuleOf returns how the mana value of the card is calculated in the form, "" for itself: its front face is the one a nonmodal double-faced card's back face
 // has the mana value of (202.3b).
-func (g *Game) mvRuleOf(card CardID, as string) mvRule {
-	if i := slices.IndexFunc(g.cards[card].def.forms, func(f form) bool { return f.name == as }); i >= 0 && g.cards[card].def.forms[i].transformed {
+func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
+	if f, ok := g.cards[card].entry.form(form); ok && f.kind == model.FormKindTransformedBack {
 		return mvFront
 	}
 	return mvOwn
 }
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
-func (g *Game) printed(id ObjectID, as string) characteristics {
-	return valuesAs(g.faceDef(g.objects[id].card, as), g.mvRuleOf(g.objects[id].card, as))
+func (g *Game) printed(id ObjectID, form model.Form) characteristics {
+	return valuesAs(g.faceOf(g.objects[id].card, form), g.mvRuleOf(g.objects[id].card, form))
 }
 
 // valuesAs returns the characteristics that are the copiable values of the face (707.2), with the mana value calculated as mv says.
@@ -478,7 +479,7 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
-	c := card{def: def, owner: owner, commander: commander}
+	c := card{entry: def, owner: owner, commander: commander}
 	for _, f := range def.faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
 		g.noteTriggers(&c, f)
 	}

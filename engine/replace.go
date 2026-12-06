@@ -37,7 +37,7 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 	id := m.id
 	before := g.beforeEvent()
 	var rs []replacementOf
-	def, you := g.def(id), g.controller(id)
+	def, you := g.faceUp(id), g.controller(id)
 	if m.enters.zone == zoneBattlefield {
 		def, you = g.copiable(id, m.enters.form), m.enters.controller // 614.12
 	}
@@ -74,7 +74,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	}
 	b := &beforeEvent{}
 	for _, perm := range g.battlefield {
-		def := g.def(perm)
+		def := g.faceUp(perm)
 		if len(def.Statics.Replacements) == 0 && len(def.Replacements) == 0 {
 			continue
 		}

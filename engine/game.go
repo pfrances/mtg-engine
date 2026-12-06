@@ -137,7 +137,7 @@ func NewGame(cfg Config) (*Game, error) {
 	g := &Game{
 		players: make([]player, len(cfg.Players)),
 		turn:    1,
-		cards:   []card{{def: &entry{}}},
+		cards:   []card{{entry: &entry{}}},
 		objects: make([]object, 1),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,

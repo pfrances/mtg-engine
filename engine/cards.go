@@ -25,9 +25,10 @@ type face struct {
 type entry struct {
 	face
 
-	// forms are the forms it may be cast in besides itself (601.3e), and formsOnly reports whether it may be cast in those only: a split card (709.3).
-	forms     []form
-	formsOnly bool
+	// forms are the forms it may have besides its own characteristics (601.3e, 712.6), and castAsItself reports whether it may be cast as itself too,
+	// which a split card may not (709.3).
+	forms        []castForm
+	castAsItself bool
 }
 
 // faces returns the faces the card may have up, its own and those of its forms.
@@ -39,15 +40,31 @@ func (e *entry) faces() []*face {
 	return faces
 }
 
-// form is a form a card may be cast in: what the spell, and the permanent it becomes, are then (709.3b, 716.3b, 719.3b).
-type form struct {
-	name     string
-	face     *face
-	fromHand bool // fused, from the hand only (702.102a)
-	// transformed reports whether it is the back face of a nonmodal double-faced card, cast so only "transformed" (712.8a).
-	transformed bool
-	// back reports whether it is the back face of a double-faced card, modal or not, which a permanent transforms into (701.27a).
-	back bool
+// form returns the form of that name the card may have; ok is false for "", the card itself, and a name it has none of.
+func (e *entry) form(name model.Form) (f castForm, ok bool) {
+	for _, f := range e.forms {
+		if f.name == name {
+			return f, true
+		}
+	}
+	return castForm{}, false
+}
+
+// backFace returns the back face of the double-faced card (712.1), the form a permanent turns over to when it transforms (701.27a); ok is false for another card.
+func (e *entry) backFace() (f castForm, ok bool) {
+	for _, f := range e.forms {
+		if f.kind.Back() {
+			return f, true
+		}
+	}
+	return castForm{}, false
+}
+
+// castForm is a castForm a card may have: what the spell, and the permanent it becomes, are when cast in it (709.3b, 716.3b, 719.3b), or the face it has up (712.6).
+type castForm struct {
+	name model.Form
+	face *face
+	kind model.FormKind
 }
 
 // inLayers reports whether the card has a static ability that applies in a layer (613.1), which a grant to itself is on the battlefield.

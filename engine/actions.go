@@ -28,7 +28,7 @@ const (
 type CastWay struct {
 	From model.Zone
 	Cost string
-	As   string
+	Form model.Form
 }
 
 // fromWhereItIs reports whether the way leaves the zone unsaid, as [CastChoices] may: the card is cast from the zone it is in.
@@ -47,7 +47,7 @@ type Proposal struct {
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
-	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices]. For ActionPlayLand only its Way.As is set: the face to play as the land (712.9),
+	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices]. For ActionPlayLand only its Way.Form is set: the face to play as the land (712.9),
 	// which [Game.PlayLandAs] takes.
 	Proposal
 
@@ -78,7 +78,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
 		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.landFaces(newCastCtx(p, id)) {
-				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Way: CastWay{As: face}, Payable: true})
+				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
 			}
 		}
 	}

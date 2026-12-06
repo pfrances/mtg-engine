@@ -88,11 +88,11 @@ func (g *Game) objectIn(id ObjectID, c characteristics, st objectState) model.Ob
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
 		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: st.zone,
 		Owner: g.owner(id), Controller: st.controller, Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped,
-		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, As: st.form,
+		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, Form: st.form,
 	}
 	switch c.mv {
 	case mvFront:
-		obj.Transformed, obj.FrontCost = true, g.cards[o.card].def.ManaCost
+		obj.Transformed, obj.FrontCost = true, g.cards[o.card].entry.ManaCost
 	case mvZero:
 		obj.Transformed = true // with no mana cost to calculate it from
 	case mvOwn:
@@ -117,7 +117,7 @@ var _ model.Ctx = (*resolution)(nil)
 
 // end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
 func (r *resolution) end() {
-	r.g = &Game{cards: []card{{def: &entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
+	r.g = &Game{cards: []card{{entry: &entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {

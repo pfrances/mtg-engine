@@ -55,7 +55,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	}
 	choices.Way = g.chooseForm(p, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != choices.Way })
-	for i := range g.copiable(id, choices.Way.As).OptionalCosts {
+	for i := range g.copiable(id, choices.Way.Form).OptionalCosts {
 		with := append(slices.Clone(choices.Optional), i)
 		if j := slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, with) }); j >= 0 && g.payableNow(cc, begin[j]) &&
 			len(g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []Option{{Kind: OptionKindDo, Number: i}}, Most: 1})) > 0 {
@@ -76,9 +76,9 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 		choices.Modes = modes
 	}
 	choices.Targets = targets
-	if candidates := g.paidCandidates(p, id, choices.Way.As); len(candidates) > 0 {
+	if candidates := g.paidCandidates(p, id, choices.Way.Form); len(candidates) > 0 {
 		action := model.ActionSacrifice
-		if g.copiable(id, choices.Way.As).AdditionalCost.Sacrifice == nil {
+		if g.copiable(id, choices.Way.Form).AdditionalCost.Sacrifice == nil {
 			action = 0
 		}
 		for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: objectOptions(candidates), Least: 1, Most: 1}) {
@@ -102,13 +102,13 @@ func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) Cas
 			ways = append(ways, c.Way)
 		}
 	}
-	slices.SortStableFunc(ways, func(a, b CastWay) int { return cmp.Compare(a.As, b.As) })
+	slices.SortStableFunc(ways, func(a, b CastWay) int { return cmp.Compare(a.Form, b.Form) })
 	if len(ways) == 1 {
 		return ways[0]
 	}
 	options := make([]Option, len(ways))
 	for i, w := range ways {
-		options[i] = Option{Kind: OptionKindText, Number: i, Text: w.As}
+		options[i] = Option{Kind: OptionKindText, Number: i, Text: string(w.Form)}
 	}
 	chosen := g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]

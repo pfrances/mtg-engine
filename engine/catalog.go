@@ -39,9 +39,9 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 
 // newEntry returns the entry of the card, which has been checked.
 func newEntry(card *model.OracleCard) *entry {
-	e := &entry{face: *newFace(card.Front()), formsOnly: !card.CastAsItself()}
+	e := &entry{face: *newFace(card.Front()), castAsItself: card.CastAsItself()}
 	for _, f := range card.Forms() {
-		e.forms = append(e.forms, form{name: f.Name, face: newFace(f.Values), fromHand: f.FromHand, transformed: f.Transformed, back: f.Back})
+		e.forms = append(e.forms, castForm{name: f.Name, face: newFace(f.Values), kind: f.Kind})
 	}
 	return e
 }

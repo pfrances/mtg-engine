@@ -41,7 +41,7 @@ func TestRule712_6e_AModalDoubleFacedBackFaceHasItsOwnManaValue(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutInHand(g, 0, valentin)[0]
-	mustCastID(t, g, 0, id, engine.CastChoices{Way: engine.CastWay{As: lisette}}, G, G, B, B)
+	mustCastID(t, g, 0, id, engine.CastChoices{Way: engine.CastWay{Form: lisette}}, G, G, B, B)
 	if got := engine.ManaValue(g, lastIn(g.Stack())); got != 4 {
 		t.Errorf("ManaValue(Lisette spell) = %d, want 4", got)
 	}

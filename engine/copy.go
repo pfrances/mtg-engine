@@ -44,7 +44,7 @@ func (g *Game) copyCard(id ObjectID) ObjectID {
 	if o.zone == zoneBattlefield || o.zone == zoneStack || o.zone == zoneNone {
 		return 0
 	}
-	c := g.newCard(g.cards[o.card].def, g.owner(id), false)
+	c := g.newCard(g.cards[o.card].entry, g.owner(id), false)
 	g.cards[c].copy = true
 	return g.putCard(c, o.zone, g.owner(id))
 }

@@ -113,7 +113,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		}
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(stage, err))
 	}
-	if err = g.checkPaid(p, id, cand.Way.As, choices.Paid); err != nil {
+	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil {
 		undo()
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
@@ -134,7 +134,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.recordTargeted(spell)                                                                      // 601.2c
 	g.payCost(p, spell, cost, choices.X)
-	if g.def(spell).AdditionalCost.Sacrifice != nil {
+	if g.faceUp(spell).AdditionalCost.Sacrifice != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
 	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})

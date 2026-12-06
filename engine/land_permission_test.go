@@ -12,17 +12,17 @@ import (
 )
 
 // landPlays returns the faces of the cards of that name that Actions offers player 0 to play as a land, in order: "" is the card itself.
-func landPlays(g *engine.Game, name string) []string {
-	var faces []string
+func landPlays(g *engine.Game, name string) []model.Form {
+	var faces []model.Form
 	for _, a := range g.Actions(0) {
 		if a.Kind == engine.ActionPlayLand && g.Name(a.Object) == name {
-			faces = append(faces, a.Way.As)
+			faces = append(faces, a.Way.Form)
 		}
 	}
 	return faces
 }
 
-func wantLandPlays(t *testing.T, g *engine.Game, name string, want ...string) {
+func wantLandPlays(t *testing.T, g *engine.Game, name string, want ...model.Form) {
 	t.Helper()
 	if got := landPlays(g, name); !slices.Equal(got, want) {
 		t.Errorf("Actions(0) to play %s as a land, by face = %q, want %q", name, got, want)
