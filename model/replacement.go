@@ -24,6 +24,9 @@ type Replacement struct {
 	Kind    ReplacementKind
 	Applies func(v View, m ProposedMove) bool
 	Modify  func(v View, m ProposedMove) ProposedMove
+	// May is what its controller chooses whether to do as the effect would apply, for an optional one ("may ... instead"): one they decline leaves the event as it is.
+	// The zero value is an effect that applies whenever it can.
+	May Action
 }
 
 // ReplacementKind is what a replacement does that sets its place in the order of 616.1: the zero value is any other, which the affected

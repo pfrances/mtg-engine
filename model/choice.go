@@ -38,7 +38,7 @@ const (
 	ActionPutOntoBattlefield
 	// ActionRemoveCounters is removing counters from an object or a player (122.1).
 	ActionRemoveCounters
-	// ActionReturnToCommandZone is putting a commander into the command zone (903.9a).
+	// ActionReturnToCommandZone is putting a commander into the command zone (903.9a), or into it instead of its owner's hand or library (903.9b).
 	ActionReturnToCommandZone
 	// ActionReturnToHand is returning objects to their owners' hands (402.1).
 	ActionReturnToHand

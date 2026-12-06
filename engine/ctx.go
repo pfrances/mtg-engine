@@ -280,8 +280,8 @@ func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				if left, ok := r.g.draw(p); ok {
-					drawn = append(drawn, left)
+				if left, ok := r.g.draw(p); ok && left.To == zoneHand {
+					drawn = append(drawn, left) // a draw replaced, as by 903.9b, isn't one (121.6c)
 				}
 			}
 		}
