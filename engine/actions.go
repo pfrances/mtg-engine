@@ -17,10 +17,10 @@ var ErrNoSuchWay = errors.New("the card can't be cast that way")
 type ActionKind int
 
 const (
-	ActionPass     ActionKind = iota // pass priority (117.3d)
-	ActionPlayLand                   // play a land, a special action (116.2a, 305.1)
-	ActionCast                       // cast a spell (601.2)
-	ActionActivate                   // activate an activated ability that isn't a mana ability (602.2)
+	ActionKindPass     ActionKind = iota + 1 // pass priority (117.3d)
+	ActionKindPlayLand                       // play a land, a special action (116.2a, 305.1)
+	ActionKindCast                           // cast a spell (601.2)
+	ActionKindActivate                       // activate an activated ability that isn't a mana ability (602.2)
 )
 
 // CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9),
@@ -47,20 +47,21 @@ type Proposal struct {
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
-	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices]. For ActionPlayLand only its Way.Form is set: the face to play as the land (712.9),
+	// Proposal is, for ActionKindCast, how the card is cast: what to pass on in [CastChoices]. For ActionKindPlayLand only its Way.Form is set: the face to play as the land (712.9),
 	// which [Game.PlayLandAs] takes.
 	Proposal
 
 	Kind   ActionKind
 	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
-	// X is, for ActionCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
+	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
-	Ability int // for ActionActivate, the index of the ability
+	Ability int // for ActionKindActivate, the index of the ability
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
 	Cost Cost
-	// Payable reports whether the player has the mana for it, in their pool and from the untapped permanents they could tap for mana, and the rest of the cost.
+	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost.
+	// A mana ability that deals damage, such as Ancient Tomb's, isn't counted: the game never activates it for them (see [Game.activateManaAbilities]).
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
 	// listed unpayable with {B}, though cast at the Scion it costs {B}. It doesn't look at whether there is a legal target either,
 	// nor at mana abilities with a cost of their own.
@@ -74,11 +75,12 @@ func (g *Game) Actions(p PlayerID) []Action {
 	if !g.hasPriority(p) {
 		return nil
 	}
-	actions := []Action{{Kind: ActionPass, Payable: true}}
+	actions := []Action{{Kind: ActionKindPass, Payable: true}}
+	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
 	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
 		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.landFaces(newCastCtx(p, id)) {
-				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
+				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
 			}
 		}
 	}
@@ -89,7 +91,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost := g.totalCost(cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min()),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
 			})
 		}
 	}
@@ -98,7 +100,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			if !a.Activated || a.Mana.Exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
 				continue
 			}
-			actions = append(actions, Action{Kind: ActionActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0, sources)})
 		}
 	}
 	return actions
@@ -115,74 +117,14 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 	return ids
 }
 
-// canAfford reports whether player p could pay the cost of the object, with X at x: the mana from their pool and from tapping the untapped permanents they control
-// that have a mana ability, each for one mana of a color it could produce (a greedy match, which a prototype can live with), and the rest of the cost.
-func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
-	if c.Tap && (g.objects[id].tapped || g.isSummoningSick(id)) {
-		return false
-	}
+// canAfford reports whether player p could pay the cost of the object, with X at x: with the mana in their pool and that of the sources, which they could tap for mana first,
+// except the object itself when the cost taps it (see [Game.checkCost]).
+func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) bool {
 	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
 		return false
 	}
-	if life := c.life(x); life > 0 && g.players[p].life < life {
-		return false
+	if c.Tap {
+		sources = slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return s.id == id })
 	}
-	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
-		return false
-	}
-	need := c.Mana
-	need.Generic += need.X * x
-	pool := g.players[p].pool
-	for color, n := range need.Symbols { // the pool pays the colored symbols first, then the generic
-		paid := min(n, pool[color])
-		need.Symbols[color] -= paid
-		pool[color] -= paid
-	}
-	for _, n := range pool {
-		need.Generic -= n
-	}
-	for _, src := range g.permanentsControlledBy(p) {
-		if src == id && c.Tap {
-			continue
-		}
-		hasMana := slices.ContainsFunc(g.characteristics(src).abilities, autoActivated)
-		if !hasMana || g.objects[src].tapped || g.isSummoningSick(src) {
-			continue
-		}
-		colors := g.colorsCouldProduce(src)
-		paid := false
-		for color, n := range need.Symbols {
-			if n > 0 && colors.has(Color(color)) {
-				need.Symbols[color]--
-				paid = true
-				break
-			}
-		}
-		if !paid {
-			need.Generic--
-		}
-		need.Generic -= g.extraManaOf(src) // a source of {C}{C} pays {2}
-	}
-	for _, n := range need.Symbols {
-		if n > 0 {
-			return false
-		}
-	}
-	return need.Generic <= 0
-}
-
-// extraManaOf returns how many more mana than one the permanent adds with its mana ability that adds the most, as Sol Ring's {C}{C} does.
-func (g *Game) extraManaOf(id ObjectID) int {
-	most := 1
-	for _, a := range g.characteristics(id).abilities {
-		if !autoActivated(a) || a.Mana.Kind != model.ManaAbilityKindFixed {
-			continue
-		}
-		total := 0
-		for _, n := range a.Mana.Mana {
-			total += n
-		}
-		most = max(most, total)
-	}
-	return most - 1
+	return g.checkCost(p, id, c, x, sources) == nil
 }

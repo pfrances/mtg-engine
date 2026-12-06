@@ -73,9 +73,6 @@ type object struct {
 	triggering *model.Triggering
 	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
-	// adventured reports whether the card is in exile as the Adventure it was cast as resolved (716.3d), and adventurer who cast it: they may cast it from there.
-	adventured bool
-	adventurer PlayerID
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone   bool
 	tapped bool
@@ -469,12 +466,12 @@ func (g *Game) exists(id ObjectID) bool { return g.known(id) && !g.objects[id].g
 // known reports whether an object has had the ID, whether it still exists or has ceased to (608.2h).
 func (g *Game) known(id ObjectID) bool { return id > 0 && int(id) < len(g.objects) }
 
-// inZone reports whether the object exists in the zone; for a zone each player has their own of, in player p's.
+// inZone reports whether the object exists in the zone; for a zone each player has their own of (400.1), in player p's.
 func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 	if !g.exists(id) || g.objects[id].zone != z {
 		return false
 	}
-	return !z.IsOwned() || g.owner(id) == p
+	return z.IsShared() || g.owner(id) == p
 }
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
@@ -664,7 +661,11 @@ func (g *Game) takeOut(id ObjectID) {
 	}
 }
 
-// zoneList returns the list of the objects in the zone, the top one last; for a zone each player has their own of, the owner's.
+// listedByOwner reports whether the game keeps a list of the zone for each player, of the objects they own, which [Game.zoneList] returns:
+// the zones each player has their own of (400.1), and the command zone, which all players share but which the game keeps by owner.
+func listedByOwner(z zone) bool { return !z.IsShared() || z == zoneCommand }
+
+// zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [listedByOwner]), the owner's.
 func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	pl := &g.players[owner]
 	switch z {

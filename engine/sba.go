@@ -26,7 +26,7 @@ func (g *Game) beforePriority() (acted, restart bool) {
 	case 1: // 104.2a
 		g.over = true
 		for p := range g.playerCount() {
-			if !g.players[p].lost {
+			if g.inGame(p) {
 				g.winner = p
 			}
 		}
@@ -55,7 +55,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	var losing []PlayerID
 	for p := range g.playerCount() {
 		pl := &g.players[p]
-		if pl.lost {
+		if pl.left {
 			continue
 		}
 		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c.

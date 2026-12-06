@@ -37,7 +37,7 @@ func (o castOffer) String() string {
 func castOffers(g *engine.Game, p engine.PlayerID, name string) []castOffer {
 	var offers []castOffer
 	for _, a := range g.Actions(p) {
-		if a.Kind != engine.ActionCast || g.Name(a.Object) != name {
+		if a.Kind != engine.ActionKindCast || g.Name(a.Object) != name {
 			continue
 		}
 		o := castOffer{Way: a.Way, Optional: a.Optional, Cost: a.Cost, Payable: a.Payable}
@@ -183,7 +183,7 @@ func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	}
 	var via []engine.Permission
 	for _, a := range g.Actions(0) {
-		if a.Kind == engine.ActionCast && a.Object == bears {
+		if a.Kind == engine.ActionKindCast && a.Object == bears {
 			via = append(via, a.Via)
 		}
 	}
@@ -603,7 +603,7 @@ func TestRule716_3d_AdventureExiledAndItsCardCastFromThere(t *testing.T) {
 	if len(g.Exile()) != 1 || g.Name(g.Exile()[0]) != "Bonecrusher Giant" {
 		t.Fatalf("Exile() = %q, want the Bonecrusher Giant", names(g, g.Exile()))
 	}
-	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Cost: manaCost(2, R)})
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(2, R)}) // the permission its resolution created
 }
 
 // TestRule709_3a_HalfOrBothFusedEachWithItsManaValue checks 601.3, 702.102, 709.3a, 709.4b: Far // Away: a half, or both fused from the hand, each with its own mana value.
@@ -775,6 +775,20 @@ func TestRule118_3_ActionsCountsAllTheManaOfASource(t *testing.T) {
 	engine.PutInHand(g, 0, "Arcane Signet")
 	engine.PutOntoBattlefield(g, 0, "Sol Ring")
 	wantOffers(t, g, "Arcane Signet", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2), Payable: true})
+}
+
+// TestRule118_3_ActionsChoosesTheColorOfEachSource checks 118.3, 605.3b: Ezuri, Stalker of Spheres ({2}{G}{U}) is payable with Chromatic Lantern, an Island and two Plains,
+// as the player taps Chromatic Lantern for {G}: a source of a color of their choice pays the symbol no other source can.
+func TestRule118_3_ActionsChoosesTheColorOfEachSource(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Ezuri, Stalker of Spheres")
+	for _, name := range []string{"Chromatic Lantern", "Island", "Plains", "Plains"} {
+		engine.PutOntoBattlefield(g, 0, name)
+	}
+	wantOffers(t, g, "Ezuri, Stalker of Spheres",
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorGreen, engine.ColorBlue), Payable: true})
 }
 
 // TestRule118_3_ActionsSkipsASourceThatDealsDamage checks 118.3: Ancient Tomb deals damage as it taps, so the cast never taps it for the player: {2} isn't payable with it alone.

@@ -113,7 +113,7 @@ func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
 		}
 	}
 	for q := range g.playerCount() {
-		if !g.players[q].lost && g.players[q].counters != (counters{}) {
+		if g.inGame(q) && g.players[q].counters != (counters{}) {
 			c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: q})
 		}
 	}

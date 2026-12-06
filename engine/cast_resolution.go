@@ -19,7 +19,7 @@ import (
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {
-	if !r.isInGame(r.you) || !r.g.exists(id) || r.g.isAbility(id) {
+	if !r.g.inGame(r.you) || !r.g.exists(id) || r.g.isAbility(id) {
 		return false
 	}
 	mode := castMode{duringResolution: true, granted: r.freeCast(id, values)}
@@ -35,7 +35,7 @@ func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) boo
 // freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.
 func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.CastPermission] {
 	return &rule[model.CastPermission]{
-		ref:  Permission{origin: originInstruction, source: r.object},
+		ref:  ruleRef{origin: originInstruction, source: r.object},
 		view: r.g.view(r.source, r.you),
 		r: model.CastPermission{
 			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}), ManaValue: model.Always(values),
@@ -91,7 +91,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 // payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
 // they can't choose to pay an optional cost they can't pay (608.2d).
 func (g *Game) payableNow(cc *castCtx, cand candidate) bool {
-	return g.couldPayWithManaAbilities(cc.p, payable(g.totalCost(cc, cand), cand), 0)
+	return g.checkCost(cc.p, cc.id, payable(g.totalCost(cc, cand), cand), 0, g.manaAvailable(cc.p)) == nil
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.
@@ -153,69 +153,6 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 		g.players[p].pool.Add(mana)
 	}
 	return undo
-}
-
-// autoActivated reports whether the ability is a mana ability the game activates for the player to pay a cost: one that deals no damage, which can't be undone (see [Game.activateManaAbilities]).
-func autoActivated(a Ability) bool { return a.Mana.Exists() && a.Mana.Damage == 0 }
-
-// helpfulMana returns the mana abilities player p could activate, of the permanents they control that aren't tapped, aren't in skip and can be tapped,
-// whose mana brings the pool closer to paying the cost.
-func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID) []Option {
-	var options []Option
-	for _, id := range g.permanentsControlledBy(p) {
-		if g.objects[id].tapped || g.isSummoningSick(id) || slices.Contains(skip, id) {
-			continue
-		}
-		for i, a := range g.characteristics(id).abilities {
-			for color := Color(0); color <= ColorColorless && autoActivated(a); color++ {
-				mana, err := g.manaAdded(p, a.Mana, ManaChoice{Ability: i, Color: color})
-				if err != nil || shortfall(cost, pool) <= shortfall(cost, withMana(pool, mana)) {
-					continue
-				}
-				options = append(options, Option{Kind: OptionKindObject, Object: id, Number: i, Color: color})
-				if a.Mana.Kind == model.ManaAbilityKindFixed {
-					break // it makes no choice of color
-				}
-			}
-		}
-	}
-	return options
-}
-
-// couldPayWithManaAbilities reports whether player p could pay the cost with the mana in their pool and the mana abilities they could activate, which nothing activates.
-func (g *Game) couldPayWithManaAbilities(p PlayerID, cost Cost, x int) bool {
-	want, pool := cost.Mana.WithX(x), g.players[p].pool
-	if life := cost.life(x); life > g.players[p].life {
-		return false
-	}
-	var used []ObjectID
-	for !pool.CanPay(want) {
-		options := g.helpfulMana(p, want, pool, used)
-		if len(options) == 0 {
-			return false
-		}
-		o := options[0]
-		mana, _ := g.manaAdded(p, g.characteristics(o.Object).abilities[o.Number].Mana, ManaChoice{Ability: o.Number, Color: o.Color})
-		pool.Add(mana)
-		used = append(used, o.Object)
-	}
-	return true
-}
-
-// withMana returns the pool with the mana added.
-func withMana(pool Mana, mana Mana) Mana {
-	pool.Add(mana)
-	return pool
-}
-
-// shortfall returns how much mana the pool lacks to pay the cost: colored symbols it holds none of, and generic mana beyond what is left.
-func shortfall(cost ManaCost, pool Mana) int {
-	missing, left := 0, 0
-	for color, n := range cost.Symbols {
-		missing += max(n-pool[color], 0)
-		left += max(pool[color]-n, 0)
-	}
-	return missing + max(cost.Generic-left, 0)
 }
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).

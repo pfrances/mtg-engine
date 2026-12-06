@@ -76,7 +76,7 @@ func TestRule613_11_DressDownStopsDrannithMagistrate(t *testing.T) {
 }
 
 // TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash checks 613.11, 601.3b: once Vedalken Orrery loses its abilities,
-// its controller may no longer cast spells as though they had flash.
+// enchanted by Stop Cold ("Enchanted permanent loses all abilities"), its controller may no longer cast spells as though they had flash.
 func TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash(t *testing.T) {
 	t.Parallel()
 
@@ -86,7 +86,9 @@ func TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash(t *testing
 	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
-	engine.LoseAllAbilities(g, orrery)
+	if aura := engine.PutOntoBattlefield(g, 1, "Stop Cold"); !engine.Attach(g, aura, orrery) {
+		t.Fatalf("Attach(Stop Cold, Vedalken Orrery) = false, want it attached")
+	}
 	wantOffers(t, g, "Grizzly Bears")
 }
 

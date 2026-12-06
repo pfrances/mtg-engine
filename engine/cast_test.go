@@ -346,7 +346,7 @@ func TestRule601_2b_AnActionsProposalIsCastAsListed(t *testing.T) {
 	free := engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}
 	var listed []engine.Action
 	for _, a := range g.Actions(0) {
-		if a.Kind == engine.ActionCast && a.Object == rout && a.Way == free && len(a.Optional) == 0 {
+		if a.Kind == engine.ActionKindCast && a.Object == rout && a.Way == free && len(a.Optional) == 0 {
 			listed = append(listed, a)
 		}
 	}

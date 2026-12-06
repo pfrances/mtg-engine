@@ -96,7 +96,7 @@ func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
 	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
 	mustResolveStack(t, g)
 	// From exile, after Stomp resolved (716.3d): {2}{R} + {1} = {3}{R}.
-	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Cost: manaCost(3, R)})
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(3, R)})
 }
 
 // TestRule118_9_AlternativeCostsOfTheFormCast checks 118.9, 601.2b, 716.3a-b: the alternative costs a spell may be cast for are the form's:

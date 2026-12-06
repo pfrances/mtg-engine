@@ -184,7 +184,7 @@ func (r *resolution) May(p PlayerID, purpose model.Purpose) bool {
 }
 
 func (r *resolution) MayPay(p PlayerID, purpose model.Purpose) bool {
-	return r.isInGame(p) && r.May(p, purpose)
+	return r.g.inGame(p) && r.May(p, purpose)
 }
 
 // choose returns the options the player, or the one who chooses for them, chooses; none if nobody can.
@@ -212,7 +212,7 @@ func first[T any](s []T) (e T, ok bool) {
 // TODO: let the controller choose which player does.
 func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 	switch {
-	case r.isInGame(p):
+	case r.g.inGame(p):
 		return p, true
 	case !r.g.isPlayer(p):
 		return 0, false
@@ -223,11 +223,8 @@ func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 			return p, true
 		}
 	}
-	return r.you, !r.g.players[r.you].lost
+	return r.you, r.g.inGame(r.you)
 }
-
-// isInGame reports whether the player is one, still in the game.
-func (r *resolution) isInGame(p PlayerID) bool { return r.g.isPlayer(p) && !r.g.players[p].lost }
 
 func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
 	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
@@ -252,7 +249,7 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	var dealt []damage
 	for _, t := range to {
-		if p, ok := t.Player(); ok && r.isInGame(p) {
+		if p, ok := t.Player(); ok && r.g.inGame(p) {
 			dealt = append(dealt, damage{source: source, amount: n, player: p})
 		} else if id, ok := t.Object(); ok && r.g.permanent(id) != nil {
 			dealt = append(dealt, damage{source: source, amount: n, permanent: id})
@@ -354,7 +351,7 @@ func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 }
 
 func (r *resolution) MayPayLife(p PlayerID, n int) bool {
-	if n < 0 || !r.isInGame(p) || r.g.players[p].life < n || !r.MayPay(p, model.Purpose{Action: model.ActionPayLife}) {
+	if n < 0 || !r.g.inGame(p) || r.g.players[p].life < n || !r.MayPay(p, model.Purpose{Action: model.ActionPayLife}) {
 		return false
 	}
 	r.LoseLife(n, p) // 119.4
@@ -383,7 +380,7 @@ func (r *resolution) PutOntoBattlefieldTapped(ids ...ObjectID) []model.LeftZone 
 }
 
 func (r *resolution) PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...ObjectID) []model.LeftZone {
-	if !r.isInGame(p) {
+	if !r.g.inGame(p) {
 		return nil
 	}
 	return r.putOntoBattlefieldUnder(p, ids, tapped)
@@ -493,7 +490,7 @@ func (r *resolution) each(players []PlayerID, act func(PlayerID)) int {
 	n := 0
 	r.g.beginSimultaneous()
 	for _, p := range players {
-		if r.isInGame(p) {
+		if r.g.inGame(p) {
 			act(p)
 			n++
 		}

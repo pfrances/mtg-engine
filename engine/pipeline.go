@@ -136,25 +136,28 @@ const (
 	originInstruction                   // the instruction of a resolving spell or ability that has a player cast a card, for that one cast only (608.2g)
 )
 
-// Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
-// (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
-type Permission struct {
+// ruleRef names a rule about casting in force, of any kind: who holds it, and which of the rules of that kind its source has it is.
+type ruleRef struct {
 	origin origin
-	source ObjectID // the card or the permanent it is on, or what created it; 0 for the rules
-	effect int      // the id of the continuous effect it is in
-	index  int
+	source ObjectID   // the card or the permanent it is on, or what created it; 0 for the rules
+	effect int        // the id of the continuous effect it is in
+	index  int        // its place among the rules of its kind its source has
 	form   model.Form // for the card's own, the form it counts for, "" for the card itself: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
 
 // ofOtherFace reports whether the rule is a card's own, of a face other than the form as the card is cast in (712.8c).
-func (p Permission) ofOtherFace(form model.Form) bool { return p.origin == originOwn && p.form != form }
+func (r ruleRef) ofOtherFace(form model.Form) bool { return r.origin == originOwn && r.form != form }
+
+// Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
+// (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
+type Permission struct{ ref ruleRef }
 
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
-func (p Permission) Source() ObjectID { return p.source }
+func (p Permission) Source() ObjectID { return p.ref.source }
 
 // rule is a rule in force, with the view its filter reads: from its source, for its controller.
 type rule[T any] struct {
-	ref  Permission
+	ref  ruleRef
 	view *view
 	r    T
 }
@@ -249,59 +252,52 @@ func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	var in inForce
 	back, _ := g.cards[g.objects[id].card].entry.backFace()
-	add := func(ref Permission, v *view, rs model.CastRules) {
+	add := func(ref ruleRef, v *view, rs model.CastRules) {
+		nth := func(i int) ruleRef {
+			ref.index = i
+			return ref
+		}
 		for i, r := range rs.Permissions {
-			perm := ref
-			perm.index = i
+			perm := nth(i)
 			if r.Transformed && ref.origin == originOwn {
 				perm.form = back.name // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
 			}
 			in.perms = append(in.perms, rule[model.CastPermission]{perm, v, r})
 		}
-		for _, r := range rs.Prohibitions {
-			in.prohibs = append(in.prohibs, rule[model.CastProhibition]{ref, v, r})
+		for i, r := range rs.Prohibitions {
+			in.prohibs = append(in.prohibs, rule[model.CastProhibition]{nth(i), v, r})
 		}
-		for _, r := range rs.AsThoughFlash {
-			in.flash = append(in.flash, rule[model.CastFilter]{ref, v, r})
+		for i, r := range rs.AsThoughFlash {
+			in.flash = append(in.flash, rule[model.CastFilter]{nth(i), v, r})
 		}
-		for _, r := range rs.PlayLands {
-			in.lands = append(in.lands, rule[model.LandPermission]{ref, v, r})
+		for i, r := range rs.PlayLands {
+			in.lands = append(in.lands, rule[model.LandPermission]{nth(i), v, r})
 		}
 	}
-	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
+	add(ruleRef{origin: originRules}, g.view(0, p), g.gameRules())
 	for _, form := range append([]model.Form{""}, g.formNames(id)...) {
-		add(Permission{origin: originOwn, source: id, form: form}, g.view(id, p), g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
+		add(ruleRef{origin: originOwn, source: id, form: form}, g.view(id, p), g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
 	}
 	for _, e := range g.effects {
 		if e.cast != nil {
-			add(Permission{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
+			add(ruleRef{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
 		}
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
-		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.faceUp(perm).Statics.Cast)
+		add(ruleRef{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.faceUp(perm).Statics.Cast)
 	}
 	return in
 }
 
-// gameRules are the permissions the rules of the game give: casting a card from one's hand (601.3), a warped card from exile on a later turn (702.185b),
-// a card exiled as the Adventure one cast resolved, as itself (716.3d), one's commander from the command zone, with the commander tax (903.8).
+// gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,
+// with the commander tax (903.8). Those that follow a card's resolution, a warped card's (702.185a) or an Adventure's (716.3d), are effects that resolution creates.
 func (g *Game) gameRules() model.CastRules {
-	warped := func(_ model.View, c model.Casting) bool {
-		o := &g.objects[c.Spell.ID]
-		return o.warped && o.enteredTurn < g.turn
-	}
 	commander := func(_ model.View, c model.Casting) bool {
 		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
 	}
-	adventured := func(_ model.View, c model.Casting) bool { // not as an Adventure again
-		o := &g.objects[c.Spell.ID]
-		return o.adventured && o.adventurer == c.Player && c.Spell.Form == ""
-	}
 	return model.CastRules{PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}}, Permissions: []model.CastPermission{
 		{From: zoneHand, Spells: model.AnySpell},
-		{From: zoneExile, Spells: warped},
-		{From: zoneExile, Spells: adventured},
 		{From: zoneCommand, Spells: commander, Tax: commanderTax},
 	}}
 }
@@ -339,7 +335,7 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 			}
 			for _, way := range g.waysThrough(id, form, perm.r, in) {
 				for _, opt := range subsets(len(g.copiable(id, form).OptionalCosts)) {
-					cands = append(cands, candidate{Way: way.CastWay, Via: perm.ref, Optional: opt, id: id, perm: perm, alt: way.alt})
+					cands = append(cands, candidate{Way: way.CastWay, Via: Permission{perm.ref}, Optional: opt, id: id, perm: perm, alt: way.alt})
 				}
 			}
 		}
@@ -393,11 +389,8 @@ func (g *Game) formNames(id ObjectID) []model.Form {
 // ("your hand", "your graveyard", "your library": a card is in its owner's, 400.3), and of the library it is the top card, "from the top of your library".
 func (g *Game) availableTo(id ObjectID, p PlayerID) bool {
 	z := g.objects[id].zone
-	return (!personal(z) || g.owner(id) == p) && (z != zoneLibrary || g.onTopOfLibrary(id))
+	return (z.IsShared() || g.owner(id) == p) && (z != zoneLibrary || g.onTopOfLibrary(id))
 }
-
-// personal reports whether each player has a zone of that kind of their own (400.1): a permission from one names its "you"'s.
-func personal(z model.Zone) bool { return z == zoneHand || z == zoneLibrary || z == zoneGraveyard }
 
 // subsets returns the sets of indices below n, the empty one first.
 func subsets(n int) [][]int {
@@ -452,7 +445,7 @@ func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	spell.X = cand.x
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
-		Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
+		Active: g.active, Turn: g.turn, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
 	}
 }
 
@@ -811,7 +804,7 @@ func payable(c Cost, cand candidate) Cost {
 type spellCast struct {
 	player PlayerID
 	spell  model.Object
-	via    Permission
+	via    ruleRef
 }
 
 // spellsCast returns how many spells player p cast this turn.
@@ -827,11 +820,17 @@ func (g *Game) spellsCast(p PlayerID) int {
 
 // Allow creates a continuous effect that holds the rules about casting, which lasts as long as until says (611.2a).
 func (r *resolution) Allow(rules model.CastRules, until model.Until) {
-	if !r.g.checkCasting(r.source, &rules) {
+	r.g.allow(r.source, r.you, rules, until)
+}
+
+// allow creates the continuous effect the resolution of the source generates that holds the rules about casting, whose "you" is player you,
+// and which lasts as long as until says (611.2a): those of [model.Ctx.Allow], and those the rules of the game have a resolution create (702.185a, 716.3d).
+func (g *Game) allow(source ObjectID, you PlayerID, rules model.CastRules, until model.Until) {
+	if !g.checkCasting(source, &rules) {
 		return
 	}
 	d := map[model.Until]duration{
 		model.UntilEndOfTurn: durationEndOfTurn, model.UntilEndOfYourNextTurn: durationEndOfYourNextTurn, model.UntilObjectsChange: durationObjects,
 	}[until]
-	r.g.addEffect(continuousEffect{source: r.source, you: r.you, cast: &rules, duration: d})
+	g.addEffect(continuousEffect{source: source, you: you, cast: &rules, duration: d})
 }

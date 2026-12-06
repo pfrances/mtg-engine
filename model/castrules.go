@@ -28,8 +28,10 @@ type Casting struct {
 	// The legality check (601.2e) and the total cost (601.2f) see them.
 	Modes   []int
 	Targets []Target
-	// Active is whose turn it is and Step the step; SorceryTiming reports whether the player could cast a sorcery now (117.1a).
+	// Active is whose turn it is, Turn the number of the turn, counted from 1, and Step the step; SorceryTiming reports whether the player could cast a sorcery now (117.1a).
+	// Turn tells "a later turn" from this one, as in "after the current turn has ended" (702.185a).
 	Active        PlayerID
+	Turn          int
 	Step          Step
 	SorceryTiming bool
 }

@@ -91,6 +91,26 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 	}
 }
 
+// TestRule702_185a_OnlyTheOwnerMayCastTheWarpedCard checks 702.185a: "Its owner may cast this card after the current turn has ended":
+// on the next turn, another player's, that player can't cast the warped Knight Luminary from exile.
+func TestRule702_185a_OnlyTheOwnerMayCastTheWarpedCard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	if got := castOffers(g, 1, "Knight Luminary"); len(got) != 0 {
+		t.Errorf("Actions(1) to cast Knight Luminary = %v, want none: only its owner may cast it", got)
+	}
+	exiled := g.Exile()[slices.IndexFunc(g.Exile(), func(id engine.ObjectID) bool { return g.Name(id) == "Knight Luminary" })]
+	if err := g.CastSpell(1, exiled, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(1, Knight Luminary) = %v, want %v", err, engine.ErrNoPermission)
+	}
+}
+
 // TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife checks 702.185a, 118.9: Timeline Culler is cast from the graveyard for its warp cost, which includes 2 life,
 // and only for it; a card without warp can't be cast for one.
 func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {

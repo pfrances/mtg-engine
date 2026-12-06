@@ -214,7 +214,8 @@ func TestRule614_1a_LunarchVeteranGoesToTheGraveyard(t *testing.T) {
 	}
 }
 
-// TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard checks 614.1a, 613.1f: a Luminous Phantom that lost all its abilities has no replacement left.
+// TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard checks 614.1a, 613.1f: under Dress Down ("Creatures lose all abilities"),
+// a Luminous Phantom has no replacement left.
 func TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard(t *testing.T) {
 	t.Parallel()
 
@@ -222,7 +223,7 @@ func TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard(t *testing
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
 	perm := lastIn(g.Permanents(0))
-	engine.LoseAllAbilities(g, perm)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
 	engine.PutIntoGraveyard(g, perm)
 	if _, ok := hasCardNamed(g, g.Graveyard(0), lunarchVeteran); !ok {
 		t.Errorf("Graveyard(0) = %q, want Lunarch Veteran", names(g, g.Graveyard(0)))

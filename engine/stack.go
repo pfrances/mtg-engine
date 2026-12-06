@@ -94,7 +94,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	cc := newCastCtxIn(p, id, mode)
 	if mode.granted != nil {
-		choices.Via = mode.granted.ref // through it and no other (608.2g)
+		choices.Via = Permission{mode.granted.ref} // through it and no other (608.2g)
 	}
 	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
 	if err != nil {
@@ -105,7 +105,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if mode.duringResolution {
 		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting
 	}
-	if err := g.checkCost(p, id, cost, choices.X); err != nil {
+	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
 		undo()
 		stage := CastStagePayment
 		if errors.Is(err, ErrIllegalX) {
@@ -209,8 +209,9 @@ func (g *Game) resolveTop() {
 		}
 		switch {
 		case g.isAdventure(top):
-			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became // 716.3d
-			g.objects[card].adventured, g.objects[card].adventurer = true, g.controller(top)
+			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became
+			itself := func(_ model.View, c model.Casting) bool { return c.Spell.ID == card && c.Spell.Form == "" }                                             // not as an Adventure this way
+			g.allow(top, g.controller(top), model.CastRules{Permissions: []model.CastPermission{{From: zoneExile, Spells: itself}}}, model.UntilObjectsChange) // 716.3d
 		default:
 			g.move(zoneMove{id: top, enters: objectState{zone: zoneGraveyard}}) // 608.2n
 		}

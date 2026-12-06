@@ -55,7 +55,8 @@ type warpExile struct {
 	notOnTurn int
 }
 
-// warpExileEffect is what the delayed triggered ability does: the permanent, if it is still the same one, is exiled as a warped card (702.185a-b).
+// warpExileEffect is what the delayed triggered ability does: the permanent, if it is still the same one, is exiled as a warped card (702.185a-b),
+// and its owner may cast the card after the current turn has ended for as long as it remains exiled (702.185a).
 func warpExileEffect(perm ObjectID) model.Effect {
 	return model.Do(func(ctx model.Ctx) {
 		r, ok := ctx.(*resolution)
@@ -63,9 +64,14 @@ func warpExileEffect(perm ObjectID) model.Effect {
 			return
 		}
 		for _, left := range ctx.Exile(perm) {
-			if left.Became != 0 {
-				r.g.objects[left.Became].warped = true
+			card := left.Became
+			if card == 0 {
+				continue
 			}
+			r.g.objects[card].warped = true
+			turn := r.g.turn
+			later := func(_ model.View, c model.Casting) bool { return c.Spell.ID == card && c.Turn > turn }
+			r.g.allow(r.source, r.g.owner(card), model.CastRules{Permissions: []model.CastPermission{{From: zoneExile, Spells: later}}}, model.UntilObjectsChange)
 		}
 	})
 }

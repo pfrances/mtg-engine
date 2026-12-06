@@ -13,12 +13,13 @@ const (
 	ZoneCommand
 )
 
-// IsOwned reports whether each player has their own zone of this kind, which holds only the cards they own (400.1, 404.2, 408.1).
-func (z Zone) IsOwned() bool {
+// IsShared reports whether all players share the zone: the battlefield, the stack, exile and the command zone.
+// Each player has their own library, hand and graveyard, which hold only the cards they own (400.1, 400.3).
+func (z Zone) IsShared() bool {
 	switch z {
-	case ZoneLibrary, ZoneHand, ZoneGraveyard, ZoneCommand:
+	case ZoneBattlefield, ZoneStack, ZoneExile, ZoneCommand:
 		return true
-	case ZoneBattlefield, ZoneStack, ZoneExile:
+	case ZoneLibrary, ZoneHand, ZoneGraveyard:
 		return false
 	default:
 		return false
