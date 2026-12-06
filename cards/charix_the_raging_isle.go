@@ -13,11 +13,8 @@ func charixTheRagingIsle() *model.OracleCard {
 		Name: "Charix, the Raging Isle", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 2},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Leviathan", "Crab"), Power: 0, Toughness: 17,
-		Statics: model.Statics{Costs: []model.SpellCostEffect{{
-			Spells: func(v model.View, c model.Casting) bool {
-				return yourOpponentCasts(v, c) && slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object == v.Source() })
-			},
-			Generic: 2,
-		}}},
+		Statics: model.Statics{Costs: []model.SpellCostEffect{model.CostMore(2, func(v model.View, c model.Casting) bool {
+			return yourOpponentCasts(v, c) && slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object == v.Source() })
+		})}},
 	})
 }
