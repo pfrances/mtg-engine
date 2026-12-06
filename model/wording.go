@@ -68,32 +68,35 @@ func objectRecipient(o Objects, v View, r Recipient) (Recipient, bool) {
 	return Recipient{}, false
 }
 
-// PlayerSet is players named relative to you.
-type PlayerSet struct {
-	relation  ControllerFilter // whom the players are, relative to you
-	oneOrMore bool             // "one or more players": the ability triggers once for all of them (603.2c), not for each
-}
+// Player is "you", "an opponent" or "a player", relative to the controller of the ability (109.5): the ability triggers for each player the event happens to.
+type Player struct{ relation ControllerFilter }
 
 // You is "you": the controller of the ability (109.5).
-func You() PlayerSet { return PlayerSet{relation: ControllerYou} }
+func You() Player { return Player{ControllerYou} }
 
 // AnOpponent is "an opponent" (102.3).
-func AnOpponent() PlayerSet { return PlayerSet{relation: ControllerOpponent} }
+func AnOpponent() Player { return Player{ControllerOpponent} }
 
 // APlayer is "a player", any of them.
-func APlayer() PlayerSet { return PlayerSet{} }
+func APlayer() Player { return Player{ControllerAny} }
 
-// OneOrMorePlayers is "one or more players".
-func OneOrMorePlayers() PlayerSet { return PlayerSet{oneOrMore: true} }
-
-func (s PlayerSet) player(v View, p PlayerID) (Recipient, bool) {
-	if s.oneOrMore {
-		return Recipient{}, s.relation.Allows(p, v.You())
-	}
+func (s Player) player(v View, p PlayerID) (Recipient, bool) {
 	return RecipientPlayer(p), s.relation.Allows(p, v.You())
 }
 
-func (s PlayerSet) recipient(v View, r Recipient) (Recipient, bool) { return playerRecipient(s, v, r) }
+func (s Player) recipient(v View, r Recipient) (Recipient, bool) { return playerRecipient(s, v, r) }
+
+// SomePlayers is "one or more players": the ability triggers once for all the players the event happens to at once (603.2c).
+type SomePlayers struct{}
+
+// OneOrMorePlayers is "one or more players".
+func OneOrMorePlayers() SomePlayers { return SomePlayers{} }
+
+func (SomePlayers) player(View, PlayerID) (Recipient, bool) { return Recipient{}, true }
+
+func (s SomePlayers) recipient(v View, r Recipient) (Recipient, bool) {
+	return playerRecipient(s, v, r)
+}
 
 // playerRecipient is what the players say of the recipient: nothing of an object.
 func playerRecipient(s Players, v View, r Recipient) (Recipient, bool) {
@@ -199,11 +202,8 @@ func Proliferate(who Players) TriggerCondition[List[Proliferated]] {
 }
 
 // BeginningOf is "at the beginning of [whose] [step]" (603.2b): "your end step", "each opponent's upkeep", or "the end step" of every turn for [APlayer].
-func BeginningOf(whose Players, step Step) TriggerCondition[StepBegan] {
-	return Each(func(v View, e StepBegan) bool {
-		_, ok := whose.player(v, e.Active)
-		return ok && e.Step == step
-	})
+func BeginningOf(whose Player, step Step) TriggerCondition[StepBegan] {
+	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.relation.Allows(e.Active, v.You()) })
 }
 
 // key tells apart the occurrences of a trigger event (603.2c): what the parts of the event that name each of their objects or players name, in order.

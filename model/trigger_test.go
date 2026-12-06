@@ -94,3 +94,29 @@ func TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences(t 
 		})
 	}
 }
+
+// TestRule603_2c_OneOrMorePlayersCastTriggersOnce checks 603.2c, 601.2i: "whenever one or more players cast one or more spells" triggers once for the spells cast at once,
+// "a spell" once for each of them, "a player" once for each player.
+func TestRule603_2c_OneOrMorePlayersCastTriggersOnce(t *testing.T) {
+	t.Parallel()
+
+	batch := model.Batch{Events: []model.Event{model.SpellCast{Spell: 10}, model.SpellCast{Spell: 11}}}
+	tests := []struct {
+		name      string
+		condition model.TriggerCondition[model.List[model.SpellCast]]
+		want      int
+	}{
+		{name: "one_or_more_players_one_or_more_spells", condition: model.Cast(model.OneOrMorePlayers(), model.OneOrMore(model.ObjectFilter{})), want: 1},
+		{name: "one_or_more_players_a_spell", condition: model.Cast(model.OneOrMorePlayers(), model.A(model.ObjectFilter{})), want: 2},
+		{name: "a_player_one_or_more_spells", condition: model.Cast(model.APlayer(), model.OneOrMore(model.ObjectFilter{})), want: 1},
+		{name: "an_opponent_a_spell", condition: model.Cast(model.AnOpponent(), model.A(model.ObjectFilter{}))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := len(model.Whenever(tt.condition, model.Do(nothing)).Triggers(battlefield{}, batch)); got != tt.want {
+				t.Errorf("len(Triggers()) = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
