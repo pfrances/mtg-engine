@@ -24,7 +24,7 @@ func TestHeartlessAct(t *testing.T) {
 	card, target := engine.PutInHand(g, 0, "Heartless Act")[0], oneEach(engine.TargetObject(bears))
 	mana := []engine.Color{engine.ColorBlack, engine.ColorBlack}
 
-	if modes := g.CastOptions(0, card, 0).Modes; len(modes) != 1 || modes[0].Mode != 1 || !slices.Equal(modes[0].Targets[0].Candidates, target[0]) {
+	if modes := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(modes) != 1 || modes[0].Mode != 1 || !slices.Equal(modes[0].Targets[0].Candidates, target[0]) {
 		t.Errorf("modes that can be chosen = %+v, want the second one, the creature as its target", modes)
 	}
 	for _, c := range mana {
@@ -60,11 +60,11 @@ func TestBrokersConfluence(t *testing.T) {
 		t.Fatalf("Stack() = %q, want Infectious Bite and two abilities", names(g, stack))
 	}
 	mana := []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue}
-	options := g.CastOptions(0, engine.PutInHand(g, 0, "Brokers Confluence")[0], 0)
+	options := g.CastOptions(0, engine.PutInHand(g, 0, "Brokers Confluence")[0], engine.CastChoices{})
 	if got, want := options.Modes[2].Targets[0].Candidates, []engine.Target{engine.TargetObject(stack[1]), engine.TargetObject(stack[2])}; !slices.Equal(got, want) {
 		t.Errorf("abilities that can be countered = %v, want %v", got, want)
 	}
-	options = g.CastOptions(0, engine.PutInHand(g, 0, "Counterspell")[0], 0)
+	options = g.CastOptions(0, engine.PutInHand(g, 0, "Counterspell")[0], engine.CastChoices{})
 	if got, want := options.Modes[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(stack[0])}; !slices.Equal(got, want) {
 		t.Errorf("spells that can be countered = %v, want %v", got, want)
 	}
@@ -237,7 +237,7 @@ func TestSinkIntoStupor(t *testing.T) {
 		g.PassPriority()
 	}
 
-	options := g.CastOptions(0, engine.PutInHand(g, 0, "Sink into Stupor")[0], 0)
+	options := g.CastOptions(0, engine.PutInHand(g, 0, "Sink into Stupor")[0], engine.CastChoices{})
 	want := []engine.Target{engine.TargetObject(theirs), engine.TargetObject(theirSpell)}
 	if got := options.Modes[0].Targets[0].Candidates; !slices.Equal(got, want) {
 		t.Errorf("candidates = %v, want %v, without %v", got, want, []engine.ObjectID{mine, mySpell})

@@ -147,32 +147,21 @@ type Options struct {
 	Paid []ObjectID
 }
 
-// CastOptions returns what player p can choose if they cast the card with the value x announced for X, whether or not they can cast it now: its modes and targets.
+// CastOptions returns what player p can choose if they cast the card with the choices they made before the modes and targets (601.2b):
+// the way, which makes it the spell it would then be, in the form, and, for its bestow cost, the Aura it is, which targets a creature (702.103b, 702.103d);
+// and the value of X. The modes and targets in choices are ignored, as are the zone of the way, the permission and the optional costs,
+// which no card yet lets change the modes or targets. It returns them whether or not p can cast the card now: its modes and their targets.
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
-func (g *Game) CastOptions(p PlayerID, id ObjectID, x int) Options {
+func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options {
 	if !g.exists(id) || g.isAbility(id) {
 		return Options{}
 	}
-	return g.castOptions(p, id, x, g.characteristics(id))
-}
-
-// CastOptionsAs is [Game.CastOptions] for the card cast the way an [Action] lists, as the spell it would then be: in the form, and,
-// for its bestow cost, the Aura it is, which targets a creature (702.103b, 702.103d). The zone of the way doesn't change the options.
-func (g *Game) CastOptionsAs(p PlayerID, id ObjectID, x int, way CastWay) Options {
-	if !g.exists(id) || g.isAbility(id) {
-		return Options{}
-	}
-	return g.castOptions(p, id, x, g.castAs(newCastCtx(p, id), way))
-}
-
-// castOptions returns the options of the card with the characteristics it would have as a spell.
-func (g *Game) castOptions(p PlayerID, id ObjectID, x int, c characteristics) Options {
-	ability := targetingIn(c)
+	ability := targetingIn(g.castAs(newCastCtx(p, id), choices.Way))
 	if ability == nil {
 		ability = &Ability{}
 	}
 	v := g.view(id, p)
-	v.x = x
+	v.x = choices.X
 	o := g.options(ability.announcement(nil), v, 0)
 	o.Paid = g.paidCandidates(p, id)
 	return o

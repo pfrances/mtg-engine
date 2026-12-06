@@ -153,13 +153,13 @@ func TestRule702_103b_TheTargetsOfTheBestowedWayAreListed(t *testing.T) {
 	engine.AddMana(g, 0, R)
 	engine.AddMana(g, 0, R)
 
-	if got := g.CastOptionsAs(0, card, 0, engine.CastWay{}).Modes; len(got) != 1 || len(got[0].Targets) != 0 {
-		t.Errorf("CastOptionsAs(0, Nyxborn Rollicker, as itself).Modes = %+v, want one mode without targets", got)
+	if got := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(got) != 1 || len(got[0].Targets) != 0 {
+		t.Errorf("CastOptions(0, Nyxborn Rollicker, as itself).Modes = %+v, want one mode without targets", got)
 	}
 	way := engine.CastWay{Cost: model.BestowCost}
-	modes := g.CastOptionsAs(0, card, 0, way).Modes
+	modes := g.CastOptions(0, card, engine.CastChoices{Way: way}).Modes
 	if len(modes) != 1 || len(modes[0].Targets) != 1 || !slices.Equal(modes[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(bears)}) {
-		t.Fatalf("CastOptionsAs(0, Nyxborn Rollicker, bestowed).Modes = %+v, want one target among the creatures only", modes)
+		t.Fatalf("CastOptions(0, Nyxborn Rollicker, bestowed).Modes = %+v, want one target among the creatures only", modes)
 	}
 	choices := engine.CastChoices{Way: way, Targets: [][]engine.Target{modes[0].Targets[0].Candidates[:1]}}
 	if err := g.CastSpell(0, card, choices); err != nil {

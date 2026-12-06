@@ -6,6 +6,7 @@ package engine_test
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -308,4 +309,57 @@ func TestRule601_3_ActionsCostIgnoresTheTargets(t *testing.T) {
 	engine.PutInHand(g, 0, "Heartless Act")
 
 	wantOffers(t, g, "Heartless Act", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, B)})
+}
+
+// TestRule601_2f_CastCostIsTheTotalCostForTheChoices checks 601.2b-c, 601.2f: before casting, a client asks the total cost of Swords to Plowshares
+// for the target it would choose: Kopala's {2} more is in it for a Merfolk Kopala's controller controls, not for Grizzly Bears, while the action
+// listed, priced before any target, costs {W}. Asking puts nothing on the stack and doesn't need the mana; an illegal target is refused as casting it would be.
+func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewTestGameInMainPhase(t, kopala())
+	merfolk := engine.PutOntoBattlefield(g, 1, "Kopala, Warden of Waves")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+	for _, tc := range []struct {
+		name   string
+		target engine.ObjectID
+		want   engine.Cost
+	}{
+		{name: "Kopala", target: merfolk, want: manaCost(2, W)},
+		{name: "Grizzly Bears", target: bears, want: manaCost(0, W)},
+	} {
+		got, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(tc.target))})
+		if err != nil {
+			t.Fatalf("CastCost(0, Swords to Plowshares at %s) returned unexpected error: %v", tc.name, err)
+		}
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("CastCost(0, Swords to Plowshares at %s) = %s, want %s", tc.name, formatCost(got), formatCost(tc.want))
+		}
+	}
+	if _, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastCost(0, Swords to Plowshares at player 1) error = %v, want %v", err, engine.ErrIllegalTarget)
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() after CastCost = %v, want empty", got)
+	}
+	if got := g.Hand(0); !slices.Contains(got, swords) {
+		t.Errorf("Hand(0) after CastCost = %v, want it to hold Swords to Plowshares", got)
+	}
+}
+
+// TestRule107_3_CastCostRefusesXForATotalCostWithoutX checks 107.3, 601.2f: a value of X for a spell whose total cost has no X is refused
+// by CastCost at the stage CastSpell refuses it, rather than priced.
+func TestRule107_3_CastCostRefusesXForATotalCostWithoutX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+
+	cost, err := g.CastCost(0, bears, engine.CastChoices{X: 2})
+	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStageCost || !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("CastCost(0, Grizzly Bears, X=2) = %s, %v; want a refusal at stage %v: %v", formatCost(cost), err, engine.CastStageCost, engine.ErrIllegalX)
+	}
 }

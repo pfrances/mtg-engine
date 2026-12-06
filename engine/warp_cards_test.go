@@ -135,7 +135,7 @@ func TestRule601_2f_EmbraceOblivionSacrificesAsItIsCast(t *testing.T) {
 	engine.PutInHand(g, 0, "Embrace Oblivion")
 	engine.AddMana(g, 0, engine.ColorBlack)
 	spell := inHand(t, g, 0, "Embrace Oblivion")
-	if got := g.CastOptions(0, spell, 0).Paid; !slices.Equal(got, []engine.ObjectID{mine}) {
+	if got := g.CastOptions(0, spell, engine.CastChoices{}).Paid; !slices.Equal(got, []engine.ObjectID{mine}) {
 		t.Errorf("CastOptions(0, Embrace Oblivion).Paid = %v, want only the creature player 0 controls", got)
 	}
 	for name, paid := range map[string][]engine.ObjectID{"nothing": nil, "an opponent's creature": {theirs}, "two": {mine, mine}} {

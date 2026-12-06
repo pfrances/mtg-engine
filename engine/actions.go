@@ -56,8 +56,9 @@ type Action struct {
 	// X is, for ActionCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
 	Ability int // for ActionActivate, the index of the ability
-	// Cost is the total cost as the game is now (601.2f). It is what the player will pay unless what they choose as they cast changes it,
-	// as the value of X does, or a reduction that depends on the targets: the cost is only locked in after the targets (601.2c, 601.2f).
+	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
+	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
+	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
 	Cost Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the untapped permanents they could tap for mana, and the rest of the cost.
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be

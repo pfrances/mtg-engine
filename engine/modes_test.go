@@ -319,7 +319,7 @@ func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
 		engine.AddMana(g, 0, engine.ColorRed)
 	}
 	card := engine.PutInHand(g, 0, "Zap")[0]
-	if got := len(g.CastOptions(0, card, 2).Modes); got != 0 {
+	if got := len(g.CastOptions(0, card, engine.CastChoices{X: 2}).Modes); got != 0 {
 		t.Errorf("modes that can be chosen with X = 2: %d, want 0", got)
 	}
 
@@ -786,7 +786,7 @@ func TestRule601_2c_XTargets(t *testing.T) {
 				engine.AddMana(g, 0, engine.ColorBlue)
 			}
 			card := engine.PutInHand(g, 0, "Swine")[0]
-			if got, want := len(g.CastOptions(0, card, test.x).Modes) > 0, test.x <= 3; got != want {
+			if got, want := len(g.CastOptions(0, card, engine.CastChoices{X: test.x}).Modes) > 0, test.x <= 3; got != want {
 				t.Errorf("CastOptions() with X = %d has a mode: %t, want %t", test.x, got, want)
 			}
 
@@ -844,7 +844,7 @@ func TestRule700_2_NumberOfModesDependsOnTheGame(t *testing.T) {
 	will := instant("Will", model.Choose(1, both, model.NewMode("You gain 1 life.", gain(1)), model.NewMode("You gain 10 life.", gain(10))))
 	g := mustNewMainPhaseWith(t, nil, will)
 	card := engine.PutInHand(g, 0, "Will")[0]
-	if got := g.CastOptions(0, card, 0); got.Least != 1 || got.Most != 1 {
+	if got := g.CastOptions(0, card, engine.CastChoices{}); got.Least != 1 || got.Most != 1 {
 		t.Errorf("modes chosen = %d to %d, want 1 to 1", got.Least, got.Most)
 	}
 	if err := g.CastSpell(0, card, engine.CastChoices{Modes: []int{0, 1}}); !errors.Is(err, engine.ErrIllegalModes) {
