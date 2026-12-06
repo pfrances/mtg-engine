@@ -693,7 +693,11 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	if def.Cast != nil {
 		base = def.Cast(v, c, base) // 118.9d
 	}
+	// The value chosen for X is generic mana of the total cost, which the cost effects reduce and raise (107.3, 601.2f): they see it as such,
+	// and it is taken out again below, as the cost keeps its {X} for the payment, which counts it back.
+	xMana := base.Mana.X * cand.x
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
+	base.Mana.Generic += xMana
 	for _, i := range cand.Optional {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
@@ -704,6 +708,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	base = g.costEffects(abled, c, base)
 	base = base.Total() // 601.2f: never below {0}
 	base = g.totalCostEffects(abled, c, base)
+	base.Mana.Generic -= xMana // may go below 0, which the payment's X makes up for
 	total := def.additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
@@ -744,7 +749,7 @@ func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Co
 // though the cost doesn't change (609.4b).
 func payable(c Cost, cand candidate) Cost {
 	if cand.perm.r.AnyMana {
-		c.Mana = ManaCost{Generic: c.Mana.ManaValue(), X: c.Mana.X}
+		c.Mana = ManaCost{Generic: c.Mana.WithX(cand.x).ManaValue() - c.Mana.X*cand.x, X: c.Mana.X}
 	}
 	return c
 }

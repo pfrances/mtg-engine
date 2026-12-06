@@ -267,3 +267,51 @@ func TestRule601_2f_ACostEffectReadsTheValueOfX(t *testing.T) {
 		})
 	}
 }
+
+// TestRule601_2f_ACostEffectReducesTheManaPaidForX checks 601.2f, 107.3: the value chosen for X is generic mana of the total cost before cost effects apply,
+// so that Krosan Drover's "Creature spells you cast with mana value 6 or greater cost {2} less" lowers the {X}{X} of Walking Ballista: X = 3 is {6}, then {4}.
+func TestRule601_2f_ACostEffectReducesTheManaPaidForX(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		mana    int
+		wantErr error
+	}{
+		{name: "enough", mana: 4},
+		{name: "not_enough", mana: 3, wantErr: engine.ErrNotEnoughMana},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Krosan Drover")
+			ballista := engine.PutInHand(g, 0, "Walking Ballista")[0]
+			for range tc.mana {
+				engine.AddMana(g, 0, engine.ColorColorless)
+			}
+
+			err := g.CastSpell(0, ballista, engine.CastChoices{X: 3})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(Walking Ballista, X = 3) with %d mana error = %v, want %v", tc.mana, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule601_2f_TotalCostEffectCountsX checks 601.2f, 107.3: Trinisphere raises the total cost, which holds the mana paid for X, to three:
+// Walking Ballista with X = 1 costs {2}, so {3}, not {3} more.
+func TestRule601_2f_TotalCostEffectCountsX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Trinisphere")
+	ballista := engine.PutInHand(g, 0, "Walking Ballista")[0]
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
+
+	if err := g.CastSpell(0, ballista, engine.CastChoices{X: 1}); err != nil {
+		t.Errorf("CastSpell(Walking Ballista, X = 1) with three mana error = %v, want none", err)
+	}
+}
