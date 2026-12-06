@@ -52,6 +52,8 @@ const (
 	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
 	// ability lets the player choose one. A choice of none is the player having activated all they want.
 	ActionActivateMana
+	// ActionCopy is choosing what a permanent enters as a copy of (707.5, 614.1c): none, if the effect says "you may" and the player declines.
+	ActionCopy
 	// ActionApplyReplacement is choosing the replacement effect to apply next to an event (616.1), among those that may be.
 	ActionApplyReplacement
 )

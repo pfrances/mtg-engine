@@ -56,6 +56,35 @@ type ProposedMove struct {
 	Tapped bool
 	// Bottom reports whether it would be put on the bottom of its owner's library rather than on top (401.4); it means nothing for another zone.
 	Bottom bool
+	// AsCopy is the copy effect it would enter the battlefield with (614.1c, 707.5): what it may copy and how, whose choices its controller still makes as it enters (614.12a).
+	// nil for none.
+	AsCopy *EntersAsCopy
+}
+
+// EntersAsCopy is what an "enters as a copy" replacement effect says (614.1c, 707.5): "You may have [this] enter as a copy of a creature you control, except ...".
+type EntersAsCopy struct {
+	// Of is what the permanent may copy, among the permanents on the battlefield. Its controller chooses one, or none: the effect is optional.
+	Of ObjectFilter
+	// Except is the exception to the copying process (707.9), which modifies the copiable values the copy acquires (707.9b), as a name, or adds an ability to them (707.9a).
+	// It changes the values it is given, a copy of the copied permanent's: it must clone what it adds to. nil for none.
+	Except func(v *CopiableValues)
+}
+
+// MayEnterAsCopy is "You may have [this permanent] enter as a copy of [something], except ...", as one of a card's own Replacements (614.1c, 707.5):
+// as it enters, its controller may choose a permanent on the battlefield that matches of, and it becomes a copy of it (616.1c).
+// TODO(614.12, 707.5): the copy's own replacement effects that modify how it enters ("enters with", "as this enters") don't take effect yet:
+// they would apply once the choice is made, to the permanent as the copy.
+func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Replacement {
+	as := &EntersAsCopy{Of: of, Except: except}
+	return Replacement{
+		Text:    text,
+		Kind:    ReplacementKindCopy,
+		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
+		Modify: func(_ View, m ProposedMove) ProposedMove {
+			m.AsCopy = as
+			return m
+		},
+	}
 }
 
 // ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a): the back face of a card with disturb (702.146),
