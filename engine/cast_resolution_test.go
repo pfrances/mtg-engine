@@ -119,11 +119,49 @@ func TestRule118_9d_CastWithoutPayingItsManaCostTheTotalCostStillAppliesCostEffe
 	g = cascadeFrom(t, nil, func(g *engine.Game) {
 		trinisphere(g)
 		for range 3 {
-			engine.AddMana(g, 0, engine.ColorColorless)
+			engine.PutOntoBattlefield(g, 0, "Forest") // untapped lands, whose mana abilities the player activates as they pay (601.2g)
 		}
 	}, lightUp)
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
 		t.Errorf("Stack() = %q, want Light Up the Stage cast, for {3}", got)
+	}
+	for _, id := range g.Permanents(0) {
+		if g.Name(id) == "Forest" && !isTapped(g, id) {
+			t.Errorf("a Forest is untapped, want all three tapped for mana to pay the {3}")
+		}
+	}
+}
+
+// TestRule601_2g_CastDuringAResolutionActivatesManaAbilitiesToPay checks 601.2g, 608.2g, 605.3: Thalia, Guardian of Thraben makes noncreature spells cost {1} more, so cascade's
+// Light Up the Stage costs {1}, which the player pays by tapping a Mountain: a mana ability, which doesn't use the stack. Only the land needed is tapped.
+// With no land to tap, the cast is impossible, and the lands tapped for a cast that fails are untapped again.
+func TestRule601_2g_CastDuringAResolutionActivatesManaAbilitiesToPay(t *testing.T) {
+	t.Parallel()
+
+	var mountains []engine.ObjectID
+	g := cascadeFrom(t, nil, func(g *engine.Game) {
+		engine.PutOntoBattlefield(g, 0, "Thalia, Guardian of Thraben")
+		mountains = append(mountains, engine.PutOntoBattlefield(g, 0, "Mountain"), engine.PutOntoBattlefield(g, 0, "Mountain"))
+	}, lightUp)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
+		t.Fatalf("Stack() = %q, want Light Up the Stage cast, for {1}", got)
+	}
+	if tapped := isTapped(g, mountains[0]) != isTapped(g, mountains[1]); !tapped {
+		t.Errorf("the Mountains are tapped: %t, %t, want exactly one", isTapped(g, mountains[0]), isTapped(g, mountains[1]))
+	}
+
+	g = cascadeFrom(t, nil, func(g *engine.Game) {
+		engine.PutOntoBattlefield(g, 1, "Trinisphere")
+		mountains = []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Mountain"), engine.PutOntoBattlefield(g, 0, "Mountain")}
+	}, lightUp)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() = %q, want Light Up the Stage not cast with two lands for {3}", got)
+	}
+	if isTapped(g, mountains[0]) || isTapped(g, mountains[1]) {
+		t.Errorf("the Mountains are tapped for a cast that failed, want them untapped")
+	}
+	if got := g.ManaInPool(0, engine.ColorRed); got != 0 {
+		t.Errorf("ManaInPool(0, red) = %d, want 0: the mana of a cast that failed is gone", got)
 	}
 }
 
@@ -364,5 +402,65 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 	swords := g.Stack()[len(g.Stack())-1]
 	if got := g.Targets(swords); g.Name(swords) != "Swords to Plowshares" || !slices.Equal(got, []engine.Target{engine.TargetObject(creature)}) {
 		t.Errorf("top of the stack = %s targeting %v, want Swords to Plowshares targeting the creature", g.Name(swords), got)
+	}
+}
+
+// isTapped reports whether the permanent is tapped.
+func isTapped(g *engine.Game, id engine.ObjectID) bool {
+	tapped, _ := g.IsTapped(id)
+	return tapped
+}
+
+// TestRule603_3_TriggerOfASpellCastDuringAResolutionWaitsForItsEnd checks 603.3, 608.2g, 601.2i: Inexorable Tide triggers as cascade has Light Up the Stage cast,
+// but no player receives priority until the resolution is over, so the ability is put on the stack then, above the spell.
+func TestRule603_3_TriggerOfASpellCastDuringAResolutionWaitsForItsEnd(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Inexorable Tide")
+	engine.PutOnTopOfLibrary(g, 0, lightUp)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	for range 6 {
+		if slices.Contains(names(g, g.Stack()), lightUp) {
+			break
+		}
+		passAll(g)
+	}
+	stack := names(g, g.Stack())
+	if n := len(stack); n < 2 || !slices.Equal(stack[n-2:], []string{lightUp, "Inexorable Tide"}) {
+		t.Errorf("Stack() = %q, want Light Up the Stage with the ability it triggered above it", stack)
+	}
+}
+
+// TestRule702_85a_CascadeSeesTheCombinedManaValueOfASplitCard checks 702.85a, 708.4, 202.3: Far // Away has a mana value of 5 in the library, the sum of its halves', 2 and 3,
+// which is not less than Bloodbraid Elf's 4, though each half costs less: it is exiled, not cast, and put on the bottom.
+func TestRule702_85a_CascadeSeesTheCombinedManaValueOfASplitCard(t *testing.T) {
+	t.Parallel()
+
+	g := cascadeFrom(t, nil, nil, lightUp, "Far // Away")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
+		t.Errorf("Stack() = %q, want Light Up the Stage cast, not Far // Away, whose mana value is 5", got)
+	}
+	if got := bottomOfLibrary(g, 1); !slices.Equal(got, []string{"Far // Away"}) {
+		t.Errorf("the bottom of the library = %q, want Far // Away", got)
+	}
+}
+
+// TestRule601_2g_OptionalCostIsPaidWithManaAbilities checks 601.2b, 601.2g, 608.2d: Rout, discovered, is cast with the {2} of its optional cost paid by tapping two Forests,
+// which the player may choose to pay as they have the lands to.
+func TestRule601_2g_OptionalCostIsPaidWithManaAbilities(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	forests := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Forest"), engine.PutOntoBattlefield(g, 0, "Forest")}
+	engine.PutOnTopOfLibrary(g, 0, "Rout")
+	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
+	passAll(g)
+	passAll(g)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
+		t.Fatalf("Stack() = %q, want Rout", got)
+	}
+	if !isTapped(g, forests[0]) || !isTapped(g, forests[1]) {
+		t.Errorf("the Forests are tapped: %t, %t, want both, for the {2} of the optional cost", isTapped(g, forests[0]), isTapped(g, forests[1]))
 	}
 }

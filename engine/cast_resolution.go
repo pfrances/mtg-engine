@@ -85,10 +85,10 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	return choices, true
 }
 
-// payableNow reports whether the player can pay the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
+// payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
 // they can't choose to pay an optional cost they can't pay (608.2d).
 func (g *Game) payableNow(cc *castCtx, cand candidate) bool {
-	return g.checkCost(cc.p, cc.id, payable(g.totalCost(cc, cand), cand), 0) == nil
+	return g.couldPayWithManaAbilities(cc.p, payable(g.totalCost(cc, cand), cand), 0)
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.
@@ -122,4 +122,92 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 	}
 	r.g.endSimultaneous()
 	return moved
+}
+
+// activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
+// each only if the mana it adds brings them closer to paying it, and returns what undoes it: a cast that turns out illegal returns the game to the moment before it was proposed
+// (601.2e, 734), so the permanents tapped are untapped and the pool is as it was. Mana abilities don't use the stack (605.3b), and no player receives priority.
+// A permanent that deals damage as it taps can't have that undone: the player is only offered what is certain, so none is activated for a cast that may fail.
+func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x int) (undo func()) {
+	pool := g.players[p].pool
+	var tapped []ObjectID
+	undo = func() {
+		for _, id := range tapped {
+			g.setTapped(id, false)
+		}
+		g.players[p].pool = pool
+	}
+	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
+		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(p, want, g.players[p].pool, tapped), Most: 1}
+		chosen := g.choose(c)
+		if len(chosen) == 0 {
+			return undo
+		}
+		o := chosen[0]
+		g.setTapped(o.Object, true)
+		tapped = append(tapped, o.Object)
+		mana, _ := g.manaAdded(p, g.characteristics(o.Object).abilities[o.Number].Mana, ManaChoice{Ability: o.Number, Color: o.Color})
+		g.players[p].pool.Add(mana)
+	}
+	return undo
+}
+
+// helpfulMana returns the mana abilities player p could activate, of the permanents they control that aren't tapped, aren't in skip and can be tapped,
+// whose mana brings the pool closer to paying the cost.
+func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID) []Option {
+	var options []Option
+	for _, id := range g.permanentsControlledBy(p) {
+		if g.objects[id].tapped || g.isSummoningSick(id) || slices.Contains(skip, id) {
+			continue
+		}
+		for i, a := range g.characteristics(id).abilities {
+			for color := Color(0); color <= ColorColorless && a.Mana.Exists() && a.Mana.Damage == 0; color++ {
+				mana, err := g.manaAdded(p, a.Mana, ManaChoice{Ability: i, Color: color})
+				if err != nil || shortfall(cost, pool) <= shortfall(cost, withMana(pool, mana)) {
+					continue
+				}
+				options = append(options, Option{Kind: OptionKindObject, Object: id, Number: i, Color: color})
+				if a.Mana.Kind == model.ManaAbilityKindFixed {
+					break // it makes no choice of color
+				}
+			}
+		}
+	}
+	return options
+}
+
+// couldPayWithManaAbilities reports whether player p could pay the cost with the mana in their pool and the mana abilities they could activate, which nothing activates.
+func (g *Game) couldPayWithManaAbilities(p PlayerID, cost Cost, x int) bool {
+	want, pool := cost.Mana.WithX(x), g.players[p].pool
+	if life := cost.life(x); life > g.players[p].life {
+		return false
+	}
+	var used []ObjectID
+	for !pool.CanPay(want) {
+		options := g.helpfulMana(p, want, pool, used)
+		if len(options) == 0 {
+			return false
+		}
+		o := options[0]
+		mana, _ := g.manaAdded(p, g.characteristics(o.Object).abilities[o.Number].Mana, ManaChoice{Ability: o.Number, Color: o.Color})
+		pool.Add(mana)
+		used = append(used, o.Object)
+	}
+	return true
+}
+
+// withMana returns the pool with the mana added.
+func withMana(pool Mana, mana Mana) Mana {
+	pool.Add(mana)
+	return pool
+}
+
+// shortfall returns how much mana the pool lacks to pay the cost: colored symbols it holds none of, and generic mana beyond what is left.
+func shortfall(cost ManaCost, pool Mana) int {
+	missing, left := 0, 0
+	for color, n := range cost.Symbols {
+		missing += max(n-pool[color], 0)
+		left += max(pool[color]-n, 0)
+	}
+	return missing + max(cost.Generic-left, 0)
 }

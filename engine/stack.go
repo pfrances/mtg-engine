@@ -101,7 +101,12 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	cost := payable(g.totalCost(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
+	undo := func() {}
+	if mode.duringResolution {
+		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting
+	}
 	if err := g.checkCost(p, id, cost, choices.X); err != nil {
+		undo()
 		stage := CastStagePayment
 		if errors.Is(err, ErrIllegalX) {
 			stage = CastStageCost // X for a total cost without X (107.3)
@@ -109,6 +114,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
 	}
 	if err = g.checkPaid(p, id, cand.Way.As, choices.Paid); err != nil {
+		undo()
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	g.putOnStack(p, cand, choices, cost, mode)
