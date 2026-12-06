@@ -99,6 +99,12 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "reflexive_of_a_reflexive_without_effect", card: model.Sorcery(named, reflexive(reflexive(model.Do(nil)))), wantErr: true},
 		{name: "zero_triggered_ability", card: creature(model.TriggeredAbility{}), wantErr: true},
 		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, model.Do(nothing))), wantErr: true},
+		{
+			name:    "one_or_more_controlled_in_the_filter", // the controller of "one or more" objects is a part of the event: ControlledBy
+			card:    creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{Controller: model.ControllerOpponent})), model.Do(nothing))),
+			wantErr: true,
+		},
+		{name: "one_or_more_this", card: creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{This: true})), model.Do(nothing))), wantErr: true},
 		{name: "this_and_another", card: creature(model.Whenever(model.Enters(model.A(model.ObjectFilter{This: true, Another: true})), model.Do(nothing))), wantErr: true},
 		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), model.Do(nothing))), wantErr: true},
 		{name: "each_that_of_no_match", card: creature(model.Whenever(model.EachThat[model.StepBegan, int](nil), model.Do(nothing))), wantErr: true},

@@ -131,7 +131,7 @@ func (owned) Object(id model.ObjectID) model.Object {
 
 // TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent checks 603.2c, 510.2: "whenever one or more creatures an opponent controls
 // deal combat damage to you, that opponent [...]" (Norn's Decree) triggers once for each opponent whose creatures deal it, which it determines as it triggers:
-// the player part of the objects splits occurrences as any part does, "an opponent" one for each, "one or more players" or a filter's "an opponent" none.
+// the player part of the objects splits occurrences as any part does, "an opponent" one for each, "one or more players" none.
 func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +161,6 @@ func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(
 		want      int
 	}{
 		"one_or_more_players_control": {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.OneOrMorePlayers()), model.You()), 1},
-		"an_opponent_in_the_filter":   {model.DealCombatDamage(model.OneOrMore(model.ObjectFilter{Types: creature.Types, Controller: model.ControllerOpponent}), model.You()), 1},
 		"you_control":                 {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.You()), model.You()), 1},
 		"a_player_controls":           {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.APlayer()), model.You()), 3},
 	} {

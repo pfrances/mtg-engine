@@ -13,7 +13,7 @@ func elegyAcolyte() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"),
 		Keywords: model.NewKeywordSet(model.KeywordLifelink), Power: 4, Toughness: 4,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.DealCombatDamage(model.OneOrMore(creatureYouControl()), model.APlayer()), model.Do(func(ctx model.Ctx) {
+			model.Whenever(model.DealCombatDamage(model.OneOrMore(creature()).ControlledBy(model.You()), model.APlayer()), model.Do(func(ctx model.Ctx) {
 				ctx.Draw(1, ctx.You())
 				ctx.LoseLife(1, ctx.You())
 			})).Paragraph(2),

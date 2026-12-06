@@ -66,8 +66,8 @@ type SomeObjects struct {
 func OneOrMore(f ObjectFilter) SomeObjects { return SomeObjects{filter: f} }
 
 // ControlledBy returns the objects controlled by the players, which tell apart the occurrences as any part of the event does:
-// "one or more creatures an opponent controls" is OneOrMore(creature).ControlledBy(AnOpponent()), triggering once for each opponent;
-// a filter's Controller says whom only, as "you control".
+// "one or more creatures an opponent controls" is OneOrMore(creature).ControlledBy(AnOpponent()), triggering once for each opponent,
+// and "one or more creatures you control" OneOrMore(creature).ControlledBy(You()). The filter's own Controller is rejected, so there is one way to say it.
 func (o SomeObjects) ControlledBy(p Players) SomeObjects {
 	o.controller = p
 	return o
@@ -85,7 +85,12 @@ func (o SomeObjects) object(v View, id ObjectID) (Recipient, bool) {
 }
 
 func (o SomeObjects) check() error {
-	if o.controller != nil {
+	switch {
+	case o.filter.Controller != ControllerAny:
+		return errors.New("one or more objects whose controller the filter says: it is a part of the event, ControlledBy")
+	case o.filter.This:
+		return errors.New("\"one or more\" of \"this\" object")
+	case o.controller != nil:
 		return o.controller.check()
 	}
 	return nil
