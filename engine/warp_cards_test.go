@@ -274,3 +274,45 @@ func TestDiplomaticRelations(t *testing.T) {
 		t.Errorf("Permanents(1) = %v, want the Bears unharmed: with its first target gone, nothing deals damage", names(g, g.Permanents(1)))
 	}
 }
+
+// wantAlternativeCost checks the alternative cost a card sees was paid to cast the object (118.9).
+func wantAlternativeCost(t *testing.T, g *engine.Game, id engine.ObjectID, want string) {
+	t.Helper()
+
+	if got := engine.ObjectAsSeen(g, id).AlternativeCost; got != want {
+		t.Errorf("Object(%s).AlternativeCost = %q, want %q", g.Name(id), got, want)
+	}
+}
+
+// TestRule118_9_ASpellRecordsTheAlternativeCostPaid checks 118.9a, 601.2b, 702.185a: a spell cast for its warp cost is one whose warp cost was paid,
+// and one cast for its mana cost had no alternative cost paid.
+func TestRule118_9_ASpellRecordsTheAlternativeCostPaid(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	warped := mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	wantAlternativeCost(t, g, warped, model.WarpCost)
+
+	g = mustNewGameInMainPhase(t)
+	cast := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, mana(engine.ColorGreen, engine.ColorColorless)...)
+	wantAlternativeCost(t, g, cast, "")
+}
+
+// TestRule400_7d_ThePermanentRemembersTheWarpCostPaid checks 400.7d, 702.185a: the permanent a warped spell became knows its warp cost was paid,
+// and the card it becomes in exile, a new object (400.7), has no memory of it.
+func TestRule400_7d_ThePermanentRemembersTheWarpCostPaid(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustResolveStack(t, g)
+	perm := g.Permanents(0)[0]
+	wantAlternativeCost(t, g, perm, model.WarpCost)
+
+	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustResolveStack(t, g)
+	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Knight Luminary"}) {
+		t.Fatalf("Exile() = %v, want Knight Luminary", got)
+	}
+	wantAlternativeCost(t, g, g.Exile()[0], "")
+}

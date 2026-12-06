@@ -340,3 +340,6 @@ func Colors(g *Game, id ObjectID) model.Colors { return g.view(id, g.owner(id)).
 func HasSubtype(g *Game, id ObjectID, subtype string) bool {
 	return g.characteristics(id).subtypes.Has(subtype)
 }
+
+// ObjectAsSeen returns the object as a card sees it, through its owner's view: what [model.View.Object] returns.
+func ObjectAsSeen(g *Game, id ObjectID) model.Object { return g.view(id, g.owner(id)).Object(id) }

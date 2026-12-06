@@ -205,7 +205,7 @@ func (g *Game) spell(cc *castCtx, as string) characteristics { return g.spellIn(
 
 // castAs returns the card's characteristics as the spell it would be, cast that way: in the form, and, for its bestow cost, bestowed (702.103d).
 func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
-	return g.spellIn(cc, way.As, way.Cost == model.BestowCost)
+	return g.spellIn(cc, way.As, castBestowed(way.Cost))
 }
 
 // spellIn returns the card's characteristics in the form as, bestowed or not, computed once.

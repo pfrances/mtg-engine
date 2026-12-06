@@ -169,3 +169,29 @@ func TestRule702_103b_TheTargetsOfTheBestowedWayAreListed(t *testing.T) {
 		t.Errorf("Targets(Nyxborn Rollicker) = %v, want Grizzly Bears", got)
 	}
 }
+
+// TestRule702_103f_AnUnbestowedPermanentStillHadItsBestowCostPaid checks 400.7d, 702.103e-f: the bestowed Aura remembers its bestow cost was paid,
+// and so does the permanent once it ceases to be bestowed, attached or not: it stops being bestowed, but what was paid to cast it stays paid.
+func TestRule702_103f_AnUnbestowedPermanentStillHadItsBestowCostPaid(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Nyxborn Rollicker", bestowed(bears), R, R)
+	mustResolveStack(t, g)
+	aura := g.Permanents(0)[1]
+	wantAlternativeCost(t, g, aura, model.BestowCost)
+	engine.ExilePermanent(g, bears)
+	engine.PerformStateBasedActions(g)
+	wantBestowedForm(t, g, aura, true)
+	wantAlternativeCost(t, g, aura, model.BestowCost)
+
+	g = mustNewGameInMainPhase(t)
+	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Nyxborn Rollicker", bestowed(bears), R, R)
+	engine.ExilePermanent(g, bears)
+	mustResolveStack(t, g)
+	creature := g.Permanents(0)[0]
+	wantBestowedForm(t, g, creature, true)
+	wantAlternativeCost(t, g, creature, model.BestowCost)
+}

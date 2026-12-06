@@ -17,7 +17,10 @@ type Object struct {
 	Tapped     bool // it is a tapped permanent (110.5)
 	// Warped reports whether it is a card exiled by the delayed triggered ability of a warp ability (702.185b).
 	Warped bool
-	X      int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)
+	// AlternativeCost names the alternative cost paid to cast it (118.9a, 601.2b), as [WarpCost] or [BestowCost], for a spell or the permanent it became,
+	// which remembers it (400.7d); "" for one cast for its mana cost, one not cast, and a card it became in another zone (400.7).
+	AlternativeCost string
+	X               int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)
 	// As is, for a spell or the permanent it became, the form it was cast in, which it has the characteristics of (601.3e): a half, its Adventure,
 	// [FormPrototype]; "" for one cast as itself.
 	As string

@@ -37,13 +37,14 @@ func (g *Game) resolveAura(id ObjectID) {
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
 		if bestowed {
 			g.objects[id].bestowed = false
-			g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form}) // 608.3a
+			g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, altCost: g.objects[id].altCost}) // 608.3a
 			return
 		}
 		g.move(zoneMove{id: id, to: zoneGraveyard})
 		return
 	}
-	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, bestowed: bestowed})
+	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, bestowed: bestowed,
+		altCost: g.objects[id].altCost})
 }
 
 // illegalAuras returns the Auras on the battlefield attached to an illegal object or to none, which state-based actions put into their owners' graveyards (704.5m),
@@ -87,3 +88,7 @@ func (g *Game) unbestow(id ObjectID) {
 	g.objects[id].attachedTo, g.objects[id].bestowed = 0, false
 	g.layersChanged()
 }
+
+// castBestowed reports whether a spell cast for the alternative cost is cast bestowed (702.103a): for its bestow cost.
+// It is then bestowed until it ceases to be (702.103e-f), while the permanent it became still had its bestow cost paid (400.7d).
+func castBestowed(altCost string) bool { return altCost == model.BestowCost }
