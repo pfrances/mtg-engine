@@ -76,23 +76,26 @@ func (v *view) Object(id ObjectID) model.Object {
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
+	return g.objectAs(id, c, g.objects[id].form)
+}
+
+// objectAs returns the object as a card sees it, with those characteristics, as the form is the one it is, or would be, in: the face that's up of a double-faced card (712.6b-e).
+// Its mana value is calculated as c.mv says: the back face of a nonmodal one has that of its front face (202.3b), a copy of it 0.
+func (g *Game) objectAs(id ObjectID, c characteristics, as string) model.Object {
 	o := &g.objects[id]
-	return g.withFaceUp(model.Object{
+	obj := model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
 		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
 		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped,
-		AlternativeCost: o.altCost, AttachedTo: o.attachedTo,
-	}, o.form)
-}
-
-// withFaceUp returns the object with the form as the one it is, or would be, in: as is the face that's up of a double-faced card (712.6b-e),
-// and the back face of a nonmodal one has the mana value of its front face (202.3b).
-func (g *Game) withFaceUp(obj model.Object, as string) model.Object {
-	obj.As = as
-	card := g.cards[g.objects[obj.ID].card].def
-	if i := slices.IndexFunc(card.forms, func(f form) bool { return f.name == as }); i >= 0 && card.forms[i].transformed {
-		obj.Transformed, obj.FrontCost = true, card.ManaCost
+		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, As: as,
+	}
+	switch c.mv {
+	case mvFront:
+		obj.Transformed, obj.FrontCost = true, g.cards[o.card].def.ManaCost
+	case mvZero:
+		obj.Transformed = true // with no mana cost to calculate it from
+	case mvOwn:
 	}
 	return obj
 }

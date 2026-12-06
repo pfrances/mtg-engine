@@ -116,6 +116,11 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 // Its abilities are the slice of the card's [face], which every copy of the card shares: it is read-only, so copy it before modifying it.
 type characteristics struct {
+	// values are the copiable values the object starts from: those of the face that is up (613.1, 712.6), then copy effects (613.2a) and the back face of a face-down one (708.2) would replace.
+	// The layers don't touch them: what an object lost to layer 6 (613.1f) it still has copiable (707.2).
+	values *face
+	// mv is how its mana value is calculated (202.3).
+	mv           mvRule
 	name         string
 	cost         ManaCost
 	supertypes   SupertypeSet
@@ -281,10 +286,33 @@ func (g *Game) faceDef(card CardID, as string) *face {
 	return &def.face
 }
 
+// mvRule is how an object's mana value is calculated (202.3).
+type mvRule int
+
+const (
+	// mvOwn is from its own mana cost (202.3), the usual rule: a modal double-faced card's back face (712.6e), a split half on the stack (202.3d).
+	mvOwn mvRule = iota
+	// mvFront is from the mana cost of its card's front face: the back face of a nonmodal double-faced permanent or spell (202.3b, 712.6b, 712.6d).
+	mvFront
+	// mvZero is 0: a copy of the back face of a nonmodal double-faced object (202.3b, 712.6d). No copy effect exists yet to give it.
+	mvZero
+)
+
+// mvRuleOf returns how the mana value of the card is calculated in the form, "" for itself: its front face is the one a nonmodal double-faced card's back face
+// has the mana value of (202.3b).
+func (g *Game) mvRuleOf(card CardID, as string) mvRule {
+	if i := slices.IndexFunc(g.cards[card].def.forms, func(f form) bool { return f.name == as }); i >= 0 && g.cards[card].def.forms[i].transformed {
+		return mvFront
+	}
+	return mvOwn
+}
+
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in.
 func (g *Game) printed(id ObjectID, as string) characteristics {
 	def := g.copiable(id, as)
 	c := characteristics{
+		values:       def,
+		mv:           g.mvRuleOf(g.objects[id].card, as),
 		name:         def.Name,
 		cost:         def.ManaCost,
 		supertypes:   def.Supertypes,
@@ -385,13 +413,15 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 	c := card{def: def, owner: owner, commander: commander}
-	for i := range def.abilities {
-		zones, kinds := def.abilities[i].triggersIn()
-		c.triggerZones |= zones
-		c.triggerKinds |= kinds
-		for z := range model.Zone(len(g.triggerKinds)) {
-			if zones.Has(z) {
-				g.triggerKinds[z] |= kinds
+	for _, f := range def.faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
+		for i := range f.abilities {
+			zones, kinds := f.abilities[i].triggersIn()
+			c.triggerZones |= zones
+			c.triggerKinds |= kinds
+			for z := range model.Zone(len(g.triggerKinds)) {
+				if zones.Has(z) {
+					g.triggerKinds[z] |= kinds
+				}
 			}
 		}
 	}

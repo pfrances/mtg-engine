@@ -25,9 +25,11 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 		if _, ok := c.cards[e.Name]; ok {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", e.Name)
 		}
-		for i := range e.abilities {
-			if zones := e.abilities[i].zones; zones.Has(zoneLibrary) || zones.Has(zoneHand) {
-				return nil, fmt.Errorf("building a catalog: card %s: triggered ability %d functions in a hand or library", e.Name, i)
+		for _, f := range e.faces() {
+			for i := range f.abilities {
+				if zones := f.abilities[i].zones; zones.Has(zoneLibrary) || zones.Has(zoneHand) {
+					return nil, fmt.Errorf("building a catalog: card %s: face %s: triggered ability %d functions in a hand or library", e.Name, f.Name, i)
+				}
 			}
 		}
 		c.cards[e.Name] = e
@@ -56,7 +58,7 @@ func (c *Catalog) lookup(name string) (e *entry, ok bool) {
 // newFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.
 func newFace(v model.CopiableValues) *face {
 	f := &face{CopiableValues: v}
-	f.additionalCost = costOf(v.AdditionalCost)
+	f.additional = costOf(v.AdditionalCost)
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)
