@@ -2,14 +2,14 @@
 
 ## Comprehensive Rules
 
-`docs/rules/MagicCompRules.txt` is gitignored; in a fresh clone, run `task rules`. Grep it and cite rule numbers. Never cite a rule from memory.
+`docs/rules/MagicCompRules.txt` is gitignored; in a fresh clone, run `task rules`. Cite a rule number after reading its text there with grep.
 
 ## Names
 
-Name things with Comprehensive Rules and Oracle terms: the glossary and the rule text, such as `left` the game (800.4) or `front face` (712.2a). Don't invent synonyms or give one concept two names.
+Name each concept with its Comprehensive Rules or Oracle term, from the glossary or the rule text: `left` the game (800.4), `front face` (712.2a). One concept, one name.
 
 ## Tests
 
 - Test-driven development: one rule per red → green cycle, with real cards in a real game (see `docs/cards.md`).
-- Name rule tests after the rule they cover: `TestRule704_5c_…`. Tests that check API behavior without a rule behind it get a plain name and cite, in a comment, the ADR, PR or issue that decided the behavior.
+- A rule test is named after its rule: `TestRule704_5c_…`. A test of API behavior with no rule behind it gets a plain name and a comment citing the ADR, PR or issue that decided the behavior.
 - How to reach the code under test: `docs/go-style-guide/tests.md`.
