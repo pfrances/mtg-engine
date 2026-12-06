@@ -58,7 +58,6 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 
 // commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
-// TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
 	for i := range g.playerCount() {
@@ -77,6 +76,21 @@ func (g *Game) commandersToReturn() []ObjectID {
 		}
 	}
 	return commanders
+}
+
+// commandZoneInstead is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,
+// may be put into the command zone instead. It gets one opportunity at an event here, as 614.5 has it: the exception 903.9b makes to that rule would matter
+// only if another replacement sent the commander to a hand or library after its owner declined, which no card does yet.
+func commandZoneInstead() model.Replacement {
+	return model.Replacement{
+		Text:    "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
+		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneHand || m.To == zoneLibrary },
+		Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+			m.To = zoneCommand
+			return m
+		},
+		May: model.ActionReturnToCommandZone,
+	}
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).

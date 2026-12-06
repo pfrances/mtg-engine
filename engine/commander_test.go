@@ -155,6 +155,57 @@ func TestRule903_9a_CommanderInExileReturnsToTheCommandZone(t *testing.T) {
 	}
 }
 
+// TestRule903_9b_CommanderReturnedToHandGoesToTheCommandZone checks 903.9b: a commander that would be put into its owner's hand may be put into the command zone instead;
+// the engine always has the owner do so.
+func TestRule903_9b_CommanderReturnedToHandGoesToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
+
+	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(commander))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+
+	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(1) after Sink into Stupor returned the commander = %q, want %q", got, want)
+	}
+	if got := names(g, g.Hand(1)); slices.Contains(got, atraxa) {
+		t.Errorf("Hand(1) after Sink into Stupor returned the commander = %q, want it without %s", got, atraxa)
+	}
+}
+
+// TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand checks 903.9b: putting the commander into the command zone instead is its owner's choice,
+// and one who declines gets it in their hand.
+func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
+	t.Parallel()
+
+	cfg := commanderConfig(atraxa, atraxa)
+	var asked []engine.Choice
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionReturnToCommandZone {
+			return nil
+		}
+		asked = append(asked, c)
+		return []int{}
+	}}
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
+
+	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(commander))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	passAll(g)
+
+	if len(asked) != 1 || asked[0].Player != 1 {
+		t.Errorf("choices to put the commander into the command zone = %+v, want one, for player 1", asked)
+	}
+	if got, want := names(g, g.Hand(1)), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("Hand(1) after player 1 declined = %q, want %q", got, want)
+	}
+	if got := g.CommandZone(1); len(got) != 0 {
+		t.Errorf("CommandZone(1) after player 1 declined = %q, want empty", names(g, got))
+	}
+}
+
 // TestRule903_8_CommanderTax checks 903.8, 601.2f: casting a commander from the command zone costs {2} more for each previous time its owner cast it from there this game.
 func TestRule903_8_CommanderTax(t *testing.T) {
 	t.Parallel()

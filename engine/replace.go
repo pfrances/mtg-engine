@@ -27,7 +27,7 @@ func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replace
 
 // replacements returns the replacement effects that may apply to the move, in the order [DefaultChooser] would apply them, if it chooses (616.1e):
 // the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it, as a spell from its permission;
-// then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered.
+// a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered.
 //
 // A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:
 // under Humility, Chameleon has no "enter as a copy" to apply.
@@ -55,6 +55,9 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 		}
 	}
 	rs = append(rs, g.objects[id].replacements...)
+	if g.isCommander(id) {
+		rs = append(rs, replacementOf{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
+	}
 	return append(rs, before.statics...)
 }
 
@@ -128,6 +131,9 @@ func (g *Game) replace(p *model.ProposedMove, rs []replacementOf) {
 			i = g.chooseReplacement(p.Object, rs, first)
 		}
 		applied[i] = true
+		if rs[i].r.May != 0 && !g.mayApply(p.Object, rs[i]) {
+			continue
+		}
 		*p = rs[i].r.Modify(g.view(rs[i].source, rs[i].you), *p)
 	}
 }
@@ -141,6 +147,12 @@ func (g *Game) chooseReplacement(affected ObjectID, rs []replacementOf, among []
 	}
 	c := Choice{Player: g.controller(affected), Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
 	return among[g.chosen(c)[0]]
+}
+
+// mayApply has the controller of the optional replacement effect choose whether it applies to the event, and reports whether it does.
+func (g *Game) mayApply(affected ObjectID, r replacementOf) bool {
+	c := Choice{Player: r.you, Object: affected, Purpose: model.Purpose{Action: r.r.May}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
+	return len(g.chosen(c)) > 0
 }
 
 // orderStep returns the step of 616.1 at which a replacement of the kind may be chosen, the lower first.
