@@ -17,8 +17,8 @@ func lunarchVeteran() *model.OracleCard {
 	phantom := model.Permanent(model.CopiableValues{
 		Name: "Luminous Phantom", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spirit", cleric), Power: 1, Toughness: 1,
 		Keywords: model.NewKeywordSet(model.KeywordFlying), ColorIndicator: model.NewColors(model.ColorWhite),
-		Triggered:               []model.TriggeredAbility{model.Whenever(model.LeavesTheBattlefield(another(creatureYouControl())), gainOneLife())},
-		ExileInsteadOfGraveyard: true,
+		Triggered:    []model.TriggeredAbility{model.Whenever(model.LeavesTheBattlefield(another(creatureYouControl())), gainOneLife())},
+		Replacements: []model.Replacement{model.ExileInsteadOfGraveyard()},
 	})
 	return model.NonmodalDFC(veteran, phantom)
 }

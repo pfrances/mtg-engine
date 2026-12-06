@@ -41,8 +41,8 @@ type CardDef struct {
 	Toughness                 int // a creature's toughness (208.1)
 	// ColorIndicator is the colors of its color indicator (204.2).
 	ColorIndicator model.Colors
-	// ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a).
-	ExileInsteadOfGraveyard bool
+	// Replacements are the replacement effects its own abilities generate, which apply to it only (614.1): see [model.CopiableValues].
+	Replacements []model.Replacement
 
 	// Enchant is an Aura's enchant ability (702.5a); nil for what isn't an Aura.
 	Enchant *ObjectFilter

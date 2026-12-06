@@ -12,6 +12,8 @@ type Statics struct {
 	Costs []SpellCostEffect
 	// TotalCosts are those that apply to the total cost of spells once it is determined (601.2f): Trinisphere.
 	TotalCosts []TotalCostEffect
+	// Replacements are those that replace zone changes, of any object (614.1): "If a card would be put into a graveyard from anywhere, exile it instead".
+	Replacements []Replacement
 }
 
 // LayeredEffect is a static ability of a permanent that modifies the characteristics of objects in every zone (611.3a): those Objects reports.

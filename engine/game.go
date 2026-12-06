@@ -50,6 +50,8 @@ type Game struct {
 	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
 	events            []model.Event
 	simultaneousDepth int
+	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([Game.beforeEvent]); nil before any.
+	before *beforeEvent
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
 	// warpExiles are the delayed triggered abilities of warp spells that resolved, waiting for the next end step (603.7, 702.185a).

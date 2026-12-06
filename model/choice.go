@@ -44,4 +44,6 @@ const (
 	ActionSacrifice
 	// ActionSearch is finding cards in a library (701.23a).
 	ActionSearch
+	// ActionApplyReplacement is choosing the replacement effect to apply next to an event (616.1), among those that may be.
+	ActionApplyReplacement
 )

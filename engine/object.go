@@ -45,8 +45,8 @@ type object struct {
 	// adventured reports whether the card is in exile as the Adventure it was cast as resolved (716.3d), and adventurer who cast it: they may cast it from there.
 	adventured bool
 	adventurer PlayerID
-	// exileInstead reports whether the spell was cast through a permission that exiles it rather than put it into a graveyard (614.1a).
-	exileInstead bool
+	// replacements are the replacement effects that apply to it as long as it is this object (614.1): a spell's, from the permission it was cast through (Kess).
+	replacements []replacementOf
 	// paid are the objects the caster of the spell sacrificed or chose as an additional cost (601.2b, 601.2h).
 	paid []ObjectID
 	x    int  // the value announced for X of a spell or activated ability on the stack (107.3a)
@@ -437,15 +437,16 @@ type zoneMove struct {
 	// controller is the player who controls it on the battlefield or the stack (108.4, 110.2); in another zone, an object is its owner's (108.4a, 400.3).
 	controller PlayerID
 	as         string   // the form it becomes, "" for itself: a prototyped spell becomes a prototyped permanent (719.3b), a land enters with the face played up (712.9)
-	tapped     bool     // it enters the battlefield tapped (110.5b)
+	tapped     bool     // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
 	attachTo   ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c)
 	bestowed   bool     // it enters the battlefield bestowed (702.103b)
 	altCost    string   // the alternative cost paid to cast the spell it was, which the permanent remembers (400.7d)
 }
 
-// move makes the zone change, and returns what really happened (400.7): the object that left, the new object it became, the zone it came from,
-// and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put into a graveyard from anywhere, exile it instead",
-// or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a). Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
+// move makes the zone change, as the replacement effects that apply to it make it ([Game.replace]), and returns what really happened (400.7): the object that left,
+// the new object it became, the zone it came from, and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put
+// into a graveyard from anywhere, exile it instead", or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a).
+// Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
 //
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
 // [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
@@ -458,21 +459,22 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if !g.exists(id) {
 		return model.LeftZone{}
 	}
-	to, controller := m.to, m.controller
-	if to == zoneGraveyard && (g.exilesItselfInstead(id) || g.objects[id].zone == zoneStack && g.objects[id].exileInstead) {
-		to = zoneExile // 614.1a: the card's own, or the permission's it was cast through, however the spell leaves the stack
-	}
-	if to != zoneBattlefield && to != zoneStack {
-		controller = g.owner(id)
-	}
 	from := g.objects[id].zone
+	p := model.ProposedMove{Object: id, From: from, To: m.to, Controller: g.controllerIn(id, m.to, m.controller), Tapped: m.tapped}
+	g.replace(&p, g.replacements(m))
+	to := p.To
 	g.takeOut(id)
-	o := object{card: g.objects[id].card, zone: to, controller: controller, enteredTurn: g.turn, form: m.as}
+	o := object{card: g.objects[id].card, zone: to, controller: g.controllerIn(id, to, p.Controller), enteredTurn: g.turn}
 	if to == zoneBattlefield {
-		o.tapped, o.attachedTo, o.bestowed = m.tapped, m.attachTo, m.bestowed
+		o.form, o.tapped, o.attachedTo, o.bestowed = m.as, p.Tapped, m.attachTo, m.bestowed
 		o.altCost = m.altCost
 	}
 	moved := g.putObject(o)
+	if to == zoneLibrary && p.Bottom {
+		library := g.zoneList(zoneLibrary, g.owner(moved))
+		copy((*library)[1:], (*library)[:len(*library)-1])
+		(*library)[0] = moved // 401.4
+	}
 	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
 	g.beginSimultaneous()
 	g.record(left)
@@ -481,11 +483,12 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	return left
 }
 
-// exilesItselfInstead reports whether the spell or permanent has "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a):
-// the face that's up has it, and it hasn't lost its abilities (613.1f).
-func (g *Game) exilesItselfInstead(id ObjectID) bool {
-	z := g.objects[id].zone
-	return (z == zoneStack || z == zoneBattlefield) && g.def(id).ExileInsteadOfGraveyard && !g.characteristics(id).lostAbilities
+// controllerIn returns who controls the object put into the zone: the player given on the battlefield or the stack (108.4, 110.2), its owner elsewhere (108.4a, 400.3).
+func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {
+	if z != zoneBattlefield && z != zoneStack {
+		return g.owner(id)
+	}
+	return controller
 }
 
 // removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
