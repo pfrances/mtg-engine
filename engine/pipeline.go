@@ -10,6 +10,9 @@ package engine
 //  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
+// The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
+// and no player receives priority after it; the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
+//
 // A [Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
 // the spell is evaluated as that form only, 601.3e), the permission, the optional costs, X. The engine chooses none of them.
 // [Game.propose] checks the choices once made (601.2e). [Game.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):

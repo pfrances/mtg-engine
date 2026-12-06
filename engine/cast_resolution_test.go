@@ -335,3 +335,34 @@ func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
 		})
 	}
 }
+
+// TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame checks 608.2d, 601.2b-c: in a game whose players choose later, the resolution of cascade waits for each choice
+// casting needs, whether to cast, then the target, and goes on from there once it is answered.
+func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, waiter{})
+	engine.PutOnTopOfLibrary(g, 0, "Swords to Plowshares")
+	creature := engine.PutOntoBattlefield(g, 1, bears)
+	engine.PutOntoBattlefield(g, 2, bears)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	passAll(g)
+	var purposes []model.Action
+	for {
+		c, ok := g.Waiting()
+		if !ok {
+			break
+		}
+		purposes = append(purposes, c.Purpose.Action)
+		if err := g.Answer([]int{0}); err != nil {
+			t.Fatalf("Answer([0]) returned unexpected error: %v", err)
+		}
+	}
+	if want := []model.Action{model.ActionCast, model.ActionTarget}; !slices.Equal(purposes, want) {
+		t.Errorf("purposes of the choices waited for = %v, want %v", purposes, want)
+	}
+	swords := g.Stack()[len(g.Stack())-1]
+	if got := g.Targets(swords); g.Name(swords) != "Swords to Plowshares" || !slices.Equal(got, []engine.Target{engine.TargetObject(creature)}) {
+		t.Errorf("top of the stack = %s targeting %v, want Swords to Plowshares targeting the creature", g.Name(swords), got)
+	}
+}
