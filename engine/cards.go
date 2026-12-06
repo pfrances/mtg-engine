@@ -27,7 +27,7 @@ type entry struct {
 
 	// forms are the forms it may have besides its own characteristics (601.3e, 712.6), and castAsItself reports whether it may be cast as itself too,
 	// which a split card may not (709.3).
-	forms        []castForm
+	forms        []formFace
 	castAsItself bool
 }
 
@@ -41,27 +41,29 @@ func (e *entry) faces() []*face {
 }
 
 // form returns the form of that name the card may have; ok is false for "", the card itself, and a name it has none of.
-func (e *entry) form(name model.Form) (f castForm, ok bool) {
+func (e *entry) form(name model.Form) (f formFace, ok bool) {
 	for _, f := range e.forms {
 		if f.name == name {
 			return f, true
 		}
 	}
-	return castForm{}, false
+	return formFace{}, false
 }
 
 // backFace returns the back face of the double-faced card (712.1), the form a permanent turns over to when it transforms (701.27a); ok is false for another card.
-func (e *entry) backFace() (f castForm, ok bool) {
+func (e *entry) backFace() (f formFace, ok bool) {
 	for _, f := range e.forms {
 		if f.kind.Back() {
 			return f, true
 		}
 	}
-	return castForm{}, false
+	return formFace{}, false
 }
 
-// castForm is a castForm a card may have: what the spell, and the permanent it becomes, are when cast in it (709.3b, 716.3b, 719.3b), or the face it has up (712.6).
-type castForm struct {
+// formFace is a form a card may have besides its own characteristics, with the face it has in it: a half of a split card (709.3), alternative
+// characteristics it may be cast with (601.3e, 716.2, 719.2), which the spell and the permanent it becomes then have (709.3b, 716.3b, 719.3b),
+// or the back face of a double-faced card (712.1), which it has up (712.6), cast or not.
+type formFace struct {
 	name model.Form
 	face *face
 	kind model.FormKind
