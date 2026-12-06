@@ -328,22 +328,23 @@ func TestRule613_2_LayersApplyToACopyAndLeaveItsCopiableValues(t *testing.T) {
 	}
 }
 
-// TestRule707_2_OtherEffectsAreNotCopied checks 707.2: an effect that has the Hybrid lose its abilities isn't copied: the copy is of the Hybrid's copiable values.
+// TestRule707_2_OtherEffectsAreNotCopied checks 707.2: Berserk's +X/+0 on the Hybrid isn't copied: the copy is of the Hybrid's copiable values.
 func TestRule707_2_OtherEffectsAreNotCopied(t *testing.T) {
 	t.Parallel()
 
 	var of engine.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, voidwing)
-	engine.LoseAllAbilities(g, of)
-	if engine.HasKeyword(g, of, engine.KeywordFlying) {
-		t.Fatal("HasKeyword(Hybrid, flying) = true, want false once it lost its abilities")
+	mustCastWith(t, g, 0, "Berserk", engine.CastChoices{Targets: oneEach(engine.TargetObject(of))}, engine.ColorGreen)
+	mustResolveStack(t, g)
+	if got := g.Power(of); got != 4 {
+		t.Fatalf("Power of the Hybrid after Berserk = %d, want 4", got)
 	}
 
 	id := mustEnterChameleon(t, g)
 
-	if !engine.HasKeyword(g, id, engine.KeywordFlying) {
-		t.Error("HasKeyword(flying) = false, want it: the effect that made the Hybrid lose its abilities isn't copied")
+	if got := g.Power(id); got != 2 {
+		t.Errorf("Power of the copy = %d, want 2: Berserk's effect on the Hybrid isn't copied", got)
 	}
 }
 
