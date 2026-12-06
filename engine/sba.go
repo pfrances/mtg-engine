@@ -125,32 +125,70 @@ func (g *Game) tokensOffBattlefield() []ObjectID {
 
 // legendRuleLosers returns the legendary permanents that the legend rule puts into their owners' graveyards (704.5j): of the legendary permanents with the same name
 // that a player controls, all but the one they choose to keep. Players choose in APNAP order (101.4).
-// An object with no name has the same name as no other object (201.2a).
 func (g *Game) legendRuleLosers() []ObjectID {
+	groups := g.sameNameLegends()
+	if groups == nil {
+		return nil
+	}
 	var losers []ObjectID
 	for i := range g.playerCount() {
 		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
-		var names []string
-		byName := map[string][]ObjectID{}
-		for _, id := range g.battlefield {
-			c := g.characteristics(id)
-			if g.controller(id) != p || !c.supertypes.Has(SupertypeLegendary) || c.name == "" {
+		for _, group := range groups {
+			if group.controller != p {
 				continue
 			}
-			if _, seen := byName[c.name]; !seen {
-				names = append(names, c.name)
-			}
-			byName[c.name] = append(byName[c.name], id)
-		}
-		for _, name := range names {
-			group := byName[name]
-			if len(group) < 2 {
-				continue
-			}
-			keep := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: objectOptions(group), Least: 1, Most: 1}
+			keep := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: objectOptions(group.ids), Least: 1, Most: 1}
 			kept := g.choose(keep)[0].Object
-			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group), func(id ObjectID) bool { return id == kept }))
+			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id ObjectID) bool { return id == kept }))
 		}
 	}
 	return losers
+}
+
+// legends is a group of legendary permanents that one player controls and that have the same name (704.5j).
+type legends struct {
+	controller PlayerID
+	ids        []ObjectID
+}
+
+// sameNameLegends returns the groups of two or more legendary permanents with the same name that a player controls, in the order their first permanents entered the battlefield,
+// or nil if there is none. It reads the battlefield once and allocates nothing for a battlefield with no such group: state-based actions are checked at every priority (704.3).
+// An object with no name has the same name as no other object (201.2a).
+func (g *Game) sameNameLegends() []legends {
+	type legend struct {
+		id         ObjectID
+		controller PlayerID
+		name       string
+		grouped    bool
+	}
+	var buffer [16]legend
+	seen := buffer[:0]
+	for _, id := range g.battlefield {
+		c := g.characteristics(id)
+		if !c.supertypes.Has(SupertypeLegendary) || c.name == "" {
+			continue
+		}
+		seen = append(seen, legend{id: id, controller: g.controller(id), name: c.name})
+	}
+	var groups []legends
+	for i := range seen {
+		if seen[i].grouped {
+			continue
+		}
+		var group []ObjectID
+		for j := i + 1; j < len(seen); j++ {
+			if seen[j].controller != seen[i].controller || seen[j].name != seen[i].name {
+				continue
+			}
+			if group == nil {
+				group = []ObjectID{seen[i].id}
+			}
+			group = append(group, seen[j].id)
+			seen[j].grouped = true
+		}
+		if group != nil {
+			groups = append(groups, legends{controller: seen[i].controller, ids: group})
+		}
+	}
+	return groups
 }
