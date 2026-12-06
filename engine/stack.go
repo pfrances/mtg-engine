@@ -120,7 +120,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
 	spell := g.move(zoneMove{id: id, to: zoneStack, controller: p}).Became
-	g.objects[spell].exileInstead = cand.perm.r.ExileInstead
+	g.objects[spell].replacements = g.permissionReplacements(cand.perm)
 	g.objects[spell].form = cand.Way.As                       // 601.3e
 	g.setChoices(spell, choices.Modes, choices.Targets)       // 601.2b-c
 	g.objects[spell].x = choices.X                            // 107.3a

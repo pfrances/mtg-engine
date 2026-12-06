@@ -45,10 +45,10 @@ type CopiableValues struct {
 	Enchant *ObjectFilter
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
-	// ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a), which applies while it is a spell or a permanent
-	// that has it: the back face of a card with disturb (702.146).
-	// PROTOTYPE: the engine has no replacement effects otherwise, so none to order it with (616.1).
-	ExileInsteadOfGraveyard bool
+	// Replacements are the replacement effects its own abilities generate, which apply to it only, wherever it is (113.6b, 113.6h) while it has them (613.1f):
+	// [ExileInsteadOfGraveyard], [EntersTapped]. Each one's Applies says which of its zone changes it watches for.
+	// Those of a permanent that apply to other objects too are [Statics].Replacements.
+	Replacements []Replacement
 
 	spell   Effect
 	isSpell bool // it is built as an instant or sorcery

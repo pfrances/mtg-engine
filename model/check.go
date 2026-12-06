@@ -68,6 +68,9 @@ func (v *CopiableValues) check() error {
 			return errors.New("a grant to itself without keywords or its condition") // 113.6e
 		}
 	}
+	if err := checkReplacements(v.Replacements); err != nil {
+		return err
+	}
 	costs := v.costNames()
 	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
@@ -111,6 +114,20 @@ func (s *Statics) Check(costs ...string) error {
 	for _, e := range s.TotalCosts {
 		if err := blindToX(e.Spells, costs); err != nil {
 			return fmt.Errorf("a static ability that applies to the total cost of spells: %w", err)
+		}
+	}
+	return checkReplacements(s.Replacements)
+}
+
+// checkReplacements returns why a replacement effect of a card's abilities can't be applied, if one can't: it lacks its text, what it applies to or what it does,
+// or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
+func checkReplacements(rs []Replacement) error {
+	for _, r := range rs {
+		switch {
+		case r.Text == "" || r.Applies == nil || r.Modify == nil:
+			return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
+		case r.Kind == ReplacementKindSelf:
+			return errors.New("a self-replacement effect as an ability's") // 614.15
 		}
 	}
 	return nil

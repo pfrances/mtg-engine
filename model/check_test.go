@@ -355,3 +355,38 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		})
 	}
 }
+
+// TestRule614_15_CheckRejectsASelfReplacementAsAnAbility checks 614.1, 614.15: a card's replacement effect needs its text, what it applies to and what it does,
+// and can't be a self-replacement effect, which is a resolving spell's or ability's own and no ability's continuous effect.
+func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
+	t.Parallel()
+
+	self := model.ExileInsteadOfGraveyard()
+	self.Kind = model.ReplacementKindSelf
+	untold := model.ExileInsteadOfGraveyard()
+	untold.Text = ""
+	tests := []struct {
+		name    string
+		r       model.Replacement
+		wantErr bool
+	}{
+		{name: "ordinary", r: model.ExileInsteadOfGraveyard()},
+		{name: "self_replacement", r: self, wantErr: true},
+		{name: "no_text", r: untold, wantErr: true},
+		{name: "no_functions", r: model.Replacement{Text: "Test text."}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, card := range []*model.OracleCard{
+				model.Permanent(model.CopiableValues{Name: "Test Own", Types: model.NewTypeSet(model.CardTypeCreature), Replacements: []model.Replacement{tt.r}}),
+				model.Permanent(model.CopiableValues{Name: "Test Static", Types: model.NewTypeSet(model.CardTypeEnchantment), Statics: model.Statics{Replacements: []model.Replacement{tt.r}}}),
+			} {
+				if err := card.Check(); (err != nil) != tt.wantErr {
+					t.Errorf("Check(%s) = %v, want error %t", card.Front().Name, err, tt.wantErr)
+				}
+			}
+		})
+	}
+}
