@@ -26,13 +26,14 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 	}
 }
 
-// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [CardDef]'s, or none.
+// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [CardDef]'s, or none,
+// and their enchant abilities the same filter, a [CardDef]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
 	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
 		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
-		(a.enchant == nil) == (b.enchant == nil)
+		a.enchant == b.enchant
 }
 
 // UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
