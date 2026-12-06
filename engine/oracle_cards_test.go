@@ -225,3 +225,55 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 		t.Errorf("PoisonCounters(1), PoisonCounters(2) = %d, %d, want 1, 1", got1, got2)
 	}
 }
+
+// TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage checks Elegy Acolyte and 603.2c: "whenever one or more creatures you control deal combat damage to a player"
+// triggers once for each player dealt combat damage, for all the creatures that deal it to them at once.
+func TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Elegy Acolyte")
+	var attacks []engine.Attack
+	for _, defender := range []engine.PlayerID{1, 1, 2} {
+		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
+	}
+	hand, life := len(g.Hand(0)), g.Life(0)
+
+	mustAttackUnblocked(t, g, attacks...)
+	mustDealCombatDamage(t, g)
+
+	if got := len(g.Stack()); got != 2 {
+		t.Fatalf("len(Stack()) = %d, want 2: one for each player dealt damage", got)
+	}
+	passAll(g)
+	passAll(g)
+	if got := len(g.Hand(0)); got != hand+2 {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, hand+2)
+	}
+	if got := g.Life(0); got != life-2 {
+		t.Errorf("Life(0) = %d, want %d", got, life-2)
+	}
+}
+
+// TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie checks Vengeful Townsfolk and 603.2c, 603.10a: "whenever one or more other creatures you control die"
+// triggers once for all those that die at once, as Zulaport Cutthroat's "whenever this creature or another creature you control dies" triggers for each of them,
+// both looking back at what died with them.
+func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for _, name := range []string{"Vengeful Townsfolk", "Zulaport Cutthroat", "Grizzly Bears", "Grizzly Bears"} {
+		engine.PutOntoBattlefield(g, 0, name)
+	}
+	engine.PutInHand(g, 0, "Rout")
+	for range 5 {
+		engine.AddMana(g, 0, engine.ColorWhite)
+	}
+
+	mustCast(t, g, 0, "Rout")
+	passAll(g)
+
+	if got := len(g.Stack()); got != 5 {
+		t.Errorf("len(Stack()) = %d, want 5: Vengeful Townsfolk once, Zulaport Cutthroat once for each of the four creatures", got)
+	}
+}

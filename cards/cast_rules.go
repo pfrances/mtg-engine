@@ -118,12 +118,13 @@ func lightUpTheStage() *model.OracleCard {
 func hostageTaker() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Hostage Taker", ManaCost: mana(2, model.ColorBlue, model.ColorBlack),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Pirate"), Power: 2, Toughness: 3,
+		Oracle: "When this creature enters, exile another target creature or artifact until this creature leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.",
+		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Pirate"), Power: 2, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.Enters(this()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				exiled := model.Became(ctx.Exile(targets...))
 				ctx.Allow(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled), AnyMana: true}}}, model.UntilObjectsChange)
-			})),
+			})).Paragraph(1),
 		},
 	})
 }

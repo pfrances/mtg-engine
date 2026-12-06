@@ -8,11 +8,13 @@ import "mtg-engine/model"
 func bonecrusherGiant() *model.OracleCard {
 	giant := model.Permanent(model.CopiableValues{
 		Name: "Bonecrusher Giant", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Giant"), Power: 4, Toughness: 3,
+		Oracle: "Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller.",
+		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Giant"), Power: 4, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.WheneverThat(model.BecomesTargetOfASpell(this()), model.DoThat(func(ctx model.Ctx, e model.BecameTarget) {
+			model.WheneverThat(model.BecomesTheTargetOf(model.This(), model.A(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, targeted model.List[model.BecameTarget]) {
+				e, _ := targeted.First()
 				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(ctx.Object(e.Of).Controller))
-			})),
+			})).Paragraph(1),
 		},
 	})
 	stomp := model.Instant(model.CopiableValues{

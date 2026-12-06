@@ -1,0 +1,171 @@
+package model_test
+
+import (
+	"slices"
+	"testing"
+
+	"mtg-engine/model"
+)
+
+// TestRule113_2c_ATriggeredAbilityIsAParagraphOfItsOracleText checks 113.2c: a triggered ability's text is the paragraph of its face's Oracle text it names,
+// copied from it with its modes (700.2), and a card is rejected whose ability names a paragraph that isn't there, or doesn't name one though the face has its Oracle text.
+func TestRule113_2c_ATriggeredAbilityIsAParagraphOfItsOracleText(t *testing.T) {
+	t.Parallel()
+
+	const oracle = "Whenever you proliferate, draw a card." // Ezuri, Stalker of Spheres, second paragraph
+	ability := model.Whenever(model.Proliferate(model.You()), model.Do(nothing))
+	ezuri := func(oracle string, a model.TriggeredAbility) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: "Ezuri, Stalker of Spheres", Types: model.NewTypeSet(model.CardTypeCreature), Oracle: oracle, Triggered: []model.TriggeredAbility{a}})
+	}
+	full := "When Ezuri enters, you may pay {3}. If you do, proliferate twice.\n" + oracle
+
+	card := ezuri(full, ability.Paragraph(2))
+	if err := card.Check(); err != nil {
+		t.Fatalf("Check() = %v, want nil", err)
+	}
+	if got := card.Front().Triggered[0].String(); got != oracle {
+		t.Errorf("String() = %q, want %q", got, oracle)
+	}
+	modal := "Whenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand." // Hullbreaker Horror
+	if got := ezuri("Flash\n"+modal, ability.Paragraph(2)).Front().Triggered[0].String(); got != modal {
+		t.Errorf("String() = %q, want %q: the modes are of the paragraph above them (700.2)", got, modal)
+	}
+	tests := []struct {
+		name string
+		card *model.OracleCard
+	}{
+		{name: "beyond_the_text", card: ezuri(full, ability.Paragraph(3))},
+		{name: "before_the_first", card: ezuri(full, ability.Paragraph(0))},
+		{name: "without_oracle_text", card: ezuri("", ability.Paragraph(1))},
+		{name: "not_said", card: ezuri(full, ability)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if err := tt.card.Check(); err == nil {
+				t.Error("Check() = nil, want an error")
+			}
+		})
+	}
+}
+
+// battlefield is a view of player 0 in which every object is a creature player 0 controls.
+type battlefield struct{ watching }
+
+func (battlefield) Object(id model.ObjectID) model.Object {
+	return model.Object{ID: id, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature)}
+}
+
+// TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences checks 603.2c, 510.2, 120.1: of the same combat damage,
+// each quantifier of what deals it and of what is dealt it, a player or a creature, makes its own occurrences: "a" one for each object or player it names,
+// "one or more" one for all of them.
+func TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences(t *testing.T) {
+	t.Parallel()
+
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	damage := func(source model.ObjectID, to model.Recipient) model.Event {
+		return model.DamageDealt{Source: source, Amount: 1, To: to, Combat: true}
+	}
+	batch := model.Batch{Events: []model.Event{
+		damage(10, model.RecipientPlayer(1)), damage(11, model.RecipientPlayer(1)), damage(12, model.RecipientPlayer(2)),
+		damage(13, model.RecipientObject(20)), damage(14, model.RecipientObject(20)), damage(14, model.RecipientObject(21)),
+		model.DamageDealt{Source: 15, Amount: 1, To: model.RecipientPlayer(1)}, // not combat damage
+	}}
+	tests := []struct {
+		name      string
+		condition model.TriggerCondition[model.List[model.CombatDamage]]
+		want      int
+	}{
+		{name: "a_creature_to_a_player", condition: model.DealCombatDamage(model.A(creature), model.APlayer()), want: 3},
+		{name: "a_creature_to_one_or_more_players", condition: model.DealCombatDamage(model.A(creature), model.OneOrMorePlayers()), want: 3},
+		{name: "one_or_more_to_a_player", condition: model.DealCombatDamage(model.OneOrMore(creature), model.APlayer()), want: 2},
+		{name: "one_or_more_to_one_or_more_players", condition: model.DealCombatDamage(model.OneOrMore(creature), model.OneOrMorePlayers()), want: 1},
+		{name: "one_or_more_to_an_opponent", condition: model.DealCombatDamage(model.OneOrMore(creature), model.AnOpponent()), want: 2},
+		{name: "one_or_more_to_you", condition: model.DealCombatDamage(model.OneOrMore(creature), model.You())},
+		{name: "a_creature_to_a_creature", condition: model.DealCombatDamage(model.A(creature), model.A(creature)), want: 3},
+		{name: "one_or_more_to_a_creature", condition: model.DealCombatDamage(model.OneOrMore(creature), model.A(creature)), want: 2},
+		{name: "one_or_more_to_one_or_more_creatures", condition: model.DealCombatDamage(model.OneOrMore(creature), model.OneOrMore(creature)), want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := len(model.Whenever(tt.condition, model.Do(nothing)).Triggers(battlefield{}, batch)); got != tt.want {
+				t.Errorf("len(Triggers()) = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestRule603_2c_OneOrMorePlayersCastTriggersOnce checks 603.2c, 601.2i: "whenever one or more players cast one or more spells" triggers once for the spells cast at once,
+// "a spell" once for each of them, "a player" once for each player.
+func TestRule603_2c_OneOrMorePlayersCastTriggersOnce(t *testing.T) {
+	t.Parallel()
+
+	batch := model.Batch{Events: []model.Event{model.SpellCast{Spell: 10}, model.SpellCast{Spell: 11}}}
+	tests := []struct {
+		name      string
+		condition model.TriggerCondition[model.List[model.SpellCast]]
+		want      int
+	}{
+		{name: "one_or_more_players_one_or_more_spells", condition: model.Cast(model.OneOrMorePlayers(), model.OneOrMore(model.ObjectFilter{})), want: 1},
+		{name: "one_or_more_players_a_spell", condition: model.Cast(model.OneOrMorePlayers(), model.A(model.ObjectFilter{})), want: 2},
+		{name: "a_player_one_or_more_spells", condition: model.Cast(model.APlayer(), model.OneOrMore(model.ObjectFilter{})), want: 1},
+		{name: "an_opponent_a_spell", condition: model.Cast(model.AnOpponent(), model.A(model.ObjectFilter{}))},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := len(model.Whenever(tt.condition, model.Do(nothing)).Triggers(battlefield{}, batch)); got != tt.want {
+				t.Errorf("len(Triggers()) = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// owned is a view of player 0 in which every object is a creature controlled by the player its ID ends with.
+type owned struct{ watching }
+
+func (owned) Object(id model.ObjectID) model.Object {
+	return model.Object{ID: id, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.PlayerID(id % 10)}
+}
+
+// TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent checks 603.2c, 510.2: "whenever one or more creatures an opponent controls
+// deal combat damage to you, that opponent [...]" (Norn's Decree) triggers once for each opponent whose creatures deal it, which it determines as it triggers:
+// the player part of the objects splits occurrences as any part does, "an opponent" one for each, "one or more players" none.
+func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(t *testing.T) {
+	t.Parallel()
+
+	damage := func(source model.ObjectID) model.Event {
+		return model.DamageDealt{Source: source, Amount: 1, To: model.RecipientPlayer(0), Combat: true}
+	}
+	batch := model.Batch{Events: []model.Event{damage(11), damage(12), damage(21), damage(30)}}
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	var controllers []model.PlayerID
+	ability := model.WheneverThat(
+		model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.AnOpponent()), model.You()),
+		func(dealt model.List[model.CombatDamage]) model.Effect {
+			if d, ok := dealt.First(); ok {
+				controllers = append(controllers, d.Controller)
+			}
+			return model.Do(nothing)
+		})
+
+	if got := len(ability.Triggers(owned{}, batch)); got != 2 {
+		t.Fatalf("len(Triggers()) = %d, want 2: one for each opponent", got)
+	}
+	if want := []model.PlayerID{1, 2}; !slices.Equal(controllers, want) {
+		t.Errorf("controllers = %v, want %v", controllers, want)
+	}
+	for name, test := range map[string]struct {
+		condition model.TriggerCondition[model.List[model.CombatDamage]]
+		want      int
+	}{
+		"one_or_more_players_control": {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.OneOrMorePlayers()), model.You()), 1},
+		"you_control":                 {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.You()), model.You()), 1},
+		"a_player_controls":           {model.DealCombatDamage(model.OneOrMore(creature).ControlledBy(model.APlayer()), model.You()), 3},
+	} {
+		if got := len(model.Whenever(test.condition, model.Do(nothing)).Triggers(owned{}, batch)); got != test.want {
+			t.Errorf("%s: len(Triggers()) = %d, want %d", name, got, test.want)
+		}
+	}
+}

@@ -22,6 +22,10 @@ type Characteristics struct {
 type CopiableValues struct {
 	Characteristics
 
+	// Oracle is its Oracle text (108.1), exactly as the Oracle card reference words it, reminder text included: each paragraph is an ability (113.2c),
+	// which an ability built from it names as its own, [TriggeredAbility.Paragraph]. "" for what has none written down.
+	Oracle string
+
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
@@ -96,6 +100,9 @@ func newSpell(v CopiableValues, t CardType, spell Effect) *OracleCard {
 
 func newCard(v CopiableValues) *OracleCard {
 	v.Triggered = slices.Clone(v.Triggered)
+	for i := range v.Triggered {
+		v.Triggered[i] = v.Triggered[i].printedIn(v.Oracle)
+	}
 	return &OracleCard{faces: []CopiableValues{v}}
 }
 

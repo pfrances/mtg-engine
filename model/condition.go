@@ -6,12 +6,12 @@ import "errors"
 // T is what an occurrence of its trigger event determines: the event itself, or what the text goes on calling "that player".
 // It is what the event determined, which stays; what the "if" clause asks about the game, it asks the [View], as it holds or not at the time.
 //
-// [Each], [EachThat], [OncePer] and [InGroups] build it, or a constructor named after a wording of the rules, such as [Dies], made of them.
+// Cards write it in the vocabulary of its parts, "a creature you control dies" as Dies(A(f)), made of [Each], [EachThat], [OncePer] and [InGroups],
+// which build what the vocabulary has no words for yet.
 // Its zero value, which nothing triggers, isn't one. The functions it is built from keep no state of their own and are deterministic, as every game shares them.
 type TriggerCondition[T any] struct {
 	kinds       EventKinds
 	zones       ZoneSet
-	text        string
 	occurrences func(v View, b Batch) []occurrence[T]
 	onlyIf      func(v View, determined T) bool
 	err         error // why it isn't a trigger condition, if it isn't
@@ -160,12 +160,6 @@ func (c TriggerCondition[T]) TriggeringFrom(zones ...Zone) TriggerCondition[T] {
 		c = c.failing(err)
 	}
 	c.zones = NewZoneSet(zones...)
-	return c
-}
-
-// Described returns the trigger condition with the description, for logs and for what chooses.
-func (c TriggerCondition[T]) Described(text string) TriggerCondition[T] {
-	c.text = text
 	return c
 }
 
