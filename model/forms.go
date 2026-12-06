@@ -20,6 +20,8 @@ type CastForm struct {
 	FromHand bool
 	// Transformed reports whether it is the back face of a nonmodal double-faced card, which is cast so only "transformed" (712.8, 712.8a).
 	Transformed bool
+	// Back reports whether it is the back face of a double-faced card, modal or not (712.1), which a permanent turns over to when it transforms (701.27a).
+	Back bool
 }
 
 const (
@@ -76,7 +78,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 // A face that is a land is a form that can't be cast, as the engine lists the forms (305.9); a front face that is a land can't be cast as the card itself either.
 func ModalDFC(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
-	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b}}, err: cmp.Or(front.err, back.err)}
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b, Back: true}}, err: cmp.Or(front.err, back.err)}
 }
 
 // NonmodalDFC returns the nonmodal double-faced card (712.2) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
@@ -85,7 +87,7 @@ func ModalDFC(front, back *OracleCard) *OracleCard {
 // but its front face's mana value (712.6b, 712.6d, 202.3b).
 func NonmodalDFC(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
-	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b, Transformed: true}}, err: cmp.Or(front.err, back.err)}
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: b.Name, Values: b, Transformed: true, Back: true}}, err: cmp.Or(front.err, back.err)}
 }
 
 // DisturbCost names the alternative cost of disturb (702.146a).

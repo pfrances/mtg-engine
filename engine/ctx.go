@@ -337,6 +337,19 @@ func (r *resolution) Goad(ids ...ObjectID) {
 	})
 }
 
+func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
+	var done []ObjectID
+	r.together(ids, func(id ObjectID) {
+		if o := &r.g.objects[r.object]; o.ability != nil && o.source == id && o.sourceTurnedOver != r.g.objects[id].turnedOver {
+			return // 701.27g: it has transformed since the ability was put on the stack
+		}
+		if r.g.transform(id) {
+			done = append(done, id)
+		}
+	})
+	return done
+}
+
 func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 	return r.each(players, func(p PlayerID) { r.g.loseLife(p, max(n, 0)) }) * max(n, 0)
 }

@@ -103,6 +103,11 @@ type Ctx interface {
 	// Search has the player search their library for a card that matches (701.23a), and returns the one they find; ok is false if they find none.
 	// A search for a card with a stated quality may find none even if the library holds one (701.23b), and one for any card finds one if there is any (701.23d).
 	Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool)
+	// Transform transforms the permanents (701.27a): each double-faced permanent turns over to its other face, and stays the same object (701.27c).
+	// A permanent that isn't a double-faced one, or whose other face is an instant or sorcery face, is left as it is (701.27d, 701.27e).
+	// An ability of a permanent that tries to transform it does so only if it hasn't transformed since the ability was put on the stack (701.27g).
+	// It returns the permanents that transformed.
+	Transform(ids ...ObjectID) []ObjectID
 	// Shuffle has the players shuffle their libraries (701.24a).
 	Shuffle(players ...PlayerID)
 	// RemoveUpTo removes up to n counters from the permanent, as you choose, and returns how many.

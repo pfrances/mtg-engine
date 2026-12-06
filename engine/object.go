@@ -75,6 +75,8 @@ type object struct {
 	// attachedTo is the object the permanent is attached to (303.4b); 0 for none. bestowed reports whether the spell or permanent is bestowed (702.103b).
 	attachedTo ObjectID
 	bestowed   bool
+	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
+	turnedOver, sourceTurnedOver int
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -449,7 +451,7 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 
 // putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID) ObjectID {
-	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn})
+	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn, sourceTurnedOver: g.objects[source].turnedOver})
 }
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.

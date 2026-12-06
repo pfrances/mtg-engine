@@ -46,6 +46,8 @@ type form struct {
 	fromHand bool // fused, from the hand only (702.102a)
 	// transformed reports whether it is the back face of a nonmodal double-faced card, cast so only "transformed" (712.8a).
 	transformed bool
+	// back reports whether it is the back face of a double-faced card, modal or not, which a permanent transforms into (701.27a).
+	back bool
 }
 
 // inLayers reports whether the card has a static ability that applies in a layer (613.1), which a grant to itself is on the battlefield.
