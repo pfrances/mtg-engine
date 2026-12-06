@@ -6,7 +6,7 @@ import "errors"
 // T is what an occurrence of its trigger event determines: the event itself, or what the text goes on calling "that player".
 // It is what the event determined, which stays; what the "if" clause asks about the game, it asks the [View], as it holds or not at the time.
 //
-// Cards write it in the vocabulary of its parts, "a creature you control dies" as A(f).Dies(), made of [Each], [EachThat], [OncePer] and [InGroups],
+// Cards write it in the vocabulary of its parts, "a creature you control dies" as Dies(A(f)), made of [Each], [EachThat], [OncePer] and [InGroups],
 // which build what the vocabulary has no words for yet.
 // Its zero value, which nothing triggers, isn't one. The functions it is built from keep no state of their own and are deterministic, as every game shares them.
 type TriggerCondition[T any] struct {

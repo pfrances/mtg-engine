@@ -240,7 +240,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			want: 1, // the spell itself
 		},
 		"attacks one of your opponents, attacks you": {
-			ability: model.Whenever(model.Attacks(model.APlayer(), model.AnOpponent()), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.PlayerAttacks(model.APlayer(), model.AnOpponent()), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				engine.PutOntoBattlefield(g, 1, "Watcher") // whose controller is attacked

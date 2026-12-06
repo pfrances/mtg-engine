@@ -194,16 +194,23 @@ func Transforms(o Objects) TriggerCondition[List[Transformed]] {
 	}, o)
 }
 
-// Attacks is "[creatures] attack [whom]" (508.3a), or "[a player] attacks [whom]" (508.3d-e) for players, once for all the creatures they attack with:
-// whom is at most one, what the creatures attack, any player, planeswalker or battle if it isn't said.
-func Attacks(who Recipients, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
+// Attacks is "[creatures] attack [whom]" (508.3a): whom is at most one, what the creatures attack, any player, planeswalker or battle if it isn't said.
+func Attacks(creatures Objects, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
+	return attacks(creatures, func(v View, e AttackerDeclared) (Recipient, bool) { return creatures.object(v, e.Attacker) }, whom)
+}
+
+// PlayerAttacks is "[a player] attacks [whom]" (508.3d-e), once for all the creatures they attack with: whom is at most one, as for [Attacks].
+func PlayerAttacks(who Players, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
+	return attacks(who, func(v View, e AttackerDeclared) (Recipient, bool) { return who.player(v, e.Player) }, whom)
+}
+
+// attacks is the trigger condition of the declarations of attackers whose attacker the function names, attacking whom.
+func attacks(who Recipients, named func(View, AttackerDeclared) (Recipient, bool), whom []Recipients) TriggerCondition[List[AttackerDeclared]] {
 	if len(whom) > 1 {
 		return TriggerCondition[List[AttackerDeclared]]{err: errTooManyRecipients}
 	}
 	return occurrences(func(v View, e AttackerDeclared) (k key, _ AttackerDeclared, ok bool) {
-		if k[0], ok = who.recipient(v, RecipientObject(e.Attacker)); !ok {
-			k[0], ok = who.recipient(v, RecipientPlayer(e.Player))
-		}
+		k[0], ok = named(v, e)
 		if ok && len(whom) == 1 {
 			k[1], ok = whom[0].recipient(v, e.Attacked)
 		}
