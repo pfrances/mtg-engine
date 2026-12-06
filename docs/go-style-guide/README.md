@@ -110,6 +110,6 @@ The exception is a rule that *is* a check: [switches over enums and sum types](e
 
 ## Related decisions
 
-This guide states rules; it does not decide them. Decisions that shape it live in [`docs/adr/`](../adr/), and a rule that follows from one cites it on the spot. Reading the folder is how you find out which parts of this guide are settled and why.
+This guide states rules; it does not decide them. Decisions that shape it live in [`docs/adr/`](../adr/) for the earlier ones, and in merged PR bodies since (no new ADRs are written); a rule that follows from one cites it on the spot.
 
 Invariant responsibility, in particular, is not a style rule: who answers for a type's invariants holding is recorded in [ADR 0001](../adr/0001-invariant-responsibility.md). Its operative rule, restated because several rules here lean on it: **whoever instantiates or modifies a value answers for its invariants: a value is checked where it is parsed or constructed, and code that merely receives it trusts it and re-checks nothing.** The full argument, and what it deliberately leaves undecided, are in the ADR. Struct, enum and interface shape stay in this guide, in [`type-design.md`](type-design.md), and all naming rules, type names included, are in [`naming.md`](naming.md).
