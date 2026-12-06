@@ -103,7 +103,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 		}
 		return fmt.Errorf("casting %s: %w", g.Name(id), refused(stage, err))
 	}
-	if err = g.checkPaid(p, id, choices.Paid); err != nil {
+	if err = g.checkPaid(p, id, cand.Way.As, choices.Paid); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Name(id), err)
 	}
 	g.putOnStack(p, cand, choices, cost)

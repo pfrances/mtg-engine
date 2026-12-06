@@ -704,7 +704,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	base = g.costEffects(abled, c, base)
 	base = base.Total() // 601.2f: never below {0}
 	base = g.totalCostEffects(abled, c, base)
-	total := def.additionalCost // with its X life, if it has one, which the cost's life adds to
+	total := def.additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
 		total.Life = Fixed(total.Life.n + base.Life)

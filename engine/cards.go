@@ -17,8 +17,8 @@ type face struct {
 	// abilities are the abilities its values give it (113.1), in the order a mana ability, the activated abilities, the triggered abilities, then the spell ability.
 	// A basic land's intrinsic mana ability counts (305.6).
 	abilities []Ability
-	// additionalCost is the spell's additional cost (118.8), which its caster pays with its mana cost as part of its total cost (601.2f-h).
-	additionalCost Cost
+	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
+	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into
 }
 
 // entry is a card of a [Catalog] or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.

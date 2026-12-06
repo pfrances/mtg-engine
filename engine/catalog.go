@@ -58,7 +58,7 @@ func (c *Catalog) lookup(name string) (e *entry, ok bool) {
 // newFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.
 func newFace(v model.CopiableValues) *face {
 	f := &face{CopiableValues: v}
-	f.additionalCost = costOf(v.AdditionalCost)
+	f.additional = costOf(v.AdditionalCost)
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)

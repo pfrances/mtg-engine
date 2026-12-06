@@ -12,9 +12,9 @@ import (
 var ErrIllegalPaid = errors.New("illegal object for the additional cost")
 
 // paidCandidates returns what player p may name for the additional cost of the card: the permanents they control that match what they must sacrifice,
-// or the permanents and cards in exile that match what they must choose; none for a card without one.
-func (g *Game) paidCandidates(p PlayerID, id ObjectID) []ObjectID {
-	def := g.cards[g.objects[id].card].def
+// or the permanents and cards in exile that match what they must choose; none for a card, in the form it is cast in, without one.
+func (g *Game) paidCandidates(p PlayerID, id ObjectID, as string) []ObjectID {
+	def := g.copiable(id, as)
 	v := g.view(id, p)
 	switch {
 	case def.AdditionalCost.Sacrifice != nil:
@@ -26,15 +26,15 @@ func (g *Game) paidCandidates(p PlayerID, id ObjectID) []ObjectID {
 }
 
 // checkPaid returns why what player p names for the additional cost of the card isn't legal, if it isn't.
-func (g *Game) checkPaid(p PlayerID, id ObjectID, paid []ObjectID) error {
-	def := g.cards[g.objects[id].card].def
+func (g *Game) checkPaid(p PlayerID, id ObjectID, as string, paid []ObjectID) error {
+	def := g.copiable(id, as)
 	if def.AdditionalCost.Sacrifice == nil && def.AdditionalCost.Choose == nil {
 		if len(paid) != 0 {
 			return ErrIllegalPaid
 		}
 		return nil
 	}
-	if len(paid) != 1 || !slices.Contains(g.paidCandidates(p, id), paid[0]) {
+	if len(paid) != 1 || !slices.Contains(g.paidCandidates(p, id, as), paid[0]) {
 		return ErrIllegalPaid
 	}
 	return nil

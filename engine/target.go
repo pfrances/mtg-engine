@@ -163,7 +163,7 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options
 	v := g.view(id, p)
 	v.x = choices.X
 	o := g.options(ability.announcement(nil), v, 0)
-	o.Paid = g.paidCandidates(p, id)
+	o.Paid = g.paidCandidates(p, id, choices.Way.As)
 	return o
 }
 
