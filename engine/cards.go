@@ -30,6 +30,15 @@ type entry struct {
 	formsOnly bool
 }
 
+// faces returns the faces the card may have up, its own and those of its forms.
+func (e *entry) faces() []*face {
+	faces := []*face{&e.face}
+	for i := range e.forms {
+		faces = append(faces, e.forms[i].face)
+	}
+	return faces
+}
+
 // form is a form a card may be cast in: what the spell, and the permanent it becomes, are then (709.3b, 716.3b, 719.3b).
 type form struct {
 	name     string

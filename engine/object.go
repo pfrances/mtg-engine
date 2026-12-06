@@ -385,13 +385,15 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 	c := card{def: def, owner: owner, commander: commander}
-	for i := range def.abilities {
-		zones, kinds := def.abilities[i].triggersIn()
-		c.triggerZones |= zones
-		c.triggerKinds |= kinds
-		for z := range model.Zone(len(g.triggerKinds)) {
-			if zones.Has(z) {
-				g.triggerKinds[z] |= kinds
+	for _, f := range def.faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
+		for i := range f.abilities {
+			zones, kinds := f.abilities[i].triggersIn()
+			c.triggerZones |= zones
+			c.triggerKinds |= kinds
+			for z := range model.Zone(len(g.triggerKinds)) {
+				if zones.Has(z) {
+					g.triggerKinds[z] |= kinds
+				}
 			}
 		}
 	}

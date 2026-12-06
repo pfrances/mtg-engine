@@ -25,9 +25,11 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 		if _, ok := c.cards[e.Name]; ok {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", e.Name)
 		}
-		for i := range e.abilities {
-			if zones := e.abilities[i].zones; zones.Has(zoneLibrary) || zones.Has(zoneHand) {
-				return nil, fmt.Errorf("building a catalog: card %s: triggered ability %d functions in a hand or library", e.Name, i)
+		for _, f := range e.faces() {
+			for i := range f.abilities {
+				if zones := f.abilities[i].zones; zones.Has(zoneLibrary) || zones.Has(zoneHand) {
+					return nil, fmt.Errorf("building a catalog: card %s: face %s: triggered ability %d functions in a hand or library", e.Name, f.Name, i)
+				}
 			}
 		}
 		c.cards[e.Name] = e
