@@ -217,3 +217,119 @@ func TestRule712_15_APermanentThatEnteredTransformedTurnsOverToItsFrontFace(t *t
 		t.Errorf("ManaValue = %d, want 1", got)
 	}
 }
+
+// avacynWithADyingBears returns a game in the first main phase with Archangel Avacyn, and a Grizzly Bears that dies, which has her trigger resolve.
+func avacynWithADyingBears(t *testing.T) (g *engine.Game, id engine.ObjectID) {
+	t.Helper()
+
+	g = mustNewGameInMainPhase(t)
+	id = engine.PutOntoBattlefield(g, 0, avacyn)
+	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	mustResolveStack(t, g) // her trigger, which creates the delayed triggered ability
+	return g, id
+}
+
+// TestRule603_7b_ADelayedTriggeredAbilityTriggersOnlyOnce checks 603.7b, 603.7a: Archangel Avacyn's delayed triggered ability transforms her at the beginning of the next upkeep,
+// not as the turn goes on to the one after.
+func TestRule603_7b_ADelayedTriggeredAbilityTriggersOnlyOnce(t *testing.T) {
+	t.Parallel()
+
+	g, id := avacynWithADyingBears(t)
+	if got := g.Name(id); got != avacyn {
+		t.Fatalf("Name = %q, want %q until the next upkeep", got, avacyn)
+	}
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustResolveStack(t, g) // the delayed triggered ability, then Avacyn, the Purifier's trigger
+	if got := g.Name(id); got != avacynPurifier {
+		t.Fatalf("Name = %q, want %q after the next upkeep began", got, avacynPurifier)
+	}
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacynPurifier {
+		t.Errorf("Name = %q, want %q: the delayed triggered ability triggered only once", got, avacynPurifier)
+	}
+}
+
+// TestRule603_7a_ADelayedTriggeredAbilityDoesNotSeeWhatHappenedBeforeItWasCreated checks 603.7a: a creature that dies during an upkeep has Avacyn transform at the next upkeep,
+// not at the one in which it died, whose beginning already happened.
+func TestRule603_7a_ADelayedTriggeredAbilityDoesNotSeeWhatHappenedBeforeItWasCreated(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutOntoBattlefield(g, 0, avacyn)
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacyn {
+		t.Fatalf("Name = %q, want %q: the upkeep began before the ability was created", got, avacyn)
+	}
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacynPurifier {
+		t.Errorf("Name = %q, want %q", got, avacynPurifier)
+	}
+}
+
+// TestRule603_7c_ADelayedTriggeredAbilityDoesNothingToAnObjectThatWasNotThereWhenItWasCreated checks 603.7c, 400.7: Avacyn returned to hand before the next upkeep
+// is a new object as she enters again, which her earlier delayed triggered ability doesn't transform.
+func TestRule603_7c_ADelayedTriggeredAbilityDoesNothingToAnObjectThatWasNotThereWhenItWasCreated(t *testing.T) {
+	t.Parallel()
+
+	g, id := avacynWithADyingBears(t)
+	engine.ReturnToHand(g, id)
+	again := engine.PutOntoBattlefield(g, 0, avacyn)
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustResolveStack(t, g)
+	if got := g.Name(again); got != avacyn {
+		t.Errorf("Name = %q, want %q: the delayed triggered ability refers to the object that left", got, avacyn)
+	}
+}
+
+// TestRule603_7d_TheDelayedTriggeredAbilityOfASpellOrAbilityHasItsSourceAndItsController checks 603.7d-e: the delayed triggered ability Avacyn's ability creates triggers as the
+// opponent's upkeep begins, with Avacyn as its source and her controller, not the active player, controlling it on the stack.
+func TestRule603_7d_TheDelayedTriggeredAbilityOfASpellOrAbilityHasItsSourceAndItsController(t *testing.T) {
+	t.Parallel()
+
+	g, id := avacynWithADyingBears(t)
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	if got := g.ActivePlayer(); got != 1 {
+		t.Fatalf("ActivePlayer() = %d, want 1", got)
+	}
+	stack := g.Stack()
+	if len(stack) != 1 {
+		t.Fatalf("Stack() = %v, want the delayed triggered ability", names(g, stack))
+	}
+	if got := g.Source(stack[0]); got != id {
+		t.Errorf("Source(%d) = %d, want Avacyn, %d", stack[0], got, id)
+	}
+	if p, ok := g.Controller(stack[0]); !ok || p != 0 {
+		t.Errorf("Controller = %d, %v, want 0, the controller of Avacyn as her ability resolved", p, ok)
+	}
+}
+
+// TestRule701_27g_TwoDelayedTriggeredAbilitiesTransformAPermanentOnce checks 603.7b, 701.27g: two creatures that die at once trigger Avacyn twice, which creates two delayed triggered abilities
+// that both trigger at the next upkeep; the first transforms her and the second, as she has transformed since it was put on the stack, doesn't turn her back.
+func TestRule701_27g_TwoDelayedTriggeredAbilitiesTransformAPermanentOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutOntoBattlefield(g, 0, avacyn)
+	one, two := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.Simultaneously(g, func() {
+		engine.PutIntoGraveyard(g, one)
+		engine.PutIntoGraveyard(g, two)
+	})
+	if got := len(g.Triggered()); got != 2 {
+		t.Fatalf("len(Triggered()) = %d, want 2: one for each creature that died", got)
+	}
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	passAll(g)
+	if got := len(g.Stack()); got != 2 {
+		t.Fatalf("len(Stack()) = %d, want the two delayed triggered abilities", got)
+	}
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacynPurifier {
+		t.Errorf("Name = %q, want %q: transformed once", got, avacynPurifier)
+	}
+}
