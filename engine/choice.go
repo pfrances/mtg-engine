@@ -9,11 +9,11 @@ import (
 // Choice is a choice a player makes while the game does something, as opposed to the decisions the game waits on them for, which they make through the methods of [Game]
 // (what they do with priority, the declarations of attackers and blockers): as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
 // as it is put on the stack (603.3c-d), of the order of those (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
-// or whether a commander goes to the command zone (903.9a).
+// whether a commander goes to the command zone (903.9a), or which legendary permanent stays (704.5j).
 type Choice struct {
 	Player PlayerID // who chooses
 	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the attacking creature or the commander;
-	// 0 for an order of triggered abilities. [Game.Causes] tells what caused a triggered ability on the stack to trigger, and [Game.Triggered] those that wait to be put on it.
+	// 0 for an order of triggered abilities or for which legendary permanent stays. [Game.Causes] tells what caused a triggered ability on the stack to trigger, and [Game.Triggered] those that wait to be put on it.
 	Object  ObjectID
 	Purpose model.Purpose
 	// Text is the mode whose targets are chosen; empty for any other choice.

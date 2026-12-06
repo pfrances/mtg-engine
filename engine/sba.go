@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // beforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
@@ -38,6 +42,7 @@ func (g *Game) beforePriority() (acted, restart bool) {
 // It reports whether it performed any, and whether a player left the game.
 func (g *Game) performStateBasedActions() (performed, left bool) {
 	commanders := g.commandersToReturn()
+	legendRule := g.legendRuleLosers()
 	var zeroToughness, destroyed, annihilating []ObjectID
 	for _, id := range g.battlefield {
 		if g.hasZeroToughness(id) {
@@ -84,6 +89,9 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, id := range unattached {
 		g.unattach(id) // 704.5n, 702.103f
 	}
+	for _, id := range legendRule {
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5j: put into the graveyard, not destroyed (701.8b)
+	}
 	for _, id := range zeroToughness {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5f: put into the graveyard, not destroyed (701.8b)
 	}
@@ -94,7 +102,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	}
 	g.endSimultaneous()
 	left = len(losing) > 0
-	return len(ceasing) > 0 || len(commanders) > 0 || len(zeroToughness) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
+	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(zeroToughness) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
 }
 
 // tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card in one other than the stack and the battlefield (704.5e, 707.10a):
@@ -113,4 +121,74 @@ func (g *Game) tokensOffBattlefield() []ObjectID {
 		}
 	}
 	return tokens
+}
+
+// legendRuleLosers returns the legendary permanents that the legend rule puts into their owners' graveyards (704.5j): of the legendary permanents with the same name
+// that a player controls, all but the one they choose to keep. Players choose in APNAP order (101.4).
+func (g *Game) legendRuleLosers() []ObjectID {
+	groups := g.sameNameLegends()
+	if groups == nil {
+		return nil
+	}
+	var losers []ObjectID
+	for i := range g.playerCount() {
+		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
+		for _, group := range groups {
+			if group.controller != p {
+				continue
+			}
+			keep := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: objectOptions(group.ids), Least: 1, Most: 1}
+			kept := g.choose(keep)[0].Object
+			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id ObjectID) bool { return id == kept }))
+		}
+	}
+	return losers
+}
+
+// legends is a group of legendary permanents that one player controls and that have the same name (704.5j).
+type legends struct {
+	controller PlayerID
+	ids        []ObjectID
+}
+
+// sameNameLegends returns the groups of two or more legendary permanents with the same name that a player controls, in the order their first permanents entered the battlefield,
+// or nil if there is none. It reads the battlefield once and allocates nothing for a battlefield with no such group: state-based actions are checked at every priority (704.3).
+// An object with no name has the same name as no other object (201.2a).
+func (g *Game) sameNameLegends() []legends {
+	type legend struct {
+		id         ObjectID
+		controller PlayerID
+		name       string
+		grouped    bool
+	}
+	var buffer [16]legend
+	seen := buffer[:0]
+	for _, id := range g.battlefield {
+		c := g.characteristics(id)
+		if !c.supertypes.Has(SupertypeLegendary) || c.name == "" {
+			continue
+		}
+		seen = append(seen, legend{id: id, controller: g.controller(id), name: c.name})
+	}
+	var groups []legends
+	for i := range seen {
+		if seen[i].grouped {
+			continue
+		}
+		var group []ObjectID
+		for j := i + 1; j < len(seen); j++ {
+			if seen[j].controller != seen[i].controller || seen[j].name != seen[i].name {
+				continue
+			}
+			if group == nil {
+				group = []ObjectID{seen[i].id}
+			}
+			group = append(group, seen[j].id)
+			seen[j].grouped = true
+		}
+		if group != nil {
+			groups = append(groups, legends{controller: seen[i].controller, ids: group})
+		}
+	}
+	return groups
 }

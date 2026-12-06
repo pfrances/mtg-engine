@@ -163,17 +163,18 @@ func TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow(t *testing.T) {
 	wantOffers(t, g, "Grizzly Bears") // once each turn: used up
 }
 
-// TestRule601_3_WhichPermissionIsThePlayersChoice checks 601.3: Two Lurrus: which permission is the player's choice.
+// TestRule601_3_WhichPermissionIsThePlayersChoice checks 601.3: Lurrus and Karador: which permission is the player's choice.
 func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+	engine.PutOntoBattlefield(g, 0, "Karador, Ghost Chieftain")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	lurrus := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)}
-	wantOffers(t, g, "Grizzly Bears", lurrus, lurrus, lurrus, lurrus) // two cards, two permissions each
+	other := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Karador, Ghost Chieftain", Cost: manaCost(1, G)}
+	wantOffers(t, g, "Grizzly Bears", lurrus, other, lurrus, other) // two cards, two permissions each
 	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen} {
 		engine.AddMana(g, 0, c)
 	}
@@ -190,7 +191,7 @@ func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
 	mustResolveStack(t, g)
 	// The other one is left, and is the only one now.
-	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G), Payable: true})
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Karador, Ghost Chieftain", Cost: manaCost(1, G), Payable: true})
 	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{})
 }
 
