@@ -25,6 +25,9 @@ type CopiableValues struct {
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
+	// Activated are its activated abilities (113.3b, 602.1) that aren't mana abilities, in the order printed.
+	Activated []ActivatedAbility
+
 	// ManaAbility is the mana of its "{T}: Add ..." mana ability (605.1a), which adds the same mana each time; the zero value is no mana ability.
 	ManaAbility Mana
 	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): evoke, dash. Warp is a permission (Own).

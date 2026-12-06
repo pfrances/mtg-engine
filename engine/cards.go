@@ -231,7 +231,7 @@ func checkDefinition(def *CardDef) error {
 	if err := checkCostLife(def.AdditionalCost); err != nil {
 		return fmt.Errorf("card %s: its additional cost: %w", def.Name, err)
 	}
-	if c := def.AdditionalCost; c.Tap || c.SacrificeSelf || c.RemoveCounters.N != 0 {
+	if c := def.AdditionalCost; c.Tap || c.SacrificeSelf || c.TapUntapped != nil || c.RemoveCounters.N != 0 {
 		return fmt.Errorf("card %s: its additional cost acts on the permanent whose ability it would be, and a spell is none", def.Name)
 	}
 	costs := make([]string, 0, len(def.AlternativeCosts))

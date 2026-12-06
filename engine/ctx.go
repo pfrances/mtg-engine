@@ -44,6 +44,13 @@ func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
 func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.battlefield, &f) }
 
+func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
+	if !v.g.isPlayer(p) {
+		return nil
+	}
+	return v.matching(v.g.Graveyard(p), &f)
+}
+
 func (v *view) Hand(p PlayerID, f ObjectFilter) []ObjectID { return v.matching(v.g.Hand(p), &f) }
 
 // matching returns the objects that match the filter, in a slice of its own.
@@ -223,6 +230,22 @@ func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
 	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
 }
 
+func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
+	if token.Check() != nil {
+		return nil
+	}
+	def := definition(token.Front())
+	var created []ObjectID
+	r.g.beginSimultaneous()
+	for range max(n, 0) {
+		if id := r.g.createToken(def, r.you); id != 0 {
+			created = append(created, id)
+		}
+	}
+	r.g.endSimultaneous()
+	return created
+}
+
 func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	var dealt []damage
 	for _, t := range to {
@@ -282,6 +305,16 @@ func (r *resolution) ExileTop(n int, players ...PlayerID) []model.LeftZone {
 	return r.Exile(ids...)
 }
 
+func (r *resolution) Mill(n int, players ...PlayerID) []model.LeftZone {
+	var ids []ObjectID
+	r.each(players, func(p PlayerID) {
+		library := slices.Clone(r.g.players[p].library)
+		slices.Reverse(library)
+		ids = append(ids, library[:min(max(n, 0), len(library))]...)
+	})
+	return r.move(ids, zoneGraveyard, r.isNotAbility)
+}
+
 func (r *resolution) GainLife(n int, players ...PlayerID) int {
 	return r.each(players, func(p PlayerID) { r.g.gainLife(p, max(n, 0)) }) * max(n, 0)
 }
@@ -327,13 +360,34 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 }
 
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {
+	return r.putOntoBattlefield(ids, false)
+}
+
+func (r *resolution) PutOntoBattlefieldTapped(ids ...ObjectID) []model.LeftZone {
+	return r.putOntoBattlefield(ids, true)
+}
+
+func (r *resolution) putOntoBattlefield(ids []ObjectID, tapped bool) []model.LeftZone {
 	var put []model.LeftZone
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects[id].zone != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
-			put = append(put, r.g.putOntoBattlefield(id, r.you, false))
+			put = append(put, r.g.putOntoBattlefield(id, r.you, tapped))
 		}
 	})
 	return put
+}
+
+func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool) {
+	p, ok = r.whoChooses(p)
+	if !ok {
+		return 0, false
+	}
+	found = r.g.search(p, f, r.ctx.object)
+	return found, found != 0
+}
+
+func (r *resolution) Shuffle(players ...PlayerID) {
+	r.each(players, r.g.shuffle)
 }
 
 func (r *resolution) RemoveUpTo(n int, id ObjectID) int {

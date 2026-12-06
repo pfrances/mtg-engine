@@ -12,8 +12,7 @@ type card struct {
 	def       *CardDef
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
-	// token reports whether it is a token (111.1).
-	// TODO: let effects create tokens (701.7), which cease to exist anywhere but on the battlefield (704.5d).
+	// token reports whether it is a token (111.1), which an effect creates ([Game.createToken]) and which ceases to exist anywhere but on the battlefield (704.5d).
 	token bool
 	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.
 	triggerZones model.ZoneSet
@@ -428,6 +427,20 @@ func (g *Game) putObject(o object) ObjectID {
 	return id
 }
 
+// zoneNone is where a token is as it is created (111.1), before it enters the battlefield: no zone, so that it enters through [Game.move] as any object does.
+const zoneNone zone = 0
+
+// createToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter
+// (111.5, 614.1). The token enters the battlefield as an object does, through [Game.move], so that the replacement effects that apply to its entering do (614.16)
+// and what triggers on it entering sees it so (603.6a). Made between [Game.beginSimultaneous] and [Game.endSimultaneous], several tokens are created at once.
+func (g *Game) createToken(def *CardDef, controller PlayerID) ObjectID {
+	c := g.newCard(def, controller, false)
+	g.cards[c].token = true
+	g.clock++
+	g.objects = append(g.objects, object{card: c, zone: zoneNone, controller: controller, enteredTurn: g.turn, timestamp: g.clock})
+	return g.move(zoneMove{id: ObjectID(len(g.objects) - 1), to: zoneBattlefield, controller: controller}).Became
+}
+
 // zoneMove is a zone change to make (400.7): the object, the zone it is put into, on top, and what it is as it enters there.
 // A new object a zone change creates is made as it enters, before the events of the move are recorded, so that what triggers on it entering,
 // and looks back at it then, sees it as it is (603.6a, 603.10).
@@ -452,14 +465,17 @@ type zoneMove struct {
 // [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
 //
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
-// and an Aura that can't enter attached, which stays where it is ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too. A token created enters through it as well (614.16),
-// once the engine creates any.
+// a token that has left the battlefield (111.8), and an Aura that can't enter attached, which stays where it is ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too.
+// A token created enters through it as well, from no zone ([Game.createToken], 614.16): it records only the entering.
 func (g *Game) move(m zoneMove) model.LeftZone {
 	id := m.id
 	if !g.exists(id) {
 		return model.LeftZone{}
 	}
 	from := g.objects[id].zone
+	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
+		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
+	}
 	p := model.ProposedMove{Object: id, From: from, To: m.to, Controller: g.controllerIn(id, m.to, m.controller), Tapped: m.tapped}
 	g.replace(&p, g.replacements(m))
 	to := p.To
@@ -468,6 +484,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		return left
 	}
 	g.takeOut(id)
+	if from == zoneNone && to != zoneBattlefield {
+		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
+	}
 	o := object{card: g.objects[id].card, zone: to, controller: g.controllerIn(id, to, p.Controller), enteredTurn: g.turn}
 	if to == zoneBattlefield {
 		o.form, o.tapped, o.bestowed = m.as, p.Tapped, m.bestowed
@@ -484,7 +503,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
 	g.beginSimultaneous()
-	g.record(left)
+	if from != zoneNone {
+		g.record(left) // a token being created leaves nothing
+	}
 	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
 	g.endSimultaneous()
 	return left
@@ -510,6 +531,10 @@ func (g *Game) removeObject(id ObjectID) {
 // as the event ends ([Game.unattachFromLeft], 701.3d),
 // and what it was as it left is kept as its last known information (608.2h), so that the effects that applied to it no longer change it once they end.
 func (g *Game) takeOut(id ObjectID) {
+	if g.objects[id].zone == zoneNone {
+		g.objects[id].gone = true
+		return
+	}
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c

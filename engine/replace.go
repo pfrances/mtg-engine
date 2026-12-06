@@ -32,7 +32,7 @@ func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replace
 // TODO(614.12): to determine those that apply to a permanent entering, and how, read the permanent as it would exist on the battlefield, in layers,
 // with the replacements applied so far. Only the face it enters as is read, for its own replacements, without the continuous effects that would apply to it.
 // TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
-// TODO(614.16): creating a token is an event the replacements watch for too, once the engine creates tokens.
+// A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
 func (g *Game) replacements(m zoneMove) []replacementOf {
 	id := m.id
 	before := g.beforeEvent()

@@ -71,6 +71,11 @@ func definition(v model.CopiableValues) *CardDef {
 	if v.ManaAbility != (model.Mana{}) {
 		def.Abilities = append(def.Abilities, Ability{Mana: AddsMana(v.ManaAbility)})
 	}
+	for i := range v.Activated {
+		a, effect := &v.Activated[i], v.Activated[i].Effect
+		cost := Cost{Mana: a.Cost.Mana, Tap: a.Cost.Tap, SacrificeSelf: a.Cost.SacrificeSelf, Life: Fixed(a.Cost.Life), TapUntapped: a.Cost.TapUntapped}
+		def.Abilities = append(def.Abilities, Ability{Activated: true, Cost: cost, SorcerySpeed: a.SorcerySpeed, effect: &effect})
+	}
 	for i := range v.Triggered {
 		a := &v.Triggered[i]
 		def.Abilities = append(def.Abilities, Ability{triggered: a, zones: cmp.Or(a.Zones(), usual)})

@@ -7,7 +7,7 @@ package model
 //     not that object in layers: it would need a layer table of the battlefield with the object added as the permanent it would be, which it can't compute yet.
 //   - 614.12a: a replacement that modifies how a permanent enters and requires a choice ("As this enters, you may pay 3 life. If you don't, it enters tapped"):
 //     Modify reads a [View], which asks no player anything; it would take a [Ctx]-like argument that can choose and pay.
-//   - 614.16: creating a token is an event of its own, which the engine has none of yet.
+//   - 614.16: a token enters the battlefield through a zone change from no zone; creating it is not an event of its own, which a replacement could watch for.
 //   - Destroying (701.8, regeneration 614.8), dealing damage (614.2, 615) and drawing (614.11) are events other replacements watch for: each would get
 //     its proposed event, as a zone change has [ProposedMove].
 

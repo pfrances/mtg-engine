@@ -18,6 +18,8 @@ type View interface {
 	Permanents(f ObjectFilter) []ObjectID
 	// Hand returns the cards in the player's hand that match (402.1): "land cards".
 	Hand(p PlayerID, f ObjectFilter) []ObjectID
+	// Graveyard returns the cards in the player's graveyard that match (404.1), the top one last: "creature cards".
+	Graveyard(p PlayerID, f ObjectFilter) []ObjectID
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
@@ -25,7 +27,8 @@ type View interface {
 	X() int
 	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
 	SpellsCast(p PlayerID) int
-	// Paid returns the objects its caster sacrificed or chose as an additional cost, in order, as they were (608.2h): for a spell on the stack; none for anything else.
+	// Paid returns the objects its caster sacrificed or chose as an additional cost, or its controller tapped as the cost of an ability, in order, as they were (608.2h):
+	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
 }
 
@@ -73,6 +76,8 @@ type Ctx interface {
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone
+	// Mill puts the top n cards of the library of each of the players into their graveyard (701.17a), or all of them if there are fewer, and returns what happened.
+	Mill(n int, players ...PlayerID) []LeftZone
 	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.
 	ExileTop(n int, players ...PlayerID) []LeftZone
 	// GainLife has the players gain n life each (119.3), and returns the life gained in all.
@@ -91,6 +96,13 @@ type Ctx interface {
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
 	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be.
 	PutOntoBattlefield(ids ...ObjectID) []LeftZone
+	// PutOntoBattlefieldTapped is PutOntoBattlefield for the cards to enter tapped (110.5b): they are seen so as they enter.
+	PutOntoBattlefieldTapped(ids ...ObjectID) []LeftZone
+	// Search has the player search their library for a card that matches (701.23a), and returns the one they find; ok is false if they find none.
+	// A search for a card with a stated quality may find none even if the library holds one (701.23b), and one for any card finds one if there is any (701.23d).
+	Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool)
+	// Shuffle has the players shuffle their libraries (701.24a).
+	Shuffle(players ...PlayerID)
 	// RemoveUpTo removes up to n counters from the permanent, as you choose, and returns how many.
 	RemoveUpTo(n int, id ObjectID) int
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.
@@ -98,6 +110,10 @@ type Ctx interface {
 	// SacrificeChosen has each of the players sacrifice n of the permanents they control that match, for you, or all of them if there are fewer (701.21a):
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
 	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone
+
+	// CreateTokens has you create n tokens defined by the card (111.1, 111.3), all at once, and returns them: each enters the battlefield under your control,
+	// as a permanent that is owned by you (111.2), through every replacement effect that applies to its entering (614.16).
+	CreateTokens(token *OracleCard, n int) []ObjectID
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)

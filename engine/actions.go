@@ -120,6 +120,9 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 	if c.Tap && (g.objects[id].tapped || g.isSummoningSick(id)) {
 		return false
 	}
+	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
+		return false
+	}
 	if life := c.life(x); life > 0 && g.players[p].life < life {
 		return false
 	}
