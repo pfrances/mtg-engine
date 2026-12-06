@@ -108,3 +108,57 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 		})
 	}
 }
+
+// TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist checks 704.5d, 111.7, 603.10a: a token put into a graveyard from the battlefield is there only until
+// state-based actions are next checked, and what triggers on it dying does, as it saw it die.
+func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
+	t.Parallel()
+
+	var created []model.Object
+	mourner := testCreature("Test Mourner", model.WheneverThat(model.Dies(model.ObjectFilter{Token: true}), model.DoThat(func(ctx model.Ctx, _ model.LeftZone) {
+		ctx.GainLife(1, ctx.You())
+	})))
+	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), mourner))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Test Mourner")
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	passAll(g)
+	token := created[0].ID
+	life := g.Life(0)
+
+	engine.PutIntoGraveyard(g, token)
+
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Test Token") {
+		t.Fatalf("Graveyard(0) = %q, want the token until state-based actions are checked", got)
+	}
+	passAll(g) // state-based actions, then the trigger goes on the stack
+	if got := names(g, g.Graveyard(0)); slices.Contains(got, "Test Token") {
+		t.Errorf("Graveyard(0) = %q, want no token left", got)
+	}
+	passAll(g)
+	if got := g.Life(0) - life; got != 1 {
+		t.Errorf("life gained = %d, want 1 from the trigger on the token dying", got)
+	}
+}
+
+// TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain checks 111.8: a token in a graveyard that would be returned to its owner's hand stays in the graveyard.
+func TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain(t *testing.T) {
+	t.Parallel()
+
+	var created []model.Object
+	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created)))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	passAll(g)
+	engine.PutIntoGraveyard(g, created[0].ID)
+	token := lastIn(g.Graveyard(0))
+
+	engine.ReturnToHand(g, token)
+
+	if got := g.Graveyard(0); lastIn(got) != token {
+		t.Errorf("Graveyard(0) = %q, want the token still there", names(g, got))
+	}
+	if got := names(g, g.Hand(0)); slices.Contains(got, "Test Token") {
+		t.Errorf("Hand(0) = %q, want no token", got)
+	}
+}
