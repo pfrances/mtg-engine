@@ -808,7 +808,7 @@ func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
 	t.Parallel()
 
 	var most []int
-	reaper := testCreature("Reaper", model.WheneverThat(model.DealCombatDamage(model.This(), model.APlayer()), func(dealt model.List[model.DamageDealt]) model.Effect {
+	reaper := testCreature("Reaper", model.WheneverThat(model.DealCombatDamage(model.This(), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
 		damage, _ := dealt.First()
 		return model.On(model.UpTo(damage.Amount, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.GainLife(len(targets), ctx.You()) })
 	}))

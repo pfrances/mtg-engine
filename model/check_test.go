@@ -72,7 +72,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "x_targets", card: model.Sorcery(named, model.On(model.Exactly(model.View.X, model.TargetOpponent()), onPlayers))},
 		{
 			name: "up_to_that_many_targets",
-			card: creature(model.WheneverThat(model.DealCombatDamage(model.A(model.ObjectFilter{}), model.APlayer()), func(dealt model.List[model.DamageDealt]) model.Effect {
+			card: creature(model.WheneverThat(model.DealCombatDamage(model.A(model.ObjectFilter{}), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
 				damage, _ := dealt.First()
 				return model.On(model.UpTo(damage.Amount, model.TargetOpponent()), onPlayers)
 			})),

@@ -14,7 +14,7 @@ func grenzoHavocRaiser() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goblin", "Rogue"), Power: 2, Toughness: 2,
 		Triggered: []model.TriggeredAbility{
-			model.WheneverThat(model.DealCombatDamage(model.A(creatureYouControl()), model.APlayer()), func(dealt model.List[model.DamageDealt]) model.Effect {
+			model.WheneverThat(model.DealCombatDamage(model.A(creatureYouControl()), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
 				damage, _ := dealt.First()
 				player, _ := damage.To.Player()
 				return model.ChooseOne(

@@ -1,6 +1,7 @@
 package model_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/model"
@@ -72,7 +73,7 @@ func TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences(t 
 	}}
 	tests := []struct {
 		name      string
-		condition model.TriggerCondition[model.List[model.DamageDealt]]
+		condition model.TriggerCondition[model.List[model.CombatDamage]]
 		want      int
 	}{
 		{name: "a_creature_to_a_player", condition: model.DealCombatDamage(model.A(creature), model.APlayer()), want: 3},
@@ -118,5 +119,39 @@ func TestRule603_2c_OneOrMorePlayersCastTriggersOnce(t *testing.T) {
 				t.Errorf("len(Triggers()) = %d, want %d", got, tt.want)
 			}
 		})
+	}
+}
+
+// owned is a view of player 0 in which every object is a creature controlled by the player its ID ends with.
+type owned struct{ watching }
+
+func (owned) Object(id model.ObjectID) model.Object {
+	return model.Object{ID: id, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.PlayerID(id % 10)}
+}
+
+// TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent checks 603.2c, 510.2: "whenever one or more creatures an opponent controls
+// deal combat damage to you, that opponent [...]" (Norn's Decree) triggers once for each opponent whose creatures deal it, which it determines as it triggers.
+func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(t *testing.T) {
+	t.Parallel()
+
+	damage := func(source model.ObjectID) model.Event {
+		return model.DamageDealt{Source: source, Amount: 1, To: model.RecipientPlayer(0), Combat: true}
+	}
+	batch := model.Batch{Events: []model.Event{damage(11), damage(12), damage(21), damage(30)}}
+	var controllers []model.PlayerID
+	ability := model.WheneverThat(
+		model.DealCombatDamage(model.OneOrMore(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerOpponent}), model.You()),
+		func(dealt model.List[model.CombatDamage]) model.Effect {
+			if d, ok := dealt.First(); ok {
+				controllers = append(controllers, d.Controller)
+			}
+			return model.Do(nothing)
+		})
+
+	if got := len(ability.Triggers(owned{}, batch)); got != 2 {
+		t.Fatalf("len(Triggers()) = %d, want 2: one for each opponent", got)
+	}
+	if want := []model.PlayerID{1, 2}; !slices.Equal(controllers, want) {
+		t.Errorf("controllers = %v, want %v", controllers, want)
 	}
 }

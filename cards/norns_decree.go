@@ -12,11 +12,9 @@ func nornsDecree() *model.OracleCard {
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(
 				model.DealCombatDamage(model.OneOrMore(anOpponentControls(creature())), model.You()),
-				model.DoThat(func(ctx model.Ctx, dealt model.List[model.DamageDealt]) {
-					// "That opponent" controls them all: only the active player's creatures attack, and one that changes control leaves combat (506.4).
-					for d := range dealt.All {
-						ctx.GetCounters(model.CounterKindPoison, 1, ctx.Object(d.Source).Controller)
-						return
+				model.DoThat(func(ctx model.Ctx, dealt model.List[model.CombatDamage]) {
+					if d, ok := dealt.First(); ok {
+						ctx.GetCounters(model.CounterKindPoison, 1, d.Controller) // "that opponent", as the ability triggered
 					}
 				}),
 			).Paragraph(1),

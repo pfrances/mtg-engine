@@ -53,7 +53,11 @@ type SomeObjects struct{ filter ObjectFilter }
 func OneOrMore(f ObjectFilter) SomeObjects { return SomeObjects{f} }
 
 func (o SomeObjects) object(v View, id ObjectID) (Recipient, bool) {
-	return Recipient{}, o.filter.Matches(v, v.Object(id))
+	obj := v.Object(id)
+	if o.filter.Controller == ControllerOpponent { // "one or more creatures an opponent controls": those of each opponent, "that opponent"
+		return RecipientPlayer(obj.Controller), o.filter.Matches(v, obj)
+	}
+	return Recipient{}, o.filter.Matches(v, obj)
 }
 
 func (o SomeObjects) recipient(v View, r Recipient) (Recipient, bool) {
@@ -159,13 +163,20 @@ func Attacks(who Recipients, whom ...Recipients) TriggerCondition[List[AttackerD
 // errTooManyRecipients is why an event with more than one "whom" isn't a trigger condition.
 var errTooManyRecipients = errors.New("a trigger event attacking more than one kind of recipient")
 
+// CombatDamage is combat damage dealt (510.2), with the controller of its source as it dealt it: "that creature's controller", "that opponent".
+type CombatDamage struct {
+	DamageDealt
+
+	Controller PlayerID
+}
+
 // DealCombatDamage is "[creatures] deal combat damage to [recipients]" (510.2).
-func DealCombatDamage(who Objects, to Recipients) TriggerCondition[List[DamageDealt]] {
-	return occurrences(func(v View, e DamageDealt) (k key, _ DamageDealt, ok bool) {
+func DealCombatDamage(who Objects, to Recipients) TriggerCondition[List[CombatDamage]] {
+	return occurrences(func(v View, e DamageDealt) (k key, _ CombatDamage, ok bool) {
 		if k[0], ok = who.object(v, e.Source); ok {
 			k[1], ok = to.recipient(v, e.To)
 		}
-		return k, e, ok && e.Combat
+		return k, CombatDamage{e, v.Object(e.Source).Controller}, ok && e.Combat
 	})
 }
 
