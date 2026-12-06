@@ -15,6 +15,8 @@ type Objects interface {
 
 	// object reports whether the object is one of them, with what the occurrence it is of is told apart by: the object for "a", nothing for "one or more".
 	object(v View, id ObjectID) (key Recipient, ok bool)
+	// triggeringFrom returns the zones the ability triggers from as it names an object in the zone: the zone, if the object is its source, "this" (113.6k); none otherwise.
+	triggeringFrom(z Zone) []Zone
 }
 
 // Players is players a trigger event names, relative to the controller of the ability, "you" (109.5), with their quantifier:
@@ -44,6 +46,13 @@ func This() AnObject { return AnObject{ObjectFilter{This: true}} }
 
 func (o AnObject) object(v View, id ObjectID) (Recipient, bool) {
 	return RecipientObject(id), o.filter.Matches(v, v.Object(id))
+}
+
+func (o AnObject) triggeringFrom(z Zone) []Zone {
+	if o.filter.This {
+		return []Zone{z}
+	}
+	return nil
 }
 
 func (o AnObject) check() error {
@@ -83,6 +92,8 @@ func (o SomeObjects) object(v View, id ObjectID) (Recipient, bool) {
 	}
 	return o.controller.player(v, obj.Controller)
 }
+
+func (SomeObjects) triggeringFrom(Zone) []Zone { return nil }
 
 func (o SomeObjects) check() error {
 	switch {
@@ -238,8 +249,8 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 		}
 		return k, e, ok
 	}, who, spell)
-	if this, ok := spell.(AnObject); ok && this.filter.This {
-		c = c.TriggeringFrom(ZoneStack)
+	if zones := spell.triggeringFrom(ZoneStack); zones != nil {
+		c = c.TriggeringFrom(zones...)
 	}
 	return c
 }
