@@ -51,7 +51,7 @@ func warpExile(perm ObjectID) model.TriggeredAbility {
 func warpExileEffect(perm ObjectID) model.Effect {
 	return model.Do(func(ctx model.Ctx) {
 		r, ok := ctx.(*resolution)
-		if !ok || r.g.permanent(perm) == nil {
+		if !ok {
 			return
 		}
 		for _, left := range ctx.Exile(perm) {
