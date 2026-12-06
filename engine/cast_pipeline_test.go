@@ -725,3 +725,38 @@ func wantProhibitedBy(t *testing.T, g *engine.Game, err error, by ...string) {
 	}
 	t.Logf("refused: %q", got)
 }
+
+// TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack checks 614.1a, 601.3, 608.2b, 701.6a: Kess's "If a spell cast this way would be put into
+// your graveyard, exile it instead" applies however the spell leaves the stack: countered, or not resolving because its target became illegal.
+func TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name  string
+		leave func(g *engine.Game, spell, target engine.ObjectID)
+	}{
+		{"countered", func(g *engine.Game, spell, _ engine.ObjectID) {
+			mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(engine.TargetObject(spell))}, U, U, U)
+		}},
+		{"its target illegal", func(g *engine.Game, _, target engine.ObjectID) { engine.PutIntoGraveyard(g, target) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Kess, Dissident Mage")
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.PutInGraveyard(g, 0, "Swords to Plowshares")
+			mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+			tc.leave(g, lastIn(g.Stack()), bears)
+			mustResolveStack(t, g)
+
+			if names := names(g, g.Exile()); !slices.Contains(names, "Swords to Plowshares") {
+				t.Errorf("exile = %v, want Swords to Plowshares there", names)
+			}
+			if names := names(g, g.Graveyard(0)); slices.Contains(names, "Swords to Plowshares") {
+				t.Errorf("Graveyard(0) = %v, want no Swords to Plowshares", names)
+			}
+		})
+	}
+}

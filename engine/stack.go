@@ -172,8 +172,6 @@ func (g *Game) resolveTop() {
 			g.resolve(top, ability)
 		}
 		switch {
-		case g.objects[top].exileInstead:
-			g.move(zoneMove{id: top, to: zoneExile}) // 614.1a: "exile it instead"
 		case g.isAdventure(top):
 			card := g.move(zoneMove{id: top, to: zoneExile}).Became // 716.3d
 			g.objects[card].adventured, g.objects[card].adventurer = true, g.controller(top)

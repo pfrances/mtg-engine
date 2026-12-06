@@ -441,8 +441,8 @@ type zoneMove struct {
 }
 
 // move makes the zone change, and returns what really happened (400.7): the object that left, the new object it became, the zone it came from,
-// and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put into a graveyard from anywhere, exile it instead"
-// goes to its owner's exile (614.1a). Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
+// and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put into a graveyard from anywhere, exile it instead",
+// or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a). Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
 //
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
 // [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
@@ -456,8 +456,8 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		return model.LeftZone{}
 	}
 	to, controller := m.to, m.controller
-	if to == zoneGraveyard && g.exilesItselfInstead(id) {
-		to = zoneExile // 614.1a
+	if to == zoneGraveyard && (g.exilesItselfInstead(id) || g.objects[id].zone == zoneStack && g.objects[id].exileInstead) {
+		to = zoneExile // 614.1a: the card's own, or the permission's it was cast through, however the spell leaves the stack
 	}
 	if to != zoneBattlefield && to != zoneStack {
 		controller = g.owner(id)
