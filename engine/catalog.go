@@ -64,6 +64,9 @@ func definition(v model.CopiableValues) *CardDef {
 	def.Enchant = v.Enchant
 	def.SacrificeCost, def.ChooseCost = v.AdditionalCost.Sacrifice, v.AdditionalCost.Choose
 	def.AdditionalCost = Cost{Mana: v.AdditionalCost.Mana, Life: Fixed(v.AdditionalCost.Life)}
+	if v.AdditionalCost.XLife {
+		def.AdditionalCost.Life = ValueOfX()
+	}
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)

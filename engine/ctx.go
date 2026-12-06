@@ -367,11 +367,22 @@ func (r *resolution) PutOntoBattlefieldTapped(ids ...ObjectID) []model.LeftZone 
 	return r.putOntoBattlefield(ids, true)
 }
 
+func (r *resolution) PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...ObjectID) []model.LeftZone {
+	if !r.isInGame(p) {
+		return nil
+	}
+	return r.putOntoBattlefieldUnder(p, ids, tapped)
+}
+
 func (r *resolution) putOntoBattlefield(ids []ObjectID, tapped bool) []model.LeftZone {
+	return r.putOntoBattlefieldUnder(r.you, ids, tapped)
+}
+
+func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped bool) []model.LeftZone {
 	var put []model.LeftZone
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects[id].zone != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
-			put = append(put, r.g.putOntoBattlefield(id, r.you, tapped))
+			put = append(put, r.g.putOntoBattlefield(id, p, tapped))
 		}
 	})
 	return put

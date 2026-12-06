@@ -9,19 +9,19 @@ import (
 	"mtg-engine/model"
 )
 
-// contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", after its enters ability.
-const contagionEngineProliferate = 1
+// contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", before its enters ability: the abilities of a card are its mana ability, its activated abilities, then its triggered ones.
+const contagionEngineProliferate = 0
 
-// mustActivate puts the mana in the pool of the permanent's controller, then has them activate its ability, which has no target.
-func mustActivate(t *testing.T, g *engine.Game, id engine.ObjectID, ability int, mana ...engine.Color) {
+// mustActivate puts the mana in the pool of the permanent's controller, then has them activate its first ability, which has no target.
+func mustActivate(t *testing.T, g *engine.Game, id engine.ObjectID, mana ...engine.Color) {
 	t.Helper()
 
 	p, _ := g.Controller(id)
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.ActivateAbility(p, id, ability, engine.CastChoices{}); err != nil {
-		t.Fatalf("ActivateAbility(%d, %s, %d) returned unexpected error: %v", p, g.Name(id), ability, err)
+	if err := g.ActivateAbility(p, id, 0, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(%d, %s, 0) returned unexpected error: %v", p, g.Name(id), err)
 	}
 }
 
@@ -40,7 +40,7 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 	engine.GivePoisonCounters(g, 1, 1)
 
-	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
+	mustActivate(t, g, contagion, fourColorless()...)
 
 	stack := g.Stack()
 	if len(stack) != 1 || g.Source(stack[0]) != contagion {
@@ -85,7 +85,7 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 			return engine.PutOntoBattlefield(g, 1, "Contagion Engine"), contagionEngineProliferate
 		}},
 		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
-			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 0
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 1
 		}},
 		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 2
@@ -166,10 +166,10 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("ActivateAbility(0, Test Healer) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
 	}
-	mustActivate(t, g, contagion, contagionEngineProliferate, fourColorless()...)
+	mustActivate(t, g, contagion, fourColorless()...)
 
 	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
-	mustActivate(t, g, healer, 0)
+	mustActivate(t, g, healer)
 }
 
 // TestRule602_5d_ActivateOnlyAsASorcery checks 602.5d, 307.1: an ability that reads "Activate only as a sorcery" follows the timing of a sorcery,
@@ -186,7 +186,7 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	totem := mustCastDef(t, g, def)
 
-	mustActivate(t, g, totem, 0, engine.ColorColorless) // in their main phase, with an empty stack
+	mustActivate(t, g, totem, engine.ColorColorless) // in their main phase, with an empty stack
 	engine.AddMana(g, 0, engine.ColorColorless)
 	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Test Totem) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
@@ -214,7 +214,7 @@ func TestRule119_4_PayingLifeNeedsThatMuchLife(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{Life: engine.Fixed(2)}))
 
-	mustActivate(t, g, relic, 0)
+	mustActivate(t, g, relic)
 	if got := g.Life(0); got != 38 {
 		t.Errorf("Life(0) after paying 2 life = %d, want 38", got)
 	}
@@ -334,7 +334,7 @@ func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {
 	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{SacrificeSelf: true}))
 	hand := len(g.Hand(0))
 
-	mustActivate(t, g, relic, 0)
+	mustActivate(t, g, relic)
 
 	if got, want := names(g, g.Graveyard(0)), []string{"Test Relic"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %q, want %q", got, want)
@@ -354,7 +354,7 @@ func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
 	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{RemoveCounters: engine.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 2}}))
 	engine.PutCounters(g, relic, engine.CounterKindPlusOnePlusOne, 3)
 
-	mustActivate(t, g, relic, 0)
+	mustActivate(t, g, relic)
 	if got := g.Counters(relic, engine.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(Test Relic, +1/+1) after the activation = %d, want 1", got)
 	}
@@ -407,7 +407,7 @@ func TestRule602_1a_AbilityWithAZeroCostIsActivated(t *testing.T) {
 	relic := mustCastDef(t, g, artifactWithCost(engine.Cost{}))
 	hand := len(g.Hand(0))
 
-	mustActivate(t, g, relic, 0)
+	mustActivate(t, g, relic)
 	passAll(g)
 
 	if got, want := len(g.Hand(0)), hand+1; got != want {
@@ -513,7 +513,7 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 	martyr := mustCastDef(t, g, def, engine.ColorBlack)
 	hand := len(g.Hand(0))
 
-	mustActivate(t, g, martyr, 0)
+	mustActivate(t, g, martyr)
 
 	stack := g.Stack()
 	if len(stack) != 2 || g.Source(stack[0]) != martyr || g.Source(stack[1]) != martyr {
