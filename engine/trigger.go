@@ -333,7 +333,9 @@ type delayedTriggeredAbility struct {
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([noAbility]), controlled by the player who controlled what created it.
 func (d delayedTriggeredAbility) pending() pendingTrigger {
-	return pendingTrigger{TriggeredAbility: TriggeredAbility{Source: d.source, Ability: noAbility}, controller: d.controller, ability: &Ability{}}
+	t := pendingTrigger{controller: d.controller, ability: &Ability{}}
+	t.Source, t.Ability = d.source, noAbility
+	return t
 }
 
 // createDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
