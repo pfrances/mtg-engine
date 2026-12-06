@@ -142,6 +142,10 @@ type Ctx interface {
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
 	Trigger(r ReflexiveTriggering)
 
+	// CreateDelayedTrigger creates the delayed triggered ability (603.7a), which triggers once, the next time its trigger condition is met after this resolution (603.7b).
+	// Its source is the spell, or the source of the ability, that creates it, and its controller the player who controlled it as it resolved (603.7d-e).
+	CreateDelayedTrigger(a TriggeredAbility)
+
 	// Allow creates the permissions and prohibitions, which last as long as until says (611.2a): "Until the end of your next turn, you may play those cards",
 	// "Your opponents can't cast spells this turn". Their "you" is the controller of what resolves.
 	Allow(rules CastRules, until Until)

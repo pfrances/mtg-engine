@@ -59,8 +59,8 @@ type Game struct {
 	leftHosts []ObjectID
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
-	// warpExiles are the delayed triggered abilities of warp spells that resolved, waiting for the next end step (603.7, 702.185a).
-	warpExiles []warpExile
+	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
+	delayed []delayedTriggeredAbility
 	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone.
 	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
@@ -220,7 +220,7 @@ func (g *Game) copyTo(c *Game) {
 	c.exile = refill(old.exile, g.exile)
 	c.events = refill(old.events, g.events)
 	c.pending = refill(old.pending, g.pending)
-	c.warpExiles = refill(old.warpExiles, g.warpExiles)
+	c.delayed = refill(old.delayed, g.delayed)
 	c.effects = refill(old.effects, g.effects) // their affected slices are shared, as nothing changes an effect once it is created
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.combat = combat{
@@ -377,9 +377,6 @@ func (g *Game) beginStep(s Step) {
 		return
 	}
 	g.record(model.StepBegan{Step: s, Active: g.active})
-	if s == StepEnd {
-		g.triggerWarpExiles()
-	}
 	g.turnBasedActions(s)
 	if len(g.combat.declaring) > 0 {
 		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority

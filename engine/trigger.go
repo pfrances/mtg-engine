@@ -166,6 +166,7 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 			found = append(found, g.triggers(&b, s, t)...)
 		}
 	}
+	found = append(found, g.triggerDelayed(&b)...)
 	if len(found) == 0 {
 		return nil
 	}
@@ -311,4 +312,49 @@ func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
 	o := &g.objects[id]
 	c := &g.cards[o.card]
 	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone)
+}
+
+// delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, with what it was as it was created:
+// its source and its controller, the player who controlled what created it as it resolved (603.7d-e). It is not an ability of any object.
+type delayedTriggeredAbility struct {
+	source     ObjectID
+	controller PlayerID
+	ability    model.TriggeredAbility
+}
+
+// createDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
+func (g *Game) createDelayed(source ObjectID, controller PlayerID, a model.TriggeredAbility) {
+	g.delayed = append(g.delayed, delayedTriggeredAbility{source: source, controller: controller, ability: a})
+}
+
+// triggerDelayed returns the delayed triggered abilities the batch triggers, each at its first triggering only (603.7b), and forgets them.
+func (g *Game) triggerDelayed(b *batch) []foundTrigger {
+	var found []foundTrigger
+	remaining := g.delayed[:0]
+	for _, d := range g.delayed {
+		if d.ability.Kinds()&b.kinds == 0 {
+			remaining = append(remaining, d)
+			continue
+		}
+		v := g.view(d.source, d.controller)
+		var triggering *model.Triggering
+		triggerings := d.ability.Triggers(v, model.Batch{Events: b.events})
+		for i := range triggerings {
+			if triggerings[i].If(v) {
+				triggering = &triggerings[i]
+				break
+			}
+		}
+		if triggering == nil {
+			remaining = append(remaining, d)
+			continue
+		}
+		g.checkTriggering(d.source, triggering)
+		t := pendingTrigger{controller: d.controller, ability: &Ability{}}
+		t.Source, t.Ability, t.Condition, t.triggering = d.source, -1, d.ability.String(), triggering
+		found = append(found, foundTrigger{t, triggering.First()})
+	}
+	clear(g.delayed[len(remaining):])
+	g.delayed = remaining
+	return found
 }

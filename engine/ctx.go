@@ -453,6 +453,10 @@ func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
 	})
 }
 
+func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
+	r.g.createDelayed(r.source, r.you, a) // 603.7d-e
+}
+
 func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.isAbility(id) }
 
 // move moves the objects that can be to the zone of their owners at once (608.2f), as one event, and returns what happened.

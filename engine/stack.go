@@ -200,7 +200,7 @@ func (g *Game) resolveTop() {
 	case g.characteristics(top).types.IsPermanent():
 		perm := g.move(g.asPermanent(top)).Became // 608.3a
 		if g.objects[perm].altCost == model.WarpCost {
-			g.scheduleWarpExile(perm) // 702.185a
+			g.createDelayed(perm, g.objects[top].controller, warpExile(perm)) // 702.185a
 		}
 	default:
 		if ability != nil {
