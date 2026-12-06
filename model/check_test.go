@@ -292,9 +292,9 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			}}}),
 		},
 		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{readsX}}), wantErr: true},
-		{name: "cost_effect", card: artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: readsX, Generic: 1}}}}), wantErr: true},
+		{name: "cost_effect", card: artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: readsX, Generic: 1}}}})}, // 601.2f: X is chosen
 		{
-			name: "total_cost_effect", wantErr: true,
+			name: "total_cost_effect",
 			card: artifact(model.CopiableValues{Statics: model.Statics{TotalCosts: []model.TotalCostEffect{{Spells: readsX, Minimum: 3}}}}),
 		},
 		{name: "targets", card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{

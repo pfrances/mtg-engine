@@ -145,7 +145,7 @@ const (
 // TotalCostEffect applies to the total cost of a spell once it is determined (601.2f): "each spell that would cost less than three mana to cast costs three mana".
 // Spells says which castings, as for a [SpellCostEffect]; Minimum is the mana value the total cost is raised to with generic mana.
 type TotalCostEffect struct {
-	Spells  CastFilter
+	Spells  CostFilter
 	Minimum int
 }
 

@@ -28,7 +28,7 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 }
 
 // costEffectCard returns a noncreature permanent with the name whose static ability adds generic mana to the cost of the spells the filter covers (611.3).
-func costEffectCard(name string, spells model.CastFilter, generic int) *model.OracleCard {
+func costEffectCard(name string, spells model.CostFilter, generic int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
 		Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: spells, Generic: generic}}},

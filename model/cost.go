@@ -98,10 +98,17 @@ func (c Cost) Total() Cost {
 	return c
 }
 
+// CostFilter says which castings a cost effect covers (601.2f), seen from the effect's source, whose controller its "you" is. Unlike a [CastFilter],
+// which decides whether a spell may be cast at all (601.3), before anything is chosen, it applies once the caster has chosen X, the modes, the targets and
+// the alternative and additional costs (601.2b-d): it may read Casting.Spell.X, Casting.Modes and Casting.Targets.
+// The two types are distinct so that a filter of one stage isn't taken for the other: only a CastFilter is checked blind to X ([OracleCard.Check]).
+type CostFilter func(v View, c Casting) bool
+
 // SpellCostEffect is a static ability of a permanent that changes what spells cost (601.2f, 611.3): "Noncreature spells cost {1} more to cast."
 // Spells says which castings, seen from the permanent's side: it reads the spell as it would be on the stack, in the form it is cast in (601.3e),
-// and the zone it is cast from, not the card where it sits. Generic is what it adds (negative to reduce).
+// the zone it is cast from, not the card where it sits, and what was chosen for it (X, modes, targets): "Spells your opponents cast that target
+// this creature cost {2} more to cast." Generic is what it adds (negative to reduce).
 type SpellCostEffect struct {
-	Spells  CastFilter
+	Spells  CostFilter
 	Generic int
 }
