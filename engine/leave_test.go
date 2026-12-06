@@ -282,3 +282,40 @@ func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
 		t.Errorf("Exile() after player 0 left = %q, want the Grizzly Bears in it", got)
 	}
 }
+
+// TestRule102_1_NoPlayerHasAnUnknownID checks 102.1: a player ID no player in the game has is refused, not a panic, by every call that takes a player to act.
+func TestRule102_1_NoPlayerHasAnUnknownID(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutInHand(g, 0, "Arcane Signet")[0]
+	land := engine.PutInHand(g, 0, "Island")[0]
+	perm := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	for _, p := range []engine.PlayerID{-1, 99} {
+		calls := map[string]func() error{
+			"CastSpell":        func() error { return g.CastSpell(p, id, engine.CastChoices{}) },
+			"CastCost":         func() error { _, err := g.CastCost(p, id, engine.CastChoices{}); return err },
+			"CastCommander":    func() error { return g.CastCommander(p, id, engine.CastChoices{}) },
+			"PlayLand":         func() error { _, err := g.PlayLand(p, land); return err },
+			"TapForMana":       func() error { return g.TapForMana(p, perm, engine.ManaChoice{}) },
+			"ActivateAbility":  func() error { return g.ActivateAbility(p, perm, 0, engine.CastChoices{}) },
+			"DeclareAttackers": func() error { return g.DeclareAttackers(p, nil) },
+			"DeclareBlockers":  func() error { return g.DeclareBlockers(p, nil) },
+		}
+		for name, call := range calls {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						t.Errorf("%s(%d) panicked: %v", name, p, r)
+					}
+				}()
+				if err := call(); !errors.Is(err, engine.ErrUnknownPlayer) {
+					t.Errorf("%s(%d) = %v, want %v", name, p, err, engine.ErrUnknownPlayer)
+				}
+			}()
+		}
+		if got := g.Actions(p); got != nil {
+			t.Errorf("Actions(%d) = %v, want none", p, got)
+		}
+	}
+}

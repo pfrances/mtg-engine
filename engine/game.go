@@ -19,6 +19,9 @@ var ErrGameOver = errors.New("the game is over")
 // ErrLeftGame is returned when a player who has left the game tries to act (800.4).
 var ErrLeftGame = errors.New("player has left the game")
 
+// ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
+var ErrUnknownPlayer = errors.New("no such player")
+
 // startingLife is the life total each player starts a Commander game with (903.7).
 const startingLife = 40
 
@@ -503,8 +506,11 @@ func (g *Game) nextInGame(p PlayerID) PlayerID {
 	return p
 }
 
-// checkInGame returns why player p can't act: the game is over (104.1), or they have left it (800.4).
+// checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
 func (g *Game) checkInGame(p PlayerID) error {
+	if !g.isPlayer(p) {
+		return ErrUnknownPlayer
+	}
 	if g.over {
 		return ErrGameOver
 	}
