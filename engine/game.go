@@ -81,7 +81,7 @@ type Game struct {
 	generation int
 	layerCache *layerCache
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
-	castThisTurn []castRecord
+	castThisTurn []spellCast
 	chooser      Chooser
 	pcg          *rand.PCG  // the state of rng, which Clone copies
 	rng          *rand.Rand // the game's only random source, seeded from the Config
@@ -137,7 +137,7 @@ func NewGame(cfg Config) (*Game, error) {
 	g := &Game{
 		players: make([]player, len(cfg.Players)),
 		turn:    1,
-		cards:   []card{{def: &entry{}}},
+		cards:   []card{{entry: &entry{}}},
 		objects: make([]object, 1),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
@@ -469,7 +469,7 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 		return left, false
 	}
 	top := pl.library[len(pl.library)-1]
-	return g.move(zoneMove{id: top, to: zoneHand}), true
+	return g.move(zoneMove{id: top, enters: objectState{zone: zoneHand}}), true
 }
 
 // stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).

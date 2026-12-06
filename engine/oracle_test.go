@@ -896,7 +896,7 @@ func TestRule719_3b_PrototypedPermanentEntersPrototyped(t *testing.T) {
 	life := g.Life(0)
 
 	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
-	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{As: model.FormPrototype}}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototype}}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
 	for len(g.Stack()) > 0 {
 		passAll(g)
 	}

@@ -113,7 +113,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		}
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(stage, err))
 	}
-	if err = g.checkPaid(p, id, cand.Way.As, choices.Paid); err != nil {
+	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil {
 		undo()
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
@@ -130,19 +130,14 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
-	spell := g.move(zoneMove{id: id, to: zoneStack, controller: p}).Became
-	g.objects[spell].replacements = g.permissionReplacements(cand.perm)
-	g.objects[spell].form = cand.Way.As                 // 601.3e
-	g.setChoices(spell, choices.Modes, choices.Targets) // 601.2b-c
-	g.objects[spell].x = choices.X                      // 107.3a
-	g.objects[spell].altCost = cand.Way.Cost            // 118.9a, 601.2b
-	g.objects[spell].paid = choices.Paid
-	g.objects[spell].bestowed = castBestowed(cand.Way.Cost) // 702.103b: cast bestowed, it is an Aura spell
+	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, altCost: cand.Way.Cost, paid: choices.Paid, replacements: g.permissionReplacements(cand.perm)}
+	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
+	g.recordTargeted(spell)                                                                      // 601.2c
 	g.payCost(p, spell, cost, choices.X)
-	if g.def(spell).AdditionalCost.Sacrifice != nil {
+	if g.faceUp(spell).AdditionalCost.Sacrifice != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
 	}
-	g.castThisTurn = append(g.castThisTurn, castRecord{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
+	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	if !mode.duringResolution {
 		g.retainPriority() // 608.2g: no player receives priority as a spell is cast as another resolves
@@ -153,7 +148,13 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 // recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
 func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
 	g.objects[id].modes, g.objects[id].targets = modes, targets
-	all := slices.Concat(targets...)
+	g.recordTargeted(id)
+}
+
+// recordTargeted records each object the spell or ability on the stack targets becoming its target as an event (601.2c, 603.3d),
+// once for an object chosen for several instances of the word "target".
+func (g *Game) recordTargeted(id ObjectID) {
+	all := slices.Concat(g.objects[id].targets...)
 	g.beginSimultaneous()
 	for i, t := range all {
 		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
@@ -198,9 +199,8 @@ func (g *Game) resolveTop() {
 	case g.isAuraSpell(top):
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
-		altCost := g.objects[top].altCost
-		perm := g.move(zoneMove{id: top, to: zoneBattlefield, controller: g.controller(top), as: g.objects[top].form, altCost: altCost}).Became // 608.3a; prototyped, it stays so (719.3b)
-		if altCost == model.WarpCost {
+		perm := g.move(g.asPermanent(top)).Became // 608.3a
+		if g.objects[perm].altCost == model.WarpCost {
 			g.scheduleWarpExile(perm) // 702.185a
 		}
 	default:
@@ -209,15 +209,25 @@ func (g *Game) resolveTop() {
 		}
 		switch {
 		case g.isAdventure(top):
-			card := g.move(zoneMove{id: top, to: zoneExile}).Became // 716.3d
+			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became // 716.3d
 			g.objects[card].adventured, g.objects[card].adventurer = true, g.controller(top)
 		default:
-			g.move(zoneMove{id: top, to: zoneGraveyard}) // 608.2n
+			g.move(zoneMove{id: top, enters: objectState{zone: zoneGraveyard}}) // 608.2n
 		}
 	}
 	g.resolving = false
 	g.passes = 0
 	g.givePriority(g.active) // 117.3b
+}
+
+// asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
+// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d).
+// The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
+func (g *Game) asPermanent(id ObjectID) zoneMove {
+	o := &g.objects[id]
+	st := o.objectState
+	st.zone = zoneBattlefield
+	return zoneMove{id: id, enters: st, cast: castRecord{altCost: o.altCost, paid: o.paid}}
 }
 
 // spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):

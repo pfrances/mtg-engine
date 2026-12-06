@@ -27,7 +27,7 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) { return g.Pl
 
 // PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), by its name, "" for the front face: the card enters the battlefield with that face up.
 // A card that is a land and another type is played as a land only (305.9).
-func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face string) (ObjectID, error) {
+func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
 	perm := ObjectID(len(g.objects)) // the first object that the act makes
 	if err := g.act(func(g *Game) error { return g.playLand(p, id, face) }); err != nil {
 		return 0, err
@@ -35,7 +35,7 @@ func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face string) (ObjectID, error
 	return perm, nil
 }
 
-func (g *Game) playLand(p PlayerID, id ObjectID, face string) error {
+func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("playing %s: %w", g.label(id), err)
 	}
@@ -53,26 +53,26 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face string) error {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
 	}
 	pl.landsPlayed++
-	g.move(zoneMove{id: id, to: zoneBattlefield, controller: p, as: face}) // it enters with the face up it was played as (712.9)
-	g.retainPriority()                                                     // 117.3c: playing a land is a special action (116.2a)
+	g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: p, form: face}}) // it enters with the face up it was played as (712.9)
+	g.retainPriority()                                                                              // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 
 // isLandFace reports whether the card has a face of that name, "" for the front, which is a land; the object's own zone and owner aside.
-func (g *Game) isLandFace(id ObjectID, face string) bool {
-	return slices.Contains(g.formsFrom(id), face) && g.characteristicsAs(id, face).types.Has(CardTypeLand)
+func (g *Game) isLandFace(id ObjectID, face model.Form) bool {
+	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, objectState{zone: g.objects[id].zone, form: face, controller: g.controller(id)}).types.Has(CardTypeLand)
 }
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
 // when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
-func (g *Game) landFaces(cc *castCtx) []string {
+func (g *Game) landFaces(cc *castCtx) []model.Form {
 	o := &g.objects[cc.id]
 	if o.gone || o.ability != nil {
 		return nil
 	}
-	var faces []string
+	var faces []model.Form
 	for _, face := range g.formsFrom(cc.id) {
-		if g.spell(cc, face).types.Has(CardTypeLand) {
+		if g.castAs(cc, CastWay{Form: face}).types.Has(CardTypeLand) {
 			faces = append(faces, face)
 		}
 	}
@@ -80,9 +80,9 @@ func (g *Game) landFaces(cc *castCtx) []string {
 		return nil // most cards: don't read the rules in force
 	}
 	in := g.rules(cc)
-	return slices.DeleteFunc(faces, func(face string) bool {
-		land := g.objectWith(cc.id, g.spell(cc, face))
-		land.As = face
+	return slices.DeleteFunc(faces, func(face model.Form) bool {
+		land := g.objectWith(cc.id, g.castAs(cc, CastWay{Form: face}))
+		land.Form = face
 		c := model.Casting{
 			Player: cc.p, Spell: land, From: o.zone, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(cc.p),
 		}

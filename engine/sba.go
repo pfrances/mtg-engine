@@ -76,16 +76,16 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.removeObject(id) // 704.5d
 	}
 	for _, id := range commanders {
-		g.move(zoneMove{id: id, to: zoneCommand}) // 903.9a
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneCommand}}) // 903.9a
 	}
 	for _, id := range auras {
-		g.move(zoneMove{id: id, to: zoneGraveyard}) // 704.5m
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5m
 	}
 	for _, id := range unattached {
 		g.unattach(id) // 704.5n, 702.103f
 	}
 	for _, id := range zeroToughness {
-		g.move(zoneMove{id: id, to: zoneGraveyard}) // 704.5f: put into the graveyard, not destroyed (701.8b)
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5f: put into the graveyard, not destroyed (701.8b)
 	}
 	g.destroy(destroyed...) // 704.5g, 704.5h
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).

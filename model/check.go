@@ -20,7 +20,7 @@ func (c *OracleCard) Check() error {
 			return fmt.Errorf("card %q, cast as %s: %w", c.faces[0].Name, c.forms[i].Name, err)
 		}
 	}
-	nonmodal := slices.ContainsFunc(c.forms, func(f CastForm) bool { return f.Transformed })
+	nonmodal := slices.ContainsFunc(c.forms, func(f CastForm) bool { return f.Kind == FormKindTransformedBack })
 	for i := range c.faces {
 		if err := c.faces[i].check(); err != nil {
 			return fmt.Errorf("card %q: %w", c.faces[i].Name, err)

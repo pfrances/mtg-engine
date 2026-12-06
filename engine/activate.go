@@ -211,5 +211,5 @@ func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resol
 // sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put it elsewhere (614.1a). It isn't destroyed.
 func (g *Game) sacrifice(id ObjectID) model.LeftZone {
-	return g.move(zoneMove{id: id, to: zoneGraveyard})
+	return g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
 }
