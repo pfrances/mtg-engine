@@ -17,10 +17,10 @@ var ErrNoSuchWay = errors.New("the card can't be cast that way")
 type ActionKind int
 
 const (
-	ActionPass     ActionKind = iota // pass priority (117.3d)
-	ActionPlayLand                   // play a land, a special action (116.2a, 305.1)
-	ActionCast                       // cast a spell (601.2)
-	ActionActivate                   // activate an activated ability that isn't a mana ability (602.2)
+	ActionKindPass     ActionKind = iota + 1 // pass priority (117.3d)
+	ActionKindPlayLand                       // play a land, a special action (116.2a, 305.1)
+	ActionKindCast                           // cast a spell (601.2)
+	ActionKindActivate                       // activate an activated ability that isn't a mana ability (602.2)
 )
 
 // CastWay is one way a card can be cast now: from the zone it is in, for its mana cost ("") or the alternative cost of that name (601.2a-b, 118.9),
@@ -47,15 +47,15 @@ type Proposal struct {
 
 // Action is one thing the player who has priority can do now.
 type Action struct {
-	// Proposal is, for ActionCast, how the card is cast: what to pass on in [CastChoices]. For ActionPlayLand only its Way.Form is set: the face to play as the land (712.9),
+	// Proposal is, for ActionKindCast, how the card is cast: what to pass on in [CastChoices]. For ActionKindPlayLand only its Way.Form is set: the face to play as the land (712.9),
 	// which [Game.PlayLandAs] takes.
 	Proposal
 
 	Kind   ActionKind
 	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
-	// X is, for ActionCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
+	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
-	Ability int // for ActionActivate, the index of the ability
+	Ability int // for ActionKindActivate, the index of the ability
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
@@ -75,12 +75,12 @@ func (g *Game) Actions(p PlayerID) []Action {
 	if !g.hasPriority(p) {
 		return nil
 	}
-	actions := []Action{{Kind: ActionPass, Payable: true}}
+	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
 	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
 		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.landFaces(newCastCtx(p, id)) {
-				actions = append(actions, Action{Kind: ActionPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
+				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
 			}
 		}
 	}
@@ -91,7 +91,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost := g.totalCost(cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
 			})
 		}
 	}
@@ -100,7 +100,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			if !a.Activated || a.Mana.Exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
 				continue
 			}
-			actions = append(actions, Action{Kind: ActionActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0, sources)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0, sources)})
 		}
 	}
 	return actions

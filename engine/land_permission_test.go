@@ -15,7 +15,7 @@ import (
 func landPlays(g *engine.Game, name string) []model.Form {
 	var faces []model.Form
 	for _, a := range g.Actions(0) {
-		if a.Kind == engine.ActionPlayLand && g.Name(a.Object) == name {
+		if a.Kind == engine.ActionKindPlayLand && g.Name(a.Object) == name {
 			faces = append(faces, a.Way.Form)
 		}
 	}

@@ -37,7 +37,7 @@ func (o castOffer) String() string {
 func castOffers(g *engine.Game, p engine.PlayerID, name string) []castOffer {
 	var offers []castOffer
 	for _, a := range g.Actions(p) {
-		if a.Kind != engine.ActionCast || g.Name(a.Object) != name {
+		if a.Kind != engine.ActionKindCast || g.Name(a.Object) != name {
 			continue
 		}
 		o := castOffer{Way: a.Way, Optional: a.Optional, Cost: a.Cost, Payable: a.Payable}
@@ -183,7 +183,7 @@ func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	}
 	var via []engine.Permission
 	for _, a := range g.Actions(0) {
-		if a.Kind == engine.ActionCast && a.Object == bears {
+		if a.Kind == engine.ActionKindCast && a.Object == bears {
 			via = append(via, a.Via)
 		}
 	}
