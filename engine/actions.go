@@ -145,7 +145,7 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 		if src == id && c.Tap {
 			continue
 		}
-		hasMana := slices.ContainsFunc(g.characteristics(src).abilities, func(a Ability) bool { return a.Mana.Exists() })
+		hasMana := slices.ContainsFunc(g.characteristics(src).abilities, autoActivated)
 		if !hasMana || g.objects[src].tapped || g.isSummoningSick(src) {
 			continue
 		}
@@ -175,7 +175,7 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 func (g *Game) extraManaOf(id ObjectID) int {
 	most := 1
 	for _, a := range g.characteristics(id).abilities {
-		if a.Mana.Kind != model.ManaAbilityKindFixed {
+		if !autoActivated(a) || a.Mana.Kind != model.ManaAbilityKindFixed {
 			continue
 		}
 		total := 0

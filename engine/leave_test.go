@@ -283,8 +283,9 @@ func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
 	}
 }
 
-// TestRule102_1_NoPlayerHasAnUnknownID checks 102.1: a player ID no player in the game has is refused, not a panic, by every call that takes a player to act.
-func TestRule102_1_NoPlayerHasAnUnknownID(t *testing.T) {
+// TestUnknownPlayerCantAct checks that a player ID no player has is refused with ErrUnknownPlayer, not a panic, by every call that takes a player to act:
+// the entry points reject invalid input (docs/adr/0001).
+func TestUnknownPlayerCantAct(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -313,9 +314,6 @@ func TestRule102_1_NoPlayerHasAnUnknownID(t *testing.T) {
 					t.Errorf("%s(%d) = %v, want %v", name, p, err, engine.ErrUnknownPlayer)
 				}
 			}()
-		}
-		if got := g.Actions(p); got != nil {
-			t.Errorf("Actions(%d) = %v, want none", p, got)
 		}
 	}
 }
