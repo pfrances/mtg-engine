@@ -94,7 +94,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	cc := newCastCtxIn(p, id, mode)
 	if mode.granted != nil {
-		choices.Via = mode.granted.ref // through it and no other (608.2g)
+		choices.Via = Permission{mode.granted.ref} // through it and no other (608.2g)
 	}
 	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
 	if err != nil {

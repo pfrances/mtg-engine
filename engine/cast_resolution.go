@@ -35,7 +35,7 @@ func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) boo
 // freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.
 func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.CastPermission] {
 	return &rule[model.CastPermission]{
-		ref:  Permission{origin: originInstruction, source: r.object},
+		ref:  ruleRef{origin: originInstruction, source: r.object},
 		view: r.g.view(r.source, r.you),
 		r: model.CastPermission{
 			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}), ManaValue: model.Always(values),
