@@ -272,9 +272,7 @@ func (r *resolution) Pump(power, toughness int, keywords model.KeywordSet, ids .
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
-	return r.move(ids, zoneGraveyard, func(id ObjectID) bool {
-		return r.g.permanent(id) != nil && !r.g.hasKeyword(id, KeywordIndestructible)
-	})
+	return r.g.destroy(ids...)
 }
 
 func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
