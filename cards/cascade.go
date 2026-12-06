@@ -22,7 +22,7 @@ func exileUntilNonland(ctx model.Ctx, values model.Numbers) (exiled []model.Obje
 // You may cast that card without paying its mana cost if the resulting spell's mana value is less than this spell's mana value.
 // Then put all cards exiled this way that weren't cast on the bottom of your library in a random order.".
 func cascade() model.TriggeredAbility {
-	return model.Whenever(model.ThisIsCast(), model.Do(func(ctx model.Ctx) {
+	return model.Whenever(model.You().Cast(model.This()), model.Do(func(ctx model.Ctx) {
 		less := model.AtMost(ctx.Object(ctx.Source()).ManaValue() - 1)
 		exiled, found := exileUntilNonland(ctx, less)
 		cast := found != 0 && ctx.MayCastWithoutPaying(found, less)

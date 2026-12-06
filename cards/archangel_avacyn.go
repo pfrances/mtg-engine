@@ -22,7 +22,7 @@ func archangelAvacyn() *model.OracleCard {
 	purifier := model.Permanent(model.CopiableValues{
 		Name: "Avacyn, the Purifier", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), ColorIndicator: model.NewColors(model.ColorRed),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: angel, Power: 6, Toughness: 5, Keywords: model.NewKeywordSet(model.KeywordFlying),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.TransformsInto(this()), model.Do(func(ctx model.Ctx) {
+		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Transforms(), model.Do(func(ctx model.Ctx) {
 			ctx.Damage(ctx.Source(), 3, slices.Concat(model.RecipientObjects(ctx.Permanents(another(creature()))...), model.RecipientPlayers(ctx.Opponents()...))...)
 		}))},
 	})

@@ -13,7 +13,7 @@ func grenzoHavocRaiser() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goblin", "Rogue"), Power: 2, Toughness: 2,
 		Triggered: []model.TriggeredAbility{
-			model.WheneverThat(model.DealsCombatDamageToAPlayer(creatureYouControl()), func(damage model.PlayerDamaged) model.Effect {
+			model.WheneverThat(model.A(creatureYouControl()).DealsCombatDamageTo(model.APlayer()), func(damage model.PlayerDamaged) model.Effect {
 				return model.ChooseOne(
 					model.NewMode("Goad target creature that player controls.",
 						model.On(model.TargetPermanent(controlledBy(damage.Player, creature())), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })),

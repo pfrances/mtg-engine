@@ -133,7 +133,7 @@ func bloatedContaminator() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Bloated Contaminator", ManaCost: cost(2, green), Subtypes: model.ListOf(phyrexian, "Rhino"),
 		Keywords: keywords(model.KeywordTrample), Toxic: 1, Power: 4, Toughness: 4,
-	}, model.Whenever(model.DealsCombatDamageToAPlayer(this()), model.Do(model.Ctx.Proliferate)))
+	}, model.Whenever(model.This().DealsCombatDamageTo(model.APlayer()), model.Do(model.Ctx.Proliferate)))
 }
 
 // Flying. {T}: Add one mana of any color.
@@ -154,7 +154,7 @@ func ezuriStalkerOfSpheres() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Ezuri, Stalker of Spheres", ManaCost: cost(2, green, blue), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Subtypes: model.ListOf(phyrexian, elf, warrior), Power: 3, Toughness: 3,
-	}, model.Whenever(model.YouProliferate(), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })))
+	}, model.Whenever(model.You().Proliferate(), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })))
 }
 
 func tobiasAndrion() *model.OracleCard {
@@ -168,19 +168,19 @@ func tobiasAndrion() *model.OracleCard {
 func ichorRats() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Ichor Rats", ManaCost: cost(1, black, black), Subtypes: model.ListOf(phyrexian, "Rat"), Keywords: keywords(model.KeywordInfect), Power: 2, Toughness: 1,
-	}, model.Whenever(model.Enters(this()), model.Do(func(ctx model.Ctx) { ctx.GetCounters(model.CounterKindPoison, 1, ctx.Players()...) })))
+	}, model.Whenever(model.This().Enters(), model.Do(func(ctx model.Ctx) { ctx.GetCounters(model.CounterKindPoison, 1, ctx.Players()...) })))
 }
 
 // Landfall — Whenever a land you control enters, proliferate.
 func evolutionSage() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Evolution Sage", ManaCost: cost(2, green), Subtypes: model.ListOf(elf, druid), Power: 3, Toughness: 2,
-	}, model.Whenever(model.Enters(youControl(land())), model.Do(model.Ctx.Proliferate)))
+	}, model.Whenever(model.A(youControl(land())).Enters(), model.Do(model.Ctx.Proliferate)))
 }
 
 // Whenever you cast a noncreature spell, proliferate.
 func fluxChanneler() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Flux Channeler", ManaCost: cost(2, blue), Subtypes: model.ListOf(human, "Wizard"), Power: 2, Toughness: 2,
-	}, model.Whenever(model.YouCast(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}), model.Do(model.Ctx.Proliferate)))
+	}, model.Whenever(model.You().Cast(model.A(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)})), model.Do(model.Ctx.Proliferate)))
 }

@@ -142,7 +142,7 @@ func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
 			var offered []string
 			bell := model.Permanent(model.CopiableValues{
 				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
-				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepPostcombatMain), test.effect)},
+				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), test.effect)},
 			})
 			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 				if c.Purpose.Action != model.ActionChooseMode {
@@ -268,7 +268,7 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	poisoned := instant("Taunt", model.On(model.TargetAPlayer(func(v model.View, p model.PlayerID) bool { return v.PoisonCounters(p) > 0 }), func(model.Ctx, []model.PlayerID) {}))
 	raise := instant("Raise", model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(ids...) }))
-	stifler := testCreature("Stifler", model.Whenever(model.YouProliferate(), model.On(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
+	stifler := testCreature("Stifler", model.Whenever(model.You().Proliferate(), model.On(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	proliferate := instant("Progress", model.Do(model.Ctx.Proliferate))
 	g := mustNewMainPhaseWith(t, nil, bolt, poisoned, raise, stifler, proliferate)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -501,7 +501,7 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 
 			bell := model.Permanent(model.CopiableValues{
 				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
-				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepPostcombatMain), model.Choose(2, 2,
+				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), model.Choose(2, 2,
 					model.NewMode("Destroy target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 						func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) })),
 					model.NewMode("Put a +1/+1 counter on target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
@@ -638,8 +638,8 @@ func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing
 	t.Parallel()
 
 	var seen []string
-	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.ObjectFilter{}), gainTarget()))
-	watcher := testCreature("Watcher", model.Whenever(model.Dies(model.ObjectFilter{}), model.On(anyPermanent(), func(model.Ctx, []model.ObjectID) {})))
+	mourner := testCreature("Mourner", model.Whenever(model.A(model.ObjectFilter{}).Dies(), gainTarget()))
+	watcher := testCreature("Watcher", model.Whenever(model.A(model.ObjectFilter{}).Dies(), model.On(anyPermanent(), func(model.Ctx, []model.ObjectID) {})))
 	skittish := testCreature("Skittish", model.Whenever(model.Each(func(v model.View, e model.BecameTarget) bool { return e.Object == v.Source() }), model.Do(func(model.Ctx) {})))
 	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		seen = append(seen, fmt.Sprint(c.Player, c.Purpose.Action == model.ActionOrderTriggers, len(c.Options), names(g, g.Stack()), len(g.Triggered())))
@@ -808,7 +808,7 @@ func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
 	t.Parallel()
 
 	var most []int
-	reaper := testCreature("Reaper", model.WheneverThat(model.DealsCombatDamageToAPlayer(model.ObjectFilter{This: true}), func(damage model.PlayerDamaged) model.Effect {
+	reaper := testCreature("Reaper", model.WheneverThat(model.This().DealsCombatDamageTo(model.APlayer()), func(damage model.PlayerDamaged) model.Effect {
 		return model.On(model.UpTo(damage.Amount, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.GainLife(len(targets), ctx.You()) })
 	}))
 	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {

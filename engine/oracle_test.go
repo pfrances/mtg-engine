@@ -388,9 +388,9 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	t.Parallel()
 
 	gain := func(ctx model.Ctx, _ model.SpellCast) { ctx.GainLife(1, ctx.You()) }
-	thisIsCast := model.ThisIsCast()
+	thisIsCast := model.You().Cast(model.This())
 	thisCast := model.Each(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
-	youCast := model.YouCast(model.ObjectFilter{})
+	youCast := model.You().Cast(model.A(model.ObjectFilter{}))
 	upkeep := model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
 	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisCast, model.DoThat(gain))}},
 		model.Do(func(model.Ctx) {}))
@@ -457,7 +457,7 @@ func TestNewCatalogRejectsWhatItCannotHold(t *testing.T) {
 
 	inHand := model.WheneverThat(model.Each(func(model.View, model.StepBegan) bool { return true }), model.DoThat(func(model.Ctx, model.StepBegan) {})).FunctioningIn(model.ZoneHand)
 	for name, cards := range map[string][]*model.OracleCard{
-		"no effect":                {testCreature("Test Creature", model.Whenever(model.BeginningOfYour(model.StepUpkeep), model.Do(nil)))},
+		"no effect":                {testCreature("Test Creature", model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(nil)))},
 		"same name":                {testCreature("Test Creature"), testCreature("Test Creature")},
 		"ability functions hidden": {testCreature("Test Creature", inHand)},
 	} {
@@ -724,7 +724,7 @@ func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: thrummingbird, Defender: 1})
 	mustDealCombatDamage(t, g)
 
-	want := []string{"whenever one or more creatures you control deal combat damage to one or more players", "whenever a creature deals combat damage to a player"}
+	want := []string{"whenever one or more creatures you control deal combat damage to one or more players", "whenever this permanent deals combat damage to a player"}
 	if !slices.Equal(got, want) {
 		t.Errorf("conditions = %q, want %q", got, want)
 	}
@@ -736,7 +736,7 @@ func TestRule608_2n_ACtxIsDeadOnceItsResolutionIsOver(t *testing.T) {
 
 	var kept model.Ctx
 	keeper := testCreature("Keeper",
-		model.Whenever(model.BeginningOfYour(model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
 			kept = ctx
 			ctx.GainLife(1, ctx.You())
 		})),
@@ -855,9 +855,9 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	gainX := func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }
 	hydra := model.Permanent(model.CopiableValues{
 		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), // a 0/0, which dies at once
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.ObjectFilter{This: true}), model.Do(gainX))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(gainX))},
 	})
-	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.ObjectFilter{Another: true}), model.Do(gainX)))
+	greeter := testCreature("Greeter", model.Whenever(model.A(model.ObjectFilter{Another: true}).Enters(), model.Do(gainX)))
 	g := mustNewGameFrom(t, testConfig(t, hydra, greeter))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Greeter")

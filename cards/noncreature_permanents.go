@@ -6,7 +6,7 @@ import "mtg-engine/model"
 func phyrexianArena() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Phyrexian Arena", ManaCost: cost(1, black, black), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOfYour(model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+		Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
 			ctx.Draw(1, ctx.You())
 			ctx.LoseLife(1, ctx.You())
 		}))},
@@ -17,7 +17,7 @@ func phyrexianArena() *model.OracleCard {
 func inexorableTide() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Inexorable Tide", ManaCost: cost(3, blue, blue), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.YouCast(model.ObjectFilter{}), model.Do(model.Ctx.Proliferate))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.Do(model.Ctx.Proliferate))},
 	})
 }
 
@@ -26,7 +26,7 @@ func inexorableTide() *model.OracleCard {
 func contagionEngine() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Contagion Engine", ManaCost: cost(6), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(this()), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
+		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
 			for _, p := range players {
 				ctx.PutCounters(model.CounterKindMinusOneMinusOne, 1, ctx.Permanents(controlledBy(p, creature()))...)
 			}

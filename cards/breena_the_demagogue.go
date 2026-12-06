@@ -17,7 +17,7 @@ func breenaTheDemagogue() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(
-				model.APlayerAttacksOneOfYourOpponents().If(func(v model.View, a model.PlayerAttacked) bool {
+				model.APlayer().AttackPlayer(model.AnOpponent()).If(func(v model.View, a model.PlayerAttacked) bool {
 					return slices.ContainsFunc(v.Opponents(), func(another model.PlayerID) bool { return v.Life(a.Attacked) > v.Life(another) })
 				}),
 				model.DoThat(func(ctx model.Ctx, a model.PlayerAttacked) {

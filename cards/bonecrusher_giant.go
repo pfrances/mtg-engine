@@ -10,7 +10,7 @@ func bonecrusherGiant() *model.OracleCard {
 		Name: "Bonecrusher Giant", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Giant"), Power: 4, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.WheneverThat(model.BecomesTargetOfASpell(this()), model.DoThat(func(ctx model.Ctx, e model.BecameTarget) {
+			model.WheneverThat(model.This().BecomesTheTargetOf(model.A(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, e model.BecameTarget) {
 				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(ctx.Object(e.Of).Controller))
 			})),
 		},

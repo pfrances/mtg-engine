@@ -512,7 +512,7 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Martyr", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
 		Activated: []model.ActivatedAbility{{Cost: model.Cost{SacrificeSelf: true}, Effect: drawACard()}},
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Dies(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.ControllerYou}), gainLife(2))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.A(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.ControllerYou}).Dies(), gainLife(2))},
 	})
 	g := mustNewGameInMainPhase(t)
 	martyr := mustCastDef(t, g, def, engine.ColorBlack)

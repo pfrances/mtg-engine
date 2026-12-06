@@ -10,6 +10,6 @@ func trumpetingCarnosaur() *model.OracleCard {
 		Name: "Trumpeting Carnosaur", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Dinosaur"), Power: 7, Toughness: 6,
 		Keywords:  model.NewKeywordSet(model.KeywordTrample),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(this()), model.Do(func(ctx model.Ctx) { discover(ctx, 5) }))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(func(ctx model.Ctx) { discover(ctx, 5) }))},
 	})
 }

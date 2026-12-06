@@ -10,7 +10,7 @@ func fynnTheFangbearer() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Warrior"),
 		Keywords: model.NewKeywordSet(model.KeywordDeathtouch), Power: 1, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.WheneverThat(model.DealsCombatDamageToAPlayer(withDeathtouch(creatureYouControl())), model.DoThat(func(ctx model.Ctx, d model.PlayerDamaged) {
+			model.WheneverThat(model.A(withDeathtouch(creatureYouControl())).DealsCombatDamageTo(model.APlayer()), model.DoThat(func(ctx model.Ctx, d model.PlayerDamaged) {
 				ctx.GetCounters(model.CounterKindPoison, 2, d.Player)
 			})),
 		},

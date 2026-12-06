@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever one or more creatures an opponent controls deal combat damage to you, that player gets a poison counter.
+// Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter.
 // Whenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card.
 func nornsDecree() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
@@ -10,14 +10,17 @@ func nornsDecree() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(
-				model.OncePer(func(v model.View, e model.DamageDealt) (opponent model.PlayerID, ok bool) {
-					source := v.Object(e.Source)
-					return source.Controller, e.Combat && e.To.Is(v.You()) && anOpponentControls(creature()).Matches(v, source)
-				}).Described("whenever one or more creatures an opponent controls deal combat damage to you"),
-				model.DoThat(func(ctx model.Ctx, opponent model.PlayerID) { ctx.GetCounters(model.CounterKindPoison, 1, opponent) }),
+				model.OneOrMore(anOpponentControls(creature())).DealCombatDamageTo(model.You()),
+				model.DoThat(func(ctx model.Ctx, dealt model.List[model.PlayerDamaged]) {
+					// "That opponent" controls them all: only the active player's creatures attack, and one that changes control leaves combat (506.4).
+					for d := range dealt.All {
+						ctx.GetCounters(model.CounterKindPoison, 1, ctx.Object(d.Source).Controller)
+						return
+					}
+				}),
 			),
 			model.WheneverThat(
-				model.APlayerAttacks().If(func(v model.View, attack model.Group[model.PlayerID, model.Recipient]) bool {
+				model.APlayer().Attack().If(func(v model.View, attack model.Group[model.PlayerID, model.Recipient]) bool {
 					for attacked := range attack.Members.All {
 						if p, ok := attacked.Player(); ok && v.PoisonCounters(p) > 0 {
 							return true

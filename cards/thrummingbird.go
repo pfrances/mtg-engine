@@ -9,7 +9,7 @@ func thrummingbird() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bird", "Horror"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 1,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.DealsCombatDamageToAPlayer(this()), model.Do(model.Ctx.Proliferate)),
+			model.Whenever(model.This().DealsCombatDamageTo(model.APlayer()), model.Do(model.Ctx.Proliferate)),
 		},
 	})
 }

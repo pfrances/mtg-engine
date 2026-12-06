@@ -62,8 +62,8 @@ func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 	t.Parallel()
 
 	amphibian := testCreature("Amphibian",
-		model.Whenever(model.BeginningOfYour(model.StepUpkeep).Described("here"), model.Do(func(model.Ctx) {})),
-		model.Whenever(model.BeginningOfYour(model.StepUpkeep).Described("there"), model.Do(func(model.Ctx) {})).FunctioningIn(model.ZoneGraveyard),
+		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep).Described("here"), model.Do(func(model.Ctx) {})),
+		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep).Described("there"), model.Do(func(model.Ctx) {})).FunctioningIn(model.ZoneGraveyard),
 	)
 	var conditions []string
 	cfg := testConfig(t, amphibian)
@@ -200,27 +200,27 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 		want    int
 	}{
 		"dies, destroyed": {
-			ability: model.Whenever(model.Dies(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.A(model.ObjectFilter{}).Dies(), model.Do(func(model.Ctx) {})),
 			do: func(_ *testing.T, g *engine.Game) {
 				engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
 			},
 			want: 1,
 		},
 		"dies, exiled": {
-			ability: model.Whenever(model.Dies(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.A(model.ObjectFilter{}).Dies(), model.Do(func(model.Ctx) {})),
 			do: func(_ *testing.T, g *engine.Game) {
 				engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 			},
 		},
 		"deals combat damage, other damage": {
-			ability: model.Whenever(model.DealsCombatDamageToAPlayer(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.A(model.ObjectFilter{}).DealsCombatDamageTo(model.APlayer()), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				mustTapForMana(t, g, 0, engine.PutOntoBattlefield(g, 0, "Ancient Tomb"))
 			},
 		},
 		"you cast, creature spell for noncreature": {
-			ability: model.Whenever(model.YouCast(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.You().Cast(model.A(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)})), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
@@ -228,7 +228,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			want: 1, // the spell itself
 		},
 		"you cast, opponent": {
-			ability: model.Whenever(model.YouCast(model.ObjectFilter{}), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.You().Cast(model.A(model.ObjectFilter{})), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				g.PassPriority()
@@ -237,7 +237,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			want: 1, // the spell itself
 		},
 		"attacks one of your opponents, attacks you": {
-			ability: model.Whenever(model.APlayerAttacksOneOfYourOpponents(), model.Do(func(model.Ctx) {})),
+			ability: model.Whenever(model.APlayer().AttackPlayer(model.AnOpponent()), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				engine.PutOntoBattlefield(g, 1, "Watcher") // whose controller is attacked

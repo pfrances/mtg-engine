@@ -11,8 +11,8 @@ func dressDown() *model.OracleCard {
 		Name: "Dress Down", ManaCost: mana(1, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.Enters(this()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })),
-			model.Whenever(model.BeginningOfThe(model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, this(), ctx.You()) })),
+			model.Whenever(model.This().Enters(), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })),
+			model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, this(), ctx.You()) })),
 		},
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			LoseAll: true,

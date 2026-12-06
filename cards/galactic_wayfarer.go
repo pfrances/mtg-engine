@@ -7,6 +7,6 @@ func galacticWayfarer() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Galactic Wayfarer", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Scout"), Power: 3, Toughness: 3,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(this()), model.Do(createLander))},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(createLander))},
 	})
 }

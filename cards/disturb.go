@@ -11,13 +11,13 @@ func lunarchVeteran() *model.OracleCard {
 	veteran := model.Permanent(model.CopiableValues{
 		Name: "Lunarch Veteran", ManaCost: mana(0, model.ColorWhite),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, cleric), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(another(creatureYouControl())), gainOneLife())},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.A(another(creatureYouControl())).Enters(), gainOneLife())},
 		Own:       model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: mana(1, model.ColorWhite)})}},
 	})
 	phantom := model.Permanent(model.CopiableValues{
 		Name: "Luminous Phantom", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spirit", cleric), Power: 1, Toughness: 1,
 		Keywords: model.NewKeywordSet(model.KeywordFlying), ColorIndicator: model.NewColors(model.ColorWhite),
-		Triggered:    []model.TriggeredAbility{model.Whenever(model.LeavesTheBattlefield(another(creatureYouControl())), gainOneLife())},
+		Triggered:    []model.TriggeredAbility{model.Whenever(model.A(another(creatureYouControl())).LeavesTheBattlefield(), gainOneLife())},
 		Replacements: []model.Replacement{model.ExileInsteadOfGraveyard()},
 	})
 	return model.NonmodalDFC(veteran, phantom)

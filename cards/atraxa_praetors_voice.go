@@ -12,7 +12,7 @@ func atraxaPraetorsVoice() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance, model.KeywordDeathtouch, model.KeywordLifelink),
 		Power:    4, Toughness: 4,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.BeginningOfYour(model.StepEnd), model.Do(model.Ctx.Proliferate)),
+			model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(model.Ctx.Proliferate)),
 		},
 	})
 }

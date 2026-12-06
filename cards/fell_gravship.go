@@ -10,7 +10,7 @@ func fellGravship() *model.OracleCard {
 		Name: "Fell Gravship", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Spacecraft"),
 		Activated: []model.ActivatedAbility{model.Station()},
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(this()), model.Do(func(ctx model.Ctx) {
+		Triggered: []model.TriggeredAbility{model.Whenever(model.This().Enters(), model.Do(func(ctx model.Ctx) {
 			ctx.Mill(3, ctx.You())
 			if card, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionReturnToHand}, ctx.Graveyard(ctx.You(), creatureOrSpacecraft())); ok {
 				ctx.ReturnToHand(card)

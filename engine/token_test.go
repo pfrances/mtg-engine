@@ -83,7 +83,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 
 			var created []model.Object
 			seen := map[model.ObjectID]model.Object{} // an act may be done again to be checked (Config.Verify)
-			watcher := testCreature("Test Watcher", model.WheneverThat(model.Enters(model.ObjectFilter{Token: true}), model.DoThat(func(ctx model.Ctx, e model.EnteredZone) {
+			watcher := testCreature("Test Watcher", model.WheneverThat(model.A(model.ObjectFilter{Token: true}).Enters(), model.DoThat(func(ctx model.Ctx, e model.EnteredZone) {
 				seen[e.Object] = ctx.Object(e.Object)
 			})))
 			g := mustNewGameFrom(t, testConfig(t, tokenMaker(tc.token, 1, &created), field, watcher))
@@ -115,7 +115,7 @@ func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
 	t.Parallel()
 
 	var created []model.Object
-	mourner := testCreature("Test Mourner", model.WheneverThat(model.Dies(model.ObjectFilter{Token: true}), model.DoThat(func(ctx model.Ctx, _ model.LeftZone) {
+	mourner := testCreature("Test Mourner", model.WheneverThat(model.A(model.ObjectFilter{Token: true}).Dies(), model.DoThat(func(ctx model.Ctx, _ model.LeftZone) {
 		ctx.GainLife(1, ctx.You())
 	})))
 	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), mourner))

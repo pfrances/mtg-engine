@@ -7,7 +7,9 @@ import (
 )
 
 // draw is a trigger condition.
-func draw() model.TriggerCondition[model.StepBegan] { return model.BeginningOfYour(model.StepDraw) }
+func draw() model.TriggerCondition[model.StepBegan] {
+	return model.BeginningOf(model.You(), model.StepDraw)
+}
 
 func holds(model.View, model.StepBegan) bool { return true }
 
@@ -70,7 +72,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "x_targets", card: model.Sorcery(named, model.On(model.Exactly(model.View.X, model.TargetOpponent()), onPlayers))},
 		{
 			name: "up_to_that_many_targets",
-			card: creature(model.WheneverThat(model.DealsCombatDamageToAPlayer(model.ObjectFilter{}), func(damage model.PlayerDamaged) model.Effect {
+			card: creature(model.WheneverThat(model.A(model.ObjectFilter{}).DealsCombatDamageTo(model.APlayer()), func(damage model.PlayerDamaged) model.Effect {
 				return model.On(model.UpTo(damage.Amount, model.TargetOpponent()), onPlayers)
 			})),
 		},

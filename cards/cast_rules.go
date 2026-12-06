@@ -120,7 +120,7 @@ func hostageTaker() *model.OracleCard {
 		Name: "Hostage Taker", ManaCost: mana(2, model.ColorBlue, model.ColorBlack),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Pirate"), Power: 2, Toughness: 3,
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.Enters(this()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
+			model.Whenever(model.This().Enters(), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				exiled := model.Became(ctx.Exile(targets...))
 				ctx.Allow(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled), AnyMana: true}}}, model.UntilObjectsChange)
 			})),

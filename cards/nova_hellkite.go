@@ -12,7 +12,7 @@ func novaHellkite() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordHaste),
 		Own:      model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2}})}},
 		Triggered: []model.TriggeredAbility{
-			model.Whenever(model.Enters(this()), model.On(model.TargetPermanent(anOpponentControls(creature())), func(ctx model.Ctx, targets []model.ObjectID) {
+			model.Whenever(model.This().Enters(), model.On(model.TargetPermanent(anOpponentControls(creature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Damage(ctx.Source(), 1, model.RecipientObject(targets[0]))
 			})),
 		},
