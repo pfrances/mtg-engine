@@ -94,7 +94,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	}
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, a := range g.characteristics(id).abilities {
-			if !a.Activated || a.Mana.exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
+			if !a.Activated || a.Mana.Exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
 				continue
 			}
 			actions = append(actions, Action{Kind: ActionActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0)})
@@ -144,7 +144,7 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 		if src == id && c.Tap {
 			continue
 		}
-		hasMana := slices.ContainsFunc(g.characteristics(src).abilities, func(a Ability) bool { return a.Mana.exists() })
+		hasMana := slices.ContainsFunc(g.characteristics(src).abilities, func(a Ability) bool { return a.Mana.Exists() })
 		if !hasMana || g.objects[src].tapped || g.isSummoningSick(src) {
 			continue
 		}

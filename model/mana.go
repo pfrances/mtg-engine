@@ -84,3 +84,30 @@ func (c ManaCost) ManaValue() int {
 	}
 	return value
 }
+
+// ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
+type ManaAbilityKind int
+
+const (
+	// ManaAbilityKindFixed adds the same mana each time it resolves, such as a basic land's (305.6).
+	ManaAbilityKindFixed ManaAbilityKind = iota + 1
+	// ManaAbilityKindCommanderIdentity adds one mana of any color in its controller's commander's color identity, which they choose (903.4).
+	ManaAbilityKindCommanderIdentity
+	// ManaAbilityKindAnyColor adds one mana of any color, which its controller chooses (106.1a).
+	ManaAbilityKindAnyColor
+	// ManaAbilityKindOpponentLandColor adds one mana of any color that a land an opponent of its controller controls could produce, which its controller chooses (106.7).
+	ManaAbilityKindOpponentLandColor
+)
+
+// ManaAbility is a card's "{T}: Add ..." mana ability (605.1a); its zero value is no mana ability.
+type ManaAbility struct {
+	Kind   ManaAbilityKind
+	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
+	Damage int  // the damage it deals to its controller as it adds the mana
+}
+
+// AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.
+func AddsMana(mana Mana) ManaAbility { return ManaAbility{Kind: ManaAbilityKindFixed, Mana: mana} }
+
+// Exists reports whether it is a mana ability, that is whether it isn't the zero value.
+func (a ManaAbility) Exists() bool { return a.Kind != 0 }

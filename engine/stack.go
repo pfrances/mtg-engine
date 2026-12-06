@@ -219,7 +219,7 @@ func spellAbilityIn(c characteristics) *Ability {
 	}
 	abilities := c.abilities
 	for i := range abilities {
-		if !abilities[i].Mana.exists() && abilities[i].Trigger.Kind == 0 && abilities[i].triggered == nil && !abilities[i].Activated {
+		if !abilities[i].Mana.Exists() && abilities[i].Trigger.Kind == 0 && abilities[i].triggered == nil && !abilities[i].Activated {
 			return &abilities[i]
 		}
 	}

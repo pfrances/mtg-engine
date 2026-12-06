@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", after its enters ability.
@@ -421,7 +422,7 @@ func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
 
 	def := &engine.CardDef{
 		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Mana: engine.AddsMana(engine.Mana{engine.ColorGreen: 1})}},
+		Abilities: []engine.Ability{{Activated: true, Cost: engine.Cost{Tap: true}, Mana: model.AddsMana(engine.Mana{engine.ColorGreen: 1})}},
 	}
 	g := mustNewGameInMainPhase(t)
 	talisman := mustCastDef(t, g, def)

@@ -46,5 +46,5 @@ func valentinDeanOfTheVein() *model.OracleCard {
 func landFace(name string, color model.Color) *model.OracleCard {
 	var m model.Mana
 	m[color] = 1
-	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand), ManaAbility: m})
+	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand), ManaAbility: model.AddsMana(m)})
 }

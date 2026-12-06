@@ -66,7 +66,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
 	}
 	abilities := g.characteristics(id).abilities
-	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.exists() { // 602.1, 605.3b
+	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.Exists() { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	a := &abilities[ability]

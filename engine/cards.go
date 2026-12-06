@@ -72,7 +72,7 @@ func (c *CardDef) inColorIdentity(color Color) bool {
 
 // Ability is an ability a card has (113.1).
 type Ability struct {
-	Mana ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
+	Mana model.ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability
 	// Trigger is the trigger condition of the triggered ability the ability is (113.3c, 603.1); the zero value if it isn't a triggered ability.
 	Trigger Trigger
 	// Activated reports whether the ability is an activated ability (113.3b, 602.1), one with a cost and an effect, written "[Cost]: [Effect.]".
@@ -177,33 +177,6 @@ type Trigger struct {
 	// Self reports whether the object of the trigger event must be the ability's source, for a kind that says so.
 	Self bool
 }
-
-// ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
-type ManaAbilityKind int
-
-const (
-	// ManaAbilityKindFixed adds the same mana each time it resolves, such as a basic land's (305.6).
-	ManaAbilityKindFixed ManaAbilityKind = iota + 1
-	// ManaAbilityKindCommanderIdentity adds one mana of any color in its controller's commander's color identity, which they choose (903.4).
-	ManaAbilityKindCommanderIdentity
-	// ManaAbilityKindAnyColor adds one mana of any color, which its controller chooses (106.1a).
-	ManaAbilityKindAnyColor
-	// ManaAbilityKindOpponentLandColor adds one mana of any color that a land an opponent of its controller controls could produce, which its controller chooses (106.7).
-	ManaAbilityKindOpponentLandColor
-)
-
-// ManaAbility is a card's "{T}: Add ..." mana ability (605.1a); its zero value is no mana ability.
-type ManaAbility struct {
-	Kind   ManaAbilityKind
-	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
-	Damage int  // the damage it deals to its controller as it adds the mana
-}
-
-// AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.
-func AddsMana(mana Mana) ManaAbility { return ManaAbility{Kind: ManaAbilityKindFixed, Mana: mana} }
-
-// exists reports whether the card has the mana ability, that is whether it isn't the zero value.
-func (a ManaAbility) exists() bool { return a.Kind != 0 }
 
 // ownCards holds the engine's own cards, by name, until package cards holds them all.
 // It is a read-only lookup table built once, so it stays at package level (docs/go-style-guide/type-design.md#injecting-a-dependency).
@@ -312,22 +285,22 @@ func catalogCards() []*CardDef {
 	const plains, island, swamp, mountain, forest = "Plains", "Island", "Swamp", "Mountain", "Forest"
 	return []*CardDef{
 		// 305.6: a basic land has the intrinsic ability "{T}: Add [its mana symbol]".
-		{Name: plains, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(plains), Abilities: []Ability{{Mana: AddsMana(Mana{ColorWhite: 1})}}},
-		{Name: island, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(island), Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlue: 1})}}},
-		{Name: swamp, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(swamp), Abilities: []Ability{{Mana: AddsMana(Mana{ColorBlack: 1})}}},
-		{Name: mountain, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(mountain), Abilities: []Ability{{Mana: AddsMana(Mana{ColorRed: 1})}}},
-		{Name: forest, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(forest), Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}},
+		{Name: plains, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(plains), Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorWhite: 1})}}},
+		{Name: island, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(island), Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorBlue: 1})}}},
+		{Name: swamp, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(swamp), Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorBlack: 1})}}},
+		{Name: mountain, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(mountain), Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorRed: 1})}}},
+		{Name: forest, Supertypes: basicLand, Types: land, Subtypes: model.ListOf(forest), Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorGreen: 1})}}},
 		// {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
-		{Name: "Ancient Tomb", Types: land, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindFixed, Mana: Mana{ColorColorless: 2}, Damage: 2}}}},
-		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: AddsMana(Mana{ColorColorless: 2})}}},
-		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindCommanderIdentity}}}},
+		{Name: "Ancient Tomb", Types: land, Abilities: []Ability{{Mana: model.ManaAbility{Kind: model.ManaAbilityKindFixed, Mana: model.Mana{ColorColorless: 2}, Damage: 2}}}},
+		{Name: "Sol Ring", Cost: ManaCost{Generic: 1}, Types: artifact, Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorColorless: 2})}}},
+		{Name: "Arcane Signet", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: model.ManaAbility{Kind: model.ManaAbilityKindCommanderIdentity}}}},
 		{
 			// {T}: Add one mana of any color.
 			// TODO(#38): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
-			Name: "Chromatic Lantern", Cost: ManaCost{Generic: 3}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}},
+			Name: "Chromatic Lantern", Cost: ManaCost{Generic: 3}, Types: artifact, Abilities: []Ability{{Mana: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
 		},
 		{
-			Name: "Fellwar Stone", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindOpponentLandColor}}},
+			Name: "Fellwar Stone", Cost: ManaCost{Generic: 2}, Types: artifact, Abilities: []Ability{{Mana: model.ManaAbility{Kind: model.ManaAbilityKindOpponentLandColor}}},
 		},
 		{
 			Name: "Glistener Elf", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf(phyrexian, elf, warrior),
@@ -335,7 +308,7 @@ func catalogCards() []*CardDef {
 		},
 		{
 			Name: "Llanowar Elves", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf(elf, druid),
-			Abilities: []Ability{{Mana: AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
+			Abilities: []Ability{{Mana: model.AddsMana(Mana{ColorGreen: 1})}}, Power: 1, Toughness: 1,
 		},
 		{Name: "Grizzly Bears", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}, Generic: 1}, Types: creature, Subtypes: model.ListOf("Bear"), Power: 2, Toughness: 2},
 		{
@@ -413,7 +386,7 @@ func catalogCards() []*CardDef {
 		{
 			// Flying. {T}: Add one mana of any color.
 			Name: "Birds of Paradise", Cost: ManaCost{Symbols: Mana{ColorGreen: 1}}, Types: creature, Subtypes: model.ListOf("Bird"),
-			Keywords: NewKeywordSet(KeywordFlying), Abilities: []Ability{{Mana: ManaAbility{Kind: ManaAbilityKindAnyColor}}}, Power: 0, Toughness: 1,
+			Keywords: NewKeywordSet(KeywordFlying), Abilities: []Ability{{Mana: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}}, Power: 0, Toughness: 1,
 		},
 		{Name: "Hill Giant", Cost: ManaCost{Symbols: Mana{ColorRed: 1}, Generic: 3}, Types: creature, Subtypes: model.ListOf("Giant"), Power: 3, Toughness: 3},
 		{
