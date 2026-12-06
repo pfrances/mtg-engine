@@ -38,8 +38,8 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 	before := g.beforeEvent()
 	var rs []replacementOf
 	def, you := g.def(id), g.controller(id)
-	if m.to == zoneBattlefield {
-		def, you = g.copiable(id, m.as), m.controller // 614.12
+	if m.enters.zone == zoneBattlefield {
+		def, you = g.copiable(id, m.enters.form), m.enters.controller // 614.12
 	}
 	if len(def.Replacements) > 0 {
 		lost := g.characteristics(id).lostAbilities
@@ -52,7 +52,9 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 			}
 		}
 	}
-	rs = append(rs, g.objects[id].replacements...)
+	if g.objects[id].zone == zoneStack {
+		rs = append(rs, g.objects[id].replacements...) // the permission's apply to a spell cast this way, not the permanent it becomes
+	}
 	return append(rs, before.statics...)
 }
 

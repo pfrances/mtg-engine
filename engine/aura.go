@@ -39,15 +39,16 @@ func (g *Game) isAuraSpell(id ObjectID) bool { return isAura(g.characteristics(i
 func (g *Game) resolveAura(id ObjectID) {
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
 		if g.bestowed(id) {
-			g.objects[id].becomes = nil
-			g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, altCost: g.objects[id].altCost}) // 608.3a
+			g.objects[id].becomes = nil // 702.103e: the spell ceases to be bestowed, and is a creature spell
+			g.move(g.asPermanent(id))
 			return
 		}
-		g.move(zoneMove{id: id, to: zoneGraveyard})
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
 		return
 	}
-	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, becomes: g.objects[id].becomes,
-		altCost: g.objects[id].altCost})
+	m := g.asPermanent(id)
+	m.attachTo = g.objects[id].targets[0][0].Object
+	g.move(m)
 }
 
 // illegalAttachments returns the permanents on the battlefield attached illegally ([Game.canBeAttached]) or, for an Aura, to nothing:
@@ -120,7 +121,7 @@ func becoming(e *model.LayeredEffect, timestamp, row, rows int) layeredEffect {
 // whose control, so that no choice is made for a move a replacement sends elsewhere. The Aura is read as it is before it moves.
 // TODO: read it as it would exist on the battlefield (614.12), and an Aura token isn't created (303.4g), once either matters.
 func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters bool) {
-	if m.to != zoneBattlefield || !isAura(g.characteristics(m.id)) {
+	if m.enters.zone != zoneBattlefield || !isAura(g.characteristics(m.id)) {
 		return model.LeftZone{}, true
 	}
 	if m.attachTo == 0 {
@@ -131,7 +132,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 			}
 		}
 		if len(can) > 0 {
-			chose := Choice{Player: m.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: objectOptions(can), Least: 1, Most: 1}
+			chose := Choice{Player: m.enters.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: objectOptions(can), Least: 1, Most: 1}
 			m.attachTo = g.choose(chose)[0].Object
 		}
 	}
@@ -139,7 +140,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 		return model.LeftZone{}, true
 	}
 	if g.objects[m.id].zone == zoneStack {
-		return g.move(zoneMove{id: m.id, to: zoneGraveyard}), false
+		return g.move(zoneMove{id: m.id, enters: objectState{zone: zoneGraveyard}}), false
 	}
 	return model.LeftZone{}, false
 }
@@ -166,8 +167,8 @@ func (g *Game) unattachFromLeft() {
 	}
 }
 
-// bestowed reports whether the spell or permanent is bestowed (702.103b): cast for its bestow cost, it is as long as the effect that made it an Aura lasts,
-// until it ceases to be (702.103e-f), while the permanent it became still had its bestow cost paid (400.7d).
+// bestowed reports whether the spell or permanent is bestowed (702.103b): its cast record says its bestow cost was paid, which the permanent keeps
+// (400.7d), and its state still has the effect that made it an Aura, until it ceases to be bestowed (702.103e-f).
 func (g *Game) bestowed(id ObjectID) bool {
 	o := &g.objects[id]
 	return o.altCost == model.BestowCost && o.becomes != nil

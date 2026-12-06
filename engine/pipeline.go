@@ -780,9 +780,9 @@ func payable(c Cost, cand candidate) Cost {
 	return c
 }
 
-// castRecord is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
+// spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
 // The counts read it: Lurrus's once each turn, Rule of Law, and what Ethersworn Canonist or Muldrotha would ask.
-type castRecord struct {
+type spellCast struct {
 	player PlayerID
 	spell  model.Object
 	via    Permission

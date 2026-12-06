@@ -26,11 +26,11 @@ func (g *Game) leave(p PlayerID) {
 	}
 
 	for _, id := range g.permanentsControlledBy(p) { // only permanents they don't own are left
-		g.move(zoneMove{id: id, to: zoneExile})
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
 	}
 	for _, id := range slices.Clone(g.Stack()) { // only spells they don't own are left
 		if g.controller(id) == p {
-			g.move(zoneMove{id: id, to: zoneExile})
+			g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
 		}
 	}
 }

@@ -121,7 +121,7 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 	var moved []model.LeftZone
 	r.g.beginSimultaneous()
 	for _, id := range ids {
-		moved = append(moved, r.g.move(zoneMove{id: id, to: zoneLibrary, bottom: true}))
+		moved = append(moved, r.g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: true}))
 	}
 	r.g.endSimultaneous()
 	return moved

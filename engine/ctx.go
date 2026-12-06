@@ -471,7 +471,7 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 			r.g.removeObject(id)
 			return
 		}
-		moved = append(moved, r.g.move(zoneMove{id: id, to: to})) // where it really went: a replacement may put it elsewhere (614.1a)
+		moved = append(moved, r.g.move(zoneMove{id: id, enters: objectState{zone: to}})) // where it really went: a replacement may put it elsewhere (614.1a)
 	})
 	return moved
 }

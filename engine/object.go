@@ -39,34 +39,42 @@ type objectState struct {
 	becomes *model.LayeredEffect
 }
 
+// castRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
+// and X, the alternative cost paid and what was sacrificed or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
+// by the layers, so it is no part of the [objectState]. The permanent a spell becomes keeps it (400.7d), and a copy of a spell would copy it (707.10).
+// Its slices are read-only once chosen, so shared by clones and by the permanent.
+type castRecord struct {
+	// modes are the modes chosen (601.2b, 603.3c), by index and in the order printed (700.2d), and targets the targets chosen for each instance of the word
+	// "target" in them (601.2c, 603.3d), in order (115.1).
+	modes   []int
+	targets [][]Target
+	x       int // the value announced for X (107.3a)
+	// altCost names the alternative cost paid to cast the spell (118.9a, 601.2b); "" for none.
+	altCost string
+	// paid are the objects sacrificed or chosen as an additional cost (601.2b, 601.2h).
+	paid []ObjectID
+	// replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
+	replacements []replacementOf
+}
+
 // object is an object in the game (109.1), indexed by its ID in [Game.objects].
 // An object stays in the table once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
 type object struct {
 	objectState
+	castRecord
 
 	card CardID // 0, no card, for an ability on the stack (405.1)
 	// source is the object an ability on the stack comes from (113.7); 0 for a card.
 	source ObjectID
 	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [face], so it is read-only.
 	ability *Ability
-	// modes are the modes chosen for a spell or an ability on the stack as it was put there (601.2b, 603.3c), by index and in the order printed (700.2d),
-	// and targets the targets chosen for each instance of the word "target" in them (601.2c, 603.3d), in order (115.1); read-only once chosen, so shared by clones.
-	modes   []int
-	targets [][]Target
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability the engine itself puts on the stack, such as warp's.
 	triggering *model.Triggering
 	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
-	// altCost names the alternative cost paid to cast the spell (118.9a, 601.2b), which the permanent it became remembers (400.7d); "" for none.
-	altCost string
 	// adventured reports whether the card is in exile as the Adventure it was cast as resolved (716.3d), and adventurer who cast it: they may cast it from there.
 	adventured bool
 	adventurer PlayerID
-	// replacements are the replacement effects that apply to it as long as it is this object (614.1): a spell's, from the permission it was cast through (Kess).
-	replacements []replacementOf
-	// paid are the objects the caster of the spell sacrificed or chose as an additional cost (601.2b, 601.2h).
-	paid []ObjectID
-	x    int // the value announced for X of a spell or activated ability on the stack (107.3a)
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone   bool
 	tapped bool
@@ -439,7 +447,7 @@ func (g *Game) destroy(ids ...ObjectID) []model.LeftZone {
 	g.beginSimultaneous()
 	for _, id := range ids {
 		if g.exists(id) && g.canBeDestroyed(id) {
-			destroyed = append(destroyed, g.move(zoneMove{id: id, to: zoneGraveyard}))
+			destroyed = append(destroyed, g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}))
 		}
 	}
 	g.endSimultaneous()
@@ -528,7 +536,7 @@ func (g *Game) createToken(def *entry, controller PlayerID) ObjectID {
 	g.cards[c].token = true
 	g.clock++
 	g.objects = append(g.objects, object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.clock})
-	return g.move(zoneMove{id: ObjectID(len(g.objects) - 1), to: zoneBattlefield, controller: controller}).Became
+	return g.move(zoneMove{id: ObjectID(len(g.objects) - 1), enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
 }
 
 // zoneMove is a zone change to make (400.7): the object, the zone it is put into, on top, and what it is as it enters there.
@@ -536,15 +544,16 @@ func (g *Game) createToken(def *entry, controller PlayerID) ObjectID {
 // and looks back at it then, sees it as it is (603.6a, 603.10).
 type zoneMove struct {
 	id ObjectID
-	to zone
-	// controller is the player who controls it on the battlefield or the stack (108.4, 110.2); in another zone, an object is its owner's (108.4a, 400.3).
-	controller PlayerID
-	as         string               // the form it becomes, "" for itself: a prototyped spell becomes a prototyped permanent (719.3b), a land enters with the face played up (712.9)
-	tapped     bool                 // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
-	attachTo   ObjectID             // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
-	becomes    *model.LayeredEffect // what the spell it was was made by its cast, which the permanent keeps (400.7a): bestowed, it is a bestowed Aura (702.103b)
-	altCost    string               // the alternative cost paid to cast the spell it was, which the permanent remembers (400.7d)
-	bottom     bool                 // it is put on the bottom of its owner's library rather than on top (401.4)
+	// enters is the state it enters in (400.7): the zone it is put into and, on the battlefield or the stack, who controls it (108.4, 110.2), the form it has
+	// (a prototyped spell becomes a prototyped permanent, 719.3b; a land enters with the face played up, 712.9) and what its cast made it (702.103b), which the
+	// permanent a spell becomes keeps (400.7a). In another zone, an object is its owner's and itself (108.4a, 400.3), whatever it says.
+	enters objectState
+	// cast is the record of the spell's cast it enters with: the spell put on the stack has the choices made casting it (601.2b-h), and the permanent it becomes
+	// keeps them (400.7d). It is dropped in another zone.
+	cast     castRecord
+	tapped   bool     // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
+	attachTo ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
+	bottom   bool     // it is put on the bottom of its owner's library rather than on top (401.4)
 }
 
 // move makes the zone change, as the replacement effects that apply to it make it ([Game.replace]), and returns what really happened (400.7): the object that left,
@@ -567,10 +576,13 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
 		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
 	}
-	p := model.ProposedMove{Object: id, From: from, To: m.to, Controller: g.controllerIn(id, m.to, m.controller), Tapped: m.tapped, Bottom: m.bottom}
+	p := model.ProposedMove{Object: id, From: from, To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
 	g.replace(&p, g.replacements(m))
 	to := p.To
-	m.to, m.controller = to, p.Controller
+	m.enters.zone, m.enters.controller = to, p.Controller
+	if to != zoneBattlefield && to != zoneStack {
+		m.enters, m.cast = objectState{zone: to, controller: g.owner(id)}, castRecord{} // 108.4a, 400.3, 400.7
+	}
 	if left, enters := g.attachingAsItEnters(&m); !enters {
 		return left
 	}
@@ -585,10 +597,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
 	}
-	o := object{zone: to, controller: g.controllerIn(id, to, p.Controller), card: g.objects[id].card, enteredTurn: g.turn}
+	o := object{objectState: m.enters, castRecord: m.cast, card: g.objects[id].card, enteredTurn: g.turn}
 	if to == zoneBattlefield {
-		o.form, o.tapped, o.becomes = m.as, p.Tapped, m.becomes
-		o.altCost, o.copying = m.altCost, copying
+		o.tapped, o.copying = p.Tapped, copying
 	}
 	moved := g.putObject(o)
 	if copying != nil {
