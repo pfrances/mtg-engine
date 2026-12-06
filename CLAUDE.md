@@ -4,7 +4,7 @@ Rules engine for Magic: The Gathering, built to simulate games for deckbuilding:
 
 State and next steps: issue #45, "Roadmap and handoff"; the backlog is the open issues. Read an issue with `gh api repos/pfrances/mtg-engine/issues/N --jq .body` (`gh issue view` fails on this repo).
 
-Talk with the user in French, naming issues and PRs by what they hold rather than by number; write code, commits, PRs and issues in English. A commit message is one sentence describing the behavior, rule numbers in parentheses. Commits and PR bodies end on their own text, with no attribution lines.
+Talk with the user in French, naming issues and PRs by their content; write code, commits, PRs and issues in English. A commit message is one sentence describing the behavior, rule numbers in parentheses. Commits and PR bodies end on their own text, with no attribution lines.
 
 ## What to read
 

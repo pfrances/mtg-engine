@@ -12,7 +12,7 @@ The target deck, opponents' decks and Forge calibration results are in the priva
 
 ## Decisions
 
-Decide design questions yourself and give the reasoning in the PR body. Judge a design by how clean, readable and maintainable it is, and by how closely it follows the Comprehensive Rules and their glossary; the size of the change never decides. Ask the user, with a recommendation, only when the rules leave the answer open.
+Decide design questions yourself and give the reasoning in the PR body. Judge a design only by how clean, readable and maintainable it is and how closely it follows the Comprehensive Rules and their glossary. Ask the user, with a recommendation, only when the rules leave the answer open.
 
 ## Subagents
 
@@ -20,7 +20,7 @@ Keep the main context small: builder → the two reviewers → fixer. Point each
 
 ## Agent docs
 
-Keep `CLAUDE.md` and `docs/*.md` short and positive, split by role. State the normal command only: an agent works out a broken environment by itself.
+Keep `CLAUDE.md` and `docs/*.md` short, positive and split by role, giving the normal command only.
 
 ## GitHub CLI
 
