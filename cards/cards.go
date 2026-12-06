@@ -21,7 +21,7 @@ func All() []*model.OracleCard {
 		breenaTheDemagogue(),
 		brokersConfluence(),
 		contaminantGrafter(),
-		diabolicEdict(), chameleonMasterOfDisguise(),
+		diabolicEdict(), chameleonMasterOfDisguise(), shikoParagonOfTheWay(),
 		fynnTheFangbearer(),
 		grenzoHavocRaiser(),
 		grizzlyBears(),

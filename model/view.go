@@ -96,6 +96,10 @@ type Ctx interface {
 	// and pay what the total cost is, with additional costs and cost increases (118.9d). It reports whether you cast it: you can't if you choose not to,
 	// if a rule prohibits it, if a land is cast, or if you can't pay or choose legally.
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
+	// CopyCard creates a copy of the card in the zone it is in, which stays there, and returns it: "copy it" (707.12). It is a card of its own, to be cast (608.2g, [Ctx.MayCastWithoutPaying]):
+	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
+	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.
+	CopyCard(id ObjectID) ObjectID
 	// PutOnBottom puts the cards on the bottom of their owners' libraries, each owner's in a random order (401.4).
 	PutOnBottom(ids ...ObjectID) []LeftZone
 	// Proliferate has you proliferate (701.34a).
