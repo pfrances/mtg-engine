@@ -48,7 +48,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		}
 		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
 	}
-	unattached, unbestowed := g.illegalAuras()
+	auras, unattached := g.illegalAttachments()
 	var losing []PlayerID
 	for p := range g.playerCount() {
 		pl := &g.players[p]
@@ -72,11 +72,11 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, id := range commanders {
 		g.move(zoneMove{id: id, to: zoneCommand}) // 903.9a
 	}
-	for _, id := range unattached {
+	for _, id := range auras {
 		g.move(zoneMove{id: id, to: zoneGraveyard}) // 704.5m
 	}
-	for _, id := range unbestowed {
-		g.unbestow(id) // 702.103f
+	for _, id := range unattached {
+		g.unattach(id) // 704.5n, 702.103f
 	}
 	for _, id := range dying {
 		// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
@@ -88,5 +88,5 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	}
 	g.endSimultaneous()
 	left = len(losing) > 0
-	return len(commanders) > 0 || len(dying) > 0 || len(unattached) > 0 || len(unbestowed) > 0 || len(annihilating) > 0 || left, left
+	return len(commanders) > 0 || len(dying) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
 }
