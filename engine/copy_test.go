@@ -262,9 +262,8 @@ func TestRule707_3_ACopyOfACopyHasTheCopiedValues(t *testing.T) {
 	}
 }
 
-// TestRule707_8_ACopyOfADoubleFacedPermanentCopiesTheFaceThatIsUp checks 707.8, 712.6d, 202.3b: the copy of Archangel Avacyn is the creature of its front face,
-// and once it has transformed, of its back face, red by its color indicator, with a mana value of 0.
-func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesTheFaceThatIsUp(t *testing.T) {
+// TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp checks 707.8, 202.3b: the copy of Archangel Avacyn is the creature of its front face.
+func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp(t *testing.T) {
 	t.Parallel()
 
 	var of engine.ObjectID
@@ -281,9 +280,15 @@ func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesTheFaceThatIsUp(t *testing.
 	if got := engine.ManaValue(g, front); got != 5 {
 		t.Errorf("ManaValue of the copy of the front face = %d, want 5", got)
 	}
+}
 
-	// The front copy would be put into the graveyard by the legend rule (704.5j) beside a second legendary Chameleon: the back face goes to a game of its own.
-	g = mustNewGameInMainPhaseWith(t, copyChooser(&of))
+// TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsBackFaceOnceItHasTransformed checks 707.8, 712.6d, 202.3b: once Archangel Avacyn has transformed, the copy of it is the creature
+// of its back face, red by its color indicator, with a mana value of 0.
+func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsBackFaceOnceItHasTransformed(t *testing.T) {
+	t.Parallel()
+
+	var of engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, avacyn)
 	engine.TransformPermanent(g, of)
 	mustResolveStack(t, g) // Avacyn, the Purifier's trigger: 3 damage to each other creature, which the 4/4 copy survives
