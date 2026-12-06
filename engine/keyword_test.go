@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule702_9b_FlyingCanBeBlockedOnlyByFlyingOrReach checks 702.9b, 702.17b, 509.1b: a creature with flying can't be blocked except by creatures with flying and/or reach.
@@ -143,8 +144,7 @@ func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	def := healerDef()
-	def.Keywords = engine.NewKeywordSet(engine.KeywordHaste)
+	def := healerWith(engine.NewKeywordSet(engine.KeywordHaste))
 	healer, hasty := mustCastDef(t, g, def, engine.ColorGreen), mustCastDef(t, g, def, engine.ColorGreen)
 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); err != nil {
@@ -322,10 +322,10 @@ func TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) 
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	trampler := mustCastDef(t, g, &engine.CardDef{
-		Name: "Test Trampler", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+	trampler := mustCastDef(t, g, model.Permanent(model.CopiableValues{
+		Name: "Test Trampler", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDeathtouch, engine.KeywordHaste), Power: 3, Toughness: 3,
-	}, engine.ColorGreen)
+	}), engine.ColorGreen)
 	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: trampler, Defender: 1})
@@ -503,14 +503,11 @@ func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	striker := mustCastDef(t, g, &engine.CardDef{
-		Name: "Test Striker", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+	striker := mustCastDef(t, g, model.Permanent(model.CopiableValues{
+		Name: "Test Striker", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike, engine.KeywordHaste), Power: 1, Toughness: 1,
-		Abilities: []engine.Ability{{
-			Trigger: engine.Trigger{Kind: engine.TriggerKindDealsCombatDamageToAPlayer},
-			Effects: []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersEachOpponent, Amount: engine.Fixed(1)}},
-		}},
-	}, engine.ColorGreen)
+		Triggered: []model.TriggeredAbility{model.Whenever(model.DealsCombatDamageToAPlayer(model.ObjectFilter{This: true}), model.Do(func(ctx model.Ctx) { ctx.LoseLife(1, ctx.Opponents()...) }))},
+	}), engine.ColorGreen)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: striker, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})

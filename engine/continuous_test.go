@@ -5,17 +5,12 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
-// targetCreature is what a test-only spell targeting one creature targets.
-func targetCreature() []engine.TargetSpec { return twoCreatures()[:1] }
-
-// targetGetsMinusOne is the ability of a test-only spell: "Target creature gets -n/-n until end of turn".
-func targetGetsMinusOne(n int) engine.Ability {
-	return engine.Ability{
-		Targets: targetCreature(),
-		Effects: []engine.Effect{{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(1), PT: engine.PTChange{Power: -n, Toughness: -n}}},
-	}
+// targetGetsMinusOne is the effect of a test-only spell: "Target creature gets -n/-n until end of turn".
+func targetGetsMinusOne(n int) model.Effect {
+	return model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Pump(-n, -n, 0, targets...) })
 }
 
 // TestRule613_4c_EffectModifiesTargetsPowerAndToughness checks 611.2a, 613.4c: a spell that gives its target creature -1/-1 until end of turn
@@ -46,13 +41,12 @@ func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustCastTestSpell(t, g, engine.Ability{
-		Targets: targetCreature(),
-		Effects: []engine.Effect{
-			{Kind: engine.EffectKindModifyPT, Amount: engine.Fixed(1), PT: engine.PTChange{Power: 2, Toughness: 2}},
-			{Kind: engine.EffectKindCustom, Resolve: func(ctx *engine.ResolveCtx) { ctx.DealDamage(ctx.Object(), ctx.Target(0), 3) }},
-		},
-	}, bears)
+	mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
+		ctx.Pump(2, 2, 0, targets...)
+		for _, target := range targets {
+			ctx.Damage(ctx.Source(), 3, model.RecipientObject(target))
+		}
+	}), bears)
 	passAll(g)
 
 	mustPassUntil(t, g, 1, engine.StepEnd)
@@ -116,10 +110,9 @@ func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	flickered := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustCastTestSpell(t, g, engine.Ability{Effects: []engine.Effect{{
-		Kind: engine.EffectKindModifyEachPT, Players: engine.PlayersEachPlayer, Filter: engine.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)},
-		Amount: engine.Fixed(1), PT: engine.PTChange{Power: -1, Toughness: -1},
-	}}})
+	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
+		ctx.Pump(-1, -1, 0, ctx.Permanents(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)})...)
+	}))
 	passAll(g)
 
 	later := engine.PutOntoBattlefield(g, 2, "Hill Giant")
@@ -149,9 +142,10 @@ func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.
 
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	ability := targetGetsMinusOne(1)
-	ability.Effects = append(ability.Effects, engine.Effect{Kind: engine.EffectKindDestroy})
-	mustCastTestSpell(t, g, ability, giant)
+	mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
+		ctx.Pump(-1, -1, 0, targets...)
+		ctx.Destroy(targets...)
+	}), giant)
 	passAll(g)
 
 	mustPassUntil(t, g, 2, engine.StepUpkeep)
@@ -195,10 +189,12 @@ func TestRule608_2h_TargetGetsMinusOneForEachPoisonCounterItsControllerHas(t *te
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	engine.GivePoisonCounters(g, 1, 2)
-	mustCastTestSpell(t, g, engine.Ability{
-		Targets: targetCreature(),
-		Effects: []engine.Effect{{Kind: engine.EffectKindModifyPT, Amount: engine.PoisonCountersOfItsController(), PT: engine.PTChange{Power: -1, Toughness: -1}}},
-	}, giant)
+	mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
+		for _, target := range targets {
+			n := ctx.PoisonCounters(ctx.Object(target).Controller)
+			ctx.Pump(-n, -n, 0, target)
+		}
+	}), giant)
 
 	passAll(g)
 

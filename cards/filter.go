@@ -83,6 +83,8 @@ func aCreatureYouControlOrAWarpedCardYouOwn() model.ObjectFilter {
 			return o.Controller == v.You()
 		case model.ZoneExile:
 			return o.Warped && o.Owner == v.You()
+		case model.ZoneLibrary, model.ZoneHand, model.ZoneGraveyard, model.ZoneStack, model.ZoneCommand:
+			return false
 		}
 		return false
 	})

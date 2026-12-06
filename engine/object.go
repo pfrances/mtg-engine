@@ -9,7 +9,7 @@ import (
 
 // card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in [Game.cards].
 type card struct {
-	def       *CardDef
+	def       *entry
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1), which an effect creates ([Game.createToken]) and which ceases to exist anywhere but on the battlefield (704.5d).
@@ -27,13 +27,13 @@ type object struct {
 	card CardID // 0, no card, for an ability on the stack (405.1)
 	// source is the object an ability on the stack comes from (113.7); 0 for a card.
 	source ObjectID
-	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [CardDef], so it is read-only.
+	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [face], so it is read-only.
 	ability *Ability
 	// modes are the modes chosen for a spell or an ability on the stack as it was put there (601.2b, 603.3c), by index and in the order printed (700.2d),
 	// and targets the targets chosen for each instance of the word "target" in them (601.2c, 603.3d), in order (115.1); read-only once chosen, so shared by clones.
 	modes   []int
 	targets [][]Target
-	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability of one of the engine's own cards.
+	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability the engine itself puts on the stack, such as warp's.
 	triggering *model.Triggering
 	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
@@ -114,7 +114,7 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 }
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
-// Its abilities are the slice of the card's [CardDef], which every copy of the card shares: it is read-only, so copy it before modifying it.
+// Its abilities are the slice of the card's [face], which every copy of the card shares: it is read-only, so copy it before modifying it.
 type characteristics struct {
 	name         string
 	cost         ManaCost
@@ -266,19 +266,19 @@ func (g *Game) tableOf(others []ObjectID, form func(ObjectID) string, begin *beg
 
 // copiable returns what layer 1 starts from (613.2): the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b).
 // A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
-func (g *Game) copiable(id ObjectID, as string) *CardDef { return g.faceDef(g.objects[id].card, as) }
+func (g *Game) copiable(id ObjectID, as string) *face { return g.faceDef(g.objects[id].card, as) }
 
 // def returns the definition of the object as it is: the face of its card that is up, "" for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
-func (g *Game) def(id ObjectID) *CardDef { return g.copiable(id, g.objects[id].form) }
+func (g *Game) def(id ObjectID) *face { return g.copiable(id, g.objects[id].form) }
 
 // faceDef returns the definition of the card in the form, "" for itself.
-func (g *Game) faceDef(card CardID, as string) *CardDef {
+func (g *Game) faceDef(card CardID, as string) *face {
 	def := g.cards[card].def
 	if i := slices.IndexFunc(def.forms, func(f form) bool { return f.name == as }); i >= 0 {
-		return def.forms[i].def
+		return def.forms[i].face
 	}
-	return def
+	return &def.face
 }
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in.
@@ -286,14 +286,14 @@ func (g *Game) printed(id ObjectID, as string) characteristics {
 	def := g.copiable(id, as)
 	c := characteristics{
 		name:         def.Name,
-		cost:         def.Cost,
+		cost:         def.ManaCost,
 		supertypes:   def.Supertypes,
 		types:        def.Types,
 		subtypes:     def.Subtypes,
 		keywords:     def.Keywords,
 		toxic:        def.Toxic,
 		restrictions: def.Restrictions,
-		abilities:    def.Abilities,
+		abilities:    def.abilities,
 		power:        def.Power,
 		toughness:    def.Toughness,
 		enchant:      def.Enchant,
@@ -383,10 +383,10 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 }
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
-func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
+func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 	c := card{def: def, owner: owner, commander: commander}
-	for i := range def.Abilities {
-		zones, kinds := def.Abilities[i].triggersIn()
+	for i := range def.abilities {
+		zones, kinds := def.abilities[i].triggersIn()
 		c.triggerZones |= zones
 		c.triggerKinds |= kinds
 		for z := range model.Zone(len(g.triggerKinds)) {
@@ -433,7 +433,7 @@ const zoneNone zone = 0
 // createToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter
 // (111.5, 614.1). The token enters the battlefield as an object does, through [Game.move], so that the replacement effects that apply to its entering do (614.16)
 // and what triggers on it entering sees it so (603.6a). Made between [Game.beginSimultaneous] and [Game.endSimultaneous], several tokens are created at once.
-func (g *Game) createToken(def *CardDef, controller PlayerID) ObjectID {
+func (g *Game) createToken(def *entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.cards[c].token = true
 	g.clock++

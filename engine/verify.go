@@ -88,7 +88,7 @@ func write(s *strings.Builder, v reflect.Value) {
 		switch {
 		case v.IsNil():
 			s.WriteString("nil")
-		case v.Type() == reflect.TypeFor[*CardDef]():
+		case v.Type() == reflect.TypeFor[*entry]():
 			s.WriteString(v.Elem().FieldByName("Name").String())
 		case v.Type() == reflect.TypeFor[*Ability]():
 			s.WriteString("an ability")

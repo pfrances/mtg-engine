@@ -103,7 +103,7 @@ type Config struct {
 	Seed uint64
 	// Players lists the players in turn order: player 0 takes the first turn (101.4).
 	Players []PlayerConfig
-	// Catalog holds the cards the players' decks can name; nil means the engine's own cards.
+	// Catalog holds the cards the players' decks can name; nil holds none, so a game can't be started with a card from it.
 	Catalog *Catalog
 	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
 	Chooser Chooser
@@ -134,7 +134,7 @@ func NewGame(cfg Config) (*Game, error) {
 	g := &Game{
 		players: make([]player, len(cfg.Players)),
 		turn:    1,
-		cards:   []card{{def: &CardDef{}}},
+		cards:   []card{{def: &entry{}}},
 		objects: make([]object, 1),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,

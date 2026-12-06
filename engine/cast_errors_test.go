@@ -93,9 +93,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				t.Helper()
 				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
-				return engine.PutCardInHand(g, 0, &engine.CardDef{
-					Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
-				}), engine.CastChoices{Way: engine.CastWay{Cost: model.WithoutPayingManaCost}, X: 2}
+				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{Cost: model.WithoutPayingManaCost}, X: 2}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
 		},
@@ -203,14 +201,14 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 		return func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, name) }
 	}
 	putTestBan := func(g *engine.Game) {
-		engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
+		engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
 			Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 				Spells:    model.AnySpell,
 				ManaValue: model.Always(model.AtLeast(4)),
 				Text:      ban,
 			}}}},
-		})
+		}))
 	}
 	lav, win, teeg := put("Lavinia, Azorius Renegade"), put("Void Winnower"), put("Gaddock Teeg")
 	tests := []struct {
@@ -253,9 +251,7 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 			for range tc.islands {
 				engine.PutOntoBattlefield(g, 0, "Island")
 			}
-			id := engine.PutCardInHand(g, 0, &engine.CardDef{
-				Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlue: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery),
-			})
+			id := engine.PutCardInHand(g, 0, xSorcery())
 
 			err := engine.CanBegin(g, 0, id)
 			ce, ok := errors.AsType[*engine.CastError](err)
@@ -308,11 +304,11 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-			engine.PutIntoGraveyard(g, engine.PutCardOntoBattlefield(g, 0, &engine.CardDef{
-				Name: "X Bear", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: tc.green}, X: 1},
+			engine.PutIntoGraveyard(g, engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+				Name: "X Bear", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: tc.green}, X: 1},
 				Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 2, Toughness: 2,
 				AlternativeCosts: []model.AlternativeCost{model.Alternative("trim", model.Cost{})},
-			}))
+			})))
 			if tc.onASpell {
 				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
 			}

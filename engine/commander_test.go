@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule903_6_CommanderStartsInTheCommandZone checks 903.6, 408.3: each player's commander starts the game in the command zone, not in their library or hand.
@@ -48,7 +49,9 @@ func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if _, err := engine.NewGame(commanderConfig(tc.commanders...)); !errors.Is(err, tc.wantErr) {
+			cfg := commanderConfig(tc.commanders...)
+			cfg.Catalog = mustCatalog(t)
+			if _, err := engine.NewGame(cfg); !errors.Is(err, tc.wantErr) {
 				t.Errorf("NewGame with commanders %q error = %v, want %v", tc.commanders, err, tc.wantErr)
 			}
 		})
@@ -393,10 +396,10 @@ func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			commander := engine.PutCommanderInCommandZone(g, 0, &engine.CardDef{
-				Name: "Test Commander", Cost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}, X: 1},
+			commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
+				Name: "Test Commander", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}, X: 1},
 				Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
-			})
+			}))
 			addManaToPlayer0(g, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
 
 			if err := g.CastCommander(0, commander, tc.choices); !errors.Is(err, tc.want) {

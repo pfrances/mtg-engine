@@ -17,7 +17,7 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 
 	g := mustNewGameInMainPhase(t)
 	angels := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Serra Angel"), engine.PutOntoBattlefield(g, 1, "Serra Angel")}
-	engine.PutCardOntoBattlefield(g, 1, &engine.CardDef{
+	engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
@@ -26,7 +26,7 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
 			},
 		}}},
-	})
+	}))
 	for _, id := range angels {
 		wantKeyword(t, g, id, engine.KeywordFlying, false, "a Serra Angel")
 	}
@@ -39,7 +39,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 	t.Parallel()
 
 	// "Creature cards in your hand have flash as long as you control a creature with flying."
-	academy := &engine.CardDef{
+	academy := model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(v model.View, o model.Object) bool {
@@ -49,7 +49,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 			},
 			AddKeywords: model.NewKeywordSet(model.KeywordFlash),
 		}}},
-	}
+	})
 
 	t.Run("flying_given_before_the_source_entered", func(t *testing.T) {
 		t.Parallel()
@@ -118,7 +118,7 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 	t.Parallel()
 
 	// "Creatures lose all abilities and have reach."
-	treant := &engine.CardDef{
+	treant := model.Permanent(model.CopiableValues{
 		Name: "Test Treant", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(_ model.View, o model.Object) bool {
@@ -127,7 +127,7 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 			LoseAll:     true,
 			AddKeywords: model.NewKeywordSet(model.KeywordReach),
 		}}},
-	}
+	})
 
 	t.Run("alone", func(t *testing.T) {
 		t.Parallel()

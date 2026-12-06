@@ -82,8 +82,12 @@ func withLife(c engine.Cost, n int) engine.Cost {
 }
 
 // xSorcery returns a noncreature spell with mana value 2 + X, which no card of the catalog is.
-func xSorcery() *engine.CardDef {
-	return &engine.CardDef{Name: "X Sorcery", Cost: engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}, Types: engine.NewTypeSet(engine.CardTypeSorcery)}
+func xSorcery() *model.OracleCard { return xSorceryWith(model.CopiableValues{}) }
+
+// xSorceryWith returns xSorcery with the rules the values have about casting it.
+func xSorceryWith(v model.CopiableValues) *model.OracleCard {
+	v.Name, v.ManaCost = "X Sorcery", engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}
+	return model.Sorcery(v, model.Do(func(model.Ctx) {}))
 }
 
 const (
@@ -499,10 +503,11 @@ func TestRule601_2e_RefusalNamesEveryProhibition(t *testing.T) {
 func TestRule601_3a_FilterThatReadsXIsACardWrittenWrong(t *testing.T) {
 	t.Parallel()
 
-	def := xSorcery()
-	def.Own.Prohibitions = []model.CastProhibition{{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."}}
-	if err := engine.CheckDefinition(def); err == nil {
-		t.Error("CheckDefinition() of a card whose prohibition reads X = nil, want an error")
+	def := xSorceryWith(model.CopiableValues{Own: model.CastRules{Prohibitions: []model.CastProhibition{
+		{Spells: func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 500 }, Text: "Test: mana value 500 or greater."},
+	}}})
+	if err := def.Check(); err == nil {
+		t.Error("Check() of a card whose prohibition reads X = nil, want an error")
 	}
 }
 
@@ -511,11 +516,12 @@ func TestRule601_3a_FilterThatReadsXIsACardWrittenWrong(t *testing.T) {
 func TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong(t *testing.T) {
 	t.Parallel()
 
-	def := xSorcery()
-	def.AlternativeCosts = []model.AlternativeCost{model.Alternative("dash", model.Cost{})}
-	def.Own.AsThoughFlash = []model.CastFilter{func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}
-	if err := engine.CheckDefinition(def); err == nil {
-		t.Error("CheckDefinition() of a card whose filter reads X for its own alternative cost = nil, want an error")
+	def := xSorceryWith(model.CopiableValues{
+		AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
+		Own:              model.CastRules{AsThoughFlash: []model.CastFilter{func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}},
+	})
+	if err := def.Check(); err == nil {
+		t.Error("Check() of a card whose filter reads X for its own alternative cost = nil, want an error")
 	}
 }
 

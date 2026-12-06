@@ -23,13 +23,7 @@ type Cost struct {
 	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
 	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
-	RemoveCounters CounterCost
-}
-
-// CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.
-type CounterCost struct {
-	Kind CounterKind
-	N    int
+	RemoveCounters model.CounterCost
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
@@ -66,7 +60,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
 	}
 	abilities := g.characteristics(id).abilities
-	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.exists() { // 602.1, 605.3b
+	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.Exists() { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	a := &abilities[ability]

@@ -17,10 +17,10 @@ type TriggeredAbility struct {
 	// Condition is a short description of the trigger condition of an ability of a card of a [Catalog], for what chooses; empty if it has none.
 	Condition string
 
-	triggering *model.Triggering // what this triggering determined; nil for an ability of one of the engine's own cards
+	triggering *model.Triggering // what this triggering determined; nil for an ability the engine itself puts on the stack
 }
 
-// Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for an ability of one of the engine's own cards.
+// Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for an ability the engine itself puts on the stack.
 func (t TriggeredAbility) Causes() []model.Event {
 	if t.triggering == nil {
 		return nil
@@ -34,7 +34,7 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	ability    *Ability // points into the source's [CardDef], so it is read-only
+	ability    *Ability // points into the source's [face], so it is read-only
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
@@ -163,11 +163,7 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 				continue
 			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
-			if a.triggered == nil {
-				found = append(found, g.catalogTriggers(&b, s, t)...)
-			} else {
-				found = append(found, g.triggers(&b, s, t)...)
-			}
+			found = append(found, g.triggers(&b, s, t)...)
 		}
 	}
 	if len(found) == 0 {
@@ -199,18 +195,7 @@ type foundTrigger struct {
 	event int
 }
 
-// catalogTriggers returns the ability, of one of the engine's own cards, once for each event of the batch it triggers on (603.2c).
-func (g *Game) catalogTriggers(b *batch, s possibleSource, t pendingTrigger) []foundTrigger {
-	var found []foundTrigger
-	for i, e := range b.events {
-		if g.triggersOn(t.ability.Trigger, s, e) {
-			found = append(found, foundTrigger{t, i})
-		}
-	}
-	return found
-}
-
-// triggers returns the ability, of a card of a [Catalog], once for each time it triggers on the events of the batch its source sees (603.2c)
+// triggers returns the ability of a card, once for each time it triggers on the events of the batch its source sees (603.2c)
 // with the condition of its intervening "if" clause holding (603.4).
 func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTrigger {
 	if s.entered && s.left {
@@ -281,12 +266,6 @@ func looksBack(e model.LeftZone) bool {
 	}
 }
 
-// saw reports whether the source was in its zone immediately after the batch (603.10).
-func (s possibleSource) saw() bool { return !s.left }
-
-// sawLookingBack reports whether the source was in its zone immediately before the batch (603.10a).
-func (s possibleSource) sawLookingBack() bool { return !s.entered }
-
 // possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
 // in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
 // and not through hands and libraries: [NewCatalog] rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
@@ -332,45 +311,4 @@ func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
 	o := &g.objects[id]
 	c := &g.cards[o.card]
 	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone)
-}
-
-// triggersOn reports whether the trigger condition of the source's ability is met by the event (603.2).
-func (g *Game) triggersOn(t Trigger, s possibleSource, e model.Event) bool {
-	switch e := e.(type) {
-	case model.LeftZone:
-		return t.Kind == TriggerKindCreatureYouControlDies && e.Dies() && s.sawLookingBack() && g.isCreature(e.Object) && g.controller(e.Object) == g.controller(s.id)
-	case model.EnteredZone:
-		return t.Kind == TriggerKindEnters && e.To == zoneBattlefield && g.entersFor(t, s, e.Object)
-	case model.DamageDealt:
-		return t.Kind == TriggerKindDealsCombatDamageToAPlayer && e.Combat && isPlayer(e.To) && e.Source == s.id && s.saw()
-	case model.BecameTarget:
-		return t.Kind == TriggerKindBecomesTargetOfSpell && g.becameTargetOfSpell(t, s, e)
-	case model.SpellCast:
-		return t.Kind == TriggerKindYouCastSpell && g.controller(e.Spell) == g.controller(s.id) && g.view(s.id, g.controller(s.id)).matches(&t.Filter, e.Spell) && s.saw()
-	case model.Proliferated:
-		return t.Kind == TriggerKindYouProliferate && e.Player == g.controller(s.id) && s.saw()
-	case model.StepBegan:
-		return t.Kind == TriggerKindBeginningOfYourStep && e.Step == t.Step && e.Active == g.controller(s.id) && s.saw()
-	default:
-		return false
-	}
-}
-
-// entersFor reports whether the permanent entering is one the trigger is about: the source itself, or one matching the trigger's filter, relative to the source's controller.
-func (g *Game) entersFor(t Trigger, s possibleSource, entering ObjectID) bool {
-	if t.Self {
-		return entering == s.id
-	}
-	return s.saw() && g.view(s.id, g.controller(s.id)).matches(&t.Filter, entering)
-}
-
-// becameTargetOfSpell reports whether the event is a permanent matching the trigger's filter, relative to the source's controller, becoming the target of a spell,
-// with the source on the battlefield (603.2e). A creature spell isn't a creature (109.2), so it doesn't count.
-func (g *Game) becameTargetOfSpell(t Trigger, s possibleSource, e model.BecameTarget) bool {
-	return !g.isAbility(e.Of) && g.permanent(e.Object) != nil && g.view(s.id, g.controller(s.id)).matches(&t.Filter, e.Object) && s.saw()
-}
-
-func isPlayer(r model.Recipient) bool {
-	_, ok := r.Player()
-	return ok
 }

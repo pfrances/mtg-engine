@@ -9,7 +9,7 @@ import (
 	"mtg-engine/model"
 )
 
-// The tests of the cards of package cards, whose rules the engine's own catalog has no card for. Every other test plays with package cards too.
+// The tests of the cards of package cards, whose rules no other card shows. Every other test plays with package cards too.
 
 // mustAttackUnblocked has the active player attack from their precombat main phase, and nobody block, until the combat damage has been dealt
 // and the abilities it triggered are on the stack.

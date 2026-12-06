@@ -478,7 +478,7 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
-func asThoughFlash(p PlayerID, cand candidate, def *CardDef, c model.Casting, flash []rule[model.CastFilter]) bool {
+func asThoughFlash(p PlayerID, cand candidate, def *face, c model.Casting, flash []rule[model.CastFilter]) bool {
 	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.CastFilter]) bool { return r.ref.ofOtherFace(c.Spell.As) })
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
@@ -704,7 +704,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	base = g.costEffects(abled, c, base)
 	base = base.Total() // 601.2f: never below {0}
 	base = g.totalCostEffects(abled, c, base)
-	total := def.AdditionalCost // with its X life, if it has one, which the cost's life adds to
+	total := def.additionalCost // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
 		total.Life = Fixed(total.Life.n + base.Life)

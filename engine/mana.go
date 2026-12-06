@@ -3,6 +3,8 @@ package engine
 import (
 	"errors"
 	"fmt"
+
+	"mtg-engine/model"
 )
 
 // colorSet is a set of colors (105.1); its zero value is the empty set.
@@ -71,7 +73,7 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
 	abilities := g.characteristics(id).abilities
-	if choice.Ability < 0 || choice.Ability >= len(abilities) || !abilities[choice.Ability].Mana.exists() {
+	if choice.Ability < 0 || choice.Ability >= len(abilities) || !abilities[choice.Ability].Mana.Exists() {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
 	}
 	ability := abilities[choice.Ability].Mana
@@ -84,11 +86,11 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 }
 
 // manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Mana, error) {
+func (g *Game) manaAdded(p PlayerID, ability model.ManaAbility, choice ManaChoice) (Mana, error) {
 	switch ability.Kind {
-	case ManaAbilityKindFixed:
+	case model.ManaAbilityKindFixed:
 		return ability.Mana, nil
-	case ManaAbilityKindCommanderIdentity:
+	case model.ManaAbilityKindCommanderIdentity:
 		if len(g.Commanders(p)) == 0 {
 			return Mana{}, nil // 903.4f: without a commander, the ability adds nothing
 		}
@@ -97,9 +99,9 @@ func (g *Game) manaAdded(p PlayerID, ability ManaAbility, choice ManaChoice) (Ma
 			return Mana{}, ErrColorNotInIdentity
 		}
 		return mana, err
-	case ManaAbilityKindAnyColor:
+	case model.ManaAbilityKindAnyColor:
 		return oneOf(allFiveColors(), choice.Color)
-	case ManaAbilityKindOpponentLandColor:
+	case model.ManaAbilityKindOpponentLandColor:
 		var colors colorSet
 		for _, id := range g.battlefield {
 			if g.controller(id) != p && g.characteristics(id).types.Has(CardTypeLand) {
@@ -133,13 +135,13 @@ func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 	var colors colorSet
 	for _, a := range g.characteristics(id).abilities {
 		switch a.Mana.Kind {
-		case ManaAbilityKindFixed:
+		case model.ManaAbilityKindFixed:
 			colors |= colorsWhere(func(c Color) bool { return a.Mana.Mana[c] > 0 })
-		case ManaAbilityKindAnyColor:
+		case model.ManaAbilityKindAnyColor:
 			colors |= allFiveColors()
-		case ManaAbilityKindCommanderIdentity:
+		case model.ManaAbilityKindCommanderIdentity:
 			colors |= g.commanderIdentityColors(g.controller(id))
-		case ManaAbilityKindOpponentLandColor:
+		case model.ManaAbilityKindOpponentLandColor:
 		}
 	}
 	return colors

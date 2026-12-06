@@ -96,6 +96,8 @@ type Ctx interface {
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
 	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be.
 	PutOntoBattlefield(ids ...ObjectID) []LeftZone
+	// PutOntoBattlefieldUnder is PutOntoBattlefield under the control of the player, as "its controller puts it onto the battlefield" says, tapped if asked.
+	PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...ObjectID) []LeftZone
 	// PutOntoBattlefieldTapped is PutOntoBattlefield for the cards to enter tapped (110.5b): they are seen so as they enter.
 	PutOntoBattlefieldTapped(ids ...ObjectID) []LeftZone
 	// Search has the player search their library for a card that matches (701.23a), and returns the one they find; ok is false if they find none.

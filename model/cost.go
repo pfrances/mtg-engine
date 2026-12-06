@@ -5,6 +5,8 @@ package model
 type Cost struct {
 	Mana ManaCost
 	Life int // "pay N life" (119.4)
+	// XLife is "pay X life" (107.3a, 119.4), X being the value announced as the spell is cast; Life is then 0.
+	XLife bool
 	// Sacrifice is "sacrifice a [filter]" (701.21a): one permanent its caster controls that matches. The caster names it as they announce the spell and it is sacrificed as they pay (601.2h).
 	Sacrifice *ObjectFilter
 	// Choose is "choose a [filter]" among the permanents and the cards in exile: nothing is paid, but what the spell does may use the one chosen, [View.Paid].
@@ -19,6 +21,14 @@ type Cost struct {
 	// TapUntapped is "tap an untapped [filter] you control" (118.3): one permanent its controller controls that matches and is untapped, which they name as they activate the ability
 	// and which is tapped as they pay (602.2b). The permanent's summoning sickness doesn't matter (302.6), and [View.Paid] is it as it resolves.
 	TapUntapped *ObjectFilter
+	// RemoveCounters is "Remove N [kind] counters from [this]" (118.3): the counters its controller removes from the permanent whose ability it is.
+	RemoveCounters CounterCost
+}
+
+// CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.
+type CounterCost struct {
+	Kind CounterKind
+	N    int
 }
 
 // PROTOTYPE (explore/cast-func): the engine knows whether a card can be cast and applies what the game does to its cost;
