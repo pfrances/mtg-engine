@@ -338,6 +338,9 @@ func (d delayedTriggeredAbility) pending() pendingTrigger {
 
 // createDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
 func (g *Game) createDelayed(source ObjectID, controller PlayerID, a model.TriggeredAbility) {
+	if !g.checkDelayed(source, a) {
+		return
+	}
 	g.delayed = append(g.delayed, delayedTriggeredAbility{source: source, controller: controller, ability: a})
 }
 
