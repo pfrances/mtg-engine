@@ -53,6 +53,9 @@ const WithoutPayingManaCost = "without paying its mana cost"
 type AlternativeCost struct {
 	Name string
 	Of   func(spell Object) Cost
+	// Becomes is what the spell cast for it becomes as it is put on the stack (601.2a, 611.2f): an effect the rules apply to it alone, which lasts
+	// as long as the rule says, and the permanent the spell becomes keeps (400.7a), as bestow's Aura (702.103b); nil for none.
+	Becomes *LayeredEffect
 }
 
 // Alternative returns the alternative cost of that name which is the same cost for every spell.

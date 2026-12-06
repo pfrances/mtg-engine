@@ -69,30 +69,30 @@ func (v *view) Object(id ObjectID) model.Object {
 		return model.Object{}
 	}
 	if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
-		return v.g.objectWith(id, *v.table[i].c)
+		return v.g.objectIn(id, *v.table[i].c, v.table[i].st) // the row in the state it is computed in
 	}
 	return v.g.objectWith(id, v.g.characteristics(id))
 }
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
-	return g.objectAs(id, c, g.objects[id].form)
+	return g.objectIn(id, c, g.objects[id].objectState)
 }
 
-// objectAs returns the object as a card sees it, with those characteristics, as the form is the one it is, or would be, in: the face that's up of a double-faced card (712.6b-e).
-// Its mana value is calculated as c.mv says: the back face of a nonmodal one has that of its front face (202.3b), a copy of it 0.
-func (g *Game) objectAs(id ObjectID, c characteristics, as string) model.Object {
+// objectIn returns the object as a card sees it, with those characteristics, in the state it is, or would be, in: its zone, its controller, and its form,
+// the face that's up of a double-faced card (712.6b-e). Its mana value is calculated as c.mv says: the back face of a nonmodal one has that of its front face (202.3b), a copy of it 0.
+func (g *Game) objectIn(id ObjectID, c characteristics, st objectState) model.Object {
 	o := &g.objects[id]
 	obj := model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
-		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: o.zone,
-		Owner: g.owner(id), Controller: g.controller(id), Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped,
-		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, As: as,
+		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: st.zone,
+		Owner: g.owner(id), Controller: st.controller, Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped,
+		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, Form: st.form,
 	}
 	switch c.mv {
 	case mvFront:
-		obj.Transformed, obj.FrontCost = true, g.cards[o.card].def.ManaCost
+		obj.Transformed, obj.FrontCost = true, g.cards[o.card].entry.ManaCost
 	case mvZero:
 		obj.Transformed = true // with no mana cost to calculate it from
 	case mvOwn:
@@ -117,7 +117,7 @@ var _ model.Ctx = (*resolution)(nil)
 
 // end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
 func (r *resolution) end() {
-	r.g = &Game{cards: []card{{def: &entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
+	r.g = &Game{cards: []card{{entry: &entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
@@ -471,7 +471,7 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 			r.g.removeObject(id)
 			return
 		}
-		moved = append(moved, r.g.move(zoneMove{id: id, to: to})) // where it really went: a replacement may put it elsewhere (614.1a)
+		moved = append(moved, r.g.move(zoneMove{id: id, enters: objectState{zone: to}})) // where it really went: a replacement may put it elsewhere (614.1a)
 	})
 	return moved
 }

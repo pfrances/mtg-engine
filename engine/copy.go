@@ -13,19 +13,19 @@ import "mtg-engine/model"
 // TODO(707.4): a copy effect that has a permanent copy another, and the copy effects that apply to it in timestamp order (613.7).
 
 // copyingAsItEnters has the player who puts the permanent onto the battlefield choose what it enters as a copy of, among the permanents on the battlefield that the effect allows
-// (614.12a), and returns the copiable values it acquires, or nil if they choose none, or there is none to choose (707.5). The permanent is read where it is until it enters (614.12).
+// (614.12a), not one entering at the same time, and returns the copiable values it acquires, or nil if they choose none, or there is none to choose (707.5). The permanent is read where it is until it enters (614.12).
 func (g *Game) copyingAsItEnters(m zoneMove, as *model.EntersAsCopy) *face {
-	v := g.view(m.id, m.controller)
+	v := g.view(m.id, m.enters.controller)
 	var can []ObjectID
-	for _, id := range g.battlefield {
-		if v.matches(&as.Of, id) {
+	for _, id := range g.beforeEvent().battlefield { // 614.12a: what is already there, not what enters with it
+		if g.permanent(id) != nil && v.matches(&as.Of, id) {
 			can = append(can, id)
 		}
 	}
 	if len(can) == 0 {
 		return nil
 	}
-	chose := Choice{Player: m.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionCopy}, Options: objectOptions(can), Most: 1}
+	chose := Choice{Player: m.enters.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionCopy}, Options: objectOptions(can), Most: 1}
 	chosen := g.choose(chose)
 	if len(chosen) == 0 {
 		return nil
@@ -44,7 +44,7 @@ func (g *Game) copyCard(id ObjectID) ObjectID {
 	if o.zone == zoneBattlefield || o.zone == zoneStack || o.zone == zoneNone {
 		return 0
 	}
-	c := g.newCard(g.cards[o.card].def, g.owner(id), false)
+	c := g.newCard(g.cards[o.card].entry, g.owner(id), false)
 	g.cards[c].copy = true
 	return g.putCard(c, o.zone, g.owner(id))
 }

@@ -18,9 +18,13 @@ func Enchanted(v View, o Object) bool { return o.ID == v.Object(v.Source()).Atta
 // BestowCost names the alternative cost of bestow (702.103a).
 const BestowCost = "bestow"
 
-// Bestow returns "Bestow [cost]" (702.103a): the card may be cast bestowed, for that cost rather than its mana cost. The engine makes the spell cast so an Aura
-// enchantment with enchant creature (702.103b), and a creature again once it is no longer bestowed (702.103e-f).
-func Bestow(cost Cost) AlternativeCost { return Alternative(BestowCost, cost) }
+// Bestow returns "Bestow [cost]" (702.103a): the card may be cast bestowed, for that cost rather than its mana cost. The spell cast so becomes an Aura
+// enchantment with enchant creature (702.103b), and the engine ends that effect once it is no longer bestowed (702.103e-f).
+func Bestow(cost Cost) AlternativeCost {
+	a := Alternative(BestowCost, cost)
+	a.Becomes = &LayeredEffect{Become: &TypeLine{Types: NewTypeSet(CardTypeEnchantment), Subtypes: ListOf(SubtypeAura)}, AddEnchant: EnchantCreature()}
+	return a
+}
 
 // checkAura returns why the card isn't an Aura the rules know, if it isn't: an Aura has an enchant ability (303.4a), and only an Aura has one.
 func (v *CopiableValues) checkAura() error {

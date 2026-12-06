@@ -108,7 +108,7 @@ func TestRule614_1c_YouMayHaveItEnterAsACopy(t *testing.T) {
 		}})
 		mine := engine.PutOntoBattlefield(g, 0, voidwing)
 		engine.PutOntoBattlefield(g, 1, bearsName)
-		engine.PutOntoBattlefield(g, 0, humilityCd)
+		engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
 
 		mustEnterChameleon(t, g)
 
@@ -328,22 +328,154 @@ func TestRule613_2_LayersApplyToACopyAndLeaveItsCopiableValues(t *testing.T) {
 	}
 }
 
-// TestRule707_2_OtherEffectsAreNotCopied checks 707.2: an effect that has the Hybrid lose its abilities and be 1/1 isn't copied: the copy is of the Hybrid's copiable values.
+// TestRule707_2_OtherEffectsAreNotCopied checks 707.2: Berserk's +X/+0 on the Hybrid isn't copied: the copy is of the Hybrid's copiable values.
 func TestRule707_2_OtherEffectsAreNotCopied(t *testing.T) {
 	t.Parallel()
 
 	var of engine.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, voidwing)
-	humility := engine.PutOntoBattlefield(g, 0, humilityCd)
-	if got := g.Power(of); got != 1 {
-		t.Fatalf("Power of the Hybrid under Humility = %d, want 1", got)
+	mustCastWith(t, g, 0, "Berserk", engine.CastChoices{Targets: oneEach(engine.TargetObject(of))}, engine.ColorGreen)
+	mustResolveStack(t, g)
+	if got := g.Power(of); got != 4 {
+		t.Fatalf("Power of the Hybrid after Berserk = %d, want 4", got)
 	}
 
 	id := mustEnterChameleon(t, g)
-	engine.ExilePermanent(g, humility)
 
-	if !engine.HasKeyword(g, id, engine.KeywordFlying) {
-		t.Error("HasKeyword(flying) = false, want it: the effect that made the Hybrid lose its abilities isn't copied")
+	if got := g.Power(id); got != 2 {
+		t.Errorf("Power of the copy = %d, want 2: Berserk's effect on the Hybrid isn't copied", got)
+	}
+}
+
+// TestRule614_12_UnderHumilityItDoesntEnterAsACopy checks 614.12: whether Chameleon's own replacement effect applies as it enters is read from the permanent
+// as it would exist on the battlefield, with the continuous effects that would then apply to it. Under Humility it would have no abilities, so it doesn't
+// enter as a copy: it enters as itself, a 1/1 under Humility. No Gatherer ruling of Clone or Chameleon says so directly; this follows 614.12 and its example,
+// a Scarwood Treefolk entering from a graveyard under Yixlid Jailer, which still enters tapped.
+func TestRule614_12_UnderHumilityItDoesntEnterAsACopy(t *testing.T) {
+	t.Parallel()
+
+	var offered bool
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCopy {
+			offered = true
+		}
+		return nil
+	}})
+	engine.PutOntoBattlefield(g, 0, voidwing)
+	engine.PutOntoBattlefield(g, 0, humilityCd)
+
+	id := mustEnterChameleon(t, g)
+
+	if offered {
+		t.Error("a creature to copy was offered, want none: Chameleon would have no abilities on the battlefield")
+	}
+	if got := g.Name(id); got != chameleon {
+		t.Errorf("Name = %q, want %q: it isn't a copy", got, chameleon)
+	}
+}
+
+// TestRule707_5_XInTheCopiedManaCostIsZero checks 202.3e, 707.2 and Clone's ruling "If the copied creature has {X} in its mana cost, X is considered to be 0":
+// the copy of Walking Ballista has mana value 0, and none of the counters the Ballista has.
+func TestRule707_5_XInTheCopiedManaCostIsZero(t *testing.T) {
+	t.Parallel()
+
+	var of engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
+	of = engine.PutOntoBattlefield(g, 0, "Walking Ballista")
+	engine.PutCounters(g, of, engine.CounterKindPlusOnePlusOne, 2)
+	engine.PutOntoBattlefield(g, 0, "Glorious Anthem") // so that the 0/0 copy survives
+
+	id := mustEnterChameleon(t, g)
+
+	if got := engine.ManaValue(g, id); got != 0 {
+		t.Errorf("ManaValue of the copy = %d, want 0: X is 0", got)
+	}
+	if got := g.Toughness(id); got != 1 {
+		t.Errorf("Toughness of the copy = %d, want 1: 0, with Glorious Anthem's +1/+1", got)
+	}
+}
+
+// TestRule707_5_ACopyOfATokenHasWhatTheEffectThatCreatedItSays checks 111.4, 707.2 and Clone's ruling "If the copied creature is a token, Clone copies
+// the original characteristics of that token as stated by the effect that created the token": the copy of Docent of Perfection's Human Wizard is a 1/1
+// blue Human Wizard creature, with Chameleon's name.
+func TestRule707_5_ACopyOfATokenHasWhatTheEffectThatCreatedItSays(t *testing.T) {
+	t.Parallel()
+
+	var of engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
+	engine.PutOntoBattlefield(g, 0, docent)
+	before := g.Permanents(0)
+	mustCastInstant(t, g)
+	mustResolveStack(t, g)
+	for _, p := range g.Permanents(0) {
+		if !slices.Contains(before, p) {
+			of = p
+		}
+	}
+	if of == 0 {
+		t.Fatal("Docent of Perfection created no token")
+	}
+
+	id := mustEnterChameleon(t, g)
+
+	if g.Power(id) != 1 || g.Toughness(id) != 1 || !engine.HasSubtype(g, id, "Wizard") || !engine.HasSubtype(g, id, "Human") || !engine.Colors(g, id).Has(engine.ColorBlue) {
+		t.Errorf("copy = %d/%d, Human Wizard %t, blue %t, want a 1/1 blue Human Wizard", g.Power(id), g.Toughness(id),
+			engine.HasSubtype(g, id, "Human") && engine.HasSubtype(g, id, "Wizard"), engine.Colors(g, id).Has(engine.ColorBlue))
+	}
+	if got := g.Name(id); got != chameleon {
+		t.Errorf("Name = %q, want %q (the exception)", got, chameleon)
+	}
+}
+
+// TestRule614_12a_ItCantCopyWhatEntersWithIt checks 614.12a and Clone's ruling "If Clone somehow enters at the same time as another creature, Clone can't
+// become a copy of that creature. You may choose only a creature that's already on the battlefield": Chameleon and the Hybrid return from exile at once,
+// and the Hybrid isn't offered.
+func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
+	t.Parallel()
+
+	var options []engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCopy {
+			for _, o := range c.Options {
+				options = append(options, o.Object)
+			}
+		}
+		return nil
+	}})
+	bears := engine.PutOntoBattlefield(g, 0, bearsName)
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, voidwing))
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, chameleon))
+	exiled := g.Exile()
+
+	engine.Simultaneously(g, func() {
+		for _, id := range exiled {
+			engine.ReturnFromExile(g, id)
+		}
+	})
+
+	if want := []engine.ObjectID{bears}; !slices.Equal(options, want) {
+		t.Errorf("options to copy = %v, want %v: only what was already on the battlefield", options, want)
+	}
+}
+
+// TestRule107_3m_ThePermanentsXIsZero checks 107.3m, 202.3e: Walking Ballista cast with X 2 is a permanent whose X is 0, with mana value 0,
+// though it still had its costs paid (400.7d).
+func TestRule107_3m_ThePermanentsXIsZero(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Glorious Anthem") // so that the 0/0 Ballista survives
+	c := engine.ColorColorless
+	mustCastWith(t, g, 0, "Walking Ballista", engine.CastChoices{X: 2}, c, c, c, c)
+	mustResolveStack(t, g)
+	perms := g.Permanents(0)
+	ballista := perms[len(perms)-1]
+
+	if got := engine.ObjectAsSeen(g, ballista).X; got != 0 {
+		t.Errorf("X of the permanent = %d, want 0", got)
+	}
+	if got := engine.ManaValue(g, ballista); got != 0 {
+		t.Errorf("ManaValue = %d, want 0", got)
 	}
 }

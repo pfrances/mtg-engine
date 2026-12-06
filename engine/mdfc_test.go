@@ -87,9 +87,9 @@ func TestRule712_8b_TheCasterChoosesTheFaceAndTheSpellHasOnlyThatFace(t *testing
 	id := engine.PutInHand(g, 0, valentin)[0]
 	wantOffers(t, g, valentin,
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, B)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: lisette}, Cost: manaCost(2, G, G)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: lisette}, Cost: manaCost(2, G, G)},
 	)
-	choice := engine.CastChoices{Way: engine.CastWay{As: lisette}}
+	choice := engine.CastChoices{Way: engine.CastWay{Form: lisette}}
 	mustCastID(t, g, 0, id, choice, G, G, B, B)
 	spell := lastIn(g.Stack())
 	if got, want := g.Name(spell), lisette; got != want {
@@ -121,8 +121,8 @@ func TestRule712_8c_ThaliaTaxesTheFaceCastOnly(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, testSorceryFace)
 	wantOffers(t, g, testSorceryFace,
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},                       // {1}{R} and {1} more
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: testCreatureFace}, Cost: manaCost(2, G)}, // {2}{G}, a creature spell
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},                         // {1}{R} and {1} more
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: testCreatureFace}, Cost: manaCost(2, G)}, // {2}{G}, a creature spell
 	)
 }
 
@@ -134,13 +134,13 @@ func TestRule712_8c_VoidWinnowerReadsTheManaValueOfTheFaceCast(t *testing.T) {
 	g := mustNewMDFCGame(t)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
 	id := engine.PutInHand(g, 0, testSorceryFace)[0]
-	wantOffers(t, g, testSorceryFace, castOffer{Way: engine.CastWay{From: model.ZoneHand, As: testCreatureFace}, Cost: manaCost(2, G)})
+	wantOffers(t, g, testSorceryFace, castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: testCreatureFace}, Cost: manaCost(2, G)})
 	err := g.CastSpell(0, id, engine.CastChoices{})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 
 	v := engine.PutInHand(g, 0, valentin)[0] // 1 and 4
 	wantOffers(t, g, valentin, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, B)})
-	err = g.CastSpell(0, v, engine.CastChoices{Way: engine.CastWay{As: lisette}})
+	err = g.CastSpell(0, v, engine.CastChoices{Way: engine.CastWay{Form: lisette}})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 }
 
@@ -152,7 +152,7 @@ func TestRule712_8c_ShatterskullSmashingIsCastForXAndTheLandFaceIsNotACard(t *te
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	id := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
 	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(0, R, R))})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{As: hammerPass}})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: hammerPass}})
 	if !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(as the land face) = %v, want %v (305.9)", err, engine.ErrCantCastLand)
 	}
@@ -297,7 +297,7 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 
 	for _, tc := range []struct {
 		name       string
-		face       string
+		face       model.Form
 		wantPower  int
 		wantSwords engine.Cost
 	}{
@@ -310,7 +310,7 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 			g := mustNewMDFCGame(t, testStaticsCards()...)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.PutInHand(g, 0, "Swords to Plowshares")
-			mustCastID(t, g, 0, engine.PutInHand(g, 0, anthemFace)[0], engine.CastChoices{Way: engine.CastWay{As: tc.face}}, B)
+			mustCastID(t, g, 0, engine.PutInHand(g, 0, anthemFace)[0], engine.CastChoices{Way: engine.CastWay{Form: tc.face}}, B)
 			mustResolveStack(t, g)
 			if got := g.Power(bears); got != tc.wantPower {
 				t.Errorf("Power(Grizzly Bears) = %d, want %d", got, tc.wantPower)
@@ -327,7 +327,7 @@ func TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules(t *testing.T) {
 	g := mustNewMDFCGame(t, testStaticsCards()...)
 	id := engine.PutInHand(g, 0, ownFront)[0]
 	wantOffers(t, g, ownFront, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1)})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{As: ownBack}})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: ownBack}})
 	if !errors.Is(err, engine.ErrProhibited) {
 		t.Errorf("CastSpell(as the back face) = %v, want %v", err, engine.ErrProhibited)
 	}
@@ -354,9 +354,9 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 
 	wantOffers(t, g, front,
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, As: back}, Cost: manaCost(3, engine.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: back}, Cost: manaCost(3, engine.ColorGreen)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost}, Via: front, Cost: manaCost(0, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost, As: back}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost, Form: back}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
 	)
 }
 

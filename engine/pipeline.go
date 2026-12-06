@@ -143,11 +143,11 @@ type Permission struct {
 	source ObjectID // the card or the permanent it is on, or what created it; 0 for the rules
 	effect int      // the id of the continuous effect it is in
 	index  int
-	face   string // for the card's own, the form it counts for, "" for the card itself: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
+	form   model.Form // for the card's own, the form it counts for, "" for the card itself: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
 
 // ofOtherFace reports whether the rule is a card's own, of a face other than the form as the card is cast in (712.8c).
-func (p Permission) ofOtherFace(as string) bool { return p.origin == originOwn && p.face != as }
+func (p Permission) ofOtherFace(form model.Form) bool { return p.origin == originOwn && p.form != form }
 
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
 func (p Permission) Source() ObjectID { return p.source }
@@ -197,11 +197,10 @@ type castMode struct {
 	granted *rule[model.CastPermission]
 }
 
-// spellAs is the characteristics of a card in a form it would be cast in (601.3e), bestowed or not (702.103d).
+// spellAs is the characteristics of a card in a state it would be cast in (601.3d-e, 702.103d).
 type spellAs struct {
-	as       string
-	bestowed bool
-	c        characteristics
+	st objectState
+	c  characteristics
 }
 
 func newCastCtx(p PlayerID, id ObjectID) *castCtx { return &castCtx{p: p, id: id} }
@@ -223,35 +222,39 @@ func (g *Game) rules(cc *castCtx) *inForce {
 	return cc.in
 }
 
-// spell returns the card's characteristics in the form as ([Game.characteristicsAs]), computed once.
-func (g *Game) spell(cc *castCtx, as string) characteristics { return g.spellIn(cc, as, false) }
-
-// castAs returns the card's characteristics as the spell it would be, cast that way: in the form, and, for its bestow cost, bestowed (702.103d).
+// castAs returns the card's characteristics as the spell it would be, cast that way ([Game.castState]), computed once.
 func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
-	return g.spellIn(cc, way.As, castBestowed(way.Cost))
-}
-
-// spellIn returns the card's characteristics in the form as, bestowed or not, computed once.
-func (g *Game) spellIn(cc *castCtx, as string, bestowed bool) characteristics {
-	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.as == as && s.bestowed == bestowed }); i >= 0 {
+	st := g.castState(cc.id, cc.p, way)
+	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.st == st }); i >= 0 {
 		return cc.spells[i].c
 	}
-	c := g.beginningAs(cc.id, as, bestowed, cc.p)
-	cc.spells = append(cc.spells, spellAs{as: as, bestowed: bestowed, c: c})
+	c := g.characteristicsIn(cc.id, st)
+	cc.spells = append(cc.spells, spellAs{st: st, c: c})
 	return c
+}
+
+// castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
+// and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Game.putOnStack]).
+func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
+	st := objectState{zone: zoneStack, form: way.Form, controller: p}
+	alts := g.copiable(id, way.Form).AlternativeCosts
+	if i := slices.IndexFunc(alts, func(a model.AlternativeCost) bool { return a.Name == way.Cost }); way.Cost != "" && i >= 0 {
+		st.becomes = alts[i].Becomes
+	}
+	return st
 }
 
 // rulesInForce returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
 // and the static abilities of permanents.
 func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	var in inForce
-	back := g.backFace(id)
+	back, _ := g.cards[g.objects[id].card].entry.backFace()
 	add := func(ref Permission, v *view, rs model.CastRules) {
 		for i, r := range rs.Permissions {
 			perm := ref
 			perm.index = i
 			if r.Transformed && ref.origin == originOwn {
-				perm.face = back // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
+				perm.form = back.name // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
 			}
 			in.perms = append(in.perms, rule[model.CastPermission]{perm, v, r})
 		}
@@ -266,8 +269,8 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 		}
 	}
 	add(Permission{origin: originRules}, g.view(0, p), g.gameRules())
-	for _, as := range append([]string{""}, g.formNames(id)...) {
-		add(Permission{origin: originOwn, source: id, face: as}, g.view(id, p), g.copiable(id, as).Own) // its "you" is who would cast it (109.5)
+	for _, form := range append([]model.Form{""}, g.formNames(id)...) {
+		add(Permission{origin: originOwn, source: id, form: form}, g.view(id, p), g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
 	}
 	for _, e := range g.effects {
 		if e.cast != nil {
@@ -276,7 +279,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
-		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.def(perm).Statics.Cast)
+		add(Permission{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.faceUp(perm).Statics.Cast)
 	}
 	return in
 }
@@ -293,7 +296,7 @@ func (g *Game) gameRules() model.CastRules {
 	}
 	adventured := func(_ model.View, c model.Casting) bool { // not as an Adventure again
 		o := &g.objects[c.Spell.ID]
-		return o.adventured && o.adventurer == c.Player && c.Spell.As == ""
+		return o.adventured && o.adventurer == c.Player && c.Spell.Form == ""
 	}
 	return model.CastRules{PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}}, Permissions: []model.CastPermission{
 		{From: zoneHand, Spells: model.AnySpell},
@@ -330,12 +333,12 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 		if perm.r.Transformed {
 			faces = transformed // 712.8a
 		}
-		for _, as := range faces {
-			if perm.ref.ofOtherFace(as) {
+		for _, form := range faces {
+			if perm.ref.ofOtherFace(form) {
 				continue // 712.8c
 			}
-			for _, way := range g.waysThrough(id, as, perm.r, in) {
-				for _, opt := range subsets(len(g.copiable(id, as).OptionalCosts)) {
+			for _, way := range g.waysThrough(id, form, perm.r, in) {
+				for _, opt := range subsets(len(g.copiable(id, form).OptionalCosts)) {
 					cands = append(cands, candidate{Way: way.CastWay, Via: perm.ref, Optional: opt, id: id, perm: perm, alt: way.alt})
 				}
 			}
@@ -346,14 +349,14 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 
 // formsFrom returns the forms the card may be cast in from the zone it is in, "" for itself (601.3e): itself, unless it is a split card (709.3),
 // then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
-func (g *Game) formsFrom(id ObjectID) []string {
-	def := g.cards[g.objects[id].card].def
-	var forms []string
-	if !def.formsOnly {
+func (g *Game) formsFrom(id ObjectID) []model.Form {
+	e := g.cards[g.objects[id].card].entry
+	var forms []model.Form
+	if e.castAsItself {
 		forms = append(forms, "")
 	}
-	for _, f := range def.forms {
-		if !f.transformed && (!f.fromHand || g.objects[id].zone == zoneHand) {
+	for _, f := range e.forms {
+		if f.kind != model.FormKindTransformedBack && (f.kind != model.FormKindFused || g.objects[id].zone == zoneHand) {
 			forms = append(forms, f.name)
 		}
 	}
@@ -362,35 +365,25 @@ func (g *Game) formsFrom(id ObjectID) []string {
 
 // spellForms returns the forms the card may be cast in from the zone it is in, as [Game.formsFrom] does, but for those that are lands:
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
-func (g *Game) spellForms(cc *castCtx) []string {
-	return slices.DeleteFunc(g.formsFrom(cc.id), func(as string) bool { return g.spell(cc, as).types.Has(CardTypeLand) })
+func (g *Game) spellForms(cc *castCtx) []model.Form {
+	return slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).types.Has(CardTypeLand) })
 }
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
-func (g *Game) transformedForms(cc *castCtx) []string {
-	var forms []string
-	for _, f := range g.cards[g.objects[cc.id].card].def.forms {
-		if f.transformed && !g.spell(cc, f.name).types.Has(CardTypeLand) {
+func (g *Game) transformedForms(cc *castCtx) []model.Form {
+	var forms []model.Form
+	for _, f := range g.cards[g.objects[cc.id].card].entry.forms {
+		if f.kind == model.FormKindTransformedBack && !g.castAs(cc, CastWay{Form: f.name}).types.Has(CardTypeLand) {
 			forms = append(forms, f.name)
 		}
 	}
 	return forms
 }
 
-// backFace returns the name of the back face of the nonmodal double-faced card (712.2), or "" for another card.
-func (g *Game) backFace(id ObjectID) string {
-	for _, f := range g.cards[g.objects[id].card].def.forms {
-		if f.transformed {
-			return f.name
-		}
-	}
-	return ""
-}
-
 // formNames returns the names of the forms the card may be cast in besides itself.
-func (g *Game) formNames(id ObjectID) []string {
-	var names []string
-	for _, f := range g.cards[g.objects[id].card].def.forms {
+func (g *Game) formNames(id ObjectID) []model.Form {
+	var names []model.Form
+	for _, f := range g.cards[g.objects[id].card].entry.forms {
 		names = append(names, f.name)
 	}
 	return names
@@ -428,24 +421,24 @@ type costedWay struct {
 // or the one it names, if a permission in force for that form gives it or the form has it (118.9, 601.2b). The form's are those of the spell it would be:
 // an Adventure's, not its card's (716.3a). A face's own permissions give nothing to another face (712.8c): each face of a modal double-faced card with warp
 // is cast for its own warp cost.
-func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in *inForce) []costedWay {
+func (g *Game) waysThrough(id ObjectID, form model.Form, perm model.CastPermission, in *inForce) []costedWay {
 	if perm.Instead.Name != "" {
-		return []costedWay{{CastWay{From: perm.From, Cost: perm.Instead.Name, As: as}, perm.Instead}}
+		return []costedWay{{CastWay{From: perm.From, Cost: perm.Instead.Name, Form: form}, perm.Instead}}
 	}
-	alts := g.copiable(id, as).AlternativeCosts
+	alts := g.copiable(id, form).AlternativeCosts
 	if perm.Using != "" {
 		given := func(a model.AlternativeCost) bool { return a.Name == perm.Using }
-		if i := slices.IndexFunc(in.perms, func(r rule[model.CastPermission]) bool { return !r.ref.ofOtherFace(as) && given(r.r.Instead) }); i >= 0 {
-			return []costedWay{{CastWay{From: perm.From, Cost: perm.Using, As: as}, in.perms[i].r.Instead}}
+		if i := slices.IndexFunc(in.perms, func(r rule[model.CastPermission]) bool { return !r.ref.ofOtherFace(form) && given(r.r.Instead) }); i >= 0 {
+			return []costedWay{{CastWay{From: perm.From, Cost: perm.Using, Form: form}, in.perms[i].r.Instead}}
 		}
 		if i := slices.IndexFunc(alts, given); i >= 0 {
-			return []costedWay{{CastWay{From: perm.From, Cost: perm.Using, As: as}, alts[i]}}
+			return []costedWay{{CastWay{From: perm.From, Cost: perm.Using, Form: form}, alts[i]}}
 		}
 		return nil
 	}
-	ways := []costedWay{{CastWay{From: perm.From, As: as}, model.AlternativeCost{}}}
+	ways := []costedWay{{CastWay{From: perm.From, Form: form}, model.AlternativeCost{}}}
 	for _, alt := range alts {
-		ways = append(ways, costedWay{CastWay{From: perm.From, Cost: alt.Name, As: as}, alt})
+		ways = append(ways, costedWay{CastWay{From: perm.From, Cost: alt.Name, Form: form}, alt})
 	}
 	return ways
 }
@@ -455,8 +448,8 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
-	spell := g.objectAs(cand.id, g.castAs(cc, cand.Way), cand.Way.As)
-	spell.Zone, spell.X, spell.Controller = zoneStack, cand.x, p
+	spell := g.objectIn(cand.id, g.castAs(cc, cand.Way), g.castState(cand.id, p, cand.Way))
+	spell.X = cand.x
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
 		Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
@@ -502,7 +495,7 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
 func asThoughFlash(p PlayerID, cand candidate, def *face, c model.Casting, flash []rule[model.CastFilter]) bool {
-	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.CastFilter]) bool { return r.ref.ofOtherFace(c.Spell.As) })
+	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.CastFilter]) bool { return r.ref.ofOtherFace(c.Spell.Form) })
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
@@ -521,7 +514,7 @@ type forbidding struct {
 func forbiddingRules(prohibs []rule[model.CastProhibition], c model.Casting) []forbidding {
 	var fs []forbidding
 	for _, r := range prohibs {
-		if r.ref.ofOtherFace(c.Spell.As) || !r.r.Spells(r.view, c) {
+		if r.ref.ofOtherFace(c.Spell.Form) || !r.r.Spells(r.view, c) {
 			continue
 		}
 		f := forbidding{r: r}
@@ -552,45 +545,81 @@ func prohibited(fs []forbidding) error {
 	return refused(CastStageProhibition, prohibitedBy(rs))
 }
 
-// checkCandidate returns why the player can't cast the candidate, through stages 1 to 3, as a [CastError], or nil: the permission ([Game.permits])
-// with the mana values it allows, for the value of X chosen or, X still to be chosen, for some value; the timing ([timing]); then the prohibitions
-// (601.3). When beginning, X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a),
-// and the candidate may begin if there is one.
-// Otherwise xs is the value chosen, if it is legal (601.2e).
-func (g *Game) checkCandidate(cc *castCtx, cand candidate, beginning bool) (XValues, error) {
-	in := g.rules(cc)
+// checkBeginning returns why the player can't begin to cast the candidate (601.3), through stages 1 to 3, as a [CastError], or nil.
+// X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a), and the candidate may begin
+// if there is one. With X 0 by the rules (107.3b), or a cost without X, it is checked as [Game.checkChosen] does.
+func (g *Game) checkBeginning(cc *castCtx, cand candidate) (XValues, error) {
 	c := g.casting(cc, cand)
-	zero := xIsZero(cand, c)
-	s := spellX{manaValue: manaValueWithX(c.Spell), x: cand.x, choosing: beginning && c.Spell.ManaCost.X > 0 && !zero}
-	if zero {
-		s.x = 0 // 107.3b
+	s := chosenX(cand, c)
+	s.choosing = c.Spell.ManaCost.X > 0 && !xIsZero(cand, c) // 601.3a: X isn't chosen yet
+	k, err := g.checkStages(cc, cand, c, s)
+	if err != nil || !s.choosing {
+		return k.chosen(err)
 	}
-	limit := permissionLimit(cand.perm, c)
-	switch {
-	case !g.permits(cand.perm, c) || !s.allows(limit):
-		return XValues{}, refused(CastStagePermission, ErrNoPermission)
-	case !cc.mode.duringResolution && !timing(c, asThoughFlash(cc.p, cand, g.copiable(cand.id, cand.Way.As), c, in.flash)):
-		return XValues{}, refused(CastStageTiming, ErrCantCastNow)
-	case cand.x > 0 && zero:
-		return XValues{}, refused(CastStageCost, ErrIllegalX) // 107.3b
-	}
-	forbids := forbiddingRules(in.prohibs, c)
-	if !s.choosing {
-		mv := s.manaValue(s.x)
-		if fs := slices.DeleteFunc(slices.Clone(forbids), func(f forbidding) bool { return !covers(f.mv, mv) }); len(fs) > 0 {
-			return XValues{}, prohibited(fs) // every rule that forbids the value chosen (601.2e)
-		}
-		if c.Spell.ManaCost.X == 0 {
-			return XValues{}, nil
-		}
-		return onlyX(s.x), nil
-	}
-	allowed := func(fs []forbidding) XValues { return s.allowed(limit, manaValuesOf(fs)) }
-	xs := allowed(forbids)
+	allowed := func(fs []forbidding) XValues { return s.allowed(k.limit, manaValuesOf(fs)) }
+	xs := allowed(k.forbids)
 	if xs.None() {
-		return xs, prohibited(leavingNoX(forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
+		return xs, prohibited(leavingNoX(k.forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
 	}
 	return xs, nil
+}
+
+// checkChosen returns why the player can't cast the candidate with the value of X they chose, through stages 1 to 3, as a [CastError], or nil (601.2e);
+// xs is then that value, for a cost with X.
+func (g *Game) checkChosen(cc *castCtx, cand candidate) (XValues, error) {
+	c := g.casting(cc, cand)
+	k, err := g.checkStages(cc, cand, c, chosenX(cand, c))
+	return k.chosen(err)
+}
+
+// candidateCheck is a candidate past stages 1 and 2: its X as the rules see it, the mana values its permission allows, and the prohibitions that would forbid it.
+type candidateCheck struct {
+	s       spellX
+	limit   *model.Numbers
+	forbids []forbidding
+	withX   bool // its cost has X
+}
+
+// chosen returns what [Game.checkChosen] does of the check: the error, or every rule that forbids the value of X chosen (601.2e), or that value.
+func (k candidateCheck) chosen(err error) (XValues, error) {
+	if err != nil {
+		return XValues{}, err
+	}
+	mv := k.s.manaValue(k.s.x)
+	if fs := slices.DeleteFunc(slices.Clone(k.forbids), func(f forbidding) bool { return !covers(f.mv, mv) }); len(fs) > 0 {
+		return XValues{}, prohibited(fs)
+	}
+	if !k.withX {
+		return XValues{}, nil
+	}
+	return onlyX(k.s.x), nil
+}
+
+// chosenX returns the spell's X as the rules see it once the value is chosen (601.2b): the value chosen, or 0 when it is the only legal one (107.3b).
+func chosenX(cand candidate, c model.Casting) spellX {
+	s := spellX{manaValue: manaValueWithX(c.Spell), x: cand.x}
+	if xIsZero(cand, c) {
+		s.x = 0 // 107.3b
+	}
+	return s
+}
+
+// checkStages checks the candidate, the spell c with its X as s has it, through the stages 1 and 2 of 601.3: the permission ([Game.permits]) with
+// the mana values it allows, for the value of X chosen or, X still to be chosen, for some value; then the timing ([timing]).
+// It returns the prohibitions that would forbid it, for stage 3.
+func (g *Game) checkStages(cc *castCtx, cand candidate, c model.Casting, s spellX) (candidateCheck, error) {
+	in := g.rules(cc)
+	k := candidateCheck{s: s, limit: permissionLimit(cand.perm, c), withX: c.Spell.ManaCost.X > 0}
+	switch {
+	case !g.permits(cand.perm, c) || !s.allows(k.limit):
+		return k, refused(CastStagePermission, ErrNoPermission)
+	case !cc.mode.duringResolution && !timing(c, asThoughFlash(cc.p, cand, g.copiable(cand.id, cand.Way.Form), c, in.flash)):
+		return k, refused(CastStageTiming, ErrCantCastNow)
+	case cand.x > 0 && xIsZero(cand, c):
+		return k, refused(CastStageCost, ErrIllegalX) // 107.3b
+	}
+	k.forbids = forbiddingRules(in.prohibs, c)
+	return k, nil
 }
 
 // manaValueWithX returns the spell's mana value for each value of X (202.3e).
@@ -615,7 +644,7 @@ func (g *Game) canBegin(cc *castCtx) (cands []candidate, err error) {
 	err = refused(CastStagePermission, ErrNoPermission)
 	var furthest CastStage
 	for _, cand := range g.castCandidates(cc) {
-		xs, e := g.checkCandidate(cc, cand, true)
+		xs, e := g.checkBeginning(cc, cand)
 		if e == nil {
 			cand.xs = xs
 			cands = append(cands, cand)
@@ -642,7 +671,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	if way.fromWhereItIs() {
 		way.From = g.objects[cc.id].zone
 	}
-	if g.spell(cc, way.As).types.Has(CardTypeLand) {
+	if g.castAs(cc, CastWay{Form: way.Form}).types.Has(CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
 	err, matched := refused(CastStagePermission, ErrNoPermission), false
@@ -660,9 +689,9 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 		}
 		matched = true
 		cand.x = choices.X
-		if _, e := g.checkCandidate(cc, cand, true); e != nil {
+		if _, e := g.checkBeginning(cc, cand); e != nil {
 			if stageOf(e) == CastStageProhibition { // no value of X gets around it: the refusal names every rule that forbids the one chosen (601.2e)
-				if _, chosen := g.checkCandidate(cc, cand, false); chosen != nil {
+				if _, chosen := g.checkChosen(cc, cand); chosen != nil {
 					e = chosen
 				}
 			}
@@ -684,7 +713,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	cc.modes, cc.targets = announced.Modes, slices.Concat(announced.Targets...)
 	var legal []candidate
 	for _, cand := range begun {
-		if _, e := g.checkCandidate(cc, cand, false); e != nil {
+		if _, e := g.checkChosen(cc, cand); e != nil {
 			note(e)
 			continue
 		}
@@ -707,7 +736,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	id := cand.id
 	c := g.casting(cc, cand)
-	def := g.copiable(id, cand.Way.As)
+	def := g.copiable(id, cand.Way.Form)
 	v := g.view(id, cc.p)
 	base := model.Cost{Mana: c.Spell.ManaCost}
 	if cand.alt.Of != nil {
@@ -745,7 +774,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.def(id).Statics.Costs {
+		for _, e := range g.faceUp(id).Statics.Costs {
 			if e.Spells(v, c) {
 				cost = cost.More(model.Generic(e.Generic))
 			}
@@ -759,7 +788,7 @@ func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) m
 func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
 	for _, id := range abled {
 		v := g.view(id, g.controller(id))
-		for _, e := range g.def(id).Statics.TotalCosts {
+		for _, e := range g.faceUp(id).Statics.TotalCosts {
 			if e.Spells(v, c) {
 				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
 			}
@@ -777,9 +806,9 @@ func payable(c Cost, cand candidate) Cost {
 	return c
 }
 
-// castRecord is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
+// spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
 // The counts read it: Lurrus's once each turn, Rule of Law, and what Ethersworn Canonist or Muldrotha would ask.
-type castRecord struct {
+type spellCast struct {
 	player PlayerID
 	spell  model.Object
 	via    Permission

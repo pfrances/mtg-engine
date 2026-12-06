@@ -94,7 +94,7 @@ func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 // putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b), and returns what happened.
 // It is tapped as it enters, so that triggered abilities see it tapped.
 func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) model.LeftZone {
-	return g.move(zoneMove{id: id, to: zoneBattlefield, controller: p, tapped: tapped})
+	return g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: p}, tapped: tapped})
 }
 
 // shuffle randomizes the order of player p's library (701.24a).

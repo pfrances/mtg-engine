@@ -1,24 +1,20 @@
 package engine
 
 import (
-	"slices"
-
 	"mtg-engine/model"
 )
 
 // otherFace returns the form the permanent turns over to when it transforms (701.27a): the back face of its double-faced card if its front face is up,
 // the front one, "", if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d).
-func (g *Game) otherFace(id ObjectID) (face string, ok bool) {
+func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 	o := &g.objects[id]
-	forms := g.cards[o.card].def.forms
-	i := slices.IndexFunc(forms, func(f form) bool { return f.back })
-	if i < 0 {
+	back, ok := g.cards[o.card].entry.backFace()
+	switch {
+	case !ok:
 		return "", false
-	}
-	switch o.form {
-	case "":
-		return forms[i].name, true
-	case forms[i].name:
+	case o.form == "":
+		return back.name, true
+	case o.form == back.name:
 		return "", true
 	}
 	return "", false
@@ -26,7 +22,7 @@ func (g *Game) otherFace(id ObjectID) (face string, ok bool) {
 
 // setFace turns the permanent over to the face, "" for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do.
-func (g *Game) setFace(id ObjectID, face string) {
+func (g *Game) setFace(id ObjectID, face model.Form) {
 	g.objects[id].form = face
 	g.layersChanged()
 }
@@ -41,7 +37,7 @@ func (g *Game) transform(id ObjectID) bool {
 	if !ok {
 		return false
 	}
-	if t := g.faceDef(g.objects[id].card, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := g.faceOf(g.objects[id].card, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return false
 	}
 	g.setFace(id, face)
