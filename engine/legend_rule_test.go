@@ -8,7 +8,10 @@ import (
 	"mtg-engine/model"
 )
 
-const tobias = "Tobias Andrion" // a legendary creature
+const (
+	tobias     = "Tobias Andrion"        // a legendary creature
+	avacynHope = "Avacyn, Angel of Hope" // a legendary creature that gives indestructible to the other permanents of its controller
+)
 
 // keepChooser keeps the permanent *keep when the legend rule asks which one stays; the others of a choice are left to DefaultChooser.
 func keepChooser(keep *engine.ObjectID) picker {
@@ -124,5 +127,80 @@ func TestRule704_5j_ATokenAndACardWithTheSameNameAreSubjectToTheLegendRule(t *te
 
 	if controls(g, 0, token) || !controls(g, 0, card) {
 		t.Errorf("Permanents(0) = %v, want only the card, the one chosen", g.Permanents(0))
+	}
+}
+
+// TestRule704_5j_IndestructiblePermanentsArePutIntoTheGraveyardNotDestroyed checks 704.5j, 701.8b, 702.12b: indestructible doesn't keep a permanent from being put into the graveyard:
+// two Avacyn, Angel of Hope, each indestructible by itself and by the other, are still one too many.
+func TestRule704_5j_IndestructiblePermanentsArePutIntoTheGraveyardNotDestroyed(t *testing.T) {
+	t.Parallel()
+
+	var keep engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
+	first := engine.PutOntoBattlefield(g, 0, avacynHope)
+	second := engine.PutOntoBattlefield(g, 0, avacynHope)
+	keep = first
+
+	passAll(g)
+
+	if !engine.HasKeyword(g, first, engine.KeywordIndestructible) {
+		t.Fatal("HasKeyword(indestructible) = false for the one kept, want it")
+	}
+	if controls(g, 0, second) || !controls(g, 0, first) {
+		t.Errorf("Permanents(0) = %v, want only the first Avacyn, the one chosen", g.Permanents(0))
+	}
+	if got, want := names(g, g.Graveyard(0)), []string{avacynHope}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+}
+
+// TestRule704_5j_OneIsKeptOfThree checks 704.5j: of three legendary permanents with the same name, the player keeps one and the other two are put into the graveyard.
+func TestRule704_5j_OneIsKeptOfThree(t *testing.T) {
+	t.Parallel()
+
+	var keep engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
+	engine.PutOntoBattlefield(g, 0, tobias)
+	middle := engine.PutOntoBattlefield(g, 0, tobias)
+	engine.PutOntoBattlefield(g, 0, tobias)
+	keep = middle
+
+	passAll(g)
+
+	if got, want := g.Permanents(0), []engine.ObjectID{middle}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(0) = %v, want only %v, the one chosen", got, want)
+	}
+	if got, want := names(g, g.Graveyard(0)), []string{tobias, tobias}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+}
+
+// TestRule704_5j_LegendaryPermanentsWithDifferentNamesStay checks 704.5j, 205.4d: the rule is about the same name, so two legendary permanents of one player with two names both stay.
+func TestRule704_5j_LegendaryPermanentsWithDifferentNamesStay(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	one := engine.PutOntoBattlefield(g, 0, tobias)
+	other := engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
+
+	passAll(g)
+
+	if !controls(g, 0, one) || !controls(g, 0, other) {
+		t.Errorf("Permanents(0) = %v, want both legendary permanents", g.Permanents(0))
+	}
+}
+
+// TestRule704_5j_PermanentsThatAreNotLegendaryStay checks 704.5j, 205.4d: only legendary permanents are subject to the rule, so two Grizzly Bears both stay.
+func TestRule704_5j_PermanentsThatAreNotLegendaryStay(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	one := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	passAll(g)
+
+	if !controls(g, 0, one) || !controls(g, 0, other) {
+		t.Errorf("Permanents(0) = %v, want both Grizzly Bears", g.Permanents(0))
 	}
 }
