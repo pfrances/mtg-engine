@@ -282,6 +282,48 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	}
 }
 
+// TestRule602_2b_TargetsAreAnnouncedBeforeTheCostIsChecked checks 602.2b, 601.2c, 601.2f-h: the player announces an ability's targets before its total cost
+// is determined and paid, so an activation with an illegal target and a cost they can't pay is refused for the target; with a legal target, for the cost.
+// Either way it is undone: nothing goes on the stack and nothing is tapped.
+func TestRule602_2b_TargetsAreAnnouncedBeforeTheCostIsChecked(t *testing.T) {
+	t.Parallel()
+
+	def := &engine.CardDef{
+		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []engine.Ability{{
+			Activated: true,
+			Cost:      engine.Cost{Mana: engine.ManaCost{Generic: 4}, Tap: true},
+			Targets:   []engine.TargetSpec{{Kind: engine.TargetKindPlayer, Filter: engine.ObjectFilter{Controller: engine.ControllerOpponent}}},
+			Effects:   []engine.Effect{{Kind: engine.EffectKindLoseLife, Players: engine.PlayersTarget, Amount: engine.Fixed(1)}},
+		}},
+	}
+	for _, tc := range []struct {
+		name    string
+		target  engine.PlayerID
+		wantErr error
+	}{
+		{name: "illegal_target", target: 0, wantErr: engine.ErrIllegalTarget},
+		{name: "legal_target", target: 1, wantErr: engine.ErrNotEnoughMana},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			rod := mustCastDef(t, g, def)
+			err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(tc.target))})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("ActivateAbility(0, Test Rod, targeting player %d) without mana error = %v, want %v", tc.target, err, tc.wantErr)
+			}
+			if got := names(g, g.Stack()); len(got) != 0 {
+				t.Errorf("Stack() = %q, want empty", got)
+			}
+			if tapped, _ := g.IsTapped(rod); tapped {
+				t.Errorf("IsTapped(Test Rod) = true, want false")
+			}
+		})
+	}
+}
+
 // TestRule701_21a_SacrificingTheSourceAsACost checks 701.21a, 601.2h, 608.2h: a cost "Sacrifice [this]" moves the permanent from the battlefield to its owner's graveyard
 // as the ability is activated; the ability, independent of its source (113.7a), still resolves.
 func TestRule701_21a_SacrificingTheSourceAsACost(t *testing.T) {

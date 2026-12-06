@@ -43,7 +43,7 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 var ErrCantActivateNow = errors.New("can't activate this ability now")
 
 // ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
-// its targets and the value of X (601.2b-c, 602.2b): the ability goes on the stack as an object that isn't a card (602.2a),
+// its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before.
 func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
@@ -69,12 +69,16 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
 	}
-	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
+	if !legalX(a.Cost, choices.X) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
 	choices, err := g.announce(id, a, choices, p)
 	if err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2c
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
+	}
+	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
+	if err := g.checkCost(p, id, a.Cost, choices.X); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
 	g.activate(p, id, a, choices)
 	return nil
@@ -93,6 +97,9 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 // hasX reports whether the cost has X in it (107.3a): {X} in its mana, or X life to pay.
 func (c Cost) hasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 
+// legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
+func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.hasX()) }
+
 // life returns the life the cost has its controller pay, with the value x announced for X (119.4).
 func (c Cost) life(x int) int {
 	if c.Life.kind == amountX {
@@ -104,7 +111,7 @@ func (c Cost) life(x int) int {
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int) error {
-	if x < 0 || (x > 0 && !c.hasX()) {
+	if !legalX(c, x) {
 		return ErrIllegalX // 107.1b, 107.3
 	}
 	if c.Tap && g.objects[id].tapped {
