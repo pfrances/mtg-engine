@@ -1,6 +1,10 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // replacementOf is a replacement effect in force (614.1), with whom its functions read the game as: its source, and its controller, its "you" (109.5).
 // It holds no view, which would point to the game it was made in rather than to a clone of it.
@@ -31,27 +35,59 @@ func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replace
 // TODO(614.16): creating a token is an event the replacements watch for too, once the engine creates tokens.
 func (g *Game) replacements(m zoneMove) []replacementOf {
 	id := m.id
+	before := g.beforeEvent()
 	var rs []replacementOf
 	def, you := g.def(id), g.controller(id)
 	if m.to == zoneBattlefield {
 		def, you = g.copiable(id, m.as), m.controller // 614.12
 	}
-	if len(def.Replacements) > 0 && !g.characteristics(id).lostAbilities {
+	if len(def.Replacements) > 0 {
+		lost := g.characteristics(id).lostAbilities
+		if g.objects[id].zone == zoneBattlefield {
+			lost = slices.Contains(before.lost, id)
+		}
 		for _, r := range def.Replacements {
-			rs = append(rs, replacementOf{r: r, source: id, you: you})
+			if !lost {
+				rs = append(rs, replacementOf{r: r, source: id, you: you})
+			}
 		}
 	}
 	rs = append(rs, g.objects[id].replacements...)
+	return append(rs, before.statics...)
+}
+
+// beforeEvent is the battlefield as the replacement effects of a batch of zone changes read it: as it was before the event (614.4), for each of its moves,
+// as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
+// and one that has lost its abilities through another's static ability hasn't got them back.
+type beforeEvent struct {
+	statics []replacementOf // those of the static abilities of the permanents that had them (604.2), in the order the permanents entered
+	lost    []ObjectID      // the permanents with replacements of their own that had lost their abilities (613.1f)
+}
+
+// beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first zone change of the batch read
+// before it took its object out of its zone. It reads the battlefield as it is for a zone change outside a batch.
+func (g *Game) beforeEvent() *beforeEvent {
+	if g.before != nil {
+		return g.before
+	}
+	b := &beforeEvent{}
 	for _, perm := range g.battlefield {
-		statics := g.def(perm).Statics.Replacements
-		if len(statics) == 0 || g.characteristics(perm).lostAbilities {
+		def := g.def(perm)
+		if len(def.Statics.Replacements) == 0 && len(def.Replacements) == 0 {
 			continue
 		}
-		for _, r := range statics {
-			rs = append(rs, replacementOf{r: r, source: perm, you: g.controller(perm)})
+		if g.characteristics(perm).lostAbilities {
+			b.lost = append(b.lost, perm)
+			continue
+		}
+		for _, r := range def.Statics.Replacements {
+			b.statics = append(b.statics, replacementOf{r: r, source: perm, you: g.controller(perm)})
 		}
 	}
-	return rs
+	if g.simultaneousDepth > 0 {
+		g.before = b
+	}
+	return b
 }
 
 // replace applies the replacement effects to the move that would happen (614.6), in the order of 616.1: of those that apply, a self-replacement effect first (616.1a),

@@ -7,6 +7,7 @@ import "mtg-engine/model"
 func (g *Game) record(e model.Event) {
 	g.events = append(g.events, e)
 	if g.simultaneousDepth == 0 {
+		g.before = nil
 		g.closeBatch()
 	}
 }

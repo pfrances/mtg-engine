@@ -3,6 +3,7 @@ package engine_test
 // Replacement effects on zone changes (614), and the order they apply in (616.1).
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -15,6 +16,9 @@ const (
 	testUsurper    = "Test Usurper"
 	testGatekeeper = "Test Gatekeeper"
 	testTapland    = "Test Tapland"
+	testExiler     = "Test Exiler"
+	testWrath      = "Test Wrath"
+	testHtarw      = "Test Htarw"
 )
 
 // leyline is a test card whose static ability reads "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead".
@@ -90,11 +94,40 @@ func tapland() *model.OracleCard {
 	})
 }
 
+// exiler is a test creature whose static ability reads "If a creature would die, exile it instead".
+func exiler() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: testExiler, Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
+		Statics: model.Statics{Replacements: []model.Replacement{{
+			Text: "If a creature would die, exile it instead.",
+			Applies: func(v model.View, m model.ProposedMove) bool {
+				return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+			},
+			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				m.To = model.ZoneExile
+				return m
+			},
+		}}},
+	})
+}
+
+// wrath is a test sorcery that destroys all nonland permanents at once (608.2f), the one moved first being the one that entered the battlefield first,
+// or last if reversed, so that a test sees that the order of the moves of one event changes nothing.
+func wrath(name string, reversed bool) *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{Name: name}, model.Do(func(ctx model.Ctx) {
+		ids := ctx.Permanents(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)})
+		if reversed {
+			slices.Reverse(ids)
+		}
+		ctx.Destroy(ids...)
+	}))
+}
+
 // mustNewReplacementGame is [mustNewGameInMainPhaseWith] for a game with the test cards of this file besides those of package cards.
 func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), unexiler(), usurper(), gatekeeper(), tapland()), Chooser: chooser}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -234,5 +267,42 @@ func TestRule614_1c_ALandThatEntersTappedEntersTapped(t *testing.T) {
 	}
 	if tapped, _ := g.IsTapped(perm); !tapped {
 		t.Errorf("IsTapped(%s) = false, want true", testTapland)
+	}
+}
+
+// TestRule608_2f_TheReplacementsOfAnEventAreThoseOfTheGameBeforeIt checks 608.2f, 614.1, 614.4, 613.1f: Test Exiler and Grizzly Bears destroyed at once, both are exiled,
+// whichever moves first: the Exiler's replacement exists as the event would happen. Luminous Phantom destroyed with Humility goes to the graveyard, whichever
+// moves first: as the event would happen, it has lost its abilities.
+func TestRule608_2f_TheReplacementsOfAnEventAreThoseOfTheGameBeforeIt(t *testing.T) {
+	t.Parallel()
+
+	for _, spell := range []string{testWrath, testHtarw} {
+		t.Run("Exiler and bears/"+spell, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewReplacementGame(t, nil)
+			engine.PutOntoBattlefield(g, 0, testExiler)
+			engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+			engine.Resolving(g, spell)()
+
+			if got := names(g, g.Exile()); !slices.Contains(got, testExiler) || !slices.Contains(got, "Grizzly Bears") {
+				t.Errorf("Exile() = %q, want Test Exiler and Grizzly Bears", got)
+			}
+		})
+		t.Run("Phantom and Humility/"+spell, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewReplacementGame(t, nil)
+			mustDisturbVeteran(t, g)
+			mustResolveStack(t, g)
+			engine.PutOntoBattlefield(g, 1, "Humility")
+
+			engine.Resolving(g, spell)()
+
+			if _, ok := hasCardNamed(g, g.Graveyard(0), lunarchVeteran); !ok {
+				t.Errorf("Graveyard(0) = %q, want Lunarch Veteran", names(g, g.Graveyard(0)))
+			}
+		})
 	}
 }
