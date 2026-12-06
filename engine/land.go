@@ -60,7 +60,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face string) error {
 
 // isLandFace reports whether the card has a face of that name, "" for the front, which is a land; the object's own zone and owner aside.
 func (g *Game) isLandFace(id ObjectID, face string) bool {
-	return slices.Contains(g.formsFrom(id), face) && g.characteristicsAs(id, face).types.Has(CardTypeLand)
+	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, objectState{zone: g.objects[id].zone, form: face, controller: g.controller(id)}).types.Has(CardTypeLand)
 }
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
@@ -72,7 +72,7 @@ func (g *Game) landFaces(cc *castCtx) []string {
 	}
 	var faces []string
 	for _, face := range g.formsFrom(cc.id) {
-		if g.spell(cc, face).types.Has(CardTypeLand) {
+		if g.castAs(cc, CastWay{As: face}).types.Has(CardTypeLand) {
 			faces = append(faces, face)
 		}
 	}
@@ -81,7 +81,7 @@ func (g *Game) landFaces(cc *castCtx) []string {
 	}
 	in := g.rules(cc)
 	return slices.DeleteFunc(faces, func(face string) bool {
-		land := g.objectWith(cc.id, g.spell(cc, face))
+		land := g.objectWith(cc.id, g.castAs(cc, CastWay{As: face}))
 		land.As = face
 		c := model.Casting{
 			Player: cc.p, Spell: land, From: o.zone, Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(cc.p),

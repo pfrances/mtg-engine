@@ -132,12 +132,11 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	}
 	spell := g.move(zoneMove{id: id, to: zoneStack, controller: p}).Became
 	g.objects[spell].replacements = g.permissionReplacements(cand.perm)
-	g.objects[spell].form = cand.Way.As                 // 601.3e
-	g.setChoices(spell, choices.Modes, choices.Targets) // 601.2b-c
-	g.objects[spell].x = choices.X                      // 107.3a
-	g.objects[spell].altCost = cand.Way.Cost            // 118.9a, 601.2b
+	g.objects[spell].objectState = g.castState(spell, p, cand.Way) // 601.2a, 601.3e, 702.103b: what it was evaluated as
+	g.setChoices(spell, choices.Modes, choices.Targets)            // 601.2b-c
+	g.objects[spell].x = choices.X                                 // 107.3a
+	g.objects[spell].altCost = cand.Way.Cost                       // 118.9a, 601.2b
 	g.objects[spell].paid = choices.Paid
-	g.objects[spell].bestowed = castBestowed(cand.Way.Cost) // 702.103b: cast bestowed, it is an Aura spell
 	g.payCost(p, spell, cost, choices.X)
 	if g.def(spell).AdditionalCost.Sacrifice != nil {
 		g.sacrifice(choices.Paid[0]) // 601.2h
@@ -199,7 +198,7 @@ func (g *Game) resolveTop() {
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
 		altCost := g.objects[top].altCost
-		perm := g.move(zoneMove{id: top, to: zoneBattlefield, controller: g.controller(top), as: g.objects[top].form, altCost: altCost}).Became // 608.3a; prototyped, it stays so (719.3b)
+		perm := g.move(zoneMove{id: top, to: zoneBattlefield, controller: g.controller(top), as: g.objects[top].form, becomes: g.objects[top].becomes, altCost: altCost}).Became // 608.3a, 400.7a; prototyped, it stays so (719.3b)
 		if altCost == model.WarpCost {
 			g.scheduleWarpExile(perm) // 702.185a
 		}

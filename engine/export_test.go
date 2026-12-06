@@ -15,7 +15,7 @@ func init() { //nolint:gochecknoinits // the seam must be set before any test bu
 // checkLayerCache checks the table of the battlefield read from the cache against the table computed again: a change to the game that the cache
 // isn't told of ([Game.layersChanged]), or a static ability's filter that reads what the cache doesn't follow, leaves them different.
 func checkLayerCache(g *Game, cached []layeredRow) {
-	fresh := g.table(nil, g.ownForm)
+	fresh := g.table(nil, g.ownState)
 	if len(fresh) != len(cached) {
 		panic(fmt.Sprintf("the cached battlefield has %d rows, want %d", len(cached), len(fresh))) //nolint:forbidigo // a stale cache is a bug the tests must stop on
 	}

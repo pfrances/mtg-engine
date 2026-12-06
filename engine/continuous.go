@@ -104,8 +104,8 @@ func (g *Game) endEffects() {
 // it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
 // The effects of a layer are those of resolutions and those of the static abilities of the permanents of the table that still have them (604.2);
 // see [Game.applyLayer].
-func (g *Game) applyLayers(table []layeredRow, beginning *beginning) {
-	effects := g.layeredEffects(table, beginning)
+func (g *Game) applyLayers(table []layeredRow) {
+	effects := g.layeredEffects(table)
 	for l := layerCopy; l <= layerPTSwitch; l++ {
 		g.applyLayer(l, table, effects)
 		if l == layerPTModify {
@@ -174,18 +174,10 @@ type layeredEffect struct {
 	seen *reach
 }
 
-// beginning is the spell a player may begin to cast, whose card is in another zone: the layers treat it as on the stack, with the grants to itself it would have
-// there (601.3d), for the player who would cast it, whom its text calls "you" (109.5). A nil beginning is no such spell.
-type beginning struct {
-	id       ObjectID
-	as       string // the form it is cast in, "" for itself
-	bestowed bool   // cast bestowed (702.103d)
-	caster   PlayerID
-}
-
 // layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
-// A card's grants to itself apply on the battlefield and on the stack (113.6e), and to the spell that is beginning to be cast (601.3d).
-func (g *Game) layeredEffects(table []layeredRow, begin *beginning) []layeredEffect {
+// Each row's own effects are those its state generates: the static abilities of the face it has up, on the battlefield (604.2, 712.6e),
+// its grants to itself on the battlefield and the stack (113.6e), which the spell a player would cast is on (601.3d), and what its cast made it (702.103b).
+func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 	var effects []layeredEffect
 	for i := range g.effects {
 		e := &g.effects[i]
@@ -201,25 +193,20 @@ func (g *Game) layeredEffects(table []layeredRow, begin *beginning) []layeredEff
 		if o.gone || o.ability != nil {
 			continue
 		}
-		// The face that is up is the one whose abilities apply (712.6e); the spell beginning to be cast is the face it is cast as (712.8c).
-		def := g.def(r.id)
-		you := g.controller(r.id)
-		if begin != nil && begin.id == r.id {
-			def = g.copiable(r.id, begin.as)
-			you = begin.caster
-		}
-		if o.zone == zoneBattlefield {
+		// The face that is up is the one whose abilities apply (712.6e), the face a spell is cast as (712.8c); "you" is its controller (109.5).
+		def, you := g.copiable(r.id, r.st.form), r.st.controller
+		if r.st.zone == zoneBattlefield {
 			for j := range def.Statics.Layered {
 				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: &def.Statics.Layered[j], you: you})
 			}
 		}
-		if o.zone == zoneBattlefield || o.zone == zoneStack || begin != nil && begin.id == r.id {
+		if r.st.zone == zoneBattlefield || r.st.zone == zoneStack {
 			for _, grant := range def.SelfGrants {
 				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, static: grantTo(grant), you: you})
 			}
 		}
-		if o.bestowed || begin != nil && begin.id == r.id && begin.bestowed {
-			effects = append(effects, bestowing(o.timestamp, i, len(table)))
+		if r.st.becomes != nil {
+			effects = append(effects, becoming(r.st.becomes, o.timestamp, i, len(table)))
 		}
 	}
 	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
@@ -405,7 +392,7 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	v := g.tableView(e, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
-		affected[i] = e.static.Objects(v, g.objectWith(r.id, *r.c))
+		affected[i] = e.static.Objects(v, g.objectIn(r.id, *r.c, r.st))
 	}
 	return reach{true, affected}
 }
@@ -415,7 +402,7 @@ func (g *Game) setPT(e *layeredEffect, table []layeredRow) []model.PT {
 	v := g.tableView(e, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
-		values[i] = e.static.SetPT(v, g.objectWith(r.id, *r.c))
+		values[i] = e.static.SetPT(v, g.objectIn(r.id, *r.c, r.st))
 	}
 	return values
 }
@@ -516,6 +503,7 @@ func (c *characteristics) loseAll() {
 // layeredRow is an object's row of the table [Game.applyLayers] computes characteristics in.
 type layeredRow struct {
 	id ObjectID
+	st objectState      // the state it is computed in: its own, or one it would be in
 	c  *characteristics // the object's characteristics, which the layers modify in place
 }
 

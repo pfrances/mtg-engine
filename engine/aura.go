@@ -37,17 +37,16 @@ func (g *Game) isAuraSpell(id ObjectID) bool { return isAura(g.characteristics(i
 // as it enters the battlefield, so that what triggers on it entering sees it so. Otherwise it doesn't resolve and is put into its owner's graveyard;
 // but a bestowed spell ceases to be bestowed, and resolves as the creature spell it is then, unattached (702.103e).
 func (g *Game) resolveAura(id ObjectID) {
-	bestowed := g.objects[id].bestowed
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
-		if bestowed {
-			g.objects[id].bestowed = false
+		if g.bestowed(id) {
+			g.objects[id].becomes = nil
 			g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, altCost: g.objects[id].altCost}) // 608.3a
 			return
 		}
 		g.move(zoneMove{id: id, to: zoneGraveyard})
 		return
 	}
-	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, bestowed: bestowed,
+	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, becomes: g.objects[id].becomes,
 		altCost: g.objects[id].altCost})
 }
 
@@ -61,7 +60,7 @@ func (g *Game) illegalAttachments() (graveyard, unattached []ObjectID) {
 		if o.attachedTo == 0 && !aura || o.attachedTo != 0 && g.canBeAttached(id, o.attachedTo) {
 			continue
 		}
-		if aura && !o.bestowed {
+		if aura && !g.bestowed(id) {
 			graveyard = append(graveyard, id)
 		} else {
 			unattached = append(unattached, id)
@@ -105,19 +104,13 @@ func (g *Game) canBeAttached(id, to ObjectID) bool {
 	}
 }
 
-// bestowEffect is what bestow makes the spell or permanent (702.103b): an Aura enchantment with enchant creature. Every bestowed object shares it,
-// so that its enchant ability is the same filter in every table of the layers.
-var bestowEffect = model.LayeredEffect{ //nolint:gochecknoglobals // a read-only value, never written
-	Become:     &model.TypeLine{Types: model.NewTypeSet(CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura)},
-	AddEnchant: model.EnchantCreature(),
-}
-
-// bestowing returns [bestowEffect] for the bestowed spell or permanent on the row of the table, from the time it was put onto the stack, as it is,
-// until it ceases to be bestowed. It affects that row only, so it has started, as a resolution's.
-func bestowing(timestamp, row, rows int) layeredEffect {
+// becoming returns the effect what its cast made the spell or permanent on the row of the table ([objectState].becomes), from the time it was put onto
+// the stack, as it is, until it ends: bestow's Aura (702.103b). It affects that row only, so it has started, as a resolution's. The card's alternative cost
+// holds the effect, so that its enchant ability is the same filter in every table of the layers.
+func becoming(e *model.LayeredEffect, timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
-	return layeredEffect{timestamp: timestamp, source: row, static: &bestowEffect, started: true, exists: true, affected: affected}
+	return layeredEffect{timestamp: timestamp, source: row, static: e, started: true, exists: true, affected: affected}
 }
 
 // attachingAsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,
@@ -153,7 +146,10 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 
 // unattach has the permanent become unattached (701.3d); a bestowed Aura ceases to be bestowed as it does, and the effect that made it an Aura ends (702.103f).
 func (g *Game) unattach(id ObjectID) {
-	g.objects[id].attachedTo, g.objects[id].bestowed = 0, false
+	if g.bestowed(id) {
+		g.objects[id].becomes = nil
+	}
+	g.objects[id].attachedTo = 0
 	g.layersChanged()
 }
 
@@ -170,6 +166,9 @@ func (g *Game) unattachFromLeft() {
 	}
 }
 
-// castBestowed reports whether a spell cast for the alternative cost is cast bestowed (702.103a): for its bestow cost.
-// It is then bestowed until it ceases to be (702.103e-f), while the permanent it became still had its bestow cost paid (400.7d).
-func castBestowed(altCost string) bool { return altCost == model.BestowCost }
+// bestowed reports whether the spell or permanent is bestowed (702.103b): cast for its bestow cost, it is as long as the effect that made it an Aura lasts,
+// until it ceases to be (702.103e-f), while the permanent it became still had its bestow cost paid (400.7d).
+func (g *Game) bestowed(id ObjectID) bool {
+	o := &g.objects[id]
+	return o.altCost == model.BestowCost && o.becomes != nil
+}

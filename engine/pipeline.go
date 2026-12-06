@@ -197,11 +197,10 @@ type castMode struct {
 	granted *rule[model.CastPermission]
 }
 
-// spellAs is the characteristics of a card in a form it would be cast in (601.3e), bestowed or not (702.103d).
+// spellAs is the characteristics of a card in a state it would be cast in (601.3d-e, 702.103d).
 type spellAs struct {
-	as       string
-	bestowed bool
-	c        characteristics
+	st objectState
+	c  characteristics
 }
 
 func newCastCtx(p PlayerID, id ObjectID) *castCtx { return &castCtx{p: p, id: id} }
@@ -223,22 +222,26 @@ func (g *Game) rules(cc *castCtx) *inForce {
 	return cc.in
 }
 
-// spell returns the card's characteristics in the form as ([Game.characteristicsAs]), computed once.
-func (g *Game) spell(cc *castCtx, as string) characteristics { return g.spellIn(cc, as, false) }
-
-// castAs returns the card's characteristics as the spell it would be, cast that way: in the form, and, for its bestow cost, bestowed (702.103d).
+// castAs returns the card's characteristics as the spell it would be, cast that way ([Game.castState]), computed once.
 func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
-	return g.spellIn(cc, way.As, castBestowed(way.Cost))
-}
-
-// spellIn returns the card's characteristics in the form as, bestowed or not, computed once.
-func (g *Game) spellIn(cc *castCtx, as string, bestowed bool) characteristics {
-	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.as == as && s.bestowed == bestowed }); i >= 0 {
+	st := g.castState(cc.id, cc.p, way)
+	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.st == st }); i >= 0 {
 		return cc.spells[i].c
 	}
-	c := g.beginningAs(cc.id, as, bestowed, cc.p)
-	cc.spells = append(cc.spells, spellAs{as: as, bestowed: bestowed, c: c})
+	c := g.characteristicsIn(cc.id, st)
+	cc.spells = append(cc.spells, spellAs{st: st, c: c})
 	return c
+}
+
+// castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
+// and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Game.putOnStack]).
+func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
+	st := objectState{zone: zoneStack, form: way.As, controller: p}
+	alts := g.copiable(id, way.As).AlternativeCosts
+	if i := slices.IndexFunc(alts, func(a model.AlternativeCost) bool { return a.Name == way.Cost }); way.Cost != "" && i >= 0 {
+		st.becomes = alts[i].Becomes
+	}
+	return st
 }
 
 // rulesInForce returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
@@ -363,14 +366,14 @@ func (g *Game) formsFrom(id ObjectID) []string {
 // spellForms returns the forms the card may be cast in from the zone it is in, as [Game.formsFrom] does, but for those that are lands:
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
 func (g *Game) spellForms(cc *castCtx) []string {
-	return slices.DeleteFunc(g.formsFrom(cc.id), func(as string) bool { return g.spell(cc, as).types.Has(CardTypeLand) })
+	return slices.DeleteFunc(g.formsFrom(cc.id), func(as string) bool { return g.castAs(cc, CastWay{As: as}).types.Has(CardTypeLand) })
 }
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (g *Game) transformedForms(cc *castCtx) []string {
 	var forms []string
 	for _, f := range g.cards[g.objects[cc.id].card].def.forms {
-		if f.transformed && !g.spell(cc, f.name).types.Has(CardTypeLand) {
+		if f.transformed && !g.castAs(cc, CastWay{As: f.name}).types.Has(CardTypeLand) {
 			forms = append(forms, f.name)
 		}
 	}
@@ -455,8 +458,8 @@ func (g *Game) waysThrough(id ObjectID, as string, perm model.CastPermission, in
 // Its keywords are the card's where it is, as the layers make them: Teferi, Mage of Zhalfir's flash is the card's in the hand (613.1f, 702.8a), and so is the flash a spell would have only if a condition holds, if it holds as the player begins to cast it (601.3d).
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
-	spell := g.objectAs(cand.id, g.castAs(cc, cand.Way), cand.Way.As)
-	spell.Zone, spell.X, spell.Controller = zoneStack, cand.x, p
+	spell := g.objectIn(cand.id, g.castAs(cc, cand.Way), g.castState(cand.id, p, cand.Way))
+	spell.X = cand.x
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
 		Active: g.active, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
@@ -642,7 +645,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	if way.fromWhereItIs() {
 		way.From = g.objects[cc.id].zone
 	}
-	if g.spell(cc, way.As).types.Has(CardTypeLand) {
+	if g.castAs(cc, CastWay{As: way.As}).types.Has(CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
 	err, matched := refused(CastStagePermission, ErrNoPermission), false
