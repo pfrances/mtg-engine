@@ -78,3 +78,73 @@ func TestRule701_27c_ATransformedPermanentIsTheSameObject(t *testing.T) {
 		t.Errorf("Name after transforming again = %q, want %q", got, moonlitScout)
 	}
 }
+
+// TestRule701_27c_OnlyTheFaceThatIsUpHasItsStaticAbilities checks 701.27c, 613.1, 604.2: the back face's "creatures you control get +1/+1" applies to the other creatures
+// once it is up, and stops as it turns back to its front face, which has none.
+func TestRule701_27c_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMDFCGame(t, testTransformingDFC())
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	id := engine.PutOntoBattlefield(g, 0, moonlitScout)
+	if got := g.Power(bears); got != 2 {
+		t.Fatalf("Power(Bears) = %d, want 2 while the front face is up", got)
+	}
+	mustActivateTransform(t, g, id)
+	if got := g.Power(bears); got != 3 {
+		t.Errorf("Power(Bears) = %d, want 3 with the back face up", got)
+	}
+	mustActivateTransform(t, g, id)
+	if got := g.Power(bears); got != 2 {
+		t.Errorf("Power(Bears) = %d, want 2 again with the front face up", got)
+	}
+}
+
+// TestRule701_27d_ANonDoubleFacedPermanentDoesNotTransform checks 701.27d: an instruction to transform a permanent that isn't double-faced does nothing.
+func TestRule701_27d_ANonDoubleFacedPermanentDoesNotTransform(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMDFCGame(t, testTransformingDFC())
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	if got := engine.TransformPermanent(g, bears); len(got) != 0 {
+		t.Errorf("Transform(Bears) = %v, want nothing transformed", got)
+	}
+	if got := g.Name(bears); got != "Grizzly Bears" {
+		t.Errorf("Name = %q, want Grizzly Bears", got)
+	}
+}
+
+// TestRule701_27e_AnInstantOrSorceryFaceIsNotTransformedInto checks 701.27e, 712.3: a modal double-faced permanent whose back face is a sorcery face doesn't transform.
+func TestRule701_27e_AnInstantOrSorceryFaceIsNotTransformedInto(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMDFCGame(t, model.ModalDFC(
+		model.Permanent(model.CopiableValues{Name: "Test Sorcery Back Front", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1}),
+		model.Sorcery(model.CopiableValues{Name: "Test Sorcery Back"}, model.Do(func(model.Ctx) {})),
+	))
+	id := engine.PutOntoBattlefield(g, 0, "Test Sorcery Back Front")
+	if got := engine.TransformPermanent(g, id); len(got) != 0 {
+		t.Errorf("Transform = %v, want nothing transformed", got)
+	}
+	if got := g.Name(id); got != "Test Sorcery Back Front" {
+		t.Errorf("Name = %q, want the front face still up", got)
+	}
+}
+
+// TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWasPutOnTheStack checks 701.27g: two activations of "transform this permanent":
+// the second, resolving first, turns it over, and the first is ignored, as it has transformed since.
+func TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWasPutOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMDFCGame(t, testTransformingDFC())
+	id := engine.PutOntoBattlefield(g, 0, moonlitScout)
+	for range 2 {
+		if err := g.ActivateAbility(0, id, 0, engine.CastChoices{}); err != nil {
+			t.Fatalf("ActivateAbility returned unexpected error: %v", err)
+		}
+	}
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != moonlitHunter {
+		t.Errorf("Name = %q, want %q: the first ability did nothing (701.27g)", got, moonlitHunter)
+	}
+}

@@ -349,3 +349,12 @@ func Attach(g *Game, id, to ObjectID) bool {
 
 // Timestamp returns the object's timestamp (613.7d-e).
 func Timestamp(g *Game, id ObjectID) int { return g.objects[id].timestamp }
+
+// TransformPermanent transforms the permanent, as if a spell or ability had, and returns the permanents that did.
+func TransformPermanent(g *Game, id ObjectID) []ObjectID {
+	setUp(g)
+	if g.transform(id) {
+		return []ObjectID{id}
+	}
+	return nil
+}
