@@ -222,7 +222,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 
 // layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// in the form it was cast in, tapped, attached or bestowed ([Game.move]), its counters, tapped or untapped, what it is attached to and whether it is bestowed ([Game.unbestow]),
+// in the form it was cast in, tapped, attached or bestowed ([Game.move]), its counters, tapped or untapped, what it is attached to and whether it is bestowed ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.LayeredEffect] reads nothing else.
@@ -438,7 +438,7 @@ type zoneMove struct {
 	controller PlayerID
 	as         string   // the form it becomes, "" for itself: a prototyped spell becomes a prototyped permanent (719.3b), a land enters with the face played up (712.9)
 	tapped     bool     // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
-	attachTo   ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c)
+	attachTo   ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
 	bestowed   bool     // it enters the battlefield bestowed (702.103b)
 	altCost    string   // the alternative cost paid to cast the spell it was, which the permanent remembers (400.7d)
 }
@@ -451,8 +451,8 @@ type zoneMove struct {
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
 // [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
 //
-// An object that doesn't move returns the zero LeftZone: today, one that has ceased to exist, its card being another object now (400.7);
-// an Aura that can't enter attached (303.4g, 303.4i) and a move a replacement skips (614.6) will too. A token created enters through it as well (614.16),
+// An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
+// and an Aura that can't enter attached, which stays where it is ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too. A token created enters through it as well (614.16),
 // once the engine creates any.
 func (g *Game) move(m zoneMove) model.LeftZone {
 	id := m.id
@@ -463,10 +463,14 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	p := model.ProposedMove{Object: id, From: from, To: m.to, Controller: g.controllerIn(id, m.to, m.controller), Tapped: m.tapped}
 	g.replace(&p, g.replacements(m))
 	to := p.To
+	m.to, m.controller = to, p.Controller
+	if left, enters := g.attachingAsItEnters(&m); !enters {
+		return left
+	}
 	g.takeOut(id)
 	o := object{card: g.objects[id].card, zone: to, controller: g.controllerIn(id, to, p.Controller), enteredTurn: g.turn}
 	if to == zoneBattlefield {
-		o.form, o.tapped, o.attachedTo, o.bestowed = m.as, p.Tapped, m.attachTo, m.bestowed
+		o.form, o.tapped, o.bestowed = m.as, p.Tapped, m.bestowed
 		o.altCost = m.altCost
 	}
 	moved := g.putObject(o)
@@ -474,6 +478,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		library := g.zoneList(zoneLibrary, g.owner(moved))
 		copy((*library)[1:], (*library)[:len(*library)-1])
 		(*library)[0] = moved // 401.4
+	}
+	if to == zoneBattlefield && m.attachTo != 0 {
+		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h)
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
 	g.beginSimultaneous()
@@ -499,7 +506,8 @@ func (g *Game) removeObject(id ObjectID) {
 	g.record(model.LeftZone{Object: id, From: from})
 }
 
-// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4),
+// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4), what is attached to it becomes unattached
+// as the event ends ([Game.unattachFromLeft], 701.3d),
 // and what it was as it left is kept as its last known information (608.2h), so that the effects that applied to it no longer change it once they end.
 func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
@@ -515,6 +523,7 @@ func (g *Game) takeOut(id ObjectID) {
 	o.gone = true
 	if o.zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
+		g.leftHosts = append(g.leftHosts, id)
 		g.layersChanged()
 	}
 }

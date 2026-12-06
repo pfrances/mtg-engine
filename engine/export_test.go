@@ -343,3 +343,12 @@ func HasSubtype(g *Game, id ObjectID, subtype string) bool {
 
 // ObjectAsSeen returns the object as a card sees it, through its owner's view: what [model.View.Object] returns.
 func ObjectAsSeen(g *Game, id ObjectID) model.Object { return g.view(id, g.owner(id)).Object(id) }
+
+// Attach has a spell or ability attach the Aura or Equipment to the object (701.3a), and reports whether it moved.
+func Attach(g *Game, id, to ObjectID) bool {
+	setUp(g)
+	return g.attach(id, to)
+}
+
+// Timestamp returns the object's timestamp (613.7d-e).
+func Timestamp(g *Game, id ObjectID) int { return g.objects[id].timestamp }
