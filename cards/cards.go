@@ -14,7 +14,7 @@ func All() []*model.OracleCard {
 		lashwhipPredator(),
 		knightLuminary(),
 		gigastormTitan(),
-		magnificentEnd(),
+		magnificentEnd(), charixTheRagingIsle(), spectacleMage(),
 		embraceOblivion(),
 		diplomaticRelations(),
 		closeEncounter(),

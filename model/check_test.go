@@ -243,6 +243,26 @@ func using(cost string) model.CastFilter {
 	return func(_ model.View, c model.Casting) bool { return c.Cost == cost }
 }
 
+// TestRule601_3a_OnlyThePermissionFilterIsBlindToX checks 601.3a, 601.2f: the same filter, which reads the mana value with X chosen, is rejected as the filter
+// of a permission to cast, which applies before X is chosen, and accepted as the filter of a cost effect, which applies after.
+func TestRule601_3a_OnlyThePermissionFilterIsBlindToX(t *testing.T) {
+	t.Parallel()
+
+	atLeast5 := func(_ model.View, c model.Casting) bool { return c.Spell.ManaValue() >= 5 }
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	permission := artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: atLeast5}}}}})
+	if err := permission.Check(); err == nil {
+		t.Error("Check() of a permission whose filter reads X = nil, want an error")
+	}
+	cost := artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: atLeast5, Generic: -1}}}})
+	if err := cost.Check(); err != nil {
+		t.Errorf("Check() of a cost effect whose filter reads X = %v, want none", err)
+	}
+}
+
 // TestCheckRejectsCastingRulesThatReadX checks that a card is rejected when a filter of a rule about casting, or the mana values it names, reads X:
 // it is applied before X is chosen, and says the mana values it covers for the engine to solve for X instead (601.3a, 601.2f).
 // A filter may read whether the spell has X in its mana cost. It is rejected too when the clause that reads X holds only of some spells,

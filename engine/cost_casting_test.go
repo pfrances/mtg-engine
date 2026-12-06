@@ -211,3 +211,59 @@ func TestRule601_2f_ASpellCostsLessIfItTargetsATappedCreature(t *testing.T) {
 		})
 	}
 }
+
+// TestRule601_2f_ASpellCostsMoreIfItTargetsThePermanent checks 601.2f, 601.2c: Charix's "Spells your opponents cast that target Charix cost {2} more to cast"
+// reads the targets chosen, and only those of the spells its controller's opponents cast.
+func TestRule601_2f_ASpellCostsMoreIfItTargetsThePermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	charix := engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+	engine.AddMana(g, 0, engine.ColorWhite)
+
+	// Swords to Plowshares costs {W}: {2}{W} when it targets Charix, which one {W} doesn't pay.
+	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(charix))}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(Swords to Plowshares) at Charix with {W} error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Errorf("CastSpell(Swords to Plowshares) at another creature with {W} error = %v, want none", err)
+	}
+}
+
+// TestRule601_2f_ACostEffectReadsTheValueOfX checks 601.2f, 202.3e: Spectacle Mage's "Instant and sorcery spells you cast with mana value 5 or greater cost {1} less"
+// reads the mana value of Stroke of Genius, {X}{2}{U}, with the X chosen: 5 for X = 2, so that its cost, {2}{2}{U}, is {1} less, and 4 for X = 1, which isn't.
+func TestRule601_2f_ACostEffectReadsTheValueOfX(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		mage    bool
+		x       int
+		wantErr error
+	}{
+		{name: "mana_value_5", mage: true, x: 2},
+		{name: "mana_value_5_without_the_effect", x: 2, wantErr: engine.ErrNotEnoughMana},
+		{name: "mana_value_6", mage: true, x: 3, wantErr: engine.ErrNotEnoughMana}, // 6 mana less 1 is 5
+		{name: "mana_value_4", mage: true, x: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			if tc.mage {
+				engine.PutOntoBattlefield(g, 0, "Spectacle Mage")
+			}
+			stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
+			for range 4 {
+				engine.AddMana(g, 0, engine.ColorBlue)
+			}
+
+			err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: tc.x})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(Stroke of Genius, X = %d) with {U}{U}{U}{U} error = %v, want %v", tc.x, err, tc.wantErr)
+			}
+		})
+	}
+}
