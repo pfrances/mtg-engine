@@ -142,7 +142,7 @@ func (g *Game) applyCounters(table []layeredRow) {
 // withAbilities returns the permanents on the battlefield that have their abilities, once the layers are applied: the static abilities that change
 // the rules about casting spells and what they cost generate effects only while their permanent has them (604.2), and apply after the layers (613.11).
 func (g *Game) withAbilities() []ObjectID {
-	if g.layerSources == 0 && !slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.loseAll }) {
+	if !g.anyLayerSources() && !slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.loseAll }) {
 		return g.battlefield // no permanent can have lost its abilities
 	}
 	var ids []ObjectID

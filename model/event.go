@@ -33,6 +33,11 @@ type EnteredZone struct {
 	From, To Zone
 }
 
+// Transformed is a permanent having transformed (701.27a), which it still is: it has turned over to its other face (701.27c).
+type Transformed struct {
+	Object ObjectID
+}
+
 // DamageDealt is damage dealt to a player or a permanent (120.1).
 type DamageDealt struct {
 	Source ObjectID
@@ -77,6 +82,7 @@ const (
 	eventKindSpellCast
 	eventKindProliferated
 	eventKindAttackerDeclared
+	eventKindTransformed
 )
 
 func (StepBegan) kind() EventKinds        { return eventKindStepBegan }
@@ -87,6 +93,8 @@ func (BecameTarget) kind() EventKinds     { return eventKindBecameTarget }
 func (SpellCast) kind() EventKinds        { return eventKindSpellCast }
 func (Proliferated) kind() EventKinds     { return eventKindProliferated }
 func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }
+
+func (Transformed) kind() EventKinds { return eventKindTransformed }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

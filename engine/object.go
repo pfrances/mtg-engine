@@ -75,6 +75,8 @@ type object struct {
 	// attachedTo is the object the permanent is attached to (303.4b); 0 for none. bestowed reports whether the spell or permanent is bestowed (702.103b).
 	attachedTo ObjectID
 	bestowed   bool
+	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
+	turnedOver, sourceTurnedOver int
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -162,7 +164,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 
 // characteristicsAs returns the characteristics the object has, or would have, cast in the form ("" for itself), in layers.
 func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
-	if g.layerSources == 0 && len(g.copiable(id, as).SelfGrants) == 0 && !g.objects[id].bestowed {
+	if !g.anyLayerSources() && len(g.copiable(id, as).SelfGrants) == 0 && !g.objects[id].bestowed {
 		c := g.printed(id, as)
 		table := [1]layeredRow{{id: id, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -178,7 +180,7 @@ func (g *Game) characteristicsAs(id ObjectID, as string) characteristics {
 // with the grants to itself it would have on the stack (601.3d, 113.6e), as the caster is the one they call "you" (109.5).
 // Cast bestowed, it has them as the Aura it would be (702.103d).
 func (g *Game) beginningAs(id ObjectID, as string, bestowed bool, caster PlayerID) characteristics {
-	if g.layerSources == 0 && len(g.copiable(id, as).SelfGrants) == 0 && !bestowed {
+	if !g.anyLayerSources() && len(g.copiable(id, as).SelfGrants) == 0 && !bestowed {
 		return g.characteristicsAs(id, as)
 	}
 	return *rowOf(g.layeredAs(id, as, &beginning{id: id, as: as, bestowed: bestowed, caster: caster}), id).c
@@ -232,6 +234,18 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // A [model.LayeredEffect] reads nothing else.
 // TODO(#3): a change of control will have to call it too.
 func (g *Game) layersChanged() { g.generation++ }
+
+// anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
+// ([model.Statics].Layered, or a grant to itself): while none does, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
+// It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
+// is counted as what it is now, and nothing keeps a count by hand.
+func (g *Game) anyLayerSources() bool {
+	if g.layerSourcesAt != g.generation+1 {
+		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.def(id).inLayers() })
+		g.layerSourcesAt = g.generation + 1
+	}
+	return g.hasLayerSources
+}
 
 // ownForm returns the form the object is, "" for itself: the one it was cast in, if it was (601.3e).
 func (g *Game) ownForm(id ObjectID) string { return g.objects[id].form }
@@ -437,16 +451,13 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 
 // putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID) ObjectID {
-	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn})
+	return g.putObject(object{source: source, ability: ability, zone: zoneStack, controller: controller, enteredTurn: g.turn, sourceTurnedOver: g.objects[source].turnedOver})
 }
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
 	g.clock++
 	o.timestamp = g.clock
-	if o.zone == zoneBattlefield && g.faceDef(o.card, o.form).inLayers() {
-		g.layerSources++
-	}
 	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
@@ -568,9 +579,6 @@ func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
-		if g.def(id).inLayers() {
-			g.layerSources--
-		}
 	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))

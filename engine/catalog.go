@@ -41,7 +41,7 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 func newEntry(card *model.OracleCard) *entry {
 	e := &entry{face: *newFace(card.Front()), formsOnly: !card.CastAsItself()}
 	for _, f := range card.Forms() {
-		e.forms = append(e.forms, form{name: f.Name, face: newFace(f.Values), fromHand: f.FromHand, transformed: f.Transformed})
+		e.forms = append(e.forms, form{name: f.Name, face: newFace(f.Values), fromHand: f.FromHand, transformed: f.Transformed, back: f.Back})
 	}
 	return e
 }
