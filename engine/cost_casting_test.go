@@ -28,7 +28,7 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 }
 
 // costEffectCard returns a noncreature permanent with the name whose static ability adds generic mana to the cost of the spells the filter covers (611.3).
-func costEffectCard(name string, spells model.CastFilter, generic int) *model.OracleCard {
+func costEffectCard(name string, spells model.CostFilter, generic int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
 		Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: spells, Generic: generic}}},
@@ -176,5 +176,142 @@ func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
 	wantOffers(t, g, "Prototype Arbor")
 	if err := g.CastSpell(0, prototype, engine.CastChoices{Way: engine.CastWay{As: model.FormPrototype}}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(Prototype Arbor prototyped) error = %v, want %v", err, engine.ErrCantCastLand)
+	}
+}
+
+// TestRule601_2f_ASpellCostsLessIfItTargetsATappedCreature checks 601.2f, 601.2c: Magnificent End's "This spell costs {3} less to cast if it targets a tapped
+// creature" reads the target chosen, which the cost of a spell that is only begun (601.3) doesn't yet know.
+func TestRule601_2f_ASpellCostsLessIfItTargetsATappedCreature(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		tapped  bool
+		wantErr error
+	}{
+		{name: "tapped", tapped: true},
+		{name: "untapped", wantErr: engine.ErrNotEnoughMana},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			if tc.tapped {
+				engine.Tap(g, bears)
+			}
+			end := engine.PutInHand(g, 0, "Magnificent End")[0]
+			engine.AddMana(g, 0, engine.ColorWhite)
+			engine.AddMana(g, 0, engine.ColorWhite)
+
+			err := g.CastSpell(0, end, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(Magnificent End) with {W}{W} targeting a creature that is tapped = %v: error = %v, want %v", tc.tapped, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule601_2f_ASpellCostsMoreIfItTargetsThePermanent checks 601.2f, 601.2c: Charix's "Spells your opponents cast that target Charix cost {2} more to cast"
+// reads the targets chosen, and only those of the spells its controller's opponents cast.
+func TestRule601_2f_ASpellCostsMoreIfItTargetsThePermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	charix := engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
+	engine.AddMana(g, 0, engine.ColorWhite)
+
+	// Swords to Plowshares costs {W}: {2}{W} when it targets Charix, which one {W} doesn't pay.
+	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(charix))}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(Swords to Plowshares) at Charix with {W} error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Errorf("CastSpell(Swords to Plowshares) at another creature with {W} error = %v, want none", err)
+	}
+}
+
+// TestRule601_2f_ACostEffectReadsTheValueOfX checks 601.2f, 202.3e: Spectacle Mage's "Instant and sorcery spells you cast with mana value 5 or greater cost {1} less"
+// reads the mana value of Stroke of Genius, {X}{2}{U}, with the X chosen: 5 for X = 2, so that its cost, {2}{2}{U}, is {1} less, and 4 for X = 1, which isn't.
+func TestRule601_2f_ACostEffectReadsTheValueOfX(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		mage    bool
+		x       int
+		wantErr error
+	}{
+		{name: "mana_value_5", mage: true, x: 2},
+		{name: "mana_value_5_without_the_effect", x: 2, wantErr: engine.ErrNotEnoughMana},
+		{name: "mana_value_6", mage: true, x: 3, wantErr: engine.ErrNotEnoughMana}, // 6 mana less 1 is 5
+		{name: "mana_value_4", mage: true, x: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			if tc.mage {
+				engine.PutOntoBattlefield(g, 0, "Spectacle Mage")
+			}
+			stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
+			for range 4 {
+				engine.AddMana(g, 0, engine.ColorBlue)
+			}
+
+			err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: tc.x})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(Stroke of Genius, X = %d) with {U}{U}{U}{U} error = %v, want %v", tc.x, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule601_2f_ACostEffectReducesTheManaPaidForX checks 601.2f, 107.3: the value chosen for X is generic mana of the total cost before cost effects apply,
+// so that Krosan Drover's "Creature spells you cast with mana value 6 or greater cost {2} less" lowers the {X}{X} of Walking Ballista: X = 3 is {6}, then {4}.
+func TestRule601_2f_ACostEffectReducesTheManaPaidForX(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		mana    int
+		wantErr error
+	}{
+		{name: "enough", mana: 4},
+		{name: "not_enough", mana: 3, wantErr: engine.ErrNotEnoughMana},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Krosan Drover")
+			ballista := engine.PutInHand(g, 0, "Walking Ballista")[0]
+			for range tc.mana {
+				engine.AddMana(g, 0, engine.ColorColorless)
+			}
+
+			err := g.CastSpell(0, ballista, engine.CastChoices{X: 3})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("CastSpell(Walking Ballista, X = 3) with %d mana error = %v, want %v", tc.mana, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule601_2f_TotalCostEffectCountsX checks 601.2f, 107.3: Trinisphere raises the total cost, which holds the mana paid for X, to three:
+// Walking Ballista with X = 1 costs {2}, so {3}, not {3} more.
+func TestRule601_2f_TotalCostEffectCountsX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Trinisphere")
+	ballista := engine.PutInHand(g, 0, "Walking Ballista")[0]
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
+
+	if err := g.CastSpell(0, ballista, engine.CastChoices{X: 1}); err != nil {
+		t.Errorf("CastSpell(Walking Ballista, X = 1) with three mana error = %v, want none", err)
 	}
 }

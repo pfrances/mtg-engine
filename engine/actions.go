@@ -86,6 +86,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		cc := newCastCtx(p, id)
 		cands, _ := g.canBegin(cc)
 		for _, cand := range cands {
+			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost := g.totalCost(cc, cand)
 			actions = append(actions, Action{
 				Kind: ActionCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min()),

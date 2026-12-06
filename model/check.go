@@ -107,7 +107,7 @@ func (rs *CastRules) CostNames() []string {
 }
 
 // Check returns why the static abilities that are about casting spells can't be applied, if they can't: see [CastRules.Check];
-// the filter of one that changes what spells cost may no more read X, as it applies before X is chosen (601.2f).
+// the filter of one that changes what spells cost is a [CostFilter], which applies once X is chosen (601.2f) and may read it.
 // costs are the names of the alternative costs the card that has them has (118.9), which a filter may name.
 func (s *Statics) Check(costs ...string) error {
 	costs = append(s.Cast.CostNames(), costs...)
@@ -115,13 +115,13 @@ func (s *Statics) Check(costs ...string) error {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
 	}
 	for _, e := range s.Costs {
-		if err := blindToX(e.Spells, costs); err != nil {
-			return fmt.Errorf("a static ability that changes what spells cost: %w", err)
+		if e.Spells == nil {
+			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
 		}
 	}
 	for _, e := range s.TotalCosts {
-		if err := blindToX(e.Spells, costs); err != nil {
-			return fmt.Errorf("a static ability that applies to the total cost of spells: %w", err)
+		if e.Spells == nil {
+			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
 		}
 	}
 	return checkReplacements(s.Replacements)
