@@ -16,7 +16,6 @@ import (
 // TODO(707.12a): an effect that creates several copies and says "may cast" has the player choose for each one whether to cast it; the effects written so far make one.
 // TODO(707.13, 707.14): the copy of a card defined by name, or as it last existed in a graveyard (Garth One-Eye, Magar of the Magic Strings).
 // TODO(707.10): the copy of a card that another player owns is owned by that player here, and not by the player who casts it, as the copy of a spell is.
-// and cast from there: the permission and the choices don't depend on the object, so the copy needs only a way to be made first.
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {
