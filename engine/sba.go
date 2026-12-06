@@ -95,8 +95,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	return len(ceasing) > 0 || len(commanders) > 0 || len(dying) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
 }
 
-// tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7): they cease to exist the next time state-based actions are checked,
-// after the triggered abilities that saw them change zones have triggered (603.10a).
+// tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card in one other than the stack and the battlefield (704.5e, 707.10a):
+// they cease to exist the next time state-based actions are checked, after the triggered abilities that saw them change zones have triggered (603.10a).
 func (g *Game) tokensOffBattlefield() []ObjectID {
 	var tokens []ObjectID
 	zones := slices.Concat(g.exile, g.Stack())
@@ -105,7 +105,8 @@ func (g *Game) tokensOffBattlefield() []ObjectID {
 		zones = slices.Concat(zones, pl.library, pl.hand, pl.graveyard, pl.commandZone)
 	}
 	for _, id := range zones {
-		if g.cards[g.objects[id].card].token && !g.isAbility(id) {
+		c := g.cards[g.objects[id].card]
+		if (c.token || c.copy && g.objects[id].zone != zoneStack) && !g.isAbility(id) {
 			tokens = append(tokens, id)
 		}
 	}

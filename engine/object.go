@@ -14,6 +14,9 @@ type card struct {
 	commander bool     // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1), which an effect creates ([Game.createToken]) and which ceases to exist anywhere but on the battlefield (704.5d).
 	token bool
+	// copy reports whether it is a copy of a card (707.12), which an effect creates ([Game.copyCard]) and which ceases to exist in a zone other than the stack and the battlefield (704.5e, 707.10a);
+	// as a permanent spell resolves, it becomes a token (608.3f).
+	copy bool
 	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.
 	triggerZones model.ZoneSet
 	triggerKinds model.EventKinds
@@ -548,6 +551,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	var copying *face
 	if to == zoneBattlefield && p.AsCopy != nil {
 		copying = g.copyingAsItEnters(m, p.AsCopy)
+	}
+	if to == zoneBattlefield && g.cards[g.objects[id].card].copy {
+		g.cards[g.objects[id].card].copy, g.cards[g.objects[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
 	g.takeOut(id)
 	if from == zoneNone && to != zoneBattlefield {
