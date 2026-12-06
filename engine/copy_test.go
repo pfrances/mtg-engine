@@ -458,3 +458,24 @@ func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
 		t.Errorf("options to copy = %v, want %v: only what was already on the battlefield", options, want)
 	}
 }
+
+// TestRule107_3m_ThePermanentsXIsZero checks 107.3m, 202.3e: Walking Ballista cast with X 2 is a permanent whose X is 0, with mana value 0,
+// though it still had its costs paid (400.7d).
+func TestRule107_3m_ThePermanentsXIsZero(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Glorious Anthem") // so that the 0/0 Ballista survives
+	c := engine.ColorColorless
+	mustCastWith(t, g, 0, "Walking Ballista", engine.CastChoices{X: 2}, c, c, c, c)
+	mustResolveStack(t, g)
+	perms := g.Permanents(0)
+	ballista := perms[len(perms)-1]
+
+	if got := engine.ObjectAsSeen(g, ballista).X; got != 0 {
+		t.Errorf("X of the permanent = %d, want 0", got)
+	}
+	if got := engine.ManaValue(g, ballista); got != 0 {
+		t.Errorf("ManaValue = %d, want 0", got)
+	}
+}

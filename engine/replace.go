@@ -54,9 +54,7 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 			}
 		}
 	}
-	if g.objects[id].zone == zoneStack {
-		rs = append(rs, g.objects[id].replacements...) // the permission's apply to a spell cast this way, not the permanent it becomes
-	}
+	rs = append(rs, g.objects[id].replacements...)
 	return append(rs, before.statics...)
 }
 

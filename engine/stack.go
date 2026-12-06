@@ -221,11 +221,13 @@ func (g *Game) resolveTop() {
 }
 
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
-// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the record of its cast (400.7d).
+// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d).
+// The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
 func (g *Game) asPermanent(id ObjectID) zoneMove {
-	st := g.objects[id].objectState
+	o := &g.objects[id]
+	st := o.objectState
 	st.zone = zoneBattlefield
-	return zoneMove{id: id, enters: st, cast: g.objects[id].castRecord}
+	return zoneMove{id: id, enters: st, cast: castRecord{altCost: o.altCost, paid: o.paid}}
 }
 
 // spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):

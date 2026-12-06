@@ -42,8 +42,8 @@ type objectState struct {
 
 // castRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
 // and X, the alternative cost paid and what was sacrificed or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
-// by the layers, so it is no part of the [objectState]. The permanent a spell becomes keeps it (400.7d), and a copy of a spell would copy it (707.10).
-// Its slices are read-only once chosen, so shared by clones and by the permanent.
+// by the layers, so it is no part of the [objectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
+// no modes or targets; a copy of a spell would copy it all (707.10). Its slices are read-only once chosen, so shared by clones.
 type castRecord struct {
 	// modes are the modes chosen (601.2b, 603.3c), by index and in the order printed (700.2d), and targets the targets chosen for each instance of the word
 	// "target" in them (601.2c, 603.3d), in order (115.1).
@@ -550,7 +550,7 @@ type zoneMove struct {
 	// permanent a spell becomes keeps (400.7a). In another zone, an object is its owner's and itself (108.4a, 400.3), whatever it says.
 	enters objectState
 	// cast is the record of the spell's cast it enters with: the spell put on the stack has the choices made casting it (601.2b-h), and the permanent it becomes
-	// keeps them (400.7d). It is dropped in another zone.
+	// the costs paid (400.7d). It is dropped in another zone.
 	cast     castRecord
 	tapped   bool     // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
 	attachTo ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
