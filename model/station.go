@@ -14,3 +14,41 @@ func Station() ActivatedAbility {
 		}),
 	}
 }
+
+// StationSymbol is a station symbol with the text of its striation (722.2): "{N+}[abilities]" and, with a power and toughness box, "{N+}[abilities][P/T]".
+type StationSymbol struct {
+	// N is the number of charge counters from which the permanent has what follows (722.2a).
+	N int
+	// Keywords are the keyword abilities it has then; Static are its other static abilities that modify characteristics, each of which applies only as long as the permanent
+	// has N or more charge counters on it: their Objects needn't say so.
+	Keywords KeywordSet
+	Static   []LayeredEffect
+	// PT is its power and toughness box, if it has one: the permanent is then a creature with those as its base power and toughness in addition to its other types (722.2b).
+	PT *PT
+}
+
+// Stations returns the static abilities that modify characteristics which the station symbols of a station card are (722.2), as a card's [Statics].Layered has them.
+func Stations(symbols ...StationSymbol) []LayeredEffect {
+	var effects []LayeredEffect
+	for _, s := range symbols {
+		charged := func(v View) bool { return v.Object(v.Source()).Counters[CounterKindCharge] >= s.N }
+		if s.Keywords != 0 || s.PT != nil {
+			own := LayeredEffect{
+				Objects:     func(v View, o Object) bool { return o.ID == v.Source() && charged(v) },
+				AddKeywords: s.Keywords,
+			}
+			if s.PT != nil {
+				pt := *s.PT
+				own.AddTypes = NewTypeSet(CardTypeCreature)
+				own.SetPT = func(View, Object) PT { return pt }
+			}
+			effects = append(effects, own)
+		}
+		for _, e := range s.Static {
+			objects := e.Objects
+			e.Objects = func(v View, o Object) bool { return charged(v) && objects(v, o) }
+			effects = append(effects, e)
+		}
+	}
+	return effects
+}

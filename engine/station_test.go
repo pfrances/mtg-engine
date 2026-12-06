@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const lumenClassFrigate = "Lumen-Class Frigate"
@@ -61,5 +62,40 @@ func TestRule702_184a_StationIsActivatedAsASorceryWithAnotherUntappedCreatureYou
 	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
 	if err := activateStation(g, 0, frigate, bears); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(station) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+}
+
+// TestRule722_2_ASpacecraftHasTheAbilitiesOfTheStationSymbolsItHasChargeCountersFor checks 722.2a, 722.2b, 722.2c, 613.1d, 613.1f, 613.4b, 613.4c: Lumen-Class Frigate is an artifact
+// without power and toughness; with 2 charge counters other creatures its controller controls get +1/+1; with 12 it is also a 3/5 artifact creature with flying and lifelink.
+func TestRule722_2_ASpacecraftHasTheAbilitiesOfTheStationSymbolsItHasChargeCountersFor(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	frigate := engine.PutOntoBattlefield(g, 0, lumenClassFrigate)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	artifact := model.NewTypeSet(model.CardTypeArtifact)
+
+	charged := 0
+	for _, tc := range []struct {
+		counters        int // the total
+		wantTypes       model.TypeSet
+		wantBearsPower  int
+		wantPT          [2]int
+		wantFlyLifelink bool
+	}{
+		{counters: 0, wantTypes: artifact, wantBearsPower: 2},
+		{counters: 1, wantTypes: artifact, wantBearsPower: 2},
+		{counters: 2, wantTypes: artifact, wantBearsPower: 3},
+		{counters: 11, wantTypes: artifact, wantBearsPower: 3},
+		{counters: 12, wantTypes: artifact | model.NewTypeSet(model.CardTypeCreature), wantBearsPower: 3, wantPT: [2]int{3, 5}, wantFlyLifelink: true},
+	} {
+		engine.PutCounters(g, frigate, engine.CounterKindCharge, tc.counters-charged)
+		charged = tc.counters
+		o := engine.ObjectAsSeen(g, frigate)
+		flyLifelink := o.Keywords.Has(model.KeywordFlying) && o.Keywords.Has(model.KeywordLifelink)
+		if got := [2]int{o.Power, o.Toughness}; o.Types != tc.wantTypes || g.Power(bears) != tc.wantBearsPower || got != tc.wantPT || flyLifelink != tc.wantFlyLifelink {
+			t.Errorf("with %d charge counters: types %v, Bears power %d, Spacecraft %v, flying and lifelink %t; want types %v, %d, %v, %t",
+				tc.counters, o.Types, g.Power(bears), got, flyLifelink, tc.wantTypes, tc.wantBearsPower, tc.wantPT, tc.wantFlyLifelink)
+		}
 	}
 }
