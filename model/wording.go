@@ -24,6 +24,12 @@ func LeavesTheBattlefield(f ObjectFilter) TriggerCondition[LeftZone] {
 	return Each(func(v View, e LeftZone) bool { return e.From == ZoneBattlefield && f.Matches(v, v.Object(e.Object)) }).Described("whenever a permanent leaves the battlefield")
 }
 
+// TransformsInto is "whenever [a permanent] transforms into a permanent with a quality" (701.27f): the ability triggers if the permanent transforms and matches the filter
+// immediately after it does so.
+func TransformsInto(f ObjectFilter) TriggerCondition[Transformed] {
+	return Each(func(v View, e Transformed) bool { return f.Matches(v, v.Object(e.Object)) }).Described("whenever a permanent transforms")
+}
+
 // Attacks is "whenever [a creature] attacks" (508.3a).
 func Attacks(f ObjectFilter) TriggerCondition[AttackerDeclared] {
 	return Each(func(v View, e AttackerDeclared) bool { return f.Matches(v, v.Object(e.Attacker)) }).Described("whenever a creature attacks")

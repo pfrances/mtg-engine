@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // otherFace returns the form the permanent turns over to when it transforms (701.27a): the back face of its double-faced card if its front face is up,
 // the front one, "", if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d).
@@ -42,5 +46,6 @@ func (g *Game) transform(id ObjectID) bool {
 	}
 	g.setFace(id, face)
 	g.objects[id].turnedOver++
+	g.record(model.Transformed{Object: id})
 	return true
 }

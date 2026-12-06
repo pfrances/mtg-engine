@@ -14,19 +14,20 @@ const (
 	moonlitHunter = "Test Moonlit Hunter"
 )
 
-// transformThis is "Transform this permanent."
-var transformThis = model.Do(func(ctx model.Ctx) { ctx.Transform(ctx.Source()) })
+// transformThis is "Transform this permanent.".
+func transformThis() model.Effect { return model.Do(func(ctx model.Ctx) { ctx.Transform(ctx.Source()) }) }
 
 // testTransformingDFC is a nonmodal double-faced card: a 1/1 creature with "{0}: Transform this permanent" whose back face, a 2/2 creature
-// of the same ability, also has "Creatures you control get +1/+1."
+// of the same ability, also has "Creatures you control get +1/+1.".
 func testTransformingDFC() *model.OracleCard {
 	front := model.Permanent(model.CopiableValues{
 		Name: moonlitScout, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Activated: []model.ActivatedAbility{{Effect: transformThis}},
+		Activated: []model.ActivatedAbility{{Effect: transformThis()}},
 	})
 	back := model.Permanent(model.CopiableValues{
 		Name: moonlitHunter, Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorGreen),
-		Activated: []model.ActivatedAbility{{Effect: transformThis}},
+		Activated: []model.ActivatedAbility{{Effect: transformThis()}},
+		Triggered: []model.TriggeredAbility{model.Whenever(model.TransformsInto(model.ObjectFilter{This: true}), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
@@ -146,5 +147,43 @@ func TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWa
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != moonlitHunter {
 		t.Errorf("Name = %q, want %q: the first ability did nothing (701.27g)", got, moonlitHunter)
+	}
+}
+
+// TestRule701_27f_ATransformsIntoAbilityTriggersOnTheFaceItHasAfterwards checks 701.27f, 603.2: the back face's "whenever this permanent transforms" triggers as it turns over to it,
+// and not as it turns back to the front face, which has no such ability.
+func TestRule701_27f_ATransformsIntoAbilityTriggersOnTheFaceItHasAfterwards(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMDFCGame(t, testTransformingDFC())
+	id := engine.PutOntoBattlefield(g, 0, moonlitScout)
+	life := g.Life(0)
+	mustActivateTransform(t, g, id)
+	if got, want := g.Life(0), life+1; got != want {
+		t.Errorf("Life(0) after transforming into the back face = %d, want %d", got, want)
+	}
+	mustActivateTransform(t, g, id)
+	if got, want := g.Life(0), life+1; got != want {
+		t.Errorf("Life(0) after transforming back = %d, want %d", got, want)
+	}
+}
+
+// TestRule712_15_APermanentThatEnteredTransformedTurnsOverToItsFrontFace checks 712.15, 712.10, 701.27c, 202.3b: Luminous Phantom, which entered with its back face up,
+// transforms to Lunarch Veteran, the same object, whose mana value is 1 either way.
+func TestRule712_15_APermanentThatEnteredTransformedTurnsOverToItsFrontFace(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	id := lastIn(g.Permanents(0))
+	if got := engine.TransformPermanent(g, id); len(got) != 1 {
+		t.Fatalf("Transform(%s) = %v, want it transformed", g.Name(id), got)
+	}
+	if got := g.Name(id); got != lunarchVeteran {
+		t.Errorf("Name = %q, want %q", got, lunarchVeteran)
+	}
+	if got := engine.ManaValue(g, id); got != 1 {
+		t.Errorf("ManaValue = %d, want 1", got)
 	}
 }
