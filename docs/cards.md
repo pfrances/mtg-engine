@@ -11,4 +11,3 @@ Take it from Scryfall (`https://api.scryfall.com/cards/named?exact=<name>`) and 
 - **Build vocabulary by composition, not combination.** A trigger is a quantifier, an event and a recipient. "A" triggers once per occurrence (603.2c); "one or more" triggers once per event. Each event is one function that takes its quantified parts.
   - Don't add a constructor that bakes several parts together, such as `OneOrMoreCreaturesYouControlDealCombatDamageToPlayers`.
   - Keep one way to say one thing: two spellings that behave differently are a trap.
-  - Don't add "modifier" types.
