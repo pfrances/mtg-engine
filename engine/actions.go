@@ -161,6 +161,7 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 		if !paid {
 			need.Generic--
 		}
+		need.Generic -= g.extraManaOf(src) // a source of {C}{C} pays {2}
 	}
 	for _, n := range need.Symbols {
 		if n > 0 {
@@ -168,4 +169,20 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int) bool {
 		}
 	}
 	return need.Generic <= 0
+}
+
+// extraManaOf returns how many more mana than one the permanent adds with its mana ability that adds the most, as Sol Ring's {C}{C} does.
+func (g *Game) extraManaOf(id ObjectID) int {
+	most := 1
+	for _, a := range g.characteristics(id).abilities {
+		if a.Mana.Kind != model.ManaAbilityKindFixed {
+			continue
+		}
+		total := 0
+		for _, n := range a.Mana.Mana {
+			total += n
+		}
+		most = max(most, total)
+	}
+	return most - 1
 }

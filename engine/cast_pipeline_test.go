@@ -766,3 +766,13 @@ func TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack(t *test
 		})
 	}
 }
+
+// TestRule118_3_ActionsCountsAllTheManaOfASource checks 118.3, 605.3b: Sol Ring: its {C}{C} pays Arcane Signet's {2}, as the cast does when the mana is needed.
+func TestRule118_3_ActionsCountsAllTheManaOfASource(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 0, "Arcane Signet")
+	engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	wantOffers(t, g, "Arcane Signet", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2), Payable: true})
+}
