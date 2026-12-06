@@ -6,7 +6,7 @@ import "mtg-engine/model"
 // and returns all the cards exiled, in order, and the last one if it is that card (0 if the library ran out first).
 func exileUntilNonland(ctx model.Ctx, values model.Numbers) (exiled []model.ObjectID, found model.ObjectID) {
 	for {
-		top := became(ctx.ExileTop(1, ctx.You()))
+		top := model.Became(ctx.ExileTop(1, ctx.You()))
 		if len(top) == 0 {
 			return exiled, 0
 		}

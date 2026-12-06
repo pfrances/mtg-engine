@@ -14,7 +14,7 @@ func shikoParagonOfTheWay() *model.OracleCard {
 		Subtypes: model.ListOf("Spirit", "Dragon"), Power: 4, Toughness: 5,
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance),
 		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(this()), model.On(model.TargetCardIn(model.ZoneGraveyard, target), func(ctx model.Ctx, targets []model.ObjectID) {
-			for _, exiled := range became(ctx.Exile(targets...)) {
+			for _, exiled := range model.Became(ctx.Exile(targets...)) {
 				ctx.MayCastWithoutPaying(ctx.CopyCard(exiled), model.AtLeast(0)) // "Copy it, then you may cast the copy" (707.12)
 			}
 		}))},
