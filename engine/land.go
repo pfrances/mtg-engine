@@ -53,8 +53,8 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face string) error {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
 	}
 	pl.landsPlayed++
-	g.moveObjectAs(id, zoneBattlefield, p, face) // it enters with the face up it was played as (712.9)
-	g.retainPriority()                           // 117.3c: playing a land is a special action (116.2a)
+	g.move(zoneMove{id: id, to: zoneBattlefield, controller: p, as: face}) // it enters with the face up it was played as (712.9)
+	g.retainPriority()                                                     // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 

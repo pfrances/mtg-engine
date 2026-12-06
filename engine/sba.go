@@ -70,17 +70,17 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.addCounters(id, CounterKindMinusOneMinusOne, -n)
 	}
 	for _, id := range commanders {
-		g.moveObject(id, zoneCommand, g.owner(id)) // 903.9a
+		g.move(zoneMove{id: id, to: zoneCommand}) // 903.9a
 	}
 	for _, id := range unattached {
-		g.moveObject(id, zoneGraveyard, g.owner(id)) // 704.5m
+		g.move(zoneMove{id: id, to: zoneGraveyard}) // 704.5m
 	}
 	for _, id := range unbestowed {
 		g.unbestow(id) // 702.103f
 	}
 	for _, id := range dying {
 		// 704.5f, or 704.5g and 701.8a: destroyed; either way it goes to its owner's graveyard (404.2).
-		g.moveObject(id, zoneGraveyard, g.owner(id))
+		g.move(zoneMove{id: id, to: zoneGraveyard})
 	}
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	for _, p := range losing {

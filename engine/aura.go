@@ -37,17 +37,13 @@ func (g *Game) resolveAura(id ObjectID) {
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
 		if bestowed {
 			g.objects[id].bestowed = false
-			g.moveObjectAs(id, zoneBattlefield, g.controller(id), g.objects[id].form) // 608.3a
+			g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form}) // 608.3a
 			return
 		}
-		g.moveObject(id, zoneGraveyard, g.owner(id))
+		g.move(zoneMove{id: id, to: zoneGraveyard})
 		return
 	}
-	g.beginSimultaneous()
-	perm := g.moveObjectAs(id, zoneBattlefield, g.controller(id), g.objects[id].form)
-	g.objects[perm].attachedTo, g.objects[perm].bestowed = g.objects[id].targets[0][0].Object, bestowed
-	g.layersChanged() // an effect's filter may read it
-	g.endSimultaneous()
+	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, bestowed: bestowed})
 }
 
 // illegalAuras returns the Auras on the battlefield attached to an illegal object or to none, which state-based actions put into their owners' graveyards (704.5m),

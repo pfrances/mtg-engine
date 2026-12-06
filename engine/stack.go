@@ -95,7 +95,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
-	spell := g.moveObject(id, zoneStack, p)
+	spell := g.move(zoneMove{id: id, to: zoneStack, controller: p}).Became
 	g.objects[spell].exileInstead = cand.perm.r.ExileInstead
 	g.objects[spell].form = cand.Way.As                       // 601.3e
 	g.setChoices(spell, choices.Modes, choices.Targets)       // 601.2b-c
@@ -163,7 +163,7 @@ func (g *Game) resolveTop() {
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
 		warped := g.objects[top].warped
-		perm := g.moveObjectAs(top, zoneBattlefield, g.controller(top), g.objects[top].form) // 608.3a; prototyped, it stays so (719.3b)
+		perm := g.move(zoneMove{id: top, to: zoneBattlefield, controller: g.controller(top), as: g.objects[top].form}).Became // 608.3a; prototyped, it stays so (719.3b)
 		if warped {
 			g.scheduleWarpExile(perm) // 702.185a
 		}
@@ -173,12 +173,12 @@ func (g *Game) resolveTop() {
 		}
 		switch {
 		case g.objects[top].exileInstead:
-			g.moveObject(top, zoneExile, g.owner(top)) // 614.1a: "exile it instead"
+			g.move(zoneMove{id: top, to: zoneExile}) // 614.1a: "exile it instead"
 		case g.isAdventure(top):
-			card := g.moveObject(top, zoneExile, g.owner(top)) // 716.3d
+			card := g.move(zoneMove{id: top, to: zoneExile}).Became // 716.3d
 			g.objects[card].adventured, g.objects[card].adventurer = true, g.controller(top)
 		default:
-			g.moveObject(top, zoneGraveyard, g.owner(top)) // 608.2n
+			g.move(zoneMove{id: top, to: zoneGraveyard}) // 608.2n
 		}
 	}
 	g.resolving = false

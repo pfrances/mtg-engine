@@ -157,7 +157,7 @@ func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID
 	}
 	g.beginSimultaneous()
 	for _, id := range chosen {
-		sacrificed = append(sacrificed, model.LeftZone{Object: id, Became: g.sacrifice(id), From: zoneBattlefield, To: zoneGraveyard})
+		sacrificed = append(sacrificed, g.sacrifice(id))
 	}
 	g.endSimultaneous()
 	return sacrificed
@@ -173,5 +173,8 @@ func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resol
 	return chosen
 }
 
-// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what it becomes; it isn't destroyed.
-func (g *Game) sacrifice(id ObjectID) ObjectID { return g.moveObject(id, zoneGraveyard, g.owner(id)) }
+// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
+// a replacement may put it elsewhere (614.1a). It isn't destroyed.
+func (g *Game) sacrifice(id ObjectID) model.LeftZone {
+	return g.move(zoneMove{id: id, to: zoneGraveyard})
+}

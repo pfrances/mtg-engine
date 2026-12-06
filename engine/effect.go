@@ -274,11 +274,11 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 		}
 	case EffectKindExile:
 		id := ctx.targets[e.Target].Object
-		g.moveObject(id, zoneExile, g.owner(id))
+		g.move(zoneMove{id: id, to: zoneExile})
 	case EffectKindCounter: // 701.6a
 		id := ctx.targets[e.Target].Object
 		if g.canBeCountered(id) {
-			g.moveObject(id, zoneGraveyard, g.owner(id))
+			g.move(zoneMove{id: id, to: zoneGraveyard})
 		}
 	case EffectKindDestroy:
 		g.destroy(ctx.targets[e.Target].Object)
@@ -288,7 +288,7 @@ func (g *Game) apply(e Effect, ctx *ResolveCtx) {
 			switch {
 			case found == 0:
 			case e.Kind == EffectKindSearchToHand:
-				g.moveObject(found, zoneHand, p)
+				g.move(zoneMove{id: found, to: zoneHand})
 			default:
 				g.putOntoBattlefield(found, p, e.Tapped)
 			}
@@ -321,7 +321,7 @@ func (g *Game) canBeCountered(id ObjectID) bool {
 // destroy moves the permanent from the battlefield to its owner's graveyard (701.8a), unless it has indestructible (702.12b).
 func (g *Game) destroy(id ObjectID) {
 	if !g.hasKeyword(id, KeywordIndestructible) {
-		g.moveObject(id, zoneGraveyard, g.owner(id))
+		g.move(zoneMove{id: id, to: zoneGraveyard})
 	}
 }
 
@@ -479,13 +479,10 @@ func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 	return o.Object
 }
 
-// putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b).
-// It is tapped as it enters, before the batch of events closes, so that triggered abilities see it tapped.
-func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) {
-	g.beginSimultaneous()
-	perm := g.moveObject(id, zoneBattlefield, p)
-	g.setTapped(perm, tapped)
-	g.endSimultaneous()
+// putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b), and returns what happened.
+// It is tapped as it enters, so that triggered abilities see it tapped.
+func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) model.LeftZone {
+	return g.move(zoneMove{id: id, to: zoneBattlefield, controller: p, tapped: tapped})
 }
 
 // shuffle randomizes the order of player p's library (701.24a).
