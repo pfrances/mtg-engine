@@ -32,7 +32,7 @@ func TestRule303_4a_AnAuraSpellTargetsWhatItsEnchantAllows(t *testing.T) {
 	aura := engine.PutInHand(g, 0, "Holy Strength")[0]
 	engine.AddMana(g, 0, W)
 
-	if got := g.CastOptions(0, aura, 0).Modes; len(got) != 1 || !slices.Equal(got[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(bears)}) {
+	if got := g.CastOptions(0, aura, engine.CastChoices{}).Modes; len(got) != 1 || !slices.Equal(got[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(bears)}) {
 		t.Errorf("CastOptions(0, Holy Strength).Modes = %+v, want one target among the creatures only", got)
 	}
 	if err := g.CastSpell(0, aura, engine.CastChoices{}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
