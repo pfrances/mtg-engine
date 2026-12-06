@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -97,5 +98,40 @@ func TestRule722_2_ASpacecraftHasTheAbilitiesOfTheStationSymbolsItHasChargeCount
 			t.Errorf("with %d charge counters: types %v, Bears power %d, Spacecraft %v, flying and lifelink %t; want types %v, %d, %v, %t",
 				tc.counters, o.Types, g.Power(bears), got, flyLifelink, tc.wantTypes, tc.wantBearsPower, tc.wantPT, tc.wantFlyLifelink)
 		}
+	}
+}
+
+// TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard checks Fell Gravship, 701.17a, 603.6a: as it enters, its controller mills three cards, then returns a creature
+// or Spacecraft card from their graveyard to their hand, one they chose among those there, the cards milled included, and no other card.
+func TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionReturnToHand {
+			return nil
+		}
+		for i, o := range c.Options {
+			if g.Name(o.Object) == "Grizzly Bears" {
+				return []int{i}
+			}
+		}
+		return nil
+	}})
+	engine.PutInGraveyard(g, 0, "Opt")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	engine.PutOnTopOfLibrary(g, 0, "Island", "Island", "Island")
+	library := g.LibrarySize(0)
+
+	mustCastWith(t, g, 0, "Fell Gravship", engine.CastChoices{}, engine.ColorBlack, engine.ColorColorless, engine.ColorColorless)
+	mustResolveStack(t, g)
+
+	if got := library - g.LibrarySize(0); got != 3 {
+		t.Errorf("cards milled = %d, want 3", got)
+	}
+	if got := names(g, g.Hand(0)); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Hand(0) = %q, want Grizzly Bears returned to it", got)
+	}
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Opt") || len(got) != 4 {
+		t.Errorf("Graveyard(0) = %q, want the Opt, the three Islands milled", got)
 	}
 }

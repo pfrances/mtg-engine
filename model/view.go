@@ -18,6 +18,8 @@ type View interface {
 	Permanents(f ObjectFilter) []ObjectID
 	// Hand returns the cards in the player's hand that match (402.1): "land cards".
 	Hand(p PlayerID, f ObjectFilter) []ObjectID
+	// Graveyard returns the cards in the player's graveyard that match (404.1), the top one last: "creature cards".
+	Graveyard(p PlayerID, f ObjectFilter) []ObjectID
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
@@ -74,6 +76,8 @@ type Ctx interface {
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone
+	// Mill puts the top n cards of the library of each of the players into their graveyard (701.17a), or all of them if there are fewer, and returns what happened.
+	Mill(n int, players ...PlayerID) []LeftZone
 	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.
 	ExileTop(n int, players ...PlayerID) []LeftZone
 	// GainLife has the players gain n life each (119.3), and returns the life gained in all.

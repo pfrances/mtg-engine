@@ -44,6 +44,13 @@ func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
 func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.battlefield, &f) }
 
+func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
+	if !v.g.isPlayer(p) {
+		return nil
+	}
+	return v.matching(v.g.Graveyard(p), &f)
+}
+
 func (v *view) Hand(p PlayerID, f ObjectFilter) []ObjectID { return v.matching(v.g.Hand(p), &f) }
 
 // matching returns the objects that match the filter, in a slice of its own.
@@ -296,6 +303,16 @@ func (r *resolution) ExileTop(n int, players ...PlayerID) []model.LeftZone {
 		ids = append(ids, library[:min(max(n, 0), len(library))]...)
 	})
 	return r.Exile(ids...)
+}
+
+func (r *resolution) Mill(n int, players ...PlayerID) []model.LeftZone {
+	var ids []ObjectID
+	r.each(players, func(p PlayerID) {
+		library := slices.Clone(r.g.players[p].library)
+		slices.Reverse(library)
+		ids = append(ids, library[:min(max(n, 0), len(library))]...)
+	})
+	return r.move(ids, zoneGraveyard, r.isNotAbility)
 }
 
 func (r *resolution) GainLife(n int, players ...PlayerID) int {

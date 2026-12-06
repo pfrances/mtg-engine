@@ -94,3 +94,10 @@ func basicLand() model.ObjectFilter {
 	f.Supertypes = model.NewSupertypeSet(model.SupertypeBasic)
 	return f
 }
+
+// creatureOrSpacecraft is "creature or Spacecraft".
+func creatureOrSpacecraft() model.ObjectFilter {
+	return where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool {
+		return o.Types.Has(model.CardTypeCreature) || o.Subtypes.Has("Spacecraft")
+	})
+}
