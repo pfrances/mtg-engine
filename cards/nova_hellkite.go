@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 // Flying, haste
 // When this creature enters, it deals 1 damage to target creature an opponent controls.
-// Warp {2}{R}
+// Warp {2}{R}.
 func novaHellkite() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Nova Hellkite", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},

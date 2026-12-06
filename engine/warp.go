@@ -80,8 +80,8 @@ func (g *Game) triggerWarpExiles() {
 			effect := warpExileEffect(w.permanent)
 			g.triggerings++
 			g.pending = append(g.pending, pendingTrigger{
-				TriggeredAbility: TriggeredAbility{Source: w.permanent, Ability: -1, ID: g.triggerings, Condition: "warp"},
-				controller:       g.controller(w.permanent), ability: &Ability{effect: &effect},
+				Source: w.permanent, Ability: -1, ID: g.triggerings, Condition: "warp",
+				controller: g.controller(w.permanent), ability: &Ability{effect: &effect},
 			})
 		}
 	}

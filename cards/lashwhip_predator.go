@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 // This spell costs {2} less to cast if your opponents control three or more creatures.
-// Reach
+// Reach.
 func lashwhipPredator() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Lashwhip Predator", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
