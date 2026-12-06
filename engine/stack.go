@@ -166,7 +166,6 @@ func (g *Game) recordTargeted(id ObjectID) {
 
 // pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
 // The object is what it is the cost of.
-// TODO(#6): let the player choose which mana pays the generic part.
 func (g *Game) pay(p PlayerID, id ObjectID, cost ManaCost) {
 	pool := &g.players[p].pool
 	for color, n := range cost.Symbols {

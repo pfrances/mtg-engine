@@ -58,7 +58,6 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 
 // commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
-// TODO(#16): let the owner leave it there.
 // TODO(#17): 903.9b, once an effect can put a commander into its owner's hand or library.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
