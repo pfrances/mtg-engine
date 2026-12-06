@@ -549,11 +549,14 @@ func prohibited(fs []forbidding) error {
 // X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a), and the candidate may begin
 // if there is one. With X 0 by the rules (107.3b), or a cost without X, it is checked as [Game.checkChosen] does.
 func (g *Game) checkBeginning(cc *castCtx, cand candidate) (XValues, error) {
-	k, err := g.checkStages(cc, cand, true)
-	if err != nil || !k.s.choosing {
+	c := g.casting(cc, cand)
+	s := chosenX(cand, c)
+	s.choosing = c.Spell.ManaCost.X > 0 && !xIsZero(cand, c) // 601.3a: X isn't chosen yet
+	k, err := g.checkStages(cc, cand, c, s)
+	if err != nil || !s.choosing {
 		return k.chosen(err)
 	}
-	allowed := func(fs []forbidding) XValues { return k.s.allowed(k.limit, manaValuesOf(fs)) }
+	allowed := func(fs []forbidding) XValues { return s.allowed(k.limit, manaValuesOf(fs)) }
 	xs := allowed(k.forbids)
 	if xs.None() {
 		return xs, prohibited(leavingNoX(k.forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
@@ -564,7 +567,8 @@ func (g *Game) checkBeginning(cc *castCtx, cand candidate) (XValues, error) {
 // checkChosen returns why the player can't cast the candidate with the value of X they chose, through stages 1 to 3, as a [CastError], or nil (601.2e);
 // xs is then that value, for a cost with X.
 func (g *Game) checkChosen(cc *castCtx, cand candidate) (XValues, error) {
-	k, err := g.checkStages(cc, cand, false)
+	c := g.casting(cc, cand)
+	k, err := g.checkStages(cc, cand, c, chosenX(cand, c))
 	return k.chosen(err)
 }
 
@@ -591,23 +595,27 @@ func (k candidateCheck) chosen(err error) (XValues, error) {
 	return onlyX(k.s.x), nil
 }
 
-// checkStages checks the candidate through the stages 1 and 2 of 601.3: the permission ([Game.permits]) with the mana values it allows, for the value
-// of X chosen or, X still to be chosen, for some value; then the timing ([timing]). It returns the prohibitions that would forbid it, for stage 3.
-func (g *Game) checkStages(cc *castCtx, cand candidate, choosing bool) (candidateCheck, error) {
-	in := g.rules(cc)
-	c := g.casting(cc, cand)
-	zero := xIsZero(cand, c)
-	k := candidateCheck{s: spellX{manaValue: manaValueWithX(c.Spell), x: cand.x, choosing: choosing && c.Spell.ManaCost.X > 0 && !zero}, withX: c.Spell.ManaCost.X > 0}
-	if zero {
-		k.s.x = 0 // 107.3b
+// chosenX returns the spell's X as the rules see it once the value is chosen (601.2b): the value chosen, or 0 when it is the only legal one (107.3b).
+func chosenX(cand candidate, c model.Casting) spellX {
+	s := spellX{manaValue: manaValueWithX(c.Spell), x: cand.x}
+	if xIsZero(cand, c) {
+		s.x = 0 // 107.3b
 	}
-	k.limit = permissionLimit(cand.perm, c)
+	return s
+}
+
+// checkStages checks the candidate, the spell c with its X as s has it, through the stages 1 and 2 of 601.3: the permission ([Game.permits]) with
+// the mana values it allows, for the value of X chosen or, X still to be chosen, for some value; then the timing ([timing]).
+// It returns the prohibitions that would forbid it, for stage 3.
+func (g *Game) checkStages(cc *castCtx, cand candidate, c model.Casting, s spellX) (candidateCheck, error) {
+	in := g.rules(cc)
+	k := candidateCheck{s: s, limit: permissionLimit(cand.perm, c), withX: c.Spell.ManaCost.X > 0}
 	switch {
-	case !g.permits(cand.perm, c) || !k.s.allows(k.limit):
+	case !g.permits(cand.perm, c) || !s.allows(k.limit):
 		return k, refused(CastStagePermission, ErrNoPermission)
 	case !cc.mode.duringResolution && !timing(c, asThoughFlash(cc.p, cand, g.copiable(cand.id, cand.Way.Form), c, in.flash)):
 		return k, refused(CastStageTiming, ErrCantCastNow)
-	case cand.x > 0 && zero:
+	case cand.x > 0 && xIsZero(cand, c):
 		return k, refused(CastStageCost, ErrIllegalX) // 107.3b
 	}
 	k.forbids = forbiddingRules(in.prohibs, c)
