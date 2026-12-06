@@ -56,4 +56,6 @@ const (
 	ActionCopy
 	// ActionApplyReplacement is choosing the replacement effect to apply next to an event (616.1), among those that may be.
 	ActionApplyReplacement
+	// ActionKeepLegendary is choosing which of the legendary permanents with the same name a player controls stays on the battlefield (704.5j), the rest being put into their owners' graveyards.
+	ActionKeepLegendary
 )

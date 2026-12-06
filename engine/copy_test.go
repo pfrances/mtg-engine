@@ -282,6 +282,9 @@ func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesTheFaceThatIsUp(t *testing.
 		t.Errorf("ManaValue of the copy of the front face = %d, want 5", got)
 	}
 
+	// The front copy would be put into the graveyard by the legend rule (704.5j) beside a second legendary Chameleon: the back face goes to a game of its own.
+	g = mustNewGameInMainPhaseWith(t, copyChooser(&of))
+	of = engine.PutOntoBattlefield(g, 0, avacyn)
 	engine.TransformPermanent(g, of)
 	mustResolveStack(t, g) // Avacyn, the Purifier's trigger: 3 damage to each other creature, which the 4/4 copy survives
 	back := mustEnterChameleon(t, g)
