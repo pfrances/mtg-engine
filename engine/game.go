@@ -462,7 +462,7 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 		return left, false
 	}
 	top := pl.library[len(pl.library)-1]
-	return model.LeftZone{Object: top, Became: g.moveObject(top, zoneHand, p), From: zoneLibrary, To: zoneHand}, true
+	return g.move(zoneMove{id: top, to: zoneHand}), true
 }
 
 // endStep runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).

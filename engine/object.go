@@ -220,7 +220,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 
 // layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// in the form it was cast in ([Game.moveObjectAs]), its counters, tapped or untapped, what it is attached to and whether it is bestowed ([Game.resolveAura], [Game.unbestow]),
+// in the form it was cast in, tapped, attached or bestowed ([Game.move]), its counters, tapped or untapped, what it is attached to and whether it is bestowed ([Game.unbestow]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.LayeredEffect] reads nothing else.
@@ -399,7 +399,7 @@ func (g *Game) newCard(def *CardDef, owner PlayerID, commander bool) CardID {
 }
 
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
-// For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.moveObjectAs].
+// For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.move].
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	return g.putObject(object{card: c, zone: z, controller: controller, enteredTurn: g.turn})
 }
@@ -426,31 +426,55 @@ func (g *Game) putObject(o object) ObjectID {
 	return id
 }
 
-// moveObject moves the object to the top of the zone, under the controller's control, and returns the new object it becomes (400.7).
-// Every zone change goes through it or [Game.moveObjectAs], which records the zone change as two events of one batch, one for the object that left and one for the object it became. For a zone each player has their own of, it is the owner's, and the controller should be the owner.
-// A permanent that leaves the battlefield leaves combat (506.4).
-// An object that has ceased to exist can't move, its card being another object now (400.7): moveObject does nothing for it and returns 0.
-func (g *Game) moveObject(id ObjectID, to zone, controller PlayerID) ObjectID {
-	return g.moveObjectAs(id, to, controller, "")
+// zoneMove is a zone change to make (400.7): the object, the zone it is put into, on top, and what it is as it enters there.
+// A new object a zone change creates is made as it enters, before the events of the move are recorded, so that what triggers on it entering,
+// and looks back at it then, sees it as it is (603.6a, 603.10).
+type zoneMove struct {
+	id ObjectID
+	to zone
+	// controller is the player who controls it on the battlefield or the stack (108.4, 110.2); in another zone, an object is its owner's (108.4a, 400.3).
+	controller PlayerID
+	as         string   // the form it becomes, "" for itself: a prototyped spell becomes a prototyped permanent (719.3b), a land enters with the face played up (712.9)
+	tapped     bool     // it enters the battlefield tapped (110.5b)
+	attachTo   ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c)
+	bestowed   bool     // it enters the battlefield bestowed (702.103b)
 }
 
-// moveObjectAs is [Game.moveObject] for an object that becomes one in the form, "" for itself: a prototyped spell becomes a prototyped permanent (719.3b),
-// which it already is as the events of its move are recorded, so that what triggers as it enters, and looks back at it then, sees it so (603.6a, 603.10).
-func (g *Game) moveObjectAs(id ObjectID, to zone, controller PlayerID, as string) ObjectID {
+// move makes the zone change, and returns what really happened (400.7): the object that left, the new object it became, the zone it came from,
+// and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put into a graveyard from anywhere, exile it instead",
+// or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a). Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
+//
+// It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
+// [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
+//
+// An object that doesn't move returns the zero LeftZone: today, one that has ceased to exist, its card being another object now (400.7);
+// an Aura that can't enter attached (303.4g, 303.4i) and a move a replacement skips (614.6) will too. A token created enters through it as well (614.16),
+// once the engine creates any.
+func (g *Game) move(m zoneMove) model.LeftZone {
+	id := m.id
 	if !g.exists(id) {
-		return 0
+		return model.LeftZone{}
 	}
-	if to == zoneGraveyard && g.exilesItselfInstead(id) {
-		to, controller = zoneExile, g.owner(id) // 614.1a
+	to, controller := m.to, m.controller
+	if to == zoneGraveyard && (g.exilesItselfInstead(id) || g.objects[id].zone == zoneStack && g.objects[id].exileInstead) {
+		to = zoneExile // 614.1a: the card's own, or the permission's it was cast through, however the spell leaves the stack
+	}
+	if to != zoneBattlefield && to != zoneStack {
+		controller = g.owner(id)
 	}
 	from := g.objects[id].zone
 	g.takeOut(id)
-	moved := g.putObject(object{card: g.objects[id].card, zone: to, controller: controller, enteredTurn: g.turn, form: as})
+	o := object{card: g.objects[id].card, zone: to, controller: controller, enteredTurn: g.turn, form: m.as}
+	if to == zoneBattlefield {
+		o.tapped, o.attachedTo, o.bestowed = m.tapped, m.attachTo, m.bestowed
+	}
+	moved := g.putObject(o)
+	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
 	g.beginSimultaneous()
-	g.record(model.LeftZone{Object: id, Became: moved, From: from, To: to})
+	g.record(left)
 	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
 	g.endSimultaneous()
-	return moved
+	return left
 }
 
 // exilesItselfInstead reports whether the spell or permanent has "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a):

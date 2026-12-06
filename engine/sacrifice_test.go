@@ -139,3 +139,35 @@ func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 		}
 	}
 }
+
+// TestRule701_21a_ASacrificedPermanentGoesWhereItReallyGoes checks 701.21a, 614.1a, 700.4: a sacrificed Luminous Phantom is exiled instead of put into the graveyard,
+// and what the sacrifice returns says so: it went to exile, and didn't die.
+func TestRule701_21a_ASacrificedPermanentGoesWhereItReallyGoes(t *testing.T) {
+	t.Parallel()
+
+	var sacrificed []model.LeftZone
+	edict := instant("Test Edict", model.Do(func(ctx model.Ctx) {
+		sacrificed = ctx.SacrificeChosen(1, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}, ctx.You())
+	}))
+	g := mustNewMainPhaseWith(t, nil, edict)
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	phantom := lastIn(g.Permanents(0))
+
+	mustCastWith(t, g, 0, "Test Edict", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if len(sacrificed) != 1 {
+		t.Fatalf("sacrificed = %+v, want one permanent", sacrificed)
+	}
+	got := sacrificed[0]
+	if got.Object != phantom || got.From != model.ZoneBattlefield || got.To != model.ZoneExile {
+		t.Errorf("sacrificed = %+v, want %d from the battlefield to exile", got, phantom)
+	}
+	if got.Dies() {
+		t.Error("sacrificed[0].Dies() = true, want false: it was exiled")
+	}
+	if exiled := lastIn(g.Exile()); got.Became != exiled {
+		t.Errorf("sacrificed[0].Became = %d, want the card in exile, %d", got.Became, exiled)
+	}
+}

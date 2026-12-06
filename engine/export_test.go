@@ -26,13 +26,14 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 	}
 }
 
-// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [CardDef]'s, or none.
+// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [CardDef]'s, or none,
+// and their enchant abilities the same filter, a [CardDef]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
 	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
 		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
-		(a.enchant == nil) == (b.enchant == nil)
+		a.enchant == b.enchant
 }
 
 // UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
@@ -132,7 +133,7 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 	setUp(g)
 	commander := g.players[owner].commandZone[0]
-	id := g.moveObject(commander, zoneBattlefield, controller)
+	id := g.move(zoneMove{id: commander, to: zoneBattlefield, controller: controller}).Became
 	g.objects[id].enteredTurn = 0
 	return id
 }
@@ -181,7 +182,7 @@ func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
 	setUp(g)
-	g.moveObject(id, zoneExile, g.owner(id))
+	g.move(zoneMove{id: id, to: zoneExile})
 }
 
 // CheckDefinition returns why the card definition is malformed, if it is, as the catalog checks each of its definitions as it is built.
@@ -198,7 +199,7 @@ func PerformStateBasedActions(g *Game) {
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
 func ReturnFromExile(g *Game, id ObjectID) ObjectID {
 	setUp(g)
-	return g.moveObject(id, zoneBattlefield, g.owner(id))
+	return g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.owner(id)}).Became
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
@@ -217,12 +218,12 @@ func BeginUpkeep(g *Game) {
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
 func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 	setUp(g)
-	became := g.moveObject(id, zoneGraveyard, g.owner(id))
+	left := g.move(zoneMove{id: id, to: zoneGraveyard})
 	return func() {
 		g.pending = g.pending[:0]
 		g.beginSimultaneous()
-		g.record(model.LeftZone{Object: id, Became: became, From: zoneBattlefield, To: zoneGraveyard})
-		g.record(model.EnteredZone{Object: became, Was: id, From: zoneBattlefield, To: zoneGraveyard})
+		g.record(left)
+		g.record(model.EnteredZone{Object: left.Became, Was: id, From: left.From, To: left.To})
 		g.endSimultaneous()
 	}
 }
@@ -244,7 +245,7 @@ func Draw(g *Game, p PlayerID) {
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) {
 	setUp(g)
-	g.moveObject(id, zoneHand, g.owner(id))
+	g.move(zoneMove{id: id, to: zoneHand})
 }
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.

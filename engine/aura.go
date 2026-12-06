@@ -37,17 +37,13 @@ func (g *Game) resolveAura(id ObjectID) {
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
 		if bestowed {
 			g.objects[id].bestowed = false
-			g.moveObjectAs(id, zoneBattlefield, g.controller(id), g.objects[id].form) // 608.3a
+			g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form}) // 608.3a
 			return
 		}
-		g.moveObject(id, zoneGraveyard, g.owner(id))
+		g.move(zoneMove{id: id, to: zoneGraveyard})
 		return
 	}
-	g.beginSimultaneous()
-	perm := g.moveObjectAs(id, zoneBattlefield, g.controller(id), g.objects[id].form)
-	g.objects[perm].attachedTo, g.objects[perm].bestowed = g.objects[id].targets[0][0].Object, bestowed
-	g.layersChanged() // an effect's filter may read it
-	g.endSimultaneous()
+	g.move(zoneMove{id: id, to: zoneBattlefield, controller: g.controller(id), as: g.objects[id].form, attachTo: g.objects[id].targets[0][0].Object, bestowed: bestowed})
 }
 
 // illegalAuras returns the Auras on the battlefield attached to an illegal object or to none, which state-based actions put into their owners' graveyards (704.5m),
@@ -71,16 +67,19 @@ func (g *Game) legallyAttached(id ObjectID, c characteristics) bool {
 	return to != id && g.permanent(to) != nil && g.view(id, g.controller(id)).matches(c.enchant, to)
 }
 
-// bestowing returns the effect that makes the bestowed spell or permanent on the row of the table an Aura enchantment with enchant creature (702.103b),
-// from the time it was put onto the stack, as it is, until it ceases to be bestowed. It affects that row only, so it has started, as a resolution's.
+// bestowEffect is what bestow makes the spell or permanent (702.103b): an Aura enchantment with enchant creature. Every bestowed object shares it,
+// so that its enchant ability is the same filter in every table of the layers.
+var bestowEffect = model.LayeredEffect{ //nolint:gochecknoglobals // a read-only value, never written
+	Become:     &model.TypeLine{Types: model.NewTypeSet(CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura)},
+	AddEnchant: model.EnchantCreature(),
+}
+
+// bestowing returns [bestowEffect] for the bestowed spell or permanent on the row of the table, from the time it was put onto the stack, as it is,
+// until it ceases to be bestowed. It affects that row only, so it has started, as a resolution's.
 func bestowing(timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
-	static := &model.LayeredEffect{
-		Become:     &model.TypeLine{Types: model.NewTypeSet(CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura)},
-		AddEnchant: model.EnchantCreature(),
-	}
-	return layeredEffect{timestamp: timestamp, source: row, static: static, started: true, exists: true, affected: affected}
+	return layeredEffect{timestamp: timestamp, source: row, static: &bestowEffect, started: true, exists: true, affected: affected}
 }
 
 // unbestow has the permanent cease to be bestowed (702.103f): it becomes unattached, and the effect that made it an Aura ends.

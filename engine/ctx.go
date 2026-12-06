@@ -329,9 +329,8 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {
 	var put []model.LeftZone
 	r.together(ids, func(id ObjectID) {
-		if from := r.g.objects[id].zone; from != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
-			r.g.putOntoBattlefield(id, r.you, false)
-			put = append(put, model.LeftZone{Object: id, Became: ObjectID(len(r.g.objects) - 1), From: from, To: zoneBattlefield})
+		if r.g.objects[id].zone != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
+			put = append(put, r.g.putOntoBattlefield(id, r.you, false))
 		}
 	})
 	return put
@@ -387,15 +386,12 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 		if !can(id) {
 			return
 		}
-		left := model.LeftZone{Object: id, From: r.g.objects[id].zone, To: to}
 		if r.g.isAbility(id) {
-			left.To = 0
+			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects[id].zone})
 			r.g.removeObject(id)
-		} else {
-			left.Became = r.g.moveObject(id, to, r.g.owner(id))
-			left.To = r.g.objects[left.Became].zone // where a replacement put it instead (614.1a)
+			return
 		}
-		moved = append(moved, left)
+		moved = append(moved, r.g.move(zoneMove{id: id, to: to})) // where it really went: a replacement may put it elsewhere (614.1a)
 	})
 	return moved
 }

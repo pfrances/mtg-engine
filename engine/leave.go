@@ -26,6 +26,6 @@ func (g *Game) leave(p PlayerID) {
 	}
 
 	for _, id := range g.permanentsControlledBy(p) { // only permanents they don't own are left
-		g.moveObject(id, zoneExile, g.owner(id))
+		g.move(zoneMove{id: id, to: zoneExile})
 	}
 }
