@@ -86,7 +86,7 @@ type object struct {
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
-	// TODO(#3): a change of control would have to reset it once control can change.
+	// TODO(#64): a change of control would have to reset it once control can change.
 	enteredTurn int
 	// timestamp is the object's timestamp (613.7d), which the effects of its static abilities have too (613.7a).
 	timestamp int
@@ -248,7 +248,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.LayeredEffect] reads nothing else.
-// TODO(#3): a change of control will have to call it too.
+// TODO(#64): a change of control will have to call it too.
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
