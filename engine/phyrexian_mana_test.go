@@ -221,6 +221,22 @@ func TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife(t *testing.T) 
 	}
 }
 
+// TestRule119_4_PlayerWithNegativeLifeCanPayAPhyrexianManaSymbolWithMana checks 119.4, 107.4f: a cost that has the player pay no life can be paid at a negative life total:
+// Tezzeret's Gambit paid with {U} at -3 life is cast, and the life total is left as it was.
+func TestRule119_4_PlayerWithNegativeLifeCanPayAPhyrexianManaSymbolWithMana(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	spell := gambitSpell(g, -3, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, %s) paid with {U} at -3 life returned unexpected error: %v", tezzeretsGambit, err)
+	}
+	if got := g.Life(0); got != -3 {
+		t.Errorf("Life(0) = %d, want -3: no life was paid", got)
+	}
+}
+
 // TestRule118_3_NotEnoughManaForTheRestOfAPhyrexianCostIsNotALifeProblem checks 118.3, 107.4f: life can't pay the generic part of the cost, so with {2} and plenty of life
 // the player lacks mana, not life.
 func TestRule118_3_NotEnoughManaForTheRestOfAPhyrexianCostIsNotALifeProblem(t *testing.T) {
