@@ -109,3 +109,8 @@ func creatureOrSpacecraft() model.ObjectFilter {
 		return o.Types.Has(model.CardTypeCreature) || o.Subtypes.Has("Spacecraft")
 	})
 }
+
+// artifact is "artifact".
+func artifact() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}
+}
