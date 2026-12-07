@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 // ({W/P} can be paid with either {W} or 2 life.)
-// First strike
+// First strike.
 func porcelainLegionnaire() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Porcelain Legionnaire", ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorWhite: 1}, Generic: 2},
