@@ -174,3 +174,26 @@ func TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat(t *testing.T
 		t.Errorf("Life(1) = %d, want 40: Grizzly Bears stays blocked", got)
 	}
 }
+
+// TestRule800_4a_ControlEffectsGivingControlToAPlayerWhoLeftEnd checks 800.4a: when a player leaves the game, the continuous effects that give them control of
+// objects end, so the Sol Ring they stole goes back to its owner instead of being exiled with the permanents they control.
+func TestRule800_4a_ControlEffectsGivingControlToAPlayerWhoLeftEnd(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	stealWithCharm(t, g, 0, ring)
+	passAll(g)
+	if !controls(g, 0, ring) {
+		t.Fatalf("Permanents(0) = %q, want Sol Ring stolen", permanentNames(g, 0))
+	}
+	engine.SetLife(g, 0, 0)
+	g.PassPriority() // player 0 loses as state-based actions are checked
+
+	if !g.HasLost(0) {
+		t.Fatalf("HasLost(0) at 0 life = false, want true")
+	}
+	if !controls(g, 1, ring) {
+		t.Errorf("Permanents(1) = %q, want Sol Ring back with its owner", permanentNames(g, 1))
+	}
+}
