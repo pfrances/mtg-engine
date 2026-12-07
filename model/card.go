@@ -26,6 +26,9 @@ type CopiableValues struct {
 	// which an ability built from it names as its own, [TriggeredAbility.Paragraph]. "" for what has none written down.
 	Oracle string
 
+	// Partners are its partner abilities (702.124a), which function before the game begins: they say which cards may be their owner's two commanders (903.3).
+	Partners []PartnerAbility
+
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
@@ -99,6 +102,7 @@ func newSpell(v CopiableValues, t CardType, spell Effect) *OracleCard {
 }
 
 func newCard(v CopiableValues) *OracleCard {
+	v.Partners = slices.Clone(v.Partners)
 	v.Triggered = slices.Clone(v.Triggered)
 	for i := range v.Triggered {
 		v.Triggered[i] = v.Triggered[i].printedIn(v.Oracle)
@@ -109,6 +113,7 @@ func newCard(v CopiableValues) *OracleCard {
 // Front returns the copiable values of the front face, the only ones a single-faced card has.
 func (c *OracleCard) Front() CopiableValues {
 	v := c.faces[0]
+	v.Partners = slices.Clone(v.Partners)
 	v.Triggered = slices.Clone(v.Triggered)
 	return v
 }
