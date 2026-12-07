@@ -46,27 +46,11 @@ func cleanupGame(t *testing.T, chooser engine.Chooser, n [2]int) *engine.Game {
 	return g
 }
 
-// fillHand puts cards into the hand of the player until it holds n.
-func fillHand(g *engine.Game, p engine.PlayerID, n int) {
-	basics := []string{"Plains", "Island", "Swamp", "Mountain", "Forest"}
-	for i := 0; len(g.Hand(p)) < n; i++ {
-		engine.PutInHand(g, p, basics[i%len(basics)])
-	}
-}
-
 // endTurn plays on to the beginning of the next turn's upkeep, through the cleanup step.
 func endTurn(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustPassUntil(t, g, 3, engine.StepUpkeep)
-}
-
-func cardOptions(ids []engine.ObjectID) []engine.Option {
-	options := make([]engine.Option, len(ids))
-	for i, id := range ids {
-		options[i] = engine.Option{Kind: engine.OptionKindObject, Object: id}
-	}
-	return options
 }
 
 // TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards checks 514.1, 402.2, 701.9a, 701.9b: at the cleanup step, the active player with nine cards in hand chooses two
@@ -89,7 +73,7 @@ func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing
 	if len(asked) != 1 {
 		t.Fatalf("%d discards were asked, want 1", len(asked))
 	}
-	if c := asked[0]; c.Player != activePlayer || c.Least != 2 || c.Most != 2 || !slices.Equal(c.Options, cardOptions(hand)) {
+	if c := asked[0]; c.Player != activePlayer || c.Least != 2 || c.Most != 2 || !slices.Equal(c.Options, objectOptions(hand)) {
 		t.Errorf("the discard asked was %+v, want player 1 choosing 2 of their 9 cards", c)
 	}
 	if got := names(g, g.Graveyard(activePlayer)); !slices.Equal(got, chosen) {
@@ -106,25 +90,27 @@ func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing
 func TestRule514_1_NoDiscardWithSevenCardsOrWhenNotTheActivePlayer(t *testing.T) {
 	t.Parallel()
 
-	for _, test := range []struct {
+	tests := []struct {
 		name  string
 		cards [2]int
 	}{
-		{name: "exactly seven", cards: [2]int{3, 7}},
+		{name: "exactly_seven", cards: [2]int{3, 7}},
 		{name: "fewer", cards: [2]int{3, 2}},
-		{name: "the other player holds nine", cards: [2]int{9, 7}},
-	} {
-		t.Run(test.name, func(t *testing.T) {
+		{name: "the_other_player_holds_nine", cards: [2]int{9, 7}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			var asked []engine.Choice
-			g := cleanupGame(t, discardRecorder{asked: &asked}, test.cards)
+			g := cleanupGame(t, discardRecorder{asked: &asked}, tc.cards)
 			endTurn(t, g)
 
 			if len(asked) != 0 {
 				t.Errorf("%d discards were asked, want none", len(asked))
 			}
-			for p, n := range test.cards {
+			for p, n := range tc.cards {
 				if got := len(g.Hand(engine.PlayerID(p))); got != n {
 					t.Errorf("Hand(%d) holds %d cards, want %d", p, got, n)
 				}
@@ -230,31 +216,39 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 func TestRule402_2_NoMaximumHandSizeOfThePermanentsOfTheActivePlayer(t *testing.T) {
 	t.Parallel()
 
-	for _, card := range []string{"Reliquary Tower", "Thought Vessel", "Curiosity Crafter"} {
-		for _, controller := range []engine.PlayerID{activePlayer, 0} {
-			t.Run(card+" of player "+string(rune('0'+controller)), func(t *testing.T) {
-				t.Parallel()
+	tests := []struct {
+		name       string
+		card       string
+		controller engine.PlayerID
+		discarded  int
+	}{
+		{name: "Reliquary_Tower_of_the_active_player", card: "Reliquary Tower", controller: activePlayer},
+		{name: "Thought_Vessel_of_the_active_player", card: "Thought Vessel", controller: activePlayer},
+		{name: "Curiosity_Crafter_of_the_active_player", card: "Curiosity Crafter", controller: activePlayer},
+		{name: "Reliquary_Tower_of_the_other_player", card: "Reliquary Tower", controller: 0, discarded: 2},
+		{name: "Thought_Vessel_of_the_other_player", card: "Thought Vessel", controller: 0, discarded: 2},
+		{name: "Curiosity_Crafter_of_the_other_player", card: "Curiosity Crafter", controller: 0, discarded: 2},
+	}
 
-				var asked []engine.Choice
-				g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
-				engine.PutOntoBattlefield(g, controller, card)
-				endTurn(t, g)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-				discarded := 0
-				if controller != activePlayer {
-					discarded = 2
-				}
-				if got := len(asked); got != min(discarded, 1) {
-					t.Errorf("%d discards were asked, want %d", got, min(discarded, 1))
-				}
-				if got := len(g.Graveyard(activePlayer)); got != discarded {
-					t.Errorf("Graveyard(1) holds %d cards, want %d", got, discarded)
-				}
-				if got := len(g.Hand(activePlayer)); got != 9-discarded {
-					t.Errorf("Hand(1) holds %d cards, want %d", got, 9-discarded)
-				}
-			})
-		}
+			var asked []engine.Choice
+			g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
+			engine.PutOntoBattlefield(g, tc.controller, tc.card)
+			endTurn(t, g)
+
+			if got, want := len(asked), min(tc.discarded, 1); got != want {
+				t.Errorf("%d discards were asked, want %d", got, want)
+			}
+			if got := len(g.Graveyard(activePlayer)); got != tc.discarded {
+				t.Errorf("Graveyard(1) holds %d cards, want %d", got, tc.discarded)
+			}
+			if got := len(g.Hand(activePlayer)); got != 9-tc.discarded {
+				t.Errorf("Hand(1) holds %d cards, want %d", got, 9-tc.discarded)
+			}
+		})
 	}
 }
 
@@ -263,24 +257,26 @@ func TestRule402_2_NoMaximumHandSizeOfThePermanentsOfTheActivePlayer(t *testing.
 func TestRule613_1f_NoMaximumHandSizeEndsWithThePermanentOrItsAbilities(t *testing.T) {
 	t.Parallel()
 
-	for _, test := range []struct {
+	tests := []struct {
 		name  string
 		setUp func(g *engine.Game)
 	}{
-		{name: "the permanent left the battlefield", setUp: func(g *engine.Game) {
+		{name: "the_permanent_left_the_battlefield", setUp: func(g *engine.Game) {
 			engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, activePlayer, "Thought Vessel"))
 		}},
-		{name: "the permanent lost its abilities", setUp: func(g *engine.Game) {
+		{name: "the_permanent_lost_its_abilities", setUp: func(g *engine.Game) {
 			engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
 			engine.PutOntoBattlefield(g, 0, "Humility")
 		}},
-	} {
-		t.Run(test.name, func(t *testing.T) {
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			var asked []engine.Choice
 			g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
-			test.setUp(g)
+			tc.setUp(g)
 			endTurn(t, g)
 
 			if len(asked) != 1 {
@@ -293,9 +289,9 @@ func TestRule613_1f_NoMaximumHandSizeEndsWithThePermanentOrItsAbilities(t *testi
 	}
 }
 
-// TestRule510_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer checks 510.2, 603.2c: a creature token player 1 controls that deals combat damage
+// TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer checks 603.2, 510.2, 510.3a: a creature token player 1 controls that deals combat damage
 // to a player has them draw a card, and a creature that isn't a token doesn't.
-func TestRule510_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer(t *testing.T) {
+func TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameFrom(t, testConfig(t))
@@ -316,5 +312,30 @@ func TestRule510_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsTh
 	}
 	if got := len(g.Hand(0)); got != opponent {
 		t.Errorf("Hand(0) holds %d cards, want %d", got, opponent)
+	}
+}
+
+// TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerControls checks 603.2, 510.2, 510.3a: a creature token player 0 controls that deals combat damage
+// to player 1 doesn't have player 1, who controls Curiosity Crafter, draw a card, nor does it have player 0 draw one.
+func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerControls(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameFrom(t, testConfig(t))
+	engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
+	token := engine.PutTokenOntoBattlefield(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	crafter, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(activePlayer)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: activePlayer})
+	mustPassUntil(t, g, 3, engine.StepEndOfCombat)
+
+	if got := g.Life(activePlayer); got != life-2 {
+		t.Fatalf("Life(1) = %d, want %d: the token dealt combat damage", got, life-2)
+	}
+	if got := len(g.Hand(activePlayer)); got != crafter {
+		t.Errorf("Hand(1) holds %d cards, want %d: the token isn't theirs", got, crafter)
+	}
+	if got := len(g.Hand(0)); got != opponent {
+		t.Errorf("Hand(0) holds %d cards, want %d: they don't control Curiosity Crafter", got, opponent)
 	}
 }
