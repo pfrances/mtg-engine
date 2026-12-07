@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // choosing returns a chooser that has every choice of a color be that color, and the others be the default.
@@ -169,6 +170,133 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 			}
 			if !canTarget(g, 1, "Heartless Act", target) {
 				t.Errorf("player 1 can't target the creature with Heartless Act, want hexproof from green ended")
+			}
+		})
+	}
+}
+
+// TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBlockingRestriction checks 613.1f, 611.2c, 509.1b: Humility, which enters after Skrelv's ability resolved with black chosen,
+// takes the toxic 1 and the hexproof from black from the creature, and not the restriction that creatures of that color can't block it, which isn't an ability it has.
+func TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBlockingRestriction(t *testing.T) {
+	t.Parallel()
+
+	setup := func(t *testing.T) (*engine.Game, engine.ObjectID) {
+		t.Helper()
+
+		g, target := mustResolveSkrelv(t, B, "Grizzly Bears")
+		engine.PutOntoBattlefield(g, 1, "Humility")
+		return g, target
+	}
+
+	t.Run("no_toxic", func(t *testing.T) {
+		t.Parallel()
+
+		g, target := setup(t)
+		mustReachDeclareAttackers(t, g)
+		mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
+		mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+		if got := g.PoisonCounters(1); got != 0 {
+			t.Errorf("PoisonCounters(1) after the creature dealt combat damage under Humility = %d, want 0: toxic 1 was lost", got)
+		}
+	})
+	t.Run("no_hexproof", func(t *testing.T) {
+		t.Parallel()
+
+		g, target := setup(t)
+
+		if !canTarget(g, 1, "Heartless Act", target) {
+			t.Errorf("player 1 can't target the creature with Heartless Act under Humility, want hexproof from black lost")
+		}
+	})
+	t.Run("still_unblockable_by_the_color", func(t *testing.T) {
+		t.Parallel()
+
+		g, target := setup(t)
+		blocker := engine.PutOntoBattlefield(g, 1, "Necrogen Rotpriest")
+		other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		mustReachDeclareAttackers(t, g)
+		mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+		passAll(g)
+
+		err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+		if !errors.Is(err, engine.ErrCantBlock) {
+			t.Errorf("DeclareBlockers(1, a black creature blocking the creature) under Humility error = %v, want %v", err, engine.ErrCantBlock)
+		}
+	})
+}
+
+// TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor checks 702.11d, 115.1, 602.2b: an ability of Kellogg, Dangerous Mind, a black and red permanent player 1 controls,
+// can't target the creature if black or red was chosen, and can if white was; the check is made on activation, so the Treasures are not sacrificed.
+func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		color   engine.Color
+		wantErr error
+	}{
+		{name: "source_of_the_color", color: B, wantErr: engine.ErrIllegalTarget},
+		{name: "multicolor_source_with_the_color", color: R, wantErr: engine.ErrIllegalTarget},
+		{name: "another_color_chosen", color: W},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := testConfig(t, model.TreasureToken())
+			cfg.Chooser = choosing(tc.color)
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn: Kellogg's ability is for sorcery speed
+			id := engine.PutOntoBattlefield(g, 0, skrelv)
+			target := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			kellogg := engine.PutOntoBattlefield(g, 1, "Kellogg, Dangerous Mind")
+			var treasures []engine.ObjectID
+			for range 5 {
+				treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, treasureName))
+			}
+			g.PassPriority() // player 1 passes, and player 0 receives priority
+			engine.AddMana(g, 0, W)
+			if err := g.ActivateAbility(0, id, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+				t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
+			}
+			passAll(g) // the ability resolves
+
+			err := g.ActivateAbility(1, kellogg, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(target)), Paid: treasures})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("ActivateAbility(1, Kellogg, 0) targeting the creature with %v chosen error = %v, want %v", tc.color, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule509_1b_SkrelvsRestrictionStopsMulticolorBlockersOfTheColorOnly checks 509.1b, 105.2: with green chosen, Necrogen Rotpriest, a black and green creature, can't be declared as a blocker,
+// and Darksteel Myr, a colorless artifact creature, can.
+func TestRule509_1b_SkrelvsRestrictionStopsMulticolorBlockersOfTheColorOnly(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		blocker string
+		wantErr error
+	}{
+		{name: "multicolor_blocker_with_the_color", blocker: "Necrogen Rotpriest", wantErr: engine.ErrCantBlock},
+		{name: "colorless_blocker", blocker: "Darksteel Myr"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g, target := mustResolveSkrelv(t, G, "Grizzly Bears")
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking the creature) with green chosen error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}
 		})
 	}
