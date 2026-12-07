@@ -72,12 +72,6 @@ type formFace struct {
 // inLayers reports whether the card has a static ability that applies in a layer (613.1), which a grant to itself is on the battlefield.
 func (c *face) inLayers() bool { return len(c.Statics.Layered) > 0 || len(c.SelfGrants) > 0 }
 
-// inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost and the colors of its color indicator (903.4).
-// TODO(#18): the mana symbols in its rules text, its characteristic-defining abilities and its back face count too.
-func (c *face) inColorIdentity(color Color) bool {
-	return c.ColorIndicator.Has(color) || c.ManaCost.Colors().Has(color) // 105.2c: colorless mana has no color; a Phyrexian mana symbol has its color (107.4f)
-}
-
 // Ability is an ability a card has (113.1).
 type Ability struct {
 	Mana model.ManaAbility // the "{T}: Add ..." mana ability (605.1a) the ability is; the zero value if it isn't a mana ability

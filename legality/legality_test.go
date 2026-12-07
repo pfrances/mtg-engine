@@ -1,0 +1,66 @@
+package legality_test
+
+import (
+	"errors"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/legality"
+)
+
+// TestFormatGameIsTheEngineFormatItIsPlayedIn checks the decision of #40: the engine tells constructed and limited apart from neither (100.2a, 100.2b), which only deck construction does.
+func TestFormatGameIsTheEngineFormatItIsPlayedIn(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		format legality.Format
+		want   engine.Format
+	}{
+		{name: "constructed", format: legality.Constructed, want: engine.FormatNoCommander},
+		{name: "limited", format: legality.Limited, want: engine.FormatNoCommander},
+		{name: "commander", format: legality.Commander, want: engine.FormatCommander},
+		{name: "brawl", format: legality.Brawl, want: engine.FormatBrawl},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.format.Game(); got != tc.want {
+				t.Errorf("%v.Game() = %v, want %v", tc.format, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestCheckRefusesADeckThatDoesntFitItsFormat checks the decision of #40: Check returns an error, not a violation, for a format it doesn't know and for commanders in a format that has none: the caller asked a question that has no answer.
+func TestCheckRefusesADeckThatDoesntFitItsFormat(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		format legality.Format
+		deck   legality.Deck
+		want   error
+	}{
+		{name: "no_format", format: 0, deck: legality.Deck{Main: copies("Forest", 60)}, want: engine.ErrNoFormat},
+		{name: "commander_in_constructed", format: legality.Constructed, deck: legality.Deck{Commanders: []string{"Thalia, Guardian of Thraben"}, Main: copies("Plains", 59)}, want: engine.ErrCommandersNotAllowed},
+		{name: "commander_in_limited", format: legality.Limited, deck: legality.Deck{Commanders: []string{"Thalia, Guardian of Thraben"}, Main: copies("Plains", 39)}, want: engine.ErrCommandersNotAllowed},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			catalog, err := sharedCatalog()
+			if err != nil {
+				t.Fatalf("building the catalog: %v", err)
+			}
+
+			_, got := legality.Check(tc.format, tc.deck, catalog)
+
+			if !errors.Is(got, tc.want) {
+				t.Errorf("Check(%s) error = %v, want %v", tc.name, got, tc.want)
+			}
+		})
+	}
+}

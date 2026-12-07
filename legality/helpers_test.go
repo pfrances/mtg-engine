@@ -1,0 +1,43 @@
+package legality_test
+
+import (
+	"slices"
+	"sync"
+	"testing"
+
+	"mtg-engine/cards"
+	"mtg-engine/engine"
+	"mtg-engine/legality"
+)
+
+var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
+
+// found is what a test says of a violation: the rule it breaks and the cards it names.
+type found struct {
+	Rule  string
+	Cards []string
+}
+
+// mustCheck returns the violations of the deck in the format, checked against the catalog of every card.
+func mustCheck(t *testing.T, f legality.Format, d legality.Deck) []found {
+	t.Helper()
+	catalog, err := sharedCatalog()
+	if err != nil {
+		t.Fatalf("building the catalog: %v", err)
+	}
+	violations, err := legality.Check(f, d, catalog)
+	if err != nil {
+		t.Fatalf("Check(%v, %+v): %v", f, d, err)
+	}
+	var got []found
+	for _, v := range violations {
+		got = append(got, found{Rule: v.Rule, Cards: v.Cards})
+	}
+	return got
+}
+
+// copies returns n cards of that name.
+func copies(name string, n int) []string { return slices.Repeat([]string{name}, n) }
+
+// cardList joins lists of card names.
+func cardList(lists ...[]string) []string { return slices.Concat(lists...) }

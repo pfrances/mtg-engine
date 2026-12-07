@@ -152,7 +152,8 @@ func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 func (g *Game) commanderIdentityColors(p PlayerID) colorSet {
 	var colors colorSet
 	for _, commander := range g.Commanders(p) {
-		colors |= colorsWhere(g.cards[commander].entry.inColorIdentity)
+		identity := g.cards[commander].entry.ColorIdentity()
+		colors |= colorsWhere(identity.Has)
 	}
 	return colors
 }

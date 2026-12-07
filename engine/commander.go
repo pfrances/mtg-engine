@@ -16,8 +16,7 @@ var ErrCantBeCommander = errors.New("card can't be a commander")
 // that a partner ability of either lets a player designate together (702.124a). A pair is the most a player has (702.124g), which checkFormat has seen to.
 func checkCommanders(commanders []*entry) error {
 	for _, def := range commanders {
-		canBe := def.Supertypes.Has(SupertypeLegendary) && (def.Types.Has(CardTypeCreature) || len(commanders) == 2 && isBackground(def)) // 903.3, 702.124k
-		if !canBe {
+		if !def.CanBeCommander(len(commanders) == 2) { // 903.3, 702.124k
 			return fmt.Errorf("%s: %w", def.Name, ErrCantBeCommander)
 		}
 	}
@@ -25,11 +24,6 @@ func checkCommanders(commanders []*entry) error {
 		return fmt.Errorf("%s and %s: %w", commanders[0].Name, commanders[1].Name, ErrCommandersCantPair)
 	}
 	return nil
-}
-
-// isBackground reports whether the card is a Background enchantment card (702.124k).
-func isBackground(def *entry) bool {
-	return def.Types.Has(CardTypeEnchantment) && def.Subtypes.Has(model.SubtypeBackground)
 }
 
 // CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.

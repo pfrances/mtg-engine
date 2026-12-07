@@ -72,15 +72,21 @@ func teamControls(subtype string, granted model.KeywordSet) model.LayeredEffect 
 func partnerWithSearch(name string) model.TriggeredAbility {
 	return model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
 		for _, p := range players {
-			if !ctx.May(p, model.Purpose{Action: model.ActionSearch}) {
-				continue
-			}
-			if found, ok := ctx.Search(p, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == name }}); ok {
-				ctx.PutIntoHand(found)
-			}
-			ctx.Shuffle(p) // 701.24a: even a search that finds nothing
+			searchForNamedCard(ctx, p, name)
 		}
 	}))
+}
+
+// searchForNamedCard is "[player] may search their library for a card named [name], reveal it, put it into their hand, then shuffle" (701.23, 701.24a).
+// Nothing is revealed, as the engine has no hidden information to show.
+func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
+	if !ctx.May(p, model.Purpose{Action: model.ActionSearch}) {
+		return
+	}
+	if found, ok := ctx.Search(p, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == name }}); ok {
+		ctx.PutIntoHand(found)
+	}
+	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
 }
 
 // Haste
