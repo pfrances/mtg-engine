@@ -20,7 +20,7 @@ type Statics struct {
 // It has a part in each layer for which it has a value (613.1, 613.4), applied there in order: in layer 4, the card types and subtypes Become
 // replaces the object's with, its supertypes kept (205.1a: "becomes an Aura enchantment"), then the card types AddTypes ("is a
 // creature in addition to its other types"); in layer 6, LoseAll ("Creatures lose all abilities"), then the keywords AddKeywords ("Creature cards you
-// own that aren't on the battlefield have flash"), and the enchant ability AddEnchant ("gains enchant creature"); in layer 7b, the power and toughness SetPT returns for the object ("has base power and
+// own that aren't on the battlefield have flash"), the mana ability AddManaAbility ("Lands you control have '{T}: Add one mana of any color.'"), which an object has after its own abilities, and the enchant ability AddEnchant ("gains enchant creature"); in layer 7b, the power and toughness SetPT returns for the object ("has base power and
 // toughness 1/1"); in layer 7c, ModifyPT ("get +1/+1").
 //
 // Objects is read in the first layer the effect has a part in, which it then goes on applying to, in the next ones, whatever it does to them
@@ -36,9 +36,11 @@ type LayeredEffect struct {
 	AddTypes    TypeSet
 	LoseAll     bool
 	AddKeywords KeywordSet
-	AddEnchant  *ObjectFilter             // nil for none
-	SetPT       func(v View, o Object) PT // nil for none; it reads as Objects does
-	ModifyPT    PT
+	// AddManaAbility is the "{T}: Add ..." mana ability (605.1a) the object has besides its own; the zero value for none.
+	AddManaAbility ManaAbility
+	AddEnchant     *ObjectFilter             // nil for none
+	SetPT          func(v View, o Object) PT // nil for none; it reads as Objects does
+	ModifyPT       PT
 }
 
 // PT is a power and a toughness (208.1), or a change to them (613.4c).

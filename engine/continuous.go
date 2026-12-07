@@ -320,7 +320,7 @@ func (e *layeredEffect) hasPart(l layer) bool {
 	case layerType:
 		return e.static.Become != nil || e.static.AddTypes != 0
 	case layerAbility:
-		return e.static.LoseAll || e.static.AddKeywords != 0 || e.static.AddEnchant != nil
+		return e.static.LoseAll || e.static.AddKeywords != 0 || e.static.AddManaAbility.Exists() || e.static.AddEnchant != nil
 	case layerPTSet:
 		return e.static.SetPT != nil
 	case layerPTModify:
@@ -542,6 +542,9 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 				c.loseAll()
 			}
 			c.keywords |= e.static.AddKeywords
+			if m := e.static.AddManaAbility; m.Exists() {
+				c.abilities = append(slices.Clip(c.abilities), Ability{Mana: m}) // the face's own slice isn't ours to write in
+			}
 			if e.static.AddEnchant != nil {
 				c.enchant = e.static.AddEnchant
 			}
