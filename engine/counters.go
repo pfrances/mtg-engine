@@ -5,15 +5,14 @@ import "mtg-engine/model"
 // counters is [model.Counters], with what only the engine does with them.
 type counters model.Counters
 
-// kinds returns the kinds of counters there is at least one of, which proliferating adds one more of (701.34a).
-func (c *counters) kinds() []CounterKind {
-	var kinds []CounterKind
+// each returns one counter of each kind there is at least one of, which proliferating adds (701.34a).
+func (c *counters) each() (one counters) {
 	for kind, n := range c {
 		if n > 0 {
-			kinds = append(kinds, CounterKind(kind))
+			one[kind] = 1
 		}
 	}
-	return kinds
+	return one
 }
 
 // Counters returns the number of counters of the kind on the object (122.1); an object that has ceased to exist keeps what it last had.
@@ -33,15 +32,61 @@ func (g *Game) PoisonCounters(p PlayerID) int {
 	return g.players[p].counters[CounterKindPoison]
 }
 
-// addCounters puts n counters of the kind on the object (122.6), or removes -n of them for a negative n; every change to an object's counters goes through it.
+// putCountersOn has the putter put the counters on the permanent (122.6), through the replacement effects that apply to it (614.1a).
+// It is the one path of counters put on a permanent: [Game.addCounters] is the step it ends in.
+func (g *Game) putCountersOn(putter PlayerID, id ObjectID, c counters) {
+	g.putCounters(model.ProposedCounters{Putter: putter, Object: id, Counters: model.Counters(c)})
+}
+
+// giveCounters has the putter give the player the counters (122.6), through the replacement effects that apply to it (614.1a).
+// It is the one path of counters a player gets: [Game.addPlayerCounters] is the step it ends in.
+func (g *Game) giveCounters(putter, p PlayerID, c counters) {
+	g.putCounters(model.ProposedCounters{Putter: putter, Player: p, Counters: model.Counters(c)})
+}
+
+// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those of the static abilities of the permanents on the battlefield.
+// The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
+func (g *Game) putCounters(p model.ProposedCounters) {
+	rs := staticEventReplacements(g, func(s model.Statics) []model.EventReplacement[model.ProposedCounters] { return s.CounterReplacements })
+	if len(rs) > 0 {
+		player := p.Player
+		if p.Object != 0 {
+			player = g.controller(p.Object)
+		}
+		p = replaceEvent(g, p, rs, player, p.Object)
+	}
+	for kind, n := range p.Counters {
+		switch {
+		case n <= 0:
+		case p.Object != 0:
+			g.addCounters(p.Object, CounterKind(kind), n)
+		default:
+			g.addPlayerCounters(p.Player, CounterKind(kind), n)
+		}
+	}
+}
+
+// addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects: only [Game.putCounters] and the setup of a test call it.
 func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 	g.objects[id].counters[kind] += n
 	g.layersChanged() // 613.4c
 }
 
-// addPlayerCounters gives the player n counters of the kind (122.6); every change to a player's counters goes through it.
+// removeCounters removes n counters of the kind from the object (122.1, 704.5q); every removal goes through it.
+func (g *Game) removeCounters(id ObjectID, kind CounterKind, n int) {
+	g.objects[id].counters[kind] -= n
+	g.layersChanged() // 613.4c
+}
+
+// addPlayerCounters gives the player n counters of the kind, the last step of giving them (122.6), as [Game.addCounters] is for an object's.
 func (g *Game) addPlayerCounters(p PlayerID, kind CounterKind, n int) {
 	g.players[p].counters[kind] += n
+}
+
+// counterOf returns n counters of the kind, none for a negative n (107.1b).
+func counterOf(kind CounterKind, n int) (c counters) {
+	c[kind] = max(n, 0)
+	return c
 }
 
 func isCounterKind(kind CounterKind) bool { return kind > 0 && int(kind) < len(counters{}) }

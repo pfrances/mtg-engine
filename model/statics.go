@@ -14,6 +14,10 @@ type Statics struct {
 	TotalCosts []TotalCostEffect
 	// Replacements are those that replace zone changes, of any object (614.1): "If a card would be put into a graveyard from anywhere, exile it instead".
 	Replacements []Replacement
+	// CounterReplacements are those that replace counters being put on a permanent or player (122.6): Vorinclex's "put twice that many of each of those kinds of counters".
+	CounterReplacements []EventReplacement[ProposedCounters]
+	// ProliferateReplacements are those that replace a player proliferating (701.34): Tekuthal's "proliferate twice instead".
+	ProliferateReplacements []EventReplacement[ProposedProliferate]
 }
 
 // LayeredEffect is a static ability of a permanent that modifies the characteristics of objects in every zone (611.3a): those Objects reports.

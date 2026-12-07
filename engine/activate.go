@@ -198,7 +198,7 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 	}
 	g.loseLife(p, c.life(x)) // 119.4: paying life is losing it
 	if rc := c.RemoveCounters; rc.N > 0 {
-		g.addCounters(id, rc.Kind, -rc.N)
+		g.removeCounters(id, rc.Kind, rc.N)
 	}
 	if c.SacrificeSelf {
 		g.sacrificeAsCost(id)

@@ -145,8 +145,66 @@ func (g *Game) chooseReplacement(affected ObjectID, rs []replacementOf, among []
 	for k, i := range among {
 		options[k] = Option{Kind: OptionKindText, Object: rs[i].source, Number: k, Text: rs[i].r.Text}
 	}
-	c := Choice{Player: g.controller(affected), Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
-	return among[g.chosen(c)[0]]
+	return among[g.chooseOrder(g.controller(affected), affected, options)]
+}
+
+// chooseOrder has the player choose which of the replacement effects, each an option, to apply next (616.1), and returns the index of the option chosen.
+// affected is the permanent or card the event is about, 0 for another.
+func (g *Game) chooseOrder(player PlayerID, affected ObjectID, options []Option) int {
+	c := Choice{Player: player, Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
+	return g.chosen(c)[0]
+}
+
+// eventReplacement is a replacement effect in force for an event other than a zone change, with whom its functions read the game as, as [replacementOf] has.
+type eventReplacement[E any] struct {
+	r      model.EventReplacement[E]
+	source ObjectID
+	you    PlayerID
+}
+
+// staticEventReplacements returns the replacement effects of the static abilities of the permanents on the battlefield that have them (604.2) and the ones that watch for event E,
+// which of is what the statics hold, in the order the permanents entered. A permanent that has lost its abilities has none (613.1f).
+func staticEventReplacements[E any](g *Game, of func(model.Statics) []model.EventReplacement[E]) []eventReplacement[E] {
+	var rs []eventReplacement[E]
+	for _, perm := range g.battlefield {
+		own := of(g.faceUp(perm).Statics)
+		if len(own) == 0 || g.characteristics(perm).lostAbilities {
+			continue
+		}
+		for _, r := range own {
+			rs = append(rs, eventReplacement[E]{r: r, source: perm, you: g.controller(perm)})
+		}
+	}
+	return rs
+}
+
+// replaceEvent applies the replacement effects to the event that would happen (614.6), and returns it as it now would: those that apply, each once at most (614.5), one at a time,
+// the order among those that apply at the same time chosen by the player (616.1), the affected player or the controller of the affected permanent, who is shown
+// the permanent as affected, 0 for none. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2).
+// They are all "other" replacements (616.1e): none of the steps before that applies to an event that isn't a zone change.
+func replaceEvent[E any](g *Game, e E, rs []eventReplacement[E], player PlayerID, affected ObjectID) E {
+	applied := make([]bool, len(rs))
+	for {
+		var applying []int
+		for i := range rs {
+			if !applied[i] && rs[i].r.Applies(g.view(rs[i].source, rs[i].you), e) {
+				applying = append(applying, i)
+			}
+		}
+		if len(applying) == 0 {
+			return e
+		}
+		i := applying[0]
+		if len(applying) > 1 {
+			options := make([]Option, len(applying))
+			for k, j := range applying {
+				options[k] = Option{Kind: OptionKindText, Object: rs[j].source, Number: k, Text: rs[j].r.Text}
+			}
+			i = applying[g.chooseOrder(player, affected, options)]
+		}
+		applied[i] = true
+		e = rs[i].r.Modify(g.view(rs[i].source, rs[i].you), e)
+	}
 }
 
 // mayApply has the controller of the optional replacement effect choose whether it applies to the event, and reports whether it does.

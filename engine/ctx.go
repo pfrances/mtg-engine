@@ -355,7 +355,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 	if !isCounterKind(kind) {
 		return
 	}
-	r.each(players, func(p PlayerID) { r.g.addPlayerCounters(p, kind, max(n, 0)) })
+	r.each(players, func(p PlayerID) { r.g.giveCounters(r.you, p, counterOf(kind, n)) })
 }
 
 func (r *resolution) Goad(ids ...ObjectID) {
@@ -405,7 +405,7 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	}
 	r.together(ids, func(id ObjectID) {
 		if r.g.permanent(id) != nil {
-			r.g.addCounters(id, kind, max(n, 0))
+			r.g.putCountersOn(r.you, id, counterOf(kind, n))
 		}
 	})
 }
@@ -465,7 +465,7 @@ func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
 	removed := r.choose(r.you, c)
 	r.g.beginSimultaneous()
 	for _, o := range removed {
-		r.g.addCounters(id, o.Count, -1)
+		r.g.removeCounters(id, o.Count, 1)
 	}
 	r.g.endSimultaneous()
 	return len(removed)

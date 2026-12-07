@@ -103,9 +103,21 @@ func (g *Game) shuffle(p PlayerID) {
 	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
 }
 
-// proliferate has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a),
-// as the spell or ability resolving directs.
+// proliferate has player p proliferate (701.34), as the spell or ability resolving directs, as many times as the replacement effects that apply to it make it: once, or twice with Tekuthal (614.1a).
+// Each time is a proliferating of its own, with its own choices (701.34a), which "whenever you proliferate" triggers on.
 func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
+	rs := staticEventReplacements(g, func(s model.Statics) []model.EventReplacement[model.ProposedProliferate] {
+		return s.ProliferateReplacements
+	})
+	e := replaceEvent(g, model.ProposedProliferate{Player: p, Times: 1}, rs, p, resolving)
+	for range e.Times {
+		g.proliferateOnce(p, resolving)
+	}
+}
+
+// proliferateOnce has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a),
+// which the player puts (122.6a): through the replacement effects of counters put on each.
+func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
 	for _, id := range g.battlefield {
 		if g.objects[id].counters != (counters{}) {
@@ -122,14 +134,10 @@ func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
 	g.beginSimultaneous()
 	for _, o := range chosen {
 		if o.Kind == OptionKindPlayer {
-			for _, kind := range g.players[o.Player].counters.kinds() {
-				g.addPlayerCounters(o.Player, kind, 1)
-			}
+			g.giveCounters(p, o.Player, g.players[o.Player].counters.each())
 			continue
 		}
-		for _, kind := range g.objects[o.Object].counters.kinds() {
-			g.addCounters(o.Object, kind, 1)
-		}
+		g.putCountersOn(p, o.Object, g.objects[o.Object].counters.each())
 	}
 	g.record(model.Proliferated{Player: p})
 	g.endSimultaneous()
