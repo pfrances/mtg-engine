@@ -105,6 +105,23 @@ type Ctx interface {
 	CopyCard(id ObjectID) ObjectID
 	// PutOnBottom puts the cards on the bottom of their owners' libraries, each owner's in a random order (401.4).
 	PutOnBottom(ids ...ObjectID) []LeftZone
+	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
+	// Nothing reveals them: only the player, through the choices they make about them, sees them.
+	LookAtTop(p PlayerID, n int) []ObjectID
+	// RearrangeTop has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
+	RearrangeTop(p PlayerID, n int)
+	// PutOnTopInAnyOrder puts the cards on top of their owners' libraries at once, each owner's in the order they choose (401.4), and returns what happened.
+	PutOnTopInAnyOrder(ids ...ObjectID) []LeftZone
+	// PutOnBottomInAnyOrder puts the cards on the bottom of their owners' libraries at once, each owner's in the order they choose (401.4), and returns what happened.
+	PutOnBottomInAnyOrder(ids ...ObjectID) []LeftZone
+	// PutIntoHand puts the cards into their owners' hands (402.1); an ability isn't one that can be.
+	PutIntoHand(ids ...ObjectID) []LeftZone
+	// Scry has the player scry n (701.22a): look at the top n cards of their library, or all of them if there are fewer, then put any number of them on the bottom
+	// in any order and the rest on top in any order. Nothing happens for 0 (701.22b), and nothing triggers on it.
+	Scry(p PlayerID, n int)
+	// Surveil has the player surveil n (701.25a): look at the top n cards of their library, or all of them if there are fewer, then put any number of them into
+	// their graveyard and the rest on top in any order. Nothing happens for 0 (701.25c), and nothing triggers on it.
+	Surveil(p PlayerID, n int)
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).

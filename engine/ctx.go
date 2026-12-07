@@ -335,9 +335,7 @@ func (r *resolution) ExileTop(n int, players ...PlayerID) []model.LeftZone {
 func (r *resolution) topCards(n int, players []PlayerID) []ObjectID {
 	var ids []ObjectID
 	r.each(players, func(p PlayerID) {
-		library := slices.Clone(r.g.players[p].library)
-		slices.Reverse(library)
-		ids = append(ids, library[:min(max(n, 0), len(library))]...)
+		ids = append(ids, r.g.topOf(p, n)...)
 	})
 	return ids
 }

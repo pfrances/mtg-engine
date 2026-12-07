@@ -73,6 +73,16 @@ type Proliferated struct {
 	Player PlayerID
 }
 
+// Scried is a player having scried (701.22a) once the process is complete, even if some or all of its actions were impossible (701.22d): never for scry 0 (701.22b).
+type Scried struct {
+	Player PlayerID
+}
+
+// Surveilled is a player having surveilled (701.25a) once the process is complete, even if some or all of its actions were impossible (701.25d): never for surveil 0 (701.25c).
+type Surveilled struct {
+	Player PlayerID
+}
+
 // AttackerDeclared is a creature being declared as an attacker (508.1m), which happens to all those declared at once.
 type AttackerDeclared struct {
 	Attacker  ObjectID
@@ -101,6 +111,8 @@ const (
 	eventKindAttackerDeclared
 	eventKindTransformed
 	eventKindTappedForMana
+	eventKindScried
+	eventKindSurveilled
 )
 
 func (StepBegan) kind() EventKinds        { return eventKindStepBegan }
@@ -114,6 +126,8 @@ func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }
 
 func (Transformed) kind() EventKinds   { return eventKindTransformed }
 func (TappedForMana) kind() EventKinds { return eventKindTappedForMana }
+func (Scried) kind() EventKinds        { return eventKindScried }
+func (Surveilled) kind() EventKinds    { return eventKindSurveilled }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

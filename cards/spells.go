@@ -5,19 +5,9 @@ import "mtg-engine/model"
 // nothingYet is the spell ability of a spell whose effect isn't implemented yet.
 func nothingYet() model.Effect { return model.Do(func(model.Ctx) {}) }
 
-// TODO(#7): scry 1, then draw a card.
-func opt() *model.OracleCard {
-	return model.Instant(model.CopiableValues{Name: "Opt", ManaCost: cost(0, blue)}, nothingYet())
-}
-
 // TODO(#7): counter target spell unless its controller pays {3}.
 func manaLeak() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Mana Leak", ManaCost: cost(1, blue)}, nothingYet())
-}
-
-// TODO(#7): look at the top three cards, then draw a card.
-func ponder() *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: "Ponder", ManaCost: cost(0, blue)}, nothingYet())
 }
 
 // Proliferate. Draw a card.
