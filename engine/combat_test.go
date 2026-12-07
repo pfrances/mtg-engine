@@ -551,19 +551,7 @@ func TestRule702_19b_TrampleAssignsLethalToEachBlockerBeforeAnyToThePlayer(t *te
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-				if c.Purpose.Action != model.ActionAssignDamage {
-					return nil
-				}
-				return tc.assigned
-			}})
-			attacker := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
-			blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
-			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
-			passAll(g)
-			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
-			passAll(g) // combat damage
+			g, blockers := mustAssignDamageToTwoGrizzlyBears(t, "Colossal Dreadmaw", nil, tc.assigned)
 
 			if got := g.Life(1); got != tc.wantLife {
 				t.Errorf("Life(1) after combat damage = %d, want %d", got, tc.wantLife)
@@ -594,20 +582,7 @@ func TestRule702_19c_TrampleWithDeathtouchNeedsOneDamageOnEachBlockerBeforeAnyTo
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-				if c.Purpose.Action != model.ActionAssignDamage {
-					return nil
-				}
-				return tc.assigned
-			}})
-			attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-			engine.GiveUntilEndOfTurn(g, attacker, engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDeathtouch))
-			blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
-			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
-			passAll(g)
-			mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
-			passAll(g) // combat damage
+			g, blockers := mustAssignDamageToTwoGrizzlyBears(t, "Hill Giant", []engine.Keyword{engine.KeywordTrample, engine.KeywordDeathtouch}, tc.assigned)
 
 			if got := g.Life(1); got != tc.wantLife {
 				t.Errorf("Life(1) after combat damage = %d, want %d", got, tc.wantLife)
@@ -651,4 +626,57 @@ func TestRule120_6_TrampleLethalDamageAccountsForDamageAlreadyMarked(t *testing.
 	if got, want := names(g, g.Graveyard(1)), []string{"Giant Spider"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
+}
+
+// TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage checks 702.19b: a game that waits for the division of the damage of a Colossal Dreadmaw (6/6 trample)
+// blocked by two Grizzly Bears (2/2) refuses all of it assigned to the player, and the choice is still waited for.
+func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, waiter{})
+	attacker := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
+	blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
+	passAll(g) // combat damage
+	if c, ok := g.Waiting(); !ok || c.Purpose.Action != model.ActionAssignDamage {
+		t.Fatalf("Waiting() = %+v, %t, want the division of combat damage", c, ok)
+	}
+
+	if err := g.Answer([]int{2, 2, 2, 2, 2, 2}); !errors.Is(err, engine.ErrIllegalChoice) {
+		t.Errorf("Answer(all damage to the player) = %v, want %v", err, engine.ErrIllegalChoice)
+	}
+	if _, ok := g.Waiting(); !ok {
+		t.Error("Waiting() = false after an illegal answer, want true")
+	}
+	mustAnswer(t, g, 0, 0, 1, 1, 2, 2)
+	if got := g.Life(1); got != 38 {
+		t.Errorf("Life(1) after the legal answer = %d, want 38", got)
+	}
+}
+
+// mustAssignDamageToTwoGrizzlyBears has the named creature, given the keywords, attack the next player, be blocked by two Grizzly Bears,
+// and assign the options of the indexes as its combat damage, which is then dealt. The options are the two Grizzly Bears, then the player.
+func mustAssignDamageToTwoGrizzlyBears(t *testing.T, name string, keywords []engine.Keyword, assigned []int) (*engine.Game, []engine.ObjectID) {
+	t.Helper()
+
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionAssignDamage {
+			return nil
+		}
+		return assigned
+	}})
+	attacker := engine.PutOntoBattlefield(g, 0, name)
+	if len(keywords) > 0 {
+		engine.GiveUntilEndOfTurn(g, attacker, engine.NewKeywordSet(keywords...))
+	}
+	blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
+	passAll(g) // combat damage
+	return g, blockers
 }
