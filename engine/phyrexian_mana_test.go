@@ -400,6 +400,42 @@ func TestRule119_4_TwoPhyrexianManaSymbolsCantBePaidWithThreeLife(t *testing.T) 
 	}
 }
 
+// TestRule613_4c_DismemberGivesMinusFiveMinusFive checks 613.4c, 107.4f: Dismember, paid with 4 life, makes Colossal Dreadmaw, 6/6, a 1/1 until end of turn.
+func TestRule613_4c_DismemberGivesMinusFiveMinusFive(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	dreadmaw := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
+	spell := engine.PutInHand(g, 0, "Dismember")[0]
+	engine.AddMana(g, 0, engine.ColorColorless)
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(dreadmaw))}); err != nil {
+		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	wantPower(t, g, dreadmaw, 1, 1, "Colossal Dreadmaw after Dismember")
+}
+
+// TestRule704_5f_DismemberKillsACreatureWithToughnessFive checks 704.5f, 613.4c: Dismember's -5/-5 leaves Necrogen Rotpriest, 1/5, with toughness 0, so it dies.
+func TestRule704_5f_DismemberKillsACreatureWithToughnessFive(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rotpriest := engine.PutOntoBattlefield(g, 1, "Necrogen Rotpriest")
+	spell := engine.PutInHand(g, 0, "Dismember")[0]
+	engine.AddMana(g, 0, engine.ColorColorless)
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	if got := g.Graveyard(1); !slices.Contains(names(g, got), "Necrogen Rotpriest") {
+		t.Errorf("Graveyard(1) = %q, want Necrogen Rotpriest in it", names(g, got))
+	}
+}
+
 // TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates checks 701.34a, 121.1: Tezzeret's Gambit, paid with 2 life, resolves by drawing two cards, then proliferating:
 // the poison counter of an opponent becomes two.
 func TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates(t *testing.T) {
