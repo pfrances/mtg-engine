@@ -82,6 +82,8 @@ type Ability struct {
 	Cost Cost
 	// SorcerySpeed reports whether the activated ability reads "Activate only as a sorcery" (602.5d).
 	SorcerySpeed bool
+	// Loyalty reports whether the activated ability is a loyalty ability (606.2): its controller activates it as a sorcery, and only if none of its permanent's loyalty abilities has been activated this turn (606.3).
+	Loyalty bool
 	// Targets describe what an ability the engine makes targets, such as an Aura spell's enchant ability (303.4a): one spec for each instance of the word "target", in order (115.1).
 	Targets []TargetSpec
 

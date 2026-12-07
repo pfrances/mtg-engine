@@ -31,7 +31,7 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 // and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
 	sameAbilities := slices.EqualFunc(a.abilities, b.abilities, func(x, y Ability) bool {
-		return x.Mana == y.Mana && x.Activated == y.Activated && x.SorcerySpeed == y.SorcerySpeed && x.triggered == y.triggered && x.effect == y.effect &&
+		return x.Mana == y.Mana && x.Activated == y.Activated && x.SorcerySpeed == y.SorcerySpeed && x.Loyalty == y.Loyalty && x.triggered == y.triggered && x.effect == y.effect &&
 			x.zones == y.zones && reflect.DeepEqual(x.Cost, y.Cost) && reflect.DeepEqual(x.Targets, y.Targets)
 	})
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&

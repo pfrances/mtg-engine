@@ -78,7 +78,9 @@ type object struct {
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone   bool
 	tapped bool
-	damage int // the damage marked on it (120.3e), until the cleanup step (120.6)
+	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
+	loyaltyActivatedTurn int
+	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
 	counters     counters

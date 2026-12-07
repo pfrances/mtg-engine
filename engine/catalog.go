@@ -77,7 +77,7 @@ func newFace(v model.CopiableValues) *face {
 	}
 	for i := range v.Activated {
 		a, effect := &v.Activated[i], v.Activated[i].Effect
-		f.abilities = append(f.abilities, Ability{Activated: true, Cost: costOf(a.Cost), SorcerySpeed: a.SorcerySpeed, effect: &effect})
+		f.abilities = append(f.abilities, Ability{Activated: true, Cost: costOf(a.Cost), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, effect: &effect})
 	}
 	for i := range v.Triggered {
 		a := &v.Triggered[i]
@@ -91,7 +91,7 @@ func newFace(v model.CopiableValues) *face {
 
 // costOf returns the cost the engine pays of what a card says it costs (118.8).
 func costOf(c model.Cost) Cost {
-	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, SacrificeN: c.SacrificeN, RemoveCountersAmong: c.RemoveCountersAmong}
+	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, RemoveCountersAmong: c.RemoveCountersAmong}
 	if c.XLife {
 		cost.Life = ValueOfX()
 	}

@@ -47,7 +47,7 @@ func All() []*model.OracleCard {
 		reliquaryTower(), thoughtVessel(), curiosityCrafter(),
 		veneratedRotpriest(),
 		voidwingHybrid(),
-		vraskasFall(),
+		vraskasFall(), vraskaBetrayalsSting(),
 		zulaportCutthroat(),
 		thaliaGuardianOfThraben(),
 		lurrusOfTheDreamDen(), karadorGhostChieftain(), kessDissidentMage(), bolassCitadel(), omniscience(), garruksHorde(), lightUpTheStage(), hostageTaker(),

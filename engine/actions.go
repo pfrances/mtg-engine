@@ -97,7 +97,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	}
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, a := range g.characteristics(id).abilities {
-			if !a.Activated || a.Mana.Exists() || (a.SorcerySpeed && !g.canActAtSorcerySpeed(p)) {
+			if !a.Activated || a.Mana.Exists() || !g.canActivateNow(p, id, &a) {
 				continue
 			}
 			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0, sources)})
