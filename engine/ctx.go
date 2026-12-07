@@ -366,6 +366,12 @@ func (r *resolution) Goad(ids ...ObjectID) {
 	})
 }
 
+func (r *resolution) Attach(attachment, to ObjectID) bool {
+	moved := false
+	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = r.g.attach(id, to) })
+	return moved
+}
+
 func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 	var done []ObjectID
 	r.together(ids, func(id ObjectID) {

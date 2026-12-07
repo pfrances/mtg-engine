@@ -15,6 +15,21 @@ func EnchantCreature() *ObjectFilter { return &ObjectFilter{Types: NewTypeSet(Ca
 // enchants says, as the Aura's enchant ability does.
 func Enchanted(v View, o Object) bool { return o.ID == v.Object(v.Source()).AttachedTo }
 
+// Equipped reports whether the object is the one the source is attached to: "equipped creature" (301.5a), which the source of any ability refers to this way (301.5f).
+func Equipped(v View, o Object) bool { return o.ID == v.Object(v.Source()).AttachedTo }
+
+// Equip returns "Equip [cost]" (702.6a): "[Cost]: Attach this permanent to target creature you control. Activate only as a sorcery."
+// Whose creature it is matters only as the ability is activated and as it resolves (301.5b).
+func Equip(cost Cost) ActivatedAbility {
+	return ActivatedAbility{
+		Cost:         cost,
+		SorcerySpeed: true,
+		Effect: On(TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature), Controller: ControllerYou}), func(ctx Ctx, targets []ObjectID) {
+			ctx.Attach(ctx.Source(), targets[0])
+		}),
+	}
+}
+
 // BestowCost names the alternative cost of bestow (702.103a).
 const BestowCost = "bestow"
 
