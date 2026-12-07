@@ -472,3 +472,39 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 		t.Errorf("Counters(Lightning Greaves, charge) = %d, want 1", got)
 	}
 }
+
+// TestRule602_2b_TekuthalsCostOffersTheLoyaltyCountersOfThePlaneswalkersItsControllerControls checks 602.2b, 118.3, 122.1e, issue 88: the counters among "other artifacts, creatures, and
+// planeswalkers you control" include the loyalty counters of the Vraska player 1 controls, but not those of the one player 0 controls. Player 1 has four counters, three of them loyalty
+// counters and one of a Grizzly Bears, and chooses three of them.
+func TestRule602_2b_TekuthalsCostOffersTheLoyaltyCountersOfThePlaneswalkersItsControllerControls(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newTekuthalGame(t, removing(&asked))
+	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 1})
+	mine := g.put(1, vraska, counters{engine.CounterKindLoyalty, 3})
+	theirs := g.put(0, vraska, counters{engine.CounterKindLoyalty, 4})
+
+	if err := g.activate(); err != nil {
+		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
+	}
+
+	if len(asked) != 1 {
+		t.Fatalf("choices of the counters to remove = %d, want 1", len(asked))
+	}
+	c := asked[0]
+	for name, want := range map[string]struct {
+		id engine.ObjectID
+		n  int
+	}{"Grizzly Bears": {bears, 1}, "the Vraska player 1 controls": {mine, 3}, "the Vraska player 0 controls": {theirs, 0}} {
+		if got := optionsOn(c, want.id); got != want.n {
+			t.Errorf("options on %s = %d, want %d", name, got, want.n)
+		}
+	}
+	if got := g.Counters(mine, engine.CounterKindLoyalty) + g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("counters left on player 1's Vraska and Grizzly Bears = %d, want 1: three were removed as the cost", got)
+	}
+	if got := g.Counters(theirs, engine.CounterKindLoyalty); got != 4 {
+		t.Errorf("loyalty counters on player 0's Vraska = %d, want 4", got)
+	}
+}

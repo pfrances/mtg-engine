@@ -54,6 +54,8 @@ type castRecord struct {
 	altCost string
 	// paid are the objects sacrificed or chosen as an additional cost (601.2b, 601.2h).
 	paid []ObjectID
+	// lifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
+	lifeSymbols int
 	// replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
 	replacements []replacementOf
 }
@@ -76,7 +78,9 @@ type object struct {
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
 	gone   bool
 	tapped bool
-	damage int // the damage marked on it (120.3e), until the cleanup step (120.6)
+	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
+	loyaltyActivatedTurn int
+	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
 	counters     counters
@@ -445,6 +449,12 @@ func (g *Game) hasZeroToughness(id ObjectID) bool {
 	return c.types.Has(CardTypeCreature) && c.toughness <= 0
 }
 
+// hasZeroLoyalty reports whether the object is a planeswalker with loyalty 0 (704.5i): its loyalty is the number of loyalty counters on it (306.5c).
+// It is put into its owner's graveyard, not destroyed (701.8b).
+func (g *Game) hasZeroLoyalty(id ObjectID) bool {
+	return g.characteristics(id).types.Has(CardTypePlaneswalker) && g.objects[id].counters[CounterKindLoyalty] <= 0
+}
+
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
 // one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
 func (g *Game) isLethallyDamaged(id ObjectID) bool {
@@ -624,6 +634,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		copy((*library)[1:], (*library)[:len(*library)-1])
 		(*library)[0] = moved // 401.4
 	}
+	if to == zoneBattlefield {
+		g.entersWithLoyalty(moved)
+	}
 	if to == zoneBattlefield && m.attachTo != 0 {
 		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h)
 	}
@@ -636,6 +649,23 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	g.endSimultaneous()
 	return left
 }
+
+// entersWithLoyalty has the planeswalker that entered put as many loyalty counters on itself as its printed loyalty (306.5b, 614.1c), through the replacement effects that apply
+// to counters put on it (122.6a): its controller puts them. With compleated, it has two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
+func (g *Game) entersWithLoyalty(id ObjectID) {
+	f := g.faceUp(id)
+	if !f.Types.Has(CardTypePlaneswalker) {
+		return
+	}
+	n := f.Loyalty
+	if g.hasKeyword(id, KeywordCompleated) {
+		n -= compleatedLoyalty * g.objects[id].lifeSymbols
+	}
+	g.putCountersOn(g.controller(id), id, counterOf(CounterKindLoyalty, n))
+}
+
+// compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
+const compleatedLoyalty = 2
 
 // controllerIn returns who controls the object put into the zone: the player given on the battlefield or the stack (108.4, 110.2), its owner elsewhere (108.4a, 400.3).
 func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {

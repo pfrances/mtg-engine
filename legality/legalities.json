@@ -1759,6 +1759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Vraska, Betrayal's Sting": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Walking Ballista": {
 		"commander": "legal",
 		"legacy": "legal",

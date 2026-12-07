@@ -34,6 +34,8 @@ const (
 	KeywordIndestructible
 	// KeywordFlash lets the spell be cast any time its controller could cast an instant (702.8).
 	KeywordFlash
+	// KeywordCompleated has the planeswalker enter with two fewer loyalty counters for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
+	KeywordCompleated
 )
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.

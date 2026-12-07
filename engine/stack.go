@@ -135,7 +135,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
-	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, altCost: cand.Way.Cost, paid: choices.Paid, replacements: g.permissionReplacements(cand.perm)}
+	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, altCost: cand.Way.Cost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: g.permissionReplacements(cand.perm)}
 	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.recordTargeted(spell)                                                                      // 601.2c
 	g.payCost(p, spell, cost, choices.X)
@@ -226,13 +226,13 @@ func (g *Game) resolveTop() {
 }
 
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
-// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d).
+// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
 // The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
 func (g *Game) asPermanent(id ObjectID) zoneMove {
 	o := &g.objects[id]
 	st := o.objectState
 	st.zone = zoneBattlefield
-	return zoneMove{id: id, enters: st, cast: castRecord{altCost: o.altCost, paid: o.paid}}
+	return zoneMove{id: id, enters: st, cast: castRecord{altCost: o.altCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
 }
 
 // spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):

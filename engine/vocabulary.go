@@ -82,6 +82,7 @@ const (
 	KeywordHexproof             = model.KeywordHexproof
 	KeywordShroud               = model.KeywordShroud
 	KeywordIndestructible       = model.KeywordIndestructible
+	KeywordCompleated           = model.KeywordCompleated
 	RestrictionCantBeBlocked    = model.RestrictionCantBeBlocked
 	RestrictionCantBlock        = model.RestrictionCantBlock
 	CounterKindMinusOneMinusOne = model.CounterKindMinusOneMinusOne
@@ -100,6 +101,7 @@ const (
 	CounterKindReach            = model.CounterKindReach
 	CounterKindTrample          = model.CounterKindTrample
 	CounterKindVigilance        = model.CounterKindVigilance
+	CounterKindLoyalty          = model.CounterKindLoyalty
 	TargetKindPermanent         = model.TargetKindPermanent
 	TargetKindSpell             = model.TargetKindSpell
 	TargetKindPlayer            = model.TargetKindPlayer

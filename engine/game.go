@@ -193,7 +193,7 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 		}
 		commanders[i] = def
 	}
-	if err := checkCommanders(commanders); err != nil {
+	if err := checkCommanders(commanders, g.format); err != nil {
 		return fmt.Errorf("commanders %q: %w", cfg.Commanders, err)
 	}
 	for _, def := range commanders {

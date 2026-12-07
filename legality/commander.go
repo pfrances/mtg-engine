@@ -25,7 +25,7 @@ var basicLandTypes = []struct { //nolint:gochecknoglobals // a read-only table o
 
 // checkCommander checks the deck against the rules of a Commander deck (903.5), or, if it is a Brawl deck, those of a Commander deck as 903.12 modifies them (903.12a).
 func (r *run) checkCommander(brawl bool) {
-	identity := r.checkCommanders()
+	identity := r.checkCommanders(brawl)
 	r.checkCommanderSize(brawl)
 	if over := r.over(1, r.deck.Commanders, r.deck.Main); len(over) > 0 {
 		r.reportf("903.5b", over, "more than one card of a name")
@@ -38,9 +38,9 @@ func (r *run) checkCommander(brawl bool) {
 	}
 }
 
-// checkCommanders checks the commanders against 903.3, 702.124a and 702.124g, which is what the engine checks of them as a game starts, and returns their color identity (903.4),
+// checkCommanders checks the commanders against 903.3 (903.12c in a Brawl deck), 702.124a and 702.124g, which is what the engine checks of them as a game starts, and returns their color identity (903.4),
 // the identities of two commanders together (702.124c).
-func (r *run) checkCommanders() model.Colors {
+func (r *run) checkCommanders(brawl bool) model.Colors {
 	commanders := r.deck.Commanders
 	switch {
 	case len(commanders) == 0:
@@ -55,7 +55,7 @@ func (r *run) checkCommanders() model.Colors {
 			continue
 		}
 		identity |= v.ColorIdentity()
-		if len(commanders) <= 2 && !v.CanBeCommander(len(commanders) == 2) {
+		if len(commanders) <= 2 && !v.CanBeCommander(len(commanders) == 2, brawl) {
 			r.reportf("903.3", []string{name}, "%s can't be a commander", name)
 		}
 	}

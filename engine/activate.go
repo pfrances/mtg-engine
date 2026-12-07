@@ -25,6 +25,8 @@ type Cost struct {
 	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
+	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6).
+	PutCounters model.CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
 	SacrificeN model.SacrificeCost
 	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
@@ -77,8 +79,8 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	a := &abilities[ability]
-	if a.SorcerySpeed && !g.canActAtSorcerySpeed(p) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d
+	if !g.canActivateNow(p, id, a) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
 	}
 	if !legalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
@@ -105,6 +107,9 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 // they then receive priority again (117.3c).
 func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, cost Cost, choices CastChoices) {
 	id := g.putAbility(source, a, p)
+	if a.Loyalty {
+		g.objects[source].loyaltyActivatedTurn = g.turn // 606.3
+	}
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
 	g.objects[id].paid = choices.Paid
@@ -118,6 +123,15 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, cost Cost, choi
 		g.sacrificeAsCost(choices.Paid...)
 	}
 	g.retainPriority()
+}
+
+// canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
+// and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
+func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *Ability) bool {
+	if (a.SorcerySpeed || a.Loyalty) && !g.canActAtSorcerySpeed(p) {
+		return false
+	}
+	return !a.Loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
 }
 
 // tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
@@ -270,6 +284,9 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 	g.loseLife(p, c.life(x)) // 119.4: paying life is losing it
 	if rc := c.RemoveCounters; rc.N > 0 {
 		g.removeCounters(id, rc.Kind, rc.N)
+	}
+	if pc := c.PutCounters; pc.N > 0 {
+		g.putCountersOn(p, id, counterOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
 	g.removeChosenCounters(c.removed)
 	if c.SacrificeSelf {

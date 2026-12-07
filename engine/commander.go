@@ -8,15 +8,15 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3), or a legendary Background enchantment card, which can be a commander only
-// beside a commander with "choose a Background" (702.124k).
+// ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3), a legendary planeswalker card in a Brawl game (903.12c), or a legendary
+// Background enchantment card, which can be a commander only beside a commander with "choose a Background" (702.124k).
 var ErrCantBeCommander = errors.New("card can't be a commander")
 
-// checkCommanders returns why the cards can't be a player's commanders: one is a legendary creature card (903.3), and two are, or one is a legendary Background enchantment card,
+// checkCommanders returns why the cards can't be a player's commanders in a game of the format: one is a legendary creature card (903.3) or, in Brawl, planeswalker card (903.12c), and two are, or one is a legendary Background enchantment card,
 // that a partner ability of either lets a player designate together (702.124a). A pair is the most a player has (702.124g), which checkFormat has seen to.
-func checkCommanders(commanders []*entry) error {
+func checkCommanders(commanders []*entry, format Format) error {
 	for _, def := range commanders {
-		if !def.CanBeCommander(len(commanders) == 2) { // 903.3, 702.124k
+		if !def.CanBeCommander(len(commanders) == 2, format == FormatBrawl) { // 903.3, 903.12c, 702.124k
 			return fmt.Errorf("%s: %w", def.Name, ErrCantBeCommander)
 		}
 	}

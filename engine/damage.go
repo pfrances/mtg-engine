@@ -13,7 +13,8 @@ type damage struct {
 
 // dealDamage deals the damage all at once (120.2, 510.2), the only way the engine deals damage. Following 120.3:
 // damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
-// damage to a permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
+// damage to a planeswalker removes that many loyalty counters from it (120.3c), and nothing else: it isn't dealt to its controller;
+// damage to another permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
 // Damage from a source with lifelink makes its controller gain that much life at the same time (120.3f).
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
@@ -51,6 +52,12 @@ func (g *Game) dealOne(d damage) {
 	}
 	if gainer := g.controller(d.source); keywords.Has(KeywordLifelink) && g.inGame(gainer) {
 		g.gainLife(gainer, d.amount) // 702.15b, 120.3f
+	}
+	if !toPlayer && g.characteristics(d.permanent).types.Has(CardTypePlaneswalker) {
+		g.removeCounters(d.permanent, CounterKindLoyalty, min(d.amount, g.objects[d.permanent].counters[CounterKindLoyalty])) // 120.3c, on a creature planeswalker with 120.3d-e
+		if !g.isCreature(d.permanent) {
+			return
+		}
 	}
 	switch {
 	case toPlayer && infect:

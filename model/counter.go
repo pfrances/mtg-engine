@@ -37,10 +37,12 @@ const (
 	CounterKindTrample
 	// CounterKindVigilance gives vigilance (122.1b).
 	CounterKindVigilance
+	// CounterKindLoyalty is a loyalty counter: a planeswalker's loyalty is the number of them on it (122.1e, 306.5c).
+	CounterKindLoyalty
 )
 
 // Counters counts the counters an object or a player has, indexed by kind (122.1). Its zero value is no counters.
-type Counters [CounterKindVigilance + 1]int
+type Counters [CounterKindLoyalty + 1]int
 
 // Keyword returns the keyword a keyword counter of the kind gives its object (122.1b); ok is false for any other kind of counter.
 func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
@@ -69,7 +71,7 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 		return KeywordTrample, true
 	case CounterKindVigilance:
 		return KeywordVigilance, true
-	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge:
+	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty:
 	}
 	return 0, false
 }

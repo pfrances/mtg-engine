@@ -375,3 +375,113 @@ func objectOptions(ids []engine.ObjectID) []engine.Option {
 	}
 	return options
 }
+
+const (
+	teferi = "Teferi, Time Raveler"
+	vraska = "Vraska, Betrayal's Sting"
+	jace   = "Jace Beleren"
+)
+
+// Loyalty abilities of Vraska, Betrayal's Sting by index, in the order they are printed.
+const (
+	vraskaZero      = 0
+	vraskaMinusTwo  = 1
+	vraskaMinusNine = 2
+)
+
+// jaceBeleren is Jace Beleren, which a test puts in the catalog: a planeswalker whose loyalty abilities put counters on it and remove them.
+//
+// +2: Each player draws a card.
+// −1: Target player draws a card.
+// −10: Target player mills twenty cards.
+func jaceBeleren() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: jace, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 2}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
+		Subtypes: model.ListOf("Jace"), Loyalty: 3,
+		Activated: []model.ActivatedAbility{
+			model.LoyaltyAbility(2, model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.Players()...) })),
+			model.LoyaltyAbility(-1, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(1, players...) })),
+			model.LoyaltyAbility(-10, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Mill(20, players...) })),
+		},
+	})
+}
+
+// Loyalty abilities of Jace Beleren by index, and the loyalty printed on Jace Beleren and on Vraska, Betrayal's Sting.
+const (
+	jacePlusTwo   = 0
+	jaceMinusOne  = 1
+	jaceMinusTen  = 2
+	jaceLoyalty   = 3
+	vraskaLoyalty = 6
+)
+
+// newPlayerGame starts the turn of the player, in their precombat main phase, in a four-player game whose players choose with the chooser (nil is DefaultChooser) and whose
+// catalog holds the cards of package cards and the test's own: the player a test makes act is not always player 0.
+func newPlayerGame(t *testing.T, player engine.PlayerID, chooser engine.Chooser, own ...*model.OracleCard) *engine.Game {
+	t.Helper()
+
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Chooser: chooser, Catalog: mustCatalog(t, own...)}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, int(player)+1, engine.StepPrecombatMain)
+	if got := g.ActivePlayer(); got != player {
+		t.Fatalf("ActivePlayer() = %d, want %d", got, player)
+	}
+	return g
+}
+
+// resolveStack has every player pass priority until the stack is empty.
+func resolveStack(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	for range 10 {
+		if len(g.Stack()) == 0 {
+			return
+		}
+		passAll(g)
+	}
+	t.Fatalf("Stack() = %v, want it resolved", g.Stack())
+}
+
+// castWalker has player p cast the planeswalker from their hand with the mana and lets it resolve, and returns it.
+func castWalker(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) engine.ObjectID {
+	t.Helper()
+
+	mustCastWith(t, g, p, name, engine.CastChoices{}, mana...)
+	resolveStack(t, g)
+	for _, id := range g.Permanents(p) {
+		if g.Name(id) == name {
+			return id
+		}
+	}
+	t.Fatalf("Permanents(%d) = %q, want %s", p, permanentNames(g, p), name)
+	return 0
+}
+
+// castTeferi has player p cast Teferi, Time Raveler with {1}{W}{U} and lets it resolve, and returns the planeswalker.
+func castTeferi(t *testing.T, g *engine.Game, p engine.PlayerID) engine.ObjectID {
+	t.Helper()
+
+	return castWalker(t, g, p, teferi, engine.ColorColorless, engine.ColorWhite, engine.ColorBlue)
+}
+
+// putWalker puts the planeswalker under player p's control with the loyalty counters it would have entered with, as a test sets up a game in a given state.
+func putWalker(g *engine.Game, p engine.PlayerID, name string, loyalty int) engine.ObjectID {
+	id := engine.PutOntoBattlefield(g, p, name)
+	engine.PutCounters(g, id, engine.CounterKindLoyalty, loyalty)
+	return id
+}
+
+// offered returns the activations of the permanent that the actions of player 1 list, by the index of the ability.
+func offered(g *engine.Game, id engine.ObjectID) map[int]engine.Action {
+	actions := map[int]engine.Action{}
+	for _, a := range g.Actions(1) {
+		if a.Kind == engine.ActionKindActivate && a.Object == id {
+			actions[a.Ability] = a
+		}
+	}
+	return actions
+}
