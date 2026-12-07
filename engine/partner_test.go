@@ -66,48 +66,59 @@ func cardNamed(t *testing.T, g *engine.Game, name string) engine.CardID {
 func TestRule702_124a_APairOfCommandersStartsInTheCommandZone(t *testing.T) {
 	t.Parallel()
 
-	pairs := []struct {
-		name string
-		a, b string
+	tests := []struct {
+		name       string
+		format     engine.Format
+		commanders []string
 	}{
-		{name: "partner", a: rograkh, b: ishai},
-		{name: "partner_with", a: sylvia, b: khorvath},
-		{name: "friends_forever", a: elmar, b: sophina},
-		{name: "choose_a_background", a: jaheira, b: raisedByGiants},
-		{name: "doctors_companion", a: susanForeman, b: theNinthDoctor},
+		{name: "partner_commander", format: engine.FormatCommander, commanders: []string{rograkh, ishai}},
+		{name: "partner_commander_reversed", format: engine.FormatCommander, commanders: []string{ishai, rograkh}},
+		{name: "partner_brawl", format: engine.FormatBrawl, commanders: []string{rograkh, ishai}},
+		{name: "partner_brawl_reversed", format: engine.FormatBrawl, commanders: []string{ishai, rograkh}},
+		{name: "partner_with_commander", format: engine.FormatCommander, commanders: []string{sylvia, khorvath}},
+		{name: "partner_with_commander_reversed", format: engine.FormatCommander, commanders: []string{khorvath, sylvia}},
+		{name: "partner_with_brawl", format: engine.FormatBrawl, commanders: []string{sylvia, khorvath}},
+		{name: "partner_with_brawl_reversed", format: engine.FormatBrawl, commanders: []string{khorvath, sylvia}},
+		{name: "friends_forever_commander", format: engine.FormatCommander, commanders: []string{elmar, sophina}},
+		{name: "friends_forever_commander_reversed", format: engine.FormatCommander, commanders: []string{sophina, elmar}},
+		{name: "friends_forever_brawl", format: engine.FormatBrawl, commanders: []string{elmar, sophina}},
+		{name: "friends_forever_brawl_reversed", format: engine.FormatBrawl, commanders: []string{sophina, elmar}},
+		{name: "choose_a_background_commander", format: engine.FormatCommander, commanders: []string{jaheira, raisedByGiants}},
+		{name: "choose_a_background_commander_reversed", format: engine.FormatCommander, commanders: []string{raisedByGiants, jaheira}},
+		{name: "choose_a_background_brawl", format: engine.FormatBrawl, commanders: []string{jaheira, raisedByGiants}},
+		{name: "choose_a_background_brawl_reversed", format: engine.FormatBrawl, commanders: []string{raisedByGiants, jaheira}},
+		{name: "doctors_companion_commander", format: engine.FormatCommander, commanders: []string{susanForeman, theNinthDoctor}},
+		{name: "doctors_companion_commander_reversed", format: engine.FormatCommander, commanders: []string{theNinthDoctor, susanForeman}},
+		{name: "doctors_companion_brawl", format: engine.FormatBrawl, commanders: []string{susanForeman, theNinthDoctor}},
+		{name: "doctors_companion_brawl_reversed", format: engine.FormatBrawl, commanders: []string{theNinthDoctor, susanForeman}},
 	}
-	formats := map[string]engine.Format{"commander": engine.FormatCommander, "brawl": engine.FormatBrawl}
-	for _, pair := range pairs {
-		for formatName, format := range formats {
-			for _, order := range [][]string{{pair.a, pair.b}, {pair.b, pair.a}} {
-				t.Run(pair.name+"_"+formatName+"_"+order[0], func(t *testing.T) {
-					t.Parallel()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-					g := mustNewGameFrom(t, pairConfig(format, order...))
+			g := mustNewGameFrom(t, pairConfig(tc.format, tc.commanders...))
 
-					if got, want := names(g, g.CommandZone(pairedPlayer)), order; !slices.Equal(got, want) {
-						t.Errorf("CommandZone(%d) = %q, want %q", pairedPlayer, got, want)
-					}
-					if got := len(g.Commanders(pairedPlayer)); got != 2 {
-						t.Errorf("len(Commanders(%d)) = %d, want 2", pairedPlayer, got)
-					}
-					if got := len(g.Hand(pairedPlayer)) + g.LibrarySize(pairedPlayer); got != 8 {
-						t.Errorf("cards of player %d in hand and library = %d, want their 8 and no commander", pairedPlayer, got)
-					}
-					for _, p := range []engine.PlayerID{opponentOfThePair, otherAtrax} {
-						if got, want := names(g, g.CommandZone(p)), []string{atraxa}; !slices.Equal(got, want) {
-							t.Errorf("CommandZone(%d) = %q, want %q", p, got, want)
-						}
-					}
-				})
+			if got := names(g, g.CommandZone(pairedPlayer)); !slices.Equal(got, tc.commanders) {
+				t.Errorf("CommandZone(%d) = %q, want %q", pairedPlayer, got, tc.commanders)
 			}
-		}
+			if got := len(g.Commanders(pairedPlayer)); got != 2 {
+				t.Errorf("len(Commanders(%d)) = %d, want 2", pairedPlayer, got)
+			}
+			if got := len(g.Hand(pairedPlayer)) + g.LibrarySize(pairedPlayer); got != 8 {
+				t.Errorf("cards of player %d in hand and library = %d, want their 8 and no commander", pairedPlayer, got)
+			}
+			for _, p := range []engine.PlayerID{opponentOfThePair, otherAtrax} {
+				if got, want := names(g, g.CommandZone(p)), []string{atraxa}; !slices.Equal(got, want) {
+					t.Errorf("CommandZone(%d) = %q, want %q", p, got, want)
+				}
+			}
+		})
 	}
 }
 
-// TestRule702_124_APairThatNoPartnerAbilityAllowsIsRefused checks 702.124a, 702.124f, 702.124g, 702.124h-m, 903.3: NewGame refuses two commanders that no partner ability lets a player designate,
+// TestRule702_124a_APairThatNoPartnerAbilityAllowsIsRefused checks 702.124a, 702.124f, 702.124h-m, 903.3: NewGame refuses two commanders that no partner ability lets a player designate,
 // which is two cards that don't have the same, or each other's, partner ability; a card that is no commander at all is refused for that (903.3).
-func TestRule702_124_APairThatNoPartnerAbilityAllowsIsRefused(t *testing.T) {
+func TestRule702_124a_APairThatNoPartnerAbilityAllowsIsRefused(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -129,12 +140,8 @@ func TestRule702_124_APairThatNoPartnerAbilityAllowsIsRefused(t *testing.T) {
 		{name: "doctors_companion_and_a_card_that_is_no_doctor", commanders: []string{susanForeman, thalia}, wantErr: engine.ErrCommandersCantPair},
 		{name: "doctors_companion_and_a_background", commanders: []string{susanForeman, raisedByGiants}, wantErr: engine.ErrCommandersCantPair},
 		{name: "doctor_and_a_card_without_doctors_companion", commanders: []string{theNinthDoctor, thalia}, wantErr: engine.ErrCommandersCantPair},
-		{name: "a_background_alone", commanders: []string{raisedByGiants}, wantErr: engine.ErrCantBeCommander},
 		{name: "partner_and_a_nonlegendary_creature", commanders: []string{rograkh, "Grizzly Bears"}, wantErr: engine.ErrCantBeCommander},
 		{name: "partner_and_a_noncreature", commanders: []string{rograkh, "Sol Ring"}, wantErr: engine.ErrCantBeCommander},
-		{name: "three_partners", commanders: []string{rograkh, ishai, rograkh}, wantErr: engine.ErrWrongCommanderCount},
-		{name: "three_with_a_pair_of_partner_with", commanders: []string{sylvia, khorvath, rograkh}, wantErr: engine.ErrWrongCommanderCount},
-		{name: "a_background_a_creature_and_a_third", commanders: []string{jaheira, raisedByGiants, raisedByGiants}, wantErr: engine.ErrWrongCommanderCount},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -149,8 +156,46 @@ func TestRule702_124_APairThatNoPartnerAbilityAllowsIsRefused(t *testing.T) {
 	}
 }
 
-// TestRule702_124_APairIsRefusedInAGameWithoutCommanders checks 903.4f, 702.124a: a game of a format without commanders has none, not even a pair that partner allows.
-func TestRule702_124_APairIsRefusedInAGameWithoutCommanders(t *testing.T) {
+// TestRule702_124g_NoCombinationOfPartnerAbilitiesLetsAPlayerHaveThreeCommanders checks 702.124g: no partner ability or combination of them lets a player have more than two commanders,
+// whichever the abilities of the three.
+func TestRule702_124g_NoCombinationOfPartnerAbilitiesLetsAPlayerHaveThreeCommanders(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		commanders []string
+	}{
+		{name: "three_partners", commanders: []string{rograkh, ishai, rograkh}},
+		{name: "a_pair_of_partner_with_and_a_partner", commanders: []string{sylvia, khorvath, rograkh}},
+		{name: "a_background_a_creature_and_a_third", commanders: []string{jaheira, raisedByGiants, raisedByGiants}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := pairConfig(engine.FormatCommander, tc.commanders...)
+			cfg.Catalog = mustCatalog(t)
+			if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrWrongCommanderCount) {
+				t.Errorf("NewGame with player %d's commanders %q error = %v, want %v", pairedPlayer, tc.commanders, err, engine.ErrWrongCommanderCount)
+			}
+		})
+	}
+}
+
+// TestRule702_124k_ABackgroundCantBeTheOnlyCommander checks 702.124k: a legendary Background enchantment card can't be a commander unless the player has also designated a commander with "choose a Background".
+func TestRule702_124k_ABackgroundCantBeTheOnlyCommander(t *testing.T) {
+	t.Parallel()
+
+	cfg := pairConfig(engine.FormatCommander, raisedByGiants)
+	cfg.Catalog = mustCatalog(t)
+
+	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrCantBeCommander) {
+		t.Errorf("NewGame with player %d's commander %q alone error = %v, want %v", pairedPlayer, raisedByGiants, err, engine.ErrCantBeCommander)
+	}
+}
+
+// TestRule702_124a_APairIsRefusedInAGameWithoutCommanders checks 702.124a: partner abilities modify the rules of the Commander variant, so a game of a format without commanders has none, not even a pair that partner allows.
+func TestRule702_124a_APairIsRefusedInAGameWithoutCommanders(t *testing.T) {
 	t.Parallel()
 
 	cfg := pairConfig(engine.FormatNoCommander, rograkh, ishai)
@@ -235,67 +280,81 @@ func TestRule702_124d_TheTaxOfEachCommanderOfAPairIsItsOwn(t *testing.T) {
 	}
 }
 
-// TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately checks 702.124d, 903.10a, 704.6c: a player dealt 20 combat damage by each of two commanders of the same player
-// hasn't lost, and one more from either of them makes them lose.
+// TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately checks 702.124d, 903.10a, 704.6c: a player dealt 10 combat damage by one of two commanders of the same player
+// and 20 by the other hasn't lost, and the damage that brings either of them to 21 makes them lose.
 func TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name string
-		hit  string
+		name       string
+		hit        string
+		hitDamage  int
+		wantDamage int
 	}{
-		{name: "one_more_from_the_first", hit: rograkh},
-		{name: "one_more_from_the_second", hit: ishai},
+		{name: "the_first_reaches_21", hit: rograkh, hitDamage: 11, wantDamage: 21},
+		{name: "the_second_reaches_21", hit: ishai, hitDamage: 1, wantDamage: 21},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameFrom(t, pairConfig(engine.FormatCommander, rograkh, ishai))
-			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, rograkh), 20)
+			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, rograkh), 10)
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, ishai), 20)
 
 			g.PassPriority()
 
 			if g.HasLost(opponentOfThePair) {
-				t.Fatalf("HasLost(%d) with 20 combat damage from each of two commanders = true, want false", opponentOfThePair)
+				t.Fatalf("HasLost(%d) with 10 combat damage from one of two commanders and 20 from the other = true, want false", opponentOfThePair)
 			}
-			for _, name := range []string{rograkh, ishai} {
-				if got := g.CommanderDamage(opponentOfThePair, cardNamed(t, g, name)); got != 20 {
-					t.Errorf("CommanderDamage(%d, %s) = %d, want 20", opponentOfThePair, name, got)
+			for name, want := range map[string]int{rograkh: 10, ishai: 20} {
+				if got := g.CommanderDamage(opponentOfThePair, cardNamed(t, g, name)); got != want {
+					t.Errorf("CommanderDamage(%d, %s) = %d, want %d", opponentOfThePair, name, got, want)
 				}
 			}
 
-			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, tc.hit), 1)
+			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, tc.hit), tc.hitDamage)
 			g.PassPriority()
 
+			if got := g.CommanderDamage(opponentOfThePair, cardNamed(t, g, tc.hit)); got != tc.wantDamage {
+				t.Errorf("CommanderDamage(%d, %s) = %d, want %d", opponentOfThePair, tc.hit, got, tc.wantDamage)
+			}
 			if !g.HasLost(opponentOfThePair) {
-				t.Errorf("HasLost(%d) with 21 combat damage from %s = false, want true", opponentOfThePair, tc.hit)
+				t.Errorf("HasLost(%d) with %d combat damage from %s = false, want true", opponentOfThePair, tc.wantDamage, tc.hit)
 			}
 		})
 	}
 }
 
 // TestRule702_124c_TheColorIdentityOfAPairIsTheCombinedOfBoth checks 702.124c, 903.4: Arcane Signet, "any color in your commander's color identity", adds a color of either of two commanders
-// and none outside both, here the white of Sylvia Brightspear and the red of Khorvath Brightflame.
+// and none outside both: the white of Sylvia Brightspear and the red of Khorvath Brightflame, and the white and blue of Ishai, Ojutai Dragonspeaker with the red that only
+// the color indicator of Rograkh, Son of Rohgahh gives.
 func TestRule702_124c_TheColorIdentityOfAPairIsTheCombinedOfBoth(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		color   engine.Color
-		wantErr error
+		name       string
+		commanders []string
+		color      engine.Color
+		wantErr    error
+		wantMana   int
 	}{
-		{color: engine.ColorWhite},
-		{color: engine.ColorRed},
-		{color: engine.ColorBlue, wantErr: engine.ErrColorNotInIdentity},
-		{color: engine.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
-		{color: engine.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
+		{name: "white_of_the_first", commanders: []string{sylvia, khorvath}, color: engine.ColorWhite, wantMana: 1},
+		{name: "red_of_the_second", commanders: []string{sylvia, khorvath}, color: engine.ColorRed, wantMana: 1},
+		{name: "blue_of_neither", commanders: []string{sylvia, khorvath}, color: engine.ColorBlue, wantErr: engine.ErrColorNotInIdentity},
+		{name: "green_of_neither", commanders: []string{sylvia, khorvath}, color: engine.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
+		{name: "black_of_neither", commanders: []string{sylvia, khorvath}, color: engine.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
+		{name: "red_of_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorRed, wantMana: 1},
+		{name: "white_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorWhite, wantMana: 1},
+		{name: "blue_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorBlue, wantMana: 1},
+		{name: "green_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
+		{name: "black_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
 	}
 	for _, tc := range tests {
-		t.Run(tc.color.String(), func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := startPairedPlayersTurn(t, sylvia, khorvath)
+			g := startPairedPlayersTurn(t, tc.commanders...)
 			signet := engine.PutOntoBattlefield(g, pairedPlayer, "Arcane Signet")
 
 			err := g.TapForMana(pairedPlayer, signet, engine.ManaChoice{Color: tc.color})
@@ -303,39 +362,43 @@ func TestRule702_124c_TheColorIdentityOfAPairIsTheCombinedOfBoth(t *testing.T) {
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("TapForMana(%d, Arcane Signet, {Color: %v}) error = %v, want %v", pairedPlayer, tc.color, err, tc.wantErr)
 			}
-			if tc.wantErr == nil && g.ManaInPool(pairedPlayer, tc.color) != 1 {
-				t.Errorf("ManaInPool(%d, %v) = %d, want 1", pairedPlayer, tc.color, g.ManaInPool(pairedPlayer, tc.color))
+			if got := g.ManaInPool(pairedPlayer, tc.color); got != tc.wantMana {
+				t.Errorf("ManaInPool(%d, %v) = %d, want %d", pairedPlayer, tc.color, got, tc.wantMana)
 			}
 		})
 	}
 }
 
-// TestRule903_3_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersItsOwnerOwns checks 702.124k, 903.3, 903.8: the Background that is the second commander of a player is cast
+// TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersItsOwnerOwns checks 903.8, 903.3: the Background that is the second commander of a player is cast
 // from the command zone like a commander that is a creature, and Raised by Giants, "Commander creatures you own have base power and toughness 10/10", makes the player's commander
 // creature 10/10, but not their other creatures nor the commander creature of another player.
-func TestRule903_3_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersItsOwnerOwns(t *testing.T) {
+func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersItsOwnerOwns(t *testing.T) {
 	t.Parallel()
-
-	g := startPairedPlayersTurn(t, jaheira, raisedByGiants)
-	commander := engine.PutCommanderOntoBattlefield(g, pairedPlayer, pairedPlayer)
-	bears := engine.PutOntoBattlefield(g, pairedPlayer, "Grizzly Bears")
-	othersCommander := engine.PutCommanderOntoBattlefield(g, opponentOfThePair, opponentOfThePair)
-
-	mustCastFromCommandZone(t, g, raisedByGiants, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
 
 	tests := []struct {
 		name                     string
-		id                       engine.ObjectID
+		target                   func(commander, bears, othersCommander engine.ObjectID) engine.ObjectID
 		wantPower, wantToughness int
 	}{
-		{name: "own_commander_creature", id: commander, wantPower: 10, wantToughness: 10},
-		{name: "own_creature_that_is_no_commander", id: bears, wantPower: 2, wantToughness: 2},
-		{name: "commander_creature_of_another_player", id: othersCommander, wantPower: 4, wantToughness: 4},
+		{name: "own_commander_creature", target: func(commander, _, _ engine.ObjectID) engine.ObjectID { return commander }, wantPower: 10, wantToughness: 10},
+		{name: "own_creature_that_is_no_commander", target: func(_, bears, _ engine.ObjectID) engine.ObjectID { return bears }, wantPower: 2, wantToughness: 2},
+		{name: "commander_creature_of_another_player", target: func(_, _, othersCommander engine.ObjectID) engine.ObjectID { return othersCommander }, wantPower: 4, wantToughness: 4},
 	}
 	for _, tc := range tests {
-		if power, toughness := g.Power(tc.id), g.Toughness(tc.id); power != tc.wantPower || toughness != tc.wantToughness {
-			t.Errorf("%s: power and toughness = %d/%d, want %d/%d", tc.name, power, toughness, tc.wantPower, tc.wantToughness)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startPairedPlayersTurn(t, jaheira, raisedByGiants)
+			commander := engine.PutCommanderOntoBattlefield(g, pairedPlayer, pairedPlayer)
+			bears := engine.PutOntoBattlefield(g, pairedPlayer, "Grizzly Bears")
+			othersCommander := engine.PutCommanderOntoBattlefield(g, opponentOfThePair, opponentOfThePair)
+			mustCastFromCommandZone(t, g, raisedByGiants, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+
+			id := tc.target(commander, bears, othersCommander)
+			if power, toughness := g.Power(id), g.Toughness(id); power != tc.wantPower || toughness != tc.wantToughness {
+				t.Errorf("power and toughness = %d/%d, want %d/%d", power, toughness, tc.wantPower, tc.wantToughness)
+			}
+		})
 	}
 }
 
