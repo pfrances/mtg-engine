@@ -21,6 +21,12 @@ func TestFormatGameIsTheEngineFormatItIsPlayedIn(t *testing.T) {
 		{name: "limited", format: legality.Limited, want: engine.FormatNoCommander},
 		{name: "commander", format: legality.Commander, want: engine.FormatCommander},
 		{name: "brawl", format: legality.Brawl, want: engine.FormatBrawl},
+		{name: "standard", format: legality.Standard, want: engine.FormatNoCommander},
+		{name: "pioneer", format: legality.Pioneer, want: engine.FormatNoCommander},
+		{name: "modern", format: legality.Modern, want: engine.FormatNoCommander},
+		{name: "legacy", format: legality.Legacy, want: engine.FormatNoCommander},
+		{name: "vintage", format: legality.Vintage, want: engine.FormatNoCommander},
+		{name: "pauper", format: legality.Pauper, want: engine.FormatNoCommander},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -28,6 +34,36 @@ func TestFormatGameIsTheEngineFormatItIsPlayedIn(t *testing.T) {
 
 			if got := tc.format.Game(); got != tc.want {
 				t.Errorf("%v.Game() = %v, want %v", tc.format, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestFormatKeyIsTheScryfallKeyOfItsList checks the decision of #97: the card list of a format is read under its key in Scryfall's legalities, and Brawl is "standardbrawl" because 903.12b builds it from Standard.
+func TestFormatKeyIsTheScryfallKeyOfItsList(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		format legality.Format
+		want   string
+	}{
+		{format: legality.Constructed, want: ""},
+		{format: legality.Limited, want: ""},
+		{format: legality.Commander, want: "commander"},
+		{format: legality.Brawl, want: "standardbrawl"},
+		{format: legality.Standard, want: "standard"},
+		{format: legality.Pioneer, want: "pioneer"},
+		{format: legality.Modern, want: "modern"},
+		{format: legality.Legacy, want: "legacy"},
+		{format: legality.Vintage, want: "vintage"},
+		{format: legality.Pauper, want: "pauper"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.want, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.format.Key(); got != tc.want {
+				t.Errorf("%v.Key() = %q, want %q", tc.format, got, tc.want)
 			}
 		})
 	}
