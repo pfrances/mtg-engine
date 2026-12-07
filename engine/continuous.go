@@ -50,6 +50,9 @@ type continuousEffect struct {
 	loseAll  bool
 	// controller is the player a layerControl effect gives control of each object it affects to (613.1b).
 	controller PlayerID
+	// asLongAs is the condition of "for as long as [condition]" (611.2b): the effect ends for good the moment it doesn't hold, as its source and you see the game ([Game.endLapsed]).
+	// nil for an effect with no condition.
+	asLongAs func(v model.View) bool
 	// copying are the copiable values a layerCopy effect gives each object it affects (613.2a, 707.2), which replace those it had: what it copied, with its exceptions (707.9).
 	copying *face
 	// cast are the rules about casting it holds ([model.Ctx.Allow]): it applies in no layer, and the pipeline reads it (601.3).
@@ -67,7 +70,7 @@ func (g *Game) addEffect(e continuousEffect) {
 	g.effectsMade++
 	g.clock++
 	e.id, e.turn, e.timestamp = g.effectsMade, g.turn, g.clock
-	defer g.noteControlChanges(e.layer == layerControl)()
+	defer g.noteControlChanges(e.layer == layerControl || e.asLongAs != nil)()
 	g.effects = append(g.effects, e)
 	g.layersChanged()
 }
@@ -77,19 +80,66 @@ func (g *Game) hasControlEffects() bool {
 	return slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl })
 }
 
-// gainControl has player you gain control of the permanents, for as long as until says (611.2a), as one effect of the source (613.1b).
+// hasConditionalEffects reports whether a continuous effect has a condition that decides whether it applies (611.2b). Effects are created and ended only
+// where the generation changes ([Game.layersChanged]), so it is deduced once for each generation.
+func (g *Game) hasConditionalEffects() bool {
+	if g.conditionalAt != g.generation+1 {
+		g.hasConditional = slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.asLongAs != nil })
+		g.conditionalAt = g.generation + 1
+	}
+	return g.hasConditional
+}
+
+// holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
+func (g *Game) holds(e *continuousEffect, table []layeredRow) bool {
+	if e.asLongAs == nil {
+		return true
+	}
+	v := g.view(e.source, e.you)
+	v.table = table
+	return e.asLongAs(v)
+}
+
+// endLapsed ends the effects whose condition no longer holds (611.2b), as the battlefield is after the change that made it false: an effect doesn't begin again once it has ended,
+// even if its condition holds again later. It is called wherever the condition may change: an effect created or ended, or a permanent leaving the battlefield ([Game.noteControlChanges]).
+// The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again,
+// so a condition that something other than those changes must call this where it changes.
+func (g *Game) endLapsed() {
+	if !g.hasConditionalEffects() {
+		return
+	}
+	table := g.battlefieldLayers()
+	ended := false
+	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool {
+		lapsed := !g.holds(&e, table)
+		ended = ended || lapsed
+		return lapsed
+	})
+	if ended {
+		g.layersChanged()
+	}
+}
+
+// gainControl has player you gain control of the permanents, for as long as until says (611.2), as one effect of the source (613.1b).
+// If until is "for as long as" a condition that is false as the effect would begin, it ends at once and does nothing.
 func (g *Game) gainControl(source ObjectID, you PlayerID, permanents []ObjectID, until model.Until) {
 	if len(permanents) == 0 {
 		return
 	}
-	g.addEffect(continuousEffect{layer: layerControl, affected: permanents, controller: you, source: source, you: you, duration: durationOf(until)})
+	g.addEffect(lasting(continuousEffect{layer: layerControl, affected: permanents, controller: you, source: source, you: you}, until))
+}
+
+// controlled is a permanent on the battlefield with the player who controlled it.
+type controlled struct {
+	id ObjectID
+	by PlayerID
 }
 
 // controllers returns who controls each permanent on the battlefield, in the order of [Game.battlefield].
-func (g *Game) controllers() []PlayerID {
-	controllers := make([]PlayerID, len(g.battlefield))
+func (g *Game) controllers() []controlled {
+	controllers := make([]controlled, len(g.battlefield))
 	for i, id := range g.battlefield {
-		controllers[i] = g.controller(id)
+		controllers[i] = controlled{id, g.controller(id)}
 	}
 	return controllers
 }
@@ -97,17 +147,19 @@ func (g *Game) controllers() []PlayerID {
 // noteControlChanges returns the function that, once the control-changing effects have changed, notes that each permanent whose controller isn't the one it was
 // in before came under its new controller's control this turn, which they haven't controlled continuously since their most recent turn began (302.6).
 // Each of them leaves combat too (506.4).
-// It is for a change that adds or ends effects without changing the battlefield; if active is false, no effect that changes control is involved and it does nothing.
+// It is for a change that adds or ends effects, or removes a permanent a condition may read from the battlefield; if active is false, no effect that changes control is involved
+// and it does nothing. The effects whose condition no longer holds once the change is made end first ([Game.endLapsed]).
 func (g *Game) noteControlChanges(active bool) func() {
 	if !active {
 		return func() {}
 	}
 	before := g.controllers()
 	return func() {
-		for i, id := range g.battlefield {
-			if g.controller(id) != before[i] {
-				g.objects[id].enteredTurn = g.turn
-				g.combat.removeFromCombat(id) // 506.4
+		g.endLapsed()
+		for _, b := range before {
+			if o := &g.objects[b.id]; o.zone == zoneBattlefield && !o.gone && g.controller(b.id) != b.by {
+				o.enteredTurn = g.turn
+				g.combat.removeFromCombat(b.id) // 506.4
 			}
 		}
 	}

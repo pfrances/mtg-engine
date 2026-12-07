@@ -1,6 +1,6 @@
 package engine_test
 
-// Kellogg, Dangerous Mind: "Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg".
+// Kellogg, Dangerous Mind: "Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg" (611.2b).
 
 import (
 	"errors"
@@ -155,6 +155,138 @@ func TestRule302_6_ACreatureKelloggGainsIsSummoningSick(t *testing.T) {
 	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}})
 	if err == nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears) = nil, want an error: it came under player 0's control this turn")
+	}
+}
+
+// TestRule611_2b_ControlEndsTheMomentKelloggLeavesTheBattlefield checks 611.2b, 613.1b: as soon as Kellogg dies, in the same phase, with nothing else happening,
+// the creature is under its owner's control again.
+func TestRule611_2b_ControlEndsTheMomentKelloggLeavesTheBattlefield(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, bears := newKelloggGame(t, 5)
+	engine.PutInHand(g, 0, "Heartless Act")
+	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+
+	killWithHeartlessAct(t, g, kellogg)
+	if !controls(g, 0, bears) {
+		t.Fatalf("Permanents(0) = %q, want Grizzly Bears while Kellogg is still there", permanentNames(g, 0))
+	}
+	passAll(g)
+
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, kelloggName) {
+		t.Fatalf("Graveyard(0) = %q, want Kellogg dead", got)
+	}
+	if !controls(g, 1, bears) || controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears back with player 1, in the same main phase", permanentNames(g, 0), permanentNames(g, 1))
+	}
+}
+
+// TestRule611_2b_ControlEndsTheMomentKelloggChangesController checks 611.2b, 613.1b: a player who takes Kellogg from its controller with Act of Treason ends the effect,
+// which doesn't begin again when Kellogg comes back to its controller at end of turn.
+func TestRule611_2b_ControlEndsTheMomentKelloggChangesController(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, bears := newKelloggGame(t, 5)
+	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	if !controls(g, 0, bears) {
+		t.Fatalf("Permanents(0) = %q, want Grizzly Bears still stolen on the next turn", permanentNames(g, 0))
+	}
+
+	castActOfTreason(t, g, 1, kellogg)
+	passAll(g)
+
+	if !controls(g, 1, kellogg) || !controls(g, 1, bears) {
+		t.Fatalf("Permanents(1) = %q, want Kellogg stolen and Grizzly Bears back with player 1 as Kellogg left player 0's control", permanentNames(g, 1))
+	}
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	if !controls(g, 0, kellogg) {
+		t.Fatalf("Permanents(0) = %q, want Kellogg back with player 0 at end of turn", permanentNames(g, 0))
+	}
+	if !controls(g, 1, bears) {
+		t.Errorf("Permanents(1) = %q, want Grizzly Bears still player 1's: the effect ended for good", permanentNames(g, 1))
+	}
+}
+
+// TestRule611_2b_ControlLastsAsLongAsKelloggStays checks 611.2b: the effect has no duration but its condition, so the creature is still its thief's on the following turns.
+func TestRule611_2b_ControlLastsAsLongAsKelloggStays(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, bears := newKelloggGame(t, 5)
+	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+
+	if !controls(g, 0, bears) || controls(g, 1, bears) {
+		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears with player 0 two turns later, as Kellogg is still theirs", permanentNames(g, 0), permanentNames(g, 1))
+	}
+}
+
+// TestRule613_7_AControlEffectThatBeganLaterWinsOverKelloggs checks 613.7, 611.2b: the owner of a creature Kellogg's controller gained control of takes it back with Act of Treason
+// on their turn, which is the later effect, and it goes back to Kellogg's controller at end of turn, as the condition still holds.
+func TestRule613_7_AControlEffectThatBeganLaterWinsOverKelloggs(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, bears := newKelloggGame(t, 5)
+	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+
+	castActOfTreason(t, g, 1, bears)
+	passAll(g)
+
+	if !controls(g, 1, bears) || controls(g, 0, bears) {
+		t.Fatalf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears with player 1 this turn: Act of Treason began after Kellogg's effect", permanentNames(g, 0), permanentNames(g, 1))
+	}
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears back with player 0 at end of turn: Kellogg's effect still holds", permanentNames(g, 0))
+	}
+}
+
+// TestRule506_4_ACreatureThatLeavesKelloggsControlLeavesCombat checks 506.4, 611.2b: an attacking creature Kellogg's controller gained control of (Timeline Culler has haste)
+// leaves combat as Kellogg dies, so it deals no combat damage.
+func TestRule506_4_ACreatureThatLeavesKelloggsControlLeavesCombat(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, _ := newKelloggGame(t, 5)
+	culler := engine.PutOntoBattlefield(g, 1, "Timeline Culler")
+	engine.PutInHand(g, 0, "Heartless Act")
+	mustStealWithKellogg(t, g, kellogg, tokens, culler)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: culler, Defender: 1})
+
+	killWithHeartlessAct(t, g, kellogg)
+	passAll(g)
+	if !controls(g, 1, culler) {
+		t.Fatalf("Permanents(1) = %q, want Timeline Culler back with player 1", permanentNames(g, 1))
+	}
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40: Timeline Culler left combat and dealt no combat damage", got)
+	}
+}
+
+// TestRule611_2b_ControlIsNotGainedIfKelloggIsGoneAsTheAbilityResolves checks 611.2b: the condition "you control Kellogg" is false as the ability would begin its effect,
+// so it does nothing.
+func TestRule611_2b_ControlIsNotGainedIfKelloggIsGoneAsTheAbilityResolves(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, bears := newKelloggGame(t, 5)
+	engine.PutInHand(g, 0, "Heartless Act")
+	if err := activateKellogg(g, kellogg, bears, tokens); err != nil {
+		t.Fatalf("ActivateAbility(0, Kellogg, 0) returned unexpected error: %v", err)
+	}
+	killWithHeartlessAct(t, g, kellogg)
+
+	passAll(g) // Heartless Act resolves
+	passAll(g) // the ability resolves
+
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, kelloggName) || len(g.Stack()) != 0 {
+		t.Fatalf("Graveyard(0) = %q, Stack() = %q, want Kellogg dead and the stack empty", got, names(g, g.Stack()))
+	}
+	if !controls(g, 1, bears) || controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears still with player 1", permanentNames(g, 0), permanentNames(g, 1))
 	}
 }
 

@@ -829,12 +829,15 @@ func (g *Game) allow(source ObjectID, you PlayerID, rules model.CastRules, until
 	if !g.checkCasting(source, &rules) {
 		return
 	}
-	g.addEffect(continuousEffect{source: source, you: you, cast: &rules, duration: durationOf(until)})
+	g.addEffect(lasting(continuousEffect{source: source, you: you, cast: &rules}, until))
 }
 
-// durationOf returns the duration of the continuous effect that lasts as long as until says (611.2a).
-func durationOf(until model.Until) duration {
-	return map[model.Until]duration{
-		model.UntilEndOfTurn: durationEndOfTurn, model.UntilEndOfYourNextTurn: durationEndOfYourNextTurn, model.UntilObjectsChange: durationObjects,
-	}[until]
+// lasting returns the effect lasting as long as until says (611.2): its duration, and its condition if it is "for as long as" ([model.AsLongAs]).
+func lasting(e continuousEffect, until model.Until) continuousEffect {
+	e.duration = map[model.UntilKind]duration{
+		model.UntilKindEndOfTurn: durationEndOfTurn, model.UntilKindEndOfYourNextTurn: durationEndOfYourNextTurn,
+		model.UntilKindObjectsChange: durationObjects, model.UntilKindAsLongAs: durationObjects,
+	}[until.Kind]
+	e.asLongAs = until.Condition
+	return e
 }

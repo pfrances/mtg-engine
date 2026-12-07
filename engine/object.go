@@ -190,7 +190,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them ([Game.layeredEffects]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil {
+	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil && !g.hasConditionalEffects() { // a condition reads other objects
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -652,6 +652,7 @@ func (g *Game) takeOut(id ObjectID) {
 		g.objects[id].gone = true
 		return
 	}
+	defer g.noteControlChanges(g.objects[id].zone == zoneBattlefield && g.hasConditionalEffects())() // an effect may last for as long as the permanent is there (611.2b)
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c

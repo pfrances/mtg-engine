@@ -76,6 +76,9 @@ type Game struct {
 	// layerSourcesAt is the generation plus one at which hasLayerSources was deduced ([Game.anyLayerSources]); 0 before the first.
 	layerSourcesAt  int
 	hasLayerSources bool
+	// conditionalAt is the generation plus one at which hasConditional was deduced ([Game.hasConditionalEffects]); 0 before the first.
+	conditionalAt  int
+	hasConditional bool
 	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]), and layerCache is the table of its characteristics
 	// computed at one of them; nil until one is.
 	generation int

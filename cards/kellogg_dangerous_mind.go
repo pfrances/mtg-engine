@@ -19,7 +19,7 @@ func kelloggDangerousMind() *model.OracleCard {
 			Cost:         model.Cost{SacrificeN: model.SacrificeCost{N: 5, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Treasure")}}},
 			SorcerySpeed: true,
 			Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.GainControl(model.UntilObjectsChange, targets...) // "for as long as you control Kellogg" is left out: the control lasts as long as the game
+				ctx.GainControl(model.AsLongAs(youControlThis), targets...)
 			}),
 		}},
 	})
