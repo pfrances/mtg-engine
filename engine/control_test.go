@@ -125,3 +125,52 @@ func TestRule400_3_AStolenPermanentGoesToItsOwnersGraveyard(t *testing.T) {
 		t.Errorf("Graveyard(0) = %q, want no Typhoid Rats", got)
 	}
 }
+
+// TestRule506_4_AnAttackerThatChangesControllerIsRemovedFromCombat checks 506.4: a permanent that changes controllers is removed from combat, so the attacking
+// creature a player gains control of deals no combat damage.
+func TestRule506_4_AnAttackerThatChangesControllerIsRemovedFromCombat(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: rats, Defender: 1})
+	g.PassPriority()
+	stealWithCharm(t, g, 1, rats)
+	passAll(g)
+	if !controls(g, 1, rats) {
+		t.Fatalf("Permanents(1) = %q, want Typhoid Rats stolen", permanentNames(g, 1))
+	}
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40: Typhoid Rats left combat and dealt no combat damage", got)
+	}
+}
+
+// TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat checks 506.4, 509.1h: a blocking creature that changes controllers is removed from combat, so it
+// deals no combat damage, and the creature it blocked remains blocked and deals none either.
+func TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: bears})
+	stealWithCharm(t, g, 0, rats)
+	passAll(g)
+	if !controls(g, 0, rats) {
+		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
+	}
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears alive: Typhoid Rats left combat, so its deathtouch damage was never dealt", permanentNames(g, 0))
+	}
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40: Grizzly Bears stays blocked", got)
+	}
+}
