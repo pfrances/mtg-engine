@@ -504,3 +504,27 @@ func TestRule510_1c_CombatDamageChoiceIsCorrected(t *testing.T) {
 		})
 	}
 }
+
+// TestRule510_1c_AttackerWithoutTrampleDividesDamageFreelyAmongBlockers checks 510.1c: since no damage assignment order is left, a Hill Giant (3/3) blocked by
+// two Giant Spiders (2/4) assigns its 3 damage among them as its controller chooses, all to the second one for instance, though the first isn't assigned lethal damage.
+func TestRule510_1c_AttackerWithoutTrampleDividesDamageFreelyAmongBlockers(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionAssignDamage {
+			return nil
+		}
+		return []int{1, 1, 1}
+	}})
+	attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
+	passAll(g) // combat damage
+
+	if got, want := [2]int{g.Damage(blockers[0]), g.Damage(blockers[1])}, [2]int{0, 3}; got != want {
+		t.Errorf("damage on the blocking Giant Spiders = %v, want %v", got, want)
+	}
+}
