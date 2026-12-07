@@ -15,14 +15,17 @@ import (
 func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCreatureWithToxic(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
+	tests := []struct {
+		name     string
 		attacker string
 		want     int
 	}{
-		"creature_with_toxic":    {attacker: "Venerated Rotpriest", want: 2},
-		"creature_without_toxic": {attacker: "Grizzly Bears", want: 0},
-	} {
-		t.Run(name, func(t *testing.T) {
+		{name: "creature_with_toxic", attacker: "Venerated Rotpriest", want: 2},
+		{name: "creature_without_toxic", attacker: "Grizzly Bears", want: 0},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)

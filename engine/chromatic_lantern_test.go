@@ -15,14 +15,17 @@ import (
 func TestRule613_1f_ChromaticLanternGivesLandsAManaAbility(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
+	tests := []struct {
+		name   string
 		choice engine.ManaChoice
 		want   engine.Color
 	}{
-		"granted_ability_adds_any_color": {choice: engine.ManaChoice{Ability: 1, Color: engine.ColorBlack}, want: engine.ColorBlack},
-		"own_ability_stays":              {choice: engine.ManaChoice{Ability: 0}, want: engine.ColorGreen},
-	} {
-		t.Run(name, func(t *testing.T) {
+		{name: "granted_ability_adds_any_color", choice: engine.ManaChoice{Ability: 1, Color: engine.ColorBlack}, want: engine.ColorBlack},
+		{name: "own_ability_stays", choice: engine.ManaChoice{Ability: 0}, want: engine.ColorGreen},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
@@ -44,21 +47,24 @@ func TestRule613_1f_ChromaticLanternGivesLandsAManaAbility(t *testing.T) {
 func TestRule118_3_ChromaticLanternMakesEachLandAnyColorSourceForPayment(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
-		lantern bool
+	tests := []struct {
+		name    string
+		third   string
 		payable bool
 	}{
-		"with_the_lantern":    {lantern: true, payable: true},
-		"without_the_lantern": {payable: false},
-	} {
-		t.Run(name, func(t *testing.T) {
+		{name: "with_the_lantern", third: "Chromatic Lantern", payable: true},
+		{name: "without_the_lantern", third: "Forest"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
 			engine.PutInHand(g, 0, "Vampire Nighthawk")
 			engine.PutOntoBattlefield(g, 0, "Forest")
 			engine.PutOntoBattlefield(g, 0, "Forest")
-			engine.PutOntoBattlefield(g, 0, map[bool]string{true: "Chromatic Lantern", false: "Forest"}[tc.lantern])
+			engine.PutOntoBattlefield(g, 0, tc.third)
 
 			wantOffers(t, g, "Vampire Nighthawk", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, engine.ColorBlack, engine.ColorBlack), Payable: tc.payable})
 		})
@@ -80,38 +86,69 @@ func TestRule611_3_ChromaticLanternsGrantEndsWhenItLeavesTheBattlefield(t *testi
 	}
 }
 
-// TestRule613_7_ChromaticLanternsGrantFollowsTheTimestampOfDressDown checks 613.1f, 613.7: Dryad Arbor, a land creature, loses all its abilities to Dress Down,
-// the granted one too if the Lantern is the older, and keeps the one the Lantern gives it if the Lantern is the newer.
-func TestRule613_7_ChromaticLanternsGrantFollowsTheTimestampOfDressDown(t *testing.T) {
+// TestRule613_7_ChromaticLanternsGrantIsLostWhenDressDownIsNewer checks 613.1f, 613.7: Dryad Arbor, a land creature, loses all its abilities to Dress Down,
+// the one the Lantern gives it too if the Lantern is the older.
+func TestRule613_7_ChromaticLanternsGrantIsLostWhenDressDownIsNewer(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
-		order       []string
-		wantGranted bool
-	}{
-		"lantern_first":    {order: []string{"Chromatic Lantern", "Dress Down"}},
-		"dress_down_first": {order: []string{"Dress Down", "Chromatic Lantern"}, wantGranted: true},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	g := mustNewGameInMainPhase(t)
+	arbor := engine.PutOntoBattlefield(g, 0, "Dryad Arbor")
+	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+	engine.PutOntoBattlefield(g, 0, "Dress Down")
 
-			g := mustNewGameInMainPhase(t)
-			arbor := engine.PutOntoBattlefield(g, 0, "Dryad Arbor")
-			for _, card := range tc.order {
-				engine.PutOntoBattlefield(g, 0, card)
-			}
+	for _, ability := range []int{0, 1} {
+		if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: ability}); !errors.Is(err, engine.ErrNoManaAbility) {
+			t.Errorf("TapForMana(0, Dryad Arbor, {Ability: %d}) error = %v, want %v", ability, err, engine.ErrNoManaAbility)
+		}
+	}
+}
 
-			if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 1}); !errors.Is(err, engine.ErrNoManaAbility) {
-				t.Errorf("TapForMana(0, Dryad Arbor, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
-			}
+// TestRule613_7_ChromaticLanternsGrantIsKeptWhenItIsNewerThanDressDown checks 613.1f, 613.7: Dryad Arbor loses all its abilities to Dress Down,
+// and keeps the one the Lantern gives it, as the Lantern is the newer; it is then its first and only ability.
+func TestRule613_7_ChromaticLanternsGrantIsKeptWhenItIsNewerThanDressDown(t *testing.T) {
+	t.Parallel()
 
-			err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 0, Color: engine.ColorBlack})
-			if got := err == nil; got != tc.wantGranted {
-				t.Fatalf("TapForMana(0, Dryad Arbor, {Ability: 0}) error = %v, want an ability: %v", err, tc.wantGranted)
-			}
-			if tc.wantGranted && g.ManaInPool(0, engine.ColorBlack) != 1 {
-				t.Errorf("ManaInPool(0, %v) = %d, want 1 from the ability the Lantern gives", engine.ColorBlack, g.ManaInPool(0, engine.ColorBlack))
-			}
-		})
+	g := mustNewGameInMainPhase(t)
+	arbor := engine.PutOntoBattlefield(g, 0, "Dryad Arbor")
+	engine.PutOntoBattlefield(g, 0, "Dress Down")
+	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+
+	if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 1}); !errors.Is(err, engine.ErrNoManaAbility) {
+		t.Errorf("TapForMana(0, Dryad Arbor, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
+	}
+	if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 0, Color: engine.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Dryad Arbor, {Ability: 0}) returned unexpected error: %v", err)
+	}
+	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1 from the ability the Lantern gives", engine.ColorBlack, got)
+	}
+}
+
+// TestRule613_1f_ChromaticLanternGivesNothingToALandAnOpponentControls checks 613.1f: a Forest an opponent controls gets no ability from the Lantern, only its own.
+func TestRule613_1f_ChromaticLanternGivesNothingToALandAnOpponentControls(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+	forest := engine.PutOntoBattlefield(g, 1, "Forest")
+	g.PassPriority() // the opponent receives priority, so it may tap for mana
+
+	err := g.TapForMana(1, forest, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack})
+	if !errors.Is(err, engine.ErrNoManaAbility) {
+		t.Errorf("TapForMana(1, Forest, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
+	}
+}
+
+// TestRule613_1f_ChromaticLanternGivesNothingToANonlandPermanentItsControllerControls checks 613.1f: Sol Ring, an artifact, gets no ability from the Lantern, only its own.
+func TestRule613_1f_ChromaticLanternGivesNothingToANonlandPermanentItsControllerControls(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+	solRing := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+
+	err := g.TapForMana(0, solRing, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack})
+	if !errors.Is(err, engine.ErrNoManaAbility) {
+		t.Errorf("TapForMana(0, Sol Ring, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
 	}
 }
