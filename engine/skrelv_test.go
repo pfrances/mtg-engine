@@ -23,9 +23,9 @@ func choosing(color engine.Color) engine.Chooser {
 	}}
 }
 
-// skrelvGrants puts Skrelv, Defector Mite and a creature, which player 0 controls, onto the battlefield, and has Skrelv's ability resolve with the color chosen, targeting the creature.
+// mustResolveSkrelv puts Skrelv, Defector Mite and a creature, which player 0 controls, onto the battlefield, and has Skrelv's ability resolve with the color chosen, targeting the creature.
 // It returns the creature.
-func skrelvGrants(t *testing.T, color engine.Color, creature string) (*engine.Game, engine.ObjectID) {
+func mustResolveSkrelv(t *testing.T, color engine.Color, creature string) (*engine.Game, engine.ObjectID) {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, choosing(color))
@@ -68,7 +68,7 @@ func TestRule702_164c_SkrelvGivesToxic1ToTheCreatureItTargets(t *testing.T) {
 		t.Run(tc.creature, func(t *testing.T) {
 			t.Parallel()
 
-			g, target := skrelvGrants(t, W, tc.creature)
+			g, target := mustResolveSkrelv(t, W, tc.creature)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
 			mustPassUntil(t, g, 1, engine.StepCombatDamage)
@@ -101,7 +101,7 @@ func TestRule702_11d_HexproofFromAColorStopsSpellsOfThatColorOfOpponents(t *test
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g, target := skrelvGrants(t, tc.color, "Grizzly Bears")
+			g, target := mustResolveSkrelv(t, tc.color, "Grizzly Bears")
 
 			if got := canTarget(g, tc.p, tc.card, target); got != tc.want {
 				t.Errorf("player %d can target the creature with %s after %v is chosen = %t, want %t", tc.p, tc.card, tc.color, got, tc.want)
@@ -129,7 +129,7 @@ func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *te
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g, target := skrelvGrants(t, tc.color, "Grizzly Bears")
+			g, target := mustResolveSkrelv(t, tc.color, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
@@ -152,7 +152,7 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 		t.Run(map[bool]string{false: "unblocked", true: "blocked"}[blocked], func(t *testing.T) {
 			t.Parallel()
 
-			g, target := skrelvGrants(t, G, "Grizzly Bears")
+			g, target := mustResolveSkrelv(t, G, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			mustPassUntil(t, g, g.PlayerCount()+1, engine.StepDeclareAttackers) // player 0 again
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
