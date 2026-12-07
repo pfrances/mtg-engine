@@ -51,6 +51,9 @@ func TestRule702_7c_CreatureThatGainsFirstStrikeAfterTheFirstStepStillDealsDamag
 		mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
 	}, knight, bears)
 
+	if !engine.HasKeyword(g, bears, engine.KeywordFirstStrike) {
+		t.Errorf("Grizzly Bears has no first strike after Hope Charm resolved, want it")
+	}
 	if got := g.Life(1); got != 36 {
 		t.Errorf("Life(1) after the second combat damage step = %d, want 36: Grizzly Bears dealt 2 damage though it gained first strike", got)
 	}
