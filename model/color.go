@@ -20,10 +20,15 @@ func (s Colors) Has(c Color) bool { return c != ColorColorless && s&(1<<c) != 0 
 // Colors returns the object's colors: those of the mana symbols in its mana cost (202.2) and those its color indicator denotes (204.2).
 // TODO: effects that change an object's color (105.3, 613.1e).
 func (o Object) Colors() Colors {
-	s := o.ColorIndicator
-	for c, n := range o.ManaCost.Symbols {
-		if n > 0 {
-			s |= NewColors(Color(c))
+	return o.ColorIndicator | o.ManaCost.Colors()
+}
+
+// Colors returns the colors of the mana symbols in the cost (202.2), Phyrexian ones included (107.4f); colorless and generic symbols have none (105.2c).
+func (c ManaCost) Colors() Colors {
+	var s Colors
+	for color := range c.Symbols {
+		if c.Symbols[color] > 0 || c.Phyrexian[color] > 0 {
+			s |= NewColors(Color(color))
 		}
 	}
 	return s
