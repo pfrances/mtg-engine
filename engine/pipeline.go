@@ -800,6 +800,7 @@ func payable(c Cost, cand candidate) Cost {
 			generic += n
 		}
 		c.Mana = ManaCost{Phyrexian: c.Mana.Phyrexian, Generic: generic - c.Mana.X*cand.x, X: c.Mana.X} // a Phyrexian symbol can still be paid with life (107.4f)
+		c.anyMana = true                                                                                // and with mana of any type (609.4b)
 	}
 	return c
 }

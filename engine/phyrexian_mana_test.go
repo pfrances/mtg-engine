@@ -87,41 +87,87 @@ func TestRule107_4f_PlayerChoosesHowToPayAPhyrexianManaSymbol(t *testing.T) {
 	}
 }
 
-// TestRule107_4f_PlayerIsOnlyAskedWhenBothWaysPay checks 107.4f: with a way to pay that can't be taken, nothing is asked: without {U} the symbol is paid with life,
-// and with {U} and less than 2 life it is paid with {U}.
-func TestRule107_4f_PlayerIsOnlyAskedWhenBothWaysPay(t *testing.T) {
+// payWithMana announces that every Phyrexian mana symbol is paid with mana, whatever the player has, and leaves the other choices to the DefaultChooser.
+func payWithMana() engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionPayPhyrexian {
+			return nil
+		}
+		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindMana })}
+	}}
+}
+
+// TestRule601_2b_PlayerAnnouncesHowEachPhyrexianManaSymbolIsPaid checks 601.2b, 107.4f: Dismember's two {B/P} are announced one after the other, as mana or 2 life, and each time both ways are offered,
+// though the player has no {B}.
+func TestRule601_2b_PlayerAnnouncesHowEachPhyrexianManaSymbolIsPaid(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name string
-		life int
-		mana []engine.Color
-		want int // the number of choices of how to pay
-	}{
-		{name: "mana_and_life", life: 20, mana: []engine.Color{engine.ColorBlue}, want: 1},
-		{name: "only_life", life: 20, want: 0},
-		{name: "only_mana", life: 1, mana: []engine.Color{engine.ColorBlue}, want: 0},
+	var asked [][]engine.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionPayPhyrexian {
+			asked = append(asked, c.Options)
+		}
+		return nil
+	}})
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	spell := engine.PutInHand(g, 0, "Dismember")[0]
+	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.SetLife(g, 0, 20)
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Fatalf("CastSpell(0, Dismember) with 20 life and no {B} returned unexpected error: %v", err)
 	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
+	want := []engine.Option{{Kind: engine.OptionKindMana, Color: B}, {Kind: engine.OptionKindNumber, Number: 2}}
+	if len(asked) != 2 {
+		t.Fatalf("the player announced %d times how to pay, want 2: one for each {B/P}", len(asked))
+	}
+	for i, options := range asked {
+		if len(options) != 2 || !slices.Contains(options, want[0]) || !slices.Contains(options, want[1]) {
+			t.Errorf("announcement %d offered %v, want %v", i, options, want)
+		}
+	}
+}
 
-			asked := 0
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-				if c.Purpose.Action == model.ActionPayPhyrexian {
-					asked++
-				}
-				return nil
-			}})
-			spell := gambitSpell(g, tc.life, append([]engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorColorless}, tc.mana...)...)
+// TestRule601_2b_SpellWithPhyrexianManaAnnouncedAsManaNeedsThatMana checks 601.2b, 601.2h, 107.4f: a player who announces {U} for Tezzeret's Gambit's {U/P} without having it can't cast it,
+// though 2 life would have paid; nothing is paid.
+func TestRule601_2b_SpellWithPhyrexianManaAnnouncedAsManaNeedsThatMana(t *testing.T) {
+	t.Parallel()
 
-			if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
-				t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", tezzeretsGambit, err)
-			}
-			if asked != tc.want {
-				t.Errorf("the player was asked how to pay %d times, want %d", asked, tc.want)
-			}
-		})
+	g := mustNewGameInMainPhaseWith(t, payWithMana())
+	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+
+	err := g.CastSpell(0, spell, engine.CastChoices{})
+	if !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(0, %s) announcing {U} without it error = %v, want %v", tezzeretsGambit, err, engine.ErrNotEnoughMana)
+	}
+	if got := g.Life(0); got != 20 {
+		t.Errorf("Life(0) = %d, want 20: nothing was paid", got)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 3 {
+		t.Errorf("ManaInPool(0, C) = %d, want 3: nothing was paid", got)
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", names(g, got))
+	}
+}
+
+// TestRule602_2b_AbilityWithPhyrexianManaAnnouncedAsLifeNeedsThatLife checks 602.2b, 601.2b, 107.4f, 119.4: a player with 1 life and {W} who announces 2 life for Skrelv's {W/P} can't activate it;
+// Skrelv stays untapped and the {W} stays in the pool.
+func TestRule602_2b_AbilityWithPhyrexianManaAnnouncedAsLifeNeedsThatLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, payWithLife())
+	id, choices := skrelvWithBears(g, 1)
+	engine.AddMana(g, 0, W)
+
+	if err := g.ActivateAbility(0, id, 0, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("ActivateAbility(0, %s) announcing 2 life with 1 life error = %v, want %v", skrelv, err, engine.ErrNotEnoughLife)
+	}
+	if tapped, _ := g.IsTapped(id); tapped {
+		t.Errorf("IsTapped(%s) = true, want false: nothing was paid", skrelv)
+	}
+	if got := g.ManaInPool(0, W); got != 1 {
+		t.Errorf("ManaInPool(0, W) = %d, want 1: nothing was paid", got)
 	}
 }
 
