@@ -358,8 +358,8 @@ func TestRule707_2_OtherEffectsAreNotCopied(t *testing.T) {
 
 // TestRule614_12_UnderHumilityItDoesntEnterAsACopy checks 614.12: whether Chameleon's own replacement effect applies as it enters is read from the permanent
 // as it would exist on the battlefield, with the continuous effects that would then apply to it. Under Humility it would have no abilities, so it doesn't
-// enter as a copy: it enters as itself, a 1/1 under Humility. No Gatherer ruling of Clone or Chameleon says so directly; this follows 614.12 and its example,
-// a Scarwood Treefolk entering from a graveyard under Yixlid Jailer, which still enters tapped.
+// enter as a copy: it enters as itself, a 1/1 under Humility. No Gatherer ruling of Clone or Chameleon says so; the Judges of Southeast Asia's
+// "Delving Deeper - Dress Down" (2024-04-15) does, for Clone under Dress Down: "CR 614.12 will apply ... Clone also does not get to copy anything." (Clone dies there as a 0/0.)
 func TestRule614_12_UnderHumilityItDoesntEnterAsACopy(t *testing.T) {
 	t.Parallel()
 
