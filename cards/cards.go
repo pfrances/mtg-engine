@@ -120,5 +120,7 @@ func All() []*model.OracleCard {
 		toxicDeluge(),
 		phyresisOutbreak(),
 		dryadArbor(), heroicIntervention(), necrogenRotpriest(), hopeCharm(),
+		rograkhSonOfRohgahh(), ishaiOjutaiDragonspeaker(), khorvathBrightflame(), sylviaBrightspear(), elmarUlvenwaldInformant(), sophinaSpearsageDeserter(),
+		jaheiraFriendOfTheForest(), raisedByGiants(), susanForeman(), theNinthDoctor(),
 	}
 }

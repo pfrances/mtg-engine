@@ -8,8 +8,29 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3).
+// ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3), or a legendary Background enchantment card, which can be a commander only
+// beside a commander with "choose a Background" (702.124k).
 var ErrCantBeCommander = errors.New("card can't be a commander")
+
+// checkCommanders returns why the cards can't be a player's commanders: one is a legendary creature card (903.3), and two are, or one is a legendary Background enchantment card,
+// that a partner ability of either lets a player designate together (702.124a). A pair is the most a player has (702.124g), which checkFormat has seen to.
+func checkCommanders(commanders []*entry) error {
+	for _, def := range commanders {
+		canBe := def.Supertypes.Has(SupertypeLegendary) && (def.Types.Has(CardTypeCreature) || len(commanders) == 2 && isBackground(def)) // 903.3, 702.124k
+		if !canBe {
+			return fmt.Errorf("%s: %w", def.Name, ErrCantBeCommander)
+		}
+	}
+	if len(commanders) == 2 && !model.CanBeCommandersTogether(commanders[0].CopiableValues, commanders[1].CopiableValues) {
+		return fmt.Errorf("%s and %s: %w", commanders[0].Name, commanders[1].Name, ErrCommandersCantPair)
+	}
+	return nil
+}
+
+// isBackground reports whether the card is a Background enchantment card (702.124k).
+func isBackground(def *entry) bool {
+	return def.Types.Has(CardTypeEnchantment) && def.Subtypes.Has(model.SubtypeBackground)
+}
 
 // CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.
 func (g *Game) CommandZone(p PlayerID) []ObjectID {

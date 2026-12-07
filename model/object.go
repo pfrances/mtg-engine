@@ -15,6 +15,8 @@ type Object struct {
 	Controller PlayerID
 	Counters   Counters
 	Tapped     bool // it is a tapped permanent (110.5)
+	// Commander reports whether it is a commander (903.3), as its card is designated whatever zone it is in, and a permanent or spell that is its card (903.3d).
+	Commander bool
 	// Warped reports whether it is a card exiled by the delayed triggered ability of a warp ability (702.185b).
 	Warped bool
 	// AlternativeCost names the alternative cost paid to cast it (118.9a, 601.2b), as [WarpCost] or [BestowCost], for a spell or the permanent it became,

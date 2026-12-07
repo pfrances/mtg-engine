@@ -124,7 +124,7 @@ type Config struct {
 
 // PlayerConfig describes a player's cards as the game starts.
 type PlayerConfig struct {
-	// Commanders names the player's commanders, which start in their command zone (903.6); none for a game without commanders (903.4f).
+	// Commanders names the player's commander, or two when a partner ability allows it (702.124a), which start in their command zone (903.6); none for a game without commanders (903.4f).
 	Commanders []string
 	// Library names the cards of the player's library, which is shuffled as the game starts (103.3).
 	Library []string
@@ -133,7 +133,7 @@ type PlayerConfig struct {
 // NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
 // then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
 // It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, [ErrCantBeCommander] for a commander that can't be one,
-// and [ErrNoFormat], [ErrCommandersNotAllowed] or [ErrWrongCommanderCount] for a configuration that isn't of its format.
+// [ErrCommandersCantPair] for two commanders no partner ability allows, and [ErrNoFormat], [ErrCommandersNotAllowed] or [ErrWrongCommanderCount] for a configuration that isn't of its format.
 func NewGame(cfg Config) (*Game, error) {
 	g, err := newGame(cfg)
 	if err != nil {
@@ -185,14 +185,18 @@ func newGame(cfg Config) (*Game, error) {
 
 // setUpPlayer puts player p's commanders in their command zone (903.6) and their cards in their library, which it shuffles (103.3).
 func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
-	for _, name := range cfg.Commanders {
+	commanders := make([]*entry, len(cfg.Commanders))
+	for i, name := range cfg.Commanders {
 		def, ok := g.catalog.lookup(name)
 		if !ok {
 			return fmt.Errorf("commander %s: %w", name, ErrUnknownCard)
 		}
-		if !def.Supertypes.Has(SupertypeLegendary) || !def.Types.Has(CardTypeCreature) { // 903.3
-			return fmt.Errorf("commander %s: %w", name, ErrCantBeCommander)
-		}
+		commanders[i] = def
+	}
+	if err := checkCommanders(commanders); err != nil {
+		return fmt.Errorf("commanders %q: %w", cfg.Commanders, err)
+	}
+	for _, def := range commanders {
 		g.putCard(g.newCard(def, p, true), zoneCommand, p)
 	}
 	for _, name := range cfg.Library {
