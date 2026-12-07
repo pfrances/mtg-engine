@@ -63,8 +63,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		if pl.left {
 			continue
 		}
-		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c.
-		if pl.life <= 0 || pl.drewFromEmpty || pl.counters[CounterKindPoison] >= poisonToLose || slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose }) {
+		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c, which a Brawl game doesn't have (903.12h).
+		if pl.life <= 0 || pl.drewFromEmpty || pl.counters[CounterKindPoison] >= poisonToLose || (g.format == FormatCommander && slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose })) {
 			losing = append(losing, p)
 		}
 		pl.drewFromEmpty = false

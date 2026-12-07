@@ -38,17 +38,36 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()
 
-	if cfg.Catalog == nil {
-		cfg.Catalog = mustCatalog(t)
-	}
 	if cfg.Verify == nil {
 		cfg.Verify = func(err error) { t.Errorf("an act done again: %v", err) }
 	}
-	g, err := engine.NewGame(cfg)
+	g, err := startGame(t, cfg)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
+}
+
+// startGame starts the game as configured, with the cards of package cards unless it has a catalog.
+// Most tests predate formats and play a Commander game in which the commanders, if any, are put in place by the test: a configuration of no format is that game.
+func startGame(tb testing.TB, cfg engine.Config) (*engine.Game, error) {
+	tb.Helper()
+
+	if cfg.Catalog == nil {
+		cfg.Catalog = mustCatalog(tb)
+	}
+	commandersByTest := cfg.Format == 0 && (len(cfg.Players) == 0 || len(cfg.Players[0].Commanders) == 0)
+	switch {
+	case commandersByTest:
+		cfg.Format = engine.FormatNoCommander
+	case cfg.Format == 0:
+		cfg.Format = engine.FormatCommander
+	}
+	g, err := engine.NewGame(cfg)
+	if err == nil && commandersByTest {
+		engine.SetFormat(g, engine.FormatCommander)
+	}
+	return g, err
 }
 
 // commanderConfig returns the configuration of a game with one player per commander, each with no library.

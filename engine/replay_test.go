@@ -807,7 +807,7 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 				ask(ctx, times)
 			})))
 			cfg.Chooser = waiter{}
-			g, err := engine.NewGame(cfg) // which isn't verified
+			g, err := startGame(t, cfg) // which isn't verified
 			if err != nil {
 				t.Fatalf("NewGame() returned unexpected error: %v", err)
 			}

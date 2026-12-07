@@ -76,7 +76,7 @@ func TestNewGameRejectsFewerThanTwoPlayers(t *testing.T) {
 func TestRule109_3_CardsOutsideTheCatalogCantStartTheGame(t *testing.T) {
 	t.Parallel()
 
-	cfg := engine.Config{Players: []engine.PlayerConfig{{Library: []string{"Island", "Black Lotus"}}, {}}}
+	cfg := engine.Config{Format: engine.FormatNoCommander, Players: []engine.PlayerConfig{{Library: []string{"Island", "Black Lotus"}}, {}}}
 	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrUnknownCard) {
 		t.Errorf("NewGame(%+v) error = %v, want %v", cfg, err, engine.ErrUnknownCard)
 	}

@@ -22,9 +22,6 @@ var ErrLeftGame = errors.New("player has left the game")
 // ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
 var ErrUnknownPlayer = errors.New("no such player")
 
-// startingLife is the life total each player starts a Commander game with (903.7).
-const startingLife = 40
-
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
 const poisonToLose = 10
 
@@ -32,6 +29,7 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
+	format   Format
 	players  []player
 	active   PlayerID
 	priority PlayerID
@@ -105,6 +103,8 @@ type Game struct {
 
 // Config describes a game to start.
 type Config struct {
+	// Format is the kind of game, which decides its starting life total, whether commanders are allowed and whether commander damage makes a player lose; the zero value is none, which [NewGame] refuses.
+	Format Format
 	// Seed seeds the game's random source, so that the same configuration plays out the same game.
 	Seed uint64
 	// Players lists the players in turn order: player 0 takes the first turn (101.4).
@@ -136,8 +136,12 @@ func NewGame(cfg Config) (*Game, error) {
 	if len(cfg.Players) < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
 	}
+	if err := checkFormat(cfg); err != nil {
+		return nil, err
+	}
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
+		format:  cfg.Format,
 		players: make([]player, len(cfg.Players)),
 		turn:    1,
 		cards:   []card{{entry: &entry{}}},
@@ -156,7 +160,7 @@ func NewGame(cfg Config) (*Game, error) {
 		g.chooser = DefaultChooser{}
 	}
 	for p := range g.playerCount() {
-		g.players[p].life = startingLife
+		g.players[p].life = cfg.Format.startingLife(len(cfg.Players))
 		if err := g.setUpPlayer(p, cfg.Players[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
