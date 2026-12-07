@@ -40,14 +40,18 @@ func TestRule202_3_PhyrexianManaSymbolCountsAsOneInTheManaValue(t *testing.T) {
 		cost model.ManaCost
 		want int
 	}{
-		{"one symbol", model.ManaCost{Phyrexian: model.Mana{model.ColorWhite: 1}}, 1},
-		{"with generic mana, Tezzeret's Gambit", model.ManaCost{Phyrexian: model.Mana{model.ColorBlue: 1}, Generic: 3}, 4},
-		{"two symbols and a colored one", model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Symbols: model.Mana{model.ColorGreen: 1}}, 3},
+		{name: "one_symbol", cost: model.ManaCost{Phyrexian: model.Mana{model.ColorWhite: 1}}, want: 1},
+		{name: "with_generic_mana_Tezzerets_Gambit", cost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlue: 1}, Generic: 3}, want: 4},
+		{name: "two_symbols_and_a_colored_one", cost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Symbols: model.Mana{model.ColorGreen: 1}}, want: 3},
 	}
-	for _, tt := range tests {
-		if got := tt.cost.ManaValue(); got != tt.want {
-			t.Errorf("%s: ManaValue() = %d, want %d", tt.name, got, tt.want)
-		}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.cost.ManaValue(); got != tc.want {
+				t.Errorf("ManaValue() = %d, want %d", got, tc.want)
+			}
+		})
 	}
 }
 
