@@ -172,8 +172,17 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 		g.addCounters(id, rc.Kind, -rc.N)
 	}
 	if c.SacrificeSelf {
+		g.sacrificeAsCost(id)
+	}
+}
+
+// sacrificeAsCost has the permanents sacrificed all at once as a cost is paid (701.21a, 601.2h): the one path of "Sacrifice [this]", of a mana ability's, and of "Sacrifice N [filter]".
+func (g *Game) sacrificeAsCost(ids ...ObjectID) {
+	g.beginSimultaneous()
+	for _, id := range ids {
 		g.sacrifice(id)
 	}
+	g.endSimultaneous()
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
