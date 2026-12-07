@@ -55,6 +55,15 @@ func (c *Catalog) lookup(name string) (e *entry, ok bool) {
 	return e, ok
 }
 
+// Card returns the copiable values of the named card's front face, which is what its characteristics are in a deck (109.3); ok is false for a card the catalog doesn't hold.
+func (c *Catalog) Card(name string) (v model.CopiableValues, ok bool) {
+	e, ok := c.lookup(name)
+	if !ok {
+		return model.CopiableValues{}, false
+	}
+	return e.CopiableValues, true
+}
+
 // newFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.
 func newFace(v model.CopiableValues) *face {
 	f := &face{CopiableValues: v}

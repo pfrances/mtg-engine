@@ -1,0 +1,154 @@
+// Package legality checks a deck against the deck construction rules of a format before a game starts (100.2, 100.4, 903.5, 903.12).
+// It sits outside the engine, which plays any decks it is given: the engine imports nothing of it.
+//
+// Banned and restricted lists are not in the Comprehensive Rules (they are the Magic: The Gathering Tournament Rules', and each format's own), so nothing here checks them.
+// A card whose own text lets a deck hold any number of it, or that changes the deck construction rules of its commander (113.6n, 903.5e), is not read either: no card data says so yet.
+package legality
+
+import (
+	"fmt"
+	"slices"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// Format is the kind of deck a player builds, as far as the deck construction rules differ.
+// The engine's [engine.Format] says less: constructed and limited games are played alike (103.4), and only the decks they are played with are built by different rules.
+type Format int
+
+const (
+	// Constructed is a deck built ahead of time from any cards: at least 60, at most four of a card (100.2a), and a sideboard of at most 15 (100.4a).
+	Constructed Format = iota + 1
+	// Limited is a deck built from a quantity of product and basic lands: at least 40 cards, with as many duplicates as the product holds (100.2b).
+	Limited
+	// Commander is a deck of exactly 100 cards led by its commander (903.5).
+	Commander
+	// Brawl is a Commander deck of exactly 60 cards (903.12).
+	Brawl
+)
+
+// Game returns the format of the engine's games that decks of the format are played in.
+func (f Format) Game() engine.Format {
+	switch f {
+	case Commander:
+		return engine.FormatCommander
+	case Brawl:
+		return engine.FormatBrawl
+	case Constructed, Limited:
+		return engine.FormatNoCommander
+	}
+	return 0
+}
+
+// Deck is the cards a player brings to a game, by their English names (100.2a).
+type Deck struct {
+	// Commanders are the player's commander, or two when a partner ability allows it (702.124a), as [engine.PlayerConfig.Commanders]; none outside a Commander or Brawl deck (903.4f).
+	// They are cards of the deck (903.5a), though not in Main.
+	Commanders []string
+	// Main is the rest of the deck: the cards of the player's library as [engine.PlayerConfig.Library] has them.
+	Main []string
+	// Sideboard is the cards the player may use to modify their deck between games of a match (100.4).
+	Sideboard []string
+}
+
+// Violation is one way a deck breaks the deck construction rules of its format.
+type Violation struct {
+	// Rule is the Comprehensive Rules number of the rule it breaks; "" for a card the catalog doesn't hold, which is no rule's but the catalog's.
+	Rule string
+	// Cards are the English names of the cards it concerns, each once, in the order they first appear in the deck; none for a violation of the deck as a whole, such as its size.
+	Cards []string
+	// Reason says what is wrong, for a person to read.
+	Reason string
+}
+
+// Check returns every way the deck breaks the deck construction rules of the format, none if it is legal: the catalog tells what each card is.
+// It returns [engine.ErrNoFormat] for a format it doesn't know and [engine.ErrCommandersNotAllowed] for commanders in a format without them.
+func Check(f Format, d Deck, catalog *engine.Catalog) ([]Violation, error) {
+	switch f {
+	case Constructed, Limited, Commander, Brawl:
+	default:
+		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrNoFormat)
+	}
+	if f.Game() == engine.FormatNoCommander && len(d.Commanders) > 0 {
+		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrCommandersNotAllowed)
+	}
+	r := &run{deck: d, catalog: catalog}
+	r.reportUnknown()
+	switch f {
+	case Constructed:
+		r.checkConstructed()
+	case Limited:
+		r.checkLimited()
+	case Commander, Brawl:
+	}
+	return r.violations, nil
+}
+
+// run is a check of a deck.
+type run struct {
+	deck       Deck
+	catalog    *engine.Catalog
+	violations []Violation
+}
+
+func (r *run) reportf(rule string, cards []string, format string, args ...any) {
+	r.violations = append(r.violations, Violation{Rule: rule, Cards: cards, Reason: fmt.Sprintf(format, args...)})
+}
+
+// reportUnknown reports the cards the catalog doesn't hold, which the engine would refuse (109.3).
+func (r *run) reportUnknown() {
+	var unknown []string
+	for _, name := range slices.Concat(r.deck.Commanders, r.deck.Main, r.deck.Sideboard) {
+		if _, ok := r.catalog.Card(name); !ok && !slices.Contains(unknown, name) {
+			unknown = append(unknown, name)
+		}
+	}
+	if len(unknown) > 0 {
+		r.reportf("", unknown, "not in the catalog: %q", unknown)
+	}
+}
+
+// checkConstructed checks the deck against 100.2a and its sideboard against 100.4a.
+func (r *run) checkConstructed() {
+	if len(r.deck.Main) < constructedMinimum {
+		r.reportf("100.2a", nil, "%d cards, at least %d needed", len(r.deck.Main), constructedMinimum)
+	}
+	if over := r.over(fourCardLimit, r.deck.Main, r.deck.Sideboard); len(over) > 0 {
+		r.reportf("100.2a", over, "more than %d cards of a name", fourCardLimit)
+	}
+	if len(r.deck.Sideboard) > sideboardMaximum {
+		r.reportf("100.4a", nil, "%d cards in the sideboard, at most %d allowed", len(r.deck.Sideboard), sideboardMaximum)
+	}
+}
+
+const (
+	constructedMinimum = 60 // 100.2a
+	fourCardLimit      = 4  // 100.2a
+	sideboardMaximum   = 15 // 100.4a
+	limitedMinimum     = 40 // 100.2b
+)
+
+// checkLimited checks the deck against 100.2b.
+func (r *run) checkLimited() {
+	if len(r.deck.Main) < limitedMinimum {
+		r.reportf("100.2b", nil, "%d cards, at least %d needed", len(r.deck.Main), limitedMinimum)
+	}
+}
+
+// over returns the names of the cards that appear more than limit times in all the lists, other than basic lands (100.2a): each once, in the order they first appear.
+// A card the catalog doesn't hold is left out: it has been reported, and what it is isn't known.
+func (r *run) over(limit int, lists ...[]string) []string {
+	count := map[string]int{}
+	var over []string
+	for _, name := range slices.Concat(lists...) {
+		if v, ok := r.catalog.Card(name); !ok || v.Supertypes.Has(model.SupertypeBasic) {
+			continue
+		}
+		count[name]++
+		if count[name] == limit+1 {
+			over = append(over, name)
+		}
+	}
+	return over
+}
