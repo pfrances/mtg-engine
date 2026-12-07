@@ -171,17 +171,29 @@ func TestRule602_2b_AbilityWithPhyrexianManaAnnouncedAsLifeNeedsThatLife(t *test
 	}
 }
 
-// TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife checks 119.4, 107.4f: a player can pay 2 life only with at least 2 life: at exactly 2 they can, at 1 or at 0 they can't,
-// and what they couldn't pay is left as it was.
+// TestRule119_4_PhyrexianManaSymbolIsPaidWithExactlyTwoLife checks 119.4, 107.4f: a player with exactly 2 life and no {U} pays {U/P} with 2 life, and is left with 0.
+func TestRule119_4_PhyrexianManaSymbolIsPaidWithExactlyTwoLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	spell := gambitSpell(g, 2, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, %s) with 2 life returned unexpected error: %v", tezzeretsGambit, err)
+	}
+	if got := g.Life(0); got != 0 {
+		t.Errorf("Life(0) = %d, want 0", got)
+	}
+}
+
+// TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife checks 119.4, 107.4f: a player can't pay 2 life with 1 life, 0 or less, and what they couldn't pay is left as it was.
 func TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name     string
-		life     int
-		wantCast bool
+		name string
+		life int
 	}{
-		{name: "two_life", life: 2, wantCast: true},
 		{name: "one_life", life: 1},
 		{name: "zero_life", life: 0},
 		{name: "negative_life", life: -3},
@@ -193,17 +205,7 @@ func TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife(t *testing.T) 
 			g := mustNewGameInMainPhase(t)
 			spell := gambitSpell(g, tc.life, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
 
-			err := g.CastSpell(0, spell, engine.CastChoices{})
-			if tc.wantCast {
-				if err != nil {
-					t.Fatalf("CastSpell(0, %s) with %d life returned unexpected error: %v", tezzeretsGambit, tc.life, err)
-				}
-				if got := g.Life(0); got != tc.life-2 {
-					t.Errorf("Life(0) = %d, want %d", got, tc.life-2)
-				}
-				return
-			}
-			if !errors.Is(err, engine.ErrNotEnoughLife) {
+			if err := g.CastSpell(0, spell, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughLife) {
 				t.Errorf("CastSpell(0, %s) with %d life error = %v, want %v", tezzeretsGambit, tc.life, err, engine.ErrNotEnoughLife)
 			}
 			if got := g.Life(0); got != tc.life {
@@ -326,7 +328,7 @@ func TestRule903_4_PhyrexianManaSymbolIsInTheColorIdentity(t *testing.T) {
 }
 
 // TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn checks 107.4f, 118.3, 119.4: Dismember's {1}{B/P}{B/P} is paid with each symbol on its own, one with {B} and one with 2 life
-// when the player has a single {B}, both with 4 life when they have none, and not at all with 3 life and no {B}.
+// when the player has a single {B}, both with 4 life when they have none.
 func TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn(t *testing.T) {
 	t.Parallel()
 
@@ -335,14 +337,12 @@ func TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn(t *testing.T) {
 		life     int
 		mana     []engine.Color
 		wantLife int
-		wantCast bool
 	}{
-		{name: "both_with_mana", life: 20, mana: []engine.Color{engine.ColorColorless, B, B}, wantLife: 20, wantCast: true},
-		{name: "one_with_each", life: 20, mana: []engine.Color{engine.ColorColorless, B}, wantLife: 18, wantCast: true},
-		{name: "both_with_life", life: 20, mana: []engine.Color{engine.ColorColorless}, wantLife: 16, wantCast: true},
-		{name: "both_with_exactly_four_life", life: 4, mana: []engine.Color{engine.ColorColorless}, wantLife: 0, wantCast: true},
-		{name: "three_life_and_no_black", life: 3, mana: []engine.Color{engine.ColorColorless}, wantLife: 3},
-		{name: "three_life_and_one_black", life: 3, mana: []engine.Color{engine.ColorColorless, B}, wantLife: 1, wantCast: true},
+		{name: "both_with_mana", life: 20, mana: []engine.Color{engine.ColorColorless, B, B}, wantLife: 20},
+		{name: "one_with_each", life: 20, mana: []engine.Color{engine.ColorColorless, B}, wantLife: 18},
+		{name: "both_with_life", life: 20, mana: []engine.Color{engine.ColorColorless}, wantLife: 16},
+		{name: "both_with_exactly_four_life", life: 4, mana: []engine.Color{engine.ColorColorless}, wantLife: 0},
+		{name: "three_life_and_one_black", life: 3, mana: []engine.Color{engine.ColorColorless, B}, wantLife: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -356,17 +356,31 @@ func TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn(t *testing.T) {
 			}
 			engine.SetLife(g, 0, tc.life)
 
-			err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
-			if tc.wantCast && err != nil {
+			if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
 				t.Fatalf("CastSpell(0, Dismember) with %d life and %v returned unexpected error: %v", tc.life, tc.mana, err)
-			}
-			if !tc.wantCast && !errors.Is(err, engine.ErrNotEnoughLife) {
-				t.Errorf("CastSpell(0, Dismember) with %d life and %v error = %v, want %v", tc.life, tc.mana, err, engine.ErrNotEnoughLife)
 			}
 			if got := g.Life(0); got != tc.wantLife {
 				t.Errorf("Life(0) = %d, want %d", got, tc.wantLife)
 			}
 		})
+	}
+}
+
+// TestRule119_4_TwoPhyrexianManaSymbolsCantBePaidWithThreeLife checks 119.4, 107.4f: with 3 life and no {B}, Dismember's two {B/P} need 4 life: it isn't cast, and nothing is paid.
+func TestRule119_4_TwoPhyrexianManaSymbolsCantBePaidWithThreeLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	spell := engine.PutInHand(g, 0, "Dismember")[0]
+	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.SetLife(g, 0, 3)
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("CastSpell(0, Dismember) with 3 life and no {B} error = %v, want %v", err, engine.ErrNotEnoughLife)
+	}
+	if got := g.Life(0); got != 3 {
+		t.Errorf("Life(0) = %d, want 3: nothing was paid", got)
 	}
 }
 
@@ -403,8 +417,7 @@ func skrelvWithBears(g *engine.Game, life int) (engine.ObjectID, engine.CastChoi
 	return id, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}
 }
 
-// TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife checks 602.2b, 107.4f, 119.4: Skrelv's "{W/P}, {T}: ..." is paid with {W} or with 2 life, and taps it either way;
-// with 1 life and no {W} it can't be activated, and stays untapped.
+// TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife checks 602.2b, 107.4f, 119.4: Skrelv's "{W/P}, {T}: ..." is paid with {W} or with 2 life, and taps it either way.
 func TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife(t *testing.T) {
 	t.Parallel()
 
@@ -413,11 +426,9 @@ func TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife(
 		life     int
 		mana     []engine.Color
 		wantLife int
-		wantErr  error
 	}{
 		{name: "with_mana", life: 20, mana: []engine.Color{W}, wantLife: 20},
 		{name: "with_life", life: 20, wantLife: 18},
-		{name: "one_life_and_no_mana", life: 1, wantLife: 1, wantErr: engine.ErrNotEnoughLife},
 		{name: "one_life_but_mana", life: 1, mana: []engine.Color{W}, wantLife: 1},
 	}
 	for _, tc := range tests {
@@ -430,20 +441,37 @@ func TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife(
 				engine.AddMana(g, 0, c)
 			}
 
-			err := g.ActivateAbility(0, id, 0, choices)
-			if !errors.Is(err, tc.wantErr) {
-				t.Fatalf("ActivateAbility(0, %s) with %d life and %v error = %v, want %v", skrelv, tc.life, tc.mana, err, tc.wantErr)
+			if err := g.ActivateAbility(0, id, 0, choices); err != nil {
+				t.Fatalf("ActivateAbility(0, %s) with %d life and %v returned unexpected error: %v", skrelv, tc.life, tc.mana, err)
 			}
 			if got := g.Life(0); got != tc.wantLife {
 				t.Errorf("Life(0) = %d, want %d", got, tc.wantLife)
 			}
-			if tapped, _ := g.IsTapped(id); tapped != (tc.wantErr == nil) {
-				t.Errorf("IsTapped(%s) = %t, want %t", skrelv, tapped, tc.wantErr == nil)
+			if tapped, _ := g.IsTapped(id); !tapped {
+				t.Errorf("IsTapped(%s) = false, want true", skrelv)
 			}
 			if got := g.ManaInPool(0, W); got != 0 {
 				t.Errorf("ManaInPool(0, W) = %d, want 0", got)
 			}
 		})
+	}
+}
+
+// TestRule602_2b_AbilityWithPhyrexianManaSymbolCantBeActivatedWithoutManaOrLife checks 602.2b, 107.4f, 119.4: with 1 life and no {W}, Skrelv's ability can't be activated, and Skrelv stays untapped.
+func TestRule602_2b_AbilityWithPhyrexianManaSymbolCantBeActivatedWithoutManaOrLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id, choices := skrelvWithBears(g, 1)
+
+	if err := g.ActivateAbility(0, id, 0, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("ActivateAbility(0, %s) with 1 life and no {W} error = %v, want %v", skrelv, err, engine.ErrNotEnoughLife)
+	}
+	if got := g.Life(0); got != 1 {
+		t.Errorf("Life(0) = %d, want 1: nothing was paid", got)
+	}
+	if tapped, _ := g.IsTapped(id); tapped {
+		t.Errorf("IsTapped(%s) = true, want false: nothing was paid", skrelv)
 	}
 }
 
