@@ -6,7 +6,7 @@ import "mtg-engine/model"
 // If you would proliferate, proliferate twice instead.
 // {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal.
 // (Only the first two paragraphs are modeled.)
-// TODO(#?): the activated ability needs a cost that removes counters chosen from among several permanents as it is activated, and keyword counters (122.1b).
+// TODO(#84): the activated ability needs a cost that removes counters chosen from among several permanents as it is activated, and keyword counters (122.1b).
 func tekuthalInquiryDominus() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Tekuthal, Inquiry Dominus", ManaCost: cost(2, blue, blue),
