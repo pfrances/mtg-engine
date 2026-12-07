@@ -598,3 +598,24 @@ func TestRule609_4b_PhyrexianManaSymbolIsPaidWithManaOfAnyType(t *testing.T) {
 		t.Errorf("ManaInPool(0, B) = %d, want 0: all of it was spent", got)
 	}
 }
+
+// TestRule115_1_SkrelvsAbilityCantTargetSkrelv checks 115.1, 602.2b: "Another target creature you control": Skrelv, Defector Mite is a creature its controller controls, but not another one,
+// so activating its ability with Skrelv as the target is illegal and costs nothing.
+func TestRule115_1_SkrelvsAbilityCantTargetSkrelv(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id, _ := skrelvWithBears(g, 20)
+	engine.AddMana(g, 0, W)
+
+	err := g.ActivateAbility(0, id, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(id))})
+	if !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("ActivateAbility(0, %s) targeting itself error = %v, want %v", skrelv, err, engine.ErrIllegalTarget)
+	}
+	if tapped, _ := g.IsTapped(id); tapped {
+		t.Errorf("IsTapped(%s) = true, want false: nothing was paid", skrelv)
+	}
+	if got := g.ManaInPool(0, W); got != 1 {
+		t.Errorf("ManaInPool(0, W) = %d, want 1: nothing was paid", got)
+	}
+}
