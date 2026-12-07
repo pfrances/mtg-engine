@@ -77,7 +77,7 @@ func (v *view) Object(id ObjectID) model.Object {
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
 	st := g.objects[id].objectState
-	st.controller = g.controller(id) // layer 2 may have changed it (613.1b)
+	st.controller = g.controller(id) // layer 2 may have changed the controller (613.1b)
 	return g.objectIn(id, c, st)
 }
 

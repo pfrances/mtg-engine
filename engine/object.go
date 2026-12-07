@@ -372,8 +372,8 @@ func valuesAs(def *face, mv mvRule) characteristics {
 // For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
 func (g *Game) controller(id ObjectID) PlayerID {
 	o := &g.objects[id]
-	if o.zone != zoneBattlefield || o.gone || !slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl }) {
-		return o.controller
+	if o.zone != zoneBattlefield || o.gone || !g.hasControlEffects() {
+		return o.controller // raw on purpose: this is where the raw field is read for everything but a permanent under a control effect
 	}
 	return rowOf(g.battlefieldLayers(), id).st.controller
 }
@@ -384,7 +384,7 @@ func (g *Game) controller(id ObjectID) PlayerID {
 func (g *Game) owner(id ObjectID) PlayerID {
 	o := &g.objects[id]
 	if o.ability != nil {
-		return o.controller
+		return o.controller // raw on purpose: an ability is never on the battlefield, so no layer changes its controller
 	}
 	return g.cards[o.card].owner
 }
@@ -608,7 +608,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	moved := g.putObject(o)
 	if copying != nil {
 		g.noteTriggers(&g.cards[o.card], copying)
-		g.addEffect(continuousEffect{layer: layerCopy, affected: []ObjectID{moved}, copying: copying, source: moved, you: o.controller, duration: durationObjects}) // 613.2a
+		g.addEffect(continuousEffect{layer: layerCopy, affected: []ObjectID{moved}, copying: copying, source: moved, you: g.controller(moved), duration: durationObjects}) // 613.2a
 	}
 	if to == zoneLibrary && p.Bottom {
 		library := g.zoneList(zoneLibrary, g.owner(moved))
@@ -655,7 +655,7 @@ func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
-		g.objects[id].controller = g.controller(id) // as it last was (608.2h), layer 2 included
+		g.objects[id].controller = g.controller(id) // deliberate write: the raw field is what a gone object's controller reads, so it keeps the last one, layer 2 included (608.2h)
 	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))

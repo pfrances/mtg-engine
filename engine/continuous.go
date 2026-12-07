@@ -67,11 +67,14 @@ func (g *Game) addEffect(e continuousEffect) {
 	g.effectsMade++
 	g.clock++
 	e.id, e.turn, e.timestamp = g.effectsMade, g.turn, g.clock
-	if e.layer == layerControl {
-		defer g.noteControlChanges(g.controllers())()
-	}
+	defer g.noteControlChanges(e.layer == layerControl)()
 	g.effects = append(g.effects, e)
 	g.layersChanged()
+}
+
+// hasControlEffects reports whether a continuous effect changes the controller of a permanent (613.1b).
+func (g *Game) hasControlEffects() bool {
+	return slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl })
 }
 
 // gainControl has player you gain control of the permanents, for as long as until says (611.2a), as one effect of the source (613.1b).
@@ -93,8 +96,12 @@ func (g *Game) controllers() []PlayerID {
 
 // noteControlChanges returns the function that, once the control-changing effects have changed, notes that each permanent whose controller isn't the one it was
 // in before came under its new controller's control this turn, which they haven't controlled continuously since their most recent turn began (302.6).
-// It is for a change that adds or ends effects without changing the battlefield.
-func (g *Game) noteControlChanges(before []PlayerID) func() {
+// It is for a change that adds or ends effects without changing the battlefield; if active is false, no effect that changes control is involved and it does nothing.
+func (g *Game) noteControlChanges(active bool) func() {
+	if !active {
+		return func() {}
+	}
+	before := g.controllers()
 	return func() {
 		for i, id := range g.battlefield {
 			if g.controller(id) != before[i] {
@@ -122,9 +129,7 @@ func (g *Game) pump(affected []ObjectID, power, toughness int, keywords model.Ke
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of
 // their player's next turn, at the end of that one (611.2a).
 func (g *Game) endEffects() {
-	if slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl }) {
-		defer g.noteControlChanges(g.controllers())()
-	}
+	defer g.noteControlChanges(g.hasControlEffects())()
 	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool {
 		switch e.duration {
 		case durationEndOfTurn:
@@ -469,10 +474,7 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 		}
 		c := target[i].c
 		if e.res != nil {
-			if l == layerControl {
-				target[i].st.controller = e.res.controller
-			}
-			e.res.apply(c)
+			e.res.apply(&target[i].st, c)
 			continue
 		}
 		switch l {
@@ -514,17 +516,17 @@ func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 func applyEffect(e *continuousEffect, table []layeredRow) {
 	for i := range table {
 		if slices.Contains(e.affected, table[i].id) {
-			if e.layer == layerControl {
-				table[i].st.controller = e.controller
-			}
-			e.apply(table[i].c)
+			e.apply(&table[i].st, table[i].c)
 		}
 	}
 }
 
-// apply applies the resolution's effect, in its layer, to the characteristics of an object it affects.
-func (e *continuousEffect) apply(c *characteristics) {
+// apply applies the resolution's effect, in its layer, to the state and characteristics of an object it affects.
+// It is the one place layer 2 sets a controller (613.1b).
+func (e *continuousEffect) apply(st *objectState, c *characteristics) {
 	switch e.layer {
+	case layerControl:
+		st.controller = e.controller
 	case layerCopy:
 		*c = valuesAs(e.copying, mvOwn)
 	case layerAbility:
@@ -535,7 +537,7 @@ func (e *continuousEffect) apply(c *characteristics) {
 	case layerPTModify:
 		c.power += e.power
 		c.toughness += e.toughness
-	case layerControl, layerText, layerType, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
+	case layerText, layerType, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
 	}
 }
 
