@@ -54,6 +54,8 @@ type castRecord struct {
 	altCost string
 	// paid are the objects sacrificed or chosen as an additional cost (601.2b, 601.2h).
 	paid []ObjectID
+	// lifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
+	lifeSymbols int
 	// replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
 	replacements []replacementOf
 }
@@ -624,6 +626,9 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		copy((*library)[1:], (*library)[:len(*library)-1])
 		(*library)[0] = moved // 401.4
 	}
+	if to == zoneBattlefield {
+		g.entersWithLoyalty(moved)
+	}
 	if to == zoneBattlefield && m.attachTo != 0 {
 		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h)
 	}
@@ -636,6 +641,23 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	g.endSimultaneous()
 	return left
 }
+
+// entersWithLoyalty has the planeswalker that entered put as many loyalty counters on itself as its printed loyalty (306.5b, 614.1c), through the replacement effects that apply
+// to counters put on it (122.6a): its controller puts them. With compleated, it has two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
+func (g *Game) entersWithLoyalty(id ObjectID) {
+	f := g.faceUp(id)
+	if !f.Types.Has(CardTypePlaneswalker) {
+		return
+	}
+	n := f.Loyalty
+	if g.hasKeyword(id, KeywordCompleated) {
+		n -= compleatedLoyalty * g.objects[id].lifeSymbols
+	}
+	g.putCountersOn(g.controller(id), id, counterOf(CounterKindLoyalty, n))
+}
+
+// compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
+const compleatedLoyalty = 2
 
 // controllerIn returns who controls the object put into the zone: the player given on the battlefield or the stack (108.4, 110.2), its owner elsewhere (108.4a, 400.3).
 func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {

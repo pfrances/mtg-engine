@@ -14,6 +14,8 @@ type Characteristics struct {
 	Restrictions RestrictionSet
 	Power        int
 	Toughness    int
+	// Loyalty is the loyalty printed on a planeswalker card (209.1, 306.5a), which it enters the battlefield with that many loyalty counters (306.5b); 0 for another card.
+	Loyalty int
 	// ColorIndicator is the colors of its color indicator (204), which a face without a mana cost usually has: the back face of a nonmodal double-faced card.
 	ColorIndicator Colors
 }

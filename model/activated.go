@@ -8,7 +8,23 @@ type ActivatedAbility struct {
 	Cost Cost
 	// SorcerySpeed reports whether it reads "Activate only as a sorcery" (602.5d).
 	SorcerySpeed bool
-	Effect       Effect
+	// Loyalty reports whether it is a loyalty ability (606.2): its cost is putting loyalty counters on its permanent or removing them (606.4), and its controller may activate
+	// it only as a sorcery and only if none of that permanent's loyalty abilities has been activated that turn (606.3). See [LoyaltyAbility].
+	Loyalty bool
+	Effect  Effect
+}
+
+// LoyaltyAbility returns the loyalty ability "[+N]: [Effect]" or "[−N]: [Effect]" (606.2), whose cost puts N loyalty counters on its permanent or removes N from it (606.4);
+// a change of 0 is "0: [Effect]". A loyalty ability with a negative cost can't be activated unless its permanent has at least that many loyalty counters on it (606.6).
+func LoyaltyAbility(change int, effect Effect) ActivatedAbility {
+	a := ActivatedAbility{Loyalty: true, Effect: effect}
+	switch {
+	case change > 0:
+		a.Cost.PutCounters = CounterCost{Kind: CounterKindLoyalty, N: change}
+	case change < 0:
+		a.Cost.RemoveCounters = CounterCost{Kind: CounterKindLoyalty, N: -change}
+	}
+	return a
 }
 
 // check returns why it isn't an activated ability the engine can play, if it isn't.
