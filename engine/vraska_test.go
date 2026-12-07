@@ -49,7 +49,7 @@ func TestRule702_150a_VraskaEntersWithTwoFewerLoyaltyCountersIfLifeWasPaidForIts
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newPlayer1Game(t, tc.chooser)
+			g := newPlayerGame(t, 1, tc.chooser)
 
 			walker := castWalker(t, g, 1, vraska, vraskaMana(tc.black)...)
 
@@ -68,7 +68,7 @@ func TestRule702_150a_VraskaEntersWithTwoFewerLoyaltyCountersIfLifeWasPaidForIts
 func TestRule606_4_VraskasZeroAbilityDrawsLosesLifeAndProliferates(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, proliferatingEverything())
+	g := newPlayerGame(t, 1, proliferatingEverything())
 	walker := putWalker(g, 1, vraska, vraskaLoyalty)
 	engine.GivePoisonCounters(g, 3, 1)
 	handBefore := len(g.Hand(1))
@@ -113,7 +113,7 @@ func TestRule606_4_VraskasMinusNineGivesTheTargetPlayerPoisonCountersUpToNine(t 
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newPlayer1Game(t, nil)
+			g := newPlayerGame(t, 1, nil)
 			walker := putWalker(g, 1, vraska, 10)
 			engine.GivePoisonCounters(g, 2, tc.poison)
 
@@ -137,7 +137,7 @@ func TestRule606_4_VraskasMinusNineGivesTheTargetPlayerPoisonCountersUpToNine(t 
 func TestRule613_1d_VraskasMinusTwoMakesTheCreatureATreasureArtifactThatLostItsOtherTypes(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil)
+	g := newPlayerGame(t, 1, nil)
 	walker, bears := putWalker(g, 1, vraska, vraskaLoyalty), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
 	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
@@ -171,7 +171,7 @@ func TestRule613_1d_VraskasMinusTwoMakesTheCreatureATreasureArtifactThatLostItsO
 func TestRule613_1f_VraskasMinusTwoMakesTheCreatureLoseItsAbilities(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil)
+	g := newPlayerGame(t, 1, nil)
 	walker, dominus := putWalker(g, 1, vraska, vraskaLoyalty), engine.PutOntoBattlefield(g, 0, tekuthal)
 
 	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(engine.TargetObject(dominus))}); err != nil {

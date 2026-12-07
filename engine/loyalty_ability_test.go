@@ -8,30 +8,12 @@ import (
 	"mtg-engine/engine"
 )
 
-// putWalker puts the planeswalker under player p's control with the loyalty counters it would have entered with, as a test sets up a game in a given state.
-func putWalker(g *engine.Game, p engine.PlayerID, name string, loyalty int) engine.ObjectID {
-	id := engine.PutOntoBattlefield(g, p, name)
-	engine.PutCounters(g, id, engine.CounterKindLoyalty, loyalty)
-	return id
-}
-
-// offered returns the activations of the permanent that the actions of player 1 list, by the index of the ability.
-func offered(g *engine.Game, id engine.ObjectID) map[int]engine.Action {
-	actions := map[int]engine.Action{}
-	for _, a := range g.Actions(1) {
-		if a.Kind == engine.ActionKindActivate && a.Object == id {
-			actions[a.Ability] = a
-		}
-	}
-	return actions
-}
-
 // TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent checks 606.3: once player 1 has activated a loyalty ability of Jace Beleren this turn, none of its
 // abilities can be activated again, though another planeswalker's still can; the game doesn't offer them either. On player 1's next turn they can.
 func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil, jaceBeleren())
+	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	walker, other := putWalker(g, 1, jace, jaceLoyalty), putWalker(g, 1, vraska, vraskaLoyalty)
 	if err := g.ActivateAbility(1, walker, jacePlusTwo, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Jace Beleren, +2) returned unexpected error: %v", err)
@@ -68,7 +50,7 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent(t 
 func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyAsASorcery(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil, jaceBeleren())
+	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	walker := putWalker(g, 1, jace, jaceLoyalty)
 	mustCastWith(t, g, 1, "Grizzly Bears", engine.CastChoices{}, engine.ColorColorless, engine.ColorGreen)
 
@@ -109,7 +91,7 @@ func TestRule606_4_TheCostOfALoyaltyAbilityPutsCountersOnThePlaneswalkerOrRemove
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newPlayer1Game(t, nil, jaceBeleren())
+			g := newPlayerGame(t, 1, nil, jaceBeleren())
 			walker := putWalker(g, 1, jace, jaceLoyalty)
 
 			if err := g.ActivateAbility(1, walker, tc.ability, tc.choices); err != nil {
@@ -131,7 +113,7 @@ func TestRule606_4_TheCostOfALoyaltyAbilityPutsCountersOnThePlaneswalkerOrRemove
 func TestRule606_6_ALoyaltyAbilityWithANegativeCostNeedsThatManyLoyaltyCounters(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil, jaceBeleren())
+	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	walker := putWalker(g, 1, jace, jaceLoyalty)
 
 	err := g.ActivateAbility(1, walker, jaceMinusTen, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))})
@@ -155,7 +137,7 @@ func TestRule606_6_ALoyaltyAbilityWithANegativeCostNeedsThatManyLoyaltyCounters(
 func TestRule122_6_VorinclexDoublesTheLoyaltyCountersAPlaneswalkerEntersWithAndTheOnesItsCostPuts(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil, jaceBeleren())
+	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	engine.PutOntoBattlefield(g, 1, "Vorinclex, Monstrous Raider")
 
 	walker := castWalker(t, g, 1, jace, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue)
@@ -176,7 +158,7 @@ func TestRule122_6_VorinclexDoublesTheLoyaltyCountersAPlaneswalkerEntersWithAndT
 func TestRule122_6a_AnOpponentsVorinclexHalvesTheLoyaltyCountersAPlaneswalkerEntersWith(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayer1Game(t, nil, jaceBeleren())
+	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	engine.PutOntoBattlefield(g, 0, "Vorinclex, Monstrous Raider")
 
 	walker := castWalker(t, g, 1, jace, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue)

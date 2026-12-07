@@ -128,10 +128,10 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, cost Cost, choi
 // canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
 // and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
 func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *Ability) bool {
-	if a.Loyalty {
-		return g.canActAtSorcerySpeed(p) && g.objects[id].loyaltyActivatedTurn != g.turn
+	if (a.SorcerySpeed || a.Loyalty) && !g.canActAtSorcerySpeed(p) {
+		return false
 	}
-	return !a.SorcerySpeed || g.canActAtSorcerySpeed(p)
+	return !a.Loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
 }
 
 // tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.

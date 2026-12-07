@@ -12,7 +12,7 @@ import (
 func attackJace(t *testing.T, loyalty int) (g *engine.Game, bears, walker engine.ObjectID) {
 	t.Helper()
 
-	g = newPlayer1Game(t, nil, jaceBeleren(), lightningStrikeCard())
+	g = newPlayerGame(t, 1, nil, jaceBeleren(), lightningStrikeCard())
 	bears, walker = engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, jace, loyalty)
 	mustReachDeclareAttackers(t, g)
 	return g, bears, walker
@@ -118,7 +118,7 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 	t.Parallel()
 
 	assigned := []int{0, 0, 1, 1, 1, 1} // the options are the Grizzly Bears, then the planeswalker
-	g := newPlayer1Game(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newPlayerGame(t, 1, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}
