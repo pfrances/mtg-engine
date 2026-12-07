@@ -81,6 +81,8 @@ func All() []*model.OracleCard {
 		boggartBrute(),
 		blightedAgent(),
 		skrelvDefectorMite(),
+		lightningGreaves(),
+		swiftfootBoots(),
 		gladecoverScout(),
 		simicSkySwallower(),
 		darksteelMyr(),
