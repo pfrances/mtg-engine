@@ -48,6 +48,11 @@ type continuousEffect struct {
 	// keywords are what a layerAbility effect gives each object it affects (613.1f), once it has them lose all their abilities if loseAll.
 	keywords model.KeywordSet
 	loseAll  bool
+	// become and addTypes are the card types and subtypes a layerType effect makes each object it affects (613.1d), replacing those it had (nil for none), and the card types it adds to them.
+	become   *model.TypeLine
+	addTypes model.TypeSet
+	// manaAbility is the "{T}: Add ..." mana ability a layerAbility effect gives each object it affects (613.1f), after it lost all its abilities if loseAll; the zero value for none.
+	manaAbility model.ManaAbility
 	// toxic and hexproofFrom are the toxic N (702.164) and the "hexproof from [color]" (702.11d) a layerAbility effect gives each object it affects, besides keywords.
 	toxic        int
 	hexproofFrom model.Colors
@@ -192,6 +197,17 @@ func (g *Game) gain(affected []ObjectID, grant model.Grant) {
 		return
 	}
 	g.addEffect(continuousEffect{layer: layerAbility, affected: affected, toxic: grant.Toxic, hexproofFrom: grant.HexproofFrom, duration: durationEndOfTurn})
+}
+
+// become has the objects be what the effect makes them, for as long as until says (611.2a), as one effect for each of its layers: the types of layer 4 (613.1d), and in layer 6 (613.1f)
+// the abilities they lose, then the keywords and the mana ability they gain. Each part applies in its own layer, so that the order between the parts is the layers'.
+func (g *Game) become(affected []ObjectID, e model.LayeredEffect, until model.Until) {
+	if e.Become != nil || e.AddTypes != 0 {
+		g.addEffect(lasting(continuousEffect{layer: layerType, affected: affected, become: e.Become, addTypes: e.AddTypes}, until))
+	}
+	if e.LoseAll || e.AddKeywords != 0 || e.AddManaAbility.Exists() {
+		g.addEffect(lasting(continuousEffect{layer: layerAbility, affected: affected, loseAll: e.LoseAll, keywords: e.AddKeywords, manaAbility: e.AddManaAbility}, until))
+	}
 }
 
 // cantBeBlockedBy has the objects be unblockable by creatures of the colors until end of turn (509.1b).
@@ -619,6 +635,11 @@ func (e *continuousEffect) apply(st *objectState, c *characteristics) {
 		st.controller = e.controller
 	case layerCopy:
 		*c = valuesAs(e.copying, mvOwn)
+	case layerType:
+		if e.become != nil {
+			c.types, c.subtypes = e.become.Types, e.become.Subtypes
+		}
+		c.types |= e.addTypes
 	case layerAbility:
 		if e.loseAll {
 			c.loseAll()
@@ -626,10 +647,13 @@ func (e *continuousEffect) apply(st *objectState, c *characteristics) {
 		c.keywords |= e.keywords
 		c.toxic += e.toxic // 702.164b
 		c.hexproofFrom |= e.hexproofFrom
+		if e.manaAbility.Exists() {
+			c.abilities = append(slices.Clip(c.abilities), Ability{Mana: e.manaAbility}) // the face's own slice isn't ours to write in
+		}
 	case layerPTModify:
 		c.power += e.power
 		c.toughness += e.toughness
-	case layerText, layerType, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
+	case layerText, layerColor, layerPTDefining, layerPTSet, layerPTSwitch: // the engine generates effects of no other layer yet
 	}
 }
 

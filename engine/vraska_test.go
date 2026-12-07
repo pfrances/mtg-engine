@@ -131,3 +131,61 @@ func TestRule606_4_VraskasMinusNineGivesTheTargetPlayerPoisonCountersUpToNine(t 
 		})
 	}
 }
+
+// TestRule613_1d_VraskasMinusTwoMakesTheCreatureATreasureArtifactThatLostItsOtherTypes checks 613.1d, 205.1a, 111.10a, 605.1a: Vraska's −2, which player 1 activates targeting the Grizzly Bears
+// player 0 controls, makes it a Treasure artifact and no longer a creature, with no Bear subtype, which stays so after the turn ends; player 0 taps it and sacrifices it for one mana of any color.
+func TestRule613_1d_VraskasMinusTwoMakesTheCreatureATreasureArtifactThatLostItsOtherTypes(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayer1Game(t, nil)
+	walker, bears := putWalker(g, 1, vraska, vraskaLoyalty), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Fatalf("ActivateAbility(1, Vraska, -2) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+
+	if !engine.HasType(g, bears, engine.CardTypeArtifact) || engine.HasType(g, bears, engine.CardTypeCreature) {
+		t.Errorf("Grizzly Bears is a creature = %t, an artifact = %t, want an artifact that isn't a creature", engine.HasType(g, bears, engine.CardTypeCreature), engine.HasType(g, bears, engine.CardTypeArtifact))
+	}
+	if !engine.HasSubtype(g, bears, "Treasure") || engine.HasSubtype(g, bears, "Bear") {
+		t.Errorf("Grizzly Bears is a Treasure = %t, a Bear = %t, want a Treasure and no longer a Bear", engine.HasSubtype(g, bears, "Treasure"), engine.HasSubtype(g, bears, "Bear"))
+	}
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != vraskaLoyalty-2 {
+		t.Errorf("loyalty counters on Vraska = %d, want %d", got, vraskaLoyalty-2)
+	}
+	if err := g.TapForMana(0, bears, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(0, Grizzly Bears, red) returned unexpected error: %v", err)
+	}
+	if got := g.ManaInPool(0, engine.ColorRed); got != 1 {
+		t.Errorf("red mana in player 0's pool = %d, want 1", got)
+	}
+	if controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want the Treasure sacrificed as the cost of its mana ability", permanentNames(g, 0))
+	}
+}
+
+// TestRule613_1f_VraskasMinusTwoMakesTheCreatureLoseItsAbilities checks 613.1f, 205.1a: Tekuthal, Inquiry Dominus, which player 1 targets with Vraska's −2, loses flying and its other abilities,
+// and its legendary supertype stays.
+func TestRule613_1f_VraskasMinusTwoMakesTheCreatureLoseItsAbilities(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayer1Game(t, nil)
+	walker, dominus := putWalker(g, 1, vraska, vraskaLoyalty), engine.PutOntoBattlefield(g, 0, tekuthal)
+
+	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(engine.TargetObject(dominus))}); err != nil {
+		t.Fatalf("ActivateAbility(1, Vraska, -2) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	if engine.HasKeyword(g, dominus, engine.KeywordFlying) {
+		t.Errorf("Tekuthal has flying, want it lost with all its abilities")
+	}
+	if !engine.ObjectAsSeen(g, dominus).Supertypes.Has(model.SupertypeLegendary) {
+		t.Errorf("Tekuthal isn't legendary, want its supertype kept: it loses card types, not supertypes")
+	}
+	if engine.HasType(g, dominus, engine.CardTypeCreature) {
+		t.Errorf("Tekuthal is still a creature, want it a Treasure artifact")
+	}
+}

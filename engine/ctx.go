@@ -276,6 +276,18 @@ func (r *resolution) Gain(grant model.Grant, ids ...ObjectID) {
 	r.g.gain(r.creatures(ids), grant)
 }
 
+func (r *resolution) Become(effect model.LayeredEffect, until model.Until, ids ...ObjectID) {
+	var permanents []ObjectID
+	for _, id := range ids {
+		if r.g.permanent(id) != nil {
+			permanents = append(permanents, id)
+		}
+	}
+	if len(permanents) > 0 {
+		r.g.become(permanents, effect, until)
+	}
+}
+
 func (r *resolution) CantBeBlockedBy(colors model.Colors, ids ...ObjectID) {
 	r.g.cantBeBlockedBy(r.creatures(ids), colors)
 }

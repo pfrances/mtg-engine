@@ -17,7 +17,8 @@ const (
 // Loyalty abilities of Vraska, Betrayal's Sting by index, in the order they are printed.
 const (
 	vraskaZero      = 0
-	vraskaMinusNine = 1
+	vraskaMinusTwo  = 1
+	vraskaMinusNine = 2
 )
 
 // jaceBeleren is Jace Beleren, which a test puts in the catalog: a planeswalker whose loyalty abilities put counters on it and remove them.
