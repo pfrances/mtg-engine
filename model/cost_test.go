@@ -64,3 +64,14 @@ func TestRule105_2_PhyrexianManaSymbolGivesItsColor(t *testing.T) {
 		t.Errorf("Colors() = %v, want %v", got, want)
 	}
 }
+
+// TestRule601_2f_PlusAddsPhyrexianManaSymbols checks 601.2f, 107.4f: adding a cost with a Phyrexian mana symbol to another keeps the symbols of both, by color.
+func TestRule601_2f_PlusAddsPhyrexianManaSymbols(t *testing.T) {
+	t.Parallel()
+
+	cost := model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 1}, Generic: 1}.Plus(model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 1, model.ColorWhite: 1}})
+	want := model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2, model.ColorWhite: 1}, Generic: 1}
+	if cost != want {
+		t.Errorf("Plus() = %+v, want %+v", cost, want)
+	}
+}
