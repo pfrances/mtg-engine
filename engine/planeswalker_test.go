@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule306_5b_PlaneswalkerEntersWithLoyaltyCountersEqualToItsPrintedLoyalty checks 306.5b, 306.5c, 209.1: Teferi, Time Raveler, printed with loyalty 4, enters the battlefield
@@ -106,5 +107,32 @@ func TestRule704_5i_PlaneswalkerWithZeroLoyaltyIsPutIntoItsOwnersGraveyard(t *te
 	}
 	if got := len(g.Hand(2)); got != handBefore+1 {
 		t.Errorf("cards in player 2's hand = %d, want %d: the ability resolved without its planeswalker", got, handBefore+1)
+	}
+}
+
+// callWalkerCard is Call Walker, which a test puts in the catalog.
+//
+// Create a Jace Beleren token.
+func callWalkerCard() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{Name: "Call Walker"}, model.Do(func(ctx model.Ctx) { ctx.CreateTokens(jaceBeleren(), 1) }))
+}
+
+// TestRule306_5b_APlaneswalkerTokenEntersWithLoyaltyCountersEqualToItsPrintedLoyalty checks 306.5b, 111.1: player 1's Call Walker creates a Jace Beleren token, a planeswalker
+// that enters the battlefield without being cast, with three loyalty counters.
+func TestRule306_5b_APlaneswalkerTokenEntersWithLoyaltyCountersEqualToItsPrintedLoyalty(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 1, nil, jaceBeleren(), callWalkerCard())
+	before := g.Permanents(1)
+
+	mustCastWith(t, g, 1, "Call Walker", engine.CastChoices{})
+	resolveStack(t, g)
+
+	created := slices.DeleteFunc(g.Permanents(1), func(id engine.ObjectID) bool { return slices.Contains(before, id) })
+	if len(created) != 1 || g.Name(created[0]) != jace {
+		t.Fatalf("Permanents(1) = %q, want a Jace Beleren token created", permanentNames(g, 1))
+	}
+	if got := g.Counters(created[0], engine.CounterKindLoyalty); got != jaceLoyalty {
+		t.Errorf("loyalty counters on the Jace Beleren token = %d, want %d", got, jaceLoyalty)
 	}
 }
