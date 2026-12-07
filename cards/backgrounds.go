@@ -21,7 +21,7 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 
 // Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.
 //
-// TODO: the Giant type, which no layered effect adds a subtype with.
+// TODO(#93): the Giant type, which no layered effect adds a subtype with.
 func raisedByGiants() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Raised by Giants", ManaCost: cost(5, green), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),

@@ -8,7 +8,7 @@ const friendsForever = "Friends forever" // the [text] of the "partner—[text]"
 // Partner (You can have two commanders if both have partner.)
 func rograkhSonOfRohgahh() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
-		Name: "Rograkh, Son of Rohgahh", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Subtypes: model.ListOf("Kobold", warrior),
+		Name: "Rograkh, Son of Rohgahh", ManaCost: cost(0), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Subtypes: model.ListOf("Kobold", warrior),
 		Oracle:         "First strike, menace, trample\nPartner (You can have two commanders if both have partner.)",
 		ColorIndicator: model.NewColors(red), Keywords: keywords(model.KeywordFirstStrike, model.KeywordMenace, model.KeywordTrample), Power: 0, Toughness: 1,
 		Partners: []model.PartnerAbility{model.Partner()},
@@ -84,14 +84,14 @@ func partnerWithSearch(name string) model.TriggeredAbility {
 }
 
 // Haste
-// Whenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with "{2}, Sacrifice this token: Draw a card.")
+// Whenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with "{2}, Sacrifice this artifact: Draw a card.")
 // Partner—Friends forever (You can have two commanders if both have this ability.)
 //
-// TODO: the triggered ability, which needs a count of the spells cast this turn and the Clue token (701.16), neither of which the engine has.
+// TODO(#91): the triggered ability, which needs a count of the spells cast this turn and the Clue token (701.16), neither of which the engine has.
 func elmarUlvenwaldInformant() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Elmar, Ulvenwald Informant", ManaCost: cost(1, red, green), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Subtypes: model.ListOf(human),
-		Oracle: "Haste\nWhenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with \"{2}, Sacrifice this token: Draw a card.\")\n" +
+		Oracle: "Haste\nWhenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with \"{2}, Sacrifice this artifact: Draw a card.\")\n" +
 			"Partner—Friends forever (You can have two commanders if both have this ability.)",
 		Keywords: keywords(model.KeywordHaste), Power: 3, Toughness: 2,
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
@@ -99,14 +99,14 @@ func elmarUlvenwaldInformant() *model.OracleCard {
 }
 
 // Menace
-// Whenever Sophina, Spearsage Deserter attacks, investigate once for each nontoken attacking creature. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+// Whenever Sophina, Spearsage Deserter attacks, investigate once for each nontoken attacking creature. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this artifact: Draw a card.")
 // Partner—Friends forever (You can have two commanders if both have this ability.)
 //
-// TODO: the triggered ability, which needs the Clue token (701.16), which the engine doesn't have.
+// TODO(#91): the triggered ability, which needs the Clue token (701.16), which the engine doesn't have.
 func sophinaSpearsageDeserter() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Sophina, Spearsage Deserter", ManaCost: cost(2, red, white), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Subtypes: model.ListOf(human, "Soldier"),
-		Oracle: "Menace\nWhenever Sophina, Spearsage Deserter attacks, investigate once for each nontoken attacking creature. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\n" +
+		Oracle: "Menace\nWhenever Sophina, Spearsage Deserter attacks, investigate once for each nontoken attacking creature. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this artifact: Draw a card.\")\n" +
 			"Partner—Friends forever (You can have two commanders if both have this ability.)",
 		Keywords: keywords(model.KeywordMenace), Power: 4, Toughness: 4,
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},

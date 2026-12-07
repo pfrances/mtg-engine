@@ -21,6 +21,12 @@ const (
 // SubtypeBackground is the enchantment subtype of the cards a "choose a Background" commander is paired with (702.124k).
 const SubtypeBackground = "Background"
 
+// SubtypeTimeLord and SubtypeDoctor are the creature subtypes of the cards a "Doctor's companion" commander is paired with (702.124m).
+const (
+	SubtypeTimeLord = "Time Lord"
+	SubtypeDoctor   = "Doctor"
+)
+
 // PartnerAbility is a partner ability a card has (702.124a): it modifies the rules for deck construction and functions before the game begins.
 // Different partner abilities are distinct and can't be combined (702.124f).
 type PartnerAbility struct {
@@ -76,7 +82,7 @@ func partnersWith(a, b CopiableValues) bool {
 			}
 		case PartnerKindDoctorsCompanion:
 			// 702.124m: the other is a legendary Time Lord Doctor creature card that has no other creature types.
-			if b.Supertypes.Has(SupertypeLegendary) && b.Types.Has(CardTypeCreature) && b.Subtypes.Len() == 2 && b.Subtypes.Has("Time Lord") && b.Subtypes.Has("Doctor") {
+			if b.Supertypes.Has(SupertypeLegendary) && b.Types.Has(CardTypeCreature) && b.Subtypes.Len() == 2 && b.Subtypes.Has(SubtypeTimeLord) && b.Subtypes.Has(SubtypeDoctor) {
 				return true
 			}
 		}
