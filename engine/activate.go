@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"mtg-engine/model"
@@ -168,11 +169,12 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
-	if !canPayWith(g.players[p].pool, c.Mana.WithX(x), sources) {
+	mana, pool := c.Mana.WithX(x), g.players[p].pool
+	if !canPayPhyrexian(pool, mana, 0, math.MaxInt, sources) { // with life enough to pay any Phyrexian mana symbol
 		return ErrNotEnoughMana // 118.3
 	}
-	if life := c.life(x); life > 0 && g.players[p].life < life {
-		return ErrNotEnoughLife // 119.4
+	if !canPayPhyrexian(pool, mana, c.life(x), g.players[p].life, sources) {
+		return ErrNotEnoughLife // 119.4, 107.4f
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
 		return ErrNotEnoughCounters // 118.3
@@ -183,11 +185,12 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 // payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
-	g.pay(p, id, c.Mana.WithX(x))
+	life := c.life(x)
+	g.pay(p, id, g.payPhyrexian(p, id, c.Mana.WithX(x), &life))
 	if c.Tap {
 		g.setTapped(id, true)
 	}
-	g.loseLife(p, c.life(x)) // 119.4: paying life is losing it
+	g.loseLife(p, life) // 119.4: paying life is losing it
 	if rc := c.RemoveCounters; rc.N > 0 {
 		g.addCounters(id, rc.Kind, -rc.N)
 	}

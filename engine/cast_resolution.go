@@ -140,7 +140,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 		}
 		g.players[p].pool = pool
 	}
-	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
+	for want := g.manaWanted(p, cost, x); !g.players[p].pool.CanPay(want); {
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(p, want, g.players[p].pool, tapped), Most: 1}
 		chosen := g.choose(c)
 		if len(chosen) == 0 {

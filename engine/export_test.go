@@ -310,6 +310,18 @@ func Fingerprint(g *Game) string { return g.fingerprint() }
 // CostLife returns the life the cost has its controller pay with X at 0.
 func CostLife(c Cost) int { return c.life(0) }
 
+// ColorIdentity returns the color identity of the named card (903.4).
+func ColorIdentity(g *Game, name string) model.Colors {
+	def := mustLookupCard(g, name)
+	var colors model.Colors
+	for c := ColorWhite; c <= ColorGreen; c++ {
+		if def.inColorIdentity(c) {
+			colors |= model.NewColors(c)
+		}
+	}
+	return colors
+}
+
 // HasKeyword reports whether the object has the keyword, as the layers make it.
 func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
 
