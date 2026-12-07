@@ -5,8 +5,6 @@ import "mtg-engine/model"
 // Flying.
 // If you would proliferate, proliferate twice instead.
 // {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal.
-// (Only the first two paragraphs are modeled.)
-// TODO(#84): the activated ability needs a cost that removes counters chosen from among several permanents as it is activated, and keyword counters (122.1b).
 func tekuthalInquiryDominus() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Tekuthal, Inquiry Dominus", ManaCost: cost(2, blue, blue),
@@ -14,6 +12,15 @@ func tekuthalInquiryDominus() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Horror"),
 		Keywords: keywords(model.KeywordFlying), Power: 3, Toughness: 5,
+		Activated: []model.ActivatedAbility{{
+			Cost: model.Cost{
+				Mana: model.ManaCost{Generic: 1, Phyrexian: model.Mana{model.ColorBlue: 2}},
+				RemoveCountersAmong: model.CountersAmongCost{N: 3, Filter: &model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypePlaneswalker), Another: true, Controller: model.ControllerYou,
+				}},
+			},
+			Effect: model.Do(func(ctx model.Ctx) { ctx.PutCounters(model.CounterKindIndestructible, 1, ctx.Source()) }),
+		}},
 		Statics: model.Statics{ProliferateReplacements: []model.EventReplacement[model.ProposedProliferate]{{
 			Text:    "If you would proliferate, proliferate twice instead.",
 			Applies: func(v model.View, e model.ProposedProliferate) bool { return e.Player == v.You() },

@@ -63,8 +63,8 @@ func (v *CopiableValues) check() error {
 			return fmt.Errorf("activated ability %d: %w", i, err)
 		}
 	}
-	if c := v.AdditionalCost; c.Tap || c.SacrificeSelf || c.TapUntapped != nil || c.RemoveCounters.N != 0 {
-		return errors.New("an additional cost that taps, sacrifices or removes counters from the permanent whose ability it would be, which a spell isn't") // 118.8
+	if v.AdditionalCost.actsOnItsPermanent() {
+		return errors.New("an additional cost that taps, sacrifices or removes counters from the permanent whose ability it would be, or from among permanents, which a spell isn't") // 118.8
 	}
 	if err := v.checkAura(); err != nil {
 		return err

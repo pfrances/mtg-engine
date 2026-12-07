@@ -27,7 +27,11 @@ type Cost struct {
 	RemoveCounters model.CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
 	SacrificeN model.SacrificeCost
+	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
+	RemoveCountersAmong model.CountersAmongCost
 
+	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [OptionKindCounter] each.
+	removed []Option
 	// phyrexianLife is the life the cost has its controller pay for the Phyrexian mana symbols they announced paying with life (601.2b, 107.4f).
 	phyrexianLife int
 	// anyMana reports whether mana of any type can be spent to pay it (609.4b).
@@ -88,6 +92,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
 	cost := g.announcePhyrexian(p, id, a.Cost, choices.X, nil)
+	cost = g.announceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
 	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
@@ -186,7 +191,39 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
+	if ra := c.RemoveCountersAmong; ra.N > 0 && len(g.countersAmong(p, id, ra)) < ra.N {
+		return ErrNotEnoughCounters // 118.3
+	}
 	return nil
+}
+
+// countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
+// that is on them, which is every counter they could name.
+func (g *Game) countersAmong(p PlayerID, source ObjectID, c model.CountersAmongCost) []Option {
+	var options []Option
+	for _, id := range g.view(source, p).matching(g.battlefield, c.Filter) {
+		for kind, n := range g.objects[id].counters {
+			for range n {
+				options = append(options, Option{Kind: OptionKindCounter, Object: id, Count: CounterKind(kind)})
+			}
+		}
+	}
+	return options
+}
+
+// announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the cost with them. If there are fewer than the cost
+// has them remove, it is returned as it is, which [Game.checkCost] refuses (118.3).
+func (g *Game) announceCounters(p PlayerID, id ObjectID, c Cost) Cost {
+	ra := c.RemoveCountersAmong
+	if ra.N == 0 {
+		return c
+	}
+	options := g.countersAmong(p, id, ra)
+	if len(options) < ra.N {
+		return c
+	}
+	c.removed = g.choose(Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Options: options, Least: ra.N, Most: ra.N})
+	return c
 }
 
 // payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
@@ -200,6 +237,11 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 	if rc := c.RemoveCounters; rc.N > 0 {
 		g.removeCounters(id, rc.Kind, rc.N)
 	}
+	g.beginSimultaneous()
+	for _, o := range c.removed {
+		g.removeCounters(o.Object, o.Count, 1)
+	}
+	g.endSimultaneous()
 	if c.SacrificeSelf {
 		g.sacrificeAsCost(id)
 	}
