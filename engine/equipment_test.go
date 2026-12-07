@@ -338,3 +338,76 @@ func TestRule613_7e_AnEquipmentAttachedAfterAnEffectThatRemovesAbilitiesGrantsIt
 		}
 	})
 }
+
+// TestRule704_5n_AnEquipmentThatBecomesACreatureIsUnattached checks 704.5n, 301.5c, 613.1d: Lightning Greaves, an artifact with mana value 2, becomes a 2/2 creature under March of the Machines:
+// it is unattached as a state-based action, and the creature it equipped loses haste and shroud.
+func TestRule704_5n_AnEquipmentThatBecomesACreatureIsUnattached(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewTestGameInMainPhase(t, marchOfTheMachines())
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
+	mustEquip(t, g, gear, bears)
+	if !engine.HasKeyword(g, bears, engine.KeywordShroud) {
+		t.Fatalf("Grizzly Bears has no shroud while equipped with Lightning Greaves, want shroud")
+	}
+
+	engine.PutOntoBattlefield(g, 1, "March of the Machines")
+	engine.PerformStateBasedActions(g)
+
+	if got := g.AttachedTo(gear); got != 0 {
+		t.Errorf("AttachedTo(Lightning Greaves) as a creature = %d, want 0", got)
+	}
+	if engine.HasKeyword(g, bears, engine.KeywordHaste) || engine.HasKeyword(g, bears, engine.KeywordShroud) {
+		t.Errorf("Grizzly Bears has haste or shroud once Lightning Greaves is a creature, want none")
+	}
+}
+
+// TestRule702_6a_EquipDoesNothingWhenItsTargetLeavesBeforeItResolves checks 608.2b, 701.3b: the equip ability whose target is gone when it would resolve doesn't resolve,
+// and the Equipment stays attached to the creature it equipped.
+func TestRule702_6a_EquipDoesNothingWhenItsTargetLeavesBeforeItResolves(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	first := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
+	mustEquip(t, g, gear, first)
+	before := engine.Timestamp(g, gear)
+	if err := equip(g, gear, second); err != nil {
+		t.Fatalf("ActivateAbility(0, Lightning Greaves, equip the second Grizzly Bears) returned unexpected error: %v", err)
+	}
+	g.PassPriority() // player 0 passes priority, and player 1 responds
+
+	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(second))}, engine.ColorWhite)
+	mustResolveStack(t, g)
+
+	if got := g.AttachedTo(gear); got != first {
+		t.Errorf("AttachedTo(Lightning Greaves) after its equip target was exiled = %d, want the first Grizzly Bears (%d)", got, first)
+	}
+	if got := engine.Timestamp(g, gear); got != before {
+		t.Errorf("Timestamp(Lightning Greaves) = %d after its equip ability did nothing, want %d", got, before)
+	}
+}
+
+// TestRule301_5c_AnEquipmentThatsACreatureCantBeEquippedByItsOwnAbility checks 702.6a, 301.5c, 701.3b: under March of the Machines Lightning Greaves is a creature,
+// so its equip ability, which resolves, attaches it to nothing.
+func TestRule301_5c_AnEquipmentThatsACreatureCantBeEquippedByItsOwnAbility(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewTestGameInMainPhase(t, marchOfTheMachines())
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
+	engine.PutOntoBattlefield(g, 1, "March of the Machines")
+
+	if err := equip(g, gear, bears); err == nil {
+		passAll(g)
+	}
+
+	if got := g.AttachedTo(gear); got != 0 {
+		t.Errorf("AttachedTo(Lightning Greaves) as a creature after its equip ability = %d, want 0", got)
+	}
+	if engine.HasKeyword(g, bears, engine.KeywordShroud) {
+		t.Errorf("Grizzly Bears has shroud from Lightning Greaves that is a creature, want none")
+	}
+}
