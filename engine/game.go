@@ -437,7 +437,7 @@ func (g *Game) turnBasedActions(s Step) {
 }
 
 // discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
-// The cards are put into their owner's graveyard at the same time, as any replacement effect has it (701.9a).
+// They are discarded as one action, the player choosing all of them first (514.1).
 func (g *Game) discardToMaximumHandSize(p PlayerID) {
 	if g.hasNoMaximumHandSize(p) {
 		return

@@ -6,8 +6,9 @@ import "mtg-engine/model"
 // {T}: Add {C}.
 func reliquaryTower() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: "Reliquary Tower", Types: model.NewTypeSet(model.CardTypeLand),
+		Name:        "Reliquary Tower",
 		Oracle:      "You have no maximum hand size.\n{T}: Add {C}.",
+		Types:       model.NewTypeSet(model.CardTypeLand),
 		ManaAbility: model.AddsMana(model.Mana{model.ColorColorless: 1}),
 		Statics:     model.Statics{NoMaximumHandSize: true},
 	})
@@ -17,8 +18,9 @@ func reliquaryTower() *model.OracleCard {
 // {T}: Add {C}.
 func thoughtVessel() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: "Thought Vessel", ManaCost: cost(2), Types: model.NewTypeSet(model.CardTypeArtifact),
+		Name: "Thought Vessel", ManaCost: cost(2),
 		Oracle:      "You have no maximum hand size.\n{T}: Add {C}.",
+		Types:       model.NewTypeSet(model.CardTypeArtifact),
 		ManaAbility: model.AddsMana(model.Mana{model.ColorColorless: 1}),
 		Statics:     model.Statics{NoMaximumHandSize: true},
 	})
