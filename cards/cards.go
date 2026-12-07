@@ -80,7 +80,7 @@ func All() []*model.OracleCard {
 		colossalDreadmaw(),
 		boggartBrute(),
 		blightedAgent(),
-		skrelvDefectorMite(),
+		skrelvDefectorMite(), lightningGreaves(), swiftfootBoots(),
 		gladecoverScout(),
 		simicSkySwallower(),
 		darksteelMyr(),
