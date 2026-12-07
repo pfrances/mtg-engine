@@ -484,3 +484,37 @@ func TestRule601_2g_PayabilitySearchSeesLifeAsAWayToPayAnAbility(t *testing.T) {
 		})
 	}
 }
+
+// TestRule609_4b_PhyrexianManaSymbolIsPaidWithManaOfAnyType checks 609.4b, 107.4f: Hostage Taker lets mana of any type be spent to cast the exiled Porcelain Legionnaire, {2}{W/P},
+// so three {B} pay it all, the {W/P} included, without 2 life.
+func TestRule609_4b_PhyrexianManaSymbolIsPaidWithManaOfAnyType(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Porcelain Legionnaire")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g) // the creature, then its trigger: Porcelain Legionnaire is the only legal target
+	engine.SetLife(g, 0, 20)
+	for range 3 {
+		engine.AddMana(g, 0, B)
+	}
+
+	var cast engine.Action
+	for _, a := range g.Actions(0) {
+		if a.Kind == engine.ActionKindCast && g.Name(a.Object) == "Porcelain Legionnaire" {
+			cast = a
+		}
+	}
+	if !cast.Payable {
+		t.Fatalf("Actions(0) to cast Porcelain Legionnaire with three {B}: Payable = false, want true")
+	}
+	if err := g.CastSpell(0, cast.Object, engine.CastChoices{Proposal: cast.Proposal}); err != nil {
+		t.Fatalf("CastSpell(0, Porcelain Legionnaire) with three {B} returned unexpected error: %v", err)
+	}
+	if got := g.Life(0); got != 20 {
+		t.Errorf("Life(0) = %d, want 20: {W/P} was paid with {B}", got)
+	}
+	if got := g.ManaInPool(0, B); got != 0 {
+		t.Errorf("ManaInPool(0, B) = %d, want 0: all of it was spent", got)
+	}
+}
