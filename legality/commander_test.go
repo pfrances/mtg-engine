@@ -278,6 +278,19 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 func TestCheckAcceptsALegalDeckOfEachFormat(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{
+		"Grizzly Bears": {"standard": "legal", "pioneer": "legal", "modern": "legal", "legacy": "legal", "vintage": "legal", "pauper": "legal"},
+		"Forest": {"standard": "legal", "pioneer": "legal", "modern": "legal", "legacy": "legal", "vintage": "legal", "pauper": "legal", "commander": "legal", "standardbrawl": "legal"},
+		"Dismember": {"standard": "legal", "pioneer": "legal", "modern": "legal", "legacy": "legal", "vintage": "legal", "pauper": "legal"},
+		"Mountain": {"commander": "legal"},
+		"Plains": {"commander": "legal"},
+		"Swords to Plowshares": {"commander": "legal"},
+		"Arcane Signet": {"commander": "legal"},
+		"Elmar, Ulvenwald Informant": {"commander": "legal"},
+		"Sophina, Spearsage Deserter": {"commander": "legal"},
+		"Fynn, the Fangbearer": {"standardbrawl": "legal"},
+		"Llanowar Elves": {"standardbrawl": "legal"}
+	}`
 	tests := []struct {
 		format legality.Format
 		deck   legality.Deck
@@ -287,11 +300,17 @@ func TestCheckAcceptsALegalDeckOfEachFormat(t *testing.T) {
 		{format: legality.Commander, deck: legality.Deck{Commanders: []string{elmar, sophina}, Main: cardList([]string{"Swords to Plowshares", "Arcane Signet"}, copies("Mountain", 40), copies("Forest", 30), copies("Plains", 26))}},
 		{format: legality.Brawl, deck: legality.Deck{Commanders: []string{"Fynn, the Fangbearer"}, Main: cardList([]string{"Llanowar Elves"}, copies("Forest", 58))}},
 	}
+	for _, f := range []legality.Format{legality.Standard, legality.Pioneer, legality.Modern, legality.Legacy, legality.Vintage, legality.Pauper} {
+		tests = append(tests, struct {
+			format legality.Format
+			deck   legality.Deck
+		}{format: f, deck: legality.Deck{Main: cardList(copies("Grizzly Bears", 4), copies("Forest", 56)), Sideboard: copies("Dismember", 4)}})
+	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("format_%d", tc.format), func(t *testing.T) {
 			t.Parallel()
 
-			if got := mustCheck(t, tc.format, tc.deck); got != nil {
+			if got := mustCheckWith(t, tc.format, tc.deck, snapshot); got != nil {
 				t.Errorf("Check(format %d, a legal deck) = %v, want none", tc.format, got)
 			}
 		})

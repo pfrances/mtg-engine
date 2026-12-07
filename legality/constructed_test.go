@@ -93,6 +93,38 @@ func TestRule100_4a_AConstructedSideboardHasNoMoreThanFifteenCards(t *testing.T)
 	}
 }
 
+// TestRule100_2a_ANamedFormatIsBuiltByTheRulesOfConstructed checks 100.2a and 100.4a for a deck of a format with a card list: at least 60 cards, no more than four of a card except basic lands,
+// and a sideboard of at most 15.
+func TestRule100_2a_ANamedFormatIsBuiltByTheRulesOfConstructed(t *testing.T) {
+	t.Parallel()
+
+	const snapshot = `{
+		"Forest": {"modern": "legal"},
+		"Grizzly Bears": {"modern": "legal"}
+	}`
+	tests := []struct {
+		name string
+		deck legality.Deck
+		want []found
+	}{
+		{name: "a_legal_deck", deck: legality.Deck{Main: cardList(copies("Grizzly Bears", 4), copies("Forest", 56)), Sideboard: copies("Forest", 15)}, want: nil},
+		{name: "fifty_nine_cards", deck: legality.Deck{Main: copies("Forest", 59)}, want: []found{{Rule: "100.2a"}}},
+		{name: "five_of_a_card", deck: legality.Deck{Main: cardList(copies("Grizzly Bears", 5), copies("Forest", 55))}, want: []found{{Rule: "100.2a", Cards: []string{"Grizzly Bears"}}}},
+		{name: "a_sideboard_of_sixteen", deck: legality.Deck{Main: copies("Forest", 60), Sideboard: copies("Forest", 16)}, want: []found{{Rule: "100.4a"}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := mustCheckWith(t, legality.Modern, tc.deck, snapshot)
+
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Modern, %s) mismatch (-want +got):\n%s", tc.name, diff)
+			}
+		})
+	}
+}
+
 // TestRule100_2b_ALimitedDeckHasAtLeastFortyCardsAndAnyDuplicates checks 100.2b: a limited deck has no fewer than 40 cards, with as many duplicates as the product holds,
 // and a sideboard of any size (100.4b).
 func TestRule100_2b_ALimitedDeckHasAtLeastFortyCardsAndAnyDuplicates(t *testing.T) {
