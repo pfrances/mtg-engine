@@ -34,21 +34,78 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	return catalog
 }
 
-// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog.
+// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog, without opening hands: see [engine.NewGameWithoutOpeningHands].
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()
 
-	if cfg.Catalog == nil {
-		cfg.Catalog = mustCatalog(t)
-	}
+	return mustStart(t, cfg, engine.NewGameWithoutOpeningHands)
+}
+
+// mustNewGameWithOpeningHands is [mustNewGameFrom] for a game whose players draw their opening hands and take mulligans (103.5).
+func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
+	return mustStart(t, cfg, engine.NewGame)
+}
+
+func mustStart(t *testing.T, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) *engine.Game {
+	t.Helper()
+
 	if cfg.Verify == nil {
 		cfg.Verify = func(err error) { t.Errorf("an act done again: %v", err) }
 	}
-	g, err := engine.NewGame(cfg)
+	g, err := startGame(t, cfg, start)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
+}
+
+// startGame starts the game as configured with the function, with the cards of package cards unless it has a catalog.
+// Most tests predate formats and play a Commander game in which the commanders, if any, are put in place by the test: a configuration of no format is that game.
+func startGame(tb testing.TB, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) (*engine.Game, error) {
+	tb.Helper()
+
+	if cfg.Catalog == nil {
+		cfg.Catalog = mustCatalog(tb)
+	}
+	commandersByTest := cfg.Format == 0 && !slices.ContainsFunc(cfg.Players, func(p engine.PlayerConfig) bool { return len(p.Commanders) > 0 })
+	switch {
+	case commandersByTest:
+		cfg.Format = engine.FormatNoCommander
+	case cfg.Format == 0:
+		cfg.Format = engine.FormatCommander
+	}
+	g, err := start(cfg)
+	if err == nil && commandersByTest {
+		engine.SetFormat(g, engine.FormatCommander)
+	}
+	return g, err
+}
+
+// formatConfig returns the configuration of a game of the format, with n players: each has Atraxa as their commander in a format with commanders, and no library.
+func formatConfig(format engine.Format, n int) engine.Config {
+	cfg := engine.Config{Format: format, Players: make([]engine.PlayerConfig, n)}
+	if format != engine.FormatNoCommander {
+		for p := range cfg.Players {
+			cfg.Players[p].Commanders = []string{atraxa}
+		}
+	}
+	return cfg
+}
+
+// openingLibrary is the size of the libraries of the games of the tests of opening hands, large enough to draw several hands.
+const openingLibrary = 40
+
+// distinctCards returns the names of as many different cards as the libraries of those tests hold, so that a card can be told from the others by its name.
+func distinctCards() []string {
+	var names []string
+	for _, c := range cards.All() {
+		if front := c.Front(); !front.Supertypes.Has(engine.SupertypeLegendary) && len(names) < openingLibrary {
+			names = append(names, front.Name)
+		}
+	}
+	return names
 }
 
 // commanderConfig returns the configuration of a game with one player per commander, each with no library.

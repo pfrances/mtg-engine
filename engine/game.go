@@ -22,9 +22,6 @@ var ErrLeftGame = errors.New("player has left the game")
 // ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
 var ErrUnknownPlayer = errors.New("no such player")
 
-// startingLife is the life total each player starts a Commander game with (903.7).
-const startingLife = 40
-
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
 const poisonToLose = 10
 
@@ -32,6 +29,7 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
+	format   Format
 	players  []player
 	active   PlayerID
 	priority PlayerID
@@ -105,6 +103,8 @@ type Game struct {
 
 // Config describes a game to start.
 type Config struct {
+	// Format is the kind of game, which decides its starting life total, whether commanders are allowed and whether commander damage makes a player lose; the zero value is none, which [NewGame] refuses.
+	Format Format
 	// Seed seeds the game's random source, so that the same configuration plays out the same game.
 	Seed uint64
 	// Players lists the players in turn order: player 0 takes the first turn (101.4).
@@ -130,14 +130,33 @@ type PlayerConfig struct {
 	Library []string
 }
 
-// NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), then player 0 begins their first turn.
-// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and [ErrCantBeCommander] for a commander that can't be one.
+// NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
+// then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
+// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, [ErrCantBeCommander] for a commander that can't be one,
+// and [ErrNoFormat], [ErrCommandersNotAllowed] or [ErrWrongCommanderCount] for a configuration that isn't of its format.
 func NewGame(cfg Config) (*Game, error) {
+	g, err := newGame(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return g, g.act(func(g *Game) error {
+		g.openingHands() // 103.5
+		g.beginStep(StepUntap)
+		return nil
+	})
+}
+
+// newGame returns the game as configured, with every card in its zone and every library shuffled, before anyone has drawn.
+func newGame(cfg Config) (*Game, error) {
 	if len(cfg.Players) < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
 	}
+	if err := checkFormat(cfg); err != nil {
+		return nil, err
+	}
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
+		format:  cfg.Format,
 		players: make([]player, len(cfg.Players)),
 		turn:    1,
 		cards:   []card{{entry: &entry{}}},
@@ -156,15 +175,12 @@ func NewGame(cfg Config) (*Game, error) {
 		g.chooser = DefaultChooser{}
 	}
 	for p := range g.playerCount() {
-		g.players[p].life = startingLife
+		g.players[p].life = cfg.Format.startingLife(len(cfg.Players))
 		if err := g.setUpPlayer(p, cfg.Players[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
-	return g, g.act(func(g *Game) error {
-		g.beginStep(StepUntap)
-		return nil
-	})
+	return g, nil
 }
 
 // setUpPlayer puts player p's commanders in their command zone (903.6) and their cards in their library, which it shuffles (103.3).

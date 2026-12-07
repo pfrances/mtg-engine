@@ -121,6 +121,29 @@ func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	return ids
 }
 
+// NewGameWithoutOpeningHands is [NewGame] for a game whose players don't draw an opening hand nor take mulligans, which begins as the first turn does: most tests are about a rule later in the game,
+// and a hand of seven cards is in their way. It is as if every player had put their opening hand back.
+func NewGameWithoutOpeningHands(cfg Config) (*Game, error) {
+	g, err := newGame(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return g, g.act(func(g *Game) error {
+		g.beginStep(StepUntap)
+		return nil
+	})
+}
+
+// SetFormat changes the game's format, and the life total of each player to the one the format starts them with, as if the game had started as that format
+// without the check of its commanders.
+func SetFormat(g *Game, f Format) {
+	setUp(g)
+	g.format = f
+	for p := range g.players {
+		g.players[p].life = f.startingLife(len(g.players))
+	}
+}
+
 // PutOntoBattlefield puts a new card the player owns onto the battlefield under their control, untapped, and returns the permanent it becomes.
 func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 	return PutOntoBattlefieldOwnedBy(g, p, p, name)

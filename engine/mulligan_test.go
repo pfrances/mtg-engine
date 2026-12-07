@@ -1,0 +1,407 @@
+package engine_test
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestRule103_5_EachPlayerDrawsASevenCardHandAndIsAskedToKeepIt checks 103.5: each player draws seven cards, then the starting player declares whether they take a mulligan, then each other player in turn order;
+// a player who keeps is asked no more.
+func TestRule103_5_EachPlayerDrawsASevenCardHandAndIsAskedToKeepIt(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGame(t, engine.FormatNoCommander, 3, nil)
+
+	if got, want := og.sizes(), sizesOf(7, 7, 7); !slices.Equal(got, want) {
+		t.Errorf("sizes of the hands and libraries = %v, want %v", got, want)
+	}
+	if want := []engine.PlayerID{0, 1, 2}; !slices.Equal(og.mulligans, want) {
+		t.Errorf("players asked whether to take a mulligan = %v, want %v", og.mulligans, want)
+	}
+	if len(og.bottoms) != 0 {
+		t.Errorf("choices of cards to put on the bottom = %d, want none: nobody took a mulligan", len(og.bottoms))
+	}
+}
+
+// TestRule103_5_ALondonMulliganPutsACardOnTheBottomOfTheLibrary checks 103.5: in a two-player game the first mulligan counts; a player other than the first takes it, once each player has declared,
+// draws seven cards again and puts one of them on the bottom of their library, which they choose from their own hand.
+func TestRule103_5_ALondonMulliganPutsACardOnTheBottomOfTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGame(t, engine.FormatNoCommander, 2, map[engine.PlayerID]int{1: 1})
+
+	if got, want := og.sizes(), sizesOf(7, 6); !slices.Equal(got, want) {
+		t.Errorf("sizes of the hands and libraries = %v, want %v", got, want)
+	}
+	if want := []engine.PlayerID{0, 1, 1}; !slices.Equal(og.mulligans, want) {
+		t.Errorf("players asked whether to take a mulligan = %v, want %v: player 0 keeps, player 1 takes one and is asked again", og.mulligans, want)
+	}
+	if len(og.bottoms) != 1 {
+		t.Fatalf("choices of cards to put on the bottom = %d, want 1", len(og.bottoms))
+	}
+	c, hand := og.bottoms[0], og.handsThen[0]
+	if c.Player != 1 || c.Least != 1 || c.Most != 1 || len(c.Options) != 7 {
+		t.Errorf("choice of the card to put on the bottom = player %d's, %d to %d of %d options, want player 1's, 1 to 1 of 7", c.Player, c.Least, c.Most, len(c.Options))
+	}
+	for _, o := range c.Options {
+		if !slices.Contains(hand, o.Object) {
+			t.Errorf("option %+v of the card to put on the bottom isn't a card of player 1's hand, %v", o, hand)
+		}
+	}
+	if got, want := og.Name(engine.Library(og.Game, 1)[0]), og.chosen[0][0]; got != want {
+		t.Errorf("bottom card of player 1's library = %s, want the one chosen, %s", got, want)
+	}
+	if got := names(og.Game, og.Hand(1)); slices.Contains(got, og.chosen[0][0]) {
+		t.Errorf("Hand(1) = %q, still holds the card put on the bottom, %s", got, og.chosen[0][0])
+	}
+}
+
+// TestRule103_5c_TheFirstMulliganIsFree checks 103.5c, 903.12g: in a multiplayer game and in any Brawl game the first mulligan a player takes puts no card on the bottom of their library,
+// and each other one puts one.
+func TestRule103_5c_TheFirstMulliganIsFree(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		format      engine.Format
+		players     int
+		mulligans   int
+		wantHand    int
+		wantBottoms int // the choices of the cards to put on the bottom
+	}{
+		{name: "multiplayer_one", format: engine.FormatNoCommander, players: 3, mulligans: 1, wantHand: 7, wantBottoms: 0},
+		{name: "multiplayer_two", format: engine.FormatNoCommander, players: 3, mulligans: 2, wantHand: 6, wantBottoms: 1},
+		{name: "multiplayer_three", format: engine.FormatNoCommander, players: 4, mulligans: 3, wantHand: 5, wantBottoms: 2},
+		{name: "multiplayer_commander_one", format: engine.FormatCommander, players: 4, mulligans: 1, wantHand: 7, wantBottoms: 0},
+		{name: "two_player_brawl_one", format: engine.FormatBrawl, players: 2, mulligans: 1, wantHand: 7, wantBottoms: 0},
+		{name: "two_player_brawl_two", format: engine.FormatBrawl, players: 2, mulligans: 2, wantHand: 6, wantBottoms: 1},
+		{name: "multiplayer_brawl_one", format: engine.FormatBrawl, players: 4, mulligans: 1, wantHand: 7, wantBottoms: 0},
+		{name: "two_player_commander_one", format: engine.FormatCommander, players: 2, mulligans: 1, wantHand: 6, wantBottoms: 1},
+		{name: "two_player_one", format: engine.FormatNoCommander, players: 2, mulligans: 1, wantHand: 6, wantBottoms: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			og := newOpeningGame(t, tc.format, tc.players, map[engine.PlayerID]int{1: tc.mulligans})
+
+			hands := slices.Repeat([]int{7}, tc.players)
+			hands[1] = tc.wantHand
+			if got, want := og.sizes(), sizesOf(hands...); !slices.Equal(got, want) {
+				t.Errorf("sizes of the hands and libraries = %v, want %v", got, want)
+			}
+			if got := len(og.bottoms); got != tc.wantBottoms {
+				t.Errorf("choices of cards to put on the bottom = %d, want %d", got, tc.wantBottoms)
+			}
+			if got := og.timesAsked(1); got != tc.mulligans+1 {
+				t.Errorf("times player 1 was asked whether to take a mulligan = %d, want %d", got, tc.mulligans+1)
+			}
+		})
+	}
+}
+
+// TestRule103_5_ThePlayersWhoTookMulligansEachPutTheirOwnCardsOnTheBottom checks 103.5: several players take mulligans, each declaring in turn order,
+// and each puts the cards on the bottom of their own library, chosen from their own hand.
+func TestRule103_5_ThePlayersWhoTookMulligansEachPutTheirOwnCardsOnTheBottom(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGame(t, engine.FormatNoCommander, 3, map[engine.PlayerID]int{0: 2, 2: 3})
+
+	if got, want := og.sizes(), sizesOf(6, 7, 5); !slices.Equal(got, want) {
+		t.Errorf("sizes of the hands and libraries = %v, want %v", got, want)
+	}
+	if want := []engine.PlayerID{0, 1, 2, 0, 2, 0, 2, 2}; !slices.Equal(og.mulligans, want) {
+		t.Errorf("players asked whether to take a mulligan = %v, want %v", og.mulligans, want)
+	}
+	var owners []engine.PlayerID
+	for _, c := range og.bottoms {
+		owners = append(owners, c.Player)
+	}
+	if want := []engine.PlayerID{0, 2, 2}; !slices.Equal(owners, want) {
+		t.Errorf("players who chose cards to put on the bottom = %v, want %v: after each mulligan that counts, in turn order", owners, want)
+	}
+	if got, want := []int{og.bottoms[0].Most, og.bottoms[1].Most, og.bottoms[2].Most}, []int{1, 1, 2}; !slices.Equal(got, want) {
+		t.Errorf("cards chosen to put on the bottom each time = %v, want %v", got, want)
+	}
+	for i, c := range og.bottoms {
+		for _, o := range c.Options {
+			if !slices.Contains(og.handsThen[i], o.Object) {
+				t.Errorf("option %+v of player %d's cards to put on the bottom isn't one of their hand", o, c.Player)
+			}
+		}
+	}
+}
+
+// TestRule103_5_TheNextDeclarationIsMadeOnTheReducedHand checks 103.5: a player puts the cards on the bottom as they take a mulligan, so they declare again with the hand they have left.
+func TestRule103_5_TheNextDeclarationIsMadeOnTheReducedHand(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGame(t, engine.FormatNoCommander, 2, map[engine.PlayerID]int{1: 3})
+
+	if got, want := og.handSizesAsked(1), []int{7, 6, 5, 4}; !slices.Equal(got, want) {
+		t.Errorf("sizes of player 1's hand as they were asked whether to take a mulligan = %v, want %v", got, want)
+	}
+	if got, want := og.handSizesAsked(0), []int{7}; !slices.Equal(got, want) {
+		t.Errorf("sizes of player 0's hand as they were asked whether to take a mulligan = %v, want %v: a player who keeps isn't asked again", got, want)
+	}
+}
+
+// TestRule103_5_APlayerTakesMulligansUntilTheirHandWouldBeEmpty checks 103.5, 103.5c: a player who takes a mulligan every time is asked until their opening hand would be zero cards:
+// seven mulligans count in a two-player game, and eight are taken where the first is free.
+func TestRule103_5_APlayerTakesMulligansUntilTheirHandWouldBeEmpty(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		format  engine.Format
+		players int
+		want    int // how many times player 1 is asked
+	}{
+		{format: engine.FormatNoCommander, players: 2, want: 7},
+		{format: engine.FormatBrawl, players: 2, want: 8},
+		{format: engine.FormatNoCommander, players: 3, want: 8},
+	}
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("format_%d_players_%d", tc.format, tc.players), func(t *testing.T) {
+			t.Parallel()
+
+			og := newOpeningGame(t, tc.format, tc.players, map[engine.PlayerID]int{1: 100})
+
+			got := og.timesAsked(1)
+			if got != tc.want {
+				t.Errorf("times player 1 was asked whether to take a mulligan = %d, want %d", got, tc.want)
+			}
+			if got := len(og.Hand(1)); got != 0 {
+				t.Errorf("len(Hand(1)) = %d, want 0", got)
+			}
+		})
+	}
+}
+
+// TestRule103_5_ThePlayerWhoTookMulligansOrdersTheCardsOnTheBottom checks 103.5, 401.4: in a three-player game a player who takes three mulligans puts two cards on the bottom of their library,
+// choosing them from their own hand and then their order, and the order they chose is that of the bottom of their library.
+func TestRule103_5_ThePlayerWhoTookMulligansOrdersTheCardsOnTheBottom(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGame(t, engine.FormatNoCommander, 3, map[engine.PlayerID]int{2: 3})
+
+	if len(og.orderings) != 1 || len(og.chosen) != 2 {
+		t.Fatalf("choices of the order of the cards to put on the bottom = %d, and of the cards to put there = %d, want 1 and 2: a single card has no order to choose", len(og.orderings), len(og.chosen))
+	}
+	c, chosen, ordered := og.orderings[0], og.chosen[1], og.ordered[0]
+	if c.Player != 2 || !c.Ordered || c.Least != 2 || c.Most != 2 || len(c.Options) != 2 {
+		t.Errorf("choice of the order of the cards to put on the bottom = player %d's, ordered %t, %d to %d of %d options, want player 2's, ordered, 2 to 2 of 2",
+			c.Player, c.Ordered, c.Least, c.Most, len(c.Options))
+	}
+	if got := names(og.Game, objectsOf(c.Options)); !slices.Equal(sortedCopy(got), sortedCopy(chosen)) {
+		t.Errorf("cards to order = %q, want the ones chosen to put on the bottom, %q", got, chosen)
+	}
+	bottom := names(og.Game, engine.Library(og.Game, 2)[:2])
+	slices.Reverse(bottom)
+	if !slices.Equal(bottom, ordered) {
+		t.Errorf("two bottom cards of player 2's library, from the top one = %q, want %q, the order chosen", bottom, ordered)
+	}
+}
+
+// TestRule103_5_AMulliganShufflesTheHandIntoTheLibrary checks 103.5: a player who takes a mulligan shuffles their hand into their library before they draw seven cards,
+// so the new hand isn't the cards they put in.
+func TestRule103_5_AMulliganShufflesTheHandIntoTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGame(t, engine.FormatNoCommander, 3, map[engine.PlayerID]int{1: 1})
+
+	if len(og.hands[1]) < 2 {
+		t.Fatalf("hands of player 1 asked about = %d, want at least 2", len(og.hands[1]))
+	}
+	if before, after := sortedCopy(og.hands[1][0]), sortedCopy(og.hands[1][1]); slices.Equal(before, after) {
+		t.Errorf("player 1's hand after the mulligan = %q, the same as before: it wasn't shuffled into the library", after)
+	}
+}
+
+// TestOpeningHandChoicesAreWaitedForAndCloned checks that a game that waits for the declarations of mulligans, the cards to put on the bottom and their order, rather than have them made at once,
+// comes to what making them at once does, and so does a clone made as it waits, given the same answer; another answer, where there is one, has it come to something else.
+// Issue 40 decided that the declaration is asked through the Chooser like every other choice, and issue 53 that every choice is waited for.
+func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
+	t.Parallel()
+
+	atOnce := newOpeningGame(t, engine.FormatNoCommander, 2, map[engine.PlayerID]int{1: 2})
+	cfg := formatConfig(engine.FormatNoCommander, 2)
+	for p := range cfg.Players {
+		cfg.Players[p].Library = distinctCards()
+	}
+	cfg.Chooser, cfg.Seed = waiter{}, 7
+	g := mustNewGameWithOpeningHands(t, cfg)
+
+	steps := []struct {
+		player engine.PlayerID
+		action model.Action
+		answer []int
+		other  []int // another answer that comes to another game, if there is one
+	}{
+		{player: 0, action: model.ActionMulligan, answer: []int{}},
+		{player: 1, action: model.ActionMulligan, answer: []int{0}, other: []int{}},
+		{player: 1, action: model.ActionChooseToPutOnBottom, answer: []int{0}, other: []int{1}},
+		{player: 1, action: model.ActionMulligan, answer: []int{0}, other: []int{}},
+		{player: 1, action: model.ActionChooseToPutOnBottom, answer: []int{0, 1}},
+		{player: 1, action: model.ActionPutOnBottom, answer: []int{1, 0}, other: []int{0, 1}},
+		{player: 1, action: model.ActionMulligan, answer: []int{}, other: []int{0}},
+	}
+	for _, step := range steps {
+		c, ok := g.Waiting()
+		if !ok || c.Player != step.player || c.Purpose.Action != step.action {
+			t.Fatalf("Waiting() = %+v, %t, want player %d's choice for %v", c, ok, step.player, step.action)
+		}
+		clone := g.Clone()
+		var other *engine.Game
+		if step.other != nil {
+			other = g.Clone()
+			mustAnswer(t, other, step.other...)
+		}
+		mustAnswer(t, g, step.answer...)
+		mustAnswer(t, clone, step.answer...)
+
+		if got, want := state(clone), state(g); got != want {
+			t.Errorf("clone came to\n%s, want\n%s", got, want)
+		}
+		if other != nil {
+			if got, notWant := state(other), state(g); got == notWant {
+				t.Errorf("another answer to player %d's choice for %v came to the same game as the first:\n%s", step.player, step.action, got)
+			}
+		}
+	}
+
+	if c, ok := g.Waiting(); ok {
+		t.Fatalf("Waiting() = %+v after the last answer, want none", c)
+	}
+	if got, want := state(g), state(atOnce.Game); got != want {
+		t.Errorf("game that waited came to\n%s, want\n%s, as when the choices are made at once", got, want)
+	}
+}
+
+// state says what a game has come to, and which cards its libraries hold in which order, as the summary only has their identities, which don't tell the cards put on the bottom in another order apart.
+func state(g *engine.Game) string {
+	var s strings.Builder
+	s.WriteString(summary(g))
+	for p := range engine.PlayerID(g.PlayerCount()) {
+		fmt.Fprintln(&s, names(g, engine.Library(g, p)))
+	}
+	return s.String()
+}
+
+// objectsOf returns the objects of the options.
+func objectsOf(options []engine.Option) []engine.ObjectID {
+	ids := make([]engine.ObjectID, len(options))
+	for i, o := range options {
+		ids[i] = o.Object
+	}
+	return ids
+}
+
+// sortedCopy returns the names in order.
+func sortedCopy(names []string) []string {
+	return slices.Sorted(slices.Values(names))
+}
+
+// openingGame is a game as it starts, with the choices of its opening hands recorded.
+type openingGame struct {
+	*engine.Game
+
+	mulligans []engine.PlayerID              // the players asked whether to take a mulligan, in order
+	hands     map[engine.PlayerID][][]string // the names of the cards of each player's hand each time they were asked whether to take a mulligan
+	bottoms   []engine.Choice                // the choices of the cards to put on the bottom of a library
+	handsThen [][]engine.ObjectID            // the hand of the player of each of those choices as it was asked
+	chosen    [][]string                     // the names of the cards each of those choices puts on the bottom
+	orderings []engine.Choice                // the choices of the order of the cards put on the bottom of a library
+	ordered   [][]string                     // the names of the cards each of those choices orders, the first one the highest
+}
+
+// zoneSizes is the number of cards in the hand and the library of a player.
+type zoneSizes struct{ hand, library int }
+
+// newOpeningGame starts a game of the format with n players, each with a library of 40 cards, in which player p takes want[p] mulligans,
+// puts the first cards offered on the bottom of their library, and orders them from the last offered to the first.
+func newOpeningGame(t *testing.T, format engine.Format, n int, want map[engine.PlayerID]int) *openingGame {
+	t.Helper()
+
+	cfg := formatConfig(format, n)
+	for p := range cfg.Players {
+		cfg.Players[p].Library = distinctCards()
+	}
+	og := &openingGame{hands: map[engine.PlayerID][][]string{}}
+	taken := map[engine.PlayerID]int{}
+	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		action := c.Purpose.Action
+		if action == model.ActionMulligan {
+			og.mulligans = append(og.mulligans, c.Player)
+			og.hands[c.Player] = append(og.hands[c.Player], names(g, g.Hand(c.Player)))
+			taken[c.Player]++
+			if taken[c.Player] <= want[c.Player] {
+				return []int{0}
+			}
+			return []int{}
+		}
+		if action == model.ActionChooseToPutOnBottom {
+			og.bottoms = append(og.bottoms, c)
+			og.handsThen = append(og.handsThen, g.Hand(c.Player))
+			chosen := make([]int, c.Most)
+			var chosenNames []string
+			for i := range chosen {
+				chosen[i] = i
+				chosenNames = append(chosenNames, g.Name(c.Options[i].Object))
+			}
+			og.chosen = append(og.chosen, chosenNames)
+			return chosen
+		}
+		if action == model.ActionPutOnBottom {
+			og.orderings = append(og.orderings, c)
+			ordering := make([]int, c.Most)
+			var orderedNames []string
+			for i := range ordering {
+				ordering[i] = c.Most - 1 - i
+				orderedNames = append(orderedNames, g.Name(c.Options[ordering[i]].Object))
+			}
+			og.ordered = append(og.ordered, orderedNames)
+			return ordering
+		}
+		return nil
+	}}
+	cfg.Seed = 7
+	og.Game = mustNewGameWithOpeningHands(t, cfg)
+	return og
+}
+
+// sizes returns the number of cards in the hand and the library of each player.
+func (og *openingGame) sizes() []zoneSizes {
+	sizes := make([]zoneSizes, og.PlayerCount())
+	for p := range sizes {
+		sizes[p] = zoneSizes{hand: len(og.Hand(engine.PlayerID(p))), library: og.LibrarySize(engine.PlayerID(p))}
+	}
+	return sizes
+}
+
+// sizesOf returns the sizes of the zones of players whose hands have the sizes, and whose libraries hold all the other cards.
+func sizesOf(hands ...int) []zoneSizes {
+	sizes := make([]zoneSizes, len(hands))
+	for p, hand := range hands {
+		sizes[p] = zoneSizes{hand: hand, library: openingLibrary - hand}
+	}
+	return sizes
+}
+
+// timesAsked returns how many times player p was asked whether to take a mulligan.
+func (og *openingGame) timesAsked(p engine.PlayerID) int {
+	return len(og.hands[p])
+}
+
+// handSizesAsked returns the size of the hand of player p each time they were asked whether to take a mulligan.
+func (og *openingGame) handSizesAsked(p engine.PlayerID) []int {
+	var sizes []int
+	for _, hand := range og.hands[p] {
+		sizes = append(sizes, len(hand))
+	}
+	return sizes
+}

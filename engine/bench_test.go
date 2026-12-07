@@ -23,7 +23,7 @@ func newBenchBoard(b *testing.B) *engine.Game {
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g, err := engine.NewGame(cfg)
+	g, err := startGame(b, cfg, engine.NewGameWithoutOpeningHands)
 	if err != nil {
 		b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
@@ -119,7 +119,7 @@ func BenchmarkTriggers(b *testing.B) {
 				for p := range cfg.Players {
 					cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 				}
-				g, err := engine.NewGame(cfg)
+				g, err := startGame(b, cfg, engine.NewGameWithoutOpeningHands)
 				if err != nil {
 					b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 				}
@@ -184,9 +184,9 @@ func BenchmarkResolve(b *testing.B) {
 					ctx.Choose(ctx.You(), model.Purpose{}, []model.ObjectID{1, 2})
 				}
 			})
-			g, err := engine.NewGame(engine.Config{
+			g, err := startGame(b, engine.Config{
 				Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b, instant("Spell", effect)), Chooser: test.chooser, Unreplayable: test.unreplayable,
-			})
+			}, engine.NewGameWithoutOpeningHands)
 			if err != nil {
 				b.Fatal(err)
 			}

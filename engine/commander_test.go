@@ -50,7 +50,7 @@ func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 			t.Parallel()
 
 			cfg := commanderConfig(tc.commanders...)
-			cfg.Catalog = mustCatalog(t)
+			cfg.Format, cfg.Catalog = engine.FormatCommander, mustCatalog(t)
 			if _, err := engine.NewGame(cfg); !errors.Is(err, tc.wantErr) {
 				t.Errorf("NewGame with commanders %q error = %v, want %v", tc.commanders, err, tc.wantErr)
 			}

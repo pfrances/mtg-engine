@@ -404,10 +404,13 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 		})).
 			FunctioningIn(model.ZoneCommand)},
 	})
+	quiet := model.Permanent(model.CopiableValues{
+		Name: "Quiet", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+	})
 	newGame := func(t *testing.T) *engine.Game {
 		t.Helper()
-		cfg := testConfig(t, wish, titan, emissary, monarch)
-		cfg.Players[1].Commanders = []string{"Monarch"}
+		cfg := testConfig(t, wish, titan, emissary, monarch, quiet)
+		cfg.Players[0].Commanders, cfg.Players[1].Commanders = []string{"Quiet"}, []string{"Monarch"}
 		g := mustNewGameFrom(t, cfg)
 		if got := len(g.Stack()); got != 1 {
 			t.Fatalf("len(Stack()) = %d in the upkeep, want 1: the ability of the Monarch in the command zone", got)
