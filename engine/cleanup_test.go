@@ -1,0 +1,226 @@
+package engine_test
+
+import (
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// activePlayer is the player whose turn it is in the games of this file, and so who discards in the cleanup step: never player 0.
+const activePlayer = engine.PlayerID(1)
+
+// discardRecorder is a chooser that picks the cards its function returns for a discard, records every discard it is asked, and chooses everything else as DefaultChooser does.
+type discardRecorder struct {
+	asked  *[]engine.Choice
+	pick   func(g *engine.Game, c engine.Choice) []int // nil for DefaultChooser's
+	during func(g *engine.Game)                        // what the test looks at in the game as a discard is asked
+}
+
+func (d discardRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+	if c.Purpose.Action != model.ActionDiscard {
+		return engine.DefaultChooser{}.Choose(g, c)
+	}
+	*d.asked = append(*d.asked, c)
+	if d.during != nil {
+		d.during(g)
+	}
+	if d.pick == nil {
+		return engine.DefaultChooser{}.Choose(g, c)
+	}
+	return d.pick(g, c), true
+}
+
+// cleanupGame is a two-player game at the precombat main phase of player 1's first turn (turn 2), in which the players hold n[0] and n[1] cards, of
+// Plains, Island, Swamp, Mountain and Forest in turn.
+func cleanupGame(t *testing.T, chooser engine.Chooser, n [2]int) *engine.Game {
+	t.Helper()
+
+	cfg := testConfig(t)
+	cfg.Chooser = chooser
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	fillHand(g, 0, n[0])
+	fillHand(g, activePlayer, n[1])
+	return g
+}
+
+// fillHand puts cards into the hand of the player until it holds n.
+func fillHand(g *engine.Game, p engine.PlayerID, n int) {
+	basics := []string{"Plains", "Island", "Swamp", "Mountain", "Forest"}
+	for i := 0; len(g.Hand(p)) < n; i++ {
+		engine.PutInHand(g, p, basics[i%len(basics)])
+	}
+}
+
+// endTurn plays on to the beginning of the next turn's upkeep, through the cleanup step.
+func endTurn(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+}
+
+func cardOptions(ids []engine.ObjectID) []engine.Option {
+	options := make([]engine.Option, len(ids))
+	for i, id := range ids {
+		options[i] = engine.Option{Kind: engine.OptionKindObject, Object: id}
+	}
+	return options
+}
+
+// TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards checks 514.1, 402.2, 701.9a, 701.9b: at the cleanup step, the active player with nine cards in hand chooses two
+// of them to discard, which are put into their graveyard; only they are asked.
+func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	var hand []engine.ObjectID
+	g := cleanupGame(t, discardRecorder{asked: &asked, pick: func(_ *engine.Game, c engine.Choice) []int {
+		return indexes(c, hand[2], hand[5])
+	}}, [2]int{3, 9})
+	hand = g.Hand(activePlayer)
+	chosen := names(g, []engine.ObjectID{hand[2], hand[5]})
+	if len(hand) != 9 || chosen[0] == chosen[1] {
+		t.Fatalf("Hand(1) = %q, want 9 cards, the third and the sixth of different names", names(g, hand))
+	}
+	endTurn(t, g)
+
+	if len(asked) != 1 {
+		t.Fatalf("%d discards were asked, want 1", len(asked))
+	}
+	if c := asked[0]; c.Player != activePlayer || c.Least != 2 || c.Most != 2 || !slices.Equal(c.Options, cardOptions(hand)) {
+		t.Errorf("the discard asked was %+v, want player 1 choosing 2 of their 9 cards", c)
+	}
+	if got := names(g, g.Graveyard(activePlayer)); !slices.Equal(got, chosen) {
+		t.Errorf("Graveyard(1) = %q, want %q, the cards chosen", got, chosen)
+	}
+	wantHand := slices.DeleteFunc(slices.Clone(hand), func(id engine.ObjectID) bool { return id == hand[2] || id == hand[5] })
+	if got := g.Hand(activePlayer); !slices.Equal(got, wantHand) {
+		t.Errorf("Hand(1) = %v, want %v", got, wantHand)
+	}
+}
+
+// TestRule514_1_NoDiscardWithSevenCardsOrWhenNotTheActivePlayer checks 514.1, 402.2: a hand of exactly seven cards isn't discarded from and no choice is asked,
+// and the player who isn't the active player keeps all of their cards, however many they hold.
+func TestRule514_1_NoDiscardWithSevenCardsOrWhenNotTheActivePlayer(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		cards [2]int
+	}{
+		{name: "exactly seven", cards: [2]int{3, 7}},
+		{name: "fewer", cards: [2]int{3, 2}},
+		{name: "the other player holds nine", cards: [2]int{9, 7}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []engine.Choice
+			g := cleanupGame(t, discardRecorder{asked: &asked}, test.cards)
+			endTurn(t, g)
+
+			if len(asked) != 0 {
+				t.Errorf("%d discards were asked, want none", len(asked))
+			}
+			for p, n := range test.cards {
+				if got := len(g.Hand(engine.PlayerID(p))); got != n {
+					t.Errorf("Hand(%d) holds %d cards, want %d", p, got, n)
+				}
+				if got := g.Graveyard(engine.PlayerID(p)); len(got) != 0 {
+					t.Errorf("Graveyard(%d) = %v, want none", p, got)
+				}
+			}
+		})
+	}
+}
+
+// TestRule514_1_TheNextActivePlayerDiscardsAtTheirOwnCleanupStep checks 514.1: the player with nine cards who wasn't the active player discards on their own turn, and is the one asked.
+func TestRule514_1_TheNextActivePlayerDiscardsAtTheirOwnCleanupStep(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{9, 7})
+	endTurn(t, g)
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+
+	// player 0 drew for their turn, so held ten cards
+	if len(asked) != 1 || asked[0].Player != 0 || asked[0].Least != 3 {
+		t.Fatalf("the discards asked were %+v, want one, of player 0, of 3 cards", asked)
+	}
+	if got := len(g.Graveyard(0)); got != 3 {
+		t.Errorf("Graveyard(0) holds %d cards, want 3", got)
+	}
+	if got := len(g.Hand(0)); got != 7 {
+		t.Errorf("Hand(0) holds %d cards, want 7", got)
+	}
+}
+
+// TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd checks 514.1, 514.2: as the active player chooses what to discard, Act of Treason's effect, which lasts until end of turn,
+// still holds, and it has ended once the turn has.
+func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T) {
+	t.Parallel()
+
+	var bears engine.ObjectID
+	var controllers []engine.PlayerID
+	var asked []engine.Choice
+	g := cleanupGame(t, discardRecorder{asked: &asked, during: func(g *engine.Game) {
+		p, _ := g.Controller(bears)
+		controllers = append(controllers, p)
+	}}, [2]int{3, 3})
+	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	castActOfTreason(t, g, activePlayer, bears)
+	passAll(g)
+	fillHand(g, activePlayer, 9)
+	if !controls(g, activePlayer, bears) {
+		t.Fatalf("Permanents(1) = %q, want Grizzly Bears stolen", permanentNames(g, activePlayer))
+	}
+	endTurn(t, g)
+
+	if !slices.Equal(controllers, []engine.PlayerID{activePlayer}) {
+		t.Errorf("Grizzly Bears was controlled by %v as the discard was chosen, want only player 1", controllers)
+	}
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears back with its owner", permanentNames(g, 0))
+	}
+}
+
+// TestDiscardChoiceIsWaitedForAndCloned checks that a game that waits for the choice of the cards to discard in the cleanup step, rather than have it made at once,
+// comes to what making it at once does, and so does a clone made as it waits, given the same answer; another answer has it come to something else.
+// Issue 53 decided that every choice is waited for.
+func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
+	t.Parallel()
+
+	atOnce := cleanupGame(t, discardRecorder{asked: new([]engine.Choice), pick: func(*engine.Game, engine.Choice) []int { return []int{3, 0} }}, [2]int{3, 9})
+	endTurn(t, atOnce)
+
+	g := cleanupGame(t, waiter{}, [2]int{3, 9})
+	for range 12 {
+		if _, ok := g.Waiting(); ok {
+			break
+		}
+		passRound(g)
+	}
+	c, ok := g.Waiting()
+	if !ok || c.Player != activePlayer || c.Purpose.Action != model.ActionDiscard || g.Step() != engine.StepCleanup {
+		t.Fatalf("Waiting() = %+v, %t at %v, want player 1's discard in the cleanup step", c, ok, g.Step())
+	}
+	clone, other := g.Clone(), g.Clone()
+	mustAnswer(t, g, 3, 0)
+	mustAnswer(t, clone, 3, 0)
+	mustAnswer(t, other, 1, 2)
+	endTurn(t, g)
+	endTurn(t, clone)
+	endTurn(t, other)
+
+	if got, want := summary(g), summary(atOnce); got != want {
+		t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
+	}
+	if got, want := summary(clone), summary(g); got != want {
+		t.Errorf("clone came to\n%s, want\n%s", got, want)
+	}
+	if got, notWant := summary(other), summary(g); got == notWant {
+		t.Errorf("clone given another answer came to the same:\n%s", got)
+	}
+}
