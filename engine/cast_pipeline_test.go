@@ -318,7 +318,7 @@ func TestRule601_3c_FlashForMoreFlashForFreeAndAProhibitionOverBoth(t *testing.T
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)},
 	)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
-	engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler"), engine.CounterKindLoyalty, 4) // with no loyalty it would be put into the graveyard (704.5i)
 	wantOffers(t, g, "Rout")
 	wantOffers(t, g, "Grizzly Bears")
 }

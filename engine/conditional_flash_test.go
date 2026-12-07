@@ -139,7 +139,7 @@ func TestRule601_3d_TeferiTimeRavelerStillProhibitsTheSpellOutsideSorcerySpeed(t
 	g := mustNewTestGameInMainPhase(t, merfolk())
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Test Merfolk")
-	engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler"), engine.CounterKindLoyalty, 4) // with no loyalty it would be put into the graveyard (704.5i)
 	engine.PutInHand(g, 0, "Crashing Tide")
 	wantOffers(t, g, "Crashing Tide", inHandCost(2, U)) // it is a time they could cast a sorcery
 	toBeginningOfCombat(t, g)

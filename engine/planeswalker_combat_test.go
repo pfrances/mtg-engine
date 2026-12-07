@@ -9,10 +9,10 @@ import (
 )
 
 // attackJace puts Grizzly Bears under player 1's control and Jace Beleren, with the loyalty, under player 0's, and has player 1 reach the declare attackers step of their turn.
-func attackJace(t *testing.T, chooser engine.Chooser, loyalty int) (g *engine.Game, bears, walker engine.ObjectID) {
+func attackJace(t *testing.T, loyalty int) (g *engine.Game, bears, walker engine.ObjectID) {
 	t.Helper()
 
-	g = newPlayer1Game(t, chooser, jaceBeleren(), lightningStrikeCard())
+	g = newPlayer1Game(t, nil, jaceBeleren(), lightningStrikeCard())
 	bears, walker = engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, jace, loyalty)
 	mustReachDeclareAttackers(t, g)
 	return g, bears, walker
@@ -23,7 +23,7 @@ func attackJace(t *testing.T, chooser engine.Chooser, loyalty int) (g *engine.Ga
 func TestRule510_1b_AnUnblockedAttackerDamagesThePlaneswalkerItAttacks(t *testing.T) {
 	t.Parallel()
 
-	g, bears, walker := attackJace(t, nil, 5)
+	g, bears, walker := attackJace(t, 5)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers: player 0 has no creature
@@ -43,7 +43,7 @@ func TestRule510_1b_AnUnblockedAttackerDamagesThePlaneswalkerItAttacks(t *testin
 func TestRule508_1b_OnlyAPlaneswalkerOfTheDefendingPlayerCanBeAttacked(t *testing.T) {
 	t.Parallel()
 
-	g, bears, walker := attackJace(t, nil, 5)
+	g, bears, walker := attackJace(t, 5)
 	mine := putWalker(g, 1, vraska, vraskaLoyalty)
 	island := engine.PutOntoBattlefield(g, 0, "Island")
 	tests := map[string]engine.Attack{
@@ -67,7 +67,7 @@ func TestRule508_1b_OnlyAPlaneswalkerOfTheDefendingPlayerCanBeAttacked(t *testin
 func TestRule509_1a_OnlyTheControllerOfAPlaneswalkerAttackedBlocksItsAttackers(t *testing.T) {
 	t.Parallel()
 
-	g, bears, walker := attackJace(t, nil, 5)
+	g, bears, walker := attackJace(t, 5)
 	blocker, bystander := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
@@ -94,7 +94,7 @@ func TestRule509_1a_OnlyTheControllerOfAPlaneswalkerAttackedBlocksItsAttackers(t
 func TestRule506_4c_AnAttackerOfAPlaneswalkerThatLeftTheBattlefieldDealsNoCombatDamage(t *testing.T) {
 	t.Parallel()
 
-	g, bears, walker := attackJace(t, nil, 3)
+	g, bears, walker := attackJace(t, 3)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(walker))}, engine.ColorColorless, engine.ColorRed)
 	resolveStack(t, g)

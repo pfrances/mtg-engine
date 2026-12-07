@@ -43,15 +43,13 @@ func (g *Game) beforePriority() (acted, restart bool) {
 func (g *Game) performStateBasedActions() (performed, left bool) {
 	commanders := g.commandersToReturn()
 	legendRule := g.legendRuleLosers()
-	var zeroToughness, zeroLoyalty, destroyed, annihilating []ObjectID
+	var noToughnessOrLoyalty, destroyed, annihilating []ObjectID
 	for _, id := range g.battlefield {
-		if g.hasZeroToughness(id) {
-			zeroToughness = append(zeroToughness, id)
-		} else if g.isLethallyDamaged(id) {
+		switch {
+		case g.hasZeroToughness(id), g.hasZeroLoyalty(id):
+			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
+		case g.isLethallyDamaged(id):
 			destroyed = append(destroyed, id)
-		}
-		if g.hasZeroLoyalty(id) {
-			zeroLoyalty = append(zeroLoyalty, id)
 		}
 		if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
 			annihilating = append(annihilating, id)
@@ -95,11 +93,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, id := range legendRule {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5j: put into the graveyard, not destroyed (701.8b)
 	}
-	for _, id := range zeroLoyalty {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5i: put into the graveyard, not destroyed (701.8b)
-	}
-	for _, id := range zeroToughness {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5f: put into the graveyard, not destroyed (701.8b)
+	for _, id := range noToughnessOrLoyalty {
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 	}
 	g.destroy(destroyed...) // 704.5g, 704.5h
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
@@ -108,7 +103,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	}
 	g.endSimultaneous()
 	left = len(losing) > 0
-	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(zeroToughness) > 0 || len(zeroLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
+	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
 }
 
 // tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card in one other than the stack and the battlefield (704.5e, 707.10a):
