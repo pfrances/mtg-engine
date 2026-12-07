@@ -58,6 +58,8 @@ func All() []*model.OracleCard {
 		forest(),
 		ancientTomb(),
 		solRing(),
+		seatOfTheSynod(),
+		galeriderSliver(),
 		arcaneSignet(),
 		chromaticLantern(),
 		fellwarStone(),
