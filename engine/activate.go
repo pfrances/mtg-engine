@@ -24,6 +24,8 @@ type Cost struct {
 	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
+	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
+	SacrificeN model.SacrificeCost
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
@@ -74,7 +76,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
-	if err := g.checkTapped(p, id, a.Cost, choices.Paid); err != nil {
+	if err := g.checkNamed(p, id, a.Cost, choices.Paid); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
@@ -92,10 +94,15 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
 	g.objects[id].paid = choices.Paid
-	for _, tapped := range choices.Paid {
-		g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
+	if a.Cost.TapUntapped != nil {
+		for _, tapped := range choices.Paid {
+			g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
+		}
 	}
 	g.payCost(p, source, a.Cost, choices.X)
+	if a.Cost.SacrificeN.N > 0 {
+		g.sacrificeAsCost(choices.Paid...)
+	}
 	g.retainPriority()
 }
 
@@ -107,16 +114,29 @@ func (g *Game) tapCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
 	return g.view(source, p).matching(slices.DeleteFunc(g.permanentsControlledBy(p), func(id ObjectID) bool { return g.objects[id].tapped }), c.TapUntapped)
 }
 
-// checkTapped returns why what player p names to be tapped as the cost of the source's ability isn't legal, if it isn't: one untapped permanent they control that
-// matches, for a cost that has them tap one, and nothing for another cost (ErrIllegalPaid).
-func (g *Game) checkTapped(p PlayerID, source ObjectID, c Cost, paid []ObjectID) error {
-	if c.TapUntapped == nil {
-		if len(paid) != 0 {
-			return ErrIllegalPaid
-		}
+// sacrificeCandidates returns the permanents player p controls that match what the cost has them sacrifice (701.21a), for the ability of the source; none for a cost that sacrifices none.
+func (g *Game) sacrificeCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
+	if c.SacrificeN.N == 0 {
 		return nil
 	}
-	if len(paid) != 1 || !slices.Contains(g.tapCandidates(p, source, c), paid[0]) {
+	return g.view(source, p).matching(g.permanentsControlledBy(p), c.SacrificeN.Filter)
+}
+
+// checkNamed returns why what player p names as the cost of the source's ability, in paid, isn't legal, if it isn't (ErrIllegalPaid): one untapped permanent they control that
+// matches, for a cost that has them tap one, as many different permanents they control that match as the cost has them sacrifice, and nothing for another cost.
+func (g *Game) checkNamed(p PlayerID, source ObjectID, c Cost, paid []ObjectID) error {
+	switch {
+	case c.TapUntapped != nil:
+		if len(paid) != 1 || !slices.Contains(g.tapCandidates(p, source, c), paid[0]) {
+			return ErrIllegalPaid
+		}
+	case c.SacrificeN.N > 0:
+		candidates := g.sacrificeCandidates(p, source, c)
+		distinct := len(slices.Compact(slices.Sorted(slices.Values(paid)))) == len(paid)
+		if len(paid) != c.SacrificeN.N || !distinct || slices.ContainsFunc(paid, func(id ObjectID) bool { return !slices.Contains(candidates, id) }) {
+			return ErrIllegalPaid
+		}
+	case len(paid) != 0:
 		return ErrIllegalPaid
 	}
 	return nil
@@ -172,8 +192,17 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 		g.addCounters(id, rc.Kind, -rc.N)
 	}
 	if c.SacrificeSelf {
+		g.sacrificeAsCost(id)
+	}
+}
+
+// sacrificeAsCost has the permanents sacrificed all at once as a cost is paid (701.21a, 601.2h): the one path of "Sacrifice [this]", of a mana ability's, and of "Sacrifice N [filter]".
+func (g *Game) sacrificeAsCost(ids ...ObjectID) {
+	g.beginSimultaneous()
+	for _, id := range ids {
 		g.sacrifice(id)
 	}
+	g.endSimultaneous()
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:

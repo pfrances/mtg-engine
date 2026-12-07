@@ -131,18 +131,42 @@ type CastProhibition struct {
 	Text string
 }
 
-// Until is how long rules created by a resolving spell or ability last (611.2a).
-type Until int
+// Until is how long rules created by a resolving spell or ability last (611.2): a [UntilKind], with the condition of "for as long as [condition]" when it is [AsLongAs].
+type Until struct {
+	Kind UntilKind
+	// Condition is what "for as long as" says (611.2b): the rules apply only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
+	// and they end the moment it doesn't, for good. If it is false as they would begin, they do nothing. nil for the other kinds.
+	Condition func(v View) bool
+}
+
+// UntilKind is the kind of duration an [Until] is.
+type UntilKind int
 
 const (
-	// UntilEndOfTurn is "this turn".
-	UntilEndOfTurn Until = iota + 1
-	// UntilEndOfYourNextTurn is "Until the end of your next turn".
-	UntilEndOfYourNextTurn
-	// UntilObjectsChange lasts as long as the game: rules about given objects end of themselves once they change zones (400.7),
+	// UntilKindEndOfTurn is "this turn".
+	UntilKindEndOfTurn UntilKind = iota + 1
+	// UntilKindEndOfYourNextTurn is "Until the end of your next turn".
+	UntilKindEndOfYourNextTurn
+	// UntilKindObjectsChange lasts as long as the game: rules about given objects end of themselves once they change zones (400.7),
 	// which is "for as long as it remains exiled".
-	UntilObjectsChange
+	UntilKindObjectsChange
+	// UntilKindAsLongAs is "for as long as [condition]" (611.2b).
+	UntilKindAsLongAs
 )
+
+var (
+	// UntilEndOfTurn is "this turn".
+	UntilEndOfTurn = Until{Kind: UntilKindEndOfTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilEndOfYourNextTurn is "Until the end of your next turn".
+	UntilEndOfYourNextTurn = Until{Kind: UntilKindEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilObjectsChange is "for as long as it remains exiled": see [UntilKindObjectsChange].
+	UntilObjectsChange = Until{Kind: UntilKindObjectsChange} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+)
+
+// AsLongAs is "for as long as [condition]" (611.2b): see [Until.Condition].
+func AsLongAs(condition func(v View) bool) Until {
+	return Until{Kind: UntilKindAsLongAs, Condition: condition}
+}
 
 // TotalCostEffect applies to the total cost of a spell once it is determined (601.2f): "each spell that would cost less than three mana to cast costs three mana".
 // Spells says which castings, as for a [SpellCostEffect]; Minimum is the mana value the total cost is raised to with generic mana.

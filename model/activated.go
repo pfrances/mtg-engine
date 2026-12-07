@@ -19,5 +19,8 @@ func (a ActivatedAbility) check() error {
 	if a.Cost.Sacrifice != nil || a.Cost.Choose != nil {
 		return errors.New("an activated ability whose cost sacrifices or chooses an object other than itself") // not played yet
 	}
+	if s := a.Cost.SacrificeN; s.N < 0 || s.N > 0 && (s.Filter == nil || a.Cost.TapUntapped != nil) {
+		return errors.New("a cost that sacrifices a number of permanents without saying which, or that also taps an untapped one") // the engine reads one list of what the player names
+	}
 	return nil
 }

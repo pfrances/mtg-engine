@@ -136,6 +136,8 @@ type Ctx interface {
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)
+	// Untap untaps the permanents (701.26b).
+	Untap(ids ...ObjectID)
 	// Pump has the creatures get +power/+toughness and the keywords until end of turn (611.2a, 613.4c).
 	Pump(power, toughness int, keywords KeywordSet, ids ...ObjectID)
 

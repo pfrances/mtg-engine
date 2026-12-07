@@ -61,7 +61,7 @@ type Action struct {
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
 	Cost Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost.
-	// A mana ability that deals damage, such as Ancient Tomb's, isn't counted: the game never activates it for them (see [Game.activateManaAbilities]).
+	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, or sacrifices its permanent, as a Treasure's, isn't counted: the game never activates it for them (see [Game.activateManaAbilities]).
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
 	// listed unpayable with {B}, though cast at the Scion it costs {B}. It doesn't look at whether there is a legal target either,
 	// nor at mana abilities with a cost of their own.
@@ -121,6 +121,9 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 // except the object itself when the cost taps it (see [Game.checkCost]).
 func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) bool {
 	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
+		return false
+	}
+	if len(g.sacrificeCandidates(p, id, c)) < c.SacrificeN.N {
 		return false
 	}
 	if c.Tap {

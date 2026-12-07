@@ -82,7 +82,7 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
 	}
-	g.activateManaAbility(p, id, mana, ability.Damage)
+	g.activateManaAbility(p, id, mana, ability)
 	return nil
 }
 
@@ -171,13 +171,16 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	return g.checkTap(id)
 }
 
-// activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the permanent deals them the damage, if any;
-// tapping it is an event abilities trigger on (603.2), and they then receive priority again (117.3c).
-func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount int) {
+// activateManaAbility taps the permanent player p controls, sacrifices it if the ability's cost says so (701.21a), and adds the mana to their pool (605.3b),
+// as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2), and they then receive priority again (117.3c).
+func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability model.ManaAbility) {
 	g.setTapped(id, true)
 	g.players[p].pool.Add(mana)
 	g.record(model.TappedForMana{Permanent: id, Player: p})
-	g.dealDamage([]damage{{source: id, amount: amount, player: p}})
+	if ability.SacrificeSelf {
+		g.sacrificeAsCost(id)
+	}
+	g.dealDamage([]damage{{source: id, amount: ability.Damage, player: p}})
 	g.retainPriority()
 }
 
@@ -202,8 +205,12 @@ type manaOption struct {
 	mana    Mana
 }
 
+// irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
+// The game never activates one for a cast that may turn out illegal (see [Game.manaAvailable]).
+func irreversible(a model.ManaAbility) bool { return a.Damage > 0 || a.SacrificeSelf }
+
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g): those that can be tapped for mana,
-// with each way of activating their mana abilities. An ability that deals damage, such as Ancient Tomb's, is left out: damage can't be undone,
+// with each way of activating their mana abilities. An ability that deals damage, such as Ancient Tomb's, or sacrifices its permanent, such as a Treasure's, is left out: neither can be undone,
 // so the game never activates it for a cast that may turn out illegal (see [Game.activateManaAbilities]), and the player activates it themselves.
 func (g *Game) manaAvailable(p PlayerID) []manaSource {
 	var sources []manaSource
@@ -213,7 +220,7 @@ func (g *Game) manaAvailable(p PlayerID) []manaSource {
 		}
 		var options []manaOption
 		for i, a := range g.characteristics(id).abilities {
-			if !a.Mana.Exists() || a.Mana.Damage > 0 {
+			if !a.Mana.Exists() || irreversible(a.Mana) {
 				continue
 			}
 			for color := Color(0); color <= ColorColorless; color++ {

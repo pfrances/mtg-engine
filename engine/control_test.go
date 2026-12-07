@@ -303,3 +303,17 @@ func TestRule302_6_ACreatureStolenAndTakenBackTheSameTurnIsSummoningSick(t *test
 		t.Errorf("DeclaringPlayer() = %d, true, want none: Typhoid Rats came back under player 0's control this turn", p)
 	}
 }
+
+// TestRule613_1b_ACardSeesTheControllerLayer2Made checks 613.1b: the controller of an object as a card sees it, through [model.View.Object], is the one layer 2 made.
+func TestRule613_1b_ACardSeesTheControllerLayer2Made(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	castActOfTreason(t, g, 0, bears)
+	passAll(g)
+
+	if got := engine.ObjectAsSeen(g, bears).Controller; got != 0 {
+		t.Errorf("Object(Grizzly Bears).Controller = %d, want 0, the thief", got)
+	}
+}

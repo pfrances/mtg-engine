@@ -260,6 +260,14 @@ func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	r.g.dealDamage(dealt)
 }
 
+func (r *resolution) Untap(ids ...ObjectID) {
+	for _, id := range ids {
+		if r.g.permanent(id) != nil {
+			r.g.setTapped(id, false) // 701.26b
+		}
+	}
+}
+
 func (r *resolution) Pump(power, toughness int, keywords model.KeywordSet, ids ...ObjectID) {
 	var creatures []ObjectID
 	for _, id := range ids {

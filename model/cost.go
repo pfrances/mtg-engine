@@ -23,6 +23,15 @@ type Cost struct {
 	TapUntapped *ObjectFilter
 	// RemoveCounters is "Remove N [kind] counters from [this]" (118.3): the counters its controller removes from the permanent whose ability it is.
 	RemoveCounters CounterCost
+	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay (602.2b).
+	// [View.Paid] is those sacrificed as the ability resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
+	SacrificeN SacrificeCost
+}
+
+// SacrificeCost is a number of permanents that match a filter to sacrifice as a cost; its zero value is none.
+type SacrificeCost struct {
+	N      int
+	Filter *ObjectFilter // seen from the permanent whose ability it is, for its controller: "Treasures" is any Treasure they control
 }
 
 // CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.

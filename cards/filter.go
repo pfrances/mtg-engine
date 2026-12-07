@@ -114,3 +114,8 @@ func creatureOrSpacecraft() model.ObjectFilter {
 func artifact() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}
 }
+
+// youControlThis is "you control [this permanent]", as the source of the ability that asks sees the game.
+func youControlThis(v model.View) bool {
+	return len(v.Permanents(youControl(this()))) > 0
+}
