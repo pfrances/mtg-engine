@@ -20,7 +20,7 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 		panic(fmt.Sprintf("the cached battlefield has %d rows, want %d", len(cached), len(fresh))) //nolint:forbidigo // a stale cache is a bug the tests must stop on
 	}
 	for i, r := range fresh {
-		if c := cached[i]; c.id != r.id || !sameCharacteristics(*c.c, *r.c) {
+		if c := cached[i]; c.id != r.id || c.st.controller != r.st.controller || !sameCharacteristics(*c.c, *r.c) {
 			panic(fmt.Sprintf("the cached characteristics of object %d (%s) are %+v, want %+v", r.id, r.c.name, *c.c, *r.c)) //nolint:forbidigo // as above
 		}
 	}

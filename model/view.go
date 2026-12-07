@@ -139,6 +139,10 @@ type Ctx interface {
 	// Pump has the creatures get +power/+toughness and the keywords until end of turn (611.2a, 613.4c).
 	Pump(power, toughness int, keywords KeywordSet, ids ...ObjectID)
 
+	// GainControl has you gain control of the permanents, for as long as until says (611.2a): the effect changes their controller in layer 2 (613.1b),
+	// and each one that changes controller hasn't been under its new controller's control since their most recent turn began (302.6).
+	GainControl(until Until, ids ...ObjectID)
+
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
 	Trigger(r ReflexiveTriggering)
 

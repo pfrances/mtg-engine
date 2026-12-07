@@ -262,6 +262,16 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 	return c
 }
 
+// TapsForMana is "[players] tap [permanents] for mana" (605.1a): the permanents are those the players tapped to activate a mana ability of theirs.
+func TapsForMana(who Players, permanents Objects) TriggerCondition[List[TappedForMana]] {
+	return occurrences(func(v View, e TappedForMana) (k key, _ TappedForMana, ok bool) {
+		if k[0], ok = who.player(v, e.Player); ok {
+			k[1], ok = permanents.object(v, e.Permanent)
+		}
+		return k, e, ok
+	}, who, permanents)
+}
+
 // Proliferate is "[players] proliferate" (701.34a).
 func Proliferate(who Players) TriggerCondition[List[Proliferated]] {
 	return occurrences(func(v View, e Proliferated) (k key, _ Proliferated, ok bool) {

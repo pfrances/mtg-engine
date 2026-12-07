@@ -227,6 +227,7 @@ func (g *Game) copyTo(c *Game) {
 		declaring:   refill(old.combat.declaring, g.combat.declaring),
 		attacks:     refill(old.combat.attacks, g.combat.attacks),
 		blocks:      refill(old.combat.blocks, g.combat.blocks),
+		removed:     refill(old.combat.removed, g.combat.removed),
 		damageStep:  g.combat.damageStep,
 		struckFirst: refill(old.combat.struckFirst, g.combat.struckFirst),
 	}

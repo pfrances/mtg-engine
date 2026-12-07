@@ -46,6 +46,14 @@ func manaRock(name string, generic int, ability model.ManaAbility) *model.Oracle
 	})
 }
 
+// {T}: Add {U}.
+func seatOfTheSynod() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Seat of the Synod", Oracle: "{T}: Add {U}.", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
+		ManaAbility: model.AddsMana(one(model.ColorBlue)),
+	})
+}
+
 // {T}: Add {C}{C}.
 func solRing() *model.OracleCard {
 	return manaRock("Sol Ring", 1, model.AddsMana(model.Mana{model.ColorColorless: 2}))

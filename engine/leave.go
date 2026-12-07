@@ -3,16 +3,21 @@ package engine
 import "slices"
 
 // leave has player p leave the game (800.4), as soon as they lose it (104.3). Following 800.4a:
+//   - the continuous effects that give them control of objects end, so a permanent they stole goes back to the player it was controlled by before;
 //   - every object they own leaves the game with them, wherever it is, even a permanent another player controls;
 //   - then every object on the stack they control that isn't a card, an ability, ceases to exist;
 //   - then every object they still control is exiled: the permanents and spells they control but don't own (Hostage Taker's card, cast from exile).
 //
 // A permanent that leaves the battlefield leaves combat too (506.4).
-// The engine has no control-changing effects to end (800.4a).
 func (g *Game) leave(p PlayerID) {
 	pl := &g.players[p]
 	pl.left = true
 	g.layersChanged() // a view of another player's no longer counts them among its opponents
+
+	done := g.noteControlChanges(g.hasControlEffects())
+	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl && e.controller == p })
+	g.layersChanged()
+	done()
 
 	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.Stack(), g.exile) {
 		if !g.isAbility(id) && g.owner(id) == p {
