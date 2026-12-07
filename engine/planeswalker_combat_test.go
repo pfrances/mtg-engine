@@ -142,3 +142,90 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 		t.Errorf("Life(0) = %d, want 40", got)
 	}
 }
+
+const (
+	pocketWalker = "Pocket Walker"
+	scout        = "Scout"
+)
+
+// pocketWalkerCard is Pocket Walker, which a test puts in the catalog: a planeswalker with mana value 1, which Archmage's Charm can take.
+func pocketWalkerCard() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: pocketWalker, ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+		Types: model.NewTypeSet(model.CardTypePlaneswalker), Loyalty: 4,
+	})
+}
+
+// scoutCard is Scout, which a test puts in the catalog.
+//
+// Whenever a creature attacks a planeswalker, its controller loses 1 life.
+func scoutCard() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: scout, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Triggered: []model.TriggeredAbility{model.WheneverThat(model.Each(func(_ model.View, e model.AttackerDeclared) bool {
+			_, attacksAnObject := e.Attacked.Object()
+			return attacksAnObject
+		}), model.DoThat(func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(1, e.Player) }))},
+	})
+}
+
+// TestRule508_1m_AnAttackerIsDeclaredAsAttackingThePlaneswalker checks 508.1m, 508.1b: the creature player 1 declares as an attacker of the Jace Beleren player 0 controls is declared as
+// attacking that planeswalker and not player 0, so Scout's ability, which triggers on a creature attacking a planeswalker, has player 1 lose 1 life; it doesn't for an attack on a player.
+func TestRule508_1m_AnAttackerIsDeclaredAsAttackingThePlaneswalker(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		attackWalker  bool
+		wantLifeOfOne int
+	}{
+		{name: "a_planeswalker", attackWalker: true, wantLifeOfOne: 39},
+		{name: "a_player", attackWalker: false, wantLifeOfOne: 40},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 1, nil, jaceBeleren(), scoutCard())
+			engine.PutOntoBattlefield(g, 3, scout)
+			bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, jace, 5)
+			mustReachDeclareAttackers(t, g)
+			attack := engine.Attack{Attacker: bears, Defender: 0}
+			if tc.attackWalker {
+				attack.Planeswalker = walker
+			}
+
+			mustDeclareAttackers(t, g, attack)
+			resolveStack(t, g)
+
+			if got := g.Life(1); got != tc.wantLifeOfOne {
+				t.Errorf("Life(1) after attacking %s = %d, want %d", tc.name, got, tc.wantLifeOfOne)
+			}
+		})
+	}
+}
+
+// TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombatDamage checks 506.4c, 510.1b, 613.1b: player 1 attacks the Pocket Walker player 0 controls; player 2 casts
+// Archmage's Charm and gains control of it, so it is no longer a planeswalker the defending player controls, and the Grizzly Bears deals its combat damage to neither it nor player 0.
+func TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombatDamage(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 1, nil, pocketWalkerCard())
+	bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, pocketWalker, 4)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	g.PassPriority() // player 1, who attacked, passes priority to player 2
+	stealWithCharm(t, g, 2, walker)
+	resolveStack(t, g)
+	if !controls(g, 2, walker) {
+		t.Fatalf("Permanents(2) = %q, want Pocket Walker stolen", permanentNames(g, 2))
+	}
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 4 {
+		t.Errorf("loyalty counters on Pocket Walker = %d, want 4: it changed controllers, so its attacker deals it no damage", got)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40: the attacker of a planeswalker that changed controllers deals no combat damage", got)
+	}
+}
