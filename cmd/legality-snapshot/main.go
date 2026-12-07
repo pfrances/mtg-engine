@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,7 +26,14 @@ const (
 	output   = "legality/legalities.json"
 	batch    = 75                     // the most identifiers a request to the collection endpoint takes
 	pause    = 100 * time.Millisecond // the least time Scryfall asks between two requests
+
+	timeout    = 30 * time.Second // the longest a request may take
+	attempts   = 4                // the most times a request is sent when Scryfall answers 429
+	retryAfter = 10 * time.Second // how long to wait after a 429 that says nothing of it
 )
+
+// errRateLimited is Scryfall's 429: too many requests, to be sent again after a wait.
+var errRateLimited = errors.New("rate limited")
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -40,13 +48,16 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	for _, card := range cards.All() {
 		names = append(names, card.Front().Name)
 	}
+	client := &http.Client{Timeout: timeout}
 	snapshot := map[string]map[string]string{}
 	for start := 0; start < len(names); start += batch {
 		if start > 0 {
-			time.Sleep(pause)
+			if err := sleep(ctx, pause); err != nil {
+				return err
+			}
 		}
 		chunk := names[start:min(start+batch, len(names))]
-		found, err := fetch(ctx, chunk)
+		found, err := fetch(ctx, client, chunk)
 		if err != nil {
 			return err
 		}
@@ -71,7 +82,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 // fetch returns, for each of the named cards that Scryfall holds, its status in each format that has a list.
 // A card is keyed by the name of its front face, which is all Scryfall takes for a card with several faces: "A // B" is asked for as "A".
-func fetch(ctx context.Context, names []string) (map[string]map[string]string, error) {
+func fetch(ctx context.Context, client *http.Client, names []string) (map[string]map[string]string, error) {
 	type identifier struct {
 		Name string `json:"name"`
 	}
@@ -85,24 +96,9 @@ func fetch(ctx context.Context, names []string) (map[string]map[string]string, e
 	if err != nil {
 		return nil, fmt.Errorf("encoding the request: %w", err)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	payload, err := ask(ctx, client, body)
 	if err != nil {
-		return nil, fmt.Errorf("building the request: %w", err)
-	}
-	req.Header.Set("User-Agent", "mtg-engine/1.0")
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("asking Scryfall: %w", err)
-	}
-	defer resp.Body.Close()
-	payload, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("reading Scryfall's answer: %w", err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("asking Scryfall: %s", resp.Status)
+		return nil, err
 	}
 	var answer struct {
 		Data []struct {
@@ -130,6 +126,68 @@ func fetch(ctx context.Context, names []string) (map[string]map[string]string, e
 		found[front(card.Name)] = kept
 	}
 	return found, nil
+}
+
+// ask returns Scryfall's answer to the request body, sending it again after the wait Scryfall asks for when it answers 429, up to a few times.
+func ask(ctx context.Context, client *http.Client, body []byte) ([]byte, error) {
+	for attempt := 1; ; attempt++ {
+		payload, wait, err := post(ctx, client, body)
+		if !errors.Is(err, errRateLimited) {
+			return payload, err
+		}
+		if attempt == attempts {
+			return nil, fmt.Errorf("asking Scryfall, %d times: %w", attempts, err)
+		}
+		if err := sleep(ctx, wait); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// post sends the request body once, and returns the answer; for a 429, errRateLimited and how long Scryfall asks to wait.
+func post(ctx context.Context, client *http.Client, body []byte) (payload []byte, wait time.Duration, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return nil, 0, fmt.Errorf("building the request: %w", err)
+	}
+	req.Header.Set("User-Agent", "mtg-engine/1.0")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, 0, fmt.Errorf("asking Scryfall: %w", err)
+	}
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("closing Scryfall's answer: %w", cerr)
+		}
+	}()
+	payload, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, 0, fmt.Errorf("reading Scryfall's answer: %w", err)
+	}
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return payload, 0, nil
+	case http.StatusTooManyRequests:
+		wait = retryAfter
+		if seconds, convErr := strconv.Atoi(resp.Header.Get("Retry-After")); convErr == nil && seconds >= 0 {
+			wait = time.Duration(seconds) * time.Second
+		}
+		return nil, wait, errRateLimited
+	default:
+		return nil, 0, fmt.Errorf("asking Scryfall: %s", resp.Status)
+	}
+}
+
+// sleep waits for the duration, or returns the context's error if it is done first.
+func sleep(ctx context.Context, d time.Duration) error {
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("waiting for Scryfall: %w", ctx.Err())
+	case <-time.After(d):
+		return nil
+	}
 }
 
 // front returns the name of the front face of a card with several faces, whose name joins them with " // "; a card with one face is its own.

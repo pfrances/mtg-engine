@@ -56,7 +56,7 @@ func parseLegalities(data []byte) (legalities, error) {
 	return l, nil
 }
 
-// checkedIn returns the legalities of the snapshot checked into the repository.
+// checkedIn is the legalities of the snapshot checked into the repository, parsed once.
 var checkedIn = sync.OnceValues(func() (legalities, error) { return parseLegalities(snapshot) }) //nolint:gochecknoglobals // a read-only table, parsed once
 
 // checkLists checks the cards against the format's list, where it has one: the banned, the restricted past one copy, the not legal, and the ones the snapshot doesn't list.
