@@ -388,18 +388,18 @@ func (g *Game) lethalDamage(source, id ObjectID) int {
 }
 
 // legalDivision reports whether the options of the indexes, the damage an attacker assigns (510.1c), are a division the rules allow:
-// damage is assigned to the player it attacks, the last option for an attacker with trample, only if each blocker is assigned lethal damage (702.19b).
-func (g *Game) legalDivision(c Choice, chosen []int) bool {
-	last := len(c.Options) - 1
-	if c.Options[last].Kind != OptionKindPlayer || !slices.Contains(chosen, last) {
+// damage is assigned to the player it attacks, for an attacker with trample, only if each blocker is assigned lethal damage (702.19b).
+func (g *Game) legalDivision(c *Choice, chosen []int) bool {
+	player := slices.IndexFunc(c.Options, func(o Option) bool { return o.Kind == OptionKindPlayer })
+	if player < 0 || !slices.Contains(chosen, player) {
 		return true
 	}
 	assigned := make([]int, len(c.Options))
 	for _, i := range chosen {
 		assigned[i]++
 	}
-	for i, o := range c.Options[:last] {
-		if assigned[i] < g.lethalDamage(c.Object, o.Object) {
+	for i, o := range c.Options {
+		if i != player && assigned[i] < g.lethalDamage(c.Object, o.Object) {
 			return false
 		}
 	}
