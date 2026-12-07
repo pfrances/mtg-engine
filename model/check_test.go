@@ -425,6 +425,50 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	}
 }
 
+// TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts checks 614.1: a replacement effect of counters put or of proliferating needs its text, what it applies to and what it does.
+func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
+	t.Parallel()
+
+	counters := model.EventReplacement[model.ProposedCounters]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedCounters) bool { return true },
+		Modify:  func(_ model.View, e model.ProposedCounters) model.ProposedCounters { return e },
+	}
+	proliferate := model.EventReplacement[model.ProposedProliferate]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedProliferate) bool { return true },
+		Modify:  func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate { return e },
+	}
+	noText, noApplies, noModify := counters, counters, counters
+	noText.Text, noApplies.Applies, noModify.Modify = "", nil, nil
+	noTextP, noAppliesP, noModifyP := proliferate, proliferate, proliferate
+	noTextP.Text, noAppliesP.Applies, noModifyP.Modify = "", nil, nil
+	tests := []struct {
+		name    string
+		statics model.Statics
+		wantErr bool
+	}{
+		{name: "counters", statics: model.Statics{CounterReplacements: []model.EventReplacement[model.ProposedCounters]{counters}}},
+		{name: "proliferate", statics: model.Statics{ProliferateReplacements: []model.EventReplacement[model.ProposedProliferate]{proliferate}}},
+		{name: "counters_no_text", statics: model.Statics{CounterReplacements: []model.EventReplacement[model.ProposedCounters]{noText}}, wantErr: true},
+		{name: "counters_no_applies", statics: model.Statics{CounterReplacements: []model.EventReplacement[model.ProposedCounters]{noApplies}}, wantErr: true},
+		{name: "counters_no_modify", statics: model.Statics{CounterReplacements: []model.EventReplacement[model.ProposedCounters]{noModify}}, wantErr: true},
+		{name: "proliferate_no_text", statics: model.Statics{ProliferateReplacements: []model.EventReplacement[model.ProposedProliferate]{noTextP}}, wantErr: true},
+		{name: "proliferate_no_applies", statics: model.Statics{ProliferateReplacements: []model.EventReplacement[model.ProposedProliferate]{noAppliesP}}, wantErr: true},
+		{name: "proliferate_no_modify", statics: model.Statics{ProliferateReplacements: []model.EventReplacement[model.ProposedProliferate]{noModifyP}}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Permanent(model.CopiableValues{Name: "Test Static", Types: model.NewTypeSet(model.CardTypeEnchantment), Statics: tt.statics})
+			if err := card.Check(); (err != nil) != tt.wantErr {
+				t.Errorf("Check() = %v, want error %t", err, tt.wantErr)
+			}
+		})
+	}
+}
+
 // TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf checks 118.8 that a spell's additional cost that taps, sacrifices or removes counters from the permanent
 // whose ability it would be is rejected, as a spell is none, and that one that pays life, X life included, isn't.
 func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) {
