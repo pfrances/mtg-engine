@@ -269,13 +269,26 @@ func (r *resolution) Untap(ids ...ObjectID) {
 }
 
 func (r *resolution) Pump(power, toughness int, keywords model.KeywordSet, ids ...ObjectID) {
+	r.g.pump(r.creatures(ids), power, toughness, keywords)
+}
+
+func (r *resolution) Gain(grant model.Grant, ids ...ObjectID) {
+	r.g.gain(r.creatures(ids), grant)
+}
+
+func (r *resolution) CantBeBlockedBy(colors model.Colors, ids ...ObjectID) {
+	r.g.cantBeBlockedBy(r.creatures(ids), colors)
+}
+
+// creatures returns those of the objects that are creatures on the battlefield.
+func (r *resolution) creatures(ids []ObjectID) []ObjectID {
 	var creatures []ObjectID
 	for _, id := range ids {
 		if r.g.permanent(id) != nil && r.g.isCreature(id) {
 			creatures = append(creatures, id)
 		}
 	}
-	r.g.pump(creatures, power, toughness, keywords)
+	return creatures
 }
 
 func (r *resolution) GainControl(until model.Until, ids ...ObjectID) {

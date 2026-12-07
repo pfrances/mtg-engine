@@ -100,10 +100,6 @@ func blightedAgent() *model.OracleCard {
 // Toxic 1. Skrelv, Defector Mite can't block.
 // {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
 // It can't be blocked by creatures of that color this turn.
-//
-// TODO(#38): the ability has its cost and its target, and its effect does nothing yet: activating it spends {W} or 2 life, taps Skrelv and does nothing else. It lacks a color chosen as it resolves; toxic and hexproof from a color as grants of layer 6
-// until end of turn (Pump grants keywords, toxic is a number the layers don't carry, and hexproof from a color isn't a keyword that targeting reads);
-// and "can't be blocked by creatures of that color", which a restriction keeps only as "can't be blocked" by any creature.
 func skrelvDefectorMite() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Skrelv, Defector Mite", ManaCost: cost(0, white), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
@@ -111,8 +107,12 @@ func skrelvDefectorMite() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(phyrexian, "Mite"),
 		Toxic: 1, Restrictions: model.NewRestrictionSet(model.RestrictionCantBlock), Power: 1, Toughness: 1,
 		Activated: []model.ActivatedAbility{{
-			Cost:   model.Cost{Mana: model.ManaCost{Phyrexian: model.Mana{white: 1}}, Tap: true},
-			Effect: model.On(model.TargetPermanent(another(creatureYouControl())), func(model.Ctx, []model.ObjectID) {}),
+			Cost: model.Cost{Mana: model.ManaCost{Phyrexian: model.Mana{white: 1}}, Tap: true},
+			Effect: model.On(model.TargetPermanent(another(creatureYouControl())), func(ctx model.Ctx, targets []model.ObjectID) {
+				colors := model.NewColors(ctx.ChooseColor(ctx.You(), model.Purpose{})) // 608.2d: chosen as the ability resolves, once for all its effects
+				ctx.Gain(model.Grant{Toxic: 1, HexproofFrom: colors}, targets...)
+				ctx.CantBeBlockedBy(colors, targets...)
+			}),
 		}},
 	})
 }

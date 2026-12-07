@@ -260,10 +260,13 @@ func (g *Game) minBlockers(attacker ObjectID) int {
 }
 
 // canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):
-// a creature that can't be blocked can't be, and a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
+// a creature that can't be blocked can't be, nor can one by creatures of a color an effect names, and a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
 func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
 	if g.characteristics(attacker).restrictions.Has(RestrictionCantBeBlocked) {
 		return false
+	}
+	if g.unblockableBy(attacker)&g.colorsOf(blocker) != 0 {
+		return false // "can't be blocked by creatures of [color]"
 	}
 	return !g.hasKeyword(attacker, KeywordFlying) || g.hasKeyword(blocker, KeywordFlying) || g.hasKeyword(blocker, KeywordReach)
 }

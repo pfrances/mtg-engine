@@ -146,14 +146,16 @@ type characteristics struct {
 	// The layers don't touch them: what an object lost to layer 6 (613.1f) it still has copiable (707.2).
 	values *face
 	// mv is how its mana value is calculated (202.3).
-	mv           mvRule
-	name         string
-	cost         ManaCost
-	supertypes   SupertypeSet
-	types        TypeSet
-	subtypes     model.List[string]
-	keywords     KeywordSet
-	toxic        int // the total toxic value (702.164b)
+	mv         mvRule
+	name       string
+	cost       ManaCost
+	supertypes SupertypeSet
+	types      TypeSet
+	subtypes   model.List[string]
+	keywords   KeywordSet
+	toxic      int // the total toxic value (702.164b)
+	// hexproofFrom are the colors it has "hexproof from [color]" for (702.11d).
+	hexproofFrom model.Colors
 	restrictions RestrictionSet
 	abilities    []Ability
 	// lostAbilities reports whether it has lost all its abilities (613.1f): the static abilities of its card generate no effect then (604.2).
@@ -414,6 +416,11 @@ func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card
 
 // hasKeyword reports whether the object has the keyword ability (702).
 func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
+
+// colorsOf returns the colors of the object (105.2): of a spell, or of the source of an ability.
+func (g *Game) colorsOf(id ObjectID) model.Colors {
+	return g.objectWith(id, g.characteristics(id)).Colors()
+}
 
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types.Has(CardTypeCreature) }

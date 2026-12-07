@@ -131,8 +131,9 @@ func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *te
 
 			g, target := skrelvGrants(t, tc.color, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1}) // so player 1 has a declaration to make
 			passAll(g)
 
 			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
@@ -153,7 +154,7 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 
 			g, target := skrelvGrants(t, G, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-			mustPassUntil(t, g, 4, engine.StepDeclareAttackers) // player 0 again, after players 1 and 2
+			mustPassUntil(t, g, g.PlayerCount()+1, engine.StepDeclareAttackers) // player 0 again
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
 			passAll(g)
 
