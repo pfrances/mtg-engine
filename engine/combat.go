@@ -83,11 +83,14 @@ func (c *combat) removeFromCombat(id ObjectID) {
 	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
 }
 
-// Attack is a creature declared as an attacker, with the player it attacks (508.1b).
+// Attack is a creature declared as an attacker, with the player or planeswalker it attacks (508.1b).
 // In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
 type Attack struct {
 	Attacker ObjectID
+	// Defender is the defending player (508.5): the player it attacks, or the controller of the planeswalker it attacks.
 	Defender PlayerID
+	// Planeswalker is the planeswalker it attacks, one Defender controls; 0 if it attacks the player (506.3). No object has ID 0.
+	Planeswalker ObjectID
 }
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
@@ -116,7 +119,7 @@ func (g *Game) declareAttackers(p PlayerID, attacks []Attack) error {
 	g.combat.declaring = nil
 	g.beginSimultaneous()
 	for _, a := range attacks {
-		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: model.RecipientPlayer(a.Defender), Defending: a.Defender}) // 508.1m
+		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}
 	g.endSimultaneous()
 	g.givePriority(g.active) // 508.2
@@ -139,8 +142,41 @@ func (g *Game) checkAttacks(p PlayerID, attacks []Attack) error {
 		if a.Defender == p || !g.inGame(a.Defender) {
 			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, g.Name(a.Attacker), ErrNotDefending) // 802.2, 800.4a
 		}
+		if a.Planeswalker != 0 && !g.isPlaneswalkerOf(a.Defender, a.Planeswalker) {
+			return fmt.Errorf("attacking %d with %s: %w", a.Planeswalker, g.Name(a.Attacker), ErrNotDefending) // 506.3, 508.1b
+		}
 	}
 	return nil
+}
+
+// recipient returns what the attack is on: the planeswalker if it attacks one, the player otherwise (508.1b).
+func (a Attack) recipient() model.Recipient {
+	if a.Planeswalker != 0 {
+		return model.RecipientObject(a.Planeswalker)
+	}
+	return model.RecipientPlayer(a.Defender)
+}
+
+// isPlaneswalkerOf reports whether the object is a planeswalker on the battlefield that player p controls.
+func (g *Game) isPlaneswalkerOf(p PlayerID, id ObjectID) bool {
+	return g.permanentControlledBy(p, id) != nil && g.characteristics(id).types.Has(CardTypePlaneswalker)
+}
+
+// attacked returns what the attack is on, as an option to assign combat damage to (510.1b, 702.19b): the player, or the planeswalker while it is still on the battlefield under its controller's
+// control, still a planeswalker. ok is false for an attack whose planeswalker has left combat: the creature keeps attacking but it isn't attacking anything (506.4, 506.4c).
+func (g *Game) attacked(a Attack) (to Option, ok bool) {
+	switch {
+	case a.Planeswalker == 0:
+		return Option{Kind: OptionKindPlayer, Player: a.Defender}, true
+	case g.isPlaneswalkerOf(a.Defender, a.Planeswalker):
+		return Option{Kind: OptionKindObject, Object: a.Planeswalker}, true
+	}
+	return Option{}, false
+}
+
+// damageTo returns the damage the source deals the option, a player or a permanent, as combat damage.
+func damageTo(source ObjectID, amount int, to Option) damage {
+	return damage{source: source, amount: amount, player: to.Player, permanent: to.Object, combat: true}
 }
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
@@ -198,7 +234,7 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
 			return fmt.Errorf("blocking twice with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 509.1a: one creature for it to block
 		}
-		if !slices.Contains(g.combat.attacks, Attack{Attacker: b.Attacker, Defender: p}) {
+		if !slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Attacker == b.Attacker && a.Defender == p }) {
 			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, g.Name(b.Blocker), ErrCantBlock) // 802.4a
 		}
 		if !g.canBlockAttacker(b.Blocker, b.Attacker) {
@@ -300,7 +336,9 @@ func (g *Game) dealCombatDamage() {
 			continue
 		}
 		if !slices.ContainsFunc(g.combat.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			dealt = append(dealt, damage{source: a.Attacker, amount: g.characteristics(a.Attacker).power, player: a.Defender, combat: true}) // 510.1b
+			if to, ok := g.attacked(a); ok {
+				dealt = append(dealt, damageTo(a.Attacker, g.characteristics(a.Attacker).power, to)) // 510.1b: no damage if it isn't attacking anything
+			}
 			continue
 		}
 		dealt = append(dealt, g.assignToBlockers(a)...)
@@ -368,7 +406,10 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 	power := g.characteristics(a.Attacker).power
 	switch {
 	case len(blockers) == 0 && g.hasKeyword(a.Attacker, KeywordTrample):
-		return []damage{{source: a.Attacker, amount: power, player: a.Defender, combat: true}} // 702.19e
+		if to, ok := g.attacked(a); ok {
+			return []damage{damageTo(a.Attacker, power, to)} // 702.19e
+		}
+		return nil
 	case len(blockers) == 0:
 		return nil // 510.1c: no damage at all if no creature is blocking it anymore
 	}
@@ -376,8 +417,8 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 		Player: g.controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
 		Options: objectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
 	}
-	if g.hasKeyword(a.Attacker, KeywordTrample) {
-		c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: a.Defender}) // 702.19b
+	if to, ok := g.attacked(a); ok && g.hasKeyword(a.Attacker, KeywordTrample) {
+		c.Options = append(c.Options, to) // 702.19b
 	}
 	dealt := make([]damage, len(c.Options))
 	for i, o := range c.Options {
@@ -401,10 +442,15 @@ func (g *Game) lethalDamage(source, id ObjectID) int {
 }
 
 // legalDivision reports whether the options of the indexes, the damage an attacker assigns (510.1c), are a division the rules allow:
-// damage is assigned to the player it attacks, for an attacker with trample, only if each blocker is assigned lethal damage (702.19b).
+// damage is assigned to the player or planeswalker it attacks, for an attacker with trample, only if each blocker is assigned lethal damage (702.19b).
 func (g *Game) legalDivision(c *Choice, chosen []int) bool {
-	player := slices.IndexFunc(c.Options, func(o Option) bool { return o.Kind == OptionKindPlayer })
-	if player < 0 || !slices.Contains(chosen, player) {
+	i := slices.IndexFunc(g.combat.attacks, func(a Attack) bool { return a.Attacker == c.Object })
+	if i < 0 {
+		return true
+	}
+	to, ok := g.attacked(g.combat.attacks[i])
+	player := slices.Index(c.Options, to)
+	if !ok || player < 0 || !slices.Contains(chosen, player) {
 		return true
 	}
 	assigned := make([]int, len(c.Options))
