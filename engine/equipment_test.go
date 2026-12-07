@@ -153,17 +153,17 @@ func TestRule701_3b_EquippingTheEquippedCreatureDoesNothing(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
-	mustEquip(t, g, gear, bears)
+	gear := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
+	mustEquip(t, g, gear, bears, engine.ColorColorless)
 	before := engine.Timestamp(g, gear)
 
-	mustEquip(t, g, gear, bears)
+	mustEquip(t, g, gear, bears, engine.ColorColorless)
 
 	if got := g.AttachedTo(gear); got != bears {
-		t.Errorf("AttachedTo(Lightning Greaves) = %d, want Grizzly Bears (%d)", got, bears)
+		t.Errorf("AttachedTo(Swiftfoot Boots) = %d, want Grizzly Bears (%d)", got, bears)
 	}
 	if got := engine.Timestamp(g, gear); got != before {
-		t.Errorf("Timestamp(Lightning Greaves) = %d after equipping the creature it equips, want %d", got, before)
+		t.Errorf("Timestamp(Swiftfoot Boots) = %d after equipping the creature it equips, want %d", got, before)
 	}
 }
 
