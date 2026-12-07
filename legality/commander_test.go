@@ -274,6 +274,27 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 	}
 }
 
+// TestRule903_12c_APlaneswalkerCardMayBeABrawlCommanderOnly checks 903.12c, 903.3: a Brawl deck may be led by a legendary planeswalker card, Teferi, Time Raveler, and a Commander deck may not.
+func TestRule903_12c_APlaneswalkerCardMayBeABrawlCommanderOnly(t *testing.T) {
+	t.Parallel()
+
+	const snapshot = `{
+		"Plains": {"standardbrawl": "legal"},
+		"Teferi, Time Raveler": {"standardbrawl": "legal"}
+	}`
+	teferiDeck := func(plains int) legality.Deck {
+		return legality.Deck{Commanders: []string{"Teferi, Time Raveler"}, Main: copies("Plains", plains)}
+	}
+
+	if diff := cmp.Diff([]found(nil), mustCheckWith(t, legality.Brawl, teferiDeck(59), snapshot)); diff != "" {
+		t.Errorf("Check(Brawl, a deck led by Teferi, Time Raveler) mismatch (-want +got):\n%s", diff)
+	}
+	want := []found{{Rule: "903.3", Cards: []string{"Teferi, Time Raveler"}}}
+	if diff := cmp.Diff(want, mustCheck(t, legality.Commander, teferiDeck(99))); diff != "" {
+		t.Errorf("Check(Commander, a deck led by Teferi, Time Raveler) mismatch (-want +got):\n%s", diff)
+	}
+}
+
 // TestCheckAcceptsALegalDeckOfEachFormat checks that a legal deck of each format has no violation, as the engine would start a game with (the checks of #40).
 func TestCheckAcceptsALegalDeckOfEachFormat(t *testing.T) {
 	t.Parallel()
