@@ -48,6 +48,8 @@ type continuousEffect struct {
 	// keywords are what a layerAbility effect gives each object it affects (613.1f), once it has them lose all their abilities if loseAll.
 	keywords model.KeywordSet
 	loseAll  bool
+	// controller is the player a layerControl effect gives control of each object it affects to (613.1b).
+	controller PlayerID
 	// copying are the copiable values a layerCopy effect gives each object it affects (613.2a, 707.2), which replace those it had: what it copied, with its exceptions (707.9).
 	copying *face
 	// cast are the rules about casting it holds ([model.Ctx.Allow]): it applies in no layer, and the pipeline reads it (601.3).
@@ -65,8 +67,41 @@ func (g *Game) addEffect(e continuousEffect) {
 	g.effectsMade++
 	g.clock++
 	e.id, e.turn, e.timestamp = g.effectsMade, g.turn, g.clock
+	if e.layer == layerControl {
+		defer g.noteControlChanges(g.controllers())()
+	}
 	g.effects = append(g.effects, e)
 	g.layersChanged()
+}
+
+// gainControl has player you gain control of the permanents, for as long as until says (611.2a), as one effect of the source (613.1b).
+func (g *Game) gainControl(source ObjectID, you PlayerID, permanents []ObjectID, until model.Until) {
+	if len(permanents) == 0 {
+		return
+	}
+	g.addEffect(continuousEffect{layer: layerControl, affected: permanents, controller: you, source: source, you: you, duration: durationOf(until)})
+}
+
+// controllers returns who controls each permanent on the battlefield, in the order of [Game.battlefield].
+func (g *Game) controllers() []PlayerID {
+	controllers := make([]PlayerID, len(g.battlefield))
+	for i, id := range g.battlefield {
+		controllers[i] = g.controller(id)
+	}
+	return controllers
+}
+
+// noteControlChanges returns the function that, once the control-changing effects have changed, notes that each permanent whose controller isn't the one it was
+// in before came under its new controller's control this turn, which they haven't controlled continuously since their most recent turn began (302.6).
+// It is for a change that adds or ends effects without changing the battlefield.
+func (g *Game) noteControlChanges(before []PlayerID) func() {
+	return func() {
+		for i, id := range g.battlefield {
+			if g.controller(id) != before[i] {
+				g.objects[id].enteredTurn = g.turn
+			}
+		}
+	}
 }
 
 // modifyPT has the objects get the change to their power and toughness until end of turn (613.4c), as one effect.
@@ -87,6 +122,9 @@ func (g *Game) pump(affected []ObjectID, power, toughness int, keywords model.Ke
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of
 // their player's next turn, at the end of that one (611.2a).
 func (g *Game) endEffects() {
+	if slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl }) {
+		defer g.noteControlChanges(g.controllers())()
+	}
 	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool {
 		switch e.duration {
 		case durationEndOfTurn:
@@ -431,6 +469,9 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 		}
 		c := target[i].c
 		if e.res != nil {
+			if l == layerControl {
+				target[i].st.controller = e.res.controller
+			}
 			e.res.apply(c)
 			continue
 		}
@@ -463,7 +504,7 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 	if e.v == nil {
 		source := table[e.source].id
-		e.v = g.view(source, e.you)
+		e.v = g.view(source, table[e.source].st.controller) // "you" is its permanent's controller as layer 2 has made it (613.1b)
 	}
 	e.v.table = table
 	return e.v
@@ -473,6 +514,9 @@ func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 func applyEffect(e *continuousEffect, table []layeredRow) {
 	for i := range table {
 		if slices.Contains(e.affected, table[i].id) {
+			if e.layer == layerControl {
+				table[i].st.controller = e.controller
+			}
 			e.apply(table[i].c)
 		}
 	}

@@ -76,7 +76,9 @@ func (v *view) Object(id ObjectID) model.Object {
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
-	return g.objectIn(id, c, g.objects[id].objectState)
+	st := g.objects[id].objectState
+	st.controller = g.controller(id) // layer 2 may have changed it (613.1b)
+	return g.objectIn(id, c, st)
 }
 
 // objectIn returns the object as a card sees it, with those characteristics, in the state it is, or would be, in: its zone, its controller, and its form,
@@ -266,6 +268,16 @@ func (r *resolution) Pump(power, toughness int, keywords model.KeywordSet, ids .
 		}
 	}
 	r.g.pump(creatures, power, toughness, keywords)
+}
+
+func (r *resolution) GainControl(until model.Until, ids ...ObjectID) {
+	var permanents []ObjectID
+	for _, id := range ids {
+		if r.g.permanent(id) != nil {
+			permanents = append(permanents, id)
+		}
+	}
+	r.g.gainControl(r.source, r.you, permanents, until)
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {

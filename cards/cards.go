@@ -19,7 +19,7 @@ func All() []*model.OracleCard {
 		diplomaticRelations(),
 		closeEncounter(),
 		breenaTheDemagogue(),
-		brokersConfluence(),
+		brokersConfluence(), archmagesCharm(),
 		contaminantGrafter(),
 		elegyAcolyte(),
 		vengefulTownsfolk(),

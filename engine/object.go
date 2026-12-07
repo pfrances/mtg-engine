@@ -85,8 +85,8 @@ type object struct {
 	goadedBy uint32
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
-	// enteredTurn is the turn it came under its controller's control; 0 for a permanent set up as there since before the game began.
-	// TODO(#64): a change of control would have to reset it once control can change.
+	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
+	// 0 for a permanent set up as there since before the game began.
 	enteredTurn int
 	// timestamp is the object's timestamp (613.7d), which the effects of its static abilities have too (613.7a).
 	timestamp int
@@ -247,8 +247,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
-// A [model.LayeredEffect] reads nothing else.
-// TODO(#64): a change of control will have to call it too.
+// A [model.LayeredEffect] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
@@ -370,7 +369,14 @@ func valuesAs(def *face, mv mvRule) characteristics {
 }
 
 // controller returns the player who controls the object (108.4), the only way the engine reads it.
-func (g *Game) controller(id ObjectID) PlayerID { return g.objects[id].controller }
+// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
+func (g *Game) controller(id ObjectID) PlayerID {
+	o := &g.objects[id]
+	if o.zone != zoneBattlefield || o.gone || !slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl }) {
+		return o.controller
+	}
+	return rowOf(g.battlefieldLayers(), id).st.controller
+}
 
 // owner returns the player who owns the object (108.3).
 // An ability on the stack isn't a card, so nobody owns it (108.3): owner returns its controller, the player its rules text calls "you" (109.5).
@@ -649,6 +655,7 @@ func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
+		g.objects[id].controller = g.controller(id) // as it last was (608.2h), layer 2 included
 	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))
