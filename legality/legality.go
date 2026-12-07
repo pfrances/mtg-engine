@@ -80,7 +80,10 @@ func Check(f Format, d Deck, catalog *engine.Catalog) ([]Violation, error) {
 		r.checkConstructed()
 	case Limited:
 		r.checkLimited()
-	case Commander, Brawl:
+	case Commander:
+		r.checkCommander(false)
+	case Brawl:
+		r.checkCommander(true)
 	}
 	return r.violations, nil
 }
