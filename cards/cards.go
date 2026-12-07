@@ -111,6 +111,6 @@ func All() []*model.OracleCard {
 		drownInIchor(),
 		toxicDeluge(),
 		phyresisOutbreak(),
-		dryadArbor(), heroicIntervention(), necrogenRotpriest(),
+		dryadArbor(), heroicIntervention(), necrogenRotpriest(), hopeCharm(),
 	}
 }
