@@ -254,7 +254,7 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, legality.Brawl, tc.deck)
+			got := mustCheckConstruction(t, legality.Brawl, tc.deck)
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Check(Brawl, %s) mismatch (-want +got):\n%s", tc.name, diff)
@@ -274,7 +274,7 @@ func TestCheckAcceptsALegalDeckOfEachFormat(t *testing.T) {
 		{format: legality.Constructed, deck: legality.Deck{Main: cardList(copies("Grizzly Bears", 4), copies("Forest", 56)), Sideboard: copies("Dismember", 4)}},
 		{format: legality.Limited, deck: legality.Deck{Main: cardList(copies("Grizzly Bears", 8), copies("Forest", 32))}},
 		{format: legality.Commander, deck: legality.Deck{Commanders: []string{elmar, sophina}, Main: cardList([]string{"Swords to Plowshares", "Arcane Signet"}, copies("Mountain", 40), copies("Forest", 30), copies("Plains", 26))}},
-		{format: legality.Brawl, deck: legality.Deck{Commanders: []string{surfer}, Main: cardList([]string{"Ancient Tomb"}, copies("Forest", 58))}},
+		{format: legality.Brawl, deck: legality.Deck{Commanders: []string{"Fynn, the Fangbearer"}, Main: cardList([]string{"Llanowar Elves"}, copies("Forest", 58))}},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("format_%d", tc.format), func(t *testing.T) {
