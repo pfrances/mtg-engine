@@ -29,3 +29,8 @@ tasks:
     cmds:
       - mkdir -p docs/rules
       - curl -sSfL -A "mtg-deck-helper/1.0" -o docs/rules/MagicCompRules.txt "{{.URL}}"
+
+  legality:
+    summary: Refreshes legality/legalities.json, Scryfall's card legalities for the catalog (calls the Scryfall API, sends only card names)
+    cmds:
+      - go run ./cmd/legality-snapshot

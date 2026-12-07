@@ -4,7 +4,8 @@
 // A commander that is a planeswalker (903.12c), a Vehicle or a Spacecraft is not handled yet, nor is hybrid mana in a color identity (the model has no hybrid mana in a mana cost),
 // nor are the interchangeable names of a card that has them (201.3).
 //
-// Banned and restricted lists are not in the Comprehensive Rules (they are the Magic: The Gathering Tournament Rules', and each format's own), so nothing here checks them.
+// The card list of a format with one (banned, restricted, not legal) is not in the Comprehensive Rules: it is the format's own, and comes from a snapshot of Scryfall's card legalities checked in as legalities.json, which `task legality` refreshes (see [Format.Key]).
+// A deck of Constructed, which names no format, and of Limited is checked against no list.
 // A card whose own text lets a deck hold any number of it, or that changes the deck construction rules of its commander (113.6n, 903.5e), is not read either: no card data says so yet.
 package legality
 
@@ -21,15 +22,53 @@ import (
 type Format int
 
 const (
-	// Constructed is a deck built ahead of time from any cards: at least 60, at most four of a card (100.2a), and a sideboard of at most 15 (100.4a).
+	// Constructed is a deck built ahead of time from any cards, in no format in particular, so no list of cards is checked: at least 60, at most four of a card (100.2a), and a sideboard of at most 15 (100.4a).
 	Constructed Format = iota + 1
 	// Limited is a deck built from a quantity of product and basic lands: at least 40 cards, with as many duplicates as the product holds (100.2b).
 	Limited
 	// Commander is a deck of exactly 100 cards led by its commander (903.5).
 	Commander
-	// Brawl is a Commander deck of exactly 60 cards (903.12).
+	// Brawl is a Commander deck of exactly 60 cards (903.12), built from the cards of Standard (903.12b).
 	Brawl
+	// Standard is a constructed format, built by the rules of Constructed, with a list of the cards it allows; so are the five that follow.
+	Standard
+	Pioneer
+	Modern
+	Legacy
+	Vintage
+	Pauper
 )
+
+// Formats returns every format.
+func Formats() []Format {
+	return []Format{Constructed, Limited, Commander, Brawl, Standard, Pioneer, Modern, Legacy, Vintage, Pauper}
+}
+
+// Key returns the key of the format in the legalities of a Scryfall card, which is where its card list comes from; "" for a format with no list: Constructed names no format and Limited has none.
+// Brawl is Scryfall's "standardbrawl", the 60-card format of 903.12 whose cards come from Standard (903.12b); its "brawl" is Historic Brawl, a different format.
+func (f Format) Key() string {
+	switch f {
+	case Commander:
+		return "commander"
+	case Brawl:
+		return "standardbrawl"
+	case Standard:
+		return "standard"
+	case Pioneer:
+		return "pioneer"
+	case Modern:
+		return "modern"
+	case Legacy:
+		return "legacy"
+	case Vintage:
+		return "vintage"
+	case Pauper:
+		return "pauper"
+	case Constructed, Limited:
+		return ""
+	}
+	return ""
+}
 
 // Game returns the format of the engine's games that decks of the format are played in.
 func (f Format) Game() engine.Format {
@@ -38,7 +77,7 @@ func (f Format) Game() engine.Format {
 		return engine.FormatCommander
 	case Brawl:
 		return engine.FormatBrawl
-	case Constructed, Limited:
+	case Constructed, Limited, Standard, Pioneer, Modern, Legacy, Vintage, Pauper:
 		return engine.FormatNoCommander
 	}
 	return 0
@@ -57,7 +96,7 @@ type Deck struct {
 
 // Violation is one way a deck breaks the deck construction rules of its format.
 type Violation struct {
-	// Rule is the Comprehensive Rules number of the rule it breaks; "" for a card the catalog doesn't hold, which is no rule's but the catalog's.
+	// Rule is the Comprehensive Rules number of the rule it breaks, or [RuleBanned], [RuleRestricted], [RuleNotLegal] or [RuleUnlisted] for a card list's; "" for a card the catalog doesn't hold, which is no rule's but the catalog's.
 	Rule string
 	// Cards are the English names of the cards it concerns, each once, in the order they first appear in the deck; none for a violation of the deck as a whole, such as its size.
 	Cards []string
@@ -65,9 +104,21 @@ type Violation struct {
 	Reason string
 }
 
-// Check returns every way the deck breaks the deck construction rules of the format, none if it is legal: the catalog tells what each card is.
+// Check returns every way the deck breaks the deck construction rules of the format, and the card list of the format where it has one, none if it is legal: the catalog tells what each card is.
 // It returns [engine.ErrNoFormat] for a format it doesn't know and [engine.ErrCommandersNotAllowed] for commanders in a format without them.
 func Check(f Format, d Deck, catalog *engine.Catalog) ([]Violation, error) {
+	var l legalities
+	if f.Key() != "" {
+		var err error
+		if l, err = checkedIn(); err != nil {
+			return nil, err
+		}
+	}
+	return check(f, d, catalog, l)
+}
+
+// check is [Check] against the legalities, which hold the statuses of the cards in the format if it has a list.
+func check(f Format, d Deck, catalog *engine.Catalog, l legalities) ([]Violation, error) {
 	game := f.Game()
 	if game == 0 {
 		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrNoFormat)
@@ -78,7 +129,7 @@ func Check(f Format, d Deck, catalog *engine.Catalog) ([]Violation, error) {
 	r := &run{deck: d, catalog: catalog}
 	r.reportUnknown()
 	switch f {
-	case Constructed:
+	case Constructed, Standard, Pioneer, Modern, Legacy, Vintage, Pauper:
 		r.checkConstructed()
 	case Limited:
 		r.checkLimited()
@@ -87,6 +138,7 @@ func Check(f Format, d Deck, catalog *engine.Catalog) ([]Violation, error) {
 	case Brawl:
 		r.checkCommander(true)
 	}
+	r.checkLists(f.Key(), l)
 	return r.violations, nil
 }
 

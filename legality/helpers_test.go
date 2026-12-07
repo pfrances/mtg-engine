@@ -41,3 +41,21 @@ func copies(name string, n int) []string { return slices.Repeat([]string{name}, 
 
 // cardList joins lists of card names.
 func cardList(lists ...[]string) []string { return slices.Concat(lists...) }
+
+// mustCheckWith is mustCheck against a snapshot of the test's own, in the JSON of legality/legalities.json.
+func mustCheckWith(t *testing.T, f legality.Format, d legality.Deck, data string) []found {
+	t.Helper()
+	catalog, err := sharedCatalog()
+	if err != nil {
+		t.Fatalf("building the catalog: %v", err)
+	}
+	violations, err := legality.CheckWith(f, d, catalog, data)
+	if err != nil {
+		t.Fatalf("Check(%v, %+v): %v", f, d, err)
+	}
+	var got []found
+	for _, v := range violations {
+		got = append(got, found{Rule: v.Rule, Cards: v.Cards})
+	}
+	return got
+}
