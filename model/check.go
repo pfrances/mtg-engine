@@ -127,6 +127,12 @@ func (s *Statics) Check(costs ...string) error {
 			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
 		}
 	}
+	if err := checkEventReplacements(s.CounterReplacements); err != nil {
+		return err
+	}
+	if err := checkEventReplacements(s.ProliferateReplacements); err != nil {
+		return err
+	}
 	return checkReplacements(s.Replacements)
 }
 

@@ -44,7 +44,7 @@ func (g *Game) dealOne(d damage) {
 	keywords := source.keywords
 	infect := keywords.Has(KeywordInfect)
 	if toPlayer && d.combat {
-		g.addPlayerCounters(d.player, CounterKindPoison, source.toxic) // 702.164c, 120.3g
+		g.giveCounters(g.controller(d.source), d.player, counterOf(CounterKindPoison, source.toxic)) // 702.164c, 120.3g
 	}
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b
@@ -54,11 +54,11 @@ func (g *Game) dealOne(d damage) {
 	}
 	switch {
 	case toPlayer && infect:
-		g.addPlayerCounters(d.player, CounterKindPoison, d.amount) // 120.3b, 702.90b
+		g.giveCounters(g.controller(d.source), d.player, counterOf(CounterKindPoison, d.amount)) // 120.3b, 702.90b
 	case toPlayer:
 		g.loseLife(d.player, d.amount) // 120.3a
 	case infect:
-		g.addCounters(d.permanent, CounterKindMinusOneMinusOne, d.amount) // 120.3d, 702.90c
+		g.putCountersOn(g.controller(d.source), d.permanent, counterOf(CounterKindMinusOneMinusOne, d.amount)) // 120.3d, 702.90c
 	default:
 		g.permanent(d.permanent).damage += d.amount // 120.3e
 	}
