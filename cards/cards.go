@@ -10,6 +10,7 @@ func All() []*model.OracleCard {
 	return []*model.OracleCard{
 		atraxaPraetorsVoice(),
 		vorinclexMonstrousRaider(),
+		tekuthalInquiryDominus(),
 		timelineCuller(),
 		novaHellkite(),
 		lashwhipPredator(),
