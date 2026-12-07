@@ -109,7 +109,7 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 	for p := range cfg.Players {
 		cfg.Players[p].Library = slices.Repeat([]string{"Island", "Forest", "Edict", "Gamble", "Nature's Lore"}, 8)
 	}
-	g, err := startGame(t, cfg) // which isn't verified, being compared to others
+	g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands) // which isn't verified, being compared to others
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}

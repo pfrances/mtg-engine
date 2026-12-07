@@ -71,16 +71,20 @@ func (r *resolution) putInAnyOrder(ids []ObjectID, action model.Action, bottom b
 
 // putInOrder puts the cards on top of, or under, their owners' libraries at once, the first one the highest of those that go to the same one (401.4).
 func (r *resolution) putInOrder(ordered []ObjectID, bottom bool) []model.LeftZone {
+	return r.g.putInOrder(ordered, bottom)
+}
+
+func (g *Game) putInOrder(ordered []ObjectID, bottom bool) []model.LeftZone {
 	if !bottom {
 		ordered = slices.Clone(ordered) // each goes on top of those put before it, so the top one goes last
 		slices.Reverse(ordered)
 	}
 	var moved []model.LeftZone
-	r.g.beginSimultaneous()
+	g.beginSimultaneous()
 	for _, id := range ordered {
-		moved = append(moved, r.g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: bottom}))
+		moved = append(moved, g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: bottom}))
 	}
-	r.g.endSimultaneous()
+	g.endSimultaneous()
 	return moved
 }
 

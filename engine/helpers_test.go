@@ -34,23 +34,36 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	return catalog
 }
 
-// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog.
+// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog, without opening hands: see [engine.NewGameWithoutOpeningHands].
 func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
+	return mustStart(t, cfg, engine.NewGameWithoutOpeningHands)
+}
+
+// mustNewGameWithOpeningHands is [mustNewGameFrom] for a game whose players draw their opening hands and take mulligans (103.5).
+func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
+	return mustStart(t, cfg, engine.NewGame)
+}
+
+func mustStart(t *testing.T, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) *engine.Game {
 	t.Helper()
 
 	if cfg.Verify == nil {
 		cfg.Verify = func(err error) { t.Errorf("an act done again: %v", err) }
 	}
-	g, err := startGame(t, cfg)
+	g, err := startGame(t, cfg, start)
 	if err != nil {
 		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
 }
 
-// startGame starts the game as configured, with the cards of package cards unless it has a catalog.
+// startGame starts the game as configured with the function, with the cards of package cards unless it has a catalog.
 // Most tests predate formats and play a Commander game in which the commanders, if any, are put in place by the test: a configuration of no format is that game.
-func startGame(tb testing.TB, cfg engine.Config) (*engine.Game, error) {
+func startGame(tb testing.TB, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) (*engine.Game, error) {
 	tb.Helper()
 
 	if cfg.Catalog == nil {
@@ -63,7 +76,7 @@ func startGame(tb testing.TB, cfg engine.Config) (*engine.Game, error) {
 	case cfg.Format == 0:
 		cfg.Format = engine.FormatCommander
 	}
-	g, err := engine.NewGame(cfg)
+	g, err := start(cfg)
 	if err == nil && commandersByTest {
 		engine.SetFormat(g, engine.FormatCommander)
 	}

@@ -130,9 +130,24 @@ type PlayerConfig struct {
 	Library []string
 }
 
-// NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), then player 0 begins their first turn.
-// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and [ErrCantBeCommander] for a commander that can't be one.
+// NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
+// then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
+// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, [ErrCantBeCommander] for a commander that can't be one,
+// and [ErrNoFormat], [ErrCommandersNotAllowed] or [ErrWrongCommanderCount] for a configuration that isn't of its format.
 func NewGame(cfg Config) (*Game, error) {
+	g, err := newGame(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return g, g.act(func(g *Game) error {
+		g.openingHands() // 103.5
+		g.beginStep(StepUntap)
+		return nil
+	})
+}
+
+// newGame returns the game as configured, with every card in its zone and every library shuffled, before anyone has drawn.
+func newGame(cfg Config) (*Game, error) {
 	if len(cfg.Players) < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
 	}
@@ -165,10 +180,7 @@ func NewGame(cfg Config) (*Game, error) {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
-	return g, g.act(func(g *Game) error {
-		g.beginStep(StepUntap)
-		return nil
-	})
+	return g, nil
 }
 
 // setUpPlayer puts player p's commanders in their command zone (903.6) and their cards in their library, which it shuffles (103.3).

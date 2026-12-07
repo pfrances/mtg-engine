@@ -78,4 +78,9 @@ const (
 	// ActionDiscard is discarding cards from a hand (701.9a), as the active player does down to their maximum hand size (514.1):
 	// the options are the cards in it, and those chosen are put into their owner's graveyard (701.9b).
 	ActionDiscard
+	// ActionMulligan is declaring whether to take a mulligan (103.5): the one option is doing so, and choosing none is keeping the hand.
+	ActionMulligan
+	// ActionChooseToPutOnBottom is choosing the cards to put on the bottom of a library (401.4), among those the player may, as a player does after their mulligans (103.5):
+	// the options are the cards, as many chosen as the mulligans count, in no order. They are then ordered as [ActionPutOnBottom].
+	ActionChooseToPutOnBottom
 )
