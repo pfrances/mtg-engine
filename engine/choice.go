@@ -65,6 +65,15 @@ func (c *Choice) legal(chosen []int) bool {
 	return true
 }
 
+// legal reports whether the options of the indexes can be chosen: [Choice.legal], and for a rule that depends on the game, which a choice alone can't tell,
+// the division of combat damage (702.19b).
+func (g *Game) legal(c Choice, chosen []int) bool {
+	if !c.legal(chosen) {
+		return false
+	}
+	return c.Purpose.Action != model.ActionAssignDamage || g.legalDivision(c, chosen)
+}
+
 // is reports whether it is the same choice as the other.
 func (c *Choice) is(other *Choice) bool {
 	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&

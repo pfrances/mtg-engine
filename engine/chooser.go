@@ -43,18 +43,13 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 }
 
 // assignDamage assigns lethal damage to each blocker in turn, and the rest to the player for an attacker with trample (702.19b), or else to the last blocker;
-// from an attacker with deathtouch, 1 damage is lethal (702.2c, 702.19c).
-// TODO(#9): let the attacking player divide the damage.
+// lethal damage is as [Game.lethalDamage] says.
 func (DefaultChooser) assignDamage(g *Game, c Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		n := c.Most - len(chosen)
 		if i < len(c.Options)-1 {
-			lethal := max(g.characteristics(o.Object).toughness-g.objects[o.Object].damage, 0) // lethal damage (120.6)
-			if lethal > 0 && g.hasKeyword(c.Object, KeywordDeathtouch) {
-				lethal = 1 // 702.2c
-			}
-			n = min(n, lethal)
+			n = min(n, g.lethalDamage(c.Object, o.Object))
 		}
 		chosen = append(chosen, slices.Repeat([]int{i}, n)...)
 	}

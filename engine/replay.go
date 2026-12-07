@@ -134,7 +134,7 @@ func (g *Game) ask(c Choice) []int {
 		g.stop()
 	}
 	g.waiting = nil
-	if now && c.legal(chosen) {
+	if now && g.legal(c, chosen) {
 		chosen = slices.Clone(chosen)
 	} else {
 		chosen, _ = DefaultChooser{}.Choose(g, c)
@@ -164,7 +164,7 @@ func (g *Game) Answer(chosen []int) error {
 	if g.waiting == nil || g.acting || j.kept == nil {
 		return ErrNoChoice
 	}
-	if !g.waiting.legal(chosen) {
+	if !g.legal(*g.waiting, chosen) {
 		return ErrIllegalChoice
 	}
 	waited, unreplayable := g.waiting, g.unreplayable
