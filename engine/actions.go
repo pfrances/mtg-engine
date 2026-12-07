@@ -123,6 +123,9 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
 		return false
 	}
+	if len(g.sacrificeCandidates(p, id, c)) < c.SacrificeN.N {
+		return false
+	}
 	if c.Tap {
 		sources = slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return s.id == id })
 	}

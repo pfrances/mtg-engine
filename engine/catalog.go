@@ -82,7 +82,7 @@ func newFace(v model.CopiableValues) *face {
 
 // costOf returns the cost the engine pays of what a card says it costs (118.8).
 func costOf(c model.Cost) Cost {
-	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters}
+	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, SacrificeN: c.SacrificeN}
 	if c.XLife {
 		cost.Life = ValueOfX()
 	}
