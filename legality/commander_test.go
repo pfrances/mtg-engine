@@ -227,6 +227,17 @@ func TestCheckReportsEveryViolationOfACommanderDeck(t *testing.T) {
 func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessCommander(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{
+		"Plains": {"standardbrawl": "legal"},
+		"Forest": {"standardbrawl": "legal"},
+		"Mountain": {"standardbrawl": "legal"},
+		"Swords to Plowshares": {"standardbrawl": "legal"},
+		"Dryad Arbor": {"standardbrawl": "legal"},
+		"Thalia, Guardian of Thraben": {"standardbrawl": "legal"},
+		"Silver Surfer, Galactus's Herald": {"standardbrawl": "legal"},
+		"Elmar, Ulvenwald Informant": {"standardbrawl": "legal"},
+		"Sophina, Spearsage Deserter": {"standardbrawl": "legal"}
+	}`
 	tests := []struct {
 		name string
 		deck legality.Deck
@@ -254,7 +265,7 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheckConstruction(t, legality.Brawl, tc.deck)
+			got := mustCheckWith(t, legality.Brawl, tc.deck, snapshot)
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Check(Brawl, %s) mismatch (-want +got):\n%s", tc.name, diff)
