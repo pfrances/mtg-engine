@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"sync/atomic"
+
+	"mtg-engine/model"
 )
 
 // A choice made while the game does something is made in the middle of code, that of the cards and the engine's own, that can't be stopped where it is and gone on with from there later, in a clone or not.
@@ -134,7 +136,7 @@ func (g *Game) ask(c Choice) []int {
 		g.stop()
 	}
 	g.waiting = nil
-	if now && c.legal(chosen) {
+	if now && g.legalAnswer(&c, chosen) {
 		chosen = slices.Clone(chosen)
 	} else {
 		chosen, _ = DefaultChooser{}.Choose(g, c)
@@ -164,7 +166,7 @@ func (g *Game) Answer(chosen []int) error {
 	if g.waiting == nil || g.acting || j.kept == nil {
 		return ErrNoChoice
 	}
-	if !g.waiting.legal(chosen) {
+	if !g.legalAnswer(g.waiting, chosen) {
 		return ErrIllegalChoice
 	}
 	waited, unreplayable := g.waiting, g.unreplayable
@@ -177,6 +179,15 @@ func (g *Game) Answer(chosen []int) error {
 	}
 	g.verify()
 	return nil
+}
+
+// legalAnswer reports whether the options of the indexes can be chosen: [Choice.legal], and for a rule that depends on the game, which a choice alone can't tell,
+// the division of combat damage (702.19b).
+func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
+	if !c.legal(chosen) {
+		return false
+	}
+	return c.Purpose.Action != model.ActionAssignDamage || g.legalDivision(c, chosen)
 }
 
 // redo does the acts of the journal again, with the answers given, in the game kept.

@@ -343,7 +343,8 @@ func (g *Game) creaturesInCombat() []ObjectID {
 }
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
-// and, for an attacker with trample, the player it attacks (702.19b), who is assigned all of it once no creature is blocking it anymore (702.19e).
+// and, for an attacker with trample, the player it attacks, once each blocker is assigned lethal damage (702.19b, [Game.legalDivision]);
+// the player is assigned all of it once no creature is blocking it anymore (702.19e).
 func (g *Game) assignToBlockers(a Attack) []damage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
@@ -358,7 +359,6 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 	case len(blockers) == 0:
 		return nil // 510.1c: no damage at all if no creature is blocking it anymore
 	}
-	// TODO(#9): check that lethal damage is assigned to each blocker before any to the player.
 	c := Choice{
 		Player: g.controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
 		Options: objectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
@@ -374,4 +374,34 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 		dealt[i].amount++
 	}
 	return dealt
+}
+
+// lethalDamage returns the damage that is lethal to the creature for a source assigning combat damage to it: what its toughness leaves after the damage marked on it (120.6),
+// and 1 from a source with deathtouch if any is left (702.2c, 702.19c). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
+// but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
+func (g *Game) lethalDamage(source, id ObjectID) int {
+	lethal := max(g.characteristics(id).toughness-g.objects[id].damage, 0)
+	if lethal > 0 && g.hasKeyword(source, KeywordDeathtouch) {
+		return 1
+	}
+	return lethal
+}
+
+// legalDivision reports whether the options of the indexes, the damage an attacker assigns (510.1c), are a division the rules allow:
+// damage is assigned to the player it attacks, for an attacker with trample, only if each blocker is assigned lethal damage (702.19b).
+func (g *Game) legalDivision(c *Choice, chosen []int) bool {
+	player := slices.IndexFunc(c.Options, func(o Option) bool { return o.Kind == OptionKindPlayer })
+	if player < 0 || !slices.Contains(chosen, player) {
+		return true
+	}
+	assigned := make([]int, len(c.Options))
+	for _, i := range chosen {
+		assigned[i]++
+	}
+	for i, o := range c.Options {
+		if i != player && assigned[i] < g.lethalDamage(c.Object, o.Object) {
+			return false
+		}
+	}
+	return true
 }
