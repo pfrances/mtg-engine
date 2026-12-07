@@ -39,12 +39,11 @@ func jaceBeleren() *model.OracleCard {
 	})
 }
 
-// Loyalty abilities of Jace Beleren by index.
+// Loyalty abilities of Jace Beleren by index, and the loyalty printed on Jace Beleren and on Vraska, Betrayal's Sting.
 const (
 	jacePlusTwo   = 0
 	jaceMinusOne  = 1
 	jaceMinusTen  = 2
-	libraryCards  = 5
 	jaceLoyalty   = 3
 	vraskaLoyalty = 6
 )
@@ -113,6 +112,49 @@ func TestRule306_5b_PlaneswalkerEntersWithLoyaltyCountersEqualToItsPrintedLoyalt
 	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 4 {
 		t.Errorf("loyalty counters on Teferi = %d, want 4", got)
 	}
+}
+
+// TestRule606_4_TeferisMinusThreeReturnsATargetPermanentAndDrawsACard checks 606.4, 606.6: Teferi, Time Raveler's −3, activated by player 1 with the four loyalty counters it entered with, returns the
+// Grizzly Bears player 0 controls to its owner's hand and has player 1 draw a card; with no target, which it may have, it still draws. Teferi keeps one loyalty counter.
+func TestRule606_4_TeferisMinusThreeReturnsATargetPermanentAndDrawsACard(t *testing.T) {
+	t.Parallel()
+
+	for _, withTarget := range []bool{true, false} {
+		g := newPlayer1Game(t, nil)
+		walker := castTeferi(t, g, 1)
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		choices := engine.CastChoices{Targets: [][]engine.Target{{}}} // up to one target: none is chosen
+		if withTarget {
+			choices.Targets = oneEach(engine.TargetObject(bears))
+		}
+		handBefore, ownerBefore := len(g.Hand(1)), len(g.Hand(0))
+
+		if err := g.ActivateAbility(1, walker, 0, choices); err != nil {
+			t.Fatalf("ActivateAbility(1, Teferi, -3) with a target = %t returned unexpected error: %v", withTarget, err)
+		}
+		resolveStack(t, g)
+
+		if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+			t.Errorf("loyalty counters on Teferi = %d, want 1", got)
+		}
+		if got := len(g.Hand(1)); got != handBefore+1 {
+			t.Errorf("cards in player 1's hand with a target = %t: %d, want %d", withTarget, got, handBefore+1)
+		}
+		if got := controls(g, 0, bears); got == withTarget {
+			t.Errorf("player 0 controls the Grizzly Bears = %t with a target = %t, want it returned only with one", got, withTarget)
+		}
+		if got, returned := len(g.Hand(0)), withTarget; (got == ownerBefore+1) != returned {
+			t.Errorf("cards in player 0's hand with a target = %t: %d, want %d: the Grizzly Bears is returned only with one", withTarget, got, ownerBefore+btoi(returned))
+		}
+	}
+}
+
+// btoi returns 1 for true and 0 for false.
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // TestRule704_5i_PlaneswalkerWithZeroLoyaltyIsPutIntoItsOwnersGraveyard checks 704.5i, 108.3: player 1 controls Jace Beleren, which player 0 owns, with one loyalty counter; activating

@@ -180,12 +180,18 @@ func rout() *model.OracleCard {
 
 // Each opponent can cast spells only any time they could cast a sorcery.
 // +1: Until your next turn, you may cast sorcery spells as though they had flash. (left out: the engine has no "until your next turn" duration)
-// −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card. (left out)
+// −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 func teferiTimeRaveler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Teferi, Time Raveler", ManaCost: mana(1, model.ColorWhite, model.ColorBlue),
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
 		Subtypes: model.ListOf("Teferi"), Loyalty: 4,
+		Activated: []model.ActivatedAbility{model.LoyaltyAbility(-3, model.On(model.UpTo(1, model.TargetPermanent(model.ObjectFilter{
+			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypeEnchantment),
+		})), func(ctx model.Ctx, targets []model.ObjectID) {
+			ctx.ReturnToHand(targets...)
+			ctx.Draw(1, ctx.You())
+		}))},
 		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
 			Text:   "Each opponent can cast spells only any time they could cast a sorcery.",
