@@ -5,18 +5,25 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"mtg-engine/cards"
 	"mtg-engine/legality"
 )
 
-// The statuses below are those of the snapshot checked in as legality/legalities.json, refreshed by `task legality` from Scryfall:
-// Sol Ring and Demonic Tutor are banned in Legacy, Ponder in Modern and Walking Ballista in Pioneer;
-// Brainstorm, Demonic Tutor, Sol Ring and Trinisphere are restricted in Vintage;
-// Grizzly Bears is not legal in Standard, Serra Angel is; no card of the catalog is banned in Commander.
+// The tests below hand Check a snapshot of their own, through the bridge of export_test.go: the statuses of the checked-in legalities.json change with every ban announcement.
 
 // TestCheckReportsACardBannedInTheFormat checks the decision of #97: a card on the format's banned list is a violation, whichever of the deck, the sideboard and the commanders holds it.
 func TestCheckReportsACardBannedInTheFormat(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{
+		"Forest": {"legacy": "legal", "modern": "legal", "pioneer": "legal", "vintage": "legal"},
+		"Plains": {"commander": "legal"},
+		"Sol Ring": {"legacy": "banned", "vintage": "restricted", "commander": "legal"},
+		"Demonic Tutor": {"legacy": "banned"},
+		"Ponder": {"modern": "banned"},
+		"Walking Ballista": {"pioneer": "banned"},
+		"Thalia, Guardian of Thraben": {"commander": "legal"}
+	}`
 	tests := []struct {
 		name   string
 		format legality.Format
@@ -35,7 +42,7 @@ func TestCheckReportsACardBannedInTheFormat(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, tc.format, tc.deck)
+			got := mustCheckWith(t, tc.format, tc.deck, snapshot)
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Check(%v, %s) mismatch (-want +got):\n%s", tc.format, tc.name, diff)
@@ -48,6 +55,12 @@ func TestCheckReportsACardBannedInTheFormat(t *testing.T) {
 func TestCheckReportsACardRestrictedToOneCopy(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{
+		"Forest": {"vintage": "legal"},
+		"Sol Ring": {"vintage": "restricted"},
+		"Brainstorm": {"vintage": "restricted"},
+		"Trinisphere": {"vintage": "restricted"}
+	}`
 	tests := []struct {
 		name string
 		deck legality.Deck
@@ -64,7 +77,7 @@ func TestCheckReportsACardRestrictedToOneCopy(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, legality.Vintage, tc.deck)
+			got := mustCheckWith(t, legality.Vintage, tc.deck, snapshot)
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Check(Vintage, %s) mismatch (-want +got):\n%s", tc.name, diff)
@@ -77,6 +90,15 @@ func TestCheckReportsACardRestrictedToOneCopy(t *testing.T) {
 func TestCheckReportsACardNotLegalInTheFormat(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{
+		"Forest": {"standard": "legal", "modern": "legal", "pauper": "legal"},
+		"Plains": {"standard": "legal"},
+		"Grizzly Bears": {"standard": "not_legal"},
+		"Serra Angel": {"standard": "legal"},
+		"Sol Ring": {"modern": "not_legal"},
+		"Ponder": {"modern": "banned"},
+		"Dryad Arbor": {"pauper": "not_legal"}
+	}`
 	tests := []struct {
 		name   string
 		format legality.Format
@@ -94,7 +116,7 @@ func TestCheckReportsACardNotLegalInTheFormat(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, tc.format, tc.deck)
+			got := mustCheckWith(t, tc.format, tc.deck, snapshot)
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Check(%v, %s) mismatch (-want +got):\n%s", tc.format, tc.name, diff)
@@ -107,6 +129,7 @@ func TestCheckReportsACardNotLegalInTheFormat(t *testing.T) {
 func TestCheckReadsNoListForConstructedAndLimited(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{}`
 	tests := []struct {
 		name   string
 		format legality.Format
@@ -119,7 +142,7 @@ func TestCheckReadsNoListForConstructedAndLimited(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, tc.format, tc.deck)
+			got := mustCheckWith(t, tc.format, tc.deck, snapshot)
 
 			if diff := cmp.Diff([]found(nil), got); diff != "" {
 				t.Errorf("Check(%s) mismatch (-want +got):\n%s", tc.name, diff)
@@ -132,6 +155,14 @@ func TestCheckReadsNoListForConstructedAndLimited(t *testing.T) {
 func TestCheckBrawlReadsStandardBrawl(t *testing.T) {
 	t.Parallel()
 
+	const snapshot = `{
+		"Fynn, the Fangbearer": {"standardbrawl": "legal", "brawl": "legal"},
+		"Llanowar Elves": {"standardbrawl": "legal"},
+		"Forest": {"standardbrawl": "legal"},
+		"Plains": {"standardbrawl": "legal"},
+		"Grizzly Bears": {"standardbrawl": "not_legal", "brawl": "legal"},
+		"Thalia, Guardian of Thraben": {"standardbrawl": "not_legal", "brawl": "legal"}
+	}`
 	tests := []struct {
 		name string
 		deck legality.Deck
@@ -145,7 +176,7 @@ func TestCheckBrawlReadsStandardBrawl(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, legality.Brawl, tc.deck)
+			got := mustCheckWith(t, legality.Brawl, tc.deck, snapshot)
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Check(Brawl, %s) mismatch (-want +got):\n%s", tc.name, diff)
@@ -153,8 +184,6 @@ func TestCheckBrawlReadsStandardBrawl(t *testing.T) {
 		})
 	}
 }
-
-// The tests below hand Check a snapshot of their own, through the bridge of export_test.go, for what the checked-in one holds no case of.
 
 // TestCheckWithASnapshotOfItsOwn checks the decision of #97: a banned commander or card of a Commander deck is a violation, and a card of the catalog the snapshot doesn't list is reported as such: the snapshot is stale.
 func TestCheckWithASnapshotOfItsOwn(t *testing.T) {
@@ -212,6 +241,33 @@ func TestCheckRefusesASnapshotItCannotRead(t *testing.T) {
 
 			if got == nil {
 				t.Errorf("Check(Commander, %s) error = nil, want an error", tc.name)
+			}
+		})
+	}
+}
+
+// TestCheckedInSnapshotHoldsEveryCardInEveryFormat checks the decision of #97: the snapshot checked into the repository parses, and holds a status in each format with a list for every card of the catalog,
+// so no card is reported as unlisted; the statuses themselves are Scryfall's and change with a refresh.
+func TestCheckedInSnapshotHoldsEveryCardInEveryFormat(t *testing.T) {
+	t.Parallel()
+
+	var names []string
+	for _, card := range cards.All() {
+		names = append(names, card.Front().Name)
+	}
+	for _, f := range legality.Formats() {
+		if f.Key() == "" {
+			continue
+		}
+		t.Run(f.Key(), func(t *testing.T) {
+			t.Parallel()
+
+			got := mustCheck(t, f, legality.Deck{Main: names})
+
+			for _, v := range got {
+				if v.Rule == legality.RuleUnlisted || v.Rule == "" {
+					t.Errorf("Check(%s, every card of the catalog) = %+v, want no card unlisted or unknown", f.Key(), v)
+				}
 			}
 		})
 	}
