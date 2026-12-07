@@ -164,6 +164,7 @@ func (g *Game) isPlaneswalkerOf(p PlayerID, id ObjectID) bool {
 
 // attacked returns what the attack is on, as an option to assign combat damage to (510.1b, 702.19b): the player, or the planeswalker while it is still on the battlefield under its controller's
 // control, still a planeswalker. ok is false for an attack whose planeswalker has left combat: the creature keeps attacking but it isn't attacking anything (506.4, 506.4c).
+// TODO(#99): a permanent that stops being a creature or a planeswalker leaves combat too (506.4); only leaving the battlefield and a change of control remove it today.
 func (g *Game) attacked(a Attack) (to Option, ok bool) {
 	switch {
 	case a.Planeswalker == 0:

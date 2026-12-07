@@ -179,7 +179,7 @@ func rout() *model.OracleCard {
 }
 
 // Each opponent can cast spells only any time they could cast a sorcery.
-// +1: Until your next turn, you may cast sorcery spells as though they had flash. (left out: the engine has no "until your next turn" duration)
+// +1: Until your next turn, you may cast sorcery spells as though they had flash. (left out: the engine has no "until your next turn" duration; TODO(#100))
 // −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 func teferiTimeRaveler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
