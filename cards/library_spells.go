@@ -1,6 +1,10 @@
 package cards
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // Scry 1. Draw a card.
 func opt() *model.OracleCard {
@@ -63,18 +67,7 @@ func putsOneIntoHandAndTheRestOnTheBottom(ctx model.Ctx, n int) {
 		return
 	}
 	ctx.PutIntoHand(chosen)
-	ctx.PutOnBottomInAnyOrder(without(top, chosen)...)
-}
-
-// without returns the objects other than the one.
-func without(ids []model.ObjectID, id model.ObjectID) []model.ObjectID {
-	var others []model.ObjectID
-	for _, other := range ids {
-		if other != id {
-			others = append(others, other)
-		}
-	}
-	return others
+	ctx.PutOnBottomInAnyOrder(slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return id == chosen })...)
 }
 
 // Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate.
@@ -118,34 +111,7 @@ func brainstorm() *model.OracleCard {
 		Name: "Brainstorm", ManaCost: cost(0, blue), Oracle: "Draw three cards, then put two cards from your hand on top of your library in any order.",
 	}, model.Do(func(ctx model.Ctx) {
 		ctx.Draw(3, ctx.You())
-		cards := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionPutOnTop}, 2, 2, ctx.Hand(ctx.You(), model.ObjectFilter{}))
+		cards := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionChooseToPutOnTop}, 2, 2, ctx.Hand(ctx.You(), model.ObjectFilter{}))
 		ctx.PutOnTopInAnyOrder(cards...)
 	}))
-}
-
-// This land enters tapped unless you control an Island.
-// {T}: Add {U}.
-// {2}{U}{U}, {T}: Scry 2.
-func castleVantress() *model.OracleCard {
-	entersTapped := model.EntersTapped()
-	entersTapped.Text = "This land enters tapped unless you control an Island."
-	entersTappedAnyway := entersTapped.Applies
-	entersTapped.Applies = func(v model.View, m model.ProposedMove) bool {
-		for _, id := range v.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Island")}) {
-			if v.Object(id).Controller == m.Controller {
-				return false // the player it enters under the control of, who isn't always the one the view is for
-			}
-		}
-		return entersTappedAnyway(v, m)
-	}
-	return model.Permanent(model.CopiableValues{
-		Name: "Castle Vantress", Types: model.NewTypeSet(model.CardTypeLand),
-		Oracle:       "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2.",
-		Replacements: []model.Replacement{entersTapped},
-		ManaAbility:  model.AddsMana(one(blue)),
-		Activated: []model.ActivatedAbility{{
-			Cost:   model.Cost{Mana: cost(2, blue, blue), Tap: true},
-			Effect: model.Do(func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) }),
-		}},
-	})
 }

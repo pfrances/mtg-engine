@@ -84,3 +84,19 @@ func chromaticLantern() *model.OracleCard {
 func fellwarStone() *model.OracleCard {
 	return manaRock("Fellwar Stone", 2, model.ManaAbility{Kind: model.ManaAbilityKindOpponentLandColor})
 }
+
+// This land enters tapped unless you control an Island.
+// {T}: Add {U}.
+// {2}{U}{U}, {T}: Scry 2.
+func castleVantress() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Castle Vantress", Types: model.NewTypeSet(model.CardTypeLand),
+		Oracle:       "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2.",
+		Replacements: []model.Replacement{model.EntersTappedUnless("This land enters tapped unless you control an Island.", model.ObjectFilter{Subtypes: model.ListOf("Island")})},
+		ManaAbility:  model.AddsMana(one(blue)),
+		Activated: []model.ActivatedAbility{{
+			Cost:   model.Cost{Mana: cost(2, blue, blue), Tap: true},
+			Effect: model.Do(func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) }),
+		}},
+	})
+}

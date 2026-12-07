@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -253,6 +254,55 @@ func TestRule701_22b_ScryingZeroIsNoEventAndTheRestIsOne(t *testing.T) {
 	}
 }
 
+// TestRule701_22a_ScryAndSurveilTriggerForThePlayersTheWordingSays checks 701.22d, 701.25d: "whenever you scry" and "whenever you surveil" trigger for the controller's own scry or surveil only,
+// and "whenever an opponent scries" and "whenever an opponent surveils" for another player's only: player 1 scries and surveils, with a watcher under each player's control.
+func TestRule701_22a_ScryAndSurveilTriggerForThePlayersTheWordingSays(t *testing.T) {
+	t.Parallel()
+
+	scry := func(who model.Player) model.TriggerCondition[model.List[model.Scried]] { return model.Scry(who) }
+	surveil := func(who model.Player) model.TriggerCondition[model.List[model.Surveilled]] { return model.Surveil(who) }
+	gainLife := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	for _, test := range []struct {
+		name    string
+		look    func(ctx model.Ctx)
+		watcher func(name string, who model.Player) *model.OracleCard
+	}{
+		{"scry", func(ctx model.Ctx) { ctx.Scry(ctx.You(), 1) }, func(name string, who model.Player) *model.OracleCard {
+			return testCreature(name, model.Whenever(scry(who), gainLife))
+		}},
+		{"surveil", func(ctx model.Ctx) { ctx.Surveil(ctx.You(), 1) }, func(name string, who model.Player) *model.OracleCard {
+			return testCreature(name, model.Whenever(surveil(who), gainLife))
+		}},
+	} {
+		for _, scope := range []struct {
+			name string
+			who  model.Player
+			you  bool
+		}{{"you", model.You(), true}, {"an_opponent", model.AnOpponent(), false}} {
+			for _, controller := range []engine.PlayerID{0, caster} {
+				t.Run(fmt.Sprintf("%s_%s_watcher_of_player_%d", test.name, scope.name, controller), func(t *testing.T) {
+					t.Parallel()
+
+					g := newLibraryGame(t, nil, scryTop(), test.watcher("Watcher", scope.who), instant("Look", model.Do(test.look)))
+					engine.PutOntoBattlefield(g.Game, controller, "Watcher")
+					before := g.Life(controller)
+
+					g.cast(t, "Look")
+					passAll(g.Game)
+
+					want := before
+					if (controller == caster) == scope.you {
+						want++
+					}
+					if got := g.Life(controller); got != want {
+						t.Errorf("Life(%d) = %d, want %d", controller, got, want)
+					}
+				})
+			}
+		}
+	}
+}
+
 // TestRule701_22a_ScryOfFewerCardsThanNLooksAtWhatThereIs checks 701.22a, 608.2d: Preordain scrying 2 of a library of one card has its caster choose among that one card,
 // which they put on the bottom, and so draw.
 func TestRule701_22a_ScryOfFewerCardsThanNLooksAtWhatThereIs(t *testing.T) {
@@ -435,8 +485,9 @@ func TestRule401_4_LookAtTheTopAndPutOneIntoHandPutsTheRestOnTheBottom(t *testin
 	}
 }
 
-// TestRule608_2d_LookAtTheTopOfAShortLibraryLooksAtWhatThereIs checks 608.2d: Sleight of Hand looking at a library of one card puts it into the hand; of none, does nothing.
-func TestRule608_2d_LookAtTheTopOfAShortLibraryLooksAtWhatThereIs(t *testing.T) {
+// TestLookAtTheTopOfAShortLibraryLooksAtWhatThereIs checks that Sleight of Hand looking at a library of one card puts it into the hand; of none, does nothing.
+// No rule says it for "look at the top N cards" as it does for scry (701.22a): issue 32 decided it.
+func TestLookAtTheTopOfAShortLibraryLooksAtWhatThereIs(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -466,58 +517,71 @@ func TestRule608_2d_LookAtTheTopOfAShortLibraryLooksAtWhatThereIs(t *testing.T) 
 func TestRule401_4_BrainstormPutsTwoCardsFromHandOnTopInTheOrderChosen(t *testing.T) {
 	t.Parallel()
 
-	g := newLibraryGame(t, pickByAction{{model.ActionPutOnTop, func(g *engine.Game, c engine.Choice) []int {
-		if c.Ordered {
-			return byName(g, c, "Mountain", "Forest")
-		}
-		return byName(g, c, "Forest", "Mountain")
-	}}}, scryTop())
+	g := newLibraryGame(t, pickByAction{
+		{model.ActionChooseToPutOnTop, picking("Forest", "Mountain")},
+		{model.ActionPutOnTop, picking("Mountain", "Forest")}}, scryTop())
 
 	g.cast(t, "Brainstorm", blue()...)
 
 	g.check(t, []string{"Plains", "Forest", "Mountain"}, []string{"Swamp"})
-	g.checkAsked(t, model.ActionPutOnTop, model.ActionPutOnTop)
+	g.checkAsked(t, model.ActionChooseToPutOnTop, model.ActionPutOnTop)
 	if c := g.firstAsked(t); len(c.Options) != 4 || c.Least != 2 || c.Most != 2 || c.Ordered {
 		t.Errorf("the choice of the cards = %+v, want two of the four cards in hand", c)
 	}
 }
 
-// TestRule608_2d_ScryChoiceIsWaitedForAndCloned checks 608.2d: a game that waits for the choice of a scry, rather than have it made at once, comes to what making it at once does,
-// and so does a clone made as it waits, given the same answer; another answer has it come to something else.
-func TestRule608_2d_ScryChoiceIsWaitedForAndCloned(t *testing.T) {
+// TestLibraryChoicesAreWaitedForAndCloned checks that a game that waits for the choice of a scry, a surveil or the card to put into a hand, rather than have it made at once,
+// comes to what making it at once does, and so does a clone made as it waits, given the same answer; another answer has it come to something else.
+// Issue 53 decided that every choice of a resolution is waited for.
+func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
 
-	atOnce := newLibraryGame(t, pickByAction{{model.ActionScry, picking("Forest")}}, scryTop())
-	atOnce.cast(t, "Opt", blue()...)
+	for _, test := range []struct {
+		card   string
+		action model.Action
+		answer string // what the options chosen are named
+		other  []string
+	}{
+		{card: "Opt", action: model.ActionScry, answer: "Forest"},
+		{card: "Consider", action: model.ActionSurveil, answer: "Forest"},
+		{card: "Sleight of Hand", action: model.ActionPutIntoHand, answer: "Forest", other: []string{"Mountain"}},
+	} {
+		t.Run(test.card, func(t *testing.T) {
+			t.Parallel()
 
-	cfg := testConfig(t)
-	cfg.Chooser = waiter{}
-	g := mustNewGameFrom(t, cfg)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	engine.EmptyLibrary(g, 1)
-	engine.EmptyLibrary(g, 0)
-	engine.PutOnTopOfLibrary(g, 0, "Mountain", "Mountain", "Mountain")
-	engine.PutOnTopOfLibrary(g, caster, scryTop()...)
-	mustCastWith(t, g, caster, "Opt", engine.CastChoices{}, engine.ColorBlue)
-	passAll(g)
+			atOnce := newLibraryGame(t, pickByAction{{test.action, picking(test.answer)}}, scryTop())
+			atOnce.cast(t, test.card, blue()...)
 
-	c, ok := g.Waiting()
-	if !ok || c.Player != caster || c.Purpose.Action != model.ActionScry {
-		t.Fatalf("Waiting() = %+v, %t, want player 1's scry", c, ok)
-	}
-	clone, other := g.Clone(), g.Clone()
-	mustAnswer(t, g, byName(g, c, "Forest")...)
-	mustAnswer(t, clone, byName(g, c, "Forest")...)
-	mustAnswer(t, other)
+			cfg := testConfig(t)
+			cfg.Chooser = waiter{}
+			g := mustNewGameFrom(t, cfg)
+			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			engine.EmptyLibrary(g, 1)
+			engine.EmptyLibrary(g, 0)
+			engine.PutOnTopOfLibrary(g, 0, "Mountain", "Mountain", "Mountain")
+			engine.PutOnTopOfLibrary(g, caster, scryTop()...)
+			mustCastWith(t, g, caster, test.card, engine.CastChoices{}, engine.ColorBlue)
+			passAll(g)
 
-	if got, want := names(g, engine.Library(g, caster)), names(atOnce.Game, engine.Library(atOnce.Game, caster)); !slices.Equal(got, want) {
-		t.Errorf("player 1's library = %q, want %q, as when the choice is made at once", got, want)
-	}
-	if got, want := summary(clone), summary(g); got != want {
-		t.Errorf("clone came to\n%s, want\n%s", got, want)
-	}
-	if got, notWant := summary(other), summary(g); got == notWant {
-		t.Errorf("clone given another answer came to the same:\n%s", got)
+			c, ok := g.Waiting()
+			if !ok || c.Player != caster || c.Purpose.Action != test.action {
+				t.Fatalf("Waiting() = %+v, %t, want player 1's choice for %v", c, ok, test.action)
+			}
+			clone, other := g.Clone(), g.Clone()
+			mustAnswer(t, g, byName(g, c, test.answer)...)
+			mustAnswer(t, clone, byName(g, c, test.answer)...)
+			mustAnswer(t, other, byName(g, c, test.other...)...)
+
+			if got, want := summary(g), summary(atOnce.Game); got != want {
+				t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
+			}
+			if got, want := summary(clone), summary(g); got != want {
+				t.Errorf("clone came to\n%s, want\n%s", got, want)
+			}
+			if got, notWant := summary(other), summary(g); got == notWant {
+				t.Errorf("clone given another answer came to the same:\n%s", got)
+			}
+		})
 	}
 }
 
@@ -586,6 +650,9 @@ func TestRule701_22a_CastleVantressScriesTwoForItsAbility(t *testing.T) {
 	passAll(g.Game)
 
 	g.checkAsked(t, model.ActionScry)
+	if c := g.firstAsked(t); len(c.Options) != 2 {
+		t.Errorf("len(Options) = %d, want 2: Castle Vantress scries 2", len(c.Options))
+	}
 	if got, want := names(g.Game, engine.Library(g.Game, caster)), []string{"Forest", "Plains", "Swamp", "Mountain"}; !slices.Equal(got, want) {
 		t.Errorf("player 1's library, bottom first = %q, want %q: Forest, put on the bottom, and the others in the order they were", got, want)
 	}

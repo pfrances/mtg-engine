@@ -65,9 +65,11 @@ const (
 	ActionScry
 	// ActionSurveil is surveilling (701.25a): the options are the cards looked at, and those chosen are put into the graveyard, the rest on top of the library.
 	ActionSurveil
-	// ActionPutOnTop is putting cards on top of a library (401.4): the options are the cards, put in the order chosen when it is an order, the first one on top.
+	// ActionChooseToPutOnTop is choosing the cards to put on top of a library (401.4), among those the player may: the options are the cards, any of them chosen, in no order.
+	ActionChooseToPutOnTop
+	// ActionPutOnTop is ordering cards that are put on top of a library (401.4): the options are the cards, put in the order chosen, the first one on top.
 	ActionPutOnTop
-	// ActionPutOnBottom is putting cards on the bottom of a library (401.4): the options are the cards, put in the order chosen when it is an order, the first one the highest.
+	// ActionPutOnBottom is ordering cards that are put on the bottom of a library (401.4): the options are the cards, put in the order chosen, the first one the highest.
 	ActionPutOnBottom
 	// ActionPutIntoHand is putting cards into a hand (402.1), as a card does with those it looked at.
 	ActionPutIntoHand

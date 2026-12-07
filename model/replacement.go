@@ -114,3 +114,20 @@ func EntersTapped() Replacement {
 		},
 	}
 }
+
+// EntersTappedUnless is "[This permanent] enters tapped unless you control [something]" (614.1c), as one of a card's own Replacements:
+// it enters untapped if the player it enters under the control of controls a permanent that matches controls, who isn't always the player the view is for.
+func EntersTappedUnless(text string, controls ObjectFilter) Replacement {
+	r := EntersTapped()
+	r.Text = text
+	entersTapped := r.Applies
+	r.Applies = func(v View, m ProposedMove) bool {
+		for _, id := range v.Permanents(controls) {
+			if v.Object(id).Controller == m.Controller {
+				return false
+			}
+		}
+		return entersTapped(v, m)
+	}
+	return r
+}
