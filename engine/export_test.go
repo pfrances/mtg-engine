@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -26,10 +27,13 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 	}
 }
 
-// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same slice of a [face]'s, or none,
+// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same one by one (an ability a layer adds is its own copy), or none,
 // and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
-	sameAbilities := len(a.abilities) == len(b.abilities) && (len(a.abilities) == 0 || &a.abilities[0] == &b.abilities[0])
+	sameAbilities := slices.EqualFunc(a.abilities, b.abilities, func(x, y Ability) bool {
+		return x.Mana == y.Mana && x.Activated == y.Activated && x.SorcerySpeed == y.SorcerySpeed && x.triggered == y.triggered && x.effect == y.effect &&
+			x.zones == y.zones && reflect.DeepEqual(x.Cost, y.Cost) && reflect.DeepEqual(x.Targets, y.Targets)
+	})
 	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
 		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&

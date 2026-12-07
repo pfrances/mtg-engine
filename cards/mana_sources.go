@@ -64,10 +64,20 @@ func arcaneSignet() *model.OracleCard {
 	return manaRock("Arcane Signet", 2, model.ManaAbility{Kind: model.ManaAbilityKindCommanderIdentity})
 }
 
+// Lands you control have "{T}: Add one mana of any color."
 // {T}: Add one mana of any color.
-// TODO(#38): Lands you control have "{T}: Add one mana of any color." It is a continuous effect granting an ability, applied in layer 6 (613.1f).
 func chromaticLantern() *model.OracleCard {
-	return manaRock("Chromatic Lantern", 3, model.ManaAbility{Kind: model.ManaAbilityKindAnyColor})
+	return model.Permanent(model.CopiableValues{
+		Name: "Chromatic Lantern", ManaCost: cost(3), Types: model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:      "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color.",
+		ManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeLand)
+			},
+			AddManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
+		}}},
+	})
 }
 
 // {T}: Add one mana of any color that a land an opponent controls could produce.

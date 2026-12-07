@@ -68,7 +68,6 @@ type combat struct {
 	// struckFirst lists the creatures that assigned combat damage in the first of two combat damage steps (510.4), so that the regular one tells them apart
 	// from creatures that gain or lose first strike between the two steps: one that gains it after the first still assigns combat damage in the regular one,
 	// and one that loses it after assigning combat damage in the first doesn't, unless it has double strike (702.7c).
-	// TODO(#38): test it once an ability can grant or remove first strike.
 	struckFirst []ObjectID
 }
 
