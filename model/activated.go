@@ -22,5 +22,8 @@ func (a ActivatedAbility) check() error {
 	if s := a.Cost.SacrificeN; s.N < 0 || s.N > 0 && (s.Filter == nil || a.Cost.TapUntapped != nil) {
 		return errors.New("a cost that sacrifices a number of permanents without saying which, or that also taps an untapped one") // the engine reads one list of what the player names
 	}
+	if c := a.Cost.RemoveCountersAmong; c.N < 0 || c.N > 0 && c.Filter == nil {
+		return errors.New("a cost that removes a number of counters from among permanents without saying which") // the engine reads the counters of the permanents the filter matches
+	}
 	return nil
 }

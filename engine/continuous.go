@@ -337,6 +337,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		if r.st.becomes != nil {
 			effects = append(effects, becoming(r.st.becomes, o.timestamp, i, len(table)))
 		}
+		effects = append(effects, o.keywordCounterEffects(i, len(table))...)
 	}
 	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
 	return effects

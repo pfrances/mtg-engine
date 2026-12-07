@@ -26,6 +26,23 @@ type Cost struct {
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay (602.2b).
 	// [View.Paid] is those sacrificed as the ability resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
 	SacrificeN SacrificeCost
+	// RemoveCountersAmong is "Remove N counters from among [filter]" (118.3): the counters, of any kinds, its controller names as they activate the ability, from the permanents
+	// that match, which are removed as they pay (602.2b). Its zero value is none.
+	RemoveCountersAmong CountersAmongCost
+}
+
+// CountersAmongCost is a number of counters to remove as a cost from among the permanents that match a filter; its zero value is none.
+type CountersAmongCost struct {
+	// N is how many counters to remove, of any kinds, from among the permanents.
+	N int
+	// Filter is what the permanents match, seen from the permanent whose ability it is, for its controller: "other artifacts and creatures you control" is Another, Controller and Types.
+	Filter *ObjectFilter
+}
+
+// actsOnItsPermanent reports whether the cost is one only an activated ability can have (602.1b): it taps, sacrifices, or removes counters from the permanent whose ability it is,
+// or from among permanents.
+func (c Cost) actsOnItsPermanent() bool {
+	return c.Tap || c.SacrificeSelf || c.TapUntapped != nil || c.RemoveCounters.N != 0 || c.RemoveCountersAmong.N != 0
 }
 
 // SacrificeCost is a number of permanents that match a filter to sacrifice as a cost; its zero value is none.

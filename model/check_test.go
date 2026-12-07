@@ -484,12 +484,44 @@ func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) 
 		{name: "taps_itself", cost: model.Cost{Tap: true}, wantErr: true},
 		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
 		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
+		{name: "removes_counters_from_among_permanents", cost: model.Cost{RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			card := model.Instant(model.CopiableValues{Name: "Test Spell", AdditionalCost: tc.cost}, model.Do(nothing))
+
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich checks (issue 84) that an activated ability whose cost removes counters from among permanents
+// is rejected unless it says how many, more than none, and which permanents.
+func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		cost    model.CountersAmongCost
+		wantErr bool
+	}{
+		{name: "three_among_creatures", cost: model.CountersAmongCost{N: 3, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}},
+		{name: "none", cost: model.CountersAmongCost{}},
+		{name: "without_a_filter", cost: model.CountersAmongCost{N: 3}, wantErr: true},
+		{name: "a_negative_number", cost: model.CountersAmongCost{N: -1, Filter: &model.ObjectFilter{}}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Permanent(model.CopiableValues{
+				Name: "Test Permanent", Types: model.NewTypeSet(model.CardTypeArtifact),
+				Activated: []model.ActivatedAbility{{Cost: model.Cost{RemoveCountersAmong: tc.cost}, Effect: model.Do(nothing)}},
+			})
 
 			if err := card.Check(); (err != nil) != tc.wantErr {
 				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
