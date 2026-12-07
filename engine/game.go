@@ -425,6 +425,7 @@ func (g *Game) turnBasedActions(s Step) {
 		g.beginDamageStep()  // 510.4
 		g.dealCombatDamage() // 510.1, 510.2
 	case StepCleanup:
+		g.discardToMaximumHandSize(g.active) // 514.1
 		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
 		for _, id := range g.battlefield {
 			g.objects[id].damage = 0
@@ -434,6 +435,34 @@ func (g *Game) turnBasedActions(s Step) {
 		// none the engine performs
 	}
 }
+
+// discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
+// They are discarded as one action, the player choosing all of them first (514.1).
+func (g *Game) discardToMaximumHandSize(p PlayerID) {
+	if g.hasNoMaximumHandSize(p) {
+		return
+	}
+	excess := len(g.players[p].hand) - maximumHandSize
+	if excess <= 0 {
+		return
+	}
+	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: objectOptions(g.players[p].hand), Least: excess, Most: excess}
+	g.beginSimultaneous()
+	for _, o := range g.choose(discard) {
+		g.move(zoneMove{id: o.Object, enters: objectState{zone: zoneGraveyard}})
+	}
+	g.endSimultaneous()
+}
+
+// hasNoMaximumHandSize reports whether a permanent the player controls gives them no maximum hand size (402.2, 613.11), which a permanent that has lost its abilities doesn't (613.1f).
+func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
+	return slices.ContainsFunc(g.withAbilities(), func(id ObjectID) bool {
+		return g.controller(id) == p && g.faceUp(id).Statics.NoMaximumHandSize
+	})
+}
+
+// maximumHandSize is a player's maximum hand size, normally seven (402.2).
+const maximumHandSize = 7
 
 // givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
 // if p has left it by then (800.4a, 800.4j). While a spell or ability resolves, no player receives priority, whatever its instructions have a player do (608.2g),

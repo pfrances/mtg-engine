@@ -75,4 +75,7 @@ const (
 	ActionPutIntoHand
 	// ActionShuffle is whether a player shuffles their library when the text says they may (701.24a).
 	ActionShuffle
+	// ActionDiscard is discarding cards from a hand (701.9a), as the active player does down to their maximum hand size (514.1):
+	// the options are the cards in it, and those chosen are put into their owner's graveyard (701.9b).
+	ActionDiscard
 )

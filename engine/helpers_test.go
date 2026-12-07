@@ -301,3 +301,20 @@ func mustTapForMana(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.O
 func allColors() []engine.Color {
 	return []engine.Color{engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen, engine.ColorColorless}
 }
+
+// fillHand puts cards into the hand of the player until it holds n.
+func fillHand(g *engine.Game, p engine.PlayerID, n int) {
+	basics := []string{"Plains", "Island", "Swamp", "Mountain", "Forest"}
+	for i := 0; len(g.Hand(p)) < n; i++ {
+		engine.PutInHand(g, p, basics[i%len(basics)])
+	}
+}
+
+// objectOptions returns the options that offer the objects, as the engine offers them to a choice of objects.
+func objectOptions(ids []engine.ObjectID) []engine.Option {
+	options := make([]engine.Option, len(ids))
+	for i, id := range ids {
+		options[i] = engine.Option{Kind: engine.OptionKindObject, Object: id}
+	}
+	return options
+}

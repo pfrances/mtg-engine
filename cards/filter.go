@@ -40,6 +40,12 @@ func nontoken(f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
+// token is "token" and what the filter says (111.1).
+func token(f model.ObjectFilter) model.ObjectFilter {
+	f.Token = true
+	return f
+}
+
 // nonAngel is "non-Angel" and what the filter says.
 func nonAngel(f model.ObjectFilter) model.ObjectFilter {
 	f.ExcludedSubtypes = model.ListOf("Angel")
