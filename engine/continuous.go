@@ -96,7 +96,7 @@ func (g *Game) controllers() []PlayerID {
 
 // noteControlChanges returns the function that, once the control-changing effects have changed, notes that each permanent whose controller isn't the one it was
 // in before came under its new controller's control this turn, which they haven't controlled continuously since their most recent turn began (302.6).
-// It is removed from combat (506.4).
+// Each of them leaves combat too (506.4).
 // It is for a change that adds or ends effects without changing the battlefield; if active is false, no effect that changes control is involved and it does nothing.
 func (g *Game) noteControlChanges(active bool) func() {
 	if !active {

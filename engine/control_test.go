@@ -197,3 +197,109 @@ func TestRule800_4a_ControlEffectsGivingControlToAPlayerWhoLeftEnd(t *testing.T)
 		t.Errorf("Permanents(1) = %q, want Sol Ring back with its owner", permanentNames(g, 1))
 	}
 }
+
+// TestRule115_1_ArchmagesCharmCantTargetAPermanentWithManaValueTwoOrAnyLand checks 115.1, 601.2c: the third mode targets a nonland permanent with mana value 1 or less,
+// so it can't be cast at a Grizzly Bears, whose mana value is 2, or at a land, even an artifact one.
+func TestRule115_1_ArchmagesCharmCantTargetAPermanentWithManaValueTwoOrAnyLand(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"Grizzly Bears", "Seat of the Synod"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			target := engine.PutOntoBattlefield(g, 1, name)
+			charm := engine.PutInHand(g, 0, "Archmage's Charm")[0]
+			for range 3 {
+				engine.AddMana(g, 0, engine.ColorBlue)
+			}
+			choices := engine.CastChoices{Modes: []int{2}, Targets: oneEach(engine.TargetObject(target))}
+			if err := g.CastSpell(0, charm, choices); err == nil {
+				t.Errorf("CastSpell(0, Archmage's Charm, %+v) = nil, want an error: %s isn't a legal target", choices, name)
+			}
+		})
+	}
+}
+
+// TestRule608_2b_ArchmagesCharmDoesNothingOnceItsTargetIsIllegal checks 608.2b: the spell's only target is gone as it resolves, so it doesn't resolve and its
+// controller gains control of nothing.
+func TestRule608_2b_ArchmagesCharmDoesNothingOnceItsTargetIsIllegal(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	stealWithCharm(t, g, 0, rats)
+	g.PassPriority()
+	mustCastWith(t, g, 1, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(rats))}, engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+	passAll(g)
+
+	if got := names(g, g.Graveyard(1)); !slices.Contains(got, "Typhoid Rats") {
+		t.Fatalf("Graveyard(1) = %q, want Typhoid Rats destroyed by Heartless Act", got)
+	}
+	if got := permanentNames(g, 0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %q, want none", got)
+	}
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Archmage's Charm") || len(g.Stack()) != 0 {
+		t.Errorf("Graveyard(0) = %q, Stack() = %q, want Archmage's Charm in the graveyard and an empty stack", got, names(g, g.Stack()))
+	}
+}
+
+// TestRule603_10a_ACreatureStolenFromItsOwnerDiesUnderItsThief checks 603.10a, 608.2h: a creature that dies under the control of the player who stole it is a creature that
+// player controlled as it died, so Zulaport Cutthroat, which they own, triggers, and not for its owner.
+func TestRule603_10a_ACreatureStolenFromItsOwnerDiesUnderItsThief(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	stealWithCharm(t, g, 0, rats)
+	passAll(g)
+	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(rats))}, engine.ColorBlack, engine.ColorBlack)
+	passAll(g) // Heartless Act resolves: Typhoid Rats dies, and Zulaport Cutthroat triggers
+	passAll(g)
+
+	if got := g.Life(0); got != 41 {
+		t.Errorf("Life(0) = %d, want 41: Zulaport Cutthroat triggered for the creature its controller stole", got)
+	}
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+}
+
+// TestRule613_1b_AStolenStaticAbilityServesItsNewController checks 613.1b, 604.2: "you" in the static ability of Galerider Sliver is the player who controls it as layer 2
+// has made it, so it gives flying to the Slivers that player controls, itself included.
+func TestRule613_1b_AStolenStaticAbilityServesItsNewController(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	sliver := engine.PutOntoBattlefield(g, 1, "Galerider Sliver")
+	stealWithCharm(t, g, 0, sliver)
+	passAll(g)
+
+	if !engine.HasKeyword(g, sliver, engine.KeywordFlying) {
+		t.Errorf("Galerider Sliver has flying = false, want true: it's a Sliver its new controller controls")
+	}
+}
+
+// TestRule302_6_ACreatureStolenAndTakenBackTheSameTurnIsSummoningSick checks 302.6: a creature whose controller changes twice in a turn hasn't been under its final
+// controller's control since their most recent turn began, even if they are its owner.
+func TestRule302_6_ACreatureStolenAndTakenBackTheSameTurnIsSummoningSick(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
+	g.PassPriority()
+	stealWithCharm(t, g, 1, rats)
+	passAll(g)
+	stealWithCharm(t, g, 0, rats)
+	passAll(g)
+	if !controls(g, 0, rats) {
+		t.Fatalf("Permanents(0) = %q, want Typhoid Rats taken back", permanentNames(g, 0))
+	}
+	mustReachDeclareAttackers(t, g)
+
+	if p, ok := g.DeclaringPlayer(); ok {
+		t.Errorf("DeclaringPlayer() = %d, true, want none: Typhoid Rats came back under player 0's control this turn", p)
+	}
+}

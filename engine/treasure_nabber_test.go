@@ -52,3 +52,51 @@ func TestRule603_2_TreasureNabberTriggersOnlyForAnOpponentTappingAnArtifact(t *t
 		t.Errorf("Stack() = %q after an opponent tapped an Island, want none", names(g, got))
 	}
 }
+
+// TestRule611_2a_TreasureNabberTriggeredOnAnOpponentsTurnEndsAtTheEndOfItsControllersNextTurn checks 611.2a: "your next turn" is the next turn of the Nabber's controller,
+// who isn't the active player when it triggers, so they keep the artifact through the turns of the others before it.
+func TestRule611_2a_TreasureNabberTriggeredOnAnOpponentsTurnEndsAtTheEndOfItsControllersNextTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
+	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustTapForMana(t, g, 1, ring)
+	passAll(g)
+
+	if !controls(g, 0, ring) {
+		t.Fatalf("Permanents(0) = %q, want Sol Ring player 0's", permanentNames(g, 0))
+	}
+	mustPassUntil(t, g, 4, engine.StepEnd)
+	if !controls(g, 0, ring) {
+		t.Errorf("Permanents(0) = %q, want Sol Ring still theirs at the end of turn 4: their next turn is the fifth", permanentNames(g, 0))
+	}
+	mustPassUntil(t, g, 5, engine.StepEnd)
+	if !controls(g, 0, ring) {
+		t.Errorf("Permanents(0) = %q, want Sol Ring still theirs during their next turn", permanentNames(g, 0))
+	}
+	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	if !controls(g, 1, ring) {
+		t.Errorf("Permanents(1) = %q, want Sol Ring back with player 1 once their next turn ended", permanentNames(g, 1))
+	}
+}
+
+// TestRule605_1a_TreasureNabberTriggersForAnArtifactLandTappedForMana checks 605.1a, 603.2: a land that is also an artifact is an artifact an opponent taps for mana.
+func TestRule605_1a_TreasureNabberTriggersForAnArtifactLandTappedForMana(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
+	seat := engine.PutOntoBattlefield(g, 1, "Seat of the Synod")
+	g.PassPriority()
+	mustTapForMana(t, g, 1, seat)
+	passAll(g)
+
+	if !controls(g, 0, seat) {
+		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Seat of the Synod player 0's", permanentNames(g, 0), permanentNames(g, 1))
+	}
+	if got := g.ManaInPool(1, engine.ColorBlue); got != 1 {
+		t.Errorf("blue mana in player 1's pool = %d, want 1", got)
+	}
+}
