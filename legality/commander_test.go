@@ -14,6 +14,8 @@ const (
 	surfer  = "Silver Surfer, Galactus's Herald"
 	elmar   = "Elmar, Ulvenwald Informant"  // red and green, partner—Friends forever
 	sophina = "Sophina, Spearsage Deserter" // red and white, partner—Friends forever
+
+	jaheira, raisedByGiants = "Jaheira, Friend of the Forest", "Raised by Giants" // a green creature that chooses a Background, and a green legendary Background
 )
 
 // thaliaDeck returns a Commander deck of Thalia and the other cards.
@@ -59,6 +61,7 @@ func TestRule903_5b_ACommanderDeckHasOneOfEachCardExceptBasicLands(t *testing.T)
 		want []found
 	}{
 		{name: "one_of_a_card", deck: thaliaDeck([]string{"Swords to Plowshares"}, copies("Plains", 98)), want: nil},
+		{name: "two_of_a_nonbasic_land", deck: thaliaDeck(copies("Ancient Tomb", 2), copies("Plains", 97)), want: []found{{Rule: "903.5b", Cards: []string{"Ancient Tomb"}}}},
 		{name: "two_of_a_card", deck: thaliaDeck(copies("Swords to Plowshares", 2), copies("Plains", 97)), want: []found{{Rule: "903.5b", Cards: []string{"Swords to Plowshares"}}}},
 		{name: "the_commander_again", deck: thaliaDeck([]string{thalia}, copies("Plains", 98)), want: []found{{Rule: "903.5b", Cards: []string{thalia}}}},
 	}
@@ -179,6 +182,8 @@ func TestRule903_3_ACommanderDeckIsLedByCommandersThatCanBeOnes(t *testing.T) {
 		{name: "not_legendary", commanders: []string{"Grizzly Bears"}, land: "Forest", want: []found{{Rule: "903.3", Cards: []string{"Grizzly Bears"}}}},
 		{name: "not_a_creature", commanders: []string{"Swords to Plowshares"}, land: "Plains", want: []found{{Rule: "903.3", Cards: []string{"Swords to Plowshares"}}}},
 		{name: "a_pair", commanders: []string{elmar, sophina}, land: "Mountain", want: nil},
+		{name: "a_commander_and_a_background", commanders: []string{jaheira, raisedByGiants}, land: "Forest", want: nil},
+		{name: "a_background_alone", commanders: []string{raisedByGiants}, land: "Forest", want: []found{{Rule: "903.3", Cards: []string{raisedByGiants}}}},
 		{name: "a_pair_that_cant_pair", commanders: []string{thalia, surfer}, land: "Plains", want: []found{{Rule: "702.124a", Cards: []string{thalia, surfer}}}},
 		{name: "three_commanders", commanders: []string{elmar, sophina, thalia}, land: "Mountain", want: []found{{Rule: "702.124g", Cards: []string{elmar, sophina, thalia}}}},
 	}
@@ -237,6 +242,11 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 			name: "a_colorless_commander_and_two_land_types",
 			deck: legality.Deck{Commanders: []string{surfer}, Main: cardList(copies("Forest", 30), copies("Mountain", 29))},
 			want: []found{{Rule: "903.12e", Cards: []string{"Forest", "Mountain"}}},
+		},
+		{
+			name: "a_colorless_commander_and_a_nonbasic_land_with_a_basic_land_type",
+			deck: legality.Deck{Commanders: []string{surfer}, Main: cardList([]string{"Dryad Arbor"}, copies("Mountain", 58))},
+			want: []found{{Rule: "903.5c", Cards: []string{"Dryad Arbor"}}, {Rule: "903.5d", Cards: []string{"Dryad Arbor"}}},
 		},
 		{name: "a_commander_of_a_color_and_a_land_of_another", deck: thaliaDeck([]string{"Forest"}, copies("Plains", 58)), want: []found{{Rule: "903.5d", Cards: []string{"Forest"}}}},
 	}

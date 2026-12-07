@@ -14,22 +14,24 @@ func TestRule100_2a_AConstructedDeckHasAtLeastSixtyCards(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		cards int
-		want  []found
+		cards     int
+		sideboard int
+		want      []found
 	}{
 		{cards: 59, want: []found{{Rule: "100.2a"}}},
+		{cards: 50, sideboard: 10, want: []found{{Rule: "100.2a"}}},
 		{cards: 60, want: nil},
 		{cards: 61, want: nil},
 		{cards: 200, want: nil},
 	}
 	for _, tc := range tests {
-		t.Run(fmt.Sprintf("%d_cards", tc.cards), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%d_cards_and_%d_in_the_sideboard", tc.cards, tc.sideboard), func(t *testing.T) {
 			t.Parallel()
 
-			got := mustCheck(t, legality.Constructed, legality.Deck{Main: copies("Forest", tc.cards)})
+			got := mustCheck(t, legality.Constructed, legality.Deck{Main: copies("Forest", tc.cards), Sideboard: copies("Forest", tc.sideboard)})
 
 			if diff := cmp.Diff(tc.want, got); diff != "" {
-				t.Errorf("Check(Constructed, %d Forests) mismatch (-want +got):\n%s", tc.cards, diff)
+				t.Errorf("Check(Constructed, %d Forests and %d in the sideboard) mismatch (-want +got):\n%s", tc.cards, tc.sideboard, diff)
 			}
 		})
 	}
@@ -47,6 +49,7 @@ func TestRule100_2a_AConstructedDeckHasNoMoreThanFourOfACardExceptBasicLands(t *
 		{name: "four_of_a_card", main: cardList(copies("Grizzly Bears", 4), copies("Forest", 56)), want: nil},
 		{name: "five_of_a_card", main: cardList(copies("Grizzly Bears", 5), copies("Forest", 55)), want: []found{{Rule: "100.2a", Cards: []string{"Grizzly Bears"}}}},
 		{name: "many_basic_lands", main: copies("Forest", 60), want: nil},
+		{name: "five_of_a_nonbasic_land", main: cardList(copies("Ancient Tomb", 5), copies("Forest", 55)), want: []found{{Rule: "100.2a", Cards: []string{"Ancient Tomb"}}}},
 		{name: "two_cards_over", main: cardList(copies("Grizzly Bears", 5), copies("Dismember", 5), copies("Forest", 50)), want: []found{{Rule: "100.2a", Cards: []string{"Grizzly Bears", "Dismember"}}}},
 	}
 	for _, tc := range tests {
@@ -122,7 +125,7 @@ func TestCheckReportsEveryViolationAndUnknownCards(t *testing.T) {
 	t.Parallel()
 
 	deck := legality.Deck{
-		Main:      cardList(copies("Grizzly Bears", 5), copies("Forest", 10), []string{"Not A Card"}),
+		Main:      cardList(copies("Grizzly Bears", 5), copies("Forest", 10), copies("Not A Card", 2)),
 		Sideboard: copies("Forest", 16),
 	}
 
