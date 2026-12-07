@@ -15,6 +15,27 @@ func (c *counters) each() (one counters) {
 	return one
 }
 
+// hasKeywordCounters reports whether the object has a keyword counter on it (122.1b), whose effect is one of the layers (613.1f).
+func (o *object) hasKeywordCounters() bool {
+	for kind, n := range o.counters {
+		if _, ok := CounterKind(kind).Keyword(); ok && n > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// keywordCounterEffects returns the effects of the keyword counters on the object, the row of the table: each kind of counter gives its keyword to the object alone
+// in layer 6 (122.1b, 613.1f), with the timestamp of its counters (613.7c). The effects have started, as a resolution's have.
+func (o *object) keywordCounterEffects(row, rows int) (effects []layeredEffect) {
+	for kind, n := range o.counters {
+		if keyword, ok := CounterKind(kind).Keyword(); ok && n > 0 {
+			effects = append(effects, becoming(&model.LayeredEffect{AddKeywords: model.NewKeywordSet(keyword)}, o.counterStamps[kind], row, rows))
+		}
+	}
+	return effects
+}
+
 // Counters returns the number of counters of the kind on the object (122.1); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Counters(id ObjectID, kind CounterKind) int {
@@ -68,8 +89,11 @@ func (g *Game) putCounters(p model.ProposedCounters) {
 
 // addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects: only [Game.putCounters] and the setup of a test call it.
 func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
-	g.objects[id].counters[kind] += n
-	g.layersChanged() // 613.4c
+	o := &g.objects[id]
+	o.counters[kind] += n
+	g.clock++
+	o.counterStamps[kind] = g.clock // 613.7c: every counter of the kind has the timestamp of the new one
+	g.layersChanged()               // 613.4c, 613.1f
 }
 
 // removeCounters removes n counters of the kind from the object (122.1, 704.5q); every removal goes through it.

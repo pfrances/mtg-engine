@@ -80,6 +80,8 @@ type object struct {
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
 	counters     counters
+	// counterStamps is the timestamp of the counters of each kind: the time the last one was put on it (613.7c).
+	counterStamps [len(counters{})]int
 	// goadedBy is the set of the players who goaded it, until their next turn (701.15a), by bit.
 	// TODO: have a goaded creature attack, and another player, if able (701.15b, 508.1d).
 	goadedBy uint32
@@ -192,7 +194,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them ([Game.layeredEffects]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil && !g.hasConditionalEffects() { // a condition reads other objects
+	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])

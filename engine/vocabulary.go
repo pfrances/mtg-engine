@@ -88,6 +88,9 @@ const (
 	CounterKindPoison           = model.CounterKindPoison
 	CounterKindPlusOnePlusOne   = model.CounterKindPlusOnePlusOne
 	CounterKindCharge           = model.CounterKindCharge
+	CounterKindFlying           = model.CounterKindFlying
+	CounterKindIndestructible   = model.CounterKindIndestructible
+	CounterKindTrample          = model.CounterKindTrample
 	TargetKindPermanent         = model.TargetKindPermanent
 	TargetKindSpell             = model.TargetKindSpell
 	TargetKindPlayer            = model.TargetKindPlayer
