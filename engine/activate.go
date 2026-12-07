@@ -45,7 +45,8 @@ var ErrNoActivatedAbility = errors.New("permanent has no such activated ability"
 // ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4).
 var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
 
-// ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has (118.3).
+// ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has,
+// or than there are among the permanents the cost names (118.3).
 var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
@@ -191,8 +192,14 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
-	if ra := c.RemoveCountersAmong; ra.N > 0 && len(g.countersAmong(p, id, ra)) < ra.N {
-		return ErrNotEnoughCounters // 118.3
+	if ra := c.RemoveCountersAmong; ra.N > 0 {
+		available := g.countersAmong(p, id, ra)
+		if len(available) < ra.N {
+			return ErrNotEnoughCounters // 118.3
+		}
+		if !hasEach(available, c.removed) {
+			return ErrNotEnoughCounters // 601.2h: a counter it named is gone, with its permanent or otherwise
+		}
 	}
 	return nil
 }
@@ -200,15 +207,42 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 // countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
 // that is on them, which is every counter they could name.
 func (g *Game) countersAmong(p PlayerID, source ObjectID, c model.CountersAmongCost) []Option {
+	return g.counterOptions(g.view(source, p).matching(g.battlefield, c.Filter)...)
+}
+
+// counterOptions returns one option of [OptionKindCounter] for each counter on the objects.
+func (g *Game) counterOptions(ids ...ObjectID) []Option {
 	var options []Option
-	for _, id := range g.view(source, p).matching(g.battlefield, c.Filter) {
+	for _, id := range ids {
 		for kind, n := range g.objects[id].counters {
 			for range n {
-				options = append(options, Option{Kind: OptionKindCounter, Object: id, Count: CounterKind(kind)})
+				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: CounterKind(kind)})
 			}
 		}
 	}
 	return options
+}
+
+// removeChosenCounters removes the counters of the options, one each, all at once (122.1, 603.10a).
+func (g *Game) removeChosenCounters(options []Option) {
+	g.beginSimultaneous()
+	for _, o := range options {
+		g.removeCounters(o.Object, o.Counter, 1)
+	}
+	g.endSimultaneous()
+}
+
+// hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
+func hasEach(available, wanted []Option) bool {
+	left := slices.Clone(available)
+	for _, w := range wanted {
+		i := slices.Index(left, w)
+		if i < 0 {
+			return false
+		}
+		left = slices.Delete(left, i, i+1)
+	}
+	return true
 }
 
 // announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the cost with them. If there are fewer than the cost
@@ -237,11 +271,7 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 	if rc := c.RemoveCounters; rc.N > 0 {
 		g.removeCounters(id, rc.Kind, rc.N)
 	}
-	g.beginSimultaneous()
-	for _, o := range c.removed {
-		g.removeCounters(o.Object, o.Count, 1)
-	}
-	g.endSimultaneous()
+	g.removeChosenCounters(c.removed)
 	if c.SacrificeSelf {
 		g.sacrificeAsCost(id)
 	}

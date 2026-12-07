@@ -28,13 +28,13 @@ type Choice struct {
 
 // Option is something a player can choose.
 type Option struct {
-	Kind   OptionKind
-	Object ObjectID    // an object, the one a counter is on, or the source of a triggered ability
-	Player PlayerID    // a player
-	Number int         // a number; for a text, its index among those listed; for a triggered ability, its ID
-	Color  Color       // a color, or the type of a mana
-	Count  CounterKind // the kind of a counter
-	Text   string      // a mode, or another option a text lists; for a triggered ability, its condition
+	Kind    OptionKind
+	Object  ObjectID    // an object, the one a counter is on, or the source of a triggered ability
+	Player  PlayerID    // a player
+	Number  int         // a number; for a text, its index among those listed; for a triggered ability, its ID
+	Color   Color       // a color, or the type of a mana
+	Counter CounterKind // the kind of a counter
+	Text    string      // a mode, or another option a text lists; for a triggered ability, its condition
 }
 
 // OptionKind is what an option is, which decides which fields of it mean something.

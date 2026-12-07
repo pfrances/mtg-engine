@@ -33,8 +33,10 @@ type Cost struct {
 
 // CountersAmongCost is a number of counters to remove as a cost from among the permanents that match a filter; its zero value is none.
 type CountersAmongCost struct {
-	N      int
-	Filter *ObjectFilter // seen from the permanent whose ability it is, for its controller: "other artifacts and creatures you control" is Another, Controller and Types
+	// N is how many counters to remove, of any kinds, from among the permanents.
+	N int
+	// Filter is what the permanents match, seen from the permanent whose ability it is, for its controller: "other artifacts and creatures you control" is Another, Controller and Types.
+	Filter *ObjectFilter
 }
 
 // actsOnItsPermanent reports whether the cost is one only an activated ability can have (602.1b): it taps, sacrifices, or removes counters from the permanent whose ability it is,

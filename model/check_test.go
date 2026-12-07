@@ -499,7 +499,7 @@ func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) 
 	}
 }
 
-// TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich checks 118.3 that an activated ability whose cost removes counters from among permanents
+// TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich checks (issue 84) that an activated ability whose cost removes counters from among permanents
 // is rejected unless it says how many, more than none, and which permanents.
 func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich(t *testing.T) {
 	t.Parallel()

@@ -455,17 +455,9 @@ func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
 		return 0
 	}
 	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
-	for kind, count := range r.g.objects[id].counters {
-		for range count {
-			c.Options = append(c.Options, Option{Kind: OptionKindCounter, Object: id, Count: CounterKind(kind)})
-		}
-	}
+	c.Options = r.g.counterOptions(id)
 	removed := r.choose(r.you, c)
-	r.g.beginSimultaneous()
-	for _, o := range removed {
-		r.g.removeCounters(id, o.Count, 1)
-	}
-	r.g.endSimultaneous()
+	r.g.removeChosenCounters(removed)
 	return len(removed)
 }
 
