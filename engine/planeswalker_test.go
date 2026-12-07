@@ -110,29 +110,40 @@ func TestRule704_5i_PlaneswalkerWithZeroLoyaltyIsPutIntoItsOwnersGraveyard(t *te
 	}
 }
 
-// callWalkerCard is Call Walker, which a test puts in the catalog.
-//
-// Create a Jace Beleren token.
-func callWalkerCard() *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: "Call Walker"}, model.Do(func(ctx model.Ctx) { ctx.CreateTokens(jaceBeleren(), 1) }))
+const triumphantReckoning = "Triumphant Reckoning"
+
+// triumphantReckoningCard is Triumphant Reckoning.
+func triumphantReckoningCard() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name: triumphantReckoning, ManaCost: model.ManaCost{Generic: 6, Symbols: model.Mana{model.ColorWhite: 3}},
+		Oracle: "Return all artifact, enchantment, and planeswalker cards from your graveyard to the battlefield.",
+	}, model.Do(func(ctx model.Ctx) {
+		ctx.PutOntoBattlefield(ctx.Graveyard(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment, model.CardTypePlaneswalker)})...)
+	}))
 }
 
-// TestRule306_5b_APlaneswalkerTokenEntersWithLoyaltyCountersEqualToItsPrintedLoyalty checks 306.5b, 111.1: player 1's Call Walker creates a Jace Beleren token, a planeswalker
-// that enters the battlefield without being cast, with three loyalty counters.
-func TestRule306_5b_APlaneswalkerTokenEntersWithLoyaltyCountersEqualToItsPrintedLoyalty(t *testing.T) {
+// TestRule306_5b_APlaneswalkerThatEntersWithoutBeingCastEntersWithLoyaltyCountersEqualToItsPrintedLoyalty checks 306.5b: player 1's Triumphant Reckoning returns the Jace Beleren in their
+// graveyard to the battlefield, a planeswalker that enters without being cast, with three loyalty counters.
+func TestRule306_5b_APlaneswalkerThatEntersWithoutBeingCastEntersWithLoyaltyCountersEqualToItsPrintedLoyalty(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 1, nil, jaceBeleren(), callWalkerCard())
-	before := g.Permanents(1)
+	g := newPlayerGame(t, 1, nil, jaceBeleren(), triumphantReckoningCard())
+	engine.PutInGraveyard(g, 1, jace)
 
-	mustCastWith(t, g, 1, "Call Walker", engine.CastChoices{})
+	white, generic := engine.ColorWhite, engine.ColorColorless
+	mustCastWith(t, g, 1, triumphantReckoning, engine.CastChoices{}, white, white, white, generic, generic, generic, generic, generic, generic)
 	resolveStack(t, g)
 
-	created := slices.DeleteFunc(g.Permanents(1), func(id engine.ObjectID) bool { return slices.Contains(before, id) })
-	if len(created) != 1 || g.Name(created[0]) != jace {
-		t.Fatalf("Permanents(1) = %q, want a Jace Beleren token created", permanentNames(g, 1))
+	var walker engine.ObjectID
+	for _, id := range g.Permanents(1) {
+		if g.Name(id) == jace {
+			walker = id
+		}
 	}
-	if got := g.Counters(created[0], engine.CounterKindLoyalty); got != jaceLoyalty {
-		t.Errorf("loyalty counters on the Jace Beleren token = %d, want %d", got, jaceLoyalty)
+	if walker == 0 {
+		t.Fatalf("Permanents(1) = %q, want Jace Beleren returned from the graveyard", permanentNames(g, 1))
+	}
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != jaceLoyalty {
+		t.Errorf("loyalty counters on Jace Beleren = %d, want %d", got, jaceLoyalty)
 	}
 }

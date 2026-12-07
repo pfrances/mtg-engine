@@ -159,53 +159,86 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 	}
 }
 
-// grantManaCard is a sorcery a test puts in the catalog under the name, which gives the target permanent, until end of turn, "{T}: Add" the mana.
-func grantManaCard(name string, mana model.Mana) *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: name}, model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
-		ctx.Become(model.LayeredEffect{AddManaAbility: model.AddsMana(mana)}, model.UntilEndOfTurn, targets...)
-	}))
-}
-
-// tripleRock is Triple Rock, which a test puts in the catalog: an artifact with three abilities, the first a mana ability, so that the slice of its abilities has room to spare.
-//
-// {T}: Add {C}.
-// {9}: Do nothing.
-// {9}: Do nothing.
-func tripleRock() *model.OracleCard {
-	nothing := model.ActivatedAbility{Cost: model.Cost{Mana: model.Generic(9)}, Effect: model.Do(func(model.Ctx) {})}
+// citanulHierophantsCard is Citanul Hierophants.
+func citanulHierophantsCard() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: "Triple Rock", Types: model.NewTypeSet(model.CardTypeArtifact), ManaAbility: model.AddsMana(model.Mana{model.ColorColorless: 1}),
-		Activated: []model.ActivatedAbility{nothing, nothing},
+		Name: "Citanul Hierophants", ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}},
+		Oracle: "Creatures you control have \"{T}: Add {G}.\"",
+		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Druid"), Power: 3, Toughness: 2,
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
+			},
+			AddManaAbility: model.AddsMana(model.Mana{model.ColorGreen: 1}),
+		}}},
 	})
 }
 
-// TestRule613_1f_TwoPermanentsOfTheSameCardEachHaveTheManaAbilityTheirOwnEffectGave checks 613.1f, 605.1a: player 0 gives one of their two Triple Rocks "{T}: Add {R}" and the other
-// "{T}: Add {G}", each in addition to its three abilities; tapping each for the fourth adds the mana its own effect gave, and a third Triple Rock, which was given none, has no fourth.
+// cryptolithRiteCard is Cryptolith Rite.
+func cryptolithRiteCard() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Cryptolith Rite", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}},
+		Oracle: "Creatures you control have \"{T}: Add one mana of any color.\"",
+		Types:  model.NewTypeSet(model.CardTypeEnchantment),
+		Statics: model.Statics{Layered: []model.LayeredEffect{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
+			},
+			AddManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
+		}}},
+	})
+}
+
+// piaNalaarCard is Pia Nalaar, a creature with three abilities, so that the slice of its abilities has room to spare.
+//
+// Left out: the effects of all three abilities.
+func piaNalaarCard() *model.OracleCard {
+	nothing := model.Do(func(model.Ctx) {})
+	artifact := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}
+	return model.Permanent(model.CopiableValues{
+		Name: "Pia Nalaar", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Oracle: "When Pia Nalaar enters, create a 1/1 colorless Thopter artifact creature token with flying.\n" +
+			"{1}{R}: Target artifact creature gets +1/+0 until end of turn.\n" +
+			"{1}, Sacrifice an artifact: Target creature can't block this turn.",
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Artificer"), Power: 2, Toughness: 2,
+		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), nothing).Paragraph(1)},
+		Activated: []model.ActivatedAbility{
+			{Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}}, Effect: nothing},
+			{Cost: model.Cost{Mana: model.Generic(1), SacrificeN: model.SacrificeCost{N: 1, Filter: &artifact}}, Effect: nothing},
+		},
+	})
+}
+
+// TestRule613_1f_TwoPermanentsOfTheSameCardEachHaveTheManaAbilityTheirOwnEffectGave checks 613.1f, 605.1a: player 0's Pia Nalaar has "{T}: Add {G}" from their Citanul Hierophants and
+// player 1's "{T}: Add one mana of any color" from their Cryptolith Rite, each in addition to its three abilities; tapping each for the fourth adds the mana its own effect gave,
+// and player 2's, which was given none, has no fourth.
 func TestRule613_1f_TwoPermanentsOfTheSameCardEachHaveTheManaAbilityTheirOwnEffectGave(t *testing.T) {
 	t.Parallel()
 
 	const given = 3 // the index of the ability an effect adds after the three the card has
-	g := newPlayerGame(t, 0, nil, tripleRock(), grantManaCard("Gift of Fire", model.Mana{model.ColorRed: 1}), grantManaCard("Gift of Growth", model.Mana{model.ColorGreen: 1}))
-	engine.PutOntoBattlefield(g, 0, "Opalescence") // a static layered effect on the battlefield has every permanent computed in one table
-	first, second, third := engine.PutOntoBattlefield(g, 0, "Triple Rock"), engine.PutOntoBattlefield(g, 0, "Triple Rock"), engine.PutOntoBattlefield(g, 0, "Triple Rock")
-	mustCastWith(t, g, 0, "Gift of Fire", engine.CastChoices{Targets: oneEach(engine.TargetObject(first))}, engine.ColorColorless)
-	resolveStack(t, g)
-	mustCastWith(t, g, 0, "Gift of Growth", engine.CastChoices{Targets: oneEach(engine.TargetObject(second))}, engine.ColorColorless)
-	resolveStack(t, g)
+	g := newPlayerGame(t, 0, nil, piaNalaarCard(), citanulHierophantsCard(), cryptolithRiteCard())
+	engine.PutOntoBattlefield(g, 0, "Citanul Hierophants")
+	engine.PutOntoBattlefield(g, 1, "Cryptolith Rite")
+	first, second, third := engine.PutOntoBattlefield(g, 0, "Pia Nalaar"), engine.PutOntoBattlefield(g, 1, "Pia Nalaar"), engine.PutOntoBattlefield(g, 2, "Pia Nalaar")
 
 	if err := g.TapForMana(0, first, engine.ManaChoice{Ability: given}); err != nil {
-		t.Fatalf("TapForMana(0, the first Triple Rock, the ability {R} it was given) returned unexpected error: %v", err)
+		t.Fatalf("TapForMana(0, the first Pia Nalaar, the ability {G} it was given) returned unexpected error: %v", err)
 	}
-	if got, other := g.ManaInPool(0, engine.ColorRed), g.ManaInPool(0, engine.ColorGreen); got != 1 || other != 0 {
-		t.Errorf("red, green mana in player 0's pool after tapping the first Triple Rock = %d, %d, want 1, 0", got, other)
+	if got, other := g.ManaInPool(0, engine.ColorGreen), g.ManaInPool(0, engine.ColorRed); got != 1 || other != 0 {
+		t.Errorf("green, red mana in player 0's pool after tapping the first Pia Nalaar = %d, %d, want 1, 0", got, other)
 	}
-	if err := g.TapForMana(0, second, engine.ManaChoice{Ability: given}); err != nil {
-		t.Fatalf("TapForMana(0, the second Triple Rock, the ability {G} it was given) returned unexpected error: %v", err)
+	g.PassPriority() // player 0 passes priority to player 1
+	if err := g.TapForMana(1, second, engine.ManaChoice{Ability: given, Color: engine.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(1, the second Pia Nalaar, the ability of any color it was given) returned unexpected error: %v", err)
 	}
-	if got, other := g.ManaInPool(0, engine.ColorRed), g.ManaInPool(0, engine.ColorGreen); got != 1 || other != 1 {
-		t.Errorf("red, green mana in player 0's pool after tapping the second Triple Rock too = %d, %d, want 1, 1", got, other)
+	if got, other := g.ManaInPool(1, engine.ColorRed), g.ManaInPool(1, engine.ColorGreen); got != 1 || other != 0 {
+		t.Errorf("red, green mana in player 1's pool after tapping the second Pia Nalaar = %d, %d, want 1, 0", got, other)
 	}
-	if err := g.TapForMana(0, third, engine.ManaChoice{Ability: given}); !errors.Is(err, engine.ErrNoManaAbility) {
-		t.Errorf("TapForMana(0, the third Triple Rock, a fourth ability) error = %v, want %v: nothing gave it one", err, engine.ErrNoManaAbility)
+	if got := g.ManaInPool(0, engine.ColorGreen); got != 1 {
+		t.Errorf("green mana in player 0's pool after tapping the second Pia Nalaar too = %d, want 1", got)
+	}
+	g.PassPriority() // player 1 passes priority to player 2
+	if err := g.TapForMana(2, third, engine.ManaChoice{Ability: given}); !errors.Is(err, engine.ErrNoManaAbility) {
+		t.Errorf("TapForMana(2, the third Pia Nalaar, a fourth ability) error = %v, want %v: nothing gave it one", err, engine.ErrNoManaAbility)
 	}
 }

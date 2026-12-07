@@ -41,41 +41,47 @@ func TestRule120_3c_DamageDealtToAPlaneswalkerRemovesThatManyLoyaltyCounters(t *
 	}
 }
 
-const animatedWalker = "Animated Walker"
+const kaito = "Kaito, Bane of Nightmares"
 
-// animatedWalkerCard is Animated Walker, which a test puts in the catalog: a planeswalker that is a 4/4 creature in addition.
+// kaitoCard is Kaito, Bane of Nightmares, a planeswalker that is a 3/4 creature during its controller's turn.
 //
-// Animated Walker is a creature in addition to its other types and has base power and toughness 4/4.
-func animatedWalkerCard() *model.OracleCard {
+// Left out: ninjutsu, hexproof, the Ninja subtype, the condition that it has a loyalty counter, and its three loyalty abilities.
+func kaitoCard() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: animatedWalker, ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
-		Types: model.NewTypeSet(model.CardTypePlaneswalker), Loyalty: 5,
+		Name: kaito, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}},
+		Oracle: "Ninjutsu {1}{U}{B} ({1}{U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\n" +
+			"During your turn, as long as Kaito has one or more loyalty counters on him, he's a 3/4 Ninja creature and has hexproof.\n" +
+			"+1: You get an emblem with \"Ninjas you control get +1/+1.\"\n" +
+			"0: Surveil 2. Then draw a card for each opponent who lost life this turn.\n" +
+			"−2: Tap target creature. Put two stun counters on it.",
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker), Subtypes: model.ListOf("Kaito"), Loyalty: 4,
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
-			Objects:  func(v model.View, o model.Object) bool { return o.ID == v.Source() },
+			Objects:  func(v model.View, o model.Object) bool { return o.ID == v.Source() && o.Controller == v.Players()[0] },
 			AddTypes: model.NewTypeSet(model.CardTypeCreature),
-			SetPT:    func(model.View, model.Object) model.PT { return model.PT{Power: 4, Toughness: 4} },
+			SetPT:    func(model.View, model.Object) model.PT { return model.PT{Power: 3, Toughness: 4} },
 		}}},
 	})
 }
 
-// TestRule120_3c_DamageDealtToACreaturePlaneswalkerRemovesLoyaltyCountersAndIsMarkedOnIt checks 120.3c, 120.3e: player 0's Lightning Strike deals 3 damage to the Animated Walker player 1
-// controls, a 4/4 creature with five loyalty counters: it loses three of them, and 3 damage is marked on it, which doesn't destroy it.
+// TestRule120_3c_DamageDealtToACreaturePlaneswalkerRemovesLoyaltyCountersAndIsMarkedOnIt checks 120.3c, 120.3e: player 1's Lightning Strike deals 3 damage to the Kaito player 0 controls
+// during their turn, a 3/4 creature with four loyalty counters: it loses three of them, and 3 damage is marked on it, which doesn't destroy it.
 func TestRule120_3c_DamageDealtToACreaturePlaneswalkerRemovesLoyaltyCountersAndIsMarkedOnIt(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 0, nil, animatedWalkerCard(), lightningStrikeCard())
-	walker := putWalker(g, 1, animatedWalker, 5)
+	g := newPlayerGame(t, 0, nil, kaitoCard(), lightningStrikeCard())
+	walker := putWalker(g, 0, kaito, 4)
 
-	mustCastWith(t, g, 0, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(walker))}, engine.ColorColorless, engine.ColorRed)
+	g.PassPriority() // player 0, whose turn it is, passes priority to player 1
+	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(walker))}, engine.ColorColorless, engine.ColorRed)
 	resolveStack(t, g)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 2 {
-		t.Errorf("loyalty counters on Animated Walker = %d, want 2", got)
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+		t.Errorf("loyalty counters on Kaito = %d, want 1", got)
 	}
 	if got := g.Damage(walker); got != 3 {
-		t.Errorf("damage on Animated Walker = %d, want 3", got)
+		t.Errorf("damage on Kaito = %d, want 3", got)
 	}
-	if got := permanentNames(g, 1); !slices.Contains(got, animatedWalker) {
-		t.Errorf("Permanents(1) = %q, want Animated Walker, which has 3 damage and 2 loyalty counters left", got)
+	if got := permanentNames(g, 0); !slices.Contains(got, kaito) {
+		t.Errorf("Permanents(0) = %q, want Kaito, which has 3 damage and 1 loyalty counter left", got)
 	}
 }

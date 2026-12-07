@@ -144,50 +144,68 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 }
 
 const (
-	pocketWalker = "Pocket Walker"
-	scout        = "Scout"
+	grist       = "Grist, Voracious Larva"
+	oathOfKaya  = "Oath of Kaya"
+	gristWalker = "Grist, the Plague Swarm"
 )
 
-// pocketWalkerCard is Pocket Walker, which a test puts in the catalog: a planeswalker with mana value 1, which Archmage's Charm can take.
-func pocketWalkerCard() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: pocketWalker, ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
-		Types: model.NewTypeSet(model.CardTypePlaneswalker), Loyalty: 4,
+// gristCard is Grist, Voracious Larva, whose back face, Grist, the Plague Swarm, is a planeswalker that has the mana value 1 of the front (712.6b, 202.3b), which Archmage's Charm can take.
+//
+// Left out: the abilities of both faces.
+func gristCard() *model.OracleCard {
+	front := model.Permanent(model.CopiableValues{
+		Name: grist, ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
+		Oracle:     "Deathtouch\nWhenever Grist or another creature you control enters, if it entered from your graveyard or you cast it from your graveyard, you may pay {G}. If you do, exile Grist, then return it to the battlefield transformed under its owner's control.",
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Insect"),
+		Keywords: model.NewKeywordSet(model.KeywordDeathtouch), Power: 1, Toughness: 2,
 	})
+	back := model.Permanent(model.CopiableValues{
+		Name:       gristWalker,
+		Oracle:     "+1: Create a 1/1 black and green Insect creature token, then mill two cards. Put a deathtouch counter on the token if a black card was milled this way.\n−2: Destroy target artifact or enchantment.\n−6: For each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect.",
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker), Subtypes: model.ListOf("Grist"), Loyalty: 3,
+	})
+	return model.NonmodalDFC(front, back)
 }
 
-// scoutCard is Scout, which a test puts in the catalog.
+// oathOfKayaCard is Oath of Kaya.
 //
-// Whenever a creature attacks a planeswalker, its controller loses 1 life.
-func scoutCard() *model.OracleCard {
+// Left out: the enters trigger.
+func oathOfKayaCard() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: scout, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.WheneverThat(model.Each(func(_ model.View, e model.AttackerDeclared) bool {
-			_, attacksAnObject := e.Attacked.Object()
-			return attacksAnObject
-		}), model.DoThat(func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(1, e.Player) }))},
+		Name: oathOfKaya, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}},
+		Oracle: "When Oath of Kaya enters, it deals 3 damage to any target and you gain 3 life.\n" +
+			"Whenever an opponent attacks a planeswalker you control with one or more creatures, Oath of Kaya deals 2 damage to that player and you gain 2 life.",
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Triggered: []model.TriggeredAbility{model.WheneverThat(
+			model.PlayerAttacks(model.AnOpponent(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypePlaneswalker), Controller: model.ControllerYou})),
+			model.DoThat(func(ctx model.Ctx, attacks model.List[model.AttackerDeclared]) {
+				a, _ := attacks.First()
+				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(a.Player))
+				ctx.GainLife(2, ctx.You())
+			})).Paragraph(2)},
 	})
 }
 
 // TestRule508_1m_AnAttackerIsDeclaredAsAttackingThePlaneswalker checks 508.1m, 508.1b: the creature player 1 declares as an attacker of the Jace Beleren player 0 controls is declared as
-// attacking that planeswalker and not player 0, so Scout's ability, which triggers on a creature attacking a planeswalker, has player 1 lose 1 life; it doesn't for an attack on a player.
+// attacking that planeswalker and not player 0, so the Oath of Kaya player 0 controls, which triggers on an opponent attacking a planeswalker they control, deals 2 damage to player 1 and has player 0 gain 2 life; it doesn't for an attack on a player.
 func TestRule508_1m_AnAttackerIsDeclaredAsAttackingThePlaneswalker(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name          string
-		attackWalker  bool
-		wantLifeOfOne int
+		name           string
+		attackWalker   bool
+		wantLifeOfZero int
+		wantLifeOfOne  int
 	}{
-		{name: "a_planeswalker", attackWalker: true, wantLifeOfOne: 39},
-		{name: "a_player", attackWalker: false, wantLifeOfOne: 40},
+		{name: "a_planeswalker", attackWalker: true, wantLifeOfZero: 42, wantLifeOfOne: 38},
+		{name: "a_player", attackWalker: false, wantLifeOfZero: 40, wantLifeOfOne: 40},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newPlayerGame(t, 1, nil, jaceBeleren(), scoutCard())
-			engine.PutOntoBattlefield(g, 3, scout)
+			g := newPlayerGame(t, 1, nil, jaceBeleren(), oathOfKayaCard())
+			engine.PutOntoBattlefield(g, 0, oathOfKaya)
 			bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, jace, 5)
 			mustReachDeclareAttackers(t, g)
 			attack := engine.Attack{Attacker: bears, Defender: 0}
@@ -201,31 +219,42 @@ func TestRule508_1m_AnAttackerIsDeclaredAsAttackingThePlaneswalker(t *testing.T)
 			if got := g.Life(1); got != tc.wantLifeOfOne {
 				t.Errorf("Life(1) after attacking %s = %d, want %d", tc.name, got, tc.wantLifeOfOne)
 			}
+			if got := g.Life(0); got != tc.wantLifeOfZero {
+				t.Errorf("Life(0) after player 1 attacked %s = %d, want %d", tc.name, got, tc.wantLifeOfZero)
+			}
 		})
 	}
 }
 
-// TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombatDamage checks 506.4c, 510.1b, 613.1b: player 1 attacks the Pocket Walker player 0 controls; player 2 casts
+// TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombatDamage checks 506.4c, 510.1b, 613.1b: player 1 attacks the Grist, the Plague Swarm player 0 controls; player 2 casts
 // Archmage's Charm and gains control of it, so it is no longer a planeswalker the defending player controls, and the Grizzly Bears deals its combat damage to neither it nor player 0.
 func TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombatDamage(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 1, nil, pocketWalkerCard())
-	bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, pocketWalker, 4)
+	g := newPlayerGame(t, 1, nil, gristCard())
+	bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putTransformedWalker(g, 0, grist, 3)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	g.PassPriority() // player 1, who attacked, passes priority to player 2
 	stealWithCharm(t, g, 2, walker)
 	resolveStack(t, g)
 	if !controls(g, 2, walker) {
-		t.Fatalf("Permanents(2) = %q, want Pocket Walker stolen", permanentNames(g, 2))
+		t.Fatalf("Permanents(2) = %q, want Grist, the Plague Swarm stolen", permanentNames(g, 2))
 	}
 	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 4 {
-		t.Errorf("loyalty counters on Pocket Walker = %d, want 4: it changed controllers, so its attacker deals it no damage", got)
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 3 {
+		t.Errorf("loyalty counters on Grist, the Plague Swarm = %d, want 3: it changed controllers, so its attacker deals it no damage", got)
 	}
 	if got := g.Life(0); got != 40 {
 		t.Errorf("Life(0) = %d, want 40: the attacker of a planeswalker that changed controllers deals no combat damage", got)
 	}
+}
+
+// putTransformedWalker puts the double-faced card onto the battlefield under the player's control with the loyalty counters, and transforms it into its planeswalker back face.
+func putTransformedWalker(g *engine.Game, p engine.PlayerID, name string, loyalty int) engine.ObjectID {
+	id := engine.PutOntoBattlefield(g, p, name)
+	engine.PutCounters(g, id, engine.CounterKindLoyalty, loyalty) // before it becomes a planeswalker with none (704.5i)
+	engine.TransformPermanent(g, id)
+	return id
 }
