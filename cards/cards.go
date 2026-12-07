@@ -44,6 +44,7 @@ func All() []*model.OracleCard {
 		sinkIntoStupor(),
 		swordsToPlowshares(),
 		thrummingbird(),
+		reliquaryTower(), thoughtVessel(), curiosityCrafter(),
 		veneratedRotpriest(),
 		voidwingHybrid(),
 		vraskasFall(),

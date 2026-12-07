@@ -439,6 +439,9 @@ func (g *Game) turnBasedActions(s Step) {
 // discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
 // The cards are put into their owner's graveyard at the same time, as any replacement effect has it (701.9a).
 func (g *Game) discardToMaximumHandSize(p PlayerID) {
+	if g.hasNoMaximumHandSize(p) {
+		return
+	}
 	excess := len(g.players[p].hand) - maximumHandSize
 	if excess <= 0 {
 		return
@@ -449,6 +452,13 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 		g.move(zoneMove{id: o.Object, enters: objectState{zone: zoneGraveyard}})
 	}
 	g.endSimultaneous()
+}
+
+// hasNoMaximumHandSize reports whether a permanent the player controls gives them no maximum hand size (402.2, 613.11), which a permanent that has lost its abilities doesn't (613.1f).
+func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
+	return slices.ContainsFunc(g.withAbilities(), func(id ObjectID) bool {
+		return g.controller(id) == p && g.faceUp(id).Statics.NoMaximumHandSize
+	})
 }
 
 // maximumHandSize is a player's maximum hand size, normally seven (402.2).

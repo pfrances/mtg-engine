@@ -18,6 +18,8 @@ type Statics struct {
 	CounterReplacements []EventReplacement[ProposedCounters]
 	// ProliferateReplacements are those that replace a player proliferating (701.34): Tekuthal's "proliferate twice instead".
 	ProliferateReplacements []EventReplacement[ProposedProliferate]
+	// NoMaximumHandSize is "You have no maximum hand size" (402.2): a continuous effect that affects a game rule rather than objects (613.11), on the controller of the permanent.
+	NoMaximumHandSize bool
 }
 
 // LayeredEffect is a static ability of a permanent that modifies the characteristics of objects in every zone (611.3a): those Objects reports.

@@ -224,3 +224,97 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 		t.Errorf("clone given another answer came to the same:\n%s", got)
 	}
 }
+
+// TestRule402_2_NoMaximumHandSizeOfThePermanentsOfTheActivePlayer checks 402.2, 514.1, 613.11: the active player who controls Reliquary Tower, Thought Vessel or Curiosity Crafter
+// has no maximum hand size, so keeps all nine cards; one that another player controls doesn't help them, and they discard two.
+func TestRule402_2_NoMaximumHandSizeOfThePermanentsOfTheActivePlayer(t *testing.T) {
+	t.Parallel()
+
+	for _, card := range []string{"Reliquary Tower", "Thought Vessel", "Curiosity Crafter"} {
+		for _, controller := range []engine.PlayerID{activePlayer, 0} {
+			t.Run(card+" of player "+string(rune('0'+controller)), func(t *testing.T) {
+				t.Parallel()
+
+				var asked []engine.Choice
+				g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
+				engine.PutOntoBattlefield(g, controller, card)
+				endTurn(t, g)
+
+				discarded := 0
+				if controller != activePlayer {
+					discarded = 2
+				}
+				if got := len(asked); got != min(discarded, 1) {
+					t.Errorf("%d discards were asked, want %d", got, min(discarded, 1))
+				}
+				if got := len(g.Graveyard(activePlayer)); got != discarded {
+					t.Errorf("Graveyard(1) holds %d cards, want %d", got, discarded)
+				}
+				if got := len(g.Hand(activePlayer)); got != 9-discarded {
+					t.Errorf("Hand(1) holds %d cards, want %d", got, 9-discarded)
+				}
+			})
+		}
+	}
+}
+
+// TestRule613_1f_NoMaximumHandSizeEndsWithThePermanentOrItsAbilities checks 604.2, 613.1f, 514.1: Thought Vessel that has left the battlefield, and Curiosity Crafter that has lost all
+// its abilities to Humility, no longer give their controller an unlimited hand: they discard down to seven.
+func TestRule613_1f_NoMaximumHandSizeEndsWithThePermanentOrItsAbilities(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		setUp func(g *engine.Game)
+	}{
+		{name: "the permanent left the battlefield", setUp: func(g *engine.Game) {
+			engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, activePlayer, "Thought Vessel"))
+		}},
+		{name: "the permanent lost its abilities", setUp: func(g *engine.Game) {
+			engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
+			engine.PutOntoBattlefield(g, 0, "Humility")
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []engine.Choice
+			g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
+			test.setUp(g)
+			endTurn(t, g)
+
+			if len(asked) != 1 {
+				t.Errorf("%d discards were asked, want 1", len(asked))
+			}
+			if got := len(g.Hand(activePlayer)); got != 7 {
+				t.Errorf("Hand(1) holds %d cards, want 7", got)
+			}
+		})
+	}
+}
+
+// TestRule510_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer checks 510.2, 603.2c: a creature token player 1 controls that deals combat damage
+// to a player has them draw a card, and a creature that isn't a token doesn't.
+func TestRule510_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameFrom(t, testConfig(t))
+	engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
+	token := engine.PutTokenOntoBattlefield(g, activePlayer, "Grizzly Bears")
+	bears := engine.PutOntoBattlefield(g, activePlayer, "Grizzly Bears")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	before, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(0)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Life(0); got != life-4 {
+		t.Fatalf("Life(0) = %d, want %d: both Grizzly Bears dealt combat damage", got, life-4)
+	}
+	if got := len(g.Hand(activePlayer)); got != before+1 {
+		t.Errorf("Hand(1) holds %d cards, want %d: one card for the token, none for the other creature", got, before+1)
+	}
+	if got := len(g.Hand(0)); got != opponent {
+		t.Errorf("Hand(0) holds %d cards, want %d", got, opponent)
+	}
+}
