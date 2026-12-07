@@ -1,6 +1,9 @@
 // Package legality checks a deck against the deck construction rules of a format before a game starts (100.2, 100.4, 903.5, 903.12).
 // It sits outside the engine, which plays any decks it is given: the engine imports nothing of it.
 //
+// A commander that is a planeswalker (903.12c), a Vehicle or a Spacecraft is not handled yet, nor is hybrid mana in a color identity (the model has no hybrid mana in a mana cost),
+// nor are the interchangeable names of a card that has them (201.3).
+//
 // Banned and restricted lists are not in the Comprehensive Rules (they are the Magic: The Gathering Tournament Rules', and each format's own), so nothing here checks them.
 // A card whose own text lets a deck hold any number of it, or that changes the deck construction rules of its commander (113.6n, 903.5e), is not read either: no card data says so yet.
 package legality
@@ -14,7 +17,7 @@ import (
 )
 
 // Format is the kind of deck a player builds, as far as the deck construction rules differ.
-// The engine's [engine.Format] says less: constructed and limited games are played alike (103.4), and only the decks they are played with are built by different rules.
+// The engine's [engine.Format] says less: it tells constructed and limited games apart from neither, and only the decks they are played with are built by different rules.
 type Format int
 
 const (
@@ -43,7 +46,7 @@ func (f Format) Game() engine.Format {
 
 // Deck is the cards a player brings to a game, by their English names (100.2a).
 type Deck struct {
-	// Commanders are the player's commander, or two when a partner ability allows it (702.124a), as [engine.PlayerConfig.Commanders]; none outside a Commander or Brawl deck (903.4f).
+	// Commanders are the player's commander, or two when a partner ability allows it (702.124a), as [engine.PlayerConfig.Commanders]; none outside a Commander or Brawl deck.
 	// They are cards of the deck (903.5a), though not in Main.
 	Commanders []string
 	// Main is the rest of the deck: the cards of the player's library as [engine.PlayerConfig.Library] has them.
@@ -65,12 +68,11 @@ type Violation struct {
 // Check returns every way the deck breaks the deck construction rules of the format, none if it is legal: the catalog tells what each card is.
 // It returns [engine.ErrNoFormat] for a format it doesn't know and [engine.ErrCommandersNotAllowed] for commanders in a format without them.
 func Check(f Format, d Deck, catalog *engine.Catalog) ([]Violation, error) {
-	switch f {
-	case Constructed, Limited, Commander, Brawl:
-	default:
+	game := f.Game()
+	if game == 0 {
 		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrNoFormat)
 	}
-	if f.Game() == engine.FormatNoCommander && len(d.Commanders) > 0 {
+	if game == engine.FormatNoCommander && len(d.Commanders) > 0 {
 		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrCommandersNotAllowed)
 	}
 	r := &run{deck: d, catalog: catalog}

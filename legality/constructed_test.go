@@ -2,8 +2,9 @@ package legality_test
 
 import (
 	"fmt"
-	"reflect"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"mtg-engine/legality"
 )
@@ -27,8 +28,8 @@ func TestRule100_2a_AConstructedDeckHasAtLeastSixtyCards(t *testing.T) {
 
 			got := mustCheck(t, legality.Constructed, legality.Deck{Main: copies("Forest", tc.cards)})
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Constructed, %d Forests) = %v, want %v", tc.cards, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Constructed, %d Forests) mismatch (-want +got):\n%s", tc.cards, diff)
 			}
 		})
 	}
@@ -54,8 +55,8 @@ func TestRule100_2a_AConstructedDeckHasNoMoreThanFourOfACardExceptBasicLands(t *
 
 			got := mustCheck(t, legality.Constructed, legality.Deck{Main: tc.main})
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Constructed, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Constructed, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -82,8 +83,8 @@ func TestRule100_4a_AConstructedSideboardHasNoMoreThanFifteenCards(t *testing.T)
 
 			got := mustCheck(t, legality.Constructed, legality.Deck{Main: main, Sideboard: tc.sideboard})
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Constructed, a deck and a sideboard of %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Constructed, a deck and a sideboard of %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -109,14 +110,14 @@ func TestRule100_2b_ALimitedDeckHasAtLeastFortyCardsAndAnyDuplicates(t *testing.
 
 			got := mustCheck(t, legality.Limited, legality.Deck{Main: tc.main, Sideboard: copies("Grizzly Bears", 30)})
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Limited, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Limited, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
 }
 
-// TestCheckReportsEveryViolationAndUnknownCards checks that Check reports each violation found, not the first, and a card the catalog doesn't hold, which the engine would refuse (109.3).
+// TestCheckReportsEveryViolationAndUnknownCards checks the decision of #40: Check reports each violation found, not the first, and a card the catalog doesn't hold, which the engine would refuse (109.3).
 func TestCheckReportsEveryViolationAndUnknownCards(t *testing.T) {
 	t.Parallel()
 
@@ -128,7 +129,7 @@ func TestCheckReportsEveryViolationAndUnknownCards(t *testing.T) {
 	got := mustCheck(t, legality.Constructed, deck)
 
 	want := []found{{Rule: "", Cards: []string{"Not A Card"}}, {Rule: "100.2a"}, {Rule: "100.2a", Cards: []string{"Grizzly Bears"}}, {Rule: "100.4a"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("Check(Constructed, a deck with four problems) = %v, want %v", got, want)
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Check(Constructed, a deck with four problems) mismatch (-want +got):\n%s", diff)
 	}
 }

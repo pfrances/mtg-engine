@@ -2,8 +2,9 @@ package legality_test
 
 import (
 	"fmt"
-	"reflect"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"mtg-engine/legality"
 )
@@ -41,8 +42,8 @@ func TestRule903_5a_ACommanderDeckHasExactlyOneHundredCardsIncludingItsCommander
 
 			got := mustCheck(t, legality.Commander, tc.deck)
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Commander, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -67,8 +68,8 @@ func TestRule903_5b_ACommanderDeckHasOneOfEachCardExceptBasicLands(t *testing.T)
 
 			got := mustCheck(t, legality.Commander, tc.deck)
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Commander, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -100,8 +101,8 @@ func TestRule903_5c_EveryCardIsWithinTheColorIdentityOfTheCommanders(t *testing.
 
 			got := mustCheck(t, legality.Commander, tc.deck)
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Commander, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -129,8 +130,8 @@ func TestRule903_5d_ACardWithABasicLandTypeProducesOnlyColorsOfTheIdentity(t *te
 
 			got := mustCheck(t, legality.Commander, tc.deck)
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Commander, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -157,8 +158,8 @@ func TestRule903_5f_ACommanderDeckHasNoSideboard(t *testing.T) {
 
 			got := mustCheck(t, legality.Commander, deck)
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Commander, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
@@ -187,14 +188,14 @@ func TestRule903_3_ACommanderDeckIsLedByCommandersThatCanBeOnes(t *testing.T) {
 
 			got := mustCheck(t, legality.Commander, legality.Deck{Commanders: tc.commanders, Main: copies(tc.land, 100-len(tc.commanders))})
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Commander, commanders %q) = %v, want %v", tc.commanders, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Commander, commanders %q) mismatch (-want +got):\n%s", tc.commanders, diff)
 			}
 		})
 	}
 }
 
-// TestCheckReportsEveryViolationOfACommanderDeck checks that a Commander deck with several problems has each reported, and that a legal one has none.
+// TestCheckReportsEveryViolationOfACommanderDeck checks the decision of #40: a Commander deck with several problems has each reported, in the order of the checks.
 func TestCheckReportsEveryViolationOfACommanderDeck(t *testing.T) {
 	t.Parallel()
 
@@ -211,8 +212,8 @@ func TestCheckReportsEveryViolationOfACommanderDeck(t *testing.T) {
 		{Rule: "903.5d", Cards: []string{"Forest"}},
 		{Rule: "903.5f", Cards: []string{"Plains"}},
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("Check(Commander, a deck with six problems) = %v, want %v", got, want)
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Check(Commander, a deck with six problems) mismatch (-want +got):\n%s", diff)
 	}
 }
 
@@ -245,15 +246,15 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 
 			got := mustCheck(t, legality.Brawl, tc.deck)
 
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("Check(Brawl, %s) = %v, want %v", tc.name, got, tc.want)
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(Brawl, %s) mismatch (-want +got):\n%s", tc.name, diff)
 			}
 		})
 	}
 }
 
-// TestRule903_5_AFullyLegalDeckHasNoViolation checks a legal deck of each format, as the engine would start a game with.
-func TestRule903_5_AFullyLegalDeckHasNoViolation(t *testing.T) {
+// TestCheckAcceptsALegalDeckOfEachFormat checks that a legal deck of each format has no violation, as the engine would start a game with (the checks of #40).
+func TestCheckAcceptsALegalDeckOfEachFormat(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {

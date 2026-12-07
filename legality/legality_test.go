@@ -8,7 +8,7 @@ import (
 	"mtg-engine/legality"
 )
 
-// TestFormatGameIsTheEngineFormatItIsPlayedIn checks the decision of #40: the engine tells constructed and limited apart from neither (103.4, 100.2a, 100.2b), which only deck construction does.
+// TestFormatGameIsTheEngineFormatItIsPlayedIn checks the decision of #40: the engine tells constructed and limited apart from neither (100.2a, 100.2b), which only deck construction does.
 func TestFormatGameIsTheEngineFormatItIsPlayedIn(t *testing.T) {
 	t.Parallel()
 
@@ -33,7 +33,7 @@ func TestFormatGameIsTheEngineFormatItIsPlayedIn(t *testing.T) {
 	}
 }
 
-// TestCheckRefusesADeckThatDoesntFitItsFormat checks that Check returns an error, not a violation, for a format it doesn't know and for commanders in a format that has none (903.4f): the caller asked a question that has no answer.
+// TestCheckRefusesADeckThatDoesntFitItsFormat checks the decision of #40: Check returns an error, not a violation, for a format it doesn't know and for commanders in a format that has none: the caller asked a question that has no answer.
 func TestCheckRefusesADeckThatDoesntFitItsFormat(t *testing.T) {
 	t.Parallel()
 

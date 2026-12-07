@@ -49,7 +49,7 @@ func (r *run) checkCommanders() model.Colors {
 		r.reportf("702.124g", distinct(commanders), "no more than two commanders")
 	}
 	var identity model.Colors
-	for _, name := range commanders {
+	for _, name := range distinct(commanders) {
 		v, ok := r.catalog.Card(name)
 		if !ok {
 			continue
@@ -63,7 +63,7 @@ func (r *run) checkCommanders() model.Colors {
 		a, aOK := r.catalog.Card(commanders[0])
 		b, bOK := r.catalog.Card(commanders[1])
 		if aOK && bOK && !model.CanBeCommandersTogether(a, b) {
-			r.reportf("702.124a", slices.Clone(commanders), "no partner ability lets %s and %s be commanders together", commanders[0], commanders[1])
+			r.reportf("702.124a", distinct(commanders), "no partner ability lets %s and %s be commanders together", commanders[0], commanders[1])
 		}
 	}
 	return identity

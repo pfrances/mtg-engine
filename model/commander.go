@@ -8,6 +8,8 @@ func (v *CopiableValues) ColorIdentity() Colors {
 
 // CanBeCommander reports whether the card may be a player's commander: a legendary creature card (903.3), or, as one of two commanders, a legendary Background enchantment card (702.124k).
 // It says nothing of whether two cards may be commanders together, which [CanBeCommandersTogether] does.
+//
+// TODO(#88): a planeswalker card may be a Brawl commander (903.12c).
 func (v *CopiableValues) CanBeCommander(paired bool) bool {
 	if !v.Supertypes.Has(SupertypeLegendary) {
 		return false
