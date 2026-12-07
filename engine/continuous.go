@@ -48,6 +48,12 @@ type continuousEffect struct {
 	// keywords are what a layerAbility effect gives each object it affects (613.1f), once it has them lose all their abilities if loseAll.
 	keywords model.KeywordSet
 	loseAll  bool
+	// toxic and hexproofFrom are the toxic N (702.164) and the "hexproof from [color]" (702.11d) a layerAbility effect gives each object it affects, besides keywords.
+	toxic        int
+	hexproofFrom model.Colors
+	// cantBeBlockedBy are the colors whose creatures can't block the objects it affects (509.1b). It applies in no layer: it modifies the rules of the game, not characteristics (611.2c),
+	// so an effect that removes abilities doesn't end it, and [Game.canBlockAttacker] reads it.
+	cantBeBlockedBy model.Colors
 	// controller is the player a layerControl effect gives control of each object it affects to (613.1b).
 	controller PlayerID
 	// asLongAs is the condition of "for as long as [condition]" (611.2b): the effect ends for good the moment it doesn't hold, as its source and you see the game ([Game.endLapsed]).
@@ -178,6 +184,32 @@ func (g *Game) pump(affected []ObjectID, power, toughness int, keywords model.Ke
 	if keywords != 0 {
 		g.addEffect(continuousEffect{layer: layerAbility, affected: affected, keywords: keywords, duration: durationEndOfTurn})
 	}
+}
+
+// gain has the objects gain toxic and hexproof from colors until end of turn (613.1f), as one effect of layer 6.
+func (g *Game) gain(affected []ObjectID, grant model.Grant) {
+	if grant == (model.Grant{}) {
+		return
+	}
+	g.addEffect(continuousEffect{layer: layerAbility, affected: affected, toxic: grant.Toxic, hexproofFrom: grant.HexproofFrom, duration: durationEndOfTurn})
+}
+
+// cantBeBlockedBy has the objects be unblockable by creatures of the colors until end of turn (509.1b).
+func (g *Game) cantBeBlockedBy(affected []ObjectID, colors model.Colors) {
+	if colors != 0 {
+		g.addEffect(continuousEffect{affected: affected, cantBeBlockedBy: colors, duration: durationEndOfTurn})
+	}
+}
+
+// unblockableBy returns the colors whose creatures can't block the object because of effects that last (509.1b).
+func (g *Game) unblockableBy(id ObjectID) model.Colors {
+	var colors model.Colors
+	for _, e := range g.effects {
+		if slices.Contains(e.affected, id) {
+			colors |= e.cantBeBlockedBy
+		}
+	}
+	return colors
 }
 
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of
@@ -591,6 +623,8 @@ func (e *continuousEffect) apply(st *objectState, c *characteristics) {
 			c.loseAll()
 		}
 		c.keywords |= e.keywords
+		c.toxic += e.toxic // 702.164b
+		c.hexproofFrom |= e.hexproofFrom
 	case layerPTModify:
 		c.power += e.power
 		c.toughness += e.toughness
@@ -600,7 +634,7 @@ func (e *continuousEffect) apply(st *objectState, c *characteristics) {
 
 // loseAll has the object lose all its abilities (613.1f).
 func (c *characteristics) loseAll() {
-	c.keywords, c.toxic, c.restrictions, c.abilities, c.lostAbilities = 0, 0, 0, nil, true
+	c.keywords, c.toxic, c.hexproofFrom, c.restrictions, c.abilities, c.lostAbilities = 0, 0, 0, 0, nil, true
 }
 
 // layeredRow is an object's row of the table [Game.applyLayers] computes characteristics in.

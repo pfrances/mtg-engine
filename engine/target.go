@@ -101,7 +101,7 @@ func (g *Game) isLegalTarget(instance model.TargetInstance, t Target, v *view, s
 func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
-		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.you)
+		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.source, v.you)
 	case TargetKindPlayer:
 		return t.Object == 0 && g.inGame(t.Player) && spec.Filter.Controller.Allows(t.Player, v.you) &&
 			(spec.Player == nil || spec.Player(v, t.Player))
@@ -116,13 +116,17 @@ func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	}
 }
 
-// canBeTargetedBy reports whether the permanent can be the target of a spell or ability player you controls:
-// not if it has shroud (702.18a), nor if it has hexproof and an opponent of you controls it (702.11b).
-func (g *Game) canBeTargetedBy(id ObjectID, you PlayerID) bool {
-	if g.hasKeyword(id, KeywordShroud) {
+// canBeTargetedBy reports whether the permanent can be the target of the spell, or the ability of the source, that player you controls:
+// not if it has shroud (702.18a), nor if an opponent of you controls it and it has hexproof (702.11b), or hexproof from a color the spell or source is (702.11d).
+func (g *Game) canBeTargetedBy(id, source ObjectID, you PlayerID) bool {
+	c := g.characteristics(id)
+	switch {
+	case c.keywords.Has(KeywordShroud):
 		return false
+	case g.controller(id) == you:
+		return true
 	}
-	return !g.hasKeyword(id, KeywordHexproof) || g.controller(id) == you
+	return !c.keywords.Has(KeywordHexproof) && c.hexproofFrom&g.colorsOf(source) == 0
 }
 
 // ModeOption is a mode that can be chosen for a spell or ability (700.2a-b), one with a legal choice of targets. What isn't modal has one.

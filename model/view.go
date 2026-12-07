@@ -141,6 +141,11 @@ type Ctx interface {
 	// Pump has the creatures get +power/+toughness and the keywords until end of turn (611.2a, 613.4c).
 	Pump(power, toughness int, keywords KeywordSet, ids ...ObjectID)
 
+	// Gain has the creatures gain the abilities with a parameter until end of turn (611.2a, 613.1f): "gains toxic 1 and hexproof from that color".
+	Gain(grant Grant, ids ...ObjectID)
+	// CantBeBlockedBy has each of the creatures be unblockable by creatures of those colors this turn (509.1b, 611.2a): "It can't be blocked by creatures of that color this turn."
+	CantBeBlockedBy(colors Colors, ids ...ObjectID)
+
 	// GainControl has you gain control of the permanents, for as long as until says (611.2a): the effect changes their controller in layer 2 (613.1b),
 	// and each one that changes controller hasn't been under its new controller's control since their most recent turn began (302.6).
 	GainControl(until Until, ids ...ObjectID)
