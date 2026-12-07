@@ -140,7 +140,8 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 		}
 		g.players[p].pool = pool
 	}
-	for want := g.manaWanted(p, cost, x); !g.players[p].pool.CanPay(want); {
+	// The spells cast as an effect resolves are cast without paying their mana cost (608.2g), so none has a Phyrexian mana symbol (107.4f) left to pay: Pool.CanPay doesn't look at them.
+	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(p, want, g.players[p].pool, tapped), Most: 1}
 		chosen := g.choose(c)
 		if len(chosen) == 0 {

@@ -336,22 +336,6 @@ func (g *Game) payPhyrexian(p PlayerID, id ObjectID, cost ManaCost, life *int) M
 	return cost
 }
 
-// manaWanted returns the mana the player's mana abilities are to bring to pay the cost, with the value x announced for X: a Phyrexian mana symbol is paid with 2 life as long as
-// their life total allows (119.4), and with mana of its color after that (107.4f).
-func (g *Game) manaWanted(p PlayerID, cost Cost, x int) ManaCost {
-	mana, life := cost.Mana.WithX(x), cost.life(x)
-	for color := range mana.Phyrexian {
-		for ; mana.Phyrexian[color] > 0; mana.Phyrexian[color]-- {
-			if g.players[p].life >= life+phyrexianLife {
-				life += phyrexianLife
-			} else {
-				mana.Symbols[color]++
-			}
-		}
-	}
-	return mana
-}
-
 // phyrexianLife is the life that pays a Phyrexian mana symbol instead of mana (107.4f).
 const phyrexianLife = 2
 

@@ -323,3 +323,118 @@ func TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn(t *testing.T) {
 		})
 	}
 }
+
+// TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates checks 701.34a, 121.1: Tezzeret's Gambit, paid with 2 life, resolves by drawing two cards, then proliferating:
+// the poison counter of an opponent becomes two.
+func TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.GivePoisonCounters(g, 1, 1)
+	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", tezzeretsGambit, err)
+	}
+	handBefore := len(g.Hand(0))
+
+	mustResolveStack(t, g)
+
+	if got := len(g.Hand(0)) - handBefore; got != 2 {
+		t.Errorf("cards drawn = %d, want 2", got)
+	}
+	if got := g.PoisonCounters(1); got != 2 {
+		t.Errorf("PoisonCounters(1) = %d, want 2: proliferate adds one", got)
+	}
+}
+
+const skrelv = "Skrelv, Defector Mite"
+
+// skrelvWithBears puts Skrelv, Defector Mite and Grizzly Bears under player 0's control, and returns Skrelv and the choices to activate its ability, targeting the Bears.
+func skrelvWithBears(g *engine.Game, life int) (engine.ObjectID, engine.CastChoices) {
+	id := engine.PutOntoBattlefield(g, 0, skrelv)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.SetLife(g, 0, life)
+	return id, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}
+}
+
+// TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife checks 602.2b, 107.4f, 119.4: Skrelv's "{W/P}, {T}: ..." is paid with {W} or with 2 life, and taps it either way;
+// with 1 life and no {W} it can't be activated, and stays untapped.
+func TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		life     int
+		mana     []engine.Color
+		wantLife int
+		wantErr  error
+	}{
+		{name: "with_mana", life: 20, mana: []engine.Color{W}, wantLife: 20},
+		{name: "with_life", life: 20, wantLife: 18},
+		{name: "one_life_and_no_mana", life: 1, wantLife: 1, wantErr: engine.ErrNotEnoughLife},
+		{name: "one_life_but_mana", life: 1, mana: []engine.Color{W}, wantLife: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id, choices := skrelvWithBears(g, tc.life)
+			for _, c := range tc.mana {
+				engine.AddMana(g, 0, c)
+			}
+
+			err := g.ActivateAbility(0, id, 0, choices)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("ActivateAbility(0, %s) with %d life and %v error = %v, want %v", skrelv, tc.life, tc.mana, err, tc.wantErr)
+			}
+			if got := g.Life(0); got != tc.wantLife {
+				t.Errorf("Life(0) = %d, want %d", got, tc.wantLife)
+			}
+			if tapped, _ := g.IsTapped(id); tapped != (tc.wantErr == nil) {
+				t.Errorf("IsTapped(%s) = %t, want %t", skrelv, tapped, tc.wantErr == nil)
+			}
+			if got := g.ManaInPool(0, W); got != 0 {
+				t.Errorf("ManaInPool(0, W) = %d, want 0", got)
+			}
+		})
+	}
+}
+
+// TestRule601_2g_PayabilitySearchSeesLifeAsAWayToPayAnAbility checks 601.2g, 602.2b, 107.4f, 119.4: Actions lists Skrelv's ability as payable with a Plains to tap for {W} or with 2 life,
+// and not with 1 life and no Plains.
+func TestRule601_2g_PayabilitySearchSeesLifeAsAWayToPayAnAbility(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		plains  bool
+		life    int
+		payable bool
+	}{
+		{name: "plains_and_one_life", plains: true, life: 1, payable: true},
+		{name: "two_life", life: 2, payable: true},
+		{name: "one_life", life: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id, _ := skrelvWithBears(g, tc.life)
+			if tc.plains {
+				engine.PutOntoBattlefield(g, 0, "Plains")
+			}
+
+			for _, a := range g.Actions(0) {
+				if a.Kind == engine.ActionKindActivate && a.Object == id {
+					if a.Payable != tc.payable {
+						t.Errorf("Actions(0) to activate %s: Payable = %t, want %t", skrelv, a.Payable, tc.payable)
+					}
+					return
+				}
+			}
+			t.Errorf("Actions(0) offers no activation of %s", skrelv)
+		})
+	}
+}
