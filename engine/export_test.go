@@ -415,3 +415,6 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	})
 	return transformed
 }
+
+// CommanderName returns the name of the card.
+func CommanderName(g *Game, c CardID) string { return g.cards[c].entry.Name }

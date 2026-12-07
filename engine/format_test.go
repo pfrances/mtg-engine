@@ -125,8 +125,8 @@ func TestRule103_8_TheDrawIsSkippedOnlyInATwoPlayerGame(t *testing.T) {
 	}
 }
 
-// TestNewGameChecksTheFormat checks what NewGame refuses: no format, a commander in a game without commanders, and in a Commander or Brawl game a player without exactly one commander.
-// Issue 40 decided that the zero Format is an error rather than a default, and that a second commander waits for the pairs to be validated.
+// TestNewGameChecksTheFormat checks what NewGame refuses: no format, a commander in a game without commanders, and in a Commander or Brawl game a player without one or two commanders (a pair is checked in partner_test.go).
+// Issue 40 decided that the zero Format is an error rather than a default.
 func TestNewGameChecksTheFormat(t *testing.T) {
 	t.Parallel()
 
@@ -139,11 +139,11 @@ func TestNewGameChecksTheFormat(t *testing.T) {
 		{name: "unknown_format", mutate: func(c *engine.Config) { c.Format = 99 }, wantErr: engine.ErrNoFormat},
 		{name: "commander_in_a_game_without_commanders", mutate: func(c *engine.Config) { c.Format = engine.FormatNoCommander }, wantErr: engine.ErrCommandersNotAllowed},
 		{name: "commander_game_without_a_commander", mutate: func(c *engine.Config) { c.Players[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount},
-		{"commander_game_with_two_commanders", func(c *engine.Config) { c.Players[0].Commanders = []string{atraxa, atraxa} }, engine.ErrWrongCommanderCount},
+		{name: "commander_game_with_three_commanders", mutate: func(c *engine.Config) { c.Players[0].Commanders = []string{atraxa, atraxa, atraxa} }, wantErr: engine.ErrWrongCommanderCount},
 		{name: "brawl_game_without_a_commander", mutate: func(c *engine.Config) { c.Format = engine.FormatBrawl; c.Players[0].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount},
-		{name: "brawl_game_with_two_commanders", mutate: func(c *engine.Config) {
+		{name: "brawl_game_with_three_commanders", mutate: func(c *engine.Config) {
 			c.Format = engine.FormatBrawl
-			c.Players[0].Commanders = []string{atraxa, atraxa}
+			c.Players[0].Commanders = []string{atraxa, atraxa, atraxa}
 		}, wantErr: engine.ErrWrongCommanderCount},
 	}
 	for _, tc := range tests {
