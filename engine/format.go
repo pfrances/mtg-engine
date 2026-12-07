@@ -22,7 +22,7 @@ const (
 // ErrNoFormat is returned by NewGame for a configuration whose [Format] isn't one of the constants.
 var ErrNoFormat = errors.New("a game needs a format")
 
-// ErrCommandersNotAllowed is returned by NewGame for a commander in a game without commanders (903.4f).
+// ErrCommandersNotAllowed is returned by NewGame for a commander in a game without commanders.
 var ErrCommandersNotAllowed = errors.New("a game of this format has no commanders")
 
 // ErrWrongCommanderCount is returned by NewGame for a player of a Commander or Brawl game who doesn't have exactly one commander.
@@ -43,10 +43,12 @@ func (f Format) startingLife(players int) int {
 	return 20
 }
 
-// checkFormat returns why the configuration isn't of its format: the format is none the engine knows, or the commanders aren't those the format has (903.4f, 903.3).
+// checkFormat returns why the configuration isn't of its format: the format is none the engine knows, or the commanders aren't those the format has (903.3).
 // Only one commander a player is allowed for now.
 func checkFormat(cfg Config) error {
-	if cfg.Format < FormatNoCommander || cfg.Format > FormatBrawl {
+	switch cfg.Format {
+	case FormatNoCommander, FormatCommander, FormatBrawl:
+	default:
 		return fmt.Errorf("starting a game of format %d: %w", cfg.Format, ErrNoFormat)
 	}
 	for p, pl := range cfg.Players {

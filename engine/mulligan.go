@@ -9,17 +9,17 @@ import (
 // startingHandSize is the number of cards a player draws as the game starts, and the size of the hand a mulligan draws (103.5).
 const startingHandSize = 7
 
-// openingHands has each player draw their opening hand and take the mulligans they choose (103.5): each draws seven cards, then in turn order each declares whether they take a mulligan,
+// openingHands has each player draw their starting hand and take the mulligans they choose (103.5): each draws seven cards, then in turn order each declares whether they take a mulligan,
 // and the players who do take them all at once, shuffling their hand into their library and drawing seven cards again,
 // then putting as many cards of their hand on the bottom of their library, in any order, as their mulligans count, so that the next declaration is about the hand they have left.
-// That is repeated for the players who took a mulligan, until none does.
+// That is repeated for the players who took a mulligan, until none does; the hand each player has left is their opening hand.
 // The starting player is player 0 (101.4), so turn order is the order of the players.
 func (g *Game) openingHands() {
 	taken := make([]int, len(g.players))
 	deciding := make([]PlayerID, len(g.players))
 	for p := range g.players {
 		deciding[p] = PlayerID(p)
-		g.drawOpeningHand(PlayerID(p))
+		g.drawStartingHand(PlayerID(p))
 	}
 	for len(deciding) > 0 {
 		var mulligan []PlayerID
@@ -55,7 +55,8 @@ func (g *Game) declaresMulligan(p PlayerID) bool {
 	return len(g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionMulligan}, Options: []Option{{Kind: OptionKindDo}}, Most: 1})) > 0
 }
 
-func (g *Game) drawOpeningHand(p PlayerID) {
+// drawStartingHand has player p draw their starting hand of seven cards (103.5).
+func (g *Game) drawStartingHand(p PlayerID) {
 	for range startingHandSize {
 		g.draw(p)
 	}
@@ -69,7 +70,7 @@ func (g *Game) takeMulligan(p PlayerID, n int) {
 	}
 	g.endSimultaneous()
 	g.shuffle(p)
-	g.drawOpeningHand(p)
+	g.drawStartingHand(p)
 	g.putMulligansOnBottom(p, n)
 }
 

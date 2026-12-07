@@ -69,7 +69,7 @@ func startGame(tb testing.TB, cfg engine.Config, start func(engine.Config) (*eng
 	if cfg.Catalog == nil {
 		cfg.Catalog = mustCatalog(tb)
 	}
-	commandersByTest := cfg.Format == 0 && (len(cfg.Players) == 0 || len(cfg.Players[0].Commanders) == 0)
+	commandersByTest := cfg.Format == 0 && !slices.ContainsFunc(cfg.Players, func(p engine.PlayerConfig) bool { return len(p.Commanders) > 0 })
 	switch {
 	case commandersByTest:
 		cfg.Format = engine.FormatNoCommander
@@ -81,6 +81,31 @@ func startGame(tb testing.TB, cfg engine.Config, start func(engine.Config) (*eng
 		engine.SetFormat(g, engine.FormatCommander)
 	}
 	return g, err
+}
+
+// formatConfig returns the configuration of a game of the format, with n players: each has Atraxa as their commander in a format with commanders, and no library.
+func formatConfig(format engine.Format, n int) engine.Config {
+	cfg := engine.Config{Format: format, Players: make([]engine.PlayerConfig, n)}
+	if format != engine.FormatNoCommander {
+		for p := range cfg.Players {
+			cfg.Players[p].Commanders = []string{atraxa}
+		}
+	}
+	return cfg
+}
+
+// openingLibrary is the size of the libraries of the games of the tests of opening hands, large enough to draw several hands.
+const openingLibrary = 40
+
+// distinctCards returns the names of as many different cards as the libraries of those tests hold, so that a card can be told from the others by its name.
+func distinctCards() []string {
+	var names []string
+	for _, c := range cards.All() {
+		if front := c.Front(); !front.Supertypes.Has(engine.SupertypeLegendary) && len(names) < openingLibrary {
+			names = append(names, front.Name)
+		}
+	}
+	return names
 }
 
 // commanderConfig returns the configuration of a game with one player per commander, each with no library.
