@@ -29,7 +29,7 @@ const (
 	Commander
 	// Brawl is a Commander deck of exactly 60 cards (903.12), built from the cards of Standard (903.12b).
 	Brawl
-	// Standard, Pioneer, Modern, Legacy, Vintage and Pauper are constructed formats: they are built by the rules of Constructed, and each has a list of the cards it allows.
+	// Standard is a constructed format, built by the rules of Constructed, with a list of the cards it allows; so are the five that follow.
 	Standard
 	Pioneer
 	Modern
