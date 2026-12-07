@@ -101,7 +101,7 @@ func blightedAgent() *model.OracleCard {
 // {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
 // It can't be blocked by creatures of that color this turn.
 //
-// TODO(#38): the ability has its cost and its target, and its effect does nothing yet. It lacks a color chosen as it resolves; toxic and hexproof from a color as grants of layer 6
+// TODO(#38): the ability has its cost and its target, and its effect does nothing yet: activating it spends {W} or 2 life, taps Skrelv and does nothing else. It lacks a color chosen as it resolves; toxic and hexproof from a color as grants of layer 6
 // until end of turn (Pump grants keywords, toxic is a number the layers don't carry, and hexproof from a color isn't a keyword that targeting reads);
 // and "can't be blocked by creatures of that color", which a restriction keeps only as "can't be blocked" by any creature.
 func skrelvDefectorMite() *model.OracleCard {
