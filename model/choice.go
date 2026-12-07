@@ -58,4 +58,7 @@ const (
 	ActionApplyReplacement
 	// ActionKeepLegendary is choosing which of the legendary permanents with the same name a player controls stays on the battlefield (704.5j), the rest being put into their owners' graveyards.
 	ActionKeepLegendary
+	// ActionPayPhyrexian is announcing how a Phyrexian mana symbol of a cost is paid (107.4f, 601.2b, 602.2b), once for each symbol: the options are one mana of its color
+	// and 2 life (an [OptionKindNumber] of 2), both always, the one that can be paid first if only one can. Announcing what can't be paid makes the cast or activation illegal (601.2h).
+	ActionPayPhyrexian
 )

@@ -204,7 +204,7 @@ func (c *Characteristics) check() error {
 			return errors.New("an empty subtype")
 		}
 	}
-	for _, n := range append(c.ManaCost.Symbols[:], c.ManaCost.Generic, c.ManaCost.X, c.Toxic) {
+	for _, n := range append(slices.Concat(c.ManaCost.Symbols[:], c.ManaCost.Phyrexian[:]), c.ManaCost.Generic, c.ManaCost.X, c.Toxic) {
 		if n < 0 {
 			return errors.New("a negative number in the mana cost or the toxic value") // 107.1b
 		}

@@ -794,7 +794,13 @@ func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Co
 // though the cost doesn't change (609.4b).
 func payable(c Cost, cand candidate) Cost {
 	if cand.perm.r.AnyMana {
-		c.Mana = ManaCost{Generic: c.Mana.WithX(cand.x).ManaValue() - c.Mana.X*cand.x, X: c.Mana.X}
+		paid := c.Mana.WithX(cand.x)
+		generic := paid.Generic
+		for _, n := range paid.Symbols {
+			generic += n
+		}
+		c.Mana = ManaCost{Phyrexian: c.Mana.Phyrexian, Generic: generic - c.Mana.X*cand.x, X: c.Mana.X} // a Phyrexian symbol can still be paid with life (107.4f)
+		c.anyMana = true                                                                                // and with mana of any type (609.4b)
 	}
 	return c
 }

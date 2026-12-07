@@ -132,6 +132,10 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 			card: model.Instant(model.CopiableValues{Name: "Test Spell", ManaCost: model.ManaCost{Generic: -1}}, spell),
 		},
 		{
+			name: "negative_phyrexian_mana", wantErr: true,
+			card: model.Instant(model.CopiableValues{Name: "Test Spell", ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: -1}}}, spell),
+		},
+		{
 			name: "empty_subtype", wantErr: true,
 			card: model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("")}),
 		},

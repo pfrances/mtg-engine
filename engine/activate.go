@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"mtg-engine/model"
@@ -26,6 +27,11 @@ type Cost struct {
 	RemoveCounters model.CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
 	SacrificeN model.SacrificeCost
+
+	// phyrexianLife is the life the cost has its controller pay for the Phyrexian mana symbols they announced paying with life (601.2b, 107.4f).
+	phyrexianLife int
+	// anyMana reports whether mana of any type can be spent to pay it (609.4b).
+	anyMana bool
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
@@ -80,16 +86,18 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
-	if err := g.checkCost(p, id, a.Cost, choices.X, nil); err != nil {
+	// Its Phyrexian mana symbols are announced with them (601.2b).
+	cost := g.announcePhyrexian(p, id, a.Cost, choices.X, nil)
+	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
-	g.activate(p, id, a, choices)
+	g.activate(p, id, a, cost, choices)
 	return nil
 }
 
 // activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
 // they then receive priority again (117.3c).
-func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastChoices) {
+func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, cost Cost, choices CastChoices) {
 	id := g.putAbility(source, a, p)
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
@@ -99,7 +107,7 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, choices CastCho
 			g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
 		}
 	}
-	g.payCost(p, source, a.Cost, choices.X)
+	g.payCost(p, source, cost, choices.X)
 	if a.Cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...)
 	}
@@ -151,9 +159,9 @@ func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.hasX()) }
 // life returns the life the cost has its controller pay, with the value x announced for X (119.4).
 func (c Cost) life(x int) int {
 	if c.Life.kind == amountX {
-		return x
+		return x + c.phyrexianLife
 	}
-	return c.Life.n
+	return c.Life.n + c.phyrexianLife
 }
 
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
@@ -168,11 +176,12 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
-	if !canPayWith(g.players[p].pool, c.Mana.WithX(x), sources) {
+	pool := g.players[p].pool
+	if !canPayPhyrexian(pool, c, x, math.MaxInt, sources) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if life := c.life(x); life > 0 && g.players[p].life < life {
-		return ErrNotEnoughLife // 119.4
+	if !canPayPhyrexian(pool, c, x, g.players[p].life, sources) {
+		return ErrNotEnoughLife // 119.4, 107.4f
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
 		return ErrNotEnoughCounters // 118.3

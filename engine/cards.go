@@ -75,7 +75,7 @@ func (c *face) inLayers() bool { return len(c.Statics.Layered) > 0 || len(c.Self
 // inColorIdentity reports whether the color is in the card's color identity: the colors of the mana symbols in its mana cost (903.4).
 // TODO(#18): the mana symbols in its rules text, its characteristic-defining abilities and its color indicator count too.
 func (c *face) inColorIdentity(color Color) bool {
-	return color != ColorColorless && c.ManaCost.Symbols[color] > 0 // 105.2c: colorless mana has no color
+	return c.ManaCost.Colors().Has(color) // 105.2c: colorless mana has no color; a Phyrexian mana symbol has its color (107.4f)
 }
 
 // Ability is an ability a card has (113.1).

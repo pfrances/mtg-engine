@@ -101,6 +101,11 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	cost := payable(g.totalCost(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
+	var sources []manaSource
+	if mode.duringResolution {
+		sources = g.manaAvailable(p) // the player may activate mana abilities to pay (601.2g)
+	}
+	cost = g.announcePhyrexian(p, id, cost, choices.X, sources) // 601.2b
 	undo := func() {}
 	if mode.duringResolution {
 		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting

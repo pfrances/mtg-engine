@@ -57,13 +57,16 @@ func (mp *Mana) CanPay(c ManaCost) bool {
 // ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
 type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
-	Generic int  // paid with any type of mana (107.4b)
-	X       int  // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
+	// Phyrexian counts the Phyrexian mana symbols by color, {W/P} and the like: each is paid with one mana of its color or with 2 life (107.4f).
+	Phyrexian Mana
+	Generic   int // paid with any type of mana (107.4b)
+	X         int // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
 }
 
 // Plus returns the cost with the other's mana symbols, generic mana and {X} added to it (601.2f).
 func (c ManaCost) Plus(other ManaCost) ManaCost {
 	c.Symbols.Add(other.Symbols)
+	c.Phyrexian.Add(other.Phyrexian)
 	c.Generic += other.Generic
 	c.X += other.X
 	return c
@@ -79,8 +82,8 @@ func (c ManaCost) WithX(x int) ManaCost {
 // ManaValue returns the total amount of mana in the cost (202.3), with X being 0 (202.3e).
 func (c ManaCost) ManaValue() int {
 	value := c.Generic
-	for _, n := range c.Symbols {
-		value += n
+	for color := range c.Symbols {
+		value += c.Symbols[color] + c.Phyrexian[color] // 107.4f: a Phyrexian mana symbol is one symbol of its color
 	}
 	return value
 }
