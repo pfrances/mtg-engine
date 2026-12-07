@@ -101,7 +101,7 @@ func All() []*model.OracleCard {
 		contagionEngine(),
 		opt(),
 		manaLeak(),
-		ponder(),
+		ponder(), preordain(), serumVisions(), consider(), experimentalAugury(), impulse(), anticipate(), sleightOfHand(), brainstorm(), castleVantress(),
 		steadyProgress(),
 		counterspell(),
 		pathToExile(),

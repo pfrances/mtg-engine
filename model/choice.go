@@ -61,4 +61,18 @@ const (
 	// ActionPayPhyrexian is announcing how a Phyrexian mana symbol of a cost is paid (107.4f, 601.2b, 602.2b), once for each symbol: the options are one mana of its color
 	// and 2 life (an [OptionKindNumber] of 2), both always, the one that can be paid first if only one can. Announcing what can't be paid makes the cast or activation illegal (601.2h).
 	ActionPayPhyrexian
+	// ActionScry is scrying (701.22a): the options are the cards looked at, and those chosen are put on the bottom of the library, the rest on top.
+	ActionScry
+	// ActionSurveil is surveilling (701.25a): the options are the cards looked at, and those chosen are put into the graveyard, the rest on top of the library.
+	ActionSurveil
+	// ActionChooseToPutOnTop is choosing the cards to put on top of a library (401.4), among those the player may: the options are the cards, any of them chosen, in no order.
+	ActionChooseToPutOnTop
+	// ActionPutOnTop is ordering cards that are put on top of a library (401.4): the options are the cards, put in the order chosen, the first one on top.
+	ActionPutOnTop
+	// ActionPutOnBottom is ordering cards that are put on the bottom of a library (401.4): the options are the cards, put in the order chosen, the first one the highest.
+	ActionPutOnBottom
+	// ActionPutIntoHand is putting cards into a hand (402.1), as a card does with those it looked at.
+	ActionPutIntoHand
+	// ActionShuffle is whether a player shuffles their library when the text says they may (701.24a).
+	ActionShuffle
 )

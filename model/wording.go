@@ -280,6 +280,22 @@ func Proliferate(who Players) TriggerCondition[List[Proliferated]] {
 	}, who)
 }
 
+// Scry is "[players] scry" (701.22a), once the process is complete (701.22d).
+func Scry(who Players) TriggerCondition[List[Scried]] {
+	return occurrences(func(v View, e Scried) (k key, _ Scried, ok bool) {
+		k[0], ok = who.player(v, e.Player)
+		return k, e, ok
+	}, who)
+}
+
+// Surveil is "[players] surveil" (701.25a), once the process is complete (701.25d).
+func Surveil(who Players) TriggerCondition[List[Surveilled]] {
+	return occurrences(func(v View, e Surveilled) (k key, _ Surveilled, ok bool) {
+		k[0], ok = who.player(v, e.Player)
+		return k, e, ok
+	}, who)
+}
+
 // BeginningOf is "at the beginning of [whose] [step]" (603.2b): "your end step", "each opponent's upkeep", or "the end step" of every turn for [APlayer].
 func BeginningOf(whose Player, step Step) TriggerCondition[StepBegan] {
 	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.relation.Allows(e.Active, v.You()) })
