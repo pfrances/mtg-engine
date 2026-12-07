@@ -172,10 +172,11 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 }
 
 // activateManaAbility taps the permanent player p controls and adds the mana to their pool (605.3b), as the permanent deals them the damage, if any;
-// they then receive priority again (117.3c).
+// tapping it is an event abilities trigger on (603.2), and they then receive priority again (117.3c).
 func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, amount int) {
 	g.setTapped(id, true)
 	g.players[p].pool.Add(mana)
+	g.record(model.TappedForMana{Permanent: id, Player: p})
 	g.dealDamage([]damage{{source: id, amount: amount, player: p}})
 	g.retainPriority()
 }
