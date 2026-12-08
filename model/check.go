@@ -330,8 +330,8 @@ func checkReplacementEffect(r ReplacementEffect) error {
 
 // checkMod returns why a static ability can't have the modification, if it can't: a keyword that is an activated or triggered ability isn't given as a bit (702.1),
 // and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability, which the engine doesn't look for
-// among those granted. A static ability granted is generated in layer 6, where it is gained (613.1f), so it may modify characteristics in layers 6 and 7 only;
-// it may not grant an ability in turn, which the key of an instance can't name (607.5).
+// among those granted. A static ability granted is generated in layer 6, where it is gained (613.1f), so it may modify characteristics in layers 6 and 7 only,
+// and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn, which the key of an instance can't name (607.5).
 // TODO(#121): grant a triggered ability.
 // TODO(#131): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
 func checkMod(m Mod) error {
@@ -369,7 +369,11 @@ func checkGrantedStatic(s Static) error {
 			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
 		case GrantAbility:
 			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5
-		case LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
+		case SetPT:
+			// TODO(#121): the layers generate a granted static ability's effect in layer 6 and append it, so its parts after layer 6 apply where it was appended;
+			// lifting this needs the effects sorted again by timestamp once layer 6 has applied (613.7a), for its parts in layers 7a, 7b and 7d.
+			return errors.New("a grant of a static ability that sets power and toughness, which the layers don't put in its timestamp order yet") // 613.4b, 613.7a
+		case LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, ModifyPT:
 		}
 	}
 	return s.checkCasting(nil)

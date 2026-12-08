@@ -290,22 +290,15 @@ func (g *Game) applyLayers(table []layeredRow) {
 	effects = g.addStatics(table, effects, nil)
 	slices.SortStableFunc(effects, byStamp)
 	for l := layerControl; l <= layerPTSwitch; l++ {
-		if testHookLayer != nil {
-			testHookLayer(l, effects)
-		}
+		// The effects of the static abilities granted in layer 6 stay where it appended them: their parts in layer 7c add up in any order,
+		// and [model.OracleCard.Check] rejects a granted static ability with a part in layer 7a, 7b or 7d.
+		// TODO(#121): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
 		g.applyLayer(l, table, &effects)
-		if l == layerAbility {
-			slices.SortStableFunc(effects, byStamp) // the effects of the static abilities granted in layer 6 take their place (613.7a)
-		}
 		if l == layerPTModify {
 			g.applyCounters(table)
 		}
 	}
 }
-
-// testHookLayer, if set, is given the effects [Game.applyLayers] is about to apply a layer of: a test checks they are in timestamp order (613.7), as [Game.applyLayer] needs,
-// including the effects of the static abilities layer 6 granted, which no card yet shows in a later layer. The tests set it before any game.
-var testHookLayer func(l layer, effects []layeredEffect) //nolint:gochecknoglobals // a test seam, set only by the tests
 
 // applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply,
 // in the order they were created, which is their timestamp order (613.7b), and none depends on another: each affects the objects it was created for (611.2c).
@@ -445,7 +438,7 @@ func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bo
 // applyLayer applies the layer to the table: the part each effect has in it, in timestamp order (613.7), except that an effect waits for those it
 // depends on (613.8): see [Game.nextToApply]. In layer 6, the effects of the static abilities a part grants are generated as it applies (613.1f, 613.7a):
 // those of them with a part in layer 6 apply there too, in their place in timestamp order.
-// The effects are in timestamp order as it begins; it may append some, whose place the caller sorts them into.
+// The effects are in timestamp order as it begins, but for those of the static abilities layer 6 granted, which it appends and which come after in layer 7c (see [Game.applyLayers]).
 func (g *Game) applyLayer(l layer, table []layeredRow, effects *[]layeredEffect) {
 	var small [8]int
 	pending := small[:0]
