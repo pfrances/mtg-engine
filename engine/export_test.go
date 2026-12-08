@@ -350,6 +350,7 @@ func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectI
 
 // GiveUntilEndOfTurn has the object gain the keywords until end of turn, as the resolution of a spell would (613.1f).
 func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
+	setUp(g)
 	g.create(id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
 }
 
@@ -414,3 +415,9 @@ func CommanderName(g *Game, c CardID) string { return g.cards[c].entry.Name }
 func Create(g *Game, source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
 	g.create(source, you, until, c)
 }
+
+// VerifyAtEnd has the game do its acts again to be checked (Config.Verify) only when VerifyNow is called, not after each act.
+func VerifyAtEnd(g *Game) { g.verifiedAtEnd = true }
+
+// VerifyNow does the acts since the game was kept again, as Config.Verify does after each act, and has it told if they come to another game.
+func VerifyNow(g *Game) { g.verify() }

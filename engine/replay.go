@@ -84,6 +84,7 @@ func (g *Game) act(do act) error {
 	}
 	j := &g.journal
 	if j.kept == nil || len(j.acts) >= g.actsKept {
+		g.verifyAt(true)
 		j.keep(g)
 	}
 	acts, answers := len(j.acts), len(j.answers)
@@ -92,8 +93,15 @@ func (g *Game) act(do act) error {
 		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
 		return err
 	}
-	g.verify()
+	g.verifyAt(false)
 	return nil
+}
+
+// verifyAt verifies the game, if [Config.Verify] asks for it at that moment: after an act, or, for a game verified at the end of its test, just before the acts it has kept are forgotten.
+func (g *Game) verifyAt(forgetting bool) {
+	if g.verifiedAtEnd == forgetting {
+		g.verify()
+	}
 }
 
 // run does the act, or stops in the middle of it if the game waits for a choice, see [Game.stop].
@@ -170,9 +178,9 @@ func (g *Game) Answer(chosen []int) error {
 	if !g.legalAnswer(g.waiting, chosen) {
 		return ErrIllegalChoice
 	}
-	waited, unreplayable := g.waiting, g.unreplayable
+	waited, unreplayable, atEnd := g.waiting, g.unreplayable, g.verifiedAtEnd
 	j.kept.game.copyTo(g)
-	g.unreplayable = unreplayable
+	g.unreplayable, g.verifiedAtEnd = unreplayable, atEnd
 	g.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
 	if err := g.redo(); err != nil {
 		if !errors.Is(err, ErrNotDeterministic) {
@@ -181,7 +189,7 @@ func (g *Game) Answer(chosen []int) error {
 		g.journal, g.waiting = j, waited
 		return err
 	}
-	g.verify()
+	g.verifyAt(false)
 	return nil
 }
 
