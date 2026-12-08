@@ -47,7 +47,7 @@ const (
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-var listedKeywords = NewKeywordSet(KeywordEquip, KeywordStation)
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64
