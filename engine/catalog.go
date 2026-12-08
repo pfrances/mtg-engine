@@ -87,6 +87,7 @@ func (f *face) build(v model.CopiableValues) {
 		if len(s.effect.parts.mods) > 0 {
 			f.layeredIn |= s.zones
 		}
+		f.controls = f.controls || s.zones.Has(zoneBattlefield) && s.effect.parts.in(layerControl)
 		f.watchesItself = f.watchesItself || slices.ContainsFunc(s.replacements, watchesItself)
 	}
 	f.becomes = make([]*parts, len(v.AlternativeCosts))

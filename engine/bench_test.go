@@ -111,6 +111,8 @@ func BenchmarkClone(b *testing.B) {
 // BenchmarkTriggers checks for what triggers as a step begins, where nothing does, and as a creature dies, where two abilities do, and clones the game,
 // on a 4-player board of 15 permanents each, 20 of them with a triggered ability, with graveyards of 30 cards, one of which has an ability functioning there or none.
 func BenchmarkTriggers(b *testing.B) {
+	engine.UncheckedLayerCache(b)
+
 	for name, inGraveyard := range map[string]string{"nothing_functions_in_graveyards": "Grizzly Bears", "something_does": "Voidwing Hybrid"} {
 		b.Run(name, func(b *testing.B) {
 			newBoard := func(b *testing.B) (g *engine.Game, creature engine.ObjectID) {
@@ -167,6 +169,8 @@ func BenchmarkTriggers(b *testing.B) {
 // BenchmarkResolve has an ability resolve that gains a life and, or not, has a player choose one of two objects, on the board of [BenchmarkClone], the graveyards holding 30 cards each:
 // with what a replay needs kept or not, choosing at once or waiting and answering.
 func BenchmarkResolve(b *testing.B) {
+	engine.UncheckedLayerCache(b)
+
 	for name, test := range map[string]struct {
 		chooser      engine.Chooser
 		unreplayable bool

@@ -169,21 +169,6 @@ func (g *Game) inScope(e *effect, scope model.Scope, id ObjectID) bool {
 	return false
 }
 
-// hasControlEffects reports whether a continuous effect changes the controller of a permanent (613.1b).
-func (g *Game) hasControlEffects() bool {
-	return slices.ContainsFunc(g.effects, func(e effect) bool { return e.parts.in(layerControl) })
-}
-
-// hasConditionalEffects reports whether a continuous effect has a condition that decides whether it applies (611.2b). Effects are created and ended only
-// where the generation changes ([Game.layersChanged]), so it is deduced once for each generation.
-func (g *Game) hasConditionalEffects() bool {
-	if d := &g.derived; d.conditionalAt != d.generation+1 {
-		d.hasConditional = slices.ContainsFunc(g.effects, func(e effect) bool { return e.until.asLongAs != nil })
-		d.conditionalAt = d.generation + 1
-	}
-	return g.derived.hasConditional
-}
-
 // holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
 func (g *Game) holds(e *effect, table []layeredRow) bool {
 	if e.until.asLongAs == nil {
@@ -199,7 +184,7 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again,
 // so a condition that something other than those changes must call this where it changes.
 func (g *Game) endLapsed() {
-	if !g.hasConditionalEffects() {
+	if !g.summary().conditional {
 		return
 	}
 	table := g.battlefieldLayers()
@@ -267,7 +252,7 @@ func (g *Game) unblockableBy(id ObjectID) model.Colors {
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of
 // their player's next turn, at the end of that one (611.2a).
 func (g *Game) endEffects() {
-	defer g.noteControlChanges(g.hasControlEffects())()
+	defer g.noteControlChanges(g.summary().control)()
 	g.effects = slices.DeleteFunc(g.effects, func(e effect) bool {
 		switch e.until.point {
 		case endOfTurn:

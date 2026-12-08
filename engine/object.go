@@ -198,7 +198,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
 // and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.anyLayerSources() && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
+	if !g.summary().layered && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters() {
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -225,17 +225,71 @@ type derived struct {
 	// layersAt is the generation plus one at which layers, the table of the battlefield, was computed ([Game.battlefieldLayers]); 0 before the first.
 	layersAt int
 	layers   []layeredRow
-	// layerSourcesAt is the generation plus one at which hasLayerSources was deduced ([Game.anyLayerSources]); 0 before the first.
-	layerSourcesAt  int
-	hasLayerSources bool
-	// conditionalAt is the generation plus one at which hasConditional was deduced ([Game.hasConditionalEffects]); 0 before the first.
-	conditionalAt  int
-	hasConditional bool
+	// summaryAt is the generation plus one at which summary was deduced ([Game.summary]); 0 before the first.
+	summaryAt int
+	summary   summary
 }
+
+// summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
+// Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
+// is counted as what it is now, and nothing keeps a count by hand.
+type summary struct {
+	// layered reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
+	// there (a [model.Continuous] with Mods): while none does, an object's characteristics depend on no other object's, and [Game.characteristicsIn] computes them alone.
+	layered bool
+	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
+	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
+	control bool
+	// conditional reports whether a resolution's effect lasts for as long as a condition holds (611.2b), which [Game.endLapsed] reads.
+	conditional bool
+	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
+	// while neither does nor layered holds, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
+	abilities bool
+}
+
+// summary returns the summary of the game's generation ([summary]), deduced once for each generation ([Game.layersChanged]).
+// What it reads changes only where the table of [Game.battlefieldLayers] does ([Game.layersChanged]); the tests check each summary read from the cache ([testHookSummary]).
+func (g *Game) summary() summary {
+	d := &g.derived
+	if d.summaryAt == d.generation+1 {
+		if testHookSummary != nil {
+			testHookSummary(g, d.summary)
+		}
+		return d.summary
+	}
+	s := g.summarize()
+	d.summary, d.summaryAt = s, d.generation+1
+	return s
+}
+
+// summarize deduces the summary of the game as it is.
+func (g *Game) summarize() summary {
+	var s summary
+	for i := range g.effects {
+		p := &g.effects[i].parts
+		s.control = s.control || p.in(layerControl)
+		s.conditional = s.conditional || g.effects[i].until.asLongAs != nil
+		s.abilities = s.abilities || p.loses || p.grants
+	}
+	for _, id := range g.battlefield {
+		f := g.faceUp(id)
+		s.layered = s.layered || f.layeredIn.Has(zoneBattlefield)
+		s.control = s.control || f.controls
+		if p := g.objects[id].becomes; p != nil {
+			s.abilities = s.abilities || p.loses || p.grants
+		}
+	}
+	return s
+}
+
+// testHookSummary, if set, is given each summary [Game.summary] reads from its cache rather than deduce: a test checks it against the summary deduced again,
+// so that a change to the game that [Game.layersChanged] isn't told of fails on every path that reads the summary, not only where a cached table is read.
+// Set and unset together with testHookLayerCache.
+var testHookSummary func(g *Game, s summary) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it against
 // the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
-// The tests set it before any game; UncheckedLayerCache unsets it while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
+// The tests set it before any game; UncheckedLayerCache unsets it, and testHookSummary, while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
 var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
@@ -261,25 +315,13 @@ func (g *Game) battlefieldLayers() []layeredRow {
 	return rows
 }
 
-// layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
+// layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table and its summary must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 func (g *Game) layersChanged() { g.derived.generation++ }
-
-// anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-// there (a [model.Continuous] with Mods): while none does, and no resolution grants one, which none can yet, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
-// It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
-// is counted as what it is now, and nothing keeps a count by hand.
-func (g *Game) anyLayerSources() bool {
-	if d := &g.derived; d.layerSourcesAt != d.generation+1 {
-		d.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).layeredIn.Has(zoneBattlefield) })
-		d.layerSourcesAt = d.generation + 1
-	}
-	return g.derived.hasLayerSources
-}
 
 // ownState returns the state the object is in.
 func (g *Game) ownState(id ObjectID) objectState { return g.objects[id].objectState }
@@ -390,7 +432,7 @@ func valuesAs(def *face, mv mvRule) characteristics {
 // For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
 func (g *Game) controller(id ObjectID) PlayerID {
 	o := &g.objects[id]
-	if o.zone != zoneBattlefield || o.gone || !g.hasControlEffects() {
+	if o.zone != zoneBattlefield || o.gone || !g.summary().control {
 		return o.controller // raw on purpose: this is where the raw field is read for everything but a permanent under a control effect
 	}
 	return rowOf(g.battlefieldLayers(), id).st.controller
@@ -743,7 +785,7 @@ func (g *Game) takeOut(id ObjectID) {
 		g.objects[id].gone = true
 		return
 	}
-	defer g.noteControlChanges(g.objects[id].zone == zoneBattlefield && g.hasConditionalEffects())() // an effect may last for as long as the permanent is there (611.2b)
+	defer g.noteControlChanges(g.objects[id].zone == zoneBattlefield && g.summary().conditional)() // an effect may last for as long as the permanent is there (611.2b)
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
