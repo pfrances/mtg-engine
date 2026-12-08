@@ -8,12 +8,19 @@ import (
 	"mtg-engine/model"
 )
 
-// manaLeakOnBears has player 0, who controls the lands, cast Grizzly Bears ({1}{G}), the game tapping two of their lands for it, and player 1 counter it with Mana Leak,
+// mustManaLeakOnBears has player 0, who controls the lands, cast Grizzly Bears ({1}{G}), the game tapping two of their lands for it, and player 1 counter it with Mana Leak,
 // which resolves. The players choose with the chooser; nil is DefaultChooser. It returns the game and player 0's lands.
-func manaLeakOnBears(t *testing.T, chooser engine.Chooser, lands ...string) (*engine.Game, []engine.ObjectID) {
+func mustManaLeakOnBears(t *testing.T, chooser engine.Chooser, lands ...string) (*engine.Game, []engine.ObjectID) {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, chooser)
+	return g, mustManaLeakOnBearsIn(t, g, lands...)
+}
+
+// mustManaLeakOnBearsIn is [mustManaLeakOnBears] in the game, in player 0's main phase.
+func mustManaLeakOnBearsIn(t *testing.T, g *engine.Game, lands ...string) []engine.ObjectID {
+	t.Helper()
+
 	var ids []engine.ObjectID
 	for _, name := range lands {
 		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
@@ -25,7 +32,16 @@ func manaLeakOnBears(t *testing.T, chooser engine.Chooser, lands ...string) (*en
 	g.PassPriority() // player 1 receives priority
 	mustCastWith(t, g, 1, "Mana Leak", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorColorless)
 	passAll(g) // Mana Leak resolves
-	return g, ids
+	return ids
+}
+
+// manaInPool returns the mana in player p's mana pool.
+func manaInPool(g *engine.Game, p engine.PlayerID) engine.Mana {
+	var mana engine.Mana
+	for c := range mana {
+		mana[c] = g.ManaInPool(p, engine.Color(c))
+	}
+	return mana
 }
 
 // asksToPayMana returns a chooser that answers whether to pay mana as an effect asks with pays, counting the questions in asked, and chooses everything else as DefaultChooser does.
@@ -48,7 +64,7 @@ func TestRule608_2d_ManaLeakCountersWhenItsControllerCantPay(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	g, _ := manaLeakOnBears(t, asksToPayMana(true, &asked), "Forest", "Forest")
+	g, _ := mustManaLeakOnBears(t, asksToPayMana(true, &asked), "Forest", "Forest")
 
 	if got, want := names(g, g.Graveyard(0)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %q, want %q", got, want)
@@ -59,12 +75,12 @@ func TestRule608_2d_ManaLeakCountersWhenItsControllerCantPay(t *testing.T) {
 }
 
 // TestRule117_1d_ManaLeaksCostIsPaidWithManaAbilitiesAsItResolves checks 117.1d, 605.3a, 118.12a: Grizzly Bears' controller pays Mana Leak's {3} as it resolves,
-// tapping their three untapped Forests for it, and Grizzly Bears isn't countered: it resolves.
+// tapping their three untapped Forests for it and spending the mana they add, and Grizzly Bears isn't countered: it resolves.
 func TestRule117_1d_ManaLeaksCostIsPaidWithManaAbilitiesAsItResolves(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	g, forests := manaLeakOnBears(t, asksToPayMana(true, &asked), "Forest", "Forest", "Forest", "Forest", "Forest")
+	g, forests := mustManaLeakOnBears(t, asksToPayMana(true, &asked), "Forest", "Forest", "Forest", "Forest", "Forest")
 
 	if asked != 1 {
 		t.Errorf("player 0 was asked to pay %d times, want 1", asked)
@@ -73,6 +89,9 @@ func TestRule117_1d_ManaLeaksCostIsPaidWithManaAbilitiesAsItResolves(t *testing.
 		if tapped, _ := g.IsTapped(id); !tapped {
 			t.Errorf("IsTapped(Forest %d) = false, want true: two paid for Grizzly Bears, three for Mana Leak", id)
 		}
+	}
+	if got := manaInPool(g, 0); got != (engine.Mana{}) {
+		t.Errorf("player 0's mana pool = %v, want empty: the {3} the Forests added paid Mana Leak (118.3a)", got)
 	}
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q", got, want)
@@ -89,7 +108,7 @@ func TestRule118_12a_ManaLeakCountersWhenItsControllerDeclinesToPay(t *testing.T
 	t.Parallel()
 
 	asked := 0
-	g, forests := manaLeakOnBears(t, asksToPayMana(false, &asked), "Forest", "Forest", "Forest", "Forest", "Forest")
+	g, forests := mustManaLeakOnBears(t, asksToPayMana(false, &asked), "Forest", "Forest", "Forest", "Forest", "Forest")
 
 	if asked != 1 {
 		t.Errorf("player 0 was asked to pay %d times, want 1", asked)
@@ -113,7 +132,7 @@ func TestRule118_12a_ManaLeakCountersWhenItsControllerDeclinesToPay(t *testing.T
 func TestRule605_3a_ManaLeaksCostIsPaidWithAManaAbilityThatDealsDamage(t *testing.T) {
 	t.Parallel()
 
-	g, lands := manaLeakOnBears(t, nil, "Forest", "Forest", "Ancient Tomb", "Forest")
+	g, lands := mustManaLeakOnBears(t, nil, "Forest", "Forest", "Ancient Tomb", "Forest")
 
 	for i, id := range lands {
 		if tapped, _ := g.IsTapped(id); !tapped {
@@ -126,5 +145,76 @@ func TestRule605_3a_ManaLeaksCostIsPaidWithAManaAbilityThatDealsDamage(t *testin
 	passAll(g) // Grizzly Bears resolves
 	if !slices.Contains(permanentNames(g, 0), "Grizzly Bears") {
 		t.Errorf("Permanents(0) = %q, want Grizzly Bears", permanentNames(g, 0))
+	}
+}
+
+// TestRule106_4_ManaLeftAfterPayingManaLeaksCostStaysInThePool checks 106.4, 118.3a, 605.3a: Grizzly Bears' controller pays Mana Leak's {3} with two Ancient Tombs,
+// which add {C}{C} each, so {C} is left in their pool once the {3} is paid, and Grizzly Bears isn't countered.
+func TestRule106_4_ManaLeftAfterPayingManaLeaksCostStaysInThePool(t *testing.T) {
+	t.Parallel()
+
+	g, _ := mustManaLeakOnBears(t, nil, "Forest", "Forest", "Ancient Tomb", "Ancient Tomb")
+
+	if got, want := manaInPool(g, 0), (engine.Mana{engine.ColorColorless: 1}); got != want {
+		t.Errorf("player 0's mana pool = %v, want %v", got, want)
+	}
+	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+}
+
+// TestRule605_3a_ManaLeaksCostIsPaidBySacrificingTreasures checks 605.3a, 117.1d: Grizzly Bears' controller pays Mana Leak's {3} with three Treasures,
+// which casting the Bears never sacrifices, and Grizzly Bears isn't countered.
+func TestRule605_3a_ManaLeaksCostIsPaidBySacrificingTreasures(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameFrom(t, testConfig(t, model.TreasureToken()))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	for range 3 {
+		engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	}
+	mustManaLeakOnBearsIn(t, g, "Forest", "Forest")
+
+	if slices.Contains(permanentNames(g, 0), treasureName) {
+		t.Errorf("Permanents(0) = %q, want no Treasure: the three were sacrificed for {3}", permanentNames(g, 0))
+	}
+	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+}
+
+// TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying checks 118.3, 118.12a, 106.4: Grizzly Bears' controller chooses to pay Mana Leak's {3},
+// then stops after tapping one Forest for it. They haven't paid, so Grizzly Bears is countered, and the Forest stays tapped, its {G} in their pool.
+func TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying(t *testing.T) {
+	t.Parallel()
+
+	activated := 0
+	stops := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionPayMana && len(c.Options) > 0 && c.Options[0].Kind == engine.OptionKindDo {
+			return []int{0} // pays
+		}
+		if c.Purpose.Action == model.ActionActivateMana {
+			if activated++; activated > 3 { // two Forests for Grizzly Bears, then one for Mana Leak
+				return []int{}
+			}
+		}
+		return nil
+	}}
+	g, forests := mustManaLeakOnBears(t, stops, "Forest", "Forest", "Forest", "Forest", "Forest")
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+	tapped := 0
+	for _, id := range forests {
+		if is, _ := g.IsTapped(id); is {
+			tapped++
+		}
+	}
+	if tapped != 3 {
+		t.Errorf("%d Forests tapped, want 3: two for Grizzly Bears, one for Mana Leak", tapped)
+	}
+	if got, want := manaInPool(g, 0), (engine.Mana{engine.ColorGreen: 1}); got != want {
+		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 }
