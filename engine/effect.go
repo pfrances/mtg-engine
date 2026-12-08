@@ -128,12 +128,12 @@ func proliferateReplacement(r model.ReplacementEffect) (e model.EventReplacement
 func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
 	for _, id := range g.battlefield {
-		if g.objects[id].counters != (counters{}) {
+		if !g.objects[id].counters.IsZero() {
 			c.Options = append(c.Options, Option{Kind: OptionKindObject, Object: id})
 		}
 	}
 	for q := range g.playerCount() {
-		if g.inGame(q) && g.players[q].counters != (counters{}) {
+		if g.inGame(q) && !g.players[q].counters.IsZero() {
 			c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: q})
 		}
 	}
@@ -142,10 +142,10 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	g.beginSimultaneous()
 	for _, o := range chosen {
 		if o.Kind == OptionKindPlayer {
-			g.giveCounters(p, o.Player, g.players[o.Player].counters.each())
+			g.giveCounters(p, o.Player, g.players[o.Player].counters.OneOfEach())
 			continue
 		}
-		g.putCountersOn(p, o.Object, g.objects[o.Object].counters.each())
+		g.putCountersOn(p, o.Object, g.objects[o.Object].counters.OneOfEach())
 	}
 	g.record(model.Proliferated{Player: p})
 	g.endSimultaneous()

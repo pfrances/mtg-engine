@@ -67,13 +67,13 @@ func (DefaultChooser) proliferate(g *Game, c Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		if o.Kind == OptionKindPlayer {
-			if o.Player != c.Player && g.players[o.Player].counters[CounterKindPoison] > 0 {
+			if o.Player != c.Player && g.players[o.Player].counters.Of(CounterKindPoison) > 0 {
 				chosen = append(chosen, i)
 			}
 			continue
 		}
-		counters := &g.objects[o.Object].counters
-		plus, minus := counters[CounterKindPlusOnePlusOne] > 0, counters[CounterKindMinusOneMinusOne] > 0
+		counters := g.objects[o.Object].counters
+		plus, minus := counters.Of(CounterKindPlusOnePlusOne) > 0, counters.Of(CounterKindMinusOneMinusOne) > 0
 		if mine := g.controller(o.Object) == c.Player; (mine && plus && !minus) || (!mine && minus && !plus) {
 			chosen = append(chosen, i)
 		}

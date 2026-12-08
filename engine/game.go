@@ -605,7 +605,7 @@ type player struct {
 	landsPlayed int // lands played this turn
 	pool        Mana
 	life        int
-	counters    counters
+	counters    model.Counters
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
 	commanderDamage []commanderDamage
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)

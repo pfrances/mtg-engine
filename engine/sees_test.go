@@ -180,7 +180,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
 				counters = 0
 				for _, id := range ids {
-					counters += ctx.Object(id).Counters[model.CounterKindPlusOnePlusOne]
+					counters += ctx.Object(id).Counters.Of(model.CounterKindPlusOnePlusOne)
 				}
 			})},
 		},

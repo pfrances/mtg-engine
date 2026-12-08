@@ -1,5 +1,11 @@
 package model
 
+import (
+	"cmp"
+	"iter"
+	"slices"
+)
+
 // CounterKind is a kind of counter, which an object or a player can have (122.1).
 type CounterKind int
 
@@ -43,8 +49,79 @@ const (
 	CounterKindSlime
 )
 
-// Counters counts the counters an object or a player has, indexed by kind (122.1). Its zero value is no counters.
-type Counters [CounterKindSlime + 1]int
+// Counters are the counters an object or a player has (122.1): how many of each kind, for the kinds it has at least one of. Its zero value is no counters.
+// What changes it returns a new value, so objects, their clones and the [Object] a [View] sees share one as it is.
+type Counters struct {
+	s []Counter // by increasing kind, none at 0 or less
+}
+
+// Counter is a number of counters of a kind.
+type Counter struct {
+	Kind CounterKind
+	N    int
+}
+
+// CountersOf returns n counters of the kind, none for n at 0 or less (107.1b).
+func CountersOf(kind CounterKind, n int) Counters {
+	return Counters{}.With(kind, n)
+}
+
+// Of returns the number of counters of the kind.
+func (c Counters) Of(kind CounterKind) int {
+	if i, ok := c.find(kind); ok {
+		return c.s[i].N
+	}
+	return 0
+}
+
+// All yields each kind there is at least one counter of, with their number, by increasing kind.
+func (c Counters) All() iter.Seq2[CounterKind, int] {
+	return func(yield func(CounterKind, int) bool) {
+		for _, e := range c.s {
+			if !yield(e.Kind, e.N) {
+				return
+			}
+		}
+	}
+}
+
+// With returns the counters with n of the kind instead of what there are: none of the kind for n at 0 or less.
+func (c Counters) With(kind CounterKind, n int) Counters {
+	i, ok := c.find(kind)
+	switch {
+	case n <= 0 && !ok:
+		return c
+	case n <= 0 && len(c.s) == 1:
+		return Counters{}
+	case n <= 0:
+		return Counters{slices.Concat(c.s[:i], c.s[i+1:])}
+	case ok:
+		s := slices.Clone(c.s)
+		s[i].N = n
+		return Counters{s}
+	}
+	return Counters{slices.Concat(c.s[:i], []Counter{{kind, n}}, c.s[i:])}
+}
+
+// OneOfEach returns one counter of each kind there is at least one of, which proliferating adds (701.34a).
+func (c Counters) OneOfEach() Counters {
+	if len(c.s) == 0 {
+		return c
+	}
+	one := make([]Counter, len(c.s))
+	for i, e := range c.s {
+		one[i] = Counter{e.Kind, 1}
+	}
+	return Counters{one}
+}
+
+// IsZero reports whether there are no counters.
+func (c Counters) IsZero() bool { return len(c.s) == 0 }
+
+// find returns where the kind is or would be in c.s, and whether it is there.
+func (c Counters) find(kind CounterKind) (int, bool) {
+	return slices.BinarySearchFunc(c.s, kind, func(e Counter, kind CounterKind) int { return cmp.Compare(e.Kind, kind) })
+}
 
 // Keyword returns the keyword a keyword counter of the kind gives its object (122.1b); ok is false for any other kind of counter.
 func (k CounterKind) Keyword() (keyword Keyword, ok bool) {

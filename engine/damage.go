@@ -45,7 +45,7 @@ func (g *Game) dealOne(d damage) {
 	keywords := source.keywords
 	infect := keywords.Has(KeywordInfect)
 	if toPlayer && d.combat {
-		g.giveCounters(g.controller(d.source), d.player, counterOf(CounterKindPoison, source.toxic)) // 702.164c, 120.3g
+		g.giveCounters(g.controller(d.source), d.player, model.CountersOf(CounterKindPoison, source.toxic)) // 702.164c, 120.3g
 	}
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b
@@ -54,18 +54,18 @@ func (g *Game) dealOne(d damage) {
 		g.gainLife(gainer, d.amount) // 702.15b, 120.3f
 	}
 	if !toPlayer && g.characteristics(d.permanent).types.Has(CardTypePlaneswalker) {
-		g.removeCounters(d.permanent, CounterKindLoyalty, min(d.amount, g.objects[d.permanent].counters[CounterKindLoyalty])) // 120.3c, on a creature planeswalker with 120.3d-e
+		g.removeCounters(d.permanent, CounterKindLoyalty, min(d.amount, g.objects[d.permanent].counters.Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
 		if !g.isCreature(d.permanent) {
 			return
 		}
 	}
 	switch {
 	case toPlayer && infect:
-		g.giveCounters(g.controller(d.source), d.player, counterOf(CounterKindPoison, d.amount)) // 120.3b, 702.90b
+		g.giveCounters(g.controller(d.source), d.player, model.CountersOf(CounterKindPoison, d.amount)) // 120.3b, 702.90b
 	case toPlayer:
 		g.loseLife(d.player, d.amount) // 120.3a
 	case infect:
-		g.putCountersOn(g.controller(d.source), d.permanent, counterOf(CounterKindMinusOneMinusOne, d.amount)) // 120.3d, 702.90c
+		g.putCountersOn(g.controller(d.source), d.permanent, model.CountersOf(CounterKindMinusOneMinusOne, d.amount)) // 120.3d, 702.90c
 	default:
 		g.permanent(d.permanent).damage += d.amount // 120.3e
 	}

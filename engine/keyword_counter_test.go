@@ -162,3 +162,27 @@ func TestRule613_7c_ANewCounterOfAKindGivesEveryCounterOfItItsTimestamp(t *testi
 		t.Errorf("Grizzly Bears isn't indestructible with a counter put after Humility entered")
 	}
 }
+
+// TestAKeywordCounterPutOnTheGameLeavesItsCloneAsItWas checks that a game and its clone share no timestamp of a keyword counter (issue 109, which has them share their counters
+// until either changes them): a second indestructible counter put on Grizzly Bears after Humility entered makes it indestructible in the game alone (613.7c).
+func TestAKeywordCounterPutOnTheGameLeavesItsCloneAsItWas(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutOntoBattlefield(g, 0, "Humility")
+	clone := g.Clone()
+
+	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+
+	if !engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+		t.Errorf("Grizzly Bears isn't indestructible in the game, with a counter put after Humility entered")
+	}
+	if engine.HasKeyword(clone, bears, engine.KeywordIndestructible) {
+		t.Errorf("Grizzly Bears is indestructible in the clone, whose counters were all put before Humility entered")
+	}
+	if got := clone.Counters(bears, engine.CounterKindIndestructible); got != 1 {
+		t.Errorf("Counters(Grizzly Bears, indestructible) in the clone = %d, want 1", got)
+	}
+}

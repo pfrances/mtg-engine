@@ -89,7 +89,7 @@ func (g *Game) objectIn(id ObjectID, c characteristics, st objectState) model.Ob
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Toxic: c.toxic, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
 		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: st.zone,
-		Owner: g.owner(id), Controller: st.controller, Counters: model.Counters(o.counters), Tapped: o.tapped, X: o.x, Warped: o.warped,
+		Owner: g.owner(id), Controller: st.controller, Counters: o.counters, Tapped: o.tapped, X: o.x, Warped: o.warped,
 		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, Form: st.form, Commander: g.cards[o.card].commander,
 	}
 	switch c.mv {
@@ -324,7 +324,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 	if !isCounterKind(kind) {
 		return
 	}
-	r.each(players, func(p PlayerID) { r.g.giveCounters(r.you, p, counterOf(kind, n)) })
+	r.each(players, func(p PlayerID) { r.g.giveCounters(r.you, p, model.CountersOf(kind, n)) })
 }
 
 func (r *resolution) Goad(ids ...ObjectID) {
@@ -382,7 +382,7 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	}
 	r.together(ids, func(id ObjectID) {
 		if r.g.permanent(id) != nil {
-			r.g.putCountersOn(r.you, id, counterOf(kind, n))
+			r.g.putCountersOn(r.you, id, model.CountersOf(kind, n))
 		}
 	})
 }

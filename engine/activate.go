@@ -215,7 +215,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if !canPayPhyrexian(pool, c, x, g.players[p].life, sources) {
 		return ErrNotEnoughLife // 119.4, 107.4f
 	}
-	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters[rc.Kind] < rc.N {
+	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters.Of(rc.Kind) < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
 	if ra := c.RemoveCountersAmong; ra.N > 0 {
@@ -240,9 +240,9 @@ func (g *Game) countersAmong(p PlayerID, source ObjectID, c model.CountersAmongC
 func (g *Game) counterOptions(ids ...ObjectID) []Option {
 	var options []Option
 	for _, id := range ids {
-		for kind, n := range g.objects[id].counters {
+		for kind, n := range g.objects[id].counters.All() {
 			for range n {
-				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: CounterKind(kind)})
+				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: kind})
 			}
 		}
 	}
@@ -298,7 +298,7 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
 		g.removeCounters(id, rc.Kind, rc.N)
 	}
 	if pc := c.PutCounters; pc.N > 0 {
-		g.putCountersOn(p, id, counterOf(pc.Kind, pc.N)) // 606.4: its controller puts them
+		g.putCountersOn(p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
 	g.removeChosenCounters(c.removed)
 	if c.SacrificeSelf {

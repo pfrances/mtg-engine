@@ -39,13 +39,15 @@ func vorinclexMonstrousRaider() *model.OracleCard {
 
 // scaleCounters returns the counters put with the number of each kind that scale gives.
 func scaleCounters(e model.ProposedCounters, scale func(n int) int) model.ProposedCounters {
-	for kind, n := range e.Counters {
-		e.Counters[kind] = scale(n)
+	var scaled model.Counters
+	for kind, n := range e.Counters.All() {
+		scaled = scaled.With(kind, scale(n))
 	}
+	e.Counters = scaled
 	return e
 }
 
 // putsCounters reports whether one or more counters would be put.
 func putsCounters(e model.ProposedCounters) bool {
-	return slices.ContainsFunc(e.Counters[:], func(n int) bool { return n > 0 })
+	return !e.Counters.IsZero()
 }

@@ -28,6 +28,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":          "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage": "commander amount",
+	"model.Counters":         "s",
+	"model.Counter":          "Kind N",
+	"engine.counterStamp":    "kind at",
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"engine.entry":           "face -forms -castAsItself",
 	"engine.face":            "CopiableValues -abilities -additional -layeredIn -becomes",
@@ -47,7 +50,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":  "Name ManaCost Supertypes Types Subtypes Keywords Toxic Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":         "Symbols Phyrexian Generic X",
 	"model.List[string]":     "elems",
-	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters counterStamps " +
+	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters keywordStamps " +
 		"goadedBy stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver",
 	"engine.objectState":     "zone form controller becomes copiedFace",
 	"engine.parts":           "mods layers reads loses grants grantsStatics",

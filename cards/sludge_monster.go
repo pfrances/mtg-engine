@@ -20,7 +20,7 @@ func sludgeMonster() *model.OracleCard {
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{
 					Types: model.NewTypeSet(model.CardTypeCreature), ExcludedSubtypes: model.ListOf("Horror"),
-					Where: func(_ model.View, o model.Object) bool { return o.Counters[model.CounterKindSlime] > 0 },
+					Where: func(_ model.View, o model.Object) bool { return o.Counters.Of(model.CounterKindSlime) > 0 },
 				}},
 				Mods: []model.Mod{model.LoseAll{}, model.SetPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 			}},
