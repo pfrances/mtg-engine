@@ -255,7 +255,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
-// A [model.LayeredEffect] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
+// A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer

@@ -48,14 +48,14 @@ func (g *Game) addEffect(e continuousEffect) {
 	g.effectsMade++
 	g.clock++
 	e.id, e.turn, e.timestamp = g.effectsMade, g.turn, g.clock
-	defer g.noteControlChanges(e.parts.in(model.LayerControl) || e.asLongAs != nil)()
+	defer g.noteControlChanges(e.parts.in(layerControl) || e.asLongAs != nil)()
 	g.effects = append(g.effects, e)
 	g.layersChanged()
 }
 
 // hasControlEffects reports whether a continuous effect changes the controller of a permanent (613.1b).
 func (g *Game) hasControlEffects() bool {
-	return slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.parts.in(model.LayerControl) })
+	return slices.ContainsFunc(g.effects, func(e continuousEffect) bool { return e.parts.in(layerControl) })
 }
 
 // hasConditionalEffects reports whether a continuous effect has a condition that decides whether it applies (611.2b). Effects are created and ended only
@@ -172,9 +172,15 @@ func (g *Game) gain(affected []ObjectID, grant model.Grant) {
 }
 
 // become has the objects be what the modifications make them, for as long as until says (611.2a), as one effect with a part in each layer some of them are in (613.6):
-// each part applies in its own layer, so that the order between the parts is the layers', and in the order given within one. A modification with a [model.Dynamic] value isn't applied (611.2d).
+// each part applies in its own layer, so that the order between the parts is the layers', and in the order given within one.
+// A resolution's modifications carry fixed values: the effect reads no game once it has begun (611.2d), so the author of a card evaluates a value at resolution (608.2h)
+// and passes it as [model.Fixed]. A [model.Dynamic] one is a mistake in the card, which this panics at, rather than apply something else.
 func (g *Game) become(affected []ObjectID, mods []model.Mod, until model.Until) {
-	if p := compileAll(mods, true); len(p.mods) > 0 {
+	p := compileAll(mods)
+	if p.reads {
+		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+	}
+	if len(p.mods) > 0 {
 		g.addEffect(lasting(continuousEffect{parts: p, affected: affected}, until))
 	}
 }
@@ -220,9 +226,9 @@ func (g *Game) endEffects() {
 // see [Game.applyLayer].
 func (g *Game) applyLayers(table []layeredRow) {
 	effects := g.layeredEffects(table)
-	for l := model.LayerCopy; l <= model.LayerPTSwitch; l++ {
+	for l := layerCopy; l <= layerPTSwitch; l++ {
 		g.applyLayer(l, table, effects)
-		if l == model.LayerPTModify {
+		if l == layerPTModify {
 			g.applyCounters(table)
 		}
 	}
@@ -233,13 +239,13 @@ func (g *Game) applyLayers(table []layeredRow) {
 // Nothing it calls keeps the table, which may then be on the caller's stack. It pays for itself: through applyLayers, whose layers store the table in a view
 // on the heap, escape analysis moved the table to the heap, and BenchmarkCharacteristics went from 0 B/op to 24,960 B/op and 240 allocs/op, about 7× slower.
 func (g *Game) applyResolutionLayers(table []layeredRow) {
-	for l := model.LayerCopy; l <= model.LayerPTSwitch; l++ {
+	for l := layerCopy; l <= layerPTSwitch; l++ {
 		for i := range g.effects {
 			if e := &g.effects[i]; e.parts.in(l) {
 				applyEffect(e, l, table)
 			}
 		}
-		if l == model.LayerPTModify {
+		if l == layerPTModify {
 			g.applyCounters(table)
 		}
 	}
@@ -330,7 +336,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 
 // applyLayer applies the layer to the table: the part each effect has in it, in timestamp order (613.7), except that an effect waits for those it
 // depends on (613.8): see [Game.nextToApply].
-func (g *Game) applyLayer(l model.Layer, table []layeredRow, effects []layeredEffect) {
+func (g *Game) applyLayer(l layer, table []layeredRow, effects []layeredEffect) {
 	var small [8]*layeredEffect
 	pending := small[:0]
 	for i := range effects {
@@ -366,7 +372,7 @@ func (g *Game) reachOn(e *layeredEffect, table []layeredRow) reach {
 // which is evaluated again after each one applies (613.8b-c). It looks only as far as it must: an effect that can't depend on any is taken at once, and
 // the table with another's part applied is made once, and only if that part affects a row. When each depends on another, there is a dependency loop; the first of those in a loop
 // is the one that applies then, so that they apply in timestamp order (613.8b), the effects that depend on them waiting.
-func (g *Game) nextToApply(l model.Layer, pending []*layeredEffect, table []layeredRow) int {
+func (g *Game) nextToApply(l layer, pending []*layeredEffect, table []layeredRow) int {
 	n := len(pending)
 	type applied struct {
 		done  bool
@@ -415,13 +421,13 @@ func (g *Game) nextToApply(l model.Layer, pending []*layeredEffect, table []laye
 
 // canDepend reports whether the effect may depend on another one in the layer: one that has started doesn't, which applies to
 // the same objects and exists as it did (613.6), unless what it does reads them, as the power and toughness a static ability sets in 7b with a [model.Dynamic] value.
-func (e *layeredEffect) canDepend(l model.Layer) bool {
-	return !e.started || l == model.LayerPTSet && e.exists && e.parts.reads
+func (e *layeredEffect) canDepend(l layer) bool {
+	return !e.started || l == layerPTSet && e.exists && e.parts.reads
 }
 
 // applied returns the table with the effect's part in the layer applied, to see what that changes (613.8a): the effect itself and the table stay as they are.
 // Only the rows the effect applies to are copied. It returns nil if there is none.
-func (g *Game) applied(e *layeredEffect, l model.Layer, table []layeredRow) []layeredRow {
+func (g *Game) applied(e *layeredEffect, l layer, table []layeredRow) []layeredRow {
 	r := g.reachOn(e, table)
 	if !r.exists || !slices.Contains(r.affected, true) {
 		return nil
@@ -441,7 +447,7 @@ func (g *Game) applied(e *layeredEffect, l model.Layer, table []layeredRow) []la
 // dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
 // would change the existence of a, what it applies to, or what it does to the things it applies to. An effect that has started applies to the same
 // objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then.
-func (g *Game) dependsOn(a *layeredEffect, l model.Layer, table, hypothetical []layeredRow) bool {
+func (g *Game) dependsOn(a *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
 	if !a.canDepend(l) {
 		return false
 	}
@@ -459,10 +465,11 @@ func (g *Game) dependsOn(a *layeredEffect, l model.Layer, table, hypothetical []
 		return true
 	}
 	for _, m := range a.parts.mods {
-		if m.layer() != l || !readsGame(m) {
+		s, ok := m.(setPT)
+		if !ok || !s.reads || m.layer() != l {
 			continue
 		}
-		before, after := g.reads(a, m, table), g.reads(a, m, hypothetical)
+		before, after := g.readValues(a, s, table), g.readValues(a, s, hypothetical)
 		for i := range affected {
 			if affected[i] && before[i] != after[i] {
 				return true
@@ -495,22 +502,18 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	return reach{true, affected}
 }
 
-// reads returns by row of the table what the part reads for each object, as the table is: the power and toughness a [model.Dynamic] one sets. It is nil for a part that reads nothing.
-func (g *Game) reads(e *layeredEffect, m mod, table []layeredRow) []model.PT {
-	value, ok := dynamicPT(m)
-	if !ok {
-		return nil
-	}
+// readValues returns by row of the table what the part reads for each object, as the table is: the power and toughness a [model.Dynamic] value gives.
+func (g *Game) readValues(e *layeredEffect, s setPT, table []layeredRow) []model.PT {
 	v := g.tableView(e, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
-		values[i] = value.At(v, g.objectIn(r.id, *r.c, r.st))
+		values[i] = s.pt.At(v, g.objectIn(r.id, *r.c, r.st))
 	}
 	return values
 }
 
 // applyPart applies the effect's part in the layer to the table, starting the effect if it hasn't (613.6).
-func (g *Game) applyPart(e *layeredEffect, l model.Layer, table []layeredRow) {
+func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
 	if !e.started {
 		r := g.reachOn(e, table)
 		e.exists, e.affected, e.started = r.exists, r.affected, true
@@ -522,21 +525,24 @@ func (g *Game) applyPart(e *layeredEffect, l model.Layer, table []layeredRow) {
 
 // modify applies the effect's parts in the layer to the rows of the target table that it applies to, as the rows of the table are (611.3a), one part after another
 // in the order given (613.6): a part reads the whole table before it modifies any row, so that what it does to a row changes none of the rows it affects.
-func (g *Game) modify(e *layeredEffect, l model.Layer, table, target []layeredRow, affected []bool) {
+func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, affected []bool) {
 	for _, m := range e.parts.mods {
 		if m.layer() != l {
 			continue
 		}
-		read := g.reads(e, m, table)
+		var read []model.PT
+		if s, ok := m.(setPT); ok && s.reads {
+			read = g.readValues(e, s, table)
+		}
 		for i := range target {
 			if !affected[i] {
 				continue
 			}
-			var at model.PT
 			if read != nil {
-				at = read[i]
+				applyMod(bound(m, read[i]), &target[i].st, target[i].c)
+			} else {
+				applyMod(m, &target[i].st, target[i].c)
 			}
-			applyMod(m, &target[i].st, target[i].c, at)
 		}
 	}
 }
@@ -552,15 +558,15 @@ func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 	return e.v
 }
 
-// applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game (611.2d).
-func applyEffect(e *continuousEffect, l model.Layer, table []layeredRow) {
+// applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).
+func applyEffect(e *continuousEffect, l layer, table []layeredRow) {
 	for _, m := range e.parts.mods {
 		if m.layer() != l {
 			continue
 		}
 		for i := range table {
 			if slices.Contains(e.affected, table[i].id) {
-				applyMod(m, &table[i].st, table[i].c, model.PT{})
+				applyMod(m, &table[i].st, table[i].c)
 			}
 		}
 	}

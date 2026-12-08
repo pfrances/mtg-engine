@@ -11,7 +11,7 @@ func lumenClassFrigate() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Spacecraft"),
 		Activated: []model.ActivatedAbility{model.Station()},
 		Statics: model.Statics{Layered: model.Stations(
-			model.StationSymbol{N: 2, Static: []model.LayeredEffect{{
+			model.StationSymbol{N: 2, Static: []model.Continuous{{
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.ID != v.Source() && o.Types.Has(model.CardTypeCreature)
 				},

@@ -165,8 +165,8 @@ type Ctx interface {
 	Gain(grant Grant, ids ...ObjectID)
 	// Become has the permanents be affected by the modifications for as long as until says (611.2a), the objects it affects being those as it begins (611.2c), as one effect with a part in
 	// each layer some of them are in, applied there in the order they are given (613.6). "Becomes a Treasure artifact with '{T}, Sacrifice this artifact: Add one mana of any color'
-	// and loses all other card types and abilities" is [SetTypes], [LoseAll] and [AddManaAbility]. A [Dynamic] value reads objects, which the effect doesn't once it has begun (611.2d),
-	// so the modification that has one isn't applied.
+	// and loses all other card types and abilities" is [SetTypes], [LoseAll] and [AddManaAbility]. The values are fixed: the effect reads no game once it has begun (611.2d),
+	// so a card evaluates a value at resolution (608.2h) and passes it as [Fixed]. A [Dynamic] one is a mistake in the card, and Become panics at it.
 	Become(mods []Mod, until Until, ids ...ObjectID)
 	// CantBeBlockedBy has each of the creatures be unblockable by creatures of those colors this turn (509.1b, 611.2a): "It can't be blocked by creatures of that color this turn."
 	CantBeBlockedBy(colors Colors, ids ...ObjectID)

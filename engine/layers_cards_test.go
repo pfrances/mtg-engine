@@ -119,7 +119,7 @@ func TestRule611_3a_GrantReadsAnotherPermanent(t *testing.T) {
 	wizard := model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.ControllerYou}
 	engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(wizard)) > 0
 			},

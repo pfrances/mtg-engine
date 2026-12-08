@@ -124,35 +124,45 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 	}
 }
 
-// TestRule613_8b_ADependencyLoopAppliesInTimestampOrder checks that two effects of layer 4 that each change what the other applies to,
-// Biotransference's "Creatures you control are artifacts" and March of the Machines's "Each noncreature artifact is an artifact creature" with a creature and an artifact
-// on the battlefield, still apply, in timestamp order (613.8b).
-func TestRule613_8b_ADependencyLoopAppliesInTimestampOrder(t *testing.T) {
+// TestRule613_8a_AnEffectDependsOnAnotherThatMakesMoreOfWhatItAppliesTo checks, in layer 4, March of the Machines's "Each noncreature artifact is an artifact creature" and
+// Biotransference's "Creatures you control are artifacts in addition to their other types", with a creature and an artifact on the battlefield, in each timestamp order:
+// applying March makes a creature of the artifact, which Biotransference then applies to, so Biotransference depends on March and applies after it (613.8a).
+// It is a chain, not a loop (613.8b): applying Biotransference changes nothing March applies to, a creature being no noncreature artifact. Both are artifact creatures either way.
+func TestRule613_8a_AnEffectDependsOnAnotherThatMakesMoreOfWhatItAppliesTo(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	engine.PutOntoBattlefield(g, 0, "Biotransference")
-	engine.PutCardOntoBattlefield(g, 0, marchOfTheMachines())
-	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	trinket := engine.PutOntoBattlefield(g, 0, "Sol Ring")
-	for _, id := range []engine.ObjectID{bears, trinket} {
-		wantCreature(t, g, id, true, "an artifact or creature")
-		if !engine.HasType(g, id, model.CardTypeArtifact) {
-			t.Errorf("object %d: is not an artifact", id)
-		}
+	for name, marchFirst := range map[string]bool{"march_first": true, "biotransference_first": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			if marchFirst {
+				engine.PutCardOntoBattlefield(g, 0, marchOfTheMachines())
+			}
+			engine.PutOntoBattlefield(g, 0, "Biotransference")
+			if !marchFirst {
+				engine.PutCardOntoBattlefield(g, 0, marchOfTheMachines())
+			}
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			trinket := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+			for _, id := range []engine.ObjectID{bears, trinket} {
+				wantCreature(t, g, id, true, "an artifact or creature")
+				if !engine.HasType(g, id, model.CardTypeArtifact) {
+					t.Errorf("object %d: is not an artifact", id)
+				}
+			}
+		})
 	}
 }
 
-// TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt checks, in layer 7b, a loop of two effects that set each other's reads, and an older effect that depends on
-// one of them. Rook is 5/5, Pawn 1/1 and Anvil 9/9. "Pawn has base power and toughness each equal to Rook's power" (older) and "Rook has base power and toughness each equal
-// to Pawn's power" depend on each other, so apply in timestamp order: Pawn becomes 5/5, then Rook 5/5. "Anvil has base power and toughness each equal to Pawn's power" is the oldest
-// but depends on the first, so applies right after it, before the second: Anvil is 5/5, where timestamp order alone would have it 1/1 (613.8a-b).
-func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
-	t.Parallel()
+// fixtureCreature is a creature of the test's own with the power and toughness.
+func fixtureCreature(name string, power int) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power})
+}
 
-	creature := func(name string, power int) *model.OracleCard {
-		return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power})
-	}
+// setsPowerToThatOf is an enchantment of the test's own with a static ability that applies to the creature named target: it applies the mods, then
+// "<target> has base power and toughness each equal to <read>'s power", read as the layers have made it so far.
+func setsPowerToThatOf(name, target, read string, mods ...model.Mod) *model.OracleCard {
 	powerOf := func(v model.View, name string) int {
 		for _, id := range v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}) {
 			if o := v.Object(id); o.Name == name {
@@ -161,28 +171,54 @@ func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
 		}
 		return 0
 	}
-	// "<target> has base power and toughness each equal to <read>'s power."
-	copies := func(name, target, read string) *model.OracleCard {
-		return model.Permanent(model.CopiableValues{
-			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
-			Statics: model.Statics{Layered: []model.LayeredEffect{{
-				Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Name == target },
-				Mods: []model.Mod{model.SetPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
-					p := powerOf(v, read)
-					return model.PT{Power: p, Toughness: p}
-				})}},
-			}}},
-		})
-	}
+	return model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Statics: model.Statics{Layered: []model.Continuous{{
+			Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Name == target },
+			Mods: append(mods, model.SetPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
+				p := powerOf(v, read)
+				return model.PT{Power: p, Toughness: p}
+			})}),
+		}}},
+	})
+}
+
+// TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt checks, in layer 7b, a loop of two effects that set each other's reads, and an older effect that depends on
+// one of them. Rook is 5/5, Pawn 1/1 and Anvil 9/9. "Pawn has base power and toughness each equal to Rook's power" (older) and "Rook has base power and toughness each equal
+// to Pawn's power" depend on each other, so apply in timestamp order: Pawn becomes 5/5, then Rook 5/5. "Anvil has base power and toughness each equal to Pawn's power" is the oldest
+// but depends on the first, so applies right after it, before the second: Anvil is 5/5, where timestamp order alone would have it 1/1 (613.8a-b).
+// No printed card has an effect that sets power and toughness to another's, so the effects are of the test's own.
+func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
+	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	engine.PutCardOntoBattlefield(g, 0, copies("Test Anvil Effect", "Test Anvil", "Test Pawn"))
-	pawn := engine.PutCardOntoBattlefield(g, 0, creature("Test Pawn", 1))
-	rook := engine.PutCardOntoBattlefield(g, 0, creature("Test Rook", 5))
-	anvil := engine.PutCardOntoBattlefield(g, 0, creature("Test Anvil", 9))
-	engine.PutCardOntoBattlefield(g, 0, copies("Test Pawn Effect", "Test Pawn", "Test Rook"))
-	engine.PutCardOntoBattlefield(g, 0, copies("Test Rook Effect", "Test Rook", "Test Pawn"))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Anvil Effect", "Test Anvil", "Test Pawn"))
+	pawn := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Pawn", 1))
+	rook := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Rook", 5))
+	anvil := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Anvil", 9))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Pawn Effect", "Test Pawn", "Test Rook"))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Rook Effect", "Test Rook", "Test Pawn"))
 	wantPower(t, g, pawn, 5, 5, "Pawn")
 	wantPower(t, g, rook, 5, 5, "Rook")
 	wantPower(t, g, anvil, 5, 5, "Anvil")
+}
+
+// TestRule613_8a_AnEffectThatStartedInAnEarlierLayerStillDependsOnWhatItsValueReads is the same loop as the one above, with effects that each have a part in layer 6 first
+// (they give their creature reach), so that each has started by layer 7b, where it applies to the same objects and exists as it did (613.6): only the power and toughness it
+// reads can still change, and another effect's application changes them, so each still waits for what it depends on (613.8a-b).
+func TestRule613_8a_AnEffectThatStartedInAnEarlierLayerStillDependsOnWhatItsValueReads(t *testing.T) {
+	t.Parallel()
+
+	reach := model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordReach)}
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Anvil Effect", "Test Anvil", "Test Pawn", reach))
+	pawn := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Pawn", 1))
+	rook := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Rook", 5))
+	anvil := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Anvil", 9))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Pawn Effect", "Test Pawn", "Test Rook", reach))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Rook Effect", "Test Rook", "Test Pawn", reach))
+	wantPower(t, g, pawn, 5, 5, "Pawn")
+	wantPower(t, g, rook, 5, 5, "Rook")
+	wantPower(t, g, anvil, 5, 5, "Anvil")
+	wantKeyword(t, g, anvil, model.KeywordReach, true, "Anvil")
 }

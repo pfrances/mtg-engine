@@ -63,20 +63,11 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
-			Name: "Test Updraft", Types: model.NewTypeSet(model.CardTypeEnchantment),
-			// "Tapped creatures have flying."
-			Statics: model.Statics{Layered: []model.LayeredEffect{{
-				Objects: func(_ model.View, o model.Object) bool {
-					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && o.Tapped
-				},
-				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
-			}}},
-		}))
+		engine.PutOntoBattlefield(g, 0, "Adept Watershaper") // "Other tapped creatures you control have indestructible."
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-		wantKeyword(t, g, bears, engine.KeywordFlying, false, "untapped Grizzly Bears")
+		wantKeyword(t, g, bears, engine.KeywordIndestructible, false, "untapped Grizzly Bears")
 		engine.Tap(g, bears)
-		wantKeyword(t, g, bears, engine.KeywordFlying, true, "tapped Grizzly Bears")
+		wantKeyword(t, g, bears, engine.KeywordIndestructible, true, "tapped Grizzly Bears")
 	})
 
 	t.Run("a_player_leaving_the_game", func(t *testing.T) {
@@ -86,7 +77,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 			Name: "Test Crowd", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as you have three or more opponents, creatures you control have flying."
-			Statics: model.Statics{Layered: []model.LayeredEffect{{
+			Statics: model.Statics{Layered: []model.Continuous{{
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && len(v.Opponents()) >= 3
 				},

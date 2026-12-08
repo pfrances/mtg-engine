@@ -21,7 +21,7 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 	engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
 			},
@@ -42,7 +42,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 	// "Creature cards in your hand have flash as long as you control a creature with flying."
 	academy := model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(model.ObjectFilter{
 					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
@@ -113,30 +113,23 @@ func TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities(t *testing.T) {
 	}
 }
 
-// TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole checks a static ability that both removes abilities and adds one (613.1f):
-// it has the objects lose all abilities, then gain the one it adds; and once its permanent loses its abilities, the whole of it stops (604.2).
-func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
+// TestRule613_1f_OneAbilityRemovesAbilitiesAndSetsPowerAndToughnessAndGoesWhole checks Sludge Monster's static ability, which has the creatures with slime counters lose all abilities (613.1f) and
+// have base power and toughness 2/2 (613.4b): both at once for a Serra Angel with a slime counter, and once Sludge Monster loses its abilities to Dress Down, neither (604.2, 613.8a),
+// whichever of them is older.
+func TestRule613_1f_OneAbilityRemovesAbilitiesAndSetsPowerAndToughnessAndGoesWhole(t *testing.T) {
 	t.Parallel()
-
-	// "Creatures lose all abilities and have reach."
-	treant := model.Permanent(model.CopiableValues{
-		Name: "Test Treant", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
-			Objects: func(_ model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
-			},
-			Mods: []model.Mod{model.LoseAll{}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordReach)}},
-		}}},
-	})
 
 	t.Run("alone", func(t *testing.T) {
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
 		angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
-		engine.PutCardOntoBattlefield(g, 1, treant)
-		wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel")
-		wantKeyword(t, g, angel, model.KeywordReach, true, "Serra Angel")
+		engine.PutOntoBattlefield(g, 1, "Sludge Monster")
+		wantKeyword(t, g, angel, engine.KeywordFlying, true, "Serra Angel without a slime counter")
+		wantPower(t, g, angel, 4, 4, "Serra Angel without a slime counter")
+		engine.PutCounters(g, angel, engine.CounterKindSlime, 1)
+		wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel with a slime counter")
+		wantPower(t, g, angel, 2, 2, "Serra Angel with a slime counter")
 	})
 
 	for name, dressDownFirst := range map[string]bool{"dress_down_first": true, "dress_down_last": false} {
@@ -145,15 +138,16 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
+			engine.PutCounters(g, angel, engine.CounterKindSlime, 1)
 			if dressDownFirst {
 				engine.PutOntoBattlefield(g, 0, "Dress Down")
 			}
-			engine.PutCardOntoBattlefield(g, 1, treant)
+			engine.PutOntoBattlefield(g, 1, "Sludge Monster")
 			if !dressDownFirst {
 				engine.PutOntoBattlefield(g, 0, "Dress Down")
 			}
 			wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel")
-			wantKeyword(t, g, angel, model.KeywordReach, false, "Serra Angel")
+			wantPower(t, g, angel, 4, 4, "Serra Angel, which Sludge Monster no longer sets")
 		})
 	}
 }
@@ -164,7 +158,7 @@ func citanulHierophantsCard() *model.OracleCard {
 		Name: "Citanul Hierophants", ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}},
 		Oracle: "Creatures you control have \"{T}: Add {G}.\"",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Druid"), Power: 3, Toughness: 2,
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
@@ -179,7 +173,7 @@ func cryptolithRiteCard() *model.OracleCard {
 		Name: "Cryptolith Rite", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}},
 		Oracle: "Creatures you control have \"{T}: Add one mana of any color.\"",
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
 			},

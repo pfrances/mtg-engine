@@ -10,7 +10,7 @@ func avacynAngelOfHope() *model.OracleCard {
 		Subtypes: model.ListOf("Angel"), Power: 8, Toughness: 8,
 		Oracle:   "Flying, vigilance, indestructible\nOther permanents you control have indestructible.",
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance, model.KeywordIndestructible),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.ID != v.Source()
 			},

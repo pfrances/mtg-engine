@@ -102,6 +102,7 @@ const (
 	CounterKindTrample          = model.CounterKindTrample
 	CounterKindVigilance        = model.CounterKindVigilance
 	CounterKindLoyalty          = model.CounterKindLoyalty
+	CounterKindSlime            = model.CounterKindSlime
 	TargetKindPermanent         = model.TargetKindPermanent
 	TargetKindSpell             = model.TargetKindSpell
 	TargetKindPlayer            = model.TargetKindPlayer

@@ -96,7 +96,7 @@ func newFace(v model.CopiableValues) *face {
 	f.becomes = make([]*parts, len(v.AlternativeCosts))
 	for i, a := range v.AlternativeCosts {
 		if a.Becomes != nil {
-			p := compileAll(a.Becomes, false)
+			p := compileAll(a.Becomes)
 			f.becomes[i] = &p
 		}
 	}
