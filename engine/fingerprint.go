@@ -174,9 +174,13 @@ func (w *writer) player(p *player) {
 	w.flag(p.left)
 }
 
-// card writes the card's definition as its name, which tells the catalog's apart.
+// card writes the card's definition as its name, which tells the catalog's apart, and a token's as its face: the card's code makes it as it creates the token (111.3).
 func (w *writer) card(c *card) {
-	if !absent(w, c.entry) {
+	switch {
+	case absent(w, c.entry):
+	case c.token:
+		w.face(&c.entry.face)
+	default:
 		w.text(c.entry.Name)
 	}
 	w.num(int(c.owner))
