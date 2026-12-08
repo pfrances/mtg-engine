@@ -184,18 +184,49 @@ func TestRule702_11d_HexproofFromAColorStopsSpellsOfThatColorOfOpponents(t *test
 	}
 }
 
-// TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom checks 702.11e, 113.10b: with white chosen for Skrelv's ability, an effect that has the creature lose hexproof
-// takes its hexproof from white too, so an opponent can target it with Swords to Plowshares. No card of the catalog removes hexproof: the test creates the effect, as one would.
+// TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom checks 702.11e, 113.10b, 613.7: with white chosen for Skrelv's ability, an effect that has the creature lose hexproof
+// takes its hexproof from white too, so an opponent can target it with Swords to Plowshares. A second Skrelv, kept by the legend rule (704.5j), then gives it hexproof from black,
+// a later effect the loss doesn't apply to: an opponent can still target it with Swords to Plowshares, a white spell, and can't with Heartless Act, a black one.
+// No card of the catalog removes hexproof: the test creates the effect, as one would.
 func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 	t.Parallel()
 
-	g, target := mustResolveSkrelv(t, W, "Grizzly Bears")
+	color := W
+	var skrelvID engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionKeepLegendary {
+			return indexes(c, skrelvID)
+		}
+		chosen, _ := choosing(color).Choose(g, c)
+		return chosen
+	}})
+	target := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	resolveSkrelv := func() {
+		skrelvID = engine.PutOntoBattlefield(g, 0, skrelv)
+		engine.PerformStateBasedActions(g) // the legend rule keeps the Skrelv that just entered
+		engine.AddMana(g, 0, W)
+		if err := g.ActivateAbility(0, skrelvID, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+			t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
+		}
+		passAll(g) // the ability resolves
+	}
+	resolveSkrelv()
 	engine.Create(g, target, 0, model.UntilEndOfTurn, model.Continuous{
 		Objects: model.TheseObjects{target}, Mods: []model.Mod{model.LoseKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproof)}},
 	})
 
 	if !canTarget(g, 1, "Swords to Plowshares", target) {
 		t.Errorf("player 1 can't target the creature with Swords to Plowshares once it lost hexproof, want hexproof from white lost with it")
+	}
+
+	color = B
+	resolveSkrelv()
+
+	if !canTarget(g, 1, "Swords to Plowshares", target) {
+		t.Errorf("player 1 can't target the creature with Swords to Plowshares after it gained hexproof from black, want its hexproof from white still lost")
+	}
+	if canTarget(g, 1, "Heartless Act", target) {
+		t.Errorf("player 1 can target the creature with Heartless Act after it gained hexproof from black, want the later hexproof from black kept")
 	}
 }
 
