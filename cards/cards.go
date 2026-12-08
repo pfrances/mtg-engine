@@ -59,7 +59,7 @@ func All() []*model.OracleCard {
 		crashingTide(), mutualDestruction(), colossalRattlewurm(), desert(), merfolkOfThePearlTrident(),
 		colossusHammer(), gravitySphere(), runeOfFlight(),
 		nyxbornRollicker(),
-		galacticWayfarer(), lumenClassFrigate(), fellGravship(),
+		galacticWayfarer(), lumenClassFrigate(), fellGravship(), kavaronMemorialWorld(),
 		plains(),
 		island(),
 		swamp(),

@@ -949,6 +949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kavaron, Memorial World": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Kellogg, Dangerous Mind": {
 		"commander": "legal",
 		"legacy": "legal",

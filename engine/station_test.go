@@ -101,6 +101,44 @@ func TestRule722_2_ASpacecraftHasTheAbilitiesOfTheStationSymbolsItHasChargeCount
 	}
 }
 
+// TestRule722_2a_KavaronHasItsActivatedAbilityFromTwelveChargeCounters checks 722.2a, 613.1f, 602.2: Kavaron, Memorial World's "12+ | {1}{R}, {T}, Sacrifice a land: Create a 2/2
+// colorless Robot artifact creature token, then creatures you control get +1/+0 and gain haste until end of turn" is an ability it has only with 12 or more charge counters.
+func TestRule722_2a_KavaronHasItsActivatedAbilityFromTwelveChargeCounters(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	kavaron := engine.PutOntoBattlefield(g, 0, "Kavaron, Memorial World")
+	mountain := engine.PutOntoBattlefield(g, 0, "Mountain")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	station := activations(g, kavaron)
+	engine.PutCounters(g, kavaron, engine.CounterKindCharge, 11)
+	if got := activations(g, kavaron); !slices.Equal(got, station) {
+		t.Fatalf("abilities of Kavaron to activate with 11 charge counters = %v, want %v, its station ability alone", got, station)
+	}
+	engine.PutCounters(g, kavaron, engine.CounterKindCharge, 1)
+	got := activations(g, kavaron)
+	if len(got) != len(station)+1 {
+		t.Fatalf("abilities of Kavaron to activate with 12 charge counters = %v, want its station ability and its 12+ ability", got)
+	}
+	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, engine.ColorRed)
+	if err := g.ActivateAbility(0, kavaron, got[len(got)-1], engine.CastChoices{Paid: []engine.ObjectID{mountain}}); err != nil {
+		t.Fatalf("ActivateAbility(0, Kavaron, 12+) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Mountain"}) {
+		t.Errorf("Graveyard(0) = %q, want the Mountain sacrificed", got)
+	}
+	robot := lastIn(g.Permanents(0))
+	if got := g.Name(robot); got != "Robot Token" {
+		t.Fatalf("the last permanent of player 0 is %s, want the Robot token", got)
+	}
+	wantPT(t, g, robot, 3, 2)
+	wantPT(t, g, bears, 3, 2)
+	wantKeyword(t, g, bears, engine.KeywordHaste, true, "Grizzly Bears")
+}
+
 // TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard checks Fell Gravship, 701.17a, 603.6a: as it enters, its controller mills three cards, then returns a creature
 // or Spacecraft card from their graveyard to their hand, one they chose among those there, the cards milled included, and no other card.
 func TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard(t *testing.T) {

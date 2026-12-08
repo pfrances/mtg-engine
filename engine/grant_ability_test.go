@@ -23,8 +23,9 @@ func mustEnchantWithFireWhip(t *testing.T, g *engine.Game) (bears, whip engine.O
 	return bears, whip
 }
 
-// activations returns the indexes of the abilities of the permanent that the player may activate, as [engine.Game.Actions] lists them.
-func activations(g *engine.Game, p engine.PlayerID, id engine.ObjectID) []int {
+// activations returns the indexes of the abilities of the permanent that its controller may activate, as [engine.Game.Actions] lists them.
+func activations(g *engine.Game, id engine.ObjectID) []int {
+	p, _ := g.Controller(id)
 	var abilities []int
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
@@ -41,7 +42,7 @@ func TestRule613_1f_FireWhipGivesItsCreatureATapAbility(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears, whip := mustEnchantWithFireWhip(t, g)
-	if got, want := activations(g, 0, bears), []int{0}; !slices.Equal(got, want) {
+	if got, want := activations(g, bears), []int{0}; !slices.Equal(got, want) {
 		t.Fatalf("abilities of Grizzly Bears to activate = %v, want %v", got, want)
 	}
 	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
@@ -71,13 +72,13 @@ func TestRule613_7_DressDownRemovesTheAbilityFireWhipGives(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears, whip := mustEnchantWithFireWhip(t, g)
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	if got := activations(g, 0, bears); len(got) != 0 {
+	if got := activations(g, bears); len(got) != 0 {
 		t.Errorf("abilities of Grizzly Bears to activate = %v, want none", got)
 	}
 	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrNoActivatedAbility) {
 		t.Errorf("ActivateAbility(0, Grizzly Bears, 0) error = %v, want %v", err, engine.ErrNoActivatedAbility)
 	}
-	if got, want := activations(g, 0, whip), []int{1}; !slices.Equal(got, want) {
+	if got, want := activations(g, whip), []int{1}; !slices.Equal(got, want) {
 		t.Errorf("abilities of Fire Whip to activate = %v, want %v: its own sacrifice ability", got, want)
 	}
 }
