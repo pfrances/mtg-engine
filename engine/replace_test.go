@@ -21,6 +21,7 @@ const (
 	testHtarw      = "Test Htarw"
 
 	leylineOfTheVoidName = "Leyline of the Void"
+	dauthiVoidwalkerName = "Dauthi Voidwalker"
 )
 
 // leyline is a test card whose static ability reads "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead".
@@ -49,6 +50,30 @@ func leylineOfTheVoid() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
 				Text: "If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
+				Applies: func(v model.View, m model.ProposedMove) bool {
+					o := v.Object(m.Object)
+					return m.To == model.ZoneGraveyard && !o.Token && model.IsOpponent(v, o.Owner)
+				},
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}},
+		},
+	})
+}
+
+// dauthiVoidwalker is Dauthi Voidwalker. Only its replacement effect is wired, and it puts no void counter on the card it exiles: shadow and its activated ability aren't wired.
+func dauthiVoidwalker() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: dauthiVoidwalkerName, ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Dauthi", "Rogue"), Power: 3, Toughness: 2,
+		Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)\n" +
+			"If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.\n" +
+			"{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text: "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					o := v.Object(m.Object)
 					return m.To == model.ZoneGraveyard && !o.Token && model.IsOpponent(v, o.Owner)
@@ -165,7 +190,7 @@ func wrath(name string, reversed bool) *model.OracleCard {
 func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), dauthiVoidwalker(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -370,5 +395,25 @@ func TestRule608_2f_TheReplacementsOfAnEventAreThoseOfTheGameBeforeIt(t *testing
 				t.Errorf("Graveyard(0) = %q, want Lunarch Veteran", names(g, g.Graveyard(0)))
 			}
 		})
+	}
+}
+
+// TestRule614_4_EmbraceOblivionGoesToItsGraveyardOnceDauthiVoidwalkerIsDestroyed checks 614.4, 608.2n: player 0's Embrace Oblivion destroys player 1's Dauthi Voidwalker,
+// then is put into player 0's graveyard as it finishes resolving. That is an event of its own, after the Voidwalker left: its replacement no longer exists.
+func TestRule614_4_EmbraceOblivionGoesToItsGraveyardOnceDauthiVoidwalkerIsDestroyed(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewReplacementGame(t, nil)
+	sacrificed := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	voidwalker := engine.PutOntoBattlefield(g, 1, dauthiVoidwalkerName)
+	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(engine.TargetObject(voidwalker)), Paid: []engine.ObjectID{sacrificed}}, engine.ColorBlack)
+
+	mustResolveStack(t, g)
+
+	if _, ok := hasCardNamed(g, g.Graveyard(1), dauthiVoidwalkerName); !ok {
+		t.Fatalf("Graveyard(1) = %q, want Dauthi Voidwalker destroyed", names(g, g.Graveyard(1)))
+	}
+	if _, ok := hasCardNamed(g, g.Graveyard(0), "Embrace Oblivion"); !ok {
+		t.Errorf("Graveyard(0) = %q, Exile() = %q, want Embrace Oblivion in its owner's graveyard", names(g, g.Graveyard(0)), names(g, g.Exile()))
 	}
 }
