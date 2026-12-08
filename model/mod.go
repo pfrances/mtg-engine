@@ -75,7 +75,7 @@ type AddKeywords struct{ Keywords KeywordSet }
 
 func (AddKeywords) isMod() {}
 
-// LoseKeywords is "loses [keywords]" (613.1f): the object loses every instance of each of the keyword abilities (113.10b), Colossus Hammer's "loses flying".
+// LoseKeywords is "loses [keywords]" (613.1f): the object loses every instance of each of the keyword abilities (113.10b), Colossus Hammer's "loses flying". Losing hexproof loses "hexproof from [quality]" too (702.11e).
 type LoseKeywords struct{ Keywords KeywordSet }
 
 func (LoseKeywords) isMod() {}

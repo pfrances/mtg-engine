@@ -69,6 +69,22 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 // Has reports whether the set holds the keyword.
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
+// WithVariants returns the set with the variants of its keywords: hexproof brings hexproof from, which an effect that causes an object to lose hexproof removes too (702.11e).
+func (s KeywordSet) WithVariants() KeywordSet {
+	if s.Has(KeywordHexproof) {
+		s |= 1 << KeywordHexproofFrom
+	}
+	return s
+}
+
+// asFound returns the set with the keyword each of its variants is a variant of: an effect that looks for hexproof finds "hexproof from [quality]" (702.11d-e).
+func (s KeywordSet) asFound() KeywordSet {
+	if s.Has(KeywordHexproofFrom) {
+		s |= 1 << KeywordHexproof
+	}
+	return s
+}
+
 // Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), or whether a spell can be countered (113.6g), other than a keyword's; the catalog holds only the ones the engine applies.
 type Restriction int
 

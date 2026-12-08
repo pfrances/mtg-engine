@@ -184,6 +184,21 @@ func TestRule702_11d_HexproofFromAColorStopsSpellsOfThatColorOfOpponents(t *test
 	}
 }
 
+// TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom checks 702.11e, 113.10b: with white chosen for Skrelv's ability, an effect that has the creature lose hexproof
+// takes its hexproof from white too, so an opponent can target it with Swords to Plowshares. No card of the catalog removes hexproof: the test creates the effect, as one would.
+func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
+	t.Parallel()
+
+	g, target := mustResolveSkrelv(t, W, "Grizzly Bears")
+	engine.Create(g, target, 0, model.UntilEndOfTurn, model.Continuous{
+		Objects: model.TheseObjects{target}, Mods: []model.Mod{model.LoseKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproof)}},
+	})
+
+	if !canTarget(g, 1, "Swords to Plowshares", target) {
+		t.Errorf("player 1 can't target the creature with Swords to Plowshares once it lost hexproof, want hexproof from white lost with it")
+	}
+}
+
 // TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor checks 509.1b: with green chosen, a green creature, Grizzly Bears, can't be declared as a blocker of it,
 // and a red one, Boggart Brute, can; with white chosen, Grizzly Bears can.
 func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *testing.T) {

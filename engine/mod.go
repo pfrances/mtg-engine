@@ -132,7 +132,7 @@ func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 	case model.AddKeywords:
 		return addKeywords{m.Keywords}, true
 	case model.LoseKeywords:
-		return loseKeywords{m.Keywords}, true
+		return loseKeywords{m.Keywords.WithVariants()}, true // 702.11e
 	case model.GrantAbility:
 		return grant{def: compileAbility(m.Ability, model.NewZoneSet(zoneBattlefield)), index: index}, true
 	case model.AddEnchant:
