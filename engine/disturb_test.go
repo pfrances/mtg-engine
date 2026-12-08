@@ -230,6 +230,24 @@ func TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard(t *testing
 	}
 }
 
+// TestRule614_1a_GrizzlyBearsDieIntoTheGraveyardBesideLuminousPhantom checks 614.1a, 113.6b: Luminous Phantom's replacement watches Luminous Phantom only,
+// so Grizzly Bears dying beside it go to the graveyard.
+func TestRule614_1a_GrizzlyBearsDieIntoTheGraveyardBesideLuminousPhantom(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutIntoGraveyard(g, bears)
+	if _, ok := hasCardNamed(g, g.Graveyard(0), "Grizzly Bears"); !ok {
+		t.Errorf("Graveyard(0) = %q, want Grizzly Bears", names(g, g.Graveyard(0)))
+	}
+	if _, ok := hasCardNamed(g, g.Exile(), "Grizzly Bears"); ok {
+		t.Errorf("Exile() = %q, want no Grizzly Bears", names(g, g.Exile()))
+	}
+}
+
 // TestLunarchVeteranGainsLifeAsAnotherCreatureEnters checks Lunarch Veteran's front face: another creature its controller controls entering gains them 1 life.
 func TestLunarchVeteranGainsLifeAsAnotherCreatureEnters(t *testing.T) {
 	t.Parallel()
