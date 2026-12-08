@@ -155,7 +155,7 @@ func darksteelMyr() *model.OracleCard {
 // Trample. Toxic 1. Whenever Bloated Contaminator deals combat damage to a player, proliferate.
 func bloatedContaminator() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
-		Name: "Bloated Contaminator", ManaCost: cost(2, green), Subtypes: model.ListOf(phyrexian, "Rhino"),
+		Name: "Bloated Contaminator", ManaCost: cost(2, green), Subtypes: model.ListOf(phyrexian, "Beast"),
 		Oracle:   "Trample\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
 		Keywords: keywords(model.KeywordTrample), Power: 4, Toughness: 4,
 		Abilities: []model.Ability{
