@@ -3,6 +3,7 @@ package engine_test
 import (
 	"testing"
 
+	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
@@ -292,5 +293,49 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		_ = g.Clone().CastSpell(0, bears, engine.CastChoices{})
+	}
+}
+
+// BenchmarkGame plays whole Commander games to their end, one per iteration, each of the next seed, by the agent of simulation_test.go, the way a simulator that judges decks does (#106):
+// with the game cloned as every third turn begins and the clone played to the end of that turn, with the choices made at once or waited for and answered.
+// An iteration is a game, from the opening hands to the last player left or the turn cap; the metrics are per game. Only the game is timed, not the decks.
+func BenchmarkGame(b *testing.B) {
+	engine.UncheckedLayerCache(b)
+	libraries := simulatedLibraries(cards.All(), commanderPlayers, commanderLibrarySize)
+	for _, test := range []struct {
+		name         string
+		waits        bool
+		rolloutEvery int
+	}{
+		{"no_clones", false, 0},
+		{"clones", false, 3},
+		{"clones_and_waiting", true, 3},
+		{"waiting_without_clones", true, 0},
+	} {
+		b.Run(test.name, func(b *testing.B) {
+			var total playStats
+			var turns, finished int
+			b.ReportAllocs()
+			for seed := uint64(0); b.Loop(); seed++ {
+				g := mustNewSimulatedGame(b, seed, libraries, test.waits)
+				s := newSimulation(simulationTurnCap, test.rolloutEvery)
+				if err := s.play(g); err != nil {
+					b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
+				}
+				turns += g.Turn()
+				if alive(g) <= 1 {
+					finished++
+				}
+				total.add(s.stats)
+			}
+			games := float64(b.N)
+			b.ReportMetric(float64(turns)/games, "turns/game")
+			b.ReportMetric(float64(total.acts)/games, "acts/game")
+			b.ReportMetric(float64(finished)/games, "finished/game")
+			b.ReportMetric(float64(total.clones)/games, "clones/game")
+			b.ReportMetric(float64(total.cloneActs)/games, "cloneActs/game")
+			b.ReportMetric(float64(total.answers)/games, "answers/game")
+			b.ReportMetric(float64(total.refusedCasts)/games, "refusedCasts/game")
+		})
 	}
 }
