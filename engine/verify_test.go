@@ -2,7 +2,6 @@ package engine_test
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 	"testing"
 
@@ -201,27 +200,18 @@ func TestTestGamesTellTheActThatIsntDeterministic(t *testing.T) {
 	t.Parallel()
 
 	n := 0
-	told := &recorder{TB: t}
-	g := mustStart(told, testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) {
+	cfg := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) {
 		n++
 		ctx.GainLife(n, ctx.You())
-	}))), engine.NewGameWithoutOpeningHands)
+	})))
+	var told []error
+	cfg.Verify = func(err error) { told = append(told, err) }
+	g := mustStart(t, cfg, engine.NewGameWithoutOpeningHands)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 
 	passAll(g) // the spell resolves as the last player passes
-	if len(told.errors) == 0 {
-		t.Errorf("the game told nothing as the spell resolved, want that doing it again gains another amount of life")
+	if len(told) != 1 || !errors.Is(told[0], engine.ErrNotDeterministic) {
+		t.Errorf("errors told as the spell resolved = %v, want one %v", told, engine.ErrNotDeterministic)
 	}
-}
-
-// recorder records the errors a test reports, which don't fail it.
-type recorder struct {
-	testing.TB
-
-	errors []string
-}
-
-func (r *recorder) Errorf(format string, args ...any) {
-	r.errors = append(r.errors, fmt.Sprintf(format, args...))
 }

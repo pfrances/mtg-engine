@@ -26,7 +26,7 @@ func (g *Game) verify() {
 	if bytes.Equal(was, is) {
 		return
 	}
-	for {
+	for len(was) > 0 || len(is) > 0 { // two fingerprints that differ differ in a line, as each ends its last
 		wasLine, wasRest, _ := bytes.Cut(was, []byte{'\n'})
 		isLine, isRest, _ := bytes.Cut(is, []byte{'\n'})
 		if !bytes.Equal(wasLine, isLine) {

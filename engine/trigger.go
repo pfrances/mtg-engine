@@ -289,6 +289,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 			if g.mayTrigger(e.Object, b.kinds) {
 				sources = append(sources, possibleSource{id: e.Object, zone: e.From, left: true})
 			}
+		default: // the other events move no object
 		}
 	}
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {

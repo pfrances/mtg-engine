@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/hex"
 	"strconv"
 
 	"mtg-engine/model"
@@ -14,7 +15,7 @@ import (
 // A definition, a value made from a card's data or by its code that nothing changes once made, is written as what tells it apart from another, not as all it holds:
 //   - a face as its characteristics and its Oracle text, not its abilities, costs and rules: a face is a card's, or a copy's (707.2), whose parts follow from the face it copies;
 //   - an ability not at all: an object's abilities follow from its faces and the effects that grant them, all written;
-//   - a triggering as the event that made the ability trigger first and its causes (603.2), not its effect, which the card's code makes from them and the game checks it fits the card's
+//   - a triggering as the event that made the ability trigger first and its causes (603.2), not its effect, which the card's code makes from them and the game checks against the card's sample
 //     ([Game.checkTriggering]); a delayed triggered ability as its text, the kinds of events it triggers on and its zones;
 //   - an alternative cost a permission gives as its name.
 //
@@ -39,7 +40,10 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for _, kinds := range g.triggerKinds {
 		w.bits(uint64(kinds))
 	}
-	w.b, _ = g.pcg.AppendBinary(w.b) // the state of the random source, which never fails to append
+	var buf [32]byte
+	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
+	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text
+	w.b = append(w.b, ' ')
 	for p := range g.players {
 		w.lineOf("players", p)
 		w.player(&g.players[p])
@@ -170,7 +174,7 @@ func (w *writer) player(p *player) {
 	w.flag(p.left)
 }
 
-// card writes the card's definition as its name: the catalog's, which nothing changes.
+// card writes the card's definition as its name, which tells the catalog's apart.
 func (w *writer) card(c *card) {
 	if !absent(w, c.entry) {
 		w.text(c.entry.Name)

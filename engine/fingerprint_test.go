@@ -180,7 +180,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.player":          "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage": "commander amount",
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts",
-	"engine.entry":           "face -forms -castAsItself",
+	"engine.entry":           "-face -forms -castAsItself", // as the card's name, which tells the catalog's entries apart
 	"engine.face":            "CopiableValues -abilities -additional -layeredIn -becomes",
 	"model.CopiableValues": "Characteristics Oracle -Partners -Abilities -AlternativeCosts -Own -Cast -OptionalCosts -Enchant -AdditionalCost " +
 		"-Replacements -isSpell",
@@ -206,7 +206,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.pendingTrigger":          "TriggeredAbility controller -ability",
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
-	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers -sample stated -err",
+	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers -sample stated -err", // zones and stated as Zones: the stated ones, if there are
 	"engine.effect":                  "id timestamp source you turn objects parts rules until",
 	"engine.duration":                "point player -asLongAs",
 	"model.ScopedRulesMod":           "Scope Mod",
