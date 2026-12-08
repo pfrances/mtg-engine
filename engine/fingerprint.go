@@ -320,6 +320,11 @@ func (w *writer) ability(a model.Ability) {
 	case model.SpellAbility:
 		w.text("spell")
 		w.announcement(a.Effect.Announcement())
+	case model.ParameterizedKeyword:
+		w.text("parameterized")
+		w.num(int(a.Keyword))
+		w.num(a.N)
+		w.bits(uint64(a.From))
 	}
 }
 
@@ -374,7 +379,6 @@ func (w *writer) printed(c *model.Characteristics) {
 	w.bits(uint64(c.Types))
 	w.list(c.Subtypes)
 	w.bits(uint64(c.Keywords))
-	w.num(c.Toxic)
 	w.bits(uint64(c.Restrictions))
 	w.num(c.Power)
 	w.num(c.Toughness)
@@ -410,8 +414,6 @@ func (w *writer) characteristics(c *characteristics) {
 	w.bits(uint64(c.types))
 	w.list(c.subtypes)
 	w.bits(uint64(c.keywords))
-	w.num(c.toxic)
-	w.bits(uint64(c.hexproofFrom))
 	w.bits(uint64(c.restrictions))
 	w.num(c.power)
 	w.num(c.toughness)
@@ -488,12 +490,6 @@ func (w *writer) mod(m mod) {
 	case loseKeywords:
 		w.text("loseKeywords")
 		w.bits(uint64(m.keywords))
-	case addToxic:
-		w.text("addToxic")
-		w.num(m.n)
-	case addHexproofFrom:
-		w.text("addHexproofFrom")
-		w.bits(uint64(m.colors))
 	case grant:
 		w.text("grant")
 		w.num(m.index)
@@ -766,12 +762,6 @@ func (w *writer) modelMods(ms []model.Mod) {
 		case model.AddKeywords:
 			w.text("addKeywords")
 			w.bits(uint64(m.Keywords))
-		case model.AddToxic:
-			w.text("addToxic")
-			w.num(m.N)
-		case model.AddHexproofFrom:
-			w.text("addHexproofFrom")
-			w.bits(uint64(m.Colors))
 		case model.AddEnchant:
 			w.text("addEnchant")
 			w.filter(&m.Enchants)

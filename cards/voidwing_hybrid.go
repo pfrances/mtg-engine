@@ -8,8 +8,9 @@ func voidwingHybrid() *model.OracleCard {
 		Name: "Voidwing Hybrid", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}},
 		Oracle: "Flying\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen you proliferate, return this card from your graveyard to your hand.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bat"),
-		Keywords: model.NewKeywordSet(model.KeywordFlying), Toxic: 1, Power: 2, Toughness: 1,
+		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 2, Toughness: 1,
 		Abilities: []model.Ability{
+			model.Toxic(1),
 			model.Whenever(model.Proliferate(model.You()), model.Do(func(ctx model.Ctx) {
 				ctx.ReturnToHand(ctx.Source())
 			})).Paragraph(3).

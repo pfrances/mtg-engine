@@ -45,7 +45,7 @@ func (g *Game) dealOne(d damage) {
 	keywords := source.keywords
 	infect := keywords.Has(KeywordInfect)
 	if toPlayer && d.combat {
-		g.giveCounters(g.controller(d.source), d.player, model.CountersOf(CounterKindPoison, source.toxic)) // 702.164c, 120.3g
+		g.giveCounters(g.controller(d.source), d.player, model.CountersOf(CounterKindPoison, source.totalToxic())) // 702.164c, 120.3g
 	}
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects[d.permanent].deathtouched = true // 702.2b

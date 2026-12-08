@@ -83,7 +83,7 @@ func (v *CopiableValues) costNames() []string {
 }
 
 // checkAbilities returns why the abilities of the face aren't some the engine can play, if they aren't: an instant or sorcery has exactly one spell ability
-// and another card none (113.3a), the triggered abilities say their paragraphs in order (113.2c), and a keyword that is an activated or triggered ability is
+// and another card none (113.3a), the triggered abilities say their paragraphs in order (113.2c), and a keyword each instance of which is an ability ([Keyword.Listed]) is
 // one of them, not a bit of a [KeywordSet] (702.1). costs are the names of the alternative costs the card has (118.9), which a static ability's rules about casting may name.
 func (v *CopiableValues) checkAbilities(costs []string) error {
 	spells := 0
@@ -104,7 +104,7 @@ func (v *CopiableValues) checkAbilities(costs []string) error {
 			if err := a.checkCasting(costs); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}
-		case ManaAbility, ActivatedAbility, nil:
+		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		if err := checkAbility(a, v.UsualZones()); err != nil {
 			return fmt.Errorf("ability %d: %w", i, err)
@@ -114,7 +114,7 @@ func (v *CopiableValues) checkAbilities(costs []string) error {
 		return errors.New("an instant or sorcery without exactly one spell ability, or another card with one") // 113.3a
 	}
 	if listed(v.Keywords) {
-		return errors.New("a keyword that is an activated or triggered ability in a set of keywords") // 702.1
+		return errors.New("a keyword each instance of which is an ability of its own in a set of keywords") // 702.1, 113.2c
 	}
 	return nil
 }
@@ -146,6 +146,8 @@ func checkAbility(a Ability, usual ZoneSet) error {
 		return a.checkZones(usual)
 	case SpellAbility:
 		return a.Effect.check()
+	case ParameterizedKeyword:
+		return a.check()
 	}
 	return nil
 }
@@ -194,7 +196,7 @@ func castRulesOf(mods []ScopedRulesMod) CastRules {
 	return rs
 }
 
-// listed reports whether the set holds a keyword that is an activated or triggered ability ([Keyword.Listed]).
+// listed reports whether the set holds a keyword each instance of which is an ability of its own ([Keyword.Listed]).
 func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
 
 // CostNames returns the names of the alternative costs the permissions give (118.9), which a filter may name: "using its warp ability".
@@ -260,7 +262,7 @@ func (s Static) checkDefining() error {
 	for _, mod := range s.Effect.Mods {
 		switch mod.(type) {
 		case SetCreatureTypes, SetPT:
-		case SetTypes, AddTypes, AddSubtypes, GainControl, LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, GrantAbility, AddEnchant, ModifyPT:
+		case SetTypes, AddTypes, AddSubtypes, GainControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, AddEnchant, ModifyPT:
 			return errors.New("a characteristic-defining ability that defines what isn't subtypes, power or toughness") // 604.3a(1)
 		}
 	}
@@ -334,7 +336,7 @@ func checkReplacementEffect(r ReplacementEffect) error {
 	return nil
 }
 
-// checkMod returns why a static ability can't have the modification, if it can't: a keyword that is an activated or triggered ability isn't given as a bit (702.1),
+// checkMod returns why a static ability can't have the modification, if it can't: a keyword each instance of which is an ability of its own isn't given as a bit (702.1),
 // and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability that functions off the battlefield,
 // where the engine looks for the triggered abilities printed on cards only. A static ability granted is generated in layer 6, where it is gained (613.1f),
 // so it may modify characteristics in layers 6 and 7 only, and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn,
@@ -344,7 +346,7 @@ func checkMod(m Mod) error {
 	switch m := m.(type) {
 	case AddKeywords:
 		if listed(m.Keywords) {
-			return errors.New("a keyword that is an activated or triggered ability given in a set of keywords") // 702.1
+			return errors.New("a keyword each instance of which is an ability of its own given in a set of keywords") // 702.1, 113.2c
 		}
 	case GrantAbility:
 		switch a := m.Ability.(type) {
@@ -358,10 +360,10 @@ func checkMod(m Mod) error {
 			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) {
 				return errors.New("a grant of a triggered ability that functions off the battlefield, where the engine doesn't look for those granted") // 113.6
 			}
-		case ManaAbility, ActivatedAbility, nil:
+		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
-	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, LoseAll, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, LoseAll, LoseKeywords, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }
@@ -381,7 +383,7 @@ func checkGrantedStatic(s Static) error {
 			// TODO(#121): the layers generate a granted static ability's effect in layer 6 and append it, so its parts after layer 6 apply where it was appended;
 			// lifting this needs the effects sorted again by timestamp once layer 6 has applied (613.7a), for its parts in layers 7a, 7b and 7d.
 			return errors.New("a grant of a static ability that sets power and toughness, which the layers don't put in its timestamp order yet") // 613.4b, 613.7a
-		case LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, ModifyPT:
+		case LoseAll, AddKeywords, LoseKeywords, AddEnchant, ModifyPT:
 		}
 	}
 	if slices.ContainsFunc(s.Effect.Replacements, watchesItself) {
@@ -464,9 +466,9 @@ func (c *Characteristics) check() error {
 			return errors.New("an empty subtype")
 		}
 	}
-	for _, n := range append(slices.Concat(c.ManaCost.Symbols[:], c.ManaCost.Phyrexian[:]), c.ManaCost.Generic, c.ManaCost.X, c.Toxic) {
+	for _, n := range append(slices.Concat(c.ManaCost.Symbols[:], c.ManaCost.Phyrexian[:]), c.ManaCost.Generic, c.ManaCost.X) {
 		if n < 0 {
-			return errors.New("a negative number in the mana cost or the toxic value") // 107.1b
+			return errors.New("a negative number in the mana cost") // 107.1b
 		}
 	}
 	return nil

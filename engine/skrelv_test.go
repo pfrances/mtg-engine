@@ -33,7 +33,7 @@ func mustResolveSkrelv(t *testing.T, color engine.Color, creature string) (*engi
 	id := engine.PutOntoBattlefield(g, 0, skrelv)
 	target := engine.PutOntoBattlefield(g, 0, creature)
 	engine.AddMana(g, 0, W)
-	if err := g.ActivateAbility(0, id, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+	if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
 		t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 	}
 	passAll(g) // the ability resolves
@@ -76,6 +76,79 @@ func TestRule702_164c_SkrelvGivesToxic1ToTheCreatureItTargets(t *testing.T) {
 
 			if got := g.PoisonCounters(1); got != tc.want {
 				t.Errorf("PoisonCounters(1) after %s with Skrelv's toxic 1 dealt combat damage = %d, want %d", tc.creature, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn checks 702.164b, 113.2c: Skrelv's ability resolves on Venerated Rotpriest (toxic 1), a second Skrelv enters
+// and is kept by the legend rule (704.5j), and its ability resolves on the Rotpriest too: the Rotpriest has three toxic 1 abilities, for a total toxic value of 3.
+func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	var second engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionKeepLegendary {
+			return indexes(c, second)
+		}
+		chosen, _ := choosing(W).Choose(g, c)
+		return chosen
+	}})
+	rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	for range 2 {
+		second = engine.PutOntoBattlefield(g, 0, skrelv)
+		engine.PerformStateBasedActions(g) // the legend rule keeps the Skrelv that just entered
+		engine.AddMana(g, 0, W)
+		if err := g.ActivateAbility(0, second, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+			t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
+		}
+		passAll(g) // the ability resolves
+	}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: rotpriest, Defender: 1})
+	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+	if got := g.PoisonCounters(1); got != 3 {
+		t.Errorf("PoisonCounters(1) after Venerated Rotpriest with two of Skrelv's toxic 1 dealt combat damage = %d, want 3", got)
+	}
+}
+
+// TestRule113_10b_AnEffectRemovingToxicRemovesEveryInstanceFromItsCreatureAlone checks 113.10b, 702.164b: an effect has a creature lose toxic.
+// Venerated Rotpriest that Skrelv gave toxic 1 loses its printed toxic 1 and the one granted, and gives no poison counter; one with no grant loses its printed one,
+// and another Venerated Rotpriest, a card with the same face, keeps its own and gives one.
+// No card of the catalog removes toxic: the test creates the effect, as one would.
+func TestRule113_10b_AnEffectRemovingToxicRemovesEveryInstanceFromItsCreatureAlone(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		granted bool
+	}{
+		{name: "printed_and_granted", granted: true},
+		{name: "printed_only", granted: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var g *engine.Game
+			var losing engine.ObjectID
+			if tc.granted {
+				g, losing = mustResolveSkrelv(t, W, "Venerated Rotpriest")
+			} else {
+				g = mustNewGameInMainPhase(t)
+				losing = engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+			}
+			keeping := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+			engine.Create(g, losing, 0, model.UntilEndOfTurn, model.Continuous{
+				Objects: model.TheseObjects{losing}, Mods: []model.Mod{model.LoseKeywords{Keywords: model.NewKeywordSet(model.KeywordToxic)}},
+			})
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: losing, Defender: 1}, engine.Attack{Attacker: keeping, Defender: 1})
+			mustPassUntil(t, g, 1, engine.StepCombatDamage)
+
+			if got := g.PoisonCounters(1); got != 1 {
+				t.Errorf("PoisonCounters(1) after two Venerated Rotpriests, one without toxic, dealt combat damage = %d, want 1", got)
 			}
 		})
 	}
@@ -290,7 +363,7 @@ func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *tes
 			}
 			g.PassPriority() // player 1 passes, and player 0 receives priority
 			engine.AddMana(g, 0, W)
-			if err := g.ActivateAbility(0, id, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+			if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
 				t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 			}
 			passAll(g) // the ability resolves

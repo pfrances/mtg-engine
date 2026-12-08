@@ -14,6 +14,8 @@ func (TriggeredAbility) isAbility() {} // 603
 func (Static) isAbility()           {} // 604
 func (SpellAbility) isAbility()     {} // 113.3a
 
+func (ParameterizedKeyword) isAbility() {} // 702.1, 113.2c
+
 // Static is a static ability (113.3d, 604.1): the continuous effect it generates while it functions (604.2), which applies in the layers its Mods are in,
 // modifies the rules of the game with its Rules (613.11), or replaces events with its Replacements (614).
 // Its Objects is a [Matching], read as the layers apply it (611.3a), and its Rules have no scope.

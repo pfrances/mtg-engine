@@ -43,8 +43,8 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 	}
 }
 
-// necrogenGivesDeathtouch is the index of Necrogen Rotpriest's activated ability, after the triggered ability printed before it.
-const necrogenGivesDeathtouch = 1
+// necrogenGivesDeathtouch is the index of Necrogen Rotpriest's activated ability, after its toxic 2 and the triggered ability printed before it.
+const necrogenGivesDeathtouch = 2
 
 // TestRule602_2_NecrogenRotpriestGivesDeathtouchToATargetCreatureWithToxic checks 602.2, 115.1, 702.2: its ability targets a creature its controller controls with toxic,
 // Venerated Rotpriest, which gains deathtouch until end of turn; Grizzly Bears has no toxic, so it isn't a legal target.

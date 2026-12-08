@@ -160,7 +160,7 @@ func TestRule602_2b_AbilityWithPhyrexianManaAnnouncedAsLifeNeedsThatLife(t *test
 	id, choices := skrelvWithBears(g, 1)
 	engine.AddMana(g, 0, W)
 
-	if err := g.ActivateAbility(0, id, 0, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
+	if err := g.ActivateAbility(0, id, skrelvsAbility, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("ActivateAbility(0, %s) announcing 2 life with 1 life error = %v, want %v", skrelv, err, engine.ErrNotEnoughLife)
 	}
 	if tapped, _ := g.IsTapped(id); tapped {
@@ -461,6 +461,9 @@ func TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates(t *testing.T) 
 
 const skrelv = "Skrelv, Defector Mite"
 
+// skrelvsAbility is the index of Skrelv's activated ability, after its toxic 1.
+const skrelvsAbility = 1
+
 // skrelvWithBears puts Skrelv, Defector Mite and Grizzly Bears under player 0's control, and returns Skrelv and the choices to activate its ability, targeting the Bears.
 func skrelvWithBears(g *engine.Game, life int) (engine.ObjectID, engine.CastChoices) {
 	id := engine.PutOntoBattlefield(g, 0, skrelv)
@@ -493,7 +496,7 @@ func TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife(
 				engine.AddMana(g, 0, c)
 			}
 
-			if err := g.ActivateAbility(0, id, 0, choices); err != nil {
+			if err := g.ActivateAbility(0, id, skrelvsAbility, choices); err != nil {
 				t.Fatalf("ActivateAbility(0, %s) with %d life and %v returned unexpected error: %v", skrelv, tc.life, tc.mana, err)
 			}
 			if got := g.Life(0); got != tc.wantLife {
@@ -516,7 +519,7 @@ func TestRule602_2b_AbilityWithPhyrexianManaSymbolCantBeActivatedWithoutManaOrLi
 	g := mustNewGameInMainPhase(t)
 	id, choices := skrelvWithBears(g, 1)
 
-	if err := g.ActivateAbility(0, id, 0, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
+	if err := g.ActivateAbility(0, id, skrelvsAbility, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("ActivateAbility(0, %s) with 1 life and no {W} error = %v, want %v", skrelv, err, engine.ErrNotEnoughLife)
 	}
 	if got := g.Life(0); got != 1 {
@@ -608,7 +611,7 @@ func TestRule115_1_SkrelvsAbilityCantTargetSkrelv(t *testing.T) {
 	id, _ := skrelvWithBears(g, 20)
 	engine.AddMana(g, 0, W)
 
-	err := g.ActivateAbility(0, id, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(id))})
+	err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(id))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("ActivateAbility(0, %s) targeting itself error = %v, want %v", skrelv, err, engine.ErrIllegalTarget)
 	}
@@ -829,7 +832,7 @@ func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.SetLife(g, 0, 1)
 
-			err := g.ActivateAbility(0, skrelv, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			err := g.ActivateAbility(0, skrelv, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
 			wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughLife)
 			if c, ok := g.Waiting(); ok {
 				t.Errorf("Waiting() = %+v, want no choice: the activation was refused", c)

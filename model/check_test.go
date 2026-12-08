@@ -619,7 +619,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 }
 
 // TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
-// an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword that is an activated ability as a bit (702.1); a mana ability whose cost
+// an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword each instance of which is an ability as a bit (702.1), or a keyword with a parameter without it or with none; a mana ability whose cost
 // is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
 // doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
 // a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
@@ -675,6 +675,14 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "equip", card: artifact(model.Equip(model.Cost{}))},
 		{name: "keyword_that_isnt_activated", card: artifact(model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing), Keyword: model.KeywordFlying}), wantErr: true},
 		{name: "grant_of_equip_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordEquip)}}}}), wantErr: true},
+		{name: "toxic", card: artifact(model.Toxic(1))},
+		{name: "toxic_0", card: artifact(model.Toxic(0)), wantErr: true},
+		{name: "toxic_as_a_keyword", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Keywords: model.NewKeywordSet(model.KeywordToxic)}), wantErr: true},
+		{name: "hexproof_from_a_color", card: artifact(model.HexproofFrom(model.ColorWhite))},
+		{name: "hexproof_from_no_quality", card: artifact(model.ParameterizedKeyword{Keyword: model.KeywordHexproofFrom}), wantErr: true},
+		{name: "keyword_without_a_parameter", card: artifact(model.ParameterizedKeyword{Keyword: model.KeywordFlying, N: 1}), wantErr: true},
+		{name: "grant_of_toxic", card: artifact(grants(model.Toxic(1)))},
+		{name: "grant_of_hexproof_from_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproofFrom)}}}}), wantErr: true},
 		{name: "cost_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: anyCost}))},
 		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Generic: 1}})), wantErr: true},
 		{name: "rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},

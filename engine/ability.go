@@ -53,11 +53,15 @@ type staticDef struct {
 // spellDef is the spell ability of an instant or sorcery (113.3a).
 type spellDef struct{ does *model.Effect }
 
-func (*manaDef) isAbilityDef()      {}
-func (*activatedDef) isAbilityDef() {}
-func (*triggeredDef) isAbilityDef() {}
-func (*staticDef) isAbilityDef()    {}
-func (*spellDef) isAbilityDef()     {}
+// parameterizedDef is a static keyword ability with a parameter (702.1): toxic N, hexproof from [quality]. Rules read it on the battlefield; no layer applies it.
+type parameterizedDef struct{ model.ParameterizedKeyword }
+
+func (*manaDef) isAbilityDef()          {}
+func (*activatedDef) isAbilityDef()     {}
+func (*triggeredDef) isAbilityDef()     {}
+func (*staticDef) isAbilityDef()        {}
+func (*spellDef) isAbilityDef()         {}
+func (*parameterizedDef) isAbilityDef() {}
 
 // abilityKey identifies an instance of an ability (113.2c, 607.5): an object may have the same ability twice, printed and granted, or granted by two sources, each an ability of its own.
 // It is comparable, and the same for the same instance in every table of the layers; an index in an object's list of abilities isn't, as the list changes with the face
@@ -95,8 +99,25 @@ func compileAbility(a model.Ability, usual model.ZoneSet) abilityDef {
 		return compileStaticAbility(a, usual)
 	case model.SpellAbility:
 		return &spellDef{does: &a.Effect}
+	case model.ParameterizedKeyword:
+		return &parameterizedDef{a}
 	}
 	return nil
+}
+
+// keywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords ([characteristics].keywords).
+// It is empty for an ability that is no keyword.
+func keywordsOf(def abilityDef) KeywordSet {
+	switch d := def.(type) {
+	case *activatedDef:
+		if d.keyword != 0 {
+			return model.NewKeywordSet(d.keyword)
+		}
+	case *parameterizedDef:
+		return model.NewKeywordSet(d.Keyword)
+	case *manaDef, *triggeredDef, *staticDef, *spellDef:
+	}
+	return 0
 }
 
 // compileStaticAbility returns the static ability, which functions in the zones it says, or the usual ones (113.6), or everywhere if it is characteristic-defining (113.6a).

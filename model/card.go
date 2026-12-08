@@ -10,7 +10,6 @@ type Characteristics struct {
 	Types        TypeSet
 	Subtypes     List[string]
 	Keywords     KeywordSet
-	Toxic        int // the total toxic value (702.164b)
 	Restrictions RestrictionSet
 	Power        int
 	Toughness    int

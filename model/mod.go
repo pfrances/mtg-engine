@@ -80,16 +80,6 @@ type LoseKeywords struct{ Keywords KeywordSet }
 
 func (LoseKeywords) isMod() {}
 
-// AddToxic gives the object toxic N (702.164a), which adds to its total toxic value (702.164b).
-type AddToxic struct{ N int }
-
-func (AddToxic) isMod() {}
-
-// AddHexproofFrom gives the object "hexproof from [color]" for each of the colors (702.11d).
-type AddHexproofFrom struct{ Colors Colors }
-
-func (AddHexproofFrom) isMod() {}
-
 // AddEnchant gives the object the enchant ability (702.5a) that says what it can enchant (613.1f): "gains enchant creature".
 type AddEnchant struct{ Enchants ObjectFilter }
 

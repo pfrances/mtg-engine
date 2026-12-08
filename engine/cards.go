@@ -17,6 +17,9 @@ type face struct {
 	// abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed.
 	// A basic land's intrinsic mana ability counts (305.6).
 	abilities []held
+	// keywords are the keyword abilities it has an instance of (702.1): those of [model.CopiableValues].Keywords, and those its abilities are ([keywordsOf]),
+	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]).
+	keywords KeywordSet
 	// watchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's zone changes ([model.Replacement].This):
 	// what the zone change of an object that wasn't on the battlefield before the event, a permanent entering included, reads its characteristics for (614.12) (see [Game.replacements]).
 	watchesItself bool

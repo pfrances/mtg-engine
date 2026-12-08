@@ -76,8 +76,10 @@ func newFace(v model.CopiableValues) *face {
 func (f *face) build(v model.CopiableValues) {
 	f.CopiableValues = v
 	f.additional = costOf(v.AdditionalCost)
+	f.keywords = v.Keywords
 	for _, a := range v.Abilities {
 		h := f.add(compileAbility(a, v.UsualZones()))
+		f.keywords |= keywordsOf(h.def)
 		s, ok := h.def.(*staticDef)
 		if !ok {
 			continue

@@ -80,6 +80,8 @@ const (
 	KeywordTrample              = model.KeywordTrample
 	KeywordMenace               = model.KeywordMenace
 	KeywordHexproof             = model.KeywordHexproof
+	KeywordHexproofFrom         = model.KeywordHexproofFrom
+	KeywordToxic                = model.KeywordToxic
 	KeywordShroud               = model.KeywordShroud
 	KeywordIndestructible       = model.KeywordIndestructible
 	KeywordCompleated           = model.KeywordCompleated
