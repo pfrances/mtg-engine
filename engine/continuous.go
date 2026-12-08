@@ -553,7 +553,7 @@ func (g *Game) applied(e *layeredEffect, l layer, table []layeredRow) []layeredR
 }
 
 // dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
-// would change the existence of a, what it applies to, or what it does to the things it applies to. An effect that has started applies to the same
+// would change the existence of a, what it applies to, or what it does to the things it applies to: for a static ability that gives control, who "you" is, its permanent's controller. An effect that has started applies to the same
 // objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then. An effect of a characteristic-defining ability depends
 // only on another such one, and another effect not on one (613.8a(c)).
 func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
@@ -572,6 +572,9 @@ func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []lay
 	}
 	if !slices.Equal(affected, affectedAfter) {
 		return true
+	}
+	if l == layerControl && a.source >= 0 && a.parts.in(layerControl) && table[a.source].st.controller != hypothetical[a.source].st.controller {
+		return true // what it does: it gives control to its permanent's controller, "you" (613.8a(b), 109.5)
 	}
 	for _, m := range a.parts.mods {
 		s, ok := m.(setPT)

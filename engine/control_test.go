@@ -337,3 +337,38 @@ func TestRule613_1b_ControlMagicGivesItsControllerTheCreature(t *testing.T) {
 		t.Errorf("Controller(Grizzly Bears) = %d, %v, want 0, true", got, ok)
 	}
 }
+
+// mustNewGameOfPlayersInMainPhase starts a game of n players, each with a library of Islands, in player 0's first precombat main phase.
+func mustNewGameOfPlayersInMainPhase(t *testing.T, n int) *engine.Game {
+	t.Helper()
+
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, n)}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, cfg)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	return g
+}
+
+// TestRule613_8a_ConfiscateOnControlMagicTakesTheCreatureToo checks 613.8a(b), 613.7, 109.5: in a game of three players, player 0's Control Magic enchants player 1's Grizzly Bears,
+// then player 2's Confiscate enchants Control Magic. Control Magic's effect is the earlier, but what it does depends on who controls Control Magic ("you"), which Confiscate's
+// changes, so Confiscate's applies first: player 2 controls Control Magic and, through it, the Bears.
+func TestRule613_8a_ConfiscateOnControlMagicTakesTheCreatureToo(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfPlayersInMainPhase(t, 3)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	controlMagic := engine.PutOntoBattlefield(g, 0, "Control Magic")
+	mustAttach(t, g, controlMagic, bears)
+	if !controls(g, 0, bears) {
+		t.Fatalf("Permanents(0) = %q, want Grizzly Bears under player 0 once Control Magic enchants them", permanentNames(g, 0))
+	}
+	confiscate := engine.PutOntoBattlefield(g, 2, "Confiscate")
+
+	mustAttach(t, g, confiscate, controlMagic)
+
+	if !controls(g, 2, controlMagic) || !controls(g, 2, bears) {
+		t.Errorf("Permanents(2) = %q, want Control Magic and Grizzly Bears, which it gives its controller", permanentNames(g, 2))
+	}
+}
