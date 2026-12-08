@@ -411,12 +411,6 @@ func Create(g *Game, source ObjectID, you PlayerID, until model.Until, c model.C
 	g.create(source, you, until, c)
 }
 
-// VerifyAtEnd has the game do its acts again to be checked (Config.Verify) only when VerifyNow is called, not after each act.
-func VerifyAtEnd(g *Game) { g.verifiedAtEnd = true }
-
-// VerifyNow does the acts since the game was kept again, as Config.Verify does after each act, and has it told if they come to another game.
-func VerifyNow(g *Game) { g.verify() }
-
 // ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (abilityKey) they are (113.2c, 607.5).
 func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
 	keys := map[abilityKey]bool{}

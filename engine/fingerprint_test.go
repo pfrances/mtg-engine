@@ -176,7 +176,7 @@ func mustCastActOfTreason(t *testing.T, g *engine.Game, creature engine.ObjectID
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield stack exile combat events simultaneousDepth before leftHosts " +
 		"pending delayed triggerKinds triggerings -catalog effects effectsMade clock -layerSourcesAt -hasLayerSources -conditionalAt -hasConditional -generation -layerCache " +
-		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check -verifiedAtEnd waiting -acting -stopping -diverged resolving",
+		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":          "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage": "commander amount",
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts",

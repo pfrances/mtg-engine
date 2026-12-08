@@ -21,7 +21,8 @@ func (g *Game) verify() {
 		g.check(err)
 		return
 	}
-	was, is := g.fingerprint(nil), again.fingerprint(nil)
+	was := g.fingerprint(nil)
+	is := again.fingerprint(make([]byte, 0, len(was))) // as long as the other, as it should be
 	if bytes.Equal(was, is) {
 		return
 	}

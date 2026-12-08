@@ -13,6 +13,5 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - Test-driven development: one rule per red → green cycle, with real cards in a real game (see `docs/cards.md`).
 - A rule test is named after its rule: `TestRule704_5c_…`. A test of API behavior with no rule behind it gets a plain name and a comment citing the ADR, PR or issue that decided the behavior.
 - How to reach the code under test: `docs/go-style-guide/tests.md`.
-- Test games verify their acts once, as the test ends and as the engine forgets acts it kept (every 8): they are done again and must come to the same game. A divergence that converges again within those acts isn't told.
-- `-verify-each-act` checks after every act, to locate a failing one.
+- Test games verify each act as it ends: the acts since the game was last kept are done again and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`).
 - Targeted and mutation runs use `go test -short`, which skips the whole-game simulation; `task check` runs it.
