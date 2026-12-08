@@ -626,7 +626,9 @@ func TestRule605_1a_CastleVantressTapsForBlue(t *testing.T) {
 	g := newLibraryGame(t, nil, scryTop())
 	castle := engine.PutOntoBattlefield(g.Game, caster, "Castle Vantress")
 
-	mustTapForMana(t, g.Game, caster, castle)
+	if err := g.TapForMana(caster, castle, engine.ManaChoice{Ability: 1}); err != nil { // index 1: "This land enters tapped unless ..." is the first, as printed (113.2c)
+		t.Fatalf("TapForMana(1, Castle Vantress) returned unexpected error: %v", err)
+	}
 
 	if got := g.ManaInPool(caster, engine.ColorBlue); got != 1 {
 		t.Errorf("ManaInPool(1, %v) = %d, want 1", engine.ColorBlue, got)
@@ -644,8 +646,8 @@ func TestRule701_22a_CastleVantressScriesTwoForItsAbility(t *testing.T) {
 	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue} {
 		engine.AddMana(g.Game, caster, c)
 	}
-	if err := g.ActivateAbility(caster, castle, 1, engine.CastChoices{}); err != nil { // index 1: its mana ability is the first
-		t.Fatalf("ActivateAbility(1, Castle Vantress, 1) returned unexpected error: %v", err)
+	if err := g.ActivateAbility(caster, castle, 2, engine.CastChoices{}); err != nil { // index 2: its "enters tapped" and its mana ability come first, as printed (113.2c)
+		t.Fatalf("ActivateAbility(1, Castle Vantress, 2) returned unexpected error: %v", err)
 	}
 	passAll(g.Game)
 

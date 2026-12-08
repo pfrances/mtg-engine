@@ -48,7 +48,8 @@ type SpellAbility struct {
 // The object that has it is its source (113.7), and its controller its "you" (109.5): "this creature" is the enchanted creature, not the Aura.
 // A static ability granted is generated in layer 6 as it is gained, so its effect applies from then on, with the later of its object's timestamp and the grant's (613.7a):
 // Rune of Flight's "Equipped creature has flying". A spell ability can't be granted; nor yet a triggered ability, a static ability that changes control, types or the base power and toughness
-// or grants an ability in turn (see [checkMod]), or one that modifies characteristics and that a resolution grants, which creates no effect.
+// or grants an ability in turn, or that has a replacement effect watching its own object (see [checkMod]); or one that modifies characteristics and that a resolution grants,
+// which creates no effect.
 type GrantAbility struct{ Ability Ability }
 
 func (GrantAbility) isMod() {}

@@ -27,6 +27,10 @@ type Replacement struct {
 	// May is what its controller chooses whether to do as the effect would apply, for an optional one ("may ... instead"): one they decline leaves the event as it is.
 	// The zero value is an effect that applies whenever it can.
 	May Action
+	// This reports whether it watches for its own object's zone changes only: a card's own, "If [this] would be put into a graveyard from anywhere",
+	// "[This permanent] enters tapped" (113.6b, 113.6h), which functions as the object is entering the battlefield, read as it would exist there (614.12).
+	// Applies doesn't test that the object is its source: the engine offers it no other object's.
+	This bool
 }
 
 // ReplacementKind is what a replacement does that sets its place in the order of 616.1: the zero value is any other, which the affected
@@ -73,13 +77,13 @@ type EntersAsCopy struct {
 	Except func(v *CopiableValues)
 }
 
-// MayEnterAsCopy is "You may have [this permanent] enter as a copy of [something], except ...", as one of a card's own Replacements (614.1c, 707.5):
+// MayEnterAsCopy returns "You may have [this permanent] enter as a copy of [something], except ..." (614.1c, 707.5), a card's own ability:
 // as it enters, its controller may choose a permanent on the battlefield that matches of, and it becomes a copy of it (616.1c).
 // TODO(614.12, 707.5): the copy's own replacement effects that modify how it enters ("enters with", "as this enters") don't take effect yet:
 // they would apply once the choice is made, to the permanent as the copy.
-func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Replacement {
+func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
 	as := &EntersAsCopy{Of: of, Except: except}
-	return Replacement{
+	return itsOwn(0, Replacement{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
 		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
@@ -87,27 +91,45 @@ func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)
 			m.AsCopy = as
 			return m
 		},
-	}
+	})
 }
 
-// ExileInsteadOfGraveyard is "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a): the back face of a card with disturb (702.146),
-// as one of its own Replacements, which applies however the face that has it is put into a graveyard, while it has the ability (613.1f).
-func ExileInsteadOfGraveyard() Replacement {
-	return Replacement{
+// ExileInsteadOfGraveyard returns "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a), the ability of the back face of a card with disturb (702.146):
+// it functions everywhere (113.6b), so it applies however the face that has it is put into a graveyard, from the stack too, while it has the ability (613.1f).
+func ExileInsteadOfGraveyard() Static {
+	return itsOwn(EveryZone, Replacement{
 		Text:    "If this would be put into a graveyard from anywhere, exile it instead.",
 		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneGraveyard },
 		Modify: func(_ View, m ProposedMove) ProposedMove {
 			m.To = ZoneExile
 			return m
 		},
-	}
+	})
 }
 
-// EntersTapped is "[This permanent] enters tapped" (614.1c), as one of a card's own Replacements, which applies as it enters the battlefield (113.6h).
-func EntersTapped() Replacement {
+// EntersTapped returns "[This permanent] enters tapped" (614.1c), a card's own ability, which functions as it enters the battlefield (113.6h).
+func EntersTapped() Static { return itsOwn(0, entersTapped("This enters tapped.", nil)) }
+
+// EntersTappedUnless returns "[This permanent] enters tapped unless you control [something]" (614.1c), a card's own ability:
+// it enters untapped if the player it enters under the control of controls a permanent that matches controls, who isn't always the player the view is for.
+func EntersTappedUnless(text string, controls ObjectFilter) Static {
+	return itsOwn(0, entersTapped(text, func(v View, m ProposedMove) bool {
+		for _, id := range v.Permanents(controls) {
+			if v.Object(id).Controller == m.Controller {
+				return true
+			}
+		}
+		return false
+	}))
+}
+
+// entersTapped is the replacement effect of "[This permanent] enters tapped", unless it holds of the move; nil holds of none.
+func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replacement {
 	return Replacement{
-		Text:    "This enters tapped.",
-		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield && !m.Tapped },
+		Text: text,
+		Applies: func(v View, m ProposedMove) bool {
+			return m.To == ZoneBattlefield && !m.Tapped && (unless == nil || !unless(v, m))
+		},
 		Modify: func(_ View, m ProposedMove) ProposedMove {
 			m.Tapped = true
 			return m
@@ -115,19 +137,9 @@ func EntersTapped() Replacement {
 	}
 }
 
-// EntersTappedUnless is "[This permanent] enters tapped unless you control [something]" (614.1c), as one of a card's own Replacements:
-// it enters untapped if the player it enters under the control of controls a permanent that matches controls, who isn't always the player the view is for.
-func EntersTappedUnless(text string, controls ObjectFilter) Replacement {
-	r := EntersTapped()
-	r.Text = text
-	entersTapped := r.Applies
-	r.Applies = func(v View, m ProposedMove) bool {
-		for _, id := range v.Permanents(controls) {
-			if v.Object(id).Controller == m.Controller {
-				return false
-			}
-		}
-		return entersTapped(v, m)
-	}
-	return r
+// itsOwn returns the static ability of an object that generates the replacement effect, which watches for that object's zone changes only (113.6b, 113.6h),
+// functioning in the zones, or the usual ones for none (113.6).
+func itsOwn(zones ZoneSet, r Replacement) Static {
+	r.This = true
+	return Static{Zones: zones, Effect: Continuous{Replacements: []ReplacementEffect{r}}}
 }

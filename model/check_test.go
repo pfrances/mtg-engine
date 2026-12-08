@@ -43,6 +43,12 @@ func rulesMod(m model.RulesMod) []model.Ability {
 	return []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: m}}}}}
 }
 
+// watchingItself returns the replacement effect as one that watches its own object's zone changes only.
+func watchingItself(r model.Replacement) model.Replacement {
+	r.This = true
+	return r
+}
+
 // replacing returns the static ability with the replacement effect.
 func replacing(r model.ReplacementEffect) model.Ability {
 	return model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{r}}}
@@ -426,16 +432,21 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	t.Parallel()
 
-	self := model.ExileInsteadOfGraveyard()
+	ordinary := model.Replacement{
+		Text:    "If a card would be put into a graveyard, exile it instead.",
+		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
+		Modify:  func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+	}
+	self := ordinary
 	self.Kind = model.ReplacementKindSelf
-	untold := model.ExileInsteadOfGraveyard()
+	untold := ordinary
 	untold.Text = ""
 	tests := []struct {
 		name    string
 		r       model.Replacement
 		wantErr bool
 	}{
-		{name: "ordinary", r: model.ExileInsteadOfGraveyard()},
+		{name: "ordinary", r: ordinary},
 		{name: "self_replacement", r: self, wantErr: true},
 		{name: "no_text", r: untold, wantErr: true},
 		{name: "no_functions", r: model.Replacement{Text: "Test text."}, wantErr: true},
@@ -445,7 +456,7 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 			t.Parallel()
 
 			for _, card := range []*model.OracleCard{
-				model.Permanent(model.CopiableValues{Name: "Test Own", Types: model.NewTypeSet(model.CardTypeCreature), Replacements: []model.Replacement{tt.r}}),
+				model.Permanent(model.CopiableValues{Name: "Test Own", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: []model.Ability{replacing(watchingItself(tt.r))}}),
 				model.Permanent(model.CopiableValues{Name: "Test Static", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{replacing(tt.r)}}),
 			} {
 				if err := card.Check(); (err != nil) != tt.wantErr {
@@ -638,6 +649,13 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	graveyard := model.NewZoneSet(model.ZoneGraveyard)
 	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
 	setPT := []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
+	others := model.Replacement{
+		Text:    "If a card would be put into a graveyard, exile it instead.",
+		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
+		Modify:  func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+	}
+	own := others
+	own.Text, own.This = "If this would be put into a graveyard from anywhere, exile it instead.", true
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -693,6 +711,9 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: setPT,
 		}}), wantErr: true},
 		{name: "grant_of_a_characteristic_defining_ability", card: artifact(grants(model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))), wantErr: true},
+		{name: "own_replacement_effect_everywhere", card: artifact(model.Static{Zones: model.EveryZone, Effect: model.Continuous{Replacements: []model.ReplacementEffect{own}}})},
+		{name: "replacement_effect_of_other_objects_everywhere", card: artifact(model.Static{Zones: model.EveryZone, Effect: model.Continuous{Replacements: []model.ReplacementEffect{others}}}), wantErr: true},
+		{name: "grant_of_an_own_replacement_effect", card: artifact(grants(model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{own}}})), wantErr: true},
 		{name: "scope_that_is_its_source_in_zones", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 	}
 	for _, tc := range tests {

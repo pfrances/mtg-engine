@@ -11,7 +11,7 @@ func chameleonMasterOfDisguise() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, ManaCost: mana(3, model.ColorBlue), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Shapeshifter", "Villain"), Power: 2, Toughness: 3,
-		Replacements: []model.Replacement{model.MayEnterAsCopy(
+		Abilities: []model.Ability{model.MayEnterAsCopy(
 			"You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.",
 			creatureYouControl(), func(v *model.CopiableValues) { v.Name = name }, // 707.9b
 		)},

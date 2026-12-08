@@ -14,9 +14,12 @@ var ErrUnknownCard = errors.New("card not in the catalog")
 type face struct {
 	model.CopiableValues
 
-	// abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed; then its own replacement effects.
+	// abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed.
 	// A basic land's intrinsic mana ability counts (305.6).
 	abilities []held
+	// watchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's zone changes ([model.Replacement].This):
+	// what the zone change of an object that isn't a permanent reads its characteristics for (614.12) (see [Game.replacements]).
+	watchesItself bool
 	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into
 	// layeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent has one,

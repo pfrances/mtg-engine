@@ -48,10 +48,6 @@ type CopiableValues struct {
 	Enchant *ObjectFilter
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
-	// Replacements are the replacement effects its own abilities generate, which apply to it only, wherever it is (113.6b, 113.6h) while it has them (613.1f):
-	// [ExileInsteadOfGraveyard], [EntersTapped]. Each one's Applies says which of its zone changes it watches for.
-	// Those of a permanent that apply to other objects too are the Replacements of a [Static]'s [Continuous].
-	Replacements []Replacement
 
 	isSpell bool // it is built as an instant or sorcery: the flag, not its Abilities, marks that, as [Permanent] keeps the SpellAbility of the values it is given
 }

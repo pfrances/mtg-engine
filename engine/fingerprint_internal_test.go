@@ -33,9 +33,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.counterStamp":    "kind at",
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"engine.entry":           "face -forms -castAsItself",
-	"engine.face":            "CopiableValues -abilities -additional -layeredIn -becomes",
-	"model.CopiableValues": "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost " +
-		"Replacements -isSpell",
+	"engine.face":            "CopiableValues -abilities watchesItself -additional -layeredIn -becomes",
+	"model.CopiableValues":   "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
 	"model.ManaAbility":      "-Cost Kind Mana Damage",
 	"model.ActivatedAbility": "-Cost SorcerySpeed Loyalty Effect Keyword",
 	"model.Static":           "Effect Zones CharacteristicDefining",
@@ -57,7 +56,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.castRecord":      "modes targets x altCost paid lifeSymbols replacements",
 	"model.Target":           "Object Player",
 	"engine.replacementOf":   "r source you",
-	"model.Replacement":      "Text Kind -Applies -Modify May",
+	"model.Replacement":      "Text Kind -Applies -Modify May This",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords toxic hexproofFrom restrictions -abilities power toughness colorIndicator enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Keywords ExcludedKeywords Token Nontoken This Another " +

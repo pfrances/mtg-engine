@@ -98,7 +98,7 @@ func gatekeeper() *model.OracleCard {
 func tapland() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testTapland, Types: model.NewTypeSet(model.CardTypeLand),
-		Replacements: []model.Replacement{model.EntersTapped()},
+		Abilities: []model.Ability{model.EntersTapped()},
 	})
 }
 
@@ -213,6 +213,25 @@ func TestRule616_1_TheAffectedObjectsControllerChoosesTheReplacementToApply(t *t
 				t.Errorf("Graveyard(0) = %q, want no Lunarch Veteran", names(g, g.Graveyard(0)))
 			}
 		})
+	}
+}
+
+// TestDefaultChooserAppliesTheObjectsOwnReplacementFirst checks the order the replacements of a move are offered in, which [engine.DefaultChooser] applies them in
+// (616.1e lets the player choose): Luminous Phantom would be put into a graveyard with an opponent's Test Leyline on the battlefield, and its own replacement comes first,
+// before those of the static abilities of the permanents. Issue #121 (PR 4b) keeps that order as a card's own replacement effects become static abilities.
+func TestDefaultChooserAppliesTheObjectsOwnReplacementFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewReplacementGame(t, nil)
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	phantom := lastIn(g.Permanents(0))
+	engine.PutOntoBattlefield(g, 1, testLeyline)
+
+	engine.PutIntoGraveyard(g, phantom)
+
+	if _, ok := hasCardNamed(g, g.Exile(), lunarchVeteran); !ok {
+		t.Errorf("Exile() = %q, Library(0) = %q; want Lunarch Veteran exiled by its own replacement", names(g, g.Exile()), names(g, engine.Library(g, 0)))
 	}
 }
 
