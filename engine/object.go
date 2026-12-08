@@ -235,7 +235,8 @@ type derived struct {
 // is counted as what it is now, and nothing keeps a count by hand.
 type summary struct {
 	// layered reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-	// there (a [model.Continuous] with Mods): while none does, an object's characteristics depend on no other object's, and [Game.characteristicsIn] computes them alone.
+	// there (a [model.Continuous] with Mods), or a resolution's effect grants one (613.1f): while neither does, an object's characteristics depend on no other object's,
+	// and [Game.characteristicsIn] computes them alone.
 	layered bool
 	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
 	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
@@ -267,6 +268,7 @@ func (g *Game) summarize() summary {
 	var s summary
 	for i := range g.effects {
 		p := &g.effects[i].parts
+		s.layered = s.layered || p.grantsStatics
 		s.control = s.control || p.in(layerControl)
 		s.conditional = s.conditional || g.effects[i].until.asLongAs != nil
 		s.abilities = s.abilities || p.loses || p.grants

@@ -529,6 +529,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Earthbind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Elegy Acolyte": {
 		"commander": "legal",
 		"legacy": "legal",
