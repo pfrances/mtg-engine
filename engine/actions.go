@@ -126,8 +126,14 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if len(g.sacrificeCandidates(p, id, c)) < c.SacrificeN.N {
 		return false
 	}
-	if c.Tap {
-		sources = slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return s.id == id })
-	}
+	sources = withoutTapped(sources, id, c) // the payment never taps what its cost taps (see [Game.activateManaAbilities])
 	return g.checkCost(p, id, c, x, sources) == nil
+}
+
+// withoutTapped returns the sources but for the permanent whose ability the cost is, when the cost taps it: its {T} can't also be spent for its mana.
+func withoutTapped(sources []manaSource, id ObjectID, c Cost) []manaSource {
+	if !c.Tap {
+		return sources
+	}
+	return slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return s.id == id })
 }

@@ -131,9 +131,14 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 // each only if the mana it adds brings them closer to paying it, and returns what undoes it: a cast that turns out illegal returns the game to the moment before it was proposed
 // (601.2e, 734), so the permanents tapped are untapped and the pool is as it was. Mana abilities don't use the stack (605.3b), and no player receives priority.
 // A permanent that deals damage as it taps can't have that undone: the player is only offered what is certain, so none is activated for a cast that may fail.
+// It is the one payment path of a spell, cast with priority or not, and of an activated ability: [Game.canAfford] reports what it finds payable, from the same sources and the same [canPayWith].
 func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x int) (undo func()) {
 	pool := g.players[p].pool
 	var tapped []ObjectID
+	skip := []ObjectID{}
+	if cost.Tap {
+		skip = append(skip, spell) // the cost taps it (see [withoutTapped])
+	}
 	undo = func() {
 		for _, id := range tapped {
 			g.setTapped(id, false)
@@ -142,7 +147,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 	}
 	// The spells cast as an effect resolves are cast without paying their mana cost (608.2g), so none has a Phyrexian mana symbol (107.4f) left to pay: Pool.CanPay doesn't look at them.
 	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
-		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(p, want, g.players[p].pool, tapped), Most: 1}
+		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(p, want, g.players[p].pool, slices.Concat(skip, tapped)), Most: 1}
 		chosen := g.choose(c)
 		if len(chosen) == 0 {
 			return undo

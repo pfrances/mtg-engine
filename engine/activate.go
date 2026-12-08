@@ -94,14 +94,18 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
-	if err := g.checkCostAtStage(p, id, a.Cost, choices.X, nil); err != nil { // before any choice is waited for, as casting does
+	sources := withoutTapped(g.manaAvailable(p), id, a.Cost) // the player may activate mana abilities to pay (601.2g)
+	if err := g.checkCostAtStage(p, id, a.Cost, choices.X, sources); err != nil { // before any choice is waited for, as casting does
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
-	cost := g.announcePhyrexian(p, id, a.Cost, choices.X, nil)
-	cost = g.announceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
+	phyrexian := hasPhyrexian(a.Cost)
+	cost := g.announcePhyrexian(p, id, a.Cost, choices.X, sources)
+	cost = g.announceCounters(p, id, cost)                  // the counters it removes are named as the ability is activated (602.2b)
+	undo := g.activateManaAbilities(p, id, cost, choices.X) // 601.2g
 	// The ways announced can be unpayable, as with life for both of two symbols.
-	if hasPhyrexian(a.Cost) {
+	if phyrexian {
 		if err := g.checkCostAtStage(p, id, cost, choices.X, nil); err != nil {
+			undo()
 			return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 		}
 	}
