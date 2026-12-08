@@ -69,6 +69,11 @@ type addKeywords struct{ keywords KeywordSet }
 
 func (addKeywords) layer() layer { return layerAbility }
 
+// loseKeywords is [model.LoseKeywords].
+type loseKeywords struct{ keywords KeywordSet }
+
+func (loseKeywords) layer() layer { return layerAbility }
+
 // addToxic is [model.AddToxic].
 type addToxic struct{ n int }
 
@@ -123,6 +128,8 @@ func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 		return loseAll{}, true
 	case model.AddKeywords:
 		return addKeywords{m.Keywords}, true
+	case model.LoseKeywords:
+		return loseKeywords{m.Keywords}, true
 	case model.AddToxic:
 		return addToxic{m.N}, true
 	case model.AddHexproofFrom:
@@ -159,6 +166,8 @@ type parts struct {
 	reads bool
 	// loses reports whether a modification has the objects lose all abilities (613.1f), and grants whether one grants them an ability.
 	loses, grants bool
+	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained ([Game.applyLayer]).
+	grantsStatics bool
 }
 
 // newParts returns the modifications as the parts of an effect.
@@ -170,8 +179,11 @@ func newParts(mods ...mod) parts {
 			p.reads = p.reads || s.reads
 		}
 		_, loses := m.(loseAll)
-		_, grants := m.(grant)
+		g, grants := m.(grant)
 		p.loses, p.grants = p.loses || loses, p.grants || grants
+		if s, ok := g.def.(*staticDef); grants && ok && len(s.effect.parts.mods) > 0 {
+			p.grantsStatics = true
+		}
 	}
 	return p
 }
@@ -201,9 +213,8 @@ func (p *parts) controller() (by PlayerID, ok bool) {
 }
 
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
-// A [setPT] that reads must be [bound] first. by is who applies it, as the key of an ability it grants says: the permanent whose static ability it is, with that ability's part,
-// or the resolution's effect.
-func applyMod(m mod, st *objectState, c *characteristics, by abilityKey) {
+// A [setPT] that reads must be [bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of.
+func applyMod(m mod, st *objectState, c *characteristics, by grantedBy) {
 	switch m := m.(type) {
 	case copyOf:
 		*c = valuesAs(m.values, mvOwn)
@@ -219,13 +230,16 @@ func applyMod(m mod, st *objectState, c *characteristics, by abilityKey) {
 		c.loseAll()
 	case addKeywords:
 		c.keywords |= m.keywords
+	case loseKeywords:
+		c.loseKeywords(m.keywords)
 	case addToxic:
 		c.toxic += m.n // 702.164b
 	case addHexproofFrom:
 		c.hexproofFrom |= m.colors
 	case grant:
-		by.mod = m.index
-		c.abilities = append(slices.Clip(c.abilities), held{def: m.def, key: by}) // the face's own slice isn't ours to write in
+		key := by.key
+		key.mod = m.index
+		c.abilities = append(slices.Clip(c.abilities), held{def: m.def, key: key, grantedAt: by.at}) // the face's own slice isn't ours to write in
 	case addEnchant:
 		c.enchant = m.enchants
 	case setPT:
@@ -254,6 +268,29 @@ func creatureTypesAs(subtypes, creatureTypes model.List[string]) model.List[stri
 // loseAll has the object lose all its abilities (613.1f).
 func (c *characteristics) loseAll() {
 	c.keywords, c.toxic, c.hexproofFrom, c.restrictions, c.abilities = 0, 0, 0, 0, nil
+}
+
+// loseKeywords has the object lose every instance of the keyword abilities (113.10b): those of its set, and those that are abilities of their own, as equip.
+func (c *characteristics) loseKeywords(keywords KeywordSet) {
+	c.keywords &^= keywords
+	if slices.ContainsFunc(c.abilities, func(h held) bool { return keywords.Has(keywordOf(h.def)) }) {
+		c.abilities = slices.DeleteFunc(slices.Clone(c.abilities), func(h held) bool { return keywords.Has(keywordOf(h.def)) }) // the face's own slice isn't ours to write in
+	}
+}
+
+// keywordOf returns the keyword ability the ability is (702.1), 0 for one that is none.
+func keywordOf(def abilityDef) model.Keyword {
+	if a, ok := def.(*activatedDef); ok {
+		return a.keyword
+	}
+	return 0
+}
+
+// grantedBy is the effect that grants an ability (613.1f): the key the ability is an instance of (607.5), and the effect's timestamp, which a static ability it grants
+// has if it is later than its object's (613.7a).
+type grantedBy struct {
+	key abilityKey
+	at  int
 }
 
 // staticEffect is a static ability of a face that modifies the characteristics of objects (611.3a), compiled once for the face: [model.Continuous], or a grant to itself.

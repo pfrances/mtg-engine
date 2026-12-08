@@ -329,6 +329,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Colossus Hammer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Consider": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -757,6 +767,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Gravity Sphere": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Grenzo, Havoc Raiser": {
@@ -1340,6 +1360,16 @@
 		"vintage": "legal"
 	},
 	"Rule of Law": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rune of Flight": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

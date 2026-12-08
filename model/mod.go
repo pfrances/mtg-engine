@@ -70,6 +70,11 @@ type AddKeywords struct{ Keywords KeywordSet }
 
 func (AddKeywords) isMod() {}
 
+// LoseKeywords is "loses [keywords]" (613.1f): the object loses every instance of each of the keyword abilities (113.10b), Colossus Hammer's "loses flying".
+type LoseKeywords struct{ Keywords KeywordSet }
+
+func (LoseKeywords) isMod() {}
+
 // AddToxic gives the object toxic N (702.164a), which adds to its total toxic value (702.164b).
 type AddToxic struct{ N int }
 

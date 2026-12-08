@@ -307,9 +307,11 @@ func checkReplacementEffect(r ReplacementEffect) error {
 }
 
 // checkMod returns why a static ability can't have the modification, if it can't: a keyword that is an activated or triggered ability isn't given as a bit (702.1),
-// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), and, until the engine generates the effects of the abilities
-// an object has in each layer and looks for triggered abilities among them, neither a static ability that modifies characteristics nor a triggered ability.
-// TODO(#121): grant those two.
+// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability, which the engine doesn't look for
+// among those granted. A static ability granted is generated in layer 6, where it is gained (613.1f), so it may modify characteristics in layers 6 and 7 only;
+// it may not grant an ability in turn, which the key of an instance can't name (607.5).
+// TODO(#121): grant a triggered ability.
+// TODO(#131): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
 func checkMod(m Mod) error {
 	switch m := m.(type) {
 	case AddKeywords:
@@ -321,10 +323,7 @@ func checkMod(m Mod) error {
 		case SpellAbility:
 			return errors.New("a grant of a spell ability") // 113.3a
 		case Static:
-			if len(a.Effect.Mods) > 0 {
-				return errors.New("a grant of a static ability that modifies characteristics, which the layers don't apply yet")
-			}
-			if err := a.checkCasting(nil); err != nil {
+			if err := checkGrantedStatic(a); err != nil {
 				return err
 			}
 		case TriggeredAbility:
@@ -332,9 +331,23 @@ func checkMod(m Mod) error {
 		case ManaAbility, ActivatedAbility, nil:
 		}
 		return checkAbility(m.Ability)
-	case SetTypes, SetCreatureTypes, AddTypes, GainControl, LoseAll, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, GainControl, LoseAll, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
+}
+
+// checkGrantedStatic returns why the static ability can't be granted, if it can't: see [checkMod].
+func checkGrantedStatic(s Static) error {
+	for _, m := range s.Effect.Mods {
+		switch m.(type) {
+		case SetTypes, SetCreatureTypes, AddTypes, GainControl:
+			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
+		case GrantAbility:
+			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5
+		case LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
+		}
+	}
+	return s.checkCasting(nil)
 }
 
 // checkReplacements returns why a replacement effect of a card's abilities can't be applied, if one can't: it lacks its text, what it applies to or what it does,

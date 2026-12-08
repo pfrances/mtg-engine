@@ -10,6 +10,14 @@ import (
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
 	testHookLayerCache = checkLayerCache
+	testHookLayer = checkStampOrder
+}
+
+// checkStampOrder checks the effects a layer is about to apply are in timestamp order (613.7, 613.7a), which [Game.applyLayer] reads them in.
+func checkStampOrder(l layer, effects []layeredEffect) {
+	if !slices.IsSortedFunc(effects, byStamp) {
+		panic(fmt.Sprintf("the effects of layer %d aren't in timestamp order: %+v", l, effects)) //nolint:forbidigo // an effect out of its place is a bug the tests must stop on
+	}
 }
 
 // checkLayerCache checks the table of the battlefield read from the cache against the table computed again: a change to the game that the cache
@@ -36,11 +44,11 @@ func sameCharacteristics(a, b characteristics) bool {
 }
 
 // UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
-// it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
+// it measures the cache, not the check, nor that of the order of the effects of each layer. Tests running in parallel would see it, so only a benchmark calls it.
 func UncheckedLayerCache(b *testing.B) {
 	b.Helper()
-	testHookLayerCache = nil
-	b.Cleanup(func() { testHookLayerCache = checkLayerCache })
+	testHookLayerCache, testHookLayer = nil, nil
+	b.Cleanup(func() { testHookLayerCache, testHookLayer = checkLayerCache, checkStampOrder })
 }
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
