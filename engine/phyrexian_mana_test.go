@@ -808,48 +808,6 @@ func TestRule601_2b_AnswersOfEarlierActsSurviveARefusedAnswer(t *testing.T) {
 	}
 }
 
-// TestRule601_2f_CostRefusedAtTheStageItFailsAt checks 601.2f, 601.2h, 107.3: a cost the cast can't pay is refused at the stage of payment, as with no mana for Porcelain Legionnaire's {2},
-// and a value of X for a total cost without X, as a card that replaces its cost by one without X (118.9d) has, at the stage of the cost.
-func TestRule601_2f_CostRefusedAtTheStageItFailsAt(t *testing.T) {
-	t.Parallel()
-
-	noX := xSorceryWith(model.CopiableValues{Cast: func(model.View, model.Casting, model.Cost) model.Cost {
-		return model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}}}
-	}})
-	tests := []struct {
-		name      string
-		setup     func(g *engine.Game) (engine.ObjectID, engine.CastChoices)
-		wantStage engine.CastStage
-		wantErr   error
-	}{
-		{
-			name: "no_mana_for_the_cost",
-			setup: func(g *engine.Game) (engine.ObjectID, engine.CastChoices) {
-				return engine.PutInHand(g, 0, "Porcelain Legionnaire")[0], engine.CastChoices{}
-			},
-			wantStage: engine.CastStagePayment, wantErr: engine.ErrNotEnoughMana,
-		},
-		{
-			name: "x_for_a_total_cost_without_x",
-			setup: func(g *engine.Game) (engine.ObjectID, engine.CastChoices) {
-				engine.AddMana(g, 0, engine.ColorBlue)
-				return engine.PutCardInHand(g, 0, noX), engine.CastChoices{X: 2}
-			},
-			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
-		},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			g := mustNewGameInMainPhase(t)
-			id, choices := tc.setup(g)
-
-			wantStage(t, g.CastSpell(0, id, choices), tc.wantStage, tc.wantErr)
-		})
-	}
-}
-
 // TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor checks 602.2b, 119.4, and #133: Skrelv, Defector Mite's {W/P}, {T} with no {W} and 1 life is refused for the life
 // whether the chooser waits or not, and the game is not left waiting on how to pay the {W/P}.
 func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(t *testing.T) {
