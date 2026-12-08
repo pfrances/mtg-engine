@@ -294,3 +294,58 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 		_ = g.Clone().CastSpell(0, bears, engine.CastChoices{})
 	}
 }
+
+// BenchmarkGame plays whole four-player Commander games to their end, one per iteration, each of the next seed, by the agent of simulation_test.go, the way a simulator that judges decks does (#106):
+// with the game cloned as every third turn begins and the clone played to the end of that turn, with the choices made at once or waited for and answered.
+// An iteration is a game, from the opening hands to the last player left or the turn cap; the metrics are per game.
+func BenchmarkGame(b *testing.B) {
+	engine.UncheckedLayerCache(b)
+	for name, test := range map[string]struct {
+		waits        bool
+		rolloutEvery int
+	}{
+		"no_clones":              {},
+		"clones":                 {rolloutEvery: 3},
+		"clones_and_waiting":     {rolloutEvery: 3, waits: true},
+		"waiting_without_clones": {waits: true},
+	} {
+		b.Run(name, func(b *testing.B) {
+			var chooser engine.Chooser
+			if test.waits {
+				chooser = deferring{}
+			}
+			var total playStats
+			var turns, acts, finished int
+			b.ReportAllocs()
+			for seed := uint64(0); b.Loop(); seed++ {
+				g, err := engine.NewGame(simulatedConfig(b, seed, chooser, len(simulatedDecks), 99))
+				if err != nil {
+					b.Fatalf("NewGame() returned unexpected error: %v", err)
+				}
+				var s playStats
+				if err := s.play(g, &agent{}, simulationTurnCap, test.rolloutEvery, &acts); err != nil {
+					b.Fatalf("play() returned unexpected error: %v", err)
+				}
+				if s.stuck {
+					b.Fatalf("seed %d: the game neither ended nor let a player act on turn %d", seed, g.Turn())
+				}
+				turns += g.Turn()
+				if alive(g) <= 1 {
+					finished++
+				}
+				total.clones += s.clones
+				total.cloneActs += s.cloneActs
+				total.answers += s.answers
+				total.castsFail += s.castsFail
+			}
+			games := float64(b.N)
+			b.ReportMetric(float64(turns)/games, "turns/game")
+			b.ReportMetric(float64(acts)/games, "acts/game")
+			b.ReportMetric(float64(finished)/games, "finished/game")
+			b.ReportMetric(float64(total.clones)/games, "clones/game")
+			b.ReportMetric(float64(total.cloneActs)/games, "cloneActs/game")
+			b.ReportMetric(float64(total.answers)/games, "answers/game")
+			b.ReportMetric(float64(total.castsFail)/games, "refusedCasts/game")
+		})
+	}
+}
