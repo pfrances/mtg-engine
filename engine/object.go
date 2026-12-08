@@ -37,7 +37,7 @@ type objectState struct {
 	controller PlayerID
 	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost].Becomes), from the time it is put on the stack,
 	// which the permanent it becomes keeps (400.7a), until the effect ends (702.103e-f); nil for none.
-	becomes *model.LayeredEffect
+	becomes *parts
 }
 
 // castRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
@@ -627,7 +627,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	moved := g.putObject(o)
 	if copying != nil {
 		g.noteTriggers(&g.cards[o.card], copying)
-		g.addEffect(continuousEffect{layer: layerCopy, affected: []ObjectID{moved}, copying: copying, source: moved, you: g.controller(moved), duration: durationObjects}) // 613.2a
+		g.addEffect(continuousEffect{parts: newParts(copyOf{copying}), affected: []ObjectID{moved}, source: moved, you: g.controller(moved), duration: durationObjects}) // 613.2a
 	}
 	if to == zoneLibrary && p.Bottom {
 		library := g.zoneList(zoneLibrary, g.owner(moved))

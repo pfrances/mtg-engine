@@ -159,7 +159,7 @@ func teferiMageOfZhalfir() *model.OracleCard {
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Owner == v.You() && o.Zone != model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 				},
-				AddKeywords: model.NewKeywordSet(model.KeywordFlash),
+				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 			}},
 			Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },

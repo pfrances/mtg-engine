@@ -14,7 +14,7 @@ func avacynAngelOfHope() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.ID != v.Source()
 			},
-			AddKeywords: model.NewKeywordSet(model.KeywordIndestructible),
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordIndestructible)}},
 		}}},
 	})
 }

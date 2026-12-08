@@ -86,6 +86,20 @@ func newFace(v model.CopiableValues) *face {
 	if s, ok := v.Spell(); ok {
 		f.abilities = append(f.abilities, Ability{effect: &s})
 	}
+	for _, e := range v.Statics.Layered {
+		f.layered = append(f.layered, compileStatic(e.Objects, e.Mods))
+	}
+	for _, grant := range v.SelfGrants {
+		objects := func(v model.View, o model.Object) bool { return o.ID == v.Source() && grant.AsLongAs(v) }
+		f.granted = append(f.granted, compileStatic(objects, []model.Mod{model.AddKeywords{Keywords: grant.Keywords}}))
+	}
+	f.becomes = make([]*parts, len(v.AlternativeCosts))
+	for i, a := range v.AlternativeCosts {
+		if a.Becomes != nil {
+			p := compileAll(a.Becomes, false)
+			f.becomes[i] = &p
+		}
+	}
 	return f
 }
 

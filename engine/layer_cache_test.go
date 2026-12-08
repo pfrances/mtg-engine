@@ -11,10 +11,10 @@ import (
 var testHumility = model.Permanent(model.CopiableValues{ //nolint:gochecknoglobals // a read-only fixture
 	Name: "Test Humility", Types: model.NewTypeSet(model.CardTypeEnchantment),
 	Statics: model.Statics{Layered: []model.LayeredEffect{{
-		LoseAll: true,
 		Objects: func(_ model.View, o model.Object) bool {
 			return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 		},
+		Mods: []model.Mod{model.LoseAll{}},
 	}}},
 })
 
@@ -81,7 +81,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				Objects: func(_ model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && o.Tapped
 				},
-				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
+				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
 			}}},
 		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -101,7 +101,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && len(v.Opponents()) >= 3
 				},
-				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
+				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
 			}}},
 		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -122,7 +122,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 				Objects: func(v model.View, o model.Object) bool {
 					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && v.Players()[0] == v.You()
 				},
-				AddKeywords: model.NewKeywordSet(engine.KeywordFlying),
+				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
 			}}},
 		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

@@ -11,7 +11,7 @@ func galeriderSliver() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && o.Subtypes.Has("Sliver")
 			},
-			AddKeywords: model.NewKeywordSet(model.KeywordFlying),
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}},
 		}}},
 	})
 }

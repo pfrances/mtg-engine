@@ -22,10 +22,10 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
-			LoseAll: true,
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
 			},
+			Mods: []model.Mod{model.LoseAll{}},
 		}}},
 	}))
 	for _, id := range angels {
@@ -48,7 +48,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
 				})) > 0
 			},
-			AddKeywords: model.NewKeywordSet(model.KeywordFlash),
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 		}}},
 	})
 
@@ -125,8 +125,7 @@ func TestRule613_1f_OneAbilityRemovesThenAddsAndGoesWhole(t *testing.T) {
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 			},
-			LoseAll:     true,
-			AddKeywords: model.NewKeywordSet(model.KeywordReach),
+			Mods: []model.Mod{model.LoseAll{}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordReach)}},
 		}}},
 	})
 
@@ -169,7 +168,7 @@ func citanulHierophantsCard() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
-			AddManaAbility: model.AddsMana(model.Mana{model.ColorGreen: 1}),
+			Mods: []model.Mod{model.AddManaAbility{Ability: model.AddsMana(model.Mana{model.ColorGreen: 1})}},
 		}}},
 	})
 }
@@ -184,7 +183,7 @@ func cryptolithRiteCard() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
-			AddManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
+			Mods: []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
 		}}},
 	})
 }

@@ -30,7 +30,8 @@ func (o *object) hasKeywordCounters() bool {
 func (o *object) keywordCounterEffects(row, rows int) (effects []layeredEffect) {
 	for kind, n := range o.counters {
 		if keyword, ok := CounterKind(kind).Keyword(); ok && n > 0 {
-			effects = append(effects, becoming(&model.LayeredEffect{AddKeywords: model.NewKeywordSet(keyword)}, o.counterStamps[kind], row, rows))
+			p := newParts(addKeywords{model.NewKeywordSet(keyword)})
+			effects = append(effects, becoming(&p, o.counterStamps[kind], row, rows))
 		}
 	}
 	return effects

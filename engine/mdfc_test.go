@@ -272,7 +272,7 @@ func testStaticsCards() []*model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
-			ModifyPT: model.PT{Power: 1, Toughness: 1},
+			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
 		}}},
 	})
 	tax := model.Permanent(model.CopiableValues{

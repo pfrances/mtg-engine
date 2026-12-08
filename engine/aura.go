@@ -116,10 +116,10 @@ func (g *Game) canBeAttachedIn(id ObjectID, st objectState, to ObjectID) bool {
 // the stack, as it is, until it ends: bestow's Aura (702.103b). It affects that row only, so it has started, as a resolution's. The card's alternative cost
 // holds the effect, so that its enchant ability is the same filter in every table of the layers.
 // A keyword counter's effect is another that affects its object alone ([object.keywordCounterEffects]).
-func becoming(e *model.LayeredEffect, timestamp, row, rows int) layeredEffect {
+func becoming(p *parts, timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
-	return layeredEffect{timestamp: timestamp, source: row, static: e, started: true, exists: true, affected: affected}
+	return layeredEffect{timestamp: timestamp, source: row, parts: p, started: true, exists: true, affected: affected}
 }
 
 // attachingAsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,

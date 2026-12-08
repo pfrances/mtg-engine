@@ -14,7 +14,7 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Token
 			},
-			AddManaAbility: model.AddsMana(one(green)),
+			Mods: []model.Mod{model.AddManaAbility{Ability: model.AddsMana(one(green))}},
 		}}},
 	})
 }
@@ -31,7 +31,7 @@ func raisedByGiants() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Commander && o.Owner == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
-			SetPT: func(model.View, model.Object) model.PT { return model.PT{Power: 10, Toughness: 10} },
+			Mods: []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}},
 		}}},
 	})
 }

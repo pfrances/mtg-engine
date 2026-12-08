@@ -10,8 +10,7 @@ func humility() *model.OracleCard {
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 			},
-			LoseAll: true,
-			SetPT:   func(model.View, model.Object) model.PT { return model.PT{Power: 1, Toughness: 1} },
+			Mods: []model.Mod{model.LoseAll{}, model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 		}}},
 	})
 }

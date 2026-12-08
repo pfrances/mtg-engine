@@ -123,7 +123,7 @@ func TestRule611_3a_GrantReadsAnotherPermanent(t *testing.T) {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(wizard)) > 0
 			},
-			AddKeywords: model.NewKeywordSet(model.KeywordFlash),
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 		}}},
 	}))
 	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]

@@ -118,7 +118,7 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 			},
-			AddTypes: model.NewTypeSet(model.CardTypeArtifact),
+			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}},
 		}}},
 	})
 	creatures := model.Permanent(model.CopiableValues{
@@ -127,7 +127,7 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeEnchantment)
 			},
-			AddTypes: model.NewTypeSet(model.CardTypeCreature),
+			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}},
 		}}},
 	})
 
@@ -151,8 +151,8 @@ func TestRule613_8b_ADependencyLoopAppliesInTimestampOrder(t *testing.T) {
 		return model.Permanent(model.CopiableValues{
 			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
-				Objects:  func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Types.Has(from) },
-				AddTypes: model.NewTypeSet(to),
+				Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Types.Has(from) },
+				Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(to)}},
 			}}},
 		})
 	}
@@ -193,10 +193,10 @@ func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
 			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
 			Statics: model.Statics{Layered: []model.LayeredEffect{{
 				Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Name == target },
-				SetPT: func(v model.View, _ model.Object) model.PT {
+				Mods: []model.Mod{model.SetPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
 					p := powerOf(v, read)
 					return model.PT{Power: p, Toughness: p}
-				},
+				})}},
 			}}},
 		})
 	}

@@ -33,14 +33,12 @@ func Stations(symbols ...StationSymbol) []LayeredEffect {
 	for _, s := range symbols {
 		charged := func(v View) bool { return v.Object(v.Source()).Counters[CounterKindCharge] >= s.N }
 		if s.Keywords != 0 || s.PT != nil {
-			own := LayeredEffect{
-				Objects:     func(v View, o Object) bool { return o.ID == v.Source() && charged(v) },
-				AddKeywords: s.Keywords,
-			}
+			own := LayeredEffect{Objects: func(v View, o Object) bool { return o.ID == v.Source() && charged(v) }}
 			if s.PT != nil {
-				pt := *s.PT
-				own.AddTypes = NewTypeSet(CardTypeCreature)
-				own.SetPT = func(View, Object) PT { return pt }
+				own.Mods = append(own.Mods, AddTypes{NewTypeSet(CardTypeCreature)}, SetPT{Fixed(*s.PT)})
+			}
+			if s.Keywords != 0 {
+				own.Mods = append(own.Mods, AddKeywords{s.Keywords})
 			}
 			effects = append(effects, own)
 		}

@@ -15,7 +15,10 @@ func (g *Game) leave(p PlayerID) {
 	g.layersChanged() // a view of another player's no longer counts them among its opponents
 
 	done := g.noteControlChanges(g.hasControlEffects())
-	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool { return e.layer == layerControl && e.controller == p })
+	g.effects = slices.DeleteFunc(g.effects, func(e continuousEffect) bool {
+		by, gives := e.parts.controller()
+		return gives && by == p
+	})
 	g.layersChanged()
 	done()
 

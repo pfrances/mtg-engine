@@ -10,9 +10,11 @@ func opalescence() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.ID != v.Source() && o.Types.Has(model.CardTypeEnchantment) && !o.Subtypes.Has("Aura")
 			},
-			AddTypes: model.NewTypeSet(model.CardTypeCreature),
-			SetPT: func(_ model.View, o model.Object) model.PT {
-				return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
+			Mods: []model.Mod{
+				model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)},
+				model.SetPT{PT: model.Dynamic(func(_ model.View, o model.Object) model.PT {
+					return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
+				})},
 			},
 		}}},
 	})

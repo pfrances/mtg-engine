@@ -56,9 +56,8 @@ func kaitoCard() *model.OracleCard {
 			"−2: Tap target creature. Put two stun counters on it.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker), Subtypes: model.ListOf("Kaito"), Loyalty: 4,
 		Statics: model.Statics{Layered: []model.LayeredEffect{{
-			Objects:  func(v model.View, o model.Object) bool { return o.ID == v.Source() && o.Controller == v.Players()[0] },
-			AddTypes: model.NewTypeSet(model.CardTypeCreature),
-			SetPT:    func(model.View, model.Object) model.PT { return model.PT{Power: 3, Toughness: 4} },
+			Objects: func(v model.View, o model.Object) bool { return o.ID == v.Source() && o.Controller == v.Players()[0] },
+			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 4})}},
 		}}},
 	})
 }

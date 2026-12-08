@@ -75,7 +75,7 @@ func chromaticLantern() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeLand)
 			},
-			AddManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
+			Mods: []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
 		}}},
 	})
 }

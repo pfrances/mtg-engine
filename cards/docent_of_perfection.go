@@ -29,7 +29,7 @@ func docentOfPerfection() *model.OracleCard {
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Subtypes.Has("Wizard")
 			},
-			AddKeywords: model.NewKeywordSet(model.KeywordFlying), ModifyPT: model.PT{Power: 2, Toughness: 1},
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
 		}}},
 	})
 	return model.NonmodalDFC(docent, iteration)

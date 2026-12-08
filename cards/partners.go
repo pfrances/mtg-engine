@@ -63,7 +63,7 @@ func teamControls(subtype string, granted model.KeywordSet) model.LayeredEffect 
 		Objects: func(v model.View, o model.Object) bool {
 			return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Subtypes.Has(subtype)
 		},
-		AddKeywords: granted,
+		Mods: []model.Mod{model.AddKeywords{Keywords: granted}},
 	}
 }
 
