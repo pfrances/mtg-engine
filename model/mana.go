@@ -116,6 +116,3 @@ type ManaAbility struct {
 func AddsMana(mana Mana) ManaAbility {
 	return ManaAbility{Cost: Cost{Tap: true}, Kind: ManaAbilityKindFixed, Mana: mana}
 }
-
-// Exists reports whether it is a mana ability, that is whether it isn't the zero value.
-func (a ManaAbility) Exists() bool { return a.Kind != 0 }

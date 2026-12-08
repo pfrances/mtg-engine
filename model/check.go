@@ -155,7 +155,7 @@ func checkAbility(a Ability) error {
 // the only parts the engine pays for a mana ability yet.
 // TODO(#108): Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
 func (a ManaAbility) check() error {
-	if !a.Exists() {
+	if a.Kind == 0 {
 		return errors.New("a mana ability that adds no mana") // 605.1a
 	}
 	rest := a.Cost
