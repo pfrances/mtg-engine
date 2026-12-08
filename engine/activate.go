@@ -94,10 +94,16 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
+	if err := g.checkCostAtStage(p, id, a.Cost, choices.X, nil); err != nil { // before any choice is waited for, as casting does
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
+	}
 	cost := g.announcePhyrexian(p, id, a.Cost, choices.X, nil)
 	cost = g.announceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
-	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
+	// The ways announced can be unpayable, as with life for both of two symbols.
+	if hasPhyrexian(a.Cost) {
+		if err := g.checkCostAtStage(p, id, cost, choices.X, nil); err != nil {
+			return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
+		}
 	}
 	g.activate(p, id, a, cost, choices)
 	return nil

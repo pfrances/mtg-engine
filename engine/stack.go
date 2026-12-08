@@ -105,18 +105,20 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if mode.duringResolution {
 		sources = g.manaAvailable(p) // the player may activate mana abilities to pay (601.2g)
 	}
+	if err := g.checkCostAtStage(p, id, cost, choices.X, sources); err != nil { // before any choice is waited for: a cost that can't be paid any way is refused as soon as it is known
+		return fmt.Errorf("casting %s: %w", g.label(id), err)
+	}
+	phyrexian := hasPhyrexian(cost)
 	cost = g.announcePhyrexian(p, id, cost, choices.X, sources) // 601.2b
 	undo := func() {}
 	if mode.duringResolution {
 		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting
 	}
-	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
-		undo()
-		stage := CastStagePayment
-		if errors.Is(err, ErrIllegalX) {
-			stage = CastStageCost // X for a total cost without X (107.3)
+	if phyrexian { // the ways announced can be unpayable, as with life for both of two symbols; nothing else was announced
+		if err := g.checkCostAtStage(p, id, cost, choices.X, nil); err != nil {
+			undo()
+			return fmt.Errorf("casting %s: %w", g.label(id), err)
 		}
-		return fmt.Errorf("casting %s: %w", g.label(id), refused(stage, err))
 	}
 	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil {
 		undo()
@@ -124,6 +126,27 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	g.putOnStack(p, cand, choices, cost, mode)
 	return nil
+}
+
+// checkCostAtStage returns what [Game.checkCost] refuses the cost with, as a [CastError] at the stage of casting it is refused at.
+func (g *Game) checkCostAtStage(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) error {
+	if err := g.checkCost(p, id, c, x, sources); err != nil {
+		return refused(costStage(err), err)
+	}
+	return nil
+}
+
+// hasPhyrexian reports whether the cost has a Phyrexian mana symbol, whose payment is announced (601.2b).
+func hasPhyrexian(c Cost) bool {
+	return slices.ContainsFunc(c.Mana.Phyrexian[:], func(n int) bool { return n > 0 })
+}
+
+// costStage returns the stage of casting at which [Game.checkCost] refuses a cost with the error.
+func costStage(err error) CastStage {
+	if errors.Is(err, ErrIllegalX) {
+		return CastStageCost // X for a total cost without X (107.3)
+	}
+	return CastStagePayment
 }
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
