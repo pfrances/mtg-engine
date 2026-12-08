@@ -370,6 +370,10 @@ func (a *agent) mine(g *engine.Game, p engine.PlayerID, t engine.Target) bool {
 func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	t.Parallel()
 
+	if testing.Short() {
+		t.Skip("plays whole games, which takes seconds")
+	}
+
 	libraries := simulatedLibraries(cards.All(), 2, 40)
 	play := func(rolloutEvery int) (*engine.Game, playStats) {
 		g := mustNewSimulatedGame(t, 1, libraries, true)
