@@ -319,13 +319,13 @@ func checkStaticRule(r ScopedRulesMod) error {
 	return nil
 }
 
-// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [checkReplacements].
+// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [checkReplacement].
 func checkReplacementEffect(r ReplacementEffect) error {
 	switch r := r.(type) {
 	case nil:
 		return errors.New("a replacement effect that is none")
 	case Replacement:
-		return checkReplacements([]Replacement{r})
+		return checkReplacement(r)
 	case CounterReplacement:
 		return checkEventReplacements([]EventReplacement[ProposedCounters]{EventReplacement[ProposedCounters](r)})
 	case ProliferateReplacement:
@@ -391,16 +391,14 @@ func checkGrantedStatic(s Static) error {
 	return s.checkCasting(nil)
 }
 
-// checkReplacements returns why a replacement effect of a card's abilities can't be applied, if one can't: it lacks its text, what it applies to or what it does,
+// checkReplacement returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
 // or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
-func checkReplacements(rs []Replacement) error {
-	for _, r := range rs {
-		switch {
-		case r.Text == "" || r.Applies == nil || r.Modify == nil:
-			return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
-		case r.Kind == ReplacementKindSelf:
-			return errors.New("a self-replacement effect as an ability's") // 614.15
-		}
+func checkReplacement(r Replacement) error {
+	switch {
+	case r.Text == "" || r.Applies == nil || r.Modify == nil:
+		return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
+	case r.Kind == ReplacementKindSelf:
+		return errors.New("a self-replacement effect as an ability's") // 614.15
 	}
 	return nil
 }
