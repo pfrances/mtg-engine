@@ -11,12 +11,11 @@ import (
 	"mtg-engine/model"
 )
 
-// newSettleGame starts a game of n players in which player 1 controls a creature since the game began, and plays on to player 0's first precombat main phase.
-func newSettleGame(t *testing.T, n int, creature string) (g *engine.Game, theirs engine.ObjectID) {
+// newSettleGame starts a game of two players in which player 1 controls a creature since the game began, and plays on to player 0's first precombat main phase.
+func newSettleGame(t *testing.T, creature string) (g *engine.Game, theirs engine.ObjectID) {
 	t.Helper()
 
 	cfg := testConfig(t, model.TreasureToken())
-	cfg.Players = make([]engine.PlayerConfig, n)
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -31,7 +30,7 @@ func newSettleGame(t *testing.T, n int, creature string) (g *engine.Game, theirs
 func TestRule302_6_ACreatureControlMagicTakesCantAttackThatTurn(t *testing.T) {
 	t.Parallel()
 
-	g, bears := newSettleGame(t, 2, "Grizzly Bears")
+	g, bears := newSettleGame(t, "Grizzly Bears")
 	blue := engine.ColorBlue
 	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, blue, blue, blue, blue)
 	passAll(g)
@@ -51,7 +50,7 @@ func TestRule302_6_ACreatureControlMagicTakesCantAttackThatTurn(t *testing.T) {
 func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 	t.Parallel()
 
-	g, elves := newSettleGame(t, 2, "Llanowar Elves")
+	g, elves := newSettleGame(t, "Llanowar Elves")
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
 	var treasures []engine.ObjectID
 	for range 5 {
@@ -77,7 +76,7 @@ func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 func TestRule603_10a_LuminousPhantomStolenByKelloggTriggersForItsThiefAsKelloggDies(t *testing.T) {
 	t.Parallel()
 
-	g, _ := newSettleGame(t, 2, "Grizzly Bears")
+	g, _ := newSettleGame(t, "Grizzly Bears")
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
 	var treasures []engine.ObjectID
 	for range 5 {

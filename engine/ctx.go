@@ -44,6 +44,10 @@ func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
 func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.battlefield, &f) }
 
+func (v *view) CanBeAttached(attachment, to ObjectID) bool {
+	return v.g.known(attachment) && v.g.canBeAttached(attachment, to)
+}
+
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
 	if !v.g.isPlayer(p) {
 		return nil

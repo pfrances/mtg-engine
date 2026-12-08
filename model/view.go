@@ -16,6 +16,9 @@ type View interface {
 	Life(p PlayerID) int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".
 	Permanents(f ObjectFilter) []ObjectID
+	// CanBeAttached reports whether the Aura or Equipment, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows, read for its controller
+	// as it is now (702.5a, 303.4j), an Equipment to a creature (301.5), neither to itself. It is what [Ctx.Attach] checks: "another permanent it can enchant".
+	CanBeAttached(attachment, to ObjectID) bool
 	// Hand returns the cards in the player's hand that match (402.1): "land cards".
 	Hand(p PlayerID, f ObjectFilter) []ObjectID
 	// Graveyard returns the cards in the player's graveyard that match (404.1), the top one last: "creature cards".

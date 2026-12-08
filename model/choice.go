@@ -18,7 +18,7 @@ const (
 	ActionChooseMode
 	// ActionAssignDamage is an attacking creature assigning combat damage (510.1c), each option chosen being assigned 1.
 	ActionAssignDamage
-	// ActionAttach is choosing what an Aura entering the battlefield enchants, other than by resolving, without targeting it (303.4f).
+	// ActionAttach is choosing what an Aura entering the battlefield enchants, other than by resolving, without targeting it (303.4f), or what an effect attaches an Aura to without targeting it.
 	ActionAttach
 	// ActionDraw is drawing cards (121.1).
 	ActionDraw
