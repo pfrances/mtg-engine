@@ -62,6 +62,24 @@ type CastRules struct {
 	PlayLands []LandPermission
 }
 
+// Mods returns the rules as modifications of the rules of the game (613.11), each about every object, as the rules that a [Continuous] holds are.
+func (rs CastRules) Mods() []ScopedRulesMod {
+	var mods []ScopedRulesMod
+	for _, r := range rs.Permissions {
+		mods = append(mods, ScopedRulesMod{Mod: r})
+	}
+	for _, r := range rs.Prohibitions {
+		mods = append(mods, ScopedRulesMod{Mod: r})
+	}
+	for _, r := range rs.AsThoughFlash {
+		mods = append(mods, ScopedRulesMod{Mod: r})
+	}
+	for _, r := range rs.PlayLands {
+		mods = append(mods, ScopedRulesMod{Mod: r})
+	}
+	return mods
+}
+
 // AsThoughFlash is "You may cast [spells] as though they had flash" (601.3b): the spells it covers, [AnySpell] for every spell.
 // It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
 // which a resolution can create for spells that don't exist yet.

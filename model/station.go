@@ -43,7 +43,7 @@ func Stations(symbols ...StationSymbol) []Continuous {
 			effects = append(effects, own)
 		}
 		for _, e := range s.Static {
-			if m, ok := e.Objects.(Matching); ok {
+			if m, ok := e.Objects.(Matching); ok { // a scope that isn't one is rejected by [Statics.Check]
 				where := m.Filter.Where
 				m.Filter.Where = func(v View, o Object) bool { return charged(v) && (where == nil || where(v, o)) }
 				e.Objects = m

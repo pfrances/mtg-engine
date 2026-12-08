@@ -73,6 +73,9 @@ func (v *CopiableValues) check() error {
 		if a.Name == "" || a.Of == nil {
 			return errors.New("an alternative cost without a name or a cost") // 118.9
 		}
+		if slices.ContainsFunc(a.Becomes, isGainControl) {
+			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#121): 613.1b
+		}
 	}
 	for _, g := range v.SelfGrants {
 		if g.Keywords == 0 || g.AsLongAs == nil {
@@ -117,6 +120,11 @@ func (s *Statics) Check(costs ...string) error {
 	if err := s.Cast.Check(costs...); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
 	}
+	for i := range s.Layered {
+		if err := s.Layered[i].checkStatic(); err != nil {
+			return fmt.Errorf("static ability %d that modifies characteristics: %w", i, err)
+		}
+	}
 	for _, e := range s.Costs {
 		if e.Spells == nil {
 			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
@@ -134,6 +142,28 @@ func (s *Statics) Check(costs ...string) error {
 		return err
 	}
 	return checkReplacements(s.Replacements)
+}
+
+// isGainControl reports whether the modification is a [GainControl].
+func isGainControl(m Mod) bool {
+	_, ok := m.(GainControl)
+	return ok
+}
+
+// checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), it has no rules modifications yet,
+// and a modification of control, which it would give to its permanent's controller as the layers read it each time (613.8a(b)), isn't applied yet.
+// TODO(#121): the rules modifications and the control of a static ability.
+func (c *Continuous) checkStatic() error {
+	if _, ok := c.Objects.(Matching); !ok {
+		return errors.New("a scope that isn't a Matching") // 611.3a
+	}
+	if len(c.Rules) > 0 {
+		return errors.New("rules modifications, which a static ability doesn't apply yet")
+	}
+	if slices.ContainsFunc(c.Mods, isGainControl) {
+		return errors.New("a modification of control, which the layers don't apply to a static ability yet") // 613.1b
+	}
+	return nil
 }
 
 // checkReplacements returns why a replacement effect of a card's abilities can't be applied, if one can't: it lacks its text, what it applies to or what it does,

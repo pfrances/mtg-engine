@@ -36,6 +36,8 @@ type Statics struct {
 // which the engine doesn't compute the characteristics of the battlefield again for. A [Dynamic] value of a Mod reads the same.
 // A resolution's Objects is a [TheseObjects], or a Matching the engine turns into the objects it matches as the effect begins (611.2c), and its values are [Fixed] (611.2d).
 type Continuous struct {
+	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Statics.Check] enforces,
+	// and has no Rules yet nor a [GainControl].
 	Objects Scope
 	Mods    []Mod
 	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer, so an effect that removes abilities doesn't end them.

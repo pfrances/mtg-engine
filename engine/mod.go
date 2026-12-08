@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -183,11 +182,6 @@ func compileAll(mods []model.Mod, you PlayerID) parts {
 	return newParts(compiled...)
 }
 
-// without returns the parts without those in the layer.
-func (p *parts) without(l layer) parts {
-	return newParts(slices.DeleteFunc(slices.Clone(p.mods), func(m mod) bool { return m.layer() == l })...)
-}
-
 // in reports whether the effect has a part in the layer (613.6).
 func (p *parts) in(l layer) bool { return p.layers&(1<<l) != 0 }
 
@@ -262,19 +256,16 @@ type staticEffect struct {
 }
 
 // compileStatic returns the static ability that applies the modifications to the objects it reports.
-// TODO(#121): a modification of control, which a static ability gives to its permanent's controller as the layers read it each time (613.8a(b)), isn't applied yet.
 func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod) staticEffect {
-	return staticEffect{objects: objects, parts: compileAll(slices.DeleteFunc(slices.Clone(mods), func(m model.Mod) bool { _, control := m.(model.GainControl); return control }), 0)}
+	return staticEffect{objects: objects, parts: compileAll(mods, 0)}
 }
 
-// objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, which are the battlefield if it has none, and its filter.
+// objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, and its filter.
+// A static ability's scope is one: [model.Statics.Check] rejects any other.
 func objectsOf(scope model.Scope) func(v model.View, o model.Object) bool {
-	switch s := scope.(type) {
-	case model.Matching:
-		zones := cmp.Or(s.Zones, model.NewZoneSet(zoneBattlefield))
+	if s, ok := scope.(model.Matching); ok {
+		zones := zonesOf(s)
 		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }
-	case model.TheseObjects:
-		return func(_ model.View, o model.Object) bool { return slices.Contains(s, o.ID) }
 	}
 	return func(model.View, model.Object) bool { return false }
 }

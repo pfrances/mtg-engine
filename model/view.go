@@ -165,7 +165,7 @@ type Ctx interface {
 	// The values are fixed: the effect reads no game once it has begun (611.2d), so a card evaluates a value at resolution (608.2h) and passes it as [Fixed]. A [Dynamic] one is a mistake
 	// in the card, and Create panics at it. The effect's "you" is the controller of what resolves.
 	// A closure in c captures nothing that varies between resolutions: what the resolution works out goes in [Fixed] values and [TheseObjects] scopes, which the engine tells apart.
-	// A [GainControl] for a player who has left the game does nothing (800.4b), and nothing is created if nothing is left of the effect.
+	// Nothing is created if nothing is left of the effect. Modifications need Objects, which Create panics without.
 	Create(until Until, c Continuous)
 
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.

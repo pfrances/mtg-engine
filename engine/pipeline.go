@@ -251,35 +251,18 @@ func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 // and the static abilities of permanents.
 func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	var in inForce
-	back, _ := g.cards[g.objects[id].card].entry.backFace()
 	add := func(ref ruleRef, v *view, rs model.CastRules) {
-		nth := func(i int) ruleRef {
-			ref.index = i
-			return ref
-		}
-		for i, r := range rs.Permissions {
-			perm := nth(i)
-			if r.Transformed && ref.origin == originOwn {
-				perm.form = back.name // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
-			}
-			in.perms = append(in.perms, rule[model.CastPermission]{perm, v, r})
-		}
-		for i, r := range rs.Prohibitions {
-			in.prohibs = append(in.prohibs, rule[model.CastProhibition]{nth(i), v, r})
-		}
-		for i, r := range rs.AsThoughFlash {
-			in.flash = append(in.flash, rule[model.AsThoughFlash]{nth(i), v, r})
-		}
-		for i, r := range rs.PlayLands {
-			in.lands = append(in.lands, rule[model.LandPermission]{nth(i), v, r})
-		}
+		g.addRules(&in, ref, v, rs.Mods(), everywhere)
 	}
 	add(ruleRef{origin: originRules}, g.view(0, p), g.gameRules())
 	for _, form := range append([]model.Form{""}, g.formNames(id)...) {
 		add(ruleRef{origin: originOwn, source: id, form: form}, g.view(id, p), g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
 	}
 	for i := range g.effects {
-		g.addEffectRules(&in, &g.effects[i], id)
+		e := &g.effects[i]
+		if len(e.rules) > 0 {
+			g.addRules(&in, ruleRef{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), e.rules, func(scope model.Scope) bool { return g.inScope(e, scope, id) })
+		}
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
@@ -288,41 +271,59 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	return in
 }
 
-// addEffectRules adds to the rules in force those of the continuous effect that are about the card (611.2c): a rule whose scope doesn't have it isn't in force for it.
-// A rule is named by its place among the rules of its kind the effect has, whichever are about the card, so that the permission a spell was cast through is the same one later.
-func (g *Game) addEffectRules(in *inForce, e *effect, id ObjectID) {
-	var v *view
+// everywhere is the scope test of a rule that holds for every object.
+func everywhere(model.Scope) bool { return true }
+
+// addRules adds to the rules in force those of the modifications that cover the card: the one place the modifications are told apart by kind, whoever holds them (601.3, 611.2c).
+// A rule is named by its place among the rules of its kind that its holder has, whichever cover the card, so that the permission a spell was cast through is the same one later.
+// A modification that isn't about casting is no rule in force here.
+func (g *Game) addRules(in *inForce, ref ruleRef, v *view, mods []model.ScopedRulesMod, covers func(model.Scope) bool) {
 	var perms, prohibs, flashes, lands int
-	for _, r := range e.rules {
-		covered := g.inScope(e, r.Scope, id)
-		if covered && v == nil {
-			v = g.view(e.source, e.you)
-		}
-		ref := ruleRef{origin: originEffect, source: e.source, effect: e.id}
+	for _, r := range mods {
+		ok := covers(r.Scope)
+		ref := ref
 		switch m := r.Mod.(type) {
 		case model.CastPermission:
 			ref.index, perms = perms, perms+1
-			if covered {
+			if m.Transformed && ref.origin == originOwn {
+				back, _ := g.cards[g.objects[ref.source].card].entry.backFace()
+				ref.form = back.name // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
+			}
+			if ok {
 				in.perms = append(in.perms, rule[model.CastPermission]{ref, v, m})
 			}
 		case model.CastProhibition:
 			ref.index, prohibs = prohibs, prohibs+1
-			if covered {
+			if ok {
 				in.prohibs = append(in.prohibs, rule[model.CastProhibition]{ref, v, m})
 			}
 		case model.AsThoughFlash:
 			ref.index, flashes = flashes, flashes+1
-			if covered {
+			if ok {
 				in.flash = append(in.flash, rule[model.AsThoughFlash]{ref, v, m})
 			}
 		case model.LandPermission:
 			ref.index, lands = lands, lands+1
-			if covered {
+			if ok {
 				in.lands = append(in.lands, rule[model.LandPermission]{ref, v, m})
 			}
 		case model.CantBeBlockedBy:
 		}
 	}
+}
+
+// castRules returns the rules in force as the rules about casting they are, without whom they hold for.
+func (in *inForce) castRules() model.CastRules {
+	return model.CastRules{Permissions: ruleValues(in.perms), Prohibitions: ruleValues(in.prohibs), AsThoughFlash: ruleValues(in.flash), PlayLands: ruleValues(in.lands)}
+}
+
+// ruleValues returns what the rules are.
+func ruleValues[T any](rules []rule[T]) []T {
+	values := make([]T, len(rules))
+	for i, r := range rules {
+		values[i] = r.r
+	}
+	return values
 }
 
 // gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,

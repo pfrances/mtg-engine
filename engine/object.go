@@ -38,11 +38,11 @@ type objectState struct {
 	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost].Becomes), from the time it is put on the stack,
 	// which the permanent it becomes keeps (400.7a), until the effect ends (702.103e-f); nil for none.
 	becomes *parts
-	// copy is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
+	// copiedFace is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
 	// nil for a permanent that isn't a copy. The rule that made it is not an effect that is stored: the layers apply it in layer 1 to the characteristics of the object like any other,
 	// with the timestamp of the object (613.7d).
 	// TODO(707.4): a permanent that becomes a copy of another while it stays on the battlefield, with the copy effects after the first.
-	copy *face
+	copiedFace *face
 }
 
 // castRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
@@ -199,7 +199,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them ([Game.layeredEffects]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil && st.copy == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
+	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil && st.copiedFace == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -309,8 +309,8 @@ func (g *Game) table(others []ObjectID, stateOf func(ObjectID) objectState) []la
 // or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
 func (g *Game) copiable(id ObjectID, form model.Form) *face {
-	if o := &g.objects[id]; o.copy != nil && form == o.form {
-		return o.copy
+	if o := &g.objects[id]; o.copiedFace != nil && form == o.form {
+		return o.copiedFace
 	}
 	return g.faceOf(g.objects[id].card, form)
 }
@@ -611,7 +611,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		return left
 	}
 	if to == zoneBattlefield && p.AsCopy != nil {
-		m.enters.copy = g.copyingAsItEnters(m, p.AsCopy)
+		m.enters.copiedFace = g.copyingAsItEnters(m, p.AsCopy)
 	}
 	if to == zoneBattlefield && g.cards[g.objects[id].card].copy {
 		g.cards[g.objects[id].card].copy, g.cards[g.objects[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
@@ -625,8 +625,8 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		o.tapped = p.Tapped
 	}
 	moved := g.putObject(o)
-	if o.copy != nil {
-		g.noteTriggers(&g.cards[o.card], o.copy)
+	if o.copiedFace != nil {
+		g.noteTriggers(&g.cards[o.card], o.copiedFace)
 	}
 	if to == zoneLibrary && p.Bottom {
 		library := g.zoneList(zoneLibrary, g.owner(moved))

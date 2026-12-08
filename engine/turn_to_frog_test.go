@@ -128,3 +128,19 @@ func TestCreateRefusesAValueThatReadsTheGame(t *testing.T) {
 	}()
 	engine.Create(g, angel, 1, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{angel}, Mods: []model.Mod{dynamic}})
 }
+
+// TestCreateRefusesModificationsWithoutObjects checks that a resolution whose effect modifies characteristics but says no objects is a bug in the card, which Create panics at,
+// for a nil scope means "every object" only for a rules modification (611.2c, #121): it is no card of the catalog, so only a direct call reaches it.
+func TestCreateRefusesModificationsWithoutObjects(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	angel := engine.PutOntoBattlefield(g, 1, "Serra Angel")
+
+	defer func() {
+		if recover() == nil {
+			t.Error("Create with modifications and no objects didn't panic, want a panic")
+		}
+	}()
+	engine.Create(g, angel, 1, model.UntilEndOfTurn, model.Continuous{Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+}

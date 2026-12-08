@@ -529,3 +529,49 @@ func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhi
 		})
 	}
 }
+
+// TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet checks (issue 121) that a card is rejected when a static ability that modifies characteristics has a scope
+// that isn't a Matching (611.3a), rules modifications, or a modification of control (613.1b), and so is an alternative cost whose Becomes gives control: the engine doesn't apply
+// them yet, and a card that has one must not be played with it silently dropped.
+func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	layered := func(c model.Continuous) *model.OracleCard {
+		return artifact(model.CopiableValues{Statics: model.Statics{Layered: []model.Continuous{c}}})
+	}
+	becoming := func(mods ...model.Mod) *model.OracleCard {
+		alt := model.Alternative("dash", model.Cost{})
+		alt.Becomes = mods
+		return artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{alt}})
+	}
+	anthem := []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "matching", card: layered(model.Continuous{Objects: model.Matching{}, Mods: anthem})},
+		{name: "these_objects", card: layered(model.Continuous{Objects: model.TheseObjects{1}, Mods: anthem}), wantErr: true},
+		{name: "no_objects", card: layered(model.Continuous{Mods: anthem}), wantErr: true},
+		{
+			name: "rules", wantErr: true,
+			card: layered(model.Continuous{Objects: model.Matching{}, Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}}),
+		},
+		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}}), wantErr: true},
+		{name: "alternative_cost_that_becomes", card: becoming(anthem...)},
+		{name: "alternative_cost_that_gains_control", card: becoming(model.GainControl{}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
