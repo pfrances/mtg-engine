@@ -24,7 +24,7 @@ import (
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield stack exile combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds grantedTriggerKinds triggerings -catalog effects effectsMade clock -layerSourcesAt -hasLayerSources -conditionalAt -hasConditional -generation -layerCache " +
+		"pending delayed triggerKinds grantedTriggerKinds triggerings -catalog effects effectsMade clock -derived " +
 		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",

@@ -75,16 +75,8 @@ type Game struct {
 	effectsMade int
 	// clock gives timestamps: an object one as it enters a zone (613.7d), a continuous effect one as it is created (613.7b).
 	clock int
-	// layerSourcesAt is the generation plus one at which hasLayerSources was deduced ([Game.anyLayerSources]); 0 before the first.
-	layerSourcesAt  int
-	hasLayerSources bool
-	// conditionalAt is the generation plus one at which hasConditional was deduced ([Game.hasConditionalEffects]); 0 before the first.
-	conditionalAt  int
-	hasConditional bool
-	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]), and layerCache is the table of its characteristics
-	// computed at one of them; nil until one is.
-	generation int
-	layerCache *layerCache
+	// derived is what the game deduces of what the layers read, for the generation it was deduced at.
+	derived derived
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn []spellCast
 	chooser      Chooser

@@ -177,11 +177,11 @@ func (g *Game) hasControlEffects() bool {
 // hasConditionalEffects reports whether a continuous effect has a condition that decides whether it applies (611.2b). Effects are created and ended only
 // where the generation changes ([Game.layersChanged]), so it is deduced once for each generation.
 func (g *Game) hasConditionalEffects() bool {
-	if g.conditionalAt != g.generation+1 {
-		g.hasConditional = slices.ContainsFunc(g.effects, func(e effect) bool { return e.until.asLongAs != nil })
-		g.conditionalAt = g.generation + 1
+	if d := &g.derived; d.conditionalAt != d.generation+1 {
+		d.hasConditional = slices.ContainsFunc(g.effects, func(e effect) bool { return e.until.asLongAs != nil })
+		d.conditionalAt = d.generation + 1
 	}
-	return g.hasConditional
+	return g.derived.hasConditional
 }
 
 // holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.

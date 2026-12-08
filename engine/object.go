@@ -215,12 +215,22 @@ func rowOf(table []layeredRow, id ObjectID) layeredRow {
 	return table[slices.IndexFunc(table, func(r layeredRow) bool { return r.id == id })]
 }
 
-// layerCache is the table of the characteristics of the permanents on the battlefield, with the layers applied, as [Game.battlefieldLayers] computed it
-// at a generation of the game ([Game.generation]). Nothing modifies it once computed: a clone of the game shares it, and a table computed while
-// another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
-type layerCache struct {
+// derived is what the game deduces of what the layers read of it, each part at a generation of the game: a part deduced at another generation is stale.
+// It is a value: a clone of the game copies it, and deduces nothing again until something changes. What it points at is never modified once deduced,
+// so a clone shares it, and a table computed while another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
+// None of it is what the game has come to: the fingerprint leaves it out.
+type derived struct {
+	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]).
 	generation int
-	rows       []layeredRow
+	// layersAt is the generation plus one at which layers, the table of the battlefield, was computed ([Game.battlefieldLayers]); 0 before the first.
+	layersAt int
+	layers   []layeredRow
+	// layerSourcesAt is the generation plus one at which hasLayerSources was deduced ([Game.anyLayerSources]); 0 before the first.
+	layerSourcesAt  int
+	hasLayerSources bool
+	// conditionalAt is the generation plus one at which hasConditional was deduced ([Game.hasConditionalEffects]); 0 before the first.
+	conditionalAt  int
+	hasConditional bool
 }
 
 // testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it against
@@ -239,14 +249,15 @@ var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobal
 // to ~9.6 µs, 14,080 B and 7 allocs, computing one table instead of 120; BenchmarkActionsUnderDressDown, from ~2,110 µs, 4,555,710 B and 3,265 allocs
 // to ~331 µs, 626,654 B and 1,373 allocs; BenchmarkCastSpellUnderDressDown, from ~572 µs, 1,197,963 B and 778 allocs to ~66 µs, 145,985 B and 208.
 func (g *Game) battlefieldLayers() []layeredRow {
-	if c := g.layerCache; c != nil && c.generation == g.generation {
+	d := &g.derived
+	if d.layersAt == d.generation+1 {
 		if testHookLayerCache != nil {
-			testHookLayerCache(g, c.rows)
+			testHookLayerCache(g, d.layers)
 		}
-		return c.rows
+		return d.layers
 	}
 	rows := g.table(nil, g.ownState)
-	g.layerCache = &layerCache{generation: g.generation, rows: rows}
+	d.layers, d.layersAt = rows, d.generation+1
 	return rows
 }
 
@@ -256,18 +267,18 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
-func (g *Game) layersChanged() { g.generation++ }
+func (g *Game) layersChanged() { g.derived.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
 // there (a [model.Continuous] with Mods): while none does, and no resolution grants one, which none can yet, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
 // It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 func (g *Game) anyLayerSources() bool {
-	if g.layerSourcesAt != g.generation+1 {
-		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).layeredIn.Has(zoneBattlefield) })
-		g.layerSourcesAt = g.generation + 1
+	if d := &g.derived; d.layerSourcesAt != d.generation+1 {
+		d.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).layeredIn.Has(zoneBattlefield) })
+		d.layerSourcesAt = d.generation + 1
 	}
-	return g.hasLayerSources
+	return g.derived.hasLayerSources
 }
 
 // ownState returns the state the object is in.
