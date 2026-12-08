@@ -139,3 +139,46 @@ func TestRule611_2b_AuraGraftMovesControlMagicOffKelloggAndTheEffectDoesNotBegin
 		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Kellogg and the Elves with player 0, and the Bears with player 1", permanentNames(g, 0), permanentNames(g, 1))
 	}
 }
+
+// TestRule702_5a_AuraGraftOnFireWhipAttachesItOnlyToACreatureItsNewControllerControls checks 702.5a, 303.4j, 109.5, 701.3: player 1's Fire Whip, "Enchant creature you control", enchants one of their
+// Grizzly Bears, and they control a second one. Player 0, who controls Hill Giant, casts Aura Graft on it: "you" in its enchant ability is now player 0, so the only creature it can enchant
+// is the Hill Giant, not player 1's other Bears, which it could as long as player 1 controlled it.
+func TestRule702_5a_AuraGraftOnFireWhipAttachesItOnlyToACreatureItsNewControllerControls(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	enchanted := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	other := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	fireWhip := engine.PutOntoBattlefield(g, 1, "Fire Whip")
+	mustAttach(t, g, fireWhip, enchanted)
+
+	castAuraGraft(t, g, 0, fireWhip)
+	mustResolveStack(t, g)
+
+	if got := g.AttachedTo(fireWhip); got != giant {
+		t.Errorf("AttachedTo(Fire Whip) = %d, want Hill Giant (%d), not player 1's other Grizzly Bears (%d)", got, giant, other)
+	}
+	if !controls(g, 0, fireWhip) {
+		t.Errorf("Permanents(0) = %q, want Fire Whip", permanentNames(g, 0))
+	}
+}
+
+// TestRule704_5m_FireWhipTakenByAuraGraftWithNowhereToGoIsPutIntoTheGraveyard checks 704.5m, 702.5a, 109.5: player 1's Fire Whip enchants their Grizzly Bears. Player 0 controls no creature,
+// and their Aura Graft gains control of Fire Whip but can't attach it to another creature it can enchant. It stays on the Bears, which player 0 doesn't control: it is attached to
+// an illegal object, and is put into its owner's graveyard as a state-based action.
+func TestRule704_5m_FireWhipTakenByAuraGraftWithNowhereToGoIsPutIntoTheGraveyard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	fireWhip := engine.PutOntoBattlefield(g, 1, "Fire Whip")
+	mustAttach(t, g, fireWhip, bears)
+
+	castAuraGraft(t, g, 0, fireWhip)
+	mustResolveStack(t, g)
+
+	if got := names(g, g.Graveyard(1)); len(got) != 1 || got[0] != "Fire Whip" {
+		t.Errorf("Graveyard(1) = %q, Permanents(0) = %q, Permanents(1) = %q, want Fire Whip in its owner's graveyard", got, permanentNames(g, 0), permanentNames(g, 1))
+	}
+}

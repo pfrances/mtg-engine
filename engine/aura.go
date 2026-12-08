@@ -93,29 +93,36 @@ func (g *Game) attach(id, to ObjectID) bool {
 	return true
 }
 
-// canBeAttached reports whether the object, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows (303.4a, 303.4c),
+// canBeAttached reports whether the object, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows (702.5a, 303.4j),
 // unless it is also a creature (303.4d); an Equipment to a creature, unless it is also one (301.5, 301.5c); neither to itself (303.4d, 301.5c).
 // Anything else can't be attached (701.3b). It reads the object in whatever zone it is, so that an Aura about to enter the battlefield attached is checked as it is there.
+// "You" in an enchant ability is the controller of the Aura as the layers make it (109.5, 613.1b): a permanent's is that of layer 2, as a control effect changes it.
 // TODO: a player as what an Aura enchants (303.4b), and reconfigure (702.151), once a card needs them.
 func (g *Game) canBeAttached(id, to ObjectID) bool {
-	return g.canBeAttachedIn(id, g.objects[id].objectState, to)
+	return g.canBeAttachedIn(id, g.objects[id].objectState, g.controller(id), to)
 }
 
-// canBeAttachedIn reports whether the object, in the state, could be attached to the permanent, as [Game.canBeAttached] does: an Aura about to enter
-// the battlefield is read as it would exist there (614.12).
-func (g *Game) canBeAttachedIn(id ObjectID, st objectState, to ObjectID) bool {
+// canBeAttachedIn reports whether the object, in the state, could be attached to the permanent, as [Game.canBeAttached] does, if player you controlled it: an Aura about to enter
+// the battlefield is read as it would exist there (614.12), under the control of the player who would control it, which no effect has changed yet.
+func (g *Game) canBeAttachedIn(id ObjectID, st objectState, you PlayerID, to ObjectID) bool {
 	if id == to || g.permanent(to) == nil {
 		return false
 	}
 	c := g.characteristicsIn(id, st)
+	return g.view(id, you).canBeAttachedAs(&c, g.characteristics(to).types, to)
+}
+
+// canBeAttachedAs reports whether the attachment, which is as c and which the view is of, can be attached to the permanent to, which has the types: the one decision (701.3a),
+// whichever the state the attachment and the permanent are read in, the game's or the table of the layers'.
+func (v *view) canBeAttachedAs(c *characteristics, types TypeSet, to ObjectID) bool {
 	if c.types.Has(CardTypeCreature) {
 		return false // 303.4d, 301.5c
 	}
 	switch {
-	case isAura(c):
-		return g.view(id, st.controller).matches(c.enchant, to)
+	case isAura(*c):
+		return v.matches(c.enchant, to)
 	case c.subtypes.Has(model.SubtypeEquipment):
-		return g.characteristics(to).types.Has(CardTypeCreature) // 301.5
+		return types.Has(CardTypeCreature) // 301.5
 	default:
 		return false
 	}
@@ -145,7 +152,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 	if m.attachTo == 0 {
 		var can []ObjectID
 		for _, to := range g.battlefield {
-			if g.canBeAttachedIn(m.id, m.enters, to) {
+			if g.canBeAttachedIn(m.id, m.enters, m.enters.controller, to) {
 				can = append(can, to)
 			}
 		}
@@ -154,7 +161,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 			m.attachTo = g.choose(chose)[0].Object
 		}
 	}
-	if m.attachTo != 0 && g.canBeAttachedIn(m.id, m.enters, m.attachTo) {
+	if m.attachTo != 0 && g.canBeAttachedIn(m.id, m.enters, m.enters.controller, m.attachTo) {
 		return model.LeftZone{}, true
 	}
 	if g.objects[m.id].zone == zoneStack {
