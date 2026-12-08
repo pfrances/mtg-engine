@@ -92,7 +92,7 @@ func TestRule118_3_CantCastWithoutTheMana(t *testing.T) {
 	}{
 		{name: "empty_pool", card: "Opt"},
 		{name: "wrong_color", card: "Opt", pool: []engine.Color{engine.ColorGreen, engine.ColorGreen}},
-		{name: "colored_mana_cant_pay_generic_twice", card: "Mana Leak", pool: []engine.Color{engine.ColorBlue}},
+		{name: "colored_mana_cant_pay_generic_twice", card: "Impulse", pool: []engine.Color{engine.ColorBlue}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -132,8 +132,8 @@ func TestRule107_4b_GenericManaIsPaidWithAnyType(t *testing.T) {
 		pool []engine.Color
 	}{
 		{name: "colored_pays_generic", card: "Sol Ring", pool: []engine.Color{engine.ColorBlue}},
-		{name: "colored_symbol_keeps_its_color", card: "Mana Leak", pool: []engine.Color{engine.ColorGreen, engine.ColorBlue}},
-		{name: "colorless_pays_generic", card: "Mana Leak", pool: []engine.Color{engine.ColorBlue, engine.ColorColorless}},
+		{name: "colored_symbol_keeps_its_color", card: "Impulse", pool: []engine.Color{engine.ColorGreen, engine.ColorBlue}},
+		{name: "colorless_pays_generic", card: "Impulse", pool: []engine.Color{engine.ColorBlue, engine.ColorColorless}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -28,7 +28,8 @@ const (
 	ActionOrderTriggers
 	// ActionPayLife is paying life (119.4).
 	ActionPayLife
-	// ActionPayMana is spending mana on the generic part of a cost (107.4b, 601.2h).
+	// ActionPayMana is whether and how to pay mana: paying a cost an effect asks for as it resolves (118.12a), with an option of [OptionKindDo],
+	// and spending mana on the generic part of a cost (107.4b, 601.2h).
 	ActionPayMana
 	// ActionProliferate is proliferating (701.34a).
 	ActionProliferate

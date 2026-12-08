@@ -366,6 +366,14 @@ func (r *resolution) MayPayLife(p PlayerID, n int) bool {
 	return true
 }
 
+func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
+	c := Cost{Mana: cost}
+	if !r.g.inGame(p) || r.g.checkCost(p, r.object, c, 0, r.g.manaSources(p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
+		return false // 608.2d: a player can't choose to pay what they can't
+	}
+	return r.g.payDuringResolution(p, r.object, c)
+}
+
 func (r *resolution) Proliferate() { r.g.proliferate(r.you, r.object) }
 
 func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {

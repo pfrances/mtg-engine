@@ -93,6 +93,10 @@ type Ctx interface {
 	LoseLife(n int, players ...PlayerID) int
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4).
 	MayPayLife(p PlayerID, n int) bool
+	// MayPayMana has the player pay the mana cost if they choose to, "unless [that player] pays {3}" (118.12a), and reports whether they do, as [Ctx.MayPay] does.
+	// They pay it with the mana in their pool and any mana ability they can activate (117.1d, 605.3a), and they can't choose to if those can't pay it (608.2d).
+	// X in the cost is 0. Mana they add and don't spend stays in their pool (106.4).
+	MayPayMana(p PlayerID, cost ManaCost) bool
 	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
 	// the mana value of the resulting spell must be among the values, and its X is 0 (107.3b). No timing restriction applies and no player receives priority:
 	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, optional costs and additional cost,
