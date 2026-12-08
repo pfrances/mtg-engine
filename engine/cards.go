@@ -14,10 +14,8 @@ var ErrUnknownCard = errors.New("card not in the catalog")
 type face struct {
 	model.CopiableValues
 
-	// abilities are the abilities its values give it (113.1a): those of the fields that held them before [model.CopiableValues].Abilities did, in the order a mana ability,
-	// the activated abilities, the triggered abilities, the spell ability, then the static abilities; those of Abilities, in the order printed; then a grant to itself
+	// abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed; then a grant to itself
 	// and its own replacement effects. A basic land's intrinsic mana ability counts (305.6).
-	// TODO(#108): only Abilities, in the order printed, once the cards are written with it.
 	abilities []held
 	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into

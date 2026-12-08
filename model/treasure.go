@@ -5,6 +5,6 @@ package model
 func TreasureToken() *OracleCard {
 	return Permanent(CopiableValues{
 		Name: "Treasure Token", Types: NewTypeSet(CardTypeArtifact), Subtypes: ListOf("Treasure"),
-		ManaAbility: ManaAbility{Kind: ManaAbilityKindAnyColor, SacrificeSelf: true},
+		Abilities: []Ability{ManaAbility{Cost: Cost{Tap: true, SacrificeSelf: true}, Kind: ManaAbilityKindAnyColor}},
 	})
 }

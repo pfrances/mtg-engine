@@ -28,9 +28,9 @@ type StationSymbol struct {
 	PT *PT
 }
 
-// Stations returns the static abilities that modify characteristics which the station symbols of a station card are (722.2), as a card's [Statics].Layered has them.
-func Stations(symbols ...StationSymbol) []Continuous {
-	var effects []Continuous
+// Stations returns the static abilities that modify characteristics which the station symbols of a station card are (722.2), to list among its [CopiableValues].Abilities.
+func Stations(symbols ...StationSymbol) []Ability {
+	var effects []Ability
 	for _, s := range symbols {
 		charged := func(v View) bool { return v.Object(v.Source()).Counters[CounterKindCharge] >= s.N }
 		if s.Keywords != 0 || s.PT != nil {
@@ -41,15 +41,15 @@ func Stations(symbols ...StationSymbol) []Continuous {
 			if s.Keywords != 0 {
 				own.Mods = append(own.Mods, AddKeywords{s.Keywords})
 			}
-			effects = append(effects, own)
+			effects = append(effects, Static{Effect: own})
 		}
 		for _, e := range s.Static {
-			if m, ok := e.Objects.(Matching); ok { // a scope that isn't one is rejected by [Statics.Check]
+			if m, ok := e.Objects.(Matching); ok { // a scope that isn't one is rejected by [Continuous.checkStatic]
 				where := m.Filter.Where
 				m.Filter.Where = func(v View, o Object) bool { return charged(v) && (where == nil || where(v, o)) }
 				e.Objects = m
 			}
-			effects = append(effects, e)
+			effects = append(effects, Static{Effect: e})
 		}
 	}
 	return effects
