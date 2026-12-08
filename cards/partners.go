@@ -39,7 +39,7 @@ func khorvathBrightflame() *model.OracleCard {
 			"Flying, haste\nKnights your team controls have flying and haste.",
 		Keywords: keywords(model.KeywordFlying, model.KeywordHaste), Power: 3, Toughness: 4,
 		Partners: []model.PartnerAbility{model.PartnerWith("Sylvia Brightspear")},
-		Statics:  model.Statics{Layered: []model.LayeredEffect{teamControls("Knight", keywords(model.KeywordFlying, model.KeywordHaste))}},
+		Statics:  model.Statics{Layered: []model.Continuous{teamControls("Knight", keywords(model.KeywordFlying, model.KeywordHaste))}},
 	}, partnerWithSearch("Sylvia Brightspear").Paragraph(1))
 }
 
@@ -53,17 +53,17 @@ func sylviaBrightspear() *model.OracleCard {
 			"Double strike\nDragons your team controls have double strike.",
 		Keywords: keywords(model.KeywordDoubleStrike), Power: 2, Toughness: 2,
 		Partners: []model.PartnerAbility{model.PartnerWith("Khorvath Brightflame")},
-		Statics:  model.Statics{Layered: []model.LayeredEffect{teamControls("Dragon", keywords(model.KeywordDoubleStrike))}},
+		Statics:  model.Statics{Layered: []model.Continuous{teamControls("Dragon", keywords(model.KeywordDoubleStrike))}},
 	}, partnerWithSearch("Khorvath Brightflame").Paragraph(1))
 }
 
 // teamControls is "[subtype]s your team controls have [keywords]". The engine has no teams (Two-Headed Giant is out of scope), so a player's team is the player.
-func teamControls(subtype string, granted model.KeywordSet) model.LayeredEffect {
-	return model.LayeredEffect{
+func teamControls(subtype string, granted model.KeywordSet) model.Continuous {
+	return model.Continuous{
 		Objects: func(v model.View, o model.Object) bool {
 			return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Subtypes.Has(subtype)
 		},
-		AddKeywords: granted,
+		Mods: []model.Mod{model.AddKeywords{Keywords: granted}},
 	}
 }
 

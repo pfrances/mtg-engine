@@ -37,7 +37,7 @@ type objectState struct {
 	controller PlayerID
 	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost].Becomes), from the time it is put on the stack,
 	// which the permanent it becomes keeps (400.7a), until the effect ends (702.103e-f); nil for none.
-	becomes *model.LayeredEffect
+	becomes *parts
 }
 
 // castRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
@@ -255,7 +255,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
-// A [model.LayeredEffect] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
+// A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
@@ -627,7 +627,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	moved := g.putObject(o)
 	if copying != nil {
 		g.noteTriggers(&g.cards[o.card], copying)
-		g.addEffect(continuousEffect{layer: layerCopy, affected: []ObjectID{moved}, copying: copying, source: moved, you: g.controller(moved), duration: durationObjects}) // 613.2a
+		g.addEffect(continuousEffect{parts: newParts(copyOf{copying}), affected: []ObjectID{moved}, source: moved, you: g.controller(moved), duration: durationObjects}) // 613.2a
 	}
 	if to == zoneLibrary && p.Bottom {
 		library := g.zoneList(zoneLibrary, g.owner(moved))

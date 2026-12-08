@@ -19,6 +19,12 @@ type face struct {
 	abilities []Ability
 	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into
+	// layered are its static abilities that modify characteristics, which apply on the battlefield ([model.Statics].Layered), compiled once; granted are its grants to itself ([model.SelfGrant]),
+	// which apply on the stack too (113.6e).
+	layered, granted []staticEffect
+	// becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost].Becomes), in the order of [model.CopiableValues].AlternativeCosts;
+	// nil for one that makes it nothing. Each is the same effect in every table of the layers.
+	becomes []*parts
 }
 
 // entry is a card of a [Catalog] or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.

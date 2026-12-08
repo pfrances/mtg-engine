@@ -25,11 +25,11 @@ func docentOfPerfection() *model.OracleCard {
 		Oracle:         "Flying\nWizards you control get +2/+1 and have flying.\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.",
 		ColorIndicator: model.NewColors(model.ColorBlue), Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Triggered: []model.TriggeredAbility{model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3)},
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Subtypes.Has("Wizard")
 			},
-			AddKeywords: model.NewKeywordSet(model.KeywordFlying), ModifyPT: model.PT{Power: 2, Toughness: 1},
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
 		}}},
 	})
 	return model.NonmodalDFC(docent, iteration)

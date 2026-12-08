@@ -13,6 +13,6 @@ func stopCold() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura),
 		Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Enchant:  &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)},
-		Statics:  model.Statics{Layered: []model.LayeredEffect{{Objects: model.Enchanted, LoseAll: true}}},
+		Statics:  model.Statics{Layered: []model.Continuous{{Objects: model.Enchanted, Mods: []model.Mod{model.LoseAll{}}}}},
 	})
 }

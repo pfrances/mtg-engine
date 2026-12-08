@@ -6,11 +6,11 @@ import "mtg-engine/model"
 func gloriousAnthem() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Glorious Anthem", ManaCost: mana(1, model.ColorWhite, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
-			ModifyPT: model.PT{Power: 1, Toughness: 1},
+			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
 		}}},
 	})
 }

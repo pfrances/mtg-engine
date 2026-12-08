@@ -22,10 +22,10 @@ func vraskaBetrayalsSting() *model.OracleCard {
 				ctx.Proliferate()
 			})),
 			model.LoyaltyAbility(-2, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Become(model.LayeredEffect{
-					Become:         &model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Treasure")},
-					LoseAll:        true,
-					AddManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor, SacrificeSelf: true},
+				ctx.Become([]model.Mod{
+					model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Treasure")}},
+					model.LoseAll{},
+					model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor, SacrificeSelf: true}},
 				}, model.UntilObjectsChange, targets...)
 			})),
 			model.LoyaltyAbility(-9, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {

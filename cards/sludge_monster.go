@@ -1,0 +1,27 @@
+package cards
+
+import "mtg-engine/model"
+
+// Whenever this creature enters or attacks, put a slime counter on up to one other target creature.
+// Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2.
+// (Commander Legends: Battle for Baldur's Gate.)
+func sludgeMonster() *model.OracleCard {
+	slime := model.On(model.UpTo(1, model.TargetPermanent(another(creature()))), func(ctx model.Ctx, ids []model.ObjectID) {
+		ctx.PutCounters(model.CounterKindSlime, 1, ids...)
+	})
+	return creatureCard(model.CopiableValues{
+		Name: "Sludge Monster", ManaCost: cost(3, blue, blue),
+		Oracle: "Whenever this creature enters or attacks, put a slime counter on up to one other target creature.\n" +
+			"Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2.",
+		Subtypes: model.ListOf("Horror"), Power: 5, Toughness: 5,
+		Statics: model.Statics{Layered: []model.Continuous{{
+			Objects: func(_ model.View, o model.Object) bool {
+				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature) && !o.Subtypes.Has("Horror") && o.Counters[model.CounterKindSlime] > 0
+			},
+			Mods: []model.Mod{model.LoseAll{}, model.SetPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
+		}}},
+	},
+		model.Whenever(model.Enters(model.This()), slime).Paragraph(1),
+		model.Whenever(model.Attacks(model.This()), slime).Paragraph(1),
+	)
+}

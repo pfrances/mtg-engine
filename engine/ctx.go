@@ -276,7 +276,7 @@ func (r *resolution) Gain(grant model.Grant, ids ...ObjectID) {
 	r.g.gain(r.creatures(ids), grant)
 }
 
-func (r *resolution) Become(effect model.LayeredEffect, until model.Until, ids ...ObjectID) {
+func (r *resolution) Become(mods []model.Mod, until model.Until, ids ...ObjectID) {
 	var permanents []ObjectID
 	for _, id := range ids {
 		if r.g.permanent(id) != nil {
@@ -284,7 +284,7 @@ func (r *resolution) Become(effect model.LayeredEffect, until model.Until, ids .
 		}
 	}
 	if len(permanents) > 0 {
-		r.g.become(permanents, effect, until)
+		r.g.become(permanents, mods, until)
 	}
 }
 

@@ -6,13 +6,15 @@ import "mtg-engine/model"
 func opalescence() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Opalescence", ManaCost: mana(2, model.ColorWhite, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.ID != v.Source() && o.Types.Has(model.CardTypeEnchantment) && !o.Subtypes.Has("Aura")
 			},
-			AddTypes: model.NewTypeSet(model.CardTypeCreature),
-			SetPT: func(_ model.View, o model.Object) model.PT {
-				return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
+			Mods: []model.Mod{
+				model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)},
+				model.SetPT{PT: model.Dynamic(func(_ model.View, o model.Object) model.PT {
+					return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
+				})},
 			},
 		}}},
 	})

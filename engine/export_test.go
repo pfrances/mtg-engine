@@ -409,3 +409,8 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 
 // CommanderName returns the name of the card.
 func CommanderName(g *Game, c CardID) string { return g.cards[c].entry.Name }
+
+// Become has the permanents be what the modifications make them, as a resolution's effect would ([model.Ctx.Become]).
+func Become(g *Game, ids []ObjectID, mods []model.Mod, until model.Until) {
+	g.become(ids, mods, until)
+}

@@ -1,0 +1,19 @@
+package cards
+
+import "mtg-engine/model"
+
+// Other tapped creatures you control have indestructible.
+// (Lorwyn Eclipsed.)
+func adeptWatershaper() *model.OracleCard {
+	return creatureCard(model.CopiableValues{
+		Name: "Adept Watershaper", ManaCost: cost(2, white),
+		Oracle:   "Other tapped creatures you control have indestructible.",
+		Subtypes: model.ListOf("Merfolk", "Cleric"), Power: 3, Toughness: 4,
+		Statics: model.Statics{Layered: []model.Continuous{{
+			Objects: func(v model.View, o model.Object) bool {
+				return o.Zone == model.ZoneBattlefield && o.ID != v.Source() && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && o.Tapped
+			},
+			Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordIndestructible)}},
+		}}},
+	})
+}

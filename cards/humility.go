@@ -6,12 +6,11 @@ import "mtg-engine/model"
 func humility() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Humility", ManaCost: mana(2, model.ColorWhite, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
 			},
-			LoseAll: true,
-			SetPT:   func(model.View, model.Object) model.PT { return model.PT{Power: 1, Toughness: 1} },
+			Mods: []model.Mod{model.LoseAll{}, model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 		}}},
 	})
 }

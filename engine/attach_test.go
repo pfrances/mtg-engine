@@ -83,12 +83,11 @@ func spiritBond() *model.OracleCard {
 func animateAuras() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Animate Auras", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Subtypes.Has(model.SubtypeAura)
 			},
-			AddTypes: model.NewTypeSet(model.CardTypeCreature),
-			SetPT:    func(model.View, model.Object) model.PT { return model.PT{Power: 2, Toughness: 2} },
+			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 		}}},
 	})
 }
@@ -100,7 +99,9 @@ func shortSword() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Short Sword", ManaCost: model.ManaCost{Generic: 1},
 		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(model.SubtypeEquipment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{Objects: model.Enchanted, ModifyPT: model.PT{Power: 1, Toughness: 1}}}},
+		Statics: model.Statics{Layered: []model.Continuous{{Objects: model.Enchanted,
+			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+		}}},
 	})
 }
 
@@ -186,14 +187,13 @@ func marchOfTheMachines() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "March of the Machines", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
 		Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(_ model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeArtifact) && !o.Types.Has(model.CardTypeCreature)
 			},
-			AddTypes: model.NewTypeSet(model.CardTypeCreature),
-			SetPT: func(_ model.View, o model.Object) model.PT {
+			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Dynamic(func(_ model.View, o model.Object) model.PT {
 				return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
-			},
+			})}},
 		}}},
 	})
 }

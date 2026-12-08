@@ -10,11 +10,11 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 		Oracle: "Tokens you control have \"{T}: Add {G}.\"\nChoose a Background (You can have a Background as a second commander.)",
 		Power:  2, Toughness: 3,
 		Partners: []model.PartnerAbility{model.ChooseABackground()},
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Token
 			},
-			AddManaAbility: model.AddsMana(one(green)),
+			Mods: []model.Mod{model.AddManaAbility{Ability: model.AddsMana(one(green))}},
 		}}},
 	})
 }
@@ -27,11 +27,11 @@ func raisedByGiants() *model.OracleCard {
 		Name: "Raised by Giants", ManaCost: cost(5, green), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeBackground),
 		Oracle: "Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.",
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
+		Statics: model.Statics{Layered: []model.Continuous{{
 			Objects: func(v model.View, o model.Object) bool {
 				return o.Zone == model.ZoneBattlefield && o.Commander && o.Owner == v.You() && o.Types.Has(model.CardTypeCreature)
 			},
-			SetPT: func(model.View, model.Object) model.PT { return model.PT{Power: 10, Toughness: 10} },
+			Mods: []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}},
 		}}},
 	})
 }

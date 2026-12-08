@@ -240,9 +240,9 @@ func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
 // and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Game.putOnStack]).
 func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 	st := objectState{zone: zoneStack, form: way.Form, controller: p}
-	alts := g.copiable(id, way.Form).AlternativeCosts
-	if i := slices.IndexFunc(alts, func(a model.AlternativeCost) bool { return a.Name == way.Cost }); way.Cost != "" && i >= 0 {
-		st.becomes = alts[i].Becomes
+	def := g.copiable(id, way.Form)
+	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == way.Cost }); way.Cost != "" && i >= 0 {
+		st.becomes = def.becomes[i]
 	}
 	return st
 }
