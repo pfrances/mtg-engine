@@ -31,6 +31,10 @@ type CopiableValues struct {
 	// Partners are its partner abilities (702.124a), which function before the game begins: they say which cards may be their owner's two commanders (903.3).
 	Partners []PartnerAbility
 
+	// Abilities are its abilities (113.1a), in the order printed: every kind of ability, which the engine reads from here.
+	// TODO(#108): the fields below that hold abilities move here.
+	Abilities []Ability
+
 	// Triggered are its triggered abilities (113.3c), in the order printed.
 	Triggered []TriggeredAbility
 
@@ -109,6 +113,12 @@ func newCard(v CopiableValues) *OracleCard {
 	for i := range v.Triggered {
 		v.Triggered[i] = v.Triggered[i].printedIn(v.Oracle)
 	}
+	v.Abilities = slices.Clone(v.Abilities)
+	for i, a := range v.Abilities {
+		if t, ok := a.(TriggeredAbility); ok {
+			v.Abilities[i] = t.printedIn(v.Oracle)
+		}
+	}
 	return &OracleCard{faces: []CopiableValues{v}}
 }
 
@@ -117,5 +127,6 @@ func (c *OracleCard) Front() CopiableValues {
 	v := c.faces[0]
 	v.Partners = slices.Clone(v.Partners)
 	v.Triggered = slices.Clone(v.Triggered)
+	v.Abilities = slices.Clone(v.Abilities)
 	return v
 }

@@ -102,8 +102,13 @@ const (
 	ManaAbilityKindOpponentLandColor
 )
 
-// ManaAbility is a card's "{T}: Add ..." mana ability (605.1a); its zero value is no mana ability.
+// ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.
+// As [CopiableValues].ManaAbility or in [AddManaAbility], it is "{T}: Add ...", its cost {T} and, with SacrificeSelf, sacrificing its permanent; in [CopiableValues].Abilities
+// or a [GrantAbility], its cost is Cost.
+// TODO(#108): Cost becomes its only cost once the cards are written with Abilities.
 type ManaAbility struct {
+	// Cost is its cost, in Abilities or a GrantAbility: {T} is Cost.Tap. The engine pays only {T} and sacrificing its permanent yet.
+	Cost   Cost
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
 	Damage int  // the damage it deals to its controller as it adds the mana

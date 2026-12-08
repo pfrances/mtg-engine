@@ -74,8 +74,8 @@ type object struct {
 	card CardID // 0, no card, for an ability on the stack (405.1)
 	// source is the object an ability on the stack comes from (113.7); 0 for a card.
 	source ObjectID
-	// ability is the ability of its source that an ability on the stack is (113.1c); nil for a card. It points into the source's [face], so it is read-only.
-	ability *Ability
+	// ability is what an ability on the stack is (113.1c): an ability of its source, or [noAbility]; nil for a card. It is shared, so read-only.
+	ability onStack
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability the engine itself puts on the stack, such as warp's.
 	triggering *model.Triggering
 	// warped reports whether the card in exile is a warped card (702.185b).
@@ -148,6 +148,7 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
 // Its abilities are the slice of the card's [face], which every copy of the card shares: it is read-only, so copy it before modifying it.
+// They are every ability it has (113.1a), static ones included: one that removes them all leaves none (613.1f), and the effects of its static abilities exist only while it has them (604.2).
 type characteristics struct {
 	// values are the copiable values the object starts from: those of the face that is up (613.1, 712.6), then copy effects (613.2a) and the back face of a face-down one (708.2) would replace.
 	// The layers don't touch them: what an object lost to layer 6 (613.1f) it still has copiable (707.2).
@@ -164,11 +165,9 @@ type characteristics struct {
 	// hexproofFrom are the colors it has "hexproof from [color]" for (702.11d).
 	hexproofFrom model.Colors
 	restrictions RestrictionSet
-	abilities    []Ability
-	// lostAbilities reports whether it has lost all its abilities (613.1f): the static abilities of its card generate no effect then (604.2).
-	lostAbilities bool
-	power         int
-	toughness     int
+	abilities    []held
+	power        int
+	toughness    int
 	// colorIndicator is the colors of its color indicator (204.2).
 	colorIndicator model.Colors
 	// enchant is its enchant ability (702.5a), which an Aura has; nil for none.
@@ -260,7 +259,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-// ([model.Statics].Layered, or a grant to itself): while none does, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
+// (a [model.Continuous] with Mods, or a grant to itself): while none does, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
 // It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 func (g *Game) anyLayerSources() bool {
@@ -512,8 +511,12 @@ func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 
 // noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
 func (g *Game) noteTriggers(c *card, f *face) {
-	for i := range f.abilities {
-		zones, kinds := f.abilities[i].triggersIn()
+	for _, h := range f.abilities {
+		t, ok := h.def.(*triggeredDef)
+		if !ok {
+			continue
+		}
+		zones, kinds := t.zones, t.t.Kinds()
 		c.triggerZones |= zones
 		c.triggerKinds |= kinds
 		for z := range model.Zone(len(g.triggerKinds)) {
@@ -531,7 +534,8 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 }
 
 // putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
-func (g *Game) putAbility(source ObjectID, ability *Ability, controller PlayerID) ObjectID {
+// The source is the object that has the ability, which granted it or not (113.7).
+func (g *Game) putAbility(source ObjectID, ability onStack, controller PlayerID) ObjectID {
 	return g.putObject(object{zone: zoneStack, controller: controller, source: source, ability: ability, enteredTurn: g.turn, sourceTurnedOver: g.objects[source].turnedOver})
 }
 

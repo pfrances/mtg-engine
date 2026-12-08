@@ -24,13 +24,10 @@ var ErrIllegalModes = errors.New("illegal choice of modes")
 
 // announce returns the choices the player makes for the spell they cast or the ability they activate, as it keeps them, or why they aren't legal (601.2b-c).
 // Nothing changes them, as the act they are of holds them too.
-// The source is the card cast, or the source of the ability, which is nil for a spell without one.
-func (g *Game) announce(source ObjectID, ability *Ability, choices CastChoices, p PlayerID) (CastChoices, error) {
+// The source is the card cast, or the source of the ability, and the ability is [noAbility] for a spell whose card has no spell ability.
+func (g *Game) announce(source ObjectID, ability onStack, choices CastChoices, p PlayerID) (CastChoices, error) {
 	v := g.view(source, p)
 	v.x = choices.X
-	if ability == nil {
-		ability = &Ability{}
-	}
 	announcement := ability.announcement(nil)
 	if !announcement.Modal && len(choices.Modes) == 0 {
 		choices.Modes = []int{0}
@@ -161,9 +158,6 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options
 		return Options{}
 	}
 	ability := targetingIn(g.castAs(newCastCtx(p, id), choices.Way))
-	if ability == nil {
-		ability = &Ability{}
-	}
 	v := g.view(id, p)
 	v.x = choices.X
 	o := g.options(ability.announcement(nil), v, 0)
@@ -240,9 +234,9 @@ func (g *Game) Modes(id ObjectID) []int {
 	}
 	ability := g.objects[id].ability
 	if ability == nil {
-		ability = g.spellAbility(id)
+		ability = targetingIn(g.characteristics(id))
 	}
-	if ability == nil || !ability.announcement(g.objects[id].triggering).Modal {
+	if !ability.announcement(g.objects[id].triggering).Modal {
 		return nil
 	}
 	return slices.Clone(g.objects[id].modes)

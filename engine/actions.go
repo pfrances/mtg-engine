@@ -55,7 +55,7 @@ type Action struct {
 	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
 	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
-	Ability int // for ActionKindActivate, the index of the ability
+	Ability int // for ActionKindActivate, the index of the ability among the permanent's abilities, static ones included, as they are now
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
@@ -96,11 +96,12 @@ func (g *Game) Actions(p PlayerID) []Action {
 		}
 	}
 	for _, id := range g.permanentsControlledBy(p) {
-		for i, a := range g.characteristics(id).abilities {
-			if !a.Activated || a.Mana.Exists() || !g.canActivateNow(p, id, &a) {
+		for i, h := range g.characteristics(id).abilities {
+			a, ok := h.def.(*activatedDef)
+			if !ok || !g.canActivateNow(p, id, a) {
 				continue
 			}
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.Cost, Payable: g.canAfford(p, id, a.Cost, 0, sources)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.cost, Payable: g.canAfford(p, id, a.cost, 0, sources)})
 		}
 	}
 	return actions

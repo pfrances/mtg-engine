@@ -531,7 +531,7 @@ func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhi
 }
 
 // TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet checks (issue 121) that a card is rejected when a static ability that modifies characteristics has a scope
-// that isn't a Matching (611.3a), rules modifications, or a modification of control (613.1b), and so is an alternative cost whose Becomes gives control: the engine doesn't apply
+// that isn't a Matching (611.3a), a rule about blocking (509.1b), or a modification of control (613.1b), and so is an alternative cost whose Becomes gives control: the engine doesn't apply
 // them yet, and a card that has one must not be played with it silently dropped.
 func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 	t.Parallel()
@@ -558,12 +558,78 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 		{name: "these_objects", card: layered(model.Continuous{Objects: model.TheseObjects{1}, Mods: anthem}), wantErr: true},
 		{name: "no_objects", card: layered(model.Continuous{Mods: anthem}), wantErr: true},
 		{
-			name: "rules", wantErr: true,
+			name: "rule_about_blocking", wantErr: true,
 			card: layered(model.Continuous{Objects: model.Matching{}, Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}}),
 		},
 		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}}), wantErr: true},
 		{name: "alternative_cost_that_becomes", card: becoming(anthem...)},
 		{name: "alternative_cost_that_gains_control", card: becoming(model.GainControl{}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
+// an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword that is an activated ability as a bit (702.1); a mana ability whose cost
+// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; and a grant of a spell ability, of a triggered ability, or of a static
+// ability that modifies characteristics, which the engine doesn't look for yet.
+func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(abilities ...model.Ability) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: abilities})
+	}
+	printed := func(abilities ...model.Ability) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{
+			Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Oracle: "At the beginning of your draw step, do nothing.\nAgain.", Abilities: abilities,
+		})
+	}
+	grants := func(a model.Ability) model.Static {
+		return model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GrantAbility{Ability: a}}}}
+	}
+	ruling := func(r model.ScopedRulesMod) model.Static {
+		return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{r}}}
+	}
+	tap := model.Cost{Tap: true}
+	activated := model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing)}
+	mana := model.ManaAbility{Cost: tap, Kind: model.ManaAbilityKindAnyColor}
+	trigger := model.Whenever(draw(), model.Do(nothing))
+	anyCost := model.SpellCostEffect{Spells: func(model.View, model.Casting) bool { return true }, Generic: 1}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "activated_ability", card: artifact(activated)},
+		{name: "mana_ability", card: artifact(mana)},
+		{name: "mana_ability_that_sacrifices", card: artifact(model.ManaAbility{Cost: model.Cost{SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor})},
+		{name: "mana_ability_without_cost", card: artifact(model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}), wantErr: true},
+		{name: "mana_ability_with_mana_in_its_cost", card: artifact(model.ManaAbility{Cost: model.Cost{Tap: true, Mana: model.ManaCost{Generic: 1}}, Kind: model.ManaAbilityKindAnyColor}), wantErr: true},
+		{name: "mana_ability_that_adds_nothing", card: artifact(model.ManaAbility{Cost: tap}), wantErr: true},
+		{name: "spell_ability_of_an_artifact", card: artifact(model.SpellAbility{Effect: model.Do(nothing)}), wantErr: true},
+		{name: "second_spell_ability", card: model.Instant(model.CopiableValues{Name: "Test Spell", Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(nothing)}}}, model.Do(nothing)), wantErr: true},
+		{name: "triggered_abilities_in_one_paragraph", card: printed(trigger.Paragraph(1), trigger.Paragraph(1))},
+		{name: "triggered_abilities_out_of_order", card: printed(trigger.Paragraph(2), trigger.Paragraph(1)), wantErr: true},
+		{name: "equip_as_a_keyword", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Keywords: model.NewKeywordSet(model.KeywordEquip)}), wantErr: true},
+		{name: "equip", card: artifact(model.Equip(model.Cost{}))},
+		{name: "keyword_that_isnt_activated", card: artifact(model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing), Keyword: model.KeywordFlying}), wantErr: true},
+		{name: "grant_of_equip_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordEquip)}}}}), wantErr: true},
+		{name: "cost_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: anyCost}))},
+		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Generic: 1}})), wantErr: true},
+		{name: "rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},
+		{name: "grant_of_an_activated_ability", card: artifact(grants(activated))},
+		{name: "grant_of_a_mana_ability", card: artifact(grants(mana))},
+		{name: "grant_of_a_rule", card: artifact(grants(ruling(model.ScopedRulesMod{Mod: anyCost})))},
+		{name: "grant_of_a_spell_ability", card: artifact(grants(model.SpellAbility{Effect: model.Do(nothing)})), wantErr: true},
+		{name: "grant_of_a_triggered_ability", card: artifact(grants(trigger)), wantErr: true},
+		{name: "grant_of_a_layered_static_ability", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.LoseAll{}}}})), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

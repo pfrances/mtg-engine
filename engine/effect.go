@@ -29,7 +29,7 @@ func ValueOfX() Amount { return Amount{kind: amountX} }
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
-func (g *Game) resolve(id ObjectID, ability *Ability) {
+func (g *Game) resolve(id ObjectID, ability onStack) {
 	v := g.viewOf(id)
 	o := &g.objects[id]
 	if t := o.triggering; t != nil && !t.If(g.viewOf(id)) {
@@ -39,7 +39,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 	if !resolves {
 		return
 	}
-	effect := ability.effect
+	effect := ability.effect()
 	if o.triggering != nil {
 		effect = o.triggering.Effect()
 	}
@@ -52,7 +52,7 @@ func (g *Game) resolve(id ObjectID, ability *Ability) {
 
 // legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);
 // resolves is false if it has targets and none is.
-func (g *Game) legalTargets(id ObjectID, ability *Ability, v *view) (legal [][]Target, resolves bool) {
+func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Target, resolves bool) {
 	o := &g.objects[id]
 	instances := targetInstances(ability.announcement(o.triggering), o.modes)
 	legal = make([][]Target, len(o.targets))
@@ -106,13 +106,21 @@ func (g *Game) shuffle(p PlayerID) {
 // proliferate has player p proliferate (701.34), as the spell or ability resolving directs, as many times as the replacement effects that apply to it make it: once, or twice with Tekuthal (614.1a).
 // Each time is a proliferating of its own, with its own choices (701.34a), which "whenever you proliferate" triggers on.
 func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
-	rs := staticEventReplacements(g, func(s model.Statics) []model.EventReplacement[model.ProposedProliferate] {
-		return s.ProliferateReplacements
-	})
+	rs := staticEventReplacements(g, proliferateReplacement)
 	e := replaceEvent(g, model.ProposedProliferate{Player: p, Times: 1}, rs, p, resolving)
 	for range e.Times {
 		g.proliferateOnce(p, resolving)
 	}
+}
+
+// proliferateReplacement returns the replacement effect as one that watches for a player proliferating (701.34); ok is false for another.
+func proliferateReplacement(r model.ReplacementEffect) (e model.EventReplacement[model.ProposedProliferate], ok bool) {
+	switch r := r.(type) {
+	case model.ProliferateReplacement:
+		return model.EventReplacement[model.ProposedProliferate](r), true
+	case model.Replacement, model.CounterReplacement:
+	}
+	return e, false
 }
 
 // proliferateOnce has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a),

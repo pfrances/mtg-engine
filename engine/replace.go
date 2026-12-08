@@ -42,16 +42,16 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 	if m.enters.zone == zoneBattlefield {
 		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
-	def, you := g.copiable(id, st.form), st.controller
-	if len(def.Replacements) > 0 {
-		lost := g.characteristicsIn(id, st).lostAbilities
-		if g.objects[id].zone == zoneBattlefield {
-			lost = slices.Contains(before.lost, id)
-		}
-		for _, r := range def.Replacements {
-			if !lost {
-				rs = append(rs, replacementOf{r: r, source: id, you: you})
+	if len(g.copiable(id, st.form).Replacements) > 0 {
+		if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
+			for _, r := range before.own {
+				if r.source == id {
+					rs = append(rs, r)
+				}
 			}
+		} else {
+			c := g.characteristicsIn(id, st)
+			rs = appendOwn(rs, &c, st.zone, id, st.controller)
 		}
 	}
 	rs = append(rs, g.objects[id].replacements...)
@@ -65,8 +65,8 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 // as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
 // and one that has lost its abilities through another's static ability hasn't got them back.
 type beforeEvent struct {
-	statics []replacementOf // those of the static abilities of the permanents that had them (604.2), in the order the permanents entered
-	lost    []ObjectID      // the permanents with replacements of their own that had lost their abilities (613.1f)
+	statics []replacementOf // those of the static abilities in force (604.2) that apply to any object, in the order the permanents that have them entered
+	own     []replacementOf // those of the permanents' own abilities, which apply to them only (113.6b), of the permanents that had them (613.1f)
 	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
 	battlefield []ObjectID
 }
@@ -78,17 +78,15 @@ func (g *Game) beforeEvent() *beforeEvent {
 		return g.before
 	}
 	b := &beforeEvent{battlefield: slices.Clone(g.battlefield)}
-	for _, perm := range g.battlefield {
-		def := g.faceUp(perm)
-		if len(def.Statics.Replacements) == 0 && len(def.Replacements) == 0 {
-			continue
-		}
-		if g.characteristics(perm).lostAbilities {
-			b.lost = append(b.lost, perm)
-			continue
-		}
-		for _, r := range def.Statics.Replacements {
-			b.statics = append(b.statics, replacementOf{r: r, source: perm, you: g.controller(perm)})
+	for _, s := range g.staticsInForce() {
+		for _, r := range s.s.replacements {
+			if r, ok := r.(model.Replacement); ok {
+				if s.s.self {
+					b.own = append(b.own, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
+				} else {
+					b.statics = append(b.statics, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
+				}
+			}
 		}
 	}
 	if g.simultaneousDepth > 0 {
@@ -162,17 +160,31 @@ type eventReplacement[E any] struct {
 	you    PlayerID
 }
 
-// staticEventReplacements returns the replacement effects of the static abilities of the permanents on the battlefield that have them (604.2) and the ones that watch for event E,
-// which of is what the statics hold, in the order the permanents entered. A permanent that has lost its abilities has none (613.1f).
-func staticEventReplacements[E any](g *Game, of func(model.Statics) []model.EventReplacement[E]) []eventReplacement[E] {
+// staticEventReplacements returns the replacement effects of the static abilities in force (604.2) that watch for event E, which of picks among the replacement effects,
+// in the order the permanents that have them entered. A permanent that has lost its abilities has none (613.1f).
+func staticEventReplacements[E any](g *Game, of func(model.ReplacementEffect) (model.EventReplacement[E], bool)) []eventReplacement[E] {
 	var rs []eventReplacement[E]
-	for _, perm := range g.battlefield {
-		own := of(g.faceUp(perm).Statics)
-		if len(own) == 0 || g.characteristics(perm).lostAbilities {
+	for _, s := range g.staticsInForce() {
+		for _, r := range s.s.replacements {
+			if r, ok := of(r); ok {
+				rs = append(rs, eventReplacement[E]{r: r, source: s.holder, you: g.controller(s.holder)})
+			}
+		}
+	}
+	return rs
+}
+
+// appendOwn appends to the replacement effects those of the object's own abilities that function in the zone (113.6b, 113.6h), an object with the characteristics,
+// controlled by you.
+func appendOwn(rs []replacementOf, c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf {
+	for _, s := range staticsIn(c, z) {
+		if !s.self {
 			continue
 		}
-		for _, r := range own {
-			rs = append(rs, eventReplacement[E]{r: r, source: perm, you: g.controller(perm)})
+		for _, r := range s.replacements {
+			if r, ok := r.(model.Replacement); ok {
+				rs = append(rs, replacementOf{r: r, source: id, you: you})
+			}
 		}
 	}
 	return rs

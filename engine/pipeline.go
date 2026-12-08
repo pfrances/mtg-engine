@@ -141,7 +141,8 @@ type ruleRef struct {
 	origin origin
 	source ObjectID   // the card or the permanent it is on, or what created it; 0 for the rules
 	effect effectID   // the id of the continuous effect it is in
-	index  int        // its place among the rules of its kind its source has
+	key    abilityKey // the static ability it is of, which its permanent has (113.2c): two of them that hold the same rule hold two
+	index  int        // its place among the rules of its kind its source has, in the static ability for a permanent
 	form   model.Form // for the card's own, the form it counts for, "" for the card itself: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
 
@@ -162,14 +163,14 @@ type rule[T any] struct {
 	r    T
 }
 
-// inForce are the rules about casting a card that are in force, of each kind, and the permanents that have their abilities ([Game.withAbilities]),
-// whose static abilities also change what the spell costs (601.2f).
+// inForce are the rules about casting a card that are in force, of each kind: those that permit or prohibit it (601.3), and those that change what the spell costs (601.2f).
 type inForce struct {
 	perms   []rule[model.CastPermission]
 	prohibs []rule[model.CastProhibition]
 	flash   []rule[model.AsThoughFlash]  // "you may cast ... as though they had flash" (601.3b)
 	lands   []rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [Game.landFaces]
-	abled   []ObjectID
+	costs   []rule[model.SpellCostEffect]
+	totals  []rule[model.TotalCostEffect]
 }
 
 // castCtx is what a call that casts a card, or lists how it may be cast, reads of the game once for the card and the player who would cast it,
@@ -248,7 +249,7 @@ func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 }
 
 // rulesInForce returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
-// and the static abilities of permanents.
+// and those of the static abilities in force (604.2), which apply after the layers (613.11), granted ones too, whose "you" is the controller of the permanent that has them.
 func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	var in inForce
 	add := func(ref ruleRef, v *view, rs model.CastRules) {
@@ -264,9 +265,10 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 			g.addRules(&in, ruleRef{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), e.rules, func(scope model.Scope) bool { return g.inScope(e, scope, id) })
 		}
 	}
-	in.abled = g.withAbilities()
-	for _, perm := range in.abled {
-		add(ruleRef{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.faceUp(perm).Statics.Cast)
+	for _, s := range g.staticsInForce() {
+		if len(s.s.rules) > 0 {
+			g.addRules(&in, ruleRef{origin: originStatic, source: s.holder, key: s.key}, g.view(s.holder, g.controller(s.holder)), s.s.rules, everywhere)
+		}
 	}
 	return in
 }
@@ -307,7 +309,15 @@ func (g *Game) addRules(in *inForce, ref ruleRef, v *view, mods []model.ScopedRu
 			if ok {
 				in.lands = append(in.lands, rule[model.LandPermission]{ref, v, m})
 			}
-		case model.CantBeBlockedBy:
+		case model.SpellCostEffect:
+			if ok {
+				in.costs = append(in.costs, rule[model.SpellCostEffect]{ref, v, m})
+			}
+		case model.TotalCostEffect:
+			if ok {
+				in.totals = append(in.totals, rule[model.TotalCostEffect]{ref, v, m})
+			}
+		case model.CantBeBlockedBy, model.NoMaximumHandSize:
 		}
 	}
 }
@@ -763,7 +773,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 
 // totalCost returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
-// plus and minus what the static abilities of permanents add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
+// plus and minus what the rules in force add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	id := cand.id
@@ -788,10 +798,10 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	if tax := cand.perm.r.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.cards[g.objects[id].card].commandZoneCasts // 903.8
 	}
-	abled := g.rules(cc).abled
-	base = g.costEffects(abled, c, base)
+	in := g.rules(cc)
+	base = costEffects(in, c, base)
 	base = base.Total() // 601.2f: never below {0}
-	base = g.totalCostEffects(abled, c, base)
+	base = totalCostEffects(in, c, base)
 	base.Mana.Generic -= xMana // may go below 0, which the payment's X makes up for
 	total := def.additional    // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
@@ -801,15 +811,12 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	return total
 }
 
-// costEffects adds what the static abilities of the permanents that have them add to the cost of the spell being cast (611.3, 601.2f):
+// costEffects adds what the rules in force that change what spells cost add to the cost of the spell being cast (601.2f, 613.11):
 // Thalia's {1} more. Each reads the casting, as the other rules about casting do.
-func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
-	for _, id := range abled {
-		v := g.view(id, g.controller(id))
-		for _, e := range g.faceUp(id).Statics.Costs {
-			if e.Spells(v, c) {
-				cost = cost.More(model.Generic(e.Generic))
-			}
+func costEffects(in *inForce, c model.Casting, cost model.Cost) model.Cost {
+	for _, r := range in.costs {
+		if r.r.Spells(r.view, c) {
+			cost = cost.More(model.Generic(r.r.Generic))
 		}
 	}
 	return cost
@@ -817,13 +824,10 @@ func (g *Game) costEffects(abled []ObjectID, c model.Casting, cost model.Cost) m
 
 // totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):
 // Trinisphere raises it to a mana value of three with generic mana.
-func (g *Game) totalCostEffects(abled []ObjectID, c model.Casting, cost model.Cost) model.Cost {
-	for _, id := range abled {
-		v := g.view(id, g.controller(id))
-		for _, e := range g.faceUp(id).Statics.TotalCosts {
-			if e.Spells(v, c) {
-				cost.Mana.Generic += max(e.Minimum-cost.Mana.ManaValue(), 0)
-			}
+func totalCostEffects(in *inForce, c model.Casting, cost model.Cost) model.Cost {
+	for _, r := range in.totals {
+		if r.r.Spells(r.view, c) {
+			cost.Mana.Generic += max(r.r.Minimum-cost.Mana.ManaValue(), 0)
 		}
 	}
 	return cost

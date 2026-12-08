@@ -16,6 +16,7 @@ func EnchantCreature() *ObjectFilter { return &ObjectFilter{Types: NewTypeSet(Ca
 func Equip(cost Cost) ActivatedAbility {
 	return ActivatedAbility{
 		Cost:         cost,
+		Keyword:      KeywordEquip,
 		SorcerySpeed: true,
 		Effect: On(TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature), Controller: ControllerYou}), func(ctx Ctx, targets []ObjectID) {
 			ctx.Attach(ctx.Source(), targets[0])

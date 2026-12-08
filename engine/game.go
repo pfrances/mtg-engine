@@ -478,11 +478,22 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 	g.endSimultaneous()
 }
 
-// hasNoMaximumHandSize reports whether a permanent the player controls gives them no maximum hand size (402.2, 613.11), which a permanent that has lost its abilities doesn't (613.1f).
+// hasNoMaximumHandSize reports whether a rule in force gives the player no maximum hand size (402.2, 613.11): a static ability in force of a permanent they control,
+// which one that has lost its abilities doesn't have (613.1f), or a resolution's effect for which they are "you".
+// TODO(#127): a rule about the hand size of other players than its "you" (Jin-Gitaxias, Core Augur), with the order of 613.11.
 func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
-	return slices.ContainsFunc(g.withAbilities(), func(id ObjectID) bool {
-		return g.controller(id) == p && g.faceUp(id).Statics.NoMaximumHandSize
-	})
+	noMaximum := func(rules []model.ScopedRulesMod) bool {
+		return slices.ContainsFunc(rules, func(r model.ScopedRulesMod) bool {
+			_, ok := r.Mod.(model.NoMaximumHandSize)
+			return ok
+		})
+	}
+	for i := range g.effects {
+		if e := &g.effects[i]; e.you == p && noMaximum(e.rules) {
+			return true
+		}
+	}
+	return slices.ContainsFunc(g.staticsInForce(), func(s staticInForce) bool { return g.controller(s.holder) == p && noMaximum(s.s.rules) })
 }
 
 // maximumHandSize is a player's maximum hand size, normally seven (402.2).

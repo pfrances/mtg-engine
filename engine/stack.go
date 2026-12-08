@@ -198,7 +198,7 @@ func (g *Game) resolveTop() {
 	top := g.stack[len(g.stack)-1]
 	ability := g.objects[top].ability
 	if ability == nil {
-		ability = g.spellAbility(top)
+		ability = targetingIn(g.characteristics(top))
 	}
 	g.resolving = true
 	switch {
@@ -213,9 +213,7 @@ func (g *Game) resolveTop() {
 			g.createDelayed(perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
 	default:
-		if ability != nil {
-			g.resolve(top, ability)
-		}
+		g.resolve(top, ability)
 		switch {
 		case g.isAdventure(top):
 			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became
@@ -242,20 +240,15 @@ func (g *Game) asPermanent(id ObjectID) zoneMove {
 	return zoneMove{id: id, enters: st, cast: castRecord{altCost: o.altCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
 }
 
-// spellAbility returns the spell ability of the instant or sorcery spell (113.3a), which it follows as it resolves (608.2):
-// its ability that is neither a mana ability, nor a triggered ability, nor an activated ability.
-// It returns nil for a spell without one, and for a permanent spell, which has none (113.3a).
-func (g *Game) spellAbility(id ObjectID) *Ability { return spellAbilityIn(g.characteristics(id)) }
-
-// spellAbilityIn returns the spell ability an object with the characteristics has, as [Game.spellAbility] does.
-func spellAbilityIn(c characteristics) *Ability {
+// spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
+// nil for one without one, and for a permanent spell, which has none (113.3a).
+func spellAbilityIn(c characteristics) *spellDef {
 	if !c.types.Has(CardTypeInstant) && !c.types.Has(CardTypeSorcery) {
 		return nil
 	}
-	abilities := c.abilities
-	for i := range abilities {
-		if !abilities[i].Mana.Exists() && abilities[i].triggered == nil && !abilities[i].Activated {
-			return &abilities[i]
+	for _, h := range c.abilities {
+		if a, ok := h.def.(*spellDef); ok {
+			return a
 		}
 	}
 	return nil

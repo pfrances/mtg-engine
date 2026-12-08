@@ -11,7 +11,7 @@ import (
 // It is controlled by the player who controlled its source as it triggered (603.3a).
 type TriggeredAbility struct {
 	Source  ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
-	Ability int      // the index of the ability among the source's abilities
+	Ability int      // the index of the ability among the source's abilities as it triggered, static ones included
 	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
 	ID int
 	// Condition is a short description of the trigger condition of an ability of a card of a [Catalog], for what chooses; empty if it has none.
@@ -28,8 +28,8 @@ func (t TriggeredAbility) Causes() []model.Event {
 	return t.triggering.Causes()
 }
 
-// noAbility is the index of the ability of a triggered ability that isn't one of the abilities of its source: a reflexive (603.12) or a delayed (603.7) one.
-const noAbility = -1
+// noAbilityIndex is the index of the ability of a triggered ability that isn't one of the abilities of its source: a reflexive (603.12) or a delayed (603.7) one.
+const noAbilityIndex = -1
 
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:
 // the player who controlled its source then, who controls it (603.3a, 109.4b), and the ability of the source it is.
@@ -37,7 +37,8 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	ability    *Ability // points into the source's [face], so it is read-only
+	// ability is what it is on the stack: its source's triggered ability, or [noAbility].
+	ability onStack
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
@@ -158,15 +159,13 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 	var found []foundTrigger
 	b := batch{events: events, kinds: model.KindsOf(events...)}
 	for _, s := range g.possibleSources(&b) {
-		abilities := g.characteristics(s.id).abilities
-		for i := range abilities {
-			a := &abilities[i]
-			zones, kinds := a.triggersIn()
-			if !zones.Has(s.zone) || kinds&b.kinds == 0 { // 113.6
+		for i, h := range g.characteristics(s.id).abilities {
+			a, ok := h.def.(*triggeredDef)
+			if !ok || !a.zones.Has(s.zone) || a.t.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
-			found = append(found, g.triggers(&b, s, t)...)
+			found = append(found, g.triggers(&b, s, t, a.t)...)
 		}
 	}
 	found = append(found, g.triggerDelayed(&b)...)
@@ -199,13 +198,13 @@ type foundTrigger struct {
 	event int
 }
 
-// triggers returns the ability of a card, once for each time it triggers on the events of the batch its source sees (603.2c)
+// triggers returns the ability of a card, a, once for each time it triggers on the events of the batch its source sees (603.2c)
 // with the condition of its intervening "if" clause holding (603.4).
-func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger) []foundTrigger {
+func (g *Game) triggers(b *batch, s possibleSource, t pendingTrigger, a *model.TriggeredAbility) []foundTrigger {
 	if s.entered && s.left {
 		return nil // it was in its zone neither immediately before nor immediately after the batch
 	}
-	return g.triggersOn(t, *t.ability.triggered, b.seenBy(s))
+	return g.triggersOn(t, *a, b.seenBy(s))
 }
 
 // triggersOn returns the triggerings of the ability on the events its source sees, in the order of their first events, with the condition of the intervening "if" clause holding (603.4).
@@ -333,7 +332,7 @@ type delayedTriggeredAbility struct {
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([noAbility]), controlled by the player who controlled what created it.
 func (d delayedTriggeredAbility) pending() pendingTrigger {
-	return pendingTrigger{Source: d.source, Ability: noAbility, controller: d.controller, ability: &Ability{}}
+	return pendingTrigger{Source: d.source, Ability: noAbilityIndex, controller: d.controller, ability: noAbility{}}
 }
 
 // createDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.

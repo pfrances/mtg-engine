@@ -74,30 +74,29 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if g.permanentControlledBy(p, id) == nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
 	}
-	abilities := g.characteristics(id).abilities
-	if ability < 0 || ability >= len(abilities) || !abilities[ability].Activated || abilities[ability].Mana.Exists() { // 602.1, 605.3b
+	a := activatedAt(g.characteristics(id), ability)
+	if a == nil { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
-	a := &abilities[ability]
 	if !g.canActivateNow(p, id, a) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
 	}
-	if !legalX(a.Cost, choices.X) {
+	if !legalX(a.cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
 	choices, err := g.announce(id, a, choices, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
-	if err := g.checkNamed(p, id, a.Cost, choices.Paid); err != nil {
+	if err := g.checkNamed(p, id, a.cost, choices.Paid); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
-	if err := g.checkAffordable(p, id, a.Cost, choices.X); err != nil {
+	if err := g.checkAffordable(p, id, a.cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
-	cost := g.announceCounters(p, id, a.Cost) // the counters it removes are named as the ability is activated (602.2b)
+	cost := g.announceCounters(p, id, a.cost) // the counters it removes are named as the ability is activated (602.2b)
 	cost, err = g.payWithManaAbilities(p, id, cost, choices.X)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
@@ -106,23 +105,33 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	return nil
 }
 
+// activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
+// nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
+func activatedAt(c characteristics, i int) *activatedDef {
+	if i < 0 || i >= len(c.abilities) {
+		return nil
+	}
+	a, _ := c.abilities[i].def.(*activatedDef)
+	return a
+}
+
 // activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
-// they then receive priority again (117.3c).
-func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, cost Cost, choices CastChoices) {
+// they then receive priority again (117.3c). The permanent is its source, which has it, granted or not (113.7).
+func (g *Game) activate(p PlayerID, source ObjectID, a *activatedDef, cost Cost, choices CastChoices) {
 	id := g.putAbility(source, a, p)
-	if a.Loyalty {
+	if a.loyalty {
 		g.objects[source].loyaltyActivatedTurn = g.turn // 606.3
 	}
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
 	g.objects[id].paid = choices.Paid
-	if a.Cost.TapUntapped != nil {
+	if a.cost.TapUntapped != nil {
 		for _, tapped := range choices.Paid {
 			g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
 		}
 	}
 	g.payCost(p, source, cost, choices.X)
-	if a.Cost.SacrificeN.N > 0 {
+	if a.cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...)
 	}
 	g.retainPriority()
@@ -130,11 +139,11 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *Ability, cost Cost, choi
 
 // canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
 // and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
-func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *Ability) bool {
-	if (a.SorcerySpeed || a.Loyalty) && !g.canActAtSorcerySpeed(p) {
+func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *activatedDef) bool {
+	if (a.sorcerySpeed || a.loyalty) && !g.canActAtSorcerySpeed(p) {
 		return false
 	}
-	return !a.Loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
+	return !a.loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
 }
 
 // tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.

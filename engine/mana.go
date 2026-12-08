@@ -55,7 +55,7 @@ var ErrSummoningSick = errors.New("creature hasn't been under its controller's c
 // ManaChoice names the mana ability a player activates and holds the choices they make as it resolves (605.3b);
 // its zero value activates the first ability and makes no other choice, which is all a basic land needs.
 type ManaChoice struct {
-	// Ability is the index, among the permanent's abilities, of the mana ability the player activates; 0, the first, is a basic land's only one.
+	// Ability is the index, among the permanent's abilities as they are now, static ones included, of the mana ability the player activates; 0, the first, is a basic land's only one.
 	Ability int
 	// Color is the color the player chooses for an ability that adds one mana of a color of their choice,
 	// such as Birds of Paradise's "{T}: Add one mana of any color" or Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4);
@@ -74,11 +74,15 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err := g.checkManaSource(p, id); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
 	}
-	abilities := g.characteristics(id).abilities
-	if choice.Ability < 0 || choice.Ability >= len(abilities) || !abilities[choice.Ability].Mana.Exists() {
+	ability := manaAt(g.characteristics(id), choice.Ability)
+	if ability == nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
 	}
-	ability := abilities[choice.Ability].Mana
+	if ability.Cost.Tap {
+		if err := g.checkTap(id); err != nil {
+			return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
+		}
+	}
 	mana, err := g.manaAdded(p, ability, choice)
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
@@ -88,8 +92,18 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	return nil
 }
 
+// manaAt returns the mana ability that is the one of the index among the abilities of an object with the characteristics (605.1a); nil if that one isn't, or there is none.
+// The index is valid as long as the abilities are the same, within one decision.
+func manaAt(c characteristics, i int) *manaDef {
+	if i < 0 || i >= len(c.abilities) {
+		return nil
+	}
+	a, _ := c.abilities[i].def.(*manaDef)
+	return a
+}
+
 // manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func (g *Game) manaAdded(p PlayerID, ability model.ManaAbility, choice ManaChoice) (Mana, error) {
+func (g *Game) manaAdded(p PlayerID, ability *manaDef, choice ManaChoice) (Mana, error) {
 	switch ability.Kind {
 	case model.ManaAbilityKindFixed:
 		return ability.Mana, nil
@@ -136,10 +150,14 @@ func oneOf(colors colorSet, chosen Color) (Mana, error) {
 // An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
 func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 	var colors colorSet
-	for _, a := range g.characteristics(id).abilities {
-		switch a.Mana.Kind {
+	for _, h := range g.characteristics(id).abilities {
+		a, ok := h.def.(*manaDef)
+		if !ok {
+			continue
+		}
+		switch a.Kind {
 		case model.ManaAbilityKindFixed:
-			colors |= colorsWhere(func(c Color) bool { return a.Mana.Mana[c] > 0 })
+			colors |= colorsWhere(func(c Color) bool { return a.Mana[c] > 0 })
 		case model.ManaAbilityKindAnyColor:
 			colors |= allFiveColors()
 		case model.ManaAbilityKindCommanderIdentity:
@@ -160,7 +178,7 @@ func (g *Game) commanderIdentityColors(p PlayerID) colorSet {
 	return colors
 }
 
-// checkManaSource returns why player p can't tap the permanent to activate one of its mana abilities, if they can't.
+// checkManaSource returns why player p can't activate a mana ability of the permanent, if they can't.
 func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
 		return err
@@ -171,17 +189,19 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if g.permanentControlledBy(p, id) == nil {
 		return ErrNoSuchPermanent
 	}
-	return g.checkTap(id)
+	return nil
 }
 
-// activateManaAbility taps the permanent player p controls, sacrifices it if the ability's cost says so (701.21a), and adds the mana to their pool (605.3b),
+// activateManaAbility taps the permanent player p controls if the ability's cost says so, sacrifices it if the cost says so (701.21a), and adds the mana to their pool (605.3b),
 // as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
-func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability model.ManaAbility) {
-	g.setTapped(id, true)
+func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *manaDef) {
+	if ability.Cost.Tap {
+		g.setTapped(id, true)
+	}
 	g.players[p].pool.Add(mana)
 	g.record(model.TappedForMana{Permanent: id, Player: p})
-	if ability.SacrificeSelf {
+	if ability.Cost.SacrificeSelf {
 		g.sacrificeAsCost(id)
 	}
 	g.dealDamage([]damage{{source: id, amount: ability.Damage, player: p}})
@@ -210,7 +230,7 @@ type manaOption struct {
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
 // The game never activates one for a cast that may turn out illegal (see [Game.manaAvailable]).
-func irreversible(a model.ManaAbility) bool { return a.Damage > 0 || a.SacrificeSelf }
+func irreversible(a *manaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
 
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g): those that can be tapped for mana,
 // with each way of activating their mana abilities. An ability that deals damage, such as Ancient Tomb's, or sacrifices its permanent, such as a Treasure's, is left out: neither can be undone,
@@ -222,17 +242,18 @@ func (g *Game) manaAvailable(p PlayerID) []manaSource {
 			continue
 		}
 		var options []manaOption
-		for i, a := range g.characteristics(id).abilities {
-			if !a.Mana.Exists() || irreversible(a.Mana) {
+		for i, h := range g.characteristics(id).abilities {
+			a, ok := h.def.(*manaDef)
+			if !ok || irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check
 				continue
 			}
 			for color := Color(0); color <= ColorColorless; color++ {
-				mana, err := g.manaAdded(p, a.Mana, ManaChoice{Ability: i, Color: color})
+				mana, err := g.manaAdded(p, a, ManaChoice{Ability: i, Color: color})
 				if err != nil {
 					continue
 				}
 				options = append(options, manaOption{ability: i, color: color, mana: mana})
-				if a.Mana.Kind == model.ManaAbilityKindFixed {
+				if a.Kind == model.ManaAbilityKindFixed {
 					break // it makes no choice of color
 				}
 			}
@@ -423,7 +444,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 			return undo
 		}
 		o := chosen[0]
-		ability := g.characteristics(o.Object).abilities[o.Number].Mana
+		ability := manaAt(g.characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
 		mana, _ := g.manaAdded(p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
 		g.activateManaAbility(p, o.Object, mana, ability)
 		tapped = append(tapped, o.Object)

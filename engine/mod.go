@@ -79,10 +79,14 @@ type addHexproofFrom struct{ colors model.Colors }
 
 func (addHexproofFrom) layer() layer { return layerAbility }
 
-// addManaAbility is [model.AddManaAbility].
-type addManaAbility struct{ ability model.ManaAbility }
+// grant is [model.GrantAbility], and [model.AddManaAbility]: it adds the ability to the object's, keyed on who grants it and on index, its place among
+// the modifications of the effect (607.5).
+type grant struct {
+	def   abilityDef
+	index int
+}
 
-func (addManaAbility) layer() layer { return layerAbility }
+func (grant) layer() layer { return layerAbility }
 
 // addEnchant is [model.AddEnchant], whose filter is the same one in every table of the layers.
 type addEnchant struct{ enchants *ObjectFilter }
@@ -104,8 +108,8 @@ type modifyPT struct{ pt model.PT }
 func (modifyPT) layer() layer { return layerPTModify }
 
 // compile returns the modification the layers apply, once for the ability or the resolution it is of; ok is false for none.
-// you is the player the modification of control gives control to: the controller of the resolution (613.1b).
-func compile(m model.Mod, you PlayerID) (compiled mod, ok bool) {
+// you is the player the modification of control gives control to: the controller of the resolution (613.1b); index is its place among the modifications of its effect.
+func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 	switch m := m.(type) {
 	case model.GainControl:
 		return control{you}, true
@@ -124,7 +128,9 @@ func compile(m model.Mod, you PlayerID) (compiled mod, ok bool) {
 	case model.AddHexproofFrom:
 		return addHexproofFrom{m.Colors}, true
 	case model.AddManaAbility:
-		return addManaAbility{m.Ability}, true
+		return grant{def: &manaDef{implicitTap(m.Ability)}, index: index}, true
+	case model.GrantAbility:
+		return grant{def: compileAbility(m.Ability, model.NewZoneSet(zoneBattlefield)), index: index}, true
 	case model.AddEnchant:
 		return addEnchant{&m.Enchants}, true
 	case model.SetPT:
@@ -153,8 +159,8 @@ type parts struct {
 	layers layerSet
 	// reads reports whether a modification reads the game (see [setPT]).
 	reads bool
-	// loses reports whether a modification has the objects lose all abilities (613.1f).
-	loses bool
+	// loses reports whether a modification has the objects lose all abilities (613.1f), and grants whether one grants them an ability.
+	loses, grants bool
 }
 
 // newParts returns the modifications as the parts of an effect.
@@ -166,7 +172,8 @@ func newParts(mods ...mod) parts {
 			p.reads = p.reads || s.reads
 		}
 		_, loses := m.(loseAll)
-		p.loses = p.loses || loses
+		_, grants := m.(grant)
+		p.loses, p.grants = p.loses || loses, p.grants || grants
 	}
 	return p
 }
@@ -174,8 +181,8 @@ func newParts(mods ...mod) parts {
 // compileAll returns the parts of an effect the modifications are, for the player you whom its text calls "you".
 func compileAll(mods []model.Mod, you PlayerID) parts {
 	compiled := make([]mod, 0, len(mods))
-	for _, m := range mods {
-		if c, ok := compile(m, you); ok {
+	for i, m := range mods {
+		if c, ok := compile(m, you, i); ok {
 			compiled = append(compiled, c)
 		}
 	}
@@ -196,8 +203,9 @@ func (p *parts) controller() (by PlayerID, ok bool) {
 }
 
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
-// A [setPT] that reads must be [bound] first.
-func applyMod(m mod, st *objectState, c *characteristics) {
+// A [setPT] that reads must be [bound] first. by is who applies it, as the key of an ability it grants says: the permanent whose static ability it is, with that ability's part,
+// or the resolution's effect.
+func applyMod(m mod, st *objectState, c *characteristics, by abilityKey) {
 	switch m := m.(type) {
 	case copyOf:
 		*c = valuesAs(m.values, mvOwn)
@@ -217,8 +225,9 @@ func applyMod(m mod, st *objectState, c *characteristics) {
 		c.toxic += m.n // 702.164b
 	case addHexproofFrom:
 		c.hexproofFrom |= m.colors
-	case addManaAbility:
-		c.abilities = append(slices.Clip(c.abilities), Ability{Mana: m.ability}) // the face's own slice isn't ours to write in
+	case grant:
+		by.mod = m.index
+		c.abilities = append(slices.Clip(c.abilities), held{def: m.def, key: by}) // the face's own slice isn't ours to write in
 	case addEnchant:
 		c.enchant = m.enchants
 	case setPT:
@@ -246,7 +255,7 @@ func creatureTypesAs(subtypes, creatureTypes model.List[string]) model.List[stri
 
 // loseAll has the object lose all its abilities (613.1f).
 func (c *characteristics) loseAll() {
-	c.keywords, c.toxic, c.hexproofFrom, c.restrictions, c.abilities, c.lostAbilities = 0, 0, 0, 0, nil, true
+	c.keywords, c.toxic, c.hexproofFrom, c.restrictions, c.abilities = 0, 0, 0, 0, nil
 }
 
 // staticEffect is a static ability of a face that modifies the characteristics of objects (611.3a), compiled once for the face: [model.Continuous], or a grant to itself.
@@ -261,7 +270,7 @@ func compileStatic(objects func(v model.View, o model.Object) bool, mods []model
 }
 
 // objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, and its filter.
-// A static ability's scope is one: [model.Statics.Check] rejects any other.
+// A static ability's scope is one whenever it has modifications: [model.OracleCard.Check] rejects any other.
 func objectsOf(scope model.Scope) func(v model.View, o model.Object) bool {
 	if s, ok := scope.(model.Matching); ok {
 		zones := zonesOf(s)
