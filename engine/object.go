@@ -198,7 +198,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
 // and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.anyLayerSources() && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
+	if !g.summary().layered && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters() {
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -215,17 +215,89 @@ func rowOf(table []layeredRow, id ObjectID) layeredRow {
 	return table[slices.IndexFunc(table, func(r layeredRow) bool { return r.id == id })]
 }
 
-// layerCache is the table of the characteristics of the permanents on the battlefield, with the layers applied, as [Game.battlefieldLayers] computed it
-// at a generation of the game ([Game.generation]). Nothing modifies it once computed: a clone of the game shares it, and a table computed while
-// another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
-type layerCache struct {
+// derived is what the game deduces of what the layers read of it, each part at a generation of the game: a part deduced at another generation is stale.
+// It is a value: a clone of the game copies it, and deduces nothing again until something changes. What it points at is never modified once deduced,
+// so a clone shares it, and a table computed while another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
+// None of it is what the game has come to: the fingerprint leaves it out.
+type derived struct {
+	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]).
 	generation int
-	rows       []layeredRow
+	// layersAt is the generation plus one at which layers, the table of the battlefield, was computed ([Game.battlefieldLayers]); 0 before the first.
+	layersAt int
+	layers   []layeredRow
+	// summaryAt is the generation plus one at which summary was deduced ([Game.summary]); 0 before the first.
+	summaryAt int
+	summary   summary
 }
+
+// summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
+// Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
+// is counted as what it is now, and nothing keeps a count by hand.
+type summary struct {
+	// layered reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
+	// there (a [model.Continuous] with Mods), or a resolution's effect grants one (613.1f): while neither does, an object's characteristics depend on no other object's,
+	// and [Game.characteristicsIn] computes them alone.
+	layered bool
+	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
+	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
+	control bool
+	// conditional reports whether a resolution's effect lasts for as long as a condition holds (611.2b), which [Game.endLapsed] reads.
+	conditional bool
+	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
+	// while neither does nor layered holds, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
+	abilities bool
+	// grantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
+	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for ([Game.possibleSources]).
+	grantedTriggers model.EventKinds
+}
+
+// summary returns the summary of the game's generation ([summary]), deduced once for each generation ([Game.layersChanged]).
+// What it reads changes only where the table of [Game.battlefieldLayers] does ([Game.layersChanged]); the tests check each summary read from the cache ([testHookSummary]).
+func (g *Game) summary() summary {
+	d := &g.derived
+	if d.summaryAt == d.generation+1 {
+		if testHookSummary != nil {
+			testHookSummary(g, d.summary)
+		}
+		return d.summary
+	}
+	s := g.summarize()
+	d.summary, d.summaryAt = s, d.generation+1
+	return s
+}
+
+// summarize deduces the summary of the game as it is.
+func (g *Game) summarize() summary {
+	var s summary
+	for i := range g.effects {
+		p := &g.effects[i].parts
+		s.layered = s.layered || p.grantsStatics
+		s.control = s.control || p.in(layerControl)
+		s.conditional = s.conditional || g.effects[i].until.asLongAs != nil
+		s.abilities = s.abilities || p.loses || p.grants
+		s.grantedTriggers |= p.grantsTriggers
+	}
+	for _, id := range g.battlefield {
+		f := g.faceUp(id)
+		s.layered = s.layered || f.layeredIn.Has(zoneBattlefield)
+		s.control = s.control || f.controls
+		s.grantedTriggers |= f.grantsTriggers
+		if p := g.objects[id].becomes; p != nil {
+			s.abilities = s.abilities || p.loses || p.grants
+			s.grantedTriggers |= p.grantsTriggers
+		}
+	}
+	return s
+}
+
+// testHookSummary, if set, is given each summary [Game.summary] reads from its cache rather than deduce: a test checks it against the summary deduced again,
+// so that a change to the game that [Game.layersChanged] isn't told of fails on every path that reads the summary, not only where a cached table is read.
+// Set and unset together with testHookLayerCache.
+var testHookSummary func(g *Game, s summary) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it against
 // the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
-// The tests set it before any game; UncheckedLayerCache unsets it while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
+// The tests set it before any game; UncheckedLayerCache unsets it, and testHookSummary, while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
 var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
@@ -239,36 +311,25 @@ var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobal
 // to ~9.6 µs, 14,080 B and 7 allocs, computing one table instead of 120; BenchmarkActionsUnderDressDown, from ~2,110 µs, 4,555,710 B and 3,265 allocs
 // to ~331 µs, 626,654 B and 1,373 allocs; BenchmarkCastSpellUnderDressDown, from ~572 µs, 1,197,963 B and 778 allocs to ~66 µs, 145,985 B and 208.
 func (g *Game) battlefieldLayers() []layeredRow {
-	if c := g.layerCache; c != nil && c.generation == g.generation {
+	d := &g.derived
+	if d.layersAt == d.generation+1 {
 		if testHookLayerCache != nil {
-			testHookLayerCache(g, c.rows)
+			testHookLayerCache(g, d.layers)
 		}
-		return c.rows
+		return d.layers
 	}
 	rows := g.table(nil, g.ownState)
-	g.layerCache = &layerCache{generation: g.generation, rows: rows}
+	d.layers, d.layersAt = rows, d.generation+1
 	return rows
 }
 
-// layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table must be computed again.
+// layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table and its summary must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
-func (g *Game) layersChanged() { g.generation++ }
-
-// anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-// there (a [model.Continuous] with Mods): while none does, and no resolution grants one, which none can yet, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
-// It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
-// is counted as what it is now, and nothing keeps a count by hand.
-func (g *Game) anyLayerSources() bool {
-	if g.layerSourcesAt != g.generation+1 {
-		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).layeredIn.Has(zoneBattlefield) })
-		g.layerSourcesAt = g.generation + 1
-	}
-	return g.hasLayerSources
-}
+func (g *Game) layersChanged() { g.derived.generation++ }
 
 // ownState returns the state the object is in.
 func (g *Game) ownState(id ObjectID) objectState { return g.objects[id].objectState }
@@ -379,7 +440,7 @@ func valuesAs(def *face, mv mvRule) characteristics {
 // For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
 func (g *Game) controller(id ObjectID) PlayerID {
 	o := &g.objects[id]
-	if o.zone != zoneBattlefield || o.gone || !g.hasControlEffects() {
+	if o.zone != zoneBattlefield || o.gone || !g.summary().control {
 		return o.controller // raw on purpose: this is where the raw field is read for everything but a permanent under a control effect
 	}
 	return rowOf(g.battlefieldLayers(), id).st.controller
@@ -533,36 +594,23 @@ func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 	return CardID(len(g.cards) - 1)
 }
 
-// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5),
-// and the kinds of events those its static abilities and alternative costs grant may trigger on, for any permanent.
+// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
+// Those an effect grants a permanent are counted by the [summary] of each generation instead.
 func (g *Game) noteTriggers(c *card, f *face) {
 	for _, h := range f.abilities {
-		switch a := h.def.(type) {
-		case *triggeredDef:
-			zones, kinds := a.zones, a.t.Kinds()
-			c.triggerZones |= zones
-			c.triggerKinds |= kinds
-			for z := range model.Zone(len(g.triggerKinds)) {
-				if zones.Has(z) {
-					g.triggerKinds[z] |= kinds
-				}
+		a, ok := h.def.(*triggeredDef)
+		if !ok {
+			continue
+		}
+		zones, kinds := a.zones, a.t.Kinds()
+		c.triggerZones |= zones
+		c.triggerKinds |= kinds
+		for z := range model.Zone(len(g.triggerKinds)) {
+			if zones.Has(z) {
+				g.triggerKinds[z] |= kinds
 			}
-		case *staticDef:
-			g.noteGrantedTriggers(&a.effect.parts)
-		case *manaDef, *activatedDef, *spellDef, *parameterizedDef:
 		}
 	}
-	for _, p := range f.becomes {
-		if p != nil {
-			g.noteGrantedTriggers(p)
-		}
-	}
-}
-
-// noteGrantedTriggers notes the kinds of events the triggered abilities the effect grants may trigger on, for the permanents it may grant them to.
-func (g *Game) noteGrantedTriggers(p *parts) {
-	g.grantedTriggerKinds |= p.grantsTriggers
-	g.triggerKinds[zoneBattlefield] |= p.grantsTriggers
 }
 
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
@@ -732,7 +780,7 @@ func (g *Game) takeOut(id ObjectID) {
 		g.objects[id].gone = true
 		return
 	}
-	defer g.noteControlChanges(g.objects[id].zone == zoneBattlefield && g.hasConditionalEffects())() // an effect may last for as long as the permanent is there (611.2b)
+	defer g.noteControlChanges(g.objects[id].zone == zoneBattlefield && g.summary().conditional)() // an effect may last for as long as the permanent is there (611.2b)
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c

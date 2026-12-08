@@ -45,7 +45,6 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for _, kinds := range g.triggerKinds {
 		w.bits(uint64(kinds))
 	}
-	w.bits(uint64(g.grantedTriggerKinds))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
 	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text

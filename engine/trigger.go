@@ -278,6 +278,11 @@ func looksBack(e model.LeftZone) bool {
 // possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
 // in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
 // and not through hands and libraries: [NewCatalog] rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
+// On the battlefield, it also looks through the permanents if an effect may grant one such an ability now, as the [summary] of the generation counts them (613.1f).
+//
+// TODO(#155): a permanent that stays on the battlefield doesn't look back at an ability that a permanent that left in the batch granted it, such as a "dies" ability (603.10a), for two reasons:
+// the summary is the one after the batch, so the pre-filter doesn't look for it, and [Game.triggered] reads the abilities such a source has after the batch, which no longer include it.
+// Both need the table from before the batch. No card grants one.
 func (g *Game) possibleSources(b *batch) []possibleSource {
 	var sources []possibleSource
 	entered := ObjectID(len(g.objects)) // the first object that entered a zone in the batch: the later ones did too
@@ -286,14 +291,23 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		case model.EnteredZone:
 			entered = min(entered, e.Object)
 		case model.LeftZone:
-			if g.mayTrigger(e.Object, b.kinds) {
+			var granted model.EventKinds
+			if e.From == zoneBattlefield {
+				granted = g.lastKnownTriggerKinds(e.Object)
+			}
+			if g.mayTrigger(e.Object, b.kinds, granted) {
 				sources = append(sources, possibleSource{id: e.Object, zone: e.From, left: true})
 			}
 		default: // the other events move no object
 		}
 	}
+	granted := g.summary().grantedTriggers
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
-		if g.triggerKinds[z]&b.kinds == 0 {
+		kinds := g.triggerKinds[z]
+		if z == zoneBattlefield {
+			kinds |= granted
+		}
+		if kinds&b.kinds == 0 {
 			continue
 		}
 		owners := PlayerID(1) // any owner stands for all in a zone all players share
@@ -302,7 +316,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		}
 		for p := range owners {
 			for _, id := range *g.zoneList(z, p) {
-				if g.mayTrigger(id, b.kinds) {
+				if g.mayTrigger(id, b.kinds, granted) {
 					sources = append(sources, possibleSource{id: id, zone: z})
 				}
 			}
@@ -316,11 +330,29 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 }
 
 // mayTrigger reports whether the object may have a triggered ability that functions in the zone it is in, or last was in, and can trigger on the kinds of events:
-// one printed on its card, or, for a permanent, one an effect may grant it (613.1f). A permanent that left the battlefield was last there, so a granted "dies" ability counts.
-func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
+// one printed on its card, or, for a permanent, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
+// so a granted "dies" ability counts.
+func (g *Game) mayTrigger(id ObjectID, kinds, granted model.EventKinds) bool {
 	o := &g.objects[id]
 	c := &g.cards[o.card]
-	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone) || o.zone == zoneBattlefield && g.grantedTriggerKinds&kinds != 0
+	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone) || o.zone == zoneBattlefield && granted&kinds != 0
+}
+
+// lastKnownTriggerKinds returns the kinds of events the triggered abilities the permanent had as it left the battlefield can trigger on, granted ones included (603.10a, 608.2h):
+// what it had immediately before the event, but for what another move of the same event had already taken from it ([Game.takeOut]).
+//
+// TODO(#155): that is a known gap, not intended behavior: when two permanents leave together and one grants the other a "dies" ability, the grantee can lose it to the earlier move before its own
+// last known information is taken (603.10a).
+func (g *Game) lastKnownTriggerKinds(id ObjectID) model.EventKinds {
+	var kinds model.EventKinds
+	if c := g.objects[id].lastKnown; c != nil {
+		for _, h := range c.abilities {
+			if a, ok := h.def.(*triggeredDef); ok {
+				kinds |= a.t.Kinds()
+			}
+		}
+	}
+	return kinds
 }
 
 // delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, with what it was as it was created:

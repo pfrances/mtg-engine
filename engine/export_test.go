@@ -10,6 +10,7 @@ import (
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
 	testHookLayerCache = checkLayerCache
+	testHookSummary = checkSummary
 }
 
 // checkLayerCache checks the table of the battlefield read from the cache against the table computed again: a change to the game that the cache
@@ -26,6 +27,13 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 		if listed, want := r.c.keywords&listedKeywords, abilitiesKeywords(r.c); listed != want {
 			panic(fmt.Sprintf("the keywords of object %d (%s) index %b of its abilities' keywords, want %b", r.id, r.c.name, listed, want)) //nolint:forbidigo // as above
 		}
+	}
+}
+
+// checkSummary checks the summary of the generation, read from its cache, against the summary deduced again: the same changes that would leave the table stale leave it stale too.
+func checkSummary(g *Game, cached summary) {
+	if fresh := g.summarize(); cached != fresh {
+		panic(fmt.Sprintf("the summary is %+v, want %+v", cached, fresh)) //nolint:forbidigo // a stale summary is a bug the tests must stop on
 	}
 }
 
@@ -58,12 +66,12 @@ func sameCharacteristics(a, b characteristics) bool {
 		a.enchant == b.enchant
 }
 
-// UncheckedLayerCache has the tables of the battlefield read from the cache not be checked against those computed again, until the benchmark ends:
+// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches not be checked against those computed again, until the benchmark ends:
 // it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
 func UncheckedLayerCache(b *testing.B) {
 	b.Helper()
-	testHookLayerCache = nil
-	b.Cleanup(func() { testHookLayerCache = checkLayerCache })
+	testHookLayerCache, testHookSummary = nil, nil
+	b.Cleanup(func() { testHookLayerCache, testHookSummary = checkLayerCache, checkSummary })
 }
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.

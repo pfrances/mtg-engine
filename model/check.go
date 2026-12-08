@@ -387,7 +387,7 @@ func checkGrantedStatic(s Static) error {
 		}
 	}
 	if slices.ContainsFunc(s.Effect.Replacements, watchesItself) {
-		// TODO(#121): PR 5's summary of each generation, which would tell the engine an object was granted one without its reading the object's characteristics on every zone change.
+		// TODO(#154): the engine's summary of each generation would count a granted replacement that watches its own object, so that it finds one without reading the object's characteristics on every zone change.
 		return errors.New("a grant of a replacement effect that watches its own object's zone changes, which the engine looks for among its card's abilities only") // 113.6h, 614.12
 	}
 	return s.checkCasting(nil)

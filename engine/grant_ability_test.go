@@ -223,3 +223,82 @@ func mustEquipBearsWithInfinityFormula(t *testing.T, g *engine.Game) engine.Obje
 	wantPT(t, g, bears, 3, 4)
 	return bears
 }
+
+// TestRule603_10a_ACreatureThatDiesWithSupernaturalStaminasAbilityReturns checks 603.10a, 613.1f, 113.7: Grizzly Bears, which gained "When this creature dies,
+// return it to the battlefield tapped under its owner's control" from Supernatural Stamina, are sacrificed to cast Embrace Oblivion. The ability looks back at them
+// as they last were on the battlefield, so it triggers, and the Bears return tapped.
+func TestRule603_10a_ACreatureThatDiesWithSupernaturalStaminasAbilityReturns(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack)
+	mustResolveStack(t, g)
+
+	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{bears}}, engine.ColorBlack)
+	mustResolveStack(t, g)
+
+	returned, ok := hasCardNamed(g, g.Permanents(0), "Grizzly Bears")
+	if !ok {
+		t.Fatalf("Permanents(0) = %q, Graveyard(0) = %q, want Grizzly Bears returned", permanentNames(g, 0), names(g, g.Graveyard(0)))
+	}
+	if !isTapped(g, returned) {
+		t.Error("IsTapped(Grizzly Bears) = false, want it returned tapped")
+	}
+}
+
+// TestRule613_1f_EarthbindGainsAnAbilityThatTakesFlyingFromWhatItEnchants checks 613.1f, 604.2, 603.4, 613.7: Earthbind enters enchanting player 1's Archangel Avacyn, who flies,
+// so its ability deals her 2 damage and Earthbind gains "Enchanted creature loses flying", a static ability whose effect applies at once.
+// Rune of Flight, attached to her afterwards, is later: she flies again.
+func TestRule613_1f_EarthbindGainsAnAbilityThatTakesFlyingFromWhatItEnchants(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	avacyn := engine.PutOntoBattlefield(g, 1, "Archangel Avacyn")
+	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(engine.TargetObject(avacyn))}, engine.ColorRed)
+
+	mustResolveStack(t, g)
+
+	if got := g.Damage(avacyn); got != 2 {
+		t.Errorf("Damage(Archangel Avacyn) = %d, want 2", got)
+	}
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn enchanted by Earthbind")
+	runeOfFlight := engine.PutOntoBattlefield(g, 1, "Rune of Flight")
+	mustAttach(t, g, runeOfFlight, avacyn)
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, true, "Archangel Avacyn enchanted by Earthbind, then by Rune of Flight")
+}
+
+// TestRule611_2a_EarthbindsGrantedAbilityLastsAsLongAsEarthbindIsOnTheBattlefield checks 611.2a, 613.1f: what Earthbind gains is gained for as long as it is on the battlefield, not until end of turn,
+// so Archangel Avacyn it enchants still has no flying on a later turn.
+func TestRule611_2a_EarthbindsGrantedAbilityLastsAsLongAsEarthbindIsOnTheBattlefield(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	avacyn := engine.PutOntoBattlefield(g, 1, "Archangel Avacyn")
+	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(engine.TargetObject(avacyn))}, engine.ColorRed)
+	mustResolveStack(t, g)
+
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn enchanted by Earthbind, two turns later")
+}
+
+// TestRule603_4_EarthbindDealsNoDamageToACreatureWithoutFlying checks 603.4: Earthbind's "if enchanted creature has flying" is checked as it enters and as its ability would resolve,
+// so enchanting Grizzly Bears, which don't fly, deals no damage and the Bears survive.
+func TestRule603_4_EarthbindDealsNoDamageToACreatureWithoutFlying(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorRed)
+
+	mustResolveStack(t, g)
+
+	if got := g.Damage(bears); got != 0 {
+		t.Errorf("Damage(Grizzly Bears) = %d, want 0", got)
+	}
+	if _, ok := hasCardNamed(g, g.Permanents(1), "Grizzly Bears"); !ok {
+		t.Errorf("Permanents(1) = %q, want Grizzly Bears to survive", permanentNames(g, 1))
+	}
+}

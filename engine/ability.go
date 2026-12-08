@@ -3,7 +3,6 @@ package engine
 import (
 	"cmp"
 	"iter"
-	"slices"
 
 	"mtg-engine/model"
 )
@@ -161,7 +160,7 @@ type staticInForce struct {
 // (712.6e), after layer 1 (613.2): a copy's are what it copied (707.2).
 func (g *Game) staticsInForce() []staticInForce {
 	var statics []staticInForce
-	if !g.anyLayerSources() && !g.changesAbilities() {
+	if sum := g.summary(); !sum.layered && !sum.abilities {
 		for _, id := range g.battlefield {
 			for _, h := range g.faceUp(id).abilities {
 				if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) {
@@ -177,19 +176,6 @@ func (g *Game) staticsInForce() []staticInForce {
 		}
 	}
 	return statics
-}
-
-// changesAbilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b).
-func (g *Game) changesAbilities() bool {
-	for i := range g.effects {
-		if p := &g.effects[i].parts; p.loses || p.grants {
-			return true
-		}
-	}
-	return slices.ContainsFunc(g.battlefield, func(id ObjectID) bool {
-		p := g.objects[id].becomes
-		return p != nil && (p.loses || p.grants)
-	})
 }
 
 // onStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does

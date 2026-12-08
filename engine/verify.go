@@ -75,19 +75,6 @@ func (g *Game) checkCasting(source ObjectID, mods []model.ScopedRulesMod) bool {
 	return true
 }
 
-// checkGrants tells, if the game verifies, why the modifications the source creates as it resolves can't be applied, which no catalog could check,
-// and reports whether they can: they can't grant a static ability that modifies characteristics, whose effect the layers don't generate for a resolution's grant yet.
-// TODO(#121): PR 5's summary of each generation, which tells the fast path of [Game.characteristicsIn] that a resolution granted one.
-func (g *Game) checkGrants(source ObjectID, p *parts) bool {
-	if !p.grantsStatics {
-		return true
-	}
-	if g.check != nil {
-		g.check(fmt.Errorf("a modification %s creates: a grant of a static ability that modifies characteristics, which the engine doesn't generate yet", g.Name(source)))
-	}
-	return false
-}
-
 // unanswering has the game wait for every choice.
 type unanswering struct{}
 

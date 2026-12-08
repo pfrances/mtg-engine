@@ -73,8 +73,9 @@ type effect struct {
 //   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none;
-//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
-//   - a grant of a static ability that modifies characteristics makes nothing: see [Game.checkGrants].
+//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics.
+//
+// A static ability it grants that applies in a layer has its effect generated as the ability is gained ([Game.applyLayer]), from then on (613.1f, 604.2).
 func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
 	if len(c.Replacements) > 0 {
 		panic("a resolution's replacement effect, which the engine doesn't create yet (#123)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
@@ -85,9 +86,6 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	p := compileAll(c.Mods, you)
 	if p.reads != 0 {
 		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-	}
-	if !g.checkGrants(source, &p) {
-		return
 	}
 	var objects []ObjectID
 	if len(p.mods) > 0 {
@@ -117,7 +115,6 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	}
 	defer g.noteControlChanges(p.in(layerControl) || e.until.asLongAs != nil)()
 	g.effects = append(g.effects, e)
-	g.noteGrantedTriggers(&e.parts)
 	g.layersChanged()
 }
 
@@ -169,21 +166,6 @@ func (g *Game) inScope(e *effect, scope model.Scope, id ObjectID) bool {
 	return false
 }
 
-// hasControlEffects reports whether a continuous effect changes the controller of a permanent (613.1b).
-func (g *Game) hasControlEffects() bool {
-	return slices.ContainsFunc(g.effects, func(e effect) bool { return e.parts.in(layerControl) })
-}
-
-// hasConditionalEffects reports whether a continuous effect has a condition that decides whether it applies (611.2b). Effects are created and ended only
-// where the generation changes ([Game.layersChanged]), so it is deduced once for each generation.
-func (g *Game) hasConditionalEffects() bool {
-	if g.conditionalAt != g.generation+1 {
-		g.hasConditional = slices.ContainsFunc(g.effects, func(e effect) bool { return e.until.asLongAs != nil })
-		g.conditionalAt = g.generation + 1
-	}
-	return g.hasConditional
-}
-
 // holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
 func (g *Game) holds(e *effect, table []layeredRow) bool {
 	if e.until.asLongAs == nil {
@@ -199,7 +181,7 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again,
 // so a condition that something other than those changes must call this where it changes.
 func (g *Game) endLapsed() {
-	if !g.hasConditionalEffects() {
+	if !g.summary().conditional {
 		return
 	}
 	table := g.battlefieldLayers()
@@ -267,7 +249,7 @@ func (g *Game) unblockableBy(id ObjectID) model.Colors {
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of
 // their player's next turn, at the end of that one (611.2a).
 func (g *Game) endEffects() {
-	defer g.noteControlChanges(g.hasControlEffects())()
+	defer g.noteControlChanges(g.summary().control)()
 	g.effects = slices.DeleteFunc(g.effects, func(e effect) bool {
 		switch e.until.point {
 		case endOfTurn:

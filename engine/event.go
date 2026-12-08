@@ -7,7 +7,6 @@ import "mtg-engine/model"
 func (g *Game) record(e model.Event) {
 	g.events = append(g.events, e)
 	if g.simultaneousDepth == 0 {
-		g.before = nil
 		g.closeBatch()
 	}
 }
@@ -28,7 +27,9 @@ func (g *Game) endSimultaneous() {
 // closeBatch checks the batch of events that just happened for the triggered abilities they trigger (603.2), which wait to be put on the stack, then forgets the events;
 // what was attached to a permanent that left then becomes unattached ([Game.unattachFromLeft]).
 // Checking as the batch closes, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10).
+// The battlefield as the batch's replacement effects read it ([Game.beforeEvent]) is the batch's own: a later event reads the battlefield as it is then (614.4).
 func (g *Game) closeBatch() {
+	g.before = nil
 	events := g.events
 	g.events = nil // a batch of its own for what triggered, which keeps the events
 	triggered := g.triggered(events)

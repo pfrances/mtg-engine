@@ -24,7 +24,7 @@ import (
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield stack exile combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds grantedTriggerKinds triggerings -catalog effects effectsMade clock -layerSourcesAt -hasLayerSources -conditionalAt -hasConditional -generation -layerCache " +
+		"pending delayed triggerKinds triggerings -catalog effects effectsMade clock -derived " +
 		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",
@@ -33,7 +33,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.counterStamp":        "kind at",
 	"engine.card":                "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"engine.entry":               "face -forms -castAsItself",
-	"engine.face":                "CopiableValues -abilities -keywords watchesItself -additional -layeredIn -becomes",
+	"engine.face":                "CopiableValues -abilities -keywords watchesItself -additional -layeredIn -controls -grantsTriggers -becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
 	"model.ManaAbility":          "-Cost Kind Mana Damage",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
