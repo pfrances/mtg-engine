@@ -46,8 +46,10 @@ type staticDef struct {
 	rules        []model.ScopedRulesMod
 	replacements []model.ReplacementEffect
 	zones        model.ZoneSet
+	// cda reports whether it is a characteristic-defining ability (604.3): its effect applies first in its layer (613.3), and depends on no other effect but such a one's (613.8a(c)).
+	cda bool
 	// self reports whether its replacement effects apply to its object only: a card's own ([model.CopiableValues].Replacements, 113.6b, 113.6h).
-	// TODO(#121): a property of the replacement itself, once [model.Static] says the zones it functions in.
+	// TODO(#121): a property of the replacement itself, a [model.Replacement] that says it applies to This (PR 4b), in a [model.Static] that functions in every zone.
 	self bool
 }
 
@@ -79,6 +81,8 @@ type abilityKey struct {
 type held struct {
 	def abilityDef
 	key abilityKey
+	// grantedAt is the timestamp of the effect that grants it (613.7a); 0 for one printed.
+	grantedAt int
 }
 
 // compileAbility returns what the ability does, an ability of a face whose abilities usually function in the zones (113.6).
@@ -91,18 +95,22 @@ func compileAbility(a model.Ability, usual model.ZoneSet) abilityDef {
 	case model.TriggeredAbility:
 		return &triggeredDef{t: &a, zones: cmp.Or(a.Zones(), usual)}
 	case model.Static:
-		return compileStaticAbility(a.Effect, model.NewZoneSet(zoneBattlefield))
+		return compileStaticAbility(a, usual)
 	case model.SpellAbility:
 		return &spellDef{does: &a.Effect}
 	}
 	return nil
 }
 
-// compileStaticAbility returns the static ability that generates the continuous effect, functioning in the zones (113.6).
-func compileStaticAbility(c model.Continuous, zones model.ZoneSet) *staticDef {
-	s := &staticDef{rules: c.Rules, replacements: c.Replacements, zones: zones}
+// compileStaticAbility returns the static ability, which functions in the zones it says, or the usual ones (113.6), or everywhere if it is characteristic-defining (113.6a).
+func compileStaticAbility(a model.Static, usual model.ZoneSet) *staticDef {
+	c := a.Effect
+	s := &staticDef{rules: c.Rules, replacements: c.Replacements, zones: cmp.Or(a.Zones, usual), cda: a.CharacteristicDefining}
+	if s.cda {
+		s.zones = model.EveryZone
+	}
 	if len(c.Mods) > 0 {
-		s.effect = compileStatic(objectsOf(c.Objects), c.Mods)
+		s.effect = compileStatic(objectsOf(c.Objects), c.Mods, s.cda)
 	}
 	return s
 }

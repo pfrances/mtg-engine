@@ -88,6 +88,19 @@ func chromaticLantern() *model.OracleCard {
 	})
 }
 
+// {T}: Add {C}.
+// {T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step.
+// Left out: the damage ability, as the engine has no restriction to the end of combat step.
+func desert() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Desert", Types: model.NewTypeSet(model.CardTypeLand), Subtypes: model.ListOf("Desert"),
+		Oracle: "{T}: Add {C}.\n{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step.",
+		Abilities: []model.Ability{
+			model.AddsMana(model.Mana{model.ColorColorless: 1}),
+		},
+	})
+}
+
 // {T}: Add one mana of any color that a land an opponent controls could produce.
 func fellwarStone() *model.OracleCard {
 	return manaRock("Fellwar Stone", 2, model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor})

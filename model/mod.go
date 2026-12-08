@@ -55,6 +55,11 @@ type AddTypes struct{ Types TypeSet }
 
 func (AddTypes) isMod() {}
 
+// AddSubtypes is "is a [subtype] in addition to its other types" (613.1d): Kudo's "are Bears in addition to their other types".
+type AddSubtypes struct{ Subtypes List[string] }
+
+func (AddSubtypes) isMod() {}
+
 // GainControl is "gain control of [objects]" (613.1b): the objects change to the controller of the effect, the player its text calls "you" (109.5).
 type GainControl struct{}
 
@@ -69,6 +74,11 @@ func (LoseAll) isMod() {}
 type AddKeywords struct{ Keywords KeywordSet }
 
 func (AddKeywords) isMod() {}
+
+// LoseKeywords is "loses [keywords]" (613.1f): the object loses every instance of each of the keyword abilities (113.10b), Colossus Hammer's "loses flying".
+type LoseKeywords struct{ Keywords KeywordSet }
+
+func (LoseKeywords) isMod() {}
 
 // AddToxic gives the object toxic N (702.164a), which adds to its total toxic value (702.164b).
 type AddToxic struct{ N int }

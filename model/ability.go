@@ -16,9 +16,27 @@ func (SpellAbility) isAbility()     {} // 113.3a
 
 // Static is a static ability (113.3d, 604.1): the continuous effect it generates while it functions (604.2), which applies in the layers its Mods are in,
 // modifies the rules of the game with its Rules (613.11), or replaces events with its Replacements (614).
-// It functions on the battlefield (113.6). Its Objects is a [Matching], read as the layers apply it (611.3a), and its Rules have no scope.
+// Its Objects is a [Matching], read as the layers apply it (611.3a), and its Rules have no scope.
 type Static struct {
 	Effect Continuous
+	// Zones are the zones it functions in when it says so (113.6b-f), or when a rule says so for what it does, as [ThisSpellHas] (113.6e); zero is the usual ones (113.6):
+	// the battlefield for a permanent's, the stack for an instant's or sorcery's.
+	Zones ZoneSet
+	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3, 604.3a): printed on the card, it defines the subtypes, power or toughness of
+	// its own object alone, unconditionally. It functions everywhere (113.6a), so it has no Zones, and applies before the other effects of its layer (613.3), in 7a for power
+	// and toughness (613.4a).
+	CharacteristicDefining bool
+}
+
+// PowerAndToughnessEqualTo returns "[This object]'s power and toughness are each equal to [a number]" (Nightmare), a characteristic-defining ability (604.3a)
+// whose number is read as the layers apply: the view sees the game from the object, for the player whose "you" it is, its controller, or its owner outside the battlefield
+// and the stack (109.5, 108.4a). It reads the battlefield as a [Continuous]'s Objects does.
+func PowerAndToughnessEqualTo(n func(v View) int) Static {
+	pt := func(v View, _ Object) PT { return PT{Power: n(v), Toughness: n(v)} }
+	return Static{
+		Effect:                 Continuous{Objects: Matching{Filter: ObjectFilter{This: true}}, Mods: []Mod{SetPT{PT: Dynamic(pt)}}},
+		CharacteristicDefining: true,
+	}
 }
 
 // SpellAbility is the spell ability of an instant or sorcery (113.3a): what it does as it resolves (608.2). An instant or sorcery has exactly one, where it is printed.
@@ -28,7 +46,9 @@ type SpellAbility struct {
 
 // GrantAbility gives the object the ability (613.1f), in layer 6, as an ability of its own: "Enchanted creature has '{T}: This creature deals 1 damage to any target.'".
 // The object that has it is its source (113.7), and its controller its "you" (109.5): "this creature" is the enchanted creature, not the Aura.
-// A spell ability can't be granted; nor yet a static ability that modifies characteristics, nor a triggered ability.
+// A static ability granted is generated in layer 6 as it is gained, so its effect applies from then on, with the later of its object's timestamp and the grant's (613.7a):
+// Rune of Flight's "Equipped creature has flying". A spell ability can't be granted; nor yet a triggered ability, a static ability that changes control, types or the base power and toughness
+// or grants an ability in turn (see [checkMod]), or one that modifies characteristics and that a resolution grants, which creates no effect.
 type GrantAbility struct{ Ability Ability }
 
 func (GrantAbility) isMod() {}

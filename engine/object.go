@@ -196,9 +196,10 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 
 // characteristicsIn returns the characteristics the object has in the state, in layers: its own, or those it would have in another (613.1):
 // as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
-// The continuous effects that exist apply to it as they would there, and its own as the state generates them ([Game.layeredEffects]).
+// The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
+// and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.anyLayerSources() && len(g.copiable(id, st.form).SelfGrants) == 0 && st.becomes == nil && st.copiedFace == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
+	if !g.anyLayerSources() && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -259,12 +260,12 @@ func (g *Game) battlefieldLayers() []layeredRow {
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-// (a [model.Continuous] with Mods, or a grant to itself): while none does, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
+// there (a [model.Continuous] with Mods): while none does, and no resolution grants one, which none can yet, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
 // It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 func (g *Game) anyLayerSources() bool {
 	if g.layerSourcesAt != g.generation+1 {
-		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).inLayers() })
+		g.hasLayerSources = slices.ContainsFunc(g.battlefield, func(id ObjectID) bool { return g.faceUp(id).layeredIn.Has(zoneBattlefield) })
 		g.layerSourcesAt = g.generation + 1
 	}
 	return g.hasLayerSources

@@ -39,8 +39,6 @@ type CopiableValues struct {
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".
 	Own CastRules
-	// SelfGrants are what it gives itself as long as a condition holds, which function on the stack (113.6e): "This spell has flash as long as you control a Merfolk".
-	SelfGrants []SelfGrant
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
 	Cast CastFunc
 	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with what it allows: Rout's {2} for casting it as though it had flash.
@@ -66,6 +64,14 @@ func (v *CopiableValues) Spell() (spell Effect, ok bool) {
 		}
 	}
 	return Effect{}, false
+}
+
+// UsualZones returns the zones its abilities function in unless they say others (113.6): the battlefield for a permanent's, the stack for an instant's or sorcery's.
+func (v *CopiableValues) UsualZones() ZoneSet {
+	if !v.Types.IsPermanent() {
+		return NewZoneSet(ZoneStack)
+	}
+	return NewZoneSet(ZoneBattlefield)
 }
 
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.

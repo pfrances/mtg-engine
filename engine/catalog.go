@@ -75,24 +75,14 @@ func newFace(v model.CopiableValues) *face {
 func (f *face) build(v model.CopiableValues) {
 	f.CopiableValues = v
 	f.additional = costOf(v.AdditionalCost)
-	usual := model.NewZoneSet(zoneBattlefield) // 113.6
-	if !v.Types.IsPermanent() {
-		usual = model.NewZoneSet(zoneStack)
-	}
 	for _, a := range v.Abilities {
-		h := f.add(compileAbility(a, usual))
+		h := f.add(compileAbility(a, v.UsualZones()))
 		if s, ok := h.def.(*staticDef); ok && len(s.effect.parts.mods) > 0 {
-			f.layered = append(f.layered, layeredStatic{key: h.key, s: s})
+			f.layeredIn |= s.zones
 		}
 	}
-	for _, grant := range v.SelfGrants {
-		s := &staticDef{zones: model.NewZoneSet(zoneBattlefield, zoneStack)} // 113.6e
-		objects := func(v model.View, o model.Object) bool { return o.ID == v.Source() && grant.AsLongAs(v) }
-		s.effect = compileStatic(objects, []model.Mod{model.AddKeywords{Keywords: grant.Keywords}})
-		f.granted = append(f.granted, layeredStatic{key: f.add(s).key, s: s})
-	}
 	if len(v.Replacements) > 0 {
-		own := &staticDef{self: true, zones: model.NewZoneSet(zoneLibrary, zoneHand, zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand)} // 113.6b, 113.6h
+		own := &staticDef{self: true, zones: model.EveryZone} // 113.6b, 113.6h
 		for _, r := range v.Replacements {
 			own.replacements = append(own.replacements, r)
 		}

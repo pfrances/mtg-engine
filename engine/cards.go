@@ -14,24 +14,17 @@ var ErrUnknownCard = errors.New("card not in the catalog")
 type face struct {
 	model.CopiableValues
 
-	// abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed; then a grant to itself
-	// and its own replacement effects. A basic land's intrinsic mana ability counts (305.6).
+	// abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed; then its own replacement effects.
+	// A basic land's intrinsic mana ability counts (305.6).
 	abilities []held
 	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into
-	// layered are its static abilities that modify characteristics, which apply on the battlefield, and granted its grants to itself ([model.SelfGrant]),
-	// which apply on the stack too (113.6e): entries of abilities, which the layers read here.
-	// TODO(#121): the layers read the abilities of each object, in the zones they function in.
-	layered, granted []layeredStatic
+	// layeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent has one,
+	// has its characteristics computed alone ([Game.characteristicsIn]).
+	layeredIn model.ZoneSet
 	// becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost].Becomes), in the order of [model.CopiableValues].AlternativeCosts;
 	// nil for one that makes it nothing. Each is the same effect in every table of the layers.
 	becomes []*parts
-}
-
-// layeredStatic is a static ability of a face that modifies characteristics: its entry of the face's abilities, by its key, and what it does.
-type layeredStatic struct {
-	key abilityKey
-	s   *staticDef
 }
 
 // entry is a card of a [Catalog] or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.
@@ -81,6 +74,3 @@ type formFace struct {
 	face *face
 	kind model.FormKind
 }
-
-// inLayers reports whether the card has a static ability that applies in a layer (613.1), which a grant to itself is on the battlefield.
-func (f *face) inLayers() bool { return len(f.layered) > 0 || len(f.granted) > 0 }

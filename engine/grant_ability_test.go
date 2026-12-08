@@ -23,8 +23,9 @@ func mustEnchantWithFireWhip(t *testing.T, g *engine.Game) (bears, whip engine.O
 	return bears, whip
 }
 
-// activations returns the indexes of the abilities of the permanent that the player may activate, as [engine.Game.Actions] lists them.
-func activations(g *engine.Game, p engine.PlayerID, id engine.ObjectID) []int {
+// activations returns the indexes of the abilities of the permanent that its controller may activate, as [engine.Game.Actions] lists them.
+func activations(g *engine.Game, id engine.ObjectID) []int {
+	p, _ := g.Controller(id)
 	var abilities []int
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
@@ -41,7 +42,7 @@ func TestRule613_1f_FireWhipGivesItsCreatureATapAbility(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears, whip := mustEnchantWithFireWhip(t, g)
-	if got, want := activations(g, 0, bears), []int{0}; !slices.Equal(got, want) {
+	if got, want := activations(g, bears), []int{0}; !slices.Equal(got, want) {
 		t.Fatalf("abilities of Grizzly Bears to activate = %v, want %v", got, want)
 	}
 	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
@@ -71,13 +72,13 @@ func TestRule613_7_DressDownRemovesTheAbilityFireWhipGives(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears, whip := mustEnchantWithFireWhip(t, g)
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	if got := activations(g, 0, bears); len(got) != 0 {
+	if got := activations(g, bears); len(got) != 0 {
 		t.Errorf("abilities of Grizzly Bears to activate = %v, want none", got)
 	}
 	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrNoActivatedAbility) {
 		t.Errorf("ActivateAbility(0, Grizzly Bears, 0) error = %v, want %v", err, engine.ErrNoActivatedAbility)
 	}
-	if got, want := activations(g, 0, whip), []int{1}; !slices.Equal(got, want) {
+	if got, want := activations(g, whip), []int{1}; !slices.Equal(got, want) {
 		t.Errorf("abilities of Fire Whip to activate = %v, want %v: its own sacrifice ability", got, want)
 	}
 }
@@ -95,4 +96,71 @@ func TestRule607_5_TwoChromaticLanternsGiveALandTwoManaAbilitiesOfTheirOwn(t *te
 	if total, distinct := engine.ManaAbilityKeys(g, forest); total != 3 || distinct != 3 {
 		t.Errorf("the Forest has %d mana abilities of %d distinct instances, want 3 of 3", total, distinct)
 	}
+}
+
+// mustAttach attaches the Aura or Equipment to the permanent, as a spell or ability would, which gives it a new timestamp (613.7e).
+func mustAttach(t *testing.T, g *engine.Game, id, to engine.ObjectID) {
+	t.Helper()
+
+	if !engine.Attach(g, id, to) {
+		t.Fatalf("Attach(%s, %s) = false, want it attached", g.Name(id), g.Name(to))
+	}
+}
+
+// TestRule613_7a_RuneOfFlightGivesTheHammerAnAbilityWithItsOwnTimestamp checks 613.7a, 613.1f, 113.10b, the example of 613.7a: Rune of Flight, attached to Colossus Hammer,
+// grants it "Equipped creature has flying", whose effect has Rune of Flight's timestamp, the later. Archangel Avacyn, equipped with the Hammer, then Gravity Sphere,
+// "All creatures lose flying", then the Rune: in layer 6 she loses her flying to the Hammer and to the Sphere, then gains it from the granted ability, and she is 14/14.
+func TestRule613_7a_RuneOfFlightGivesTheHammerAnAbilityWithItsOwnTimestamp(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	avacyn := engine.PutOntoBattlefield(g, 0, "Archangel Avacyn")
+	hammer := engine.PutOntoBattlefield(g, 0, "Colossus Hammer")
+	mustAttach(t, g, hammer, avacyn)
+	engine.PutOntoBattlefield(g, 1, "Gravity Sphere")
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn with the Hammer, under Gravity Sphere")
+	aura := engine.PutOntoBattlefield(g, 0, "Rune of Flight")
+	mustAttach(t, g, aura, hammer)
+
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, true, "Archangel Avacyn with the Hammer enchanted by Rune of Flight, under Gravity Sphere")
+	wantPT(t, g, avacyn, 14, 14)
+}
+
+// TestRule613_7a_AnAbilityGrantedInLayer6AppliesInItsPlaceAmongTheOthers checks 613.7, 613.7a, 613.1f: the effect of the ability Rune of Flight grants Colossus Hammer
+// is generated in layer 6, once the Rune's part has applied, and applies there before Gravity Sphere's, which is later: Archangel Avacyn doesn't fly.
+func TestRule613_7a_AnAbilityGrantedInLayer6AppliesInItsPlaceAmongTheOthers(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	avacyn := engine.PutOntoBattlefield(g, 0, "Archangel Avacyn")
+	hammer := engine.PutOntoBattlefield(g, 0, "Colossus Hammer")
+	mustAttach(t, g, hammer, avacyn)
+	aura := engine.PutOntoBattlefield(g, 0, "Rune of Flight")
+	mustAttach(t, g, aura, hammer)
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, true, "Archangel Avacyn with the Hammer enchanted by Rune of Flight")
+	engine.PutOntoBattlefield(g, 1, "Gravity Sphere")
+
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn once Gravity Sphere, the latest, is there")
+}
+
+// TestRule613_7a_TheHammerAttachedAgainKeepsItsOwnAbilityBeforeTheGrantedOne checks 613.7a, second sentence, 613.7e: Colossus Hammer, enchanted by Rune of Flight,
+// is attached to Grizzly Bears and receives a new timestamp, later than the Rune's: both its abilities have it, in the same relative order, so the Bears lose flying,
+// then gain it, and fly. Archangel Avacyn, unequipped, is 4/4 and loses her flying to Gravity Sphere, which is later than her.
+func TestRule613_7a_TheHammerAttachedAgainKeepsItsOwnAbilityBeforeTheGrantedOne(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	avacyn := engine.PutOntoBattlefield(g, 0, "Archangel Avacyn")
+	hammer := engine.PutOntoBattlefield(g, 0, "Colossus Hammer")
+	mustAttach(t, g, hammer, avacyn)
+	engine.PutOntoBattlefield(g, 1, "Gravity Sphere")
+	aura := engine.PutOntoBattlefield(g, 0, "Rune of Flight")
+	mustAttach(t, g, aura, hammer)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustAttach(t, g, hammer, bears)
+
+	wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears with the Hammer, attached after the Rune")
+	wantPT(t, g, bears, 12, 12)
+	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn under Gravity Sphere")
+	wantPT(t, g, avacyn, 4, 4)
 }

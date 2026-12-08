@@ -29,6 +29,9 @@ func (z Zone) IsShared() bool {
 // ZoneSet is a set of zones, such as those an ability functions in (113.6); its zero value is the empty set.
 type ZoneSet uint8
 
+// EveryZone is the set of every zone (400.1).
+const EveryZone ZoneSet = 1<<(ZoneCommand+1) - 1<<ZoneLibrary
+
 // NewZoneSet returns the set of the zones.
 func NewZoneSet(zones ...Zone) ZoneSet {
 	var s ZoneSet

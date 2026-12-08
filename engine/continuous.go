@@ -73,7 +73,8 @@ type effect struct {
 //   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none;
-//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics.
+//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
+//   - a grant of a static ability that modifies characteristics makes nothing: see [Game.checkGrants].
 func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
 	if len(c.Replacements) > 0 {
 		panic("a resolution's replacement effect, which the engine doesn't create yet (#123)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
@@ -82,8 +83,11 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
 	p := compileAll(c.Mods, you)
-	if p.reads {
+	if p.reads != 0 {
 		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+	}
+	if !g.checkGrants(source, &p) {
+		return
 	}
 	var objects []ObjectID
 	if len(p.mods) > 0 {
@@ -116,8 +120,12 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	g.layersChanged()
 }
 
-// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a).
+// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,
+// which it is in whatever zone the ability functions (113.6).
 func zonesOf(m model.Matching) model.ZoneSet {
+	if m.Filter.This {
+		return model.EveryZone
+	}
 	return cmp.Or(m.Zones, model.NewZoneSet(zoneBattlefield))
 }
 
@@ -274,12 +282,18 @@ func (g *Game) endEffects() {
 
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
 // it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
-// The effects of a layer are those of resolutions and those of the static abilities of the permanents of the table that still have them (604.2);
-// see [Game.applyLayer].
+// The effects of a layer are those of resolutions, and those of the static abilities each object of the table has in its zone (604.2, 113.6), which are generated
+// once layer 1 has given it the abilities it copies (613.2); see [Game.applyLayer].
 func (g *Game) applyLayers(table []layeredRow) {
 	effects := g.layeredEffects(table)
-	for l := layerCopy; l <= layerPTSwitch; l++ {
-		g.applyLayer(l, table, effects)
+	g.applyLayer(layerCopy, table, &effects)
+	effects = g.addStatics(table, effects, nil)
+	slices.SortStableFunc(effects, byStamp)
+	for l := layerControl; l <= layerPTSwitch; l++ {
+		// The effects of the static abilities granted in layer 6 stay where it appended them: their parts in layer 7c add up in any order,
+		// and [model.OracleCard.Check] rejects a granted static ability with a part in layer 7a, 7b or 7d.
+		// TODO(#121): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
+		g.applyLayer(l, table, &effects)
 		if l == layerPTModify {
 			g.applyCounters(table)
 		}
@@ -316,14 +330,13 @@ func (g *Game) applyCounters(table []layeredRow) {
 // layeredEffect is a continuous effect that applies to a table: one a resolution generated, one a static ability of the permanent on a row of the table does,
 // what its cast made the object on a row, or a counter on it. It has a part in each layer some of its modifications are in (613.6).
 type layeredEffect struct {
-	timestamp int
-	parts     *parts
-	source    int // the row of the static ability's permanent; -1 for one that has started, as a resolution's has
-	// key is the static ability's, which its permanent has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
+	stamp  stamp
+	parts  *parts
+	source int // the row of the object whose static ability it is, or that its cast made what it is; -1 for a resolution's
+	// key is the static ability's, which its object has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
 	key     abilityKey
 	effect  effectID
 	objects func(v model.View, o model.Object) bool // what a static ability's text indicates (611.3a); nil for one that has started
-	you     PlayerID                                // whom a static ability's text calls "you": its permanent's controller, or the one who controls or would cast the spell it is a grant of
 	// started reports whether the effect has started to apply, in the first layer it has a part in. From then on it applies to the same objects,
 	// affected, even once its source has lost its abilities (613.6), and exists, as it was then, which a static ability's does while its permanent has it (604.2).
 	started  bool
@@ -334,9 +347,41 @@ type layeredEffect struct {
 	seen *reach
 }
 
-// layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
-// Each row's own effects are those its state generates: the static abilities of the face it has up, on the battlefield (604.2, 712.6e),
-// its grants to itself on the battlefield and the stack (113.6e), which the spell a player would cast is on (601.3d), and what its cast made it (702.103b).
+// stamp is an effect's place in the order its layer applies the effects in (613.7). The effects of characteristic-defining abilities apply first (613.3, 613.4a),
+// then the others by timestamp, then, for a static ability's effect, by the timestamp of the effect that granted the ability, 0 if it is printed. A static ability's effect
+// has its object's timestamp, or the grant's if that is later (613.7a), so that an object's own static abilities apply before those granted to it at the same timestamp,
+// which apply in the order they were granted, as their relative order remains (613.7a). At equal values, a static ability's effect applies before what its object's
+// cast made it and its keyword counters, and two effects in the order they are generated, which is the order printed for an object's own static abilities (a stable sort).
+type stamp struct {
+	// cda reports whether the effect is a characteristic-defining ability's (604.3).
+	cda           bool
+	at, grantedAt int
+	// made reports whether the effect is what its object's cast or copy made it, or one of its keyword counters, rather than a static ability's.
+	made bool
+}
+
+// compare orders the stamps as their effects apply: a negative number if a's applies first.
+func (a stamp) compare(b stamp) int {
+	return cmp.Or(firstIf(a.cda, b.cda), cmp.Compare(a.at, b.at), cmp.Compare(a.grantedAt, b.grantedAt), firstIf(!a.made, !b.made))
+}
+
+// firstIf orders two effects by a property that the one that has it applies first with: a negative number if only a has it.
+func firstIf(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return -1
+	default:
+		return 1
+	}
+}
+
+// byStamp orders the effects as their layers apply them (613.7).
+func byStamp(a, b layeredEffect) int { return a.stamp.compare(b.stamp) }
+
+// layeredEffects returns the effects that apply to the table that come from no ability, in timestamp order (613.7): those of resolutions, and each row's own that its state
+// generates, what its cast made it (702.103b), what it copies (707.5), and its keyword counters (613.1f). Those of static abilities are added once layer 1 has applied ([Game.addStatics]).
 func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 	var effects []layeredEffect
 	for i := range g.effects {
@@ -346,24 +391,12 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		for j, r := range table {
 			affected[j] = slices.Contains(e.objects, r.id)
 		}
-		effects = append(effects, layeredEffect{timestamp: e.timestamp, parts: &e.parts, source: -1, effect: e.id, started: true, exists: true, affected: affected})
+		effects = append(effects, layeredEffect{stamp: stamp{at: e.timestamp}, parts: &e.parts, source: -1, effect: e.id, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
 		if o.gone || o.ability != nil {
 			continue
-		}
-		// The face that is up is the one whose abilities apply (712.6e), the face a spell is cast as (712.8c); "you" is its controller (109.5).
-		def, you := g.copiable(r.id, r.st.form), r.st.controller
-		if r.st.zone == zoneBattlefield {
-			for _, l := range def.layered {
-				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, key: l.key, parts: &l.s.effect.parts, objects: l.s.effect.objects, you: you})
-			}
-		}
-		if r.st.zone == zoneBattlefield || r.st.zone == zoneStack {
-			for _, l := range def.granted {
-				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, key: l.key, parts: &l.s.effect.parts, objects: l.s.effect.objects, you: you})
-			}
 		}
 		if r.st.becomes != nil {
 			effects = append(effects, becoming(r.st.becomes, o.timestamp, i, len(table)))
@@ -374,33 +407,77 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		}
 		effects = append(effects, o.keywordCounterEffects(i, len(table))...)
 	}
-	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
+	slices.SortStableFunc(effects, byStamp)
+	return effects
+}
+
+// addStatics returns the effects with those the static abilities generate that each object of the table has, as the layers have made it so far, in the zone it is in
+// (604.2, 113.6): the abilities of the face it has up (712.6e), or the face a spell is cast as (712.8c), or those it copies (613.2), on the battlefield, and its grants to itself
+// on the stack, where the spell a player would cast is (113.6e, 601.3d); and those granted to it in layer 6 as they are (613.1f), each stamped with its grant (613.7a).
+// It reads the rows for which rows is true, every row if it is nil, and adds no effect that is already there; it leaves the order of the effects to its caller.
+func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bool) []layeredEffect {
+	for i, r := range table {
+		if rows != nil && !rows[i] {
+			continue
+		}
+		o := &g.objects[r.id]
+		if o.gone || o.ability != nil {
+			continue
+		}
+		for h, s := range staticsIn(r.c, r.st.zone) {
+			if len(s.effect.parts.mods) == 0 || slices.ContainsFunc(effects, func(e layeredEffect) bool { return e.source == i && e.key == h.key }) {
+				continue
+			}
+			at := stamp{cda: s.cda, at: max(o.timestamp, h.grantedAt), grantedAt: h.grantedAt}
+			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.key, parts: &s.effect.parts, objects: s.effect.objects})
+		}
+	}
 	return effects
 }
 
 // applyLayer applies the layer to the table: the part each effect has in it, in timestamp order (613.7), except that an effect waits for those it
-// depends on (613.8): see [Game.nextToApply].
-func (g *Game) applyLayer(l layer, table []layeredRow, effects []layeredEffect) {
-	var small [8]*layeredEffect
+// depends on (613.8): see [Game.nextToApply]. In layer 6, the effects of the static abilities a part grants are generated as it applies (613.1f, 613.7a):
+// those of them with a part in layer 6 apply there too, in their place in timestamp order.
+// The effects are in timestamp order as it begins, but for those of the static abilities layer 6 granted, which it appends and which come after in layer 7c (see [Game.applyLayers]).
+func (g *Game) applyLayer(l layer, table []layeredRow, effects *[]layeredEffect) {
+	var small [8]int
 	pending := small[:0]
-	for i := range effects {
-		effects[i].seen = nil // the previous layer changed the table
-		if effects[i].parts.in(l) {
-			pending = append(pending, &effects[i])
+	for i := range *effects {
+		(*effects)[i].seen = nil // the previous layer changed the table
+		if (*effects)[i].parts.in(l) {
+			pending = append(pending, i)
 		}
 	}
 	for len(pending) > 0 {
 		k := 0
 		if len(pending) > 1 {
-			k = g.nextToApply(l, pending, table)
+			k = g.nextToApply(l, *effects, pending, table)
 		}
 		e := pending[k]
 		pending = slices.Delete(pending, k, k+1)
-		g.applyPart(e, l, table)
+		g.applyPart(&(*effects)[e], l, table)
+		if l == layerAbility && (*effects)[e].parts.grantsStatics && (*effects)[e].exists {
+			n := len(*effects)
+			*effects = g.addStatics(table, *effects, (*effects)[e].affected)
+			for added := n; added < len(*effects); added++ {
+				if (*effects)[added].parts.in(l) {
+					pending = insertByStamp(*effects, pending, added)
+				}
+			}
+		}
 		for _, p := range pending {
-			p.seen = nil // the table changed
+			(*effects)[p].seen = nil // the table changed
 		}
 	}
+}
+
+// insertByStamp returns the pending effects with the effect at index added among them, after those whose stamps aren't later than its own (613.7).
+func insertByStamp(effects []layeredEffect, pending []int, added int) []int {
+	at := len(pending)
+	for at > 0 && effects[pending[at-1]].stamp.compare(effects[added].stamp) > 0 {
+		at--
+	}
+	return slices.Insert(pending, at, added)
 }
 
 // reachOn is [Game.reach] for the table as it is, which it keeps until a part applies to it.
@@ -416,7 +493,7 @@ func (g *Game) reachOn(e *layeredEffect, table []layeredRow) reach {
 // which is evaluated again after each one applies (613.8b-c). It looks only as far as it must: an effect that can't depend on any is taken at once, and
 // the table with another's part applied is made once, and only if that part affects a row. When each depends on another, there is a dependency loop; the first of those in a loop
 // is the one that applies then, so that they apply in timestamp order (613.8b), the effects that depend on them waiting.
-func (g *Game) nextToApply(l layer, pending []*layeredEffect, table []layeredRow) int {
+func (g *Game) nextToApply(l layer, effects []layeredEffect, pending []int, table []layeredRow) int {
 	n := len(pending)
 	type applied struct {
 		done  bool
@@ -425,12 +502,12 @@ func (g *Game) nextToApply(l layer, pending []*layeredEffect, table []layeredRow
 	hypotheticals := make([]applied, n)
 	depends := func(i, j int) bool {
 		if !hypotheticals[j].done {
-			hypotheticals[j] = applied{done: true, table: g.applied(pending[j], l, table)}
+			hypotheticals[j] = applied{done: true, table: g.applied(&effects[pending[j]], l, table)}
 		}
-		return hypotheticals[j].table != nil && g.dependsOn(pending[i], l, table, hypotheticals[j].table)
+		return hypotheticals[j].table != nil && g.dependsOn(&effects[pending[i]], &effects[pending[j]], l, table, hypotheticals[j].table)
 	}
-	for i, a := range pending {
-		if !a.canDepend(l) {
+	for i, k := range pending {
+		if !effects[k].canDepend(l) {
 			return i
 		}
 		waits := false
@@ -464,9 +541,10 @@ func (g *Game) nextToApply(l layer, pending []*layeredEffect, table []layeredRow
 }
 
 // canDepend reports whether the effect may depend on another one in the layer: one that has started doesn't, which applies to
-// the same objects and exists as it did (613.6), unless what it does reads them, as the power and toughness a static ability sets in 7b with a [model.Dynamic] value.
+// the same objects and exists as it did (613.6), unless what it does in the layer reads the game (613.8a), as the power and toughness a static ability sets
+// with a [model.Dynamic] value, in 7a or 7b.
 func (e *layeredEffect) canDepend(l layer) bool {
-	return !e.started || l == layerPTSet && e.exists && e.parts.reads
+	return !e.started || e.exists && e.parts.reads.Has(l)
 }
 
 // applied returns the table with the effect's part in the layer applied, to see what that changes (613.8a): the effect itself and the table stay as they are.
@@ -490,9 +568,10 @@ func (g *Game) applied(e *layeredEffect, l layer, table []layeredRow) []layeredR
 
 // dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
 // would change the existence of a, what it applies to, or what it does to the things it applies to. An effect that has started applies to the same
-// objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then.
-func (g *Game) dependsOn(a *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
-	if !a.canDepend(l) {
+// objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then. An effect of a characteristic-defining ability depends
+// only on another such one, and another effect not on one (613.8a(c)).
+func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
+	if !a.canDepend(l) || a.stamp.cda != b.stamp.cda {
 		return false
 	}
 	before := g.reachOn(a, table)
@@ -570,7 +649,7 @@ func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
 // modify applies the effect's parts in the layer to the rows of the target table that it applies to, as the rows of the table are (611.3a), one part after another
 // in the order given (613.6): a part reads the whole table before it modifies any row, so that what it does to a row changes none of the rows it affects.
 func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, affected []bool) {
-	by := e.grantor(table)
+	by := e.grantedBy(table)
 	for _, m := range e.parts.mods {
 		if m.layer() != l {
 			continue
@@ -592,23 +671,23 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 	}
 }
 
-// grantor returns who applies the effect, as the key of an ability it grants says (607.5): the resolution's effect, or the permanent of the table whose static ability it is,
-// which grants it to the objects it applies to (113.7).
-func (e *layeredEffect) grantor(table []layeredRow) abilityKey {
+// grantedBy returns the effect as what grants an ability (607.5, 613.7a): the resolution's effect, or the object of the table whose static ability it is,
+// which grants it to the objects it applies to (113.7), with the effect's timestamp.
+func (e *layeredEffect) grantedBy(table []layeredRow) grantedBy {
 	if e.effect != 0 || e.source < 0 {
-		return abilityKey{effect: e.effect}
+		return grantedBy{key: abilityKey{effect: e.effect}, at: e.stamp.at}
 	}
-	return abilityKey{grantor: table[e.source].id, part: e.key.part}
+	return grantedBy{key: abilityKey{grantor: table[e.source].id, part: e.key.part}, at: e.stamp.at}
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
-// have made them so far, read in place.
+// have made them so far, read in place, and "you" is its object's controller as they have made it, read on each table (613.1b, 613.8a(b), 109.5):
+// the controller of a permanent or a spell, the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
 func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 	if e.v == nil {
-		source := table[e.source].id
-		e.v = g.view(source, table[e.source].st.controller) // "you" is its permanent's controller as layer 2 has made it (613.1b)
+		e.v = g.view(table[e.source].id, 0)
 	}
-	e.v.table = table
+	e.v.you, e.v.table = table[e.source].st.controller, table
 	return e.v
 }
 
@@ -620,7 +699,7 @@ func applyEffect(e *effect, l layer, table []layeredRow) {
 		}
 		for i := range table {
 			if slices.Contains(e.objects, table[i].id) {
-				applyMod(m, &table[i].st, table[i].c, abilityKey{effect: e.id})
+				applyMod(m, &table[i].st, table[i].c, grantedBy{key: abilityKey{effect: e.id}, at: e.timestamp})
 			}
 		}
 	}
