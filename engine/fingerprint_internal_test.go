@@ -29,7 +29,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.player":          "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage": "commander amount",
 	"model.Counters":         "s",
-	"model.Counter":          "Kind N",
+	"model.counter":          "kind n",
 	"engine.counterStamp":    "kind at",
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"engine.entry":           "face -forms -castAsItself",

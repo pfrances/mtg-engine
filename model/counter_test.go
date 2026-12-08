@@ -51,43 +51,54 @@ func TestKeywordCounterKindsGiveTheirKeyword(t *testing.T) {
 func TestCountersWithSetsTheNumberOfAKind(t *testing.T) {
 	t.Parallel()
 
+	type counter struct {
+		kind model.CounterKind
+		n    int
+	}
 	two := model.CountersOf(model.CounterKindPlusOnePlusOne, 2)
+	both := two.With(model.CounterKindMinusOneMinusOne, 1)
 	tests := []struct {
 		name string
 		got  model.Counters
-		want []model.Counter
+		want []counter
 	}{
 		{name: "none", got: model.CountersOf(model.CounterKindPoison, -1)},
-		{name: "more", got: two.With(model.CounterKindPlusOnePlusOne, 3), want: []model.Counter{{Kind: model.CounterKindPlusOnePlusOne, N: 3}}},
-		{name: "another kind before", got: two.With(model.CounterKindMinusOneMinusOne, 1),
-			want: []model.Counter{{Kind: model.CounterKindMinusOneMinusOne, N: 1}, {Kind: model.CounterKindPlusOnePlusOne, N: 2}}},
-		{name: "another kind after", got: two.With(model.CounterKindSlime, 1),
-			want: []model.Counter{{Kind: model.CounterKindPlusOnePlusOne, N: 2}, {Kind: model.CounterKindSlime, N: 1}}},
+		{name: "more", got: two.With(model.CounterKindPlusOnePlusOne, 3), want: []counter{{model.CounterKindPlusOnePlusOne, 3}}},
+		{name: "another_kind_before", got: both, want: []counter{{model.CounterKindMinusOneMinusOne, 1}, {model.CounterKindPlusOnePlusOne, 2}}},
+		{name: "another_kind_after", got: two.With(model.CounterKindSlime, 1), want: []counter{{model.CounterKindPlusOnePlusOne, 2}, {model.CounterKindSlime, 1}}},
 		{name: "zero", got: two.With(model.CounterKindPlusOnePlusOne, 0)},
-		{name: "fewer than zero", got: two.With(model.CounterKindMinusOneMinusOne, 1).With(model.CounterKindPlusOnePlusOne, -1),
-			want: []model.Counter{{Kind: model.CounterKindMinusOneMinusOne, N: 1}}},
-		{name: "one of each", got: two.With(model.CounterKindCharge, 5).OneOfEach(),
-			want: []model.Counter{{Kind: model.CounterKindPlusOnePlusOne, N: 1}, {Kind: model.CounterKindCharge, N: 1}}},
+		{name: "fewer_than_zero", got: both.With(model.CounterKindPlusOnePlusOne, -1), want: []counter{{model.CounterKindMinusOneMinusOne, 1}}},
+		{name: "one_of_each", got: two.With(model.CounterKindCharge, 5).OneOfEach(), want: []counter{{model.CounterKindPlusOnePlusOne, 1}, {model.CounterKindCharge, 1}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var got []model.Counter
+			var got []counter
 			for kind, n := range tc.got.All() {
-				got = append(got, model.Counter{Kind: kind, N: n})
+				got = append(got, counter{kind, n})
 			}
-			if !slices.Equal(got, tc.want) || tc.got.IsZero() != (len(tc.want) == 0) {
-				t.Errorf("counters = %v, IsZero() = %t, want %v", got, tc.got.IsZero(), tc.want)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("All() = %v, want %v", got, tc.want)
+			}
+			if got, want := tc.got.IsZero(), len(tc.want) == 0; got != want {
+				t.Errorf("IsZero() = %t, want %t", got, want)
 			}
 			for _, c := range tc.want {
-				if n := tc.got.Of(c.Kind); n != c.N {
-					t.Errorf("Of(%d) = %d, want %d", c.Kind, n, c.N)
+				if n := tc.got.Of(c.kind); n != c.n {
+					t.Errorf("Of(%d) = %d, want %d", c.kind, n, c.n)
 				}
 			}
 		})
 	}
 	if n := two.Of(model.CounterKindPlusOnePlusOne); n != 2 {
 		t.Errorf("Of(+1/+1) of the counters With was called on = %d, want 2", n)
+	}
+	both.With(model.CounterKindPlusOnePlusOne, 0)
+	if n := both.Of(model.CounterKindPlusOnePlusOne); n != 2 {
+		t.Errorf("Of(+1/+1) of the counters With removed +1/+1 from = %d, want 2", n)
+	}
+	if n := both.Of(model.CounterKindMinusOneMinusOne); n != 1 {
+		t.Errorf("Of(-1/-1) of the counters With removed +1/+1 from = %d, want 1", n)
 	}
 }
