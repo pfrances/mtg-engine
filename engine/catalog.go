@@ -88,6 +88,9 @@ func (f *face) build(v model.CopiableValues) {
 			f.layeredIn |= s.zones
 		}
 		f.controls = f.controls || s.zones.Has(zoneBattlefield) && s.effect.parts.in(layerControl)
+		if s.zones.Has(zoneBattlefield) {
+			f.grantsTriggers |= s.effect.parts.grantsTriggers
+		}
 		f.watchesItself = f.watchesItself || slices.ContainsFunc(s.replacements, watchesItself)
 	}
 	f.becomes = make([]*parts, len(v.AlternativeCosts))

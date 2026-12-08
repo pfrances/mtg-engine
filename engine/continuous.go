@@ -115,7 +115,6 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	}
 	defer g.noteControlChanges(p.in(layerControl) || e.until.asLongAs != nil)()
 	g.effects = append(g.effects, e)
-	g.noteGrantedTriggers(&e.parts)
 	g.layersChanged()
 }
 

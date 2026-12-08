@@ -59,12 +59,9 @@ type Game struct {
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
 	delayed []delayedTriggeredAbility
-	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone.
+	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone;
+	// not those an effect grants a permanent, which the [summary] of each generation counts.
 	triggerKinds [model.ZoneCommand + 1]model.EventKinds
-	// grantedTriggerKinds are the kinds of events a triggered ability that an effect may grant a permanent can trigger on (613.1f, 113.7): those that
-	// a static ability or an alternative cost of one of the game's cards grants, or that a resolution has granted. It only grows; triggerKinds of the battlefield holds it too.
-	// TODO(#121): PR 5's summary of each generation, which would tell the kinds of the triggered abilities the permanents have now.
-	grantedTriggerKinds model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
 	catalog     *Catalog

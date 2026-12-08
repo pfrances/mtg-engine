@@ -224,6 +224,30 @@ func mustEquipBearsWithInfinityFormula(t *testing.T, g *engine.Game) engine.Obje
 	return bears
 }
 
+// TestRule603_10a_ACreatureThatDiesWithSupernaturalStaminasAbilityReturns checks 603.10a, 613.1f, 113.7: Grizzly Bears, which gained "When this creature dies,
+// return it to the battlefield tapped under its owner's control" from Supernatural Stamina, are sacrificed to cast Embrace Oblivion. The ability looks back at them
+// as they last were on the battlefield, so it triggers, and the Bears return tapped.
+func TestRule603_10a_ACreatureThatDiesWithSupernaturalStaminasAbilityReturns(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack)
+	mustResolveStack(t, g)
+
+	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{bears}}, engine.ColorBlack)
+	mustResolveStack(t, g)
+
+	returned, ok := hasCardNamed(g, g.Permanents(0), "Grizzly Bears")
+	if !ok {
+		t.Fatalf("Permanents(0) = %q, Graveyard(0) = %q, want Grizzly Bears returned", permanentNames(g, 0), names(g, g.Graveyard(0)))
+	}
+	if !isTapped(g, returned) {
+		t.Error("IsTapped(Grizzly Bears) = false, want it returned tapped")
+	}
+}
+
 // TestRule613_1f_EarthbindGainsAnAbilityThatTakesFlyingFromWhatItEnchants checks 613.1f, 604.2, 603.4, 613.7: Earthbind enters enchanting player 1's Archangel Avacyn, who flies,
 // so its ability deals her 2 damage and Earthbind gains "Enchanted creature loses flying", a static ability whose effect applies at once.
 // Rune of Flight, attached to her afterwards, is later: she flies again.

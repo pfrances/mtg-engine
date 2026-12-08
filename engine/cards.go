@@ -30,6 +30,8 @@ type face struct {
 	layeredIn model.ZoneSet
 	// controls reports whether one of its static abilities changes the controller of a permanent on the battlefield (613.1b), which the [summary] counts.
 	controls bool
+	// grantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield grant can trigger on, which the [summary] counts.
+	grantsTriggers model.EventKinds
 	// becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost].Becomes), in the order of [model.CopiableValues].AlternativeCosts;
 	// nil for one that makes it nothing. Each is the same effect in every table of the layers.
 	becomes []*parts
