@@ -92,24 +92,24 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 	if n <= 0 {
 		return
 	}
+	defer g.changingLayers()() // 613.4c, 613.1f
 	o := &g.objects[id]
 	o.counters = o.counters.With(kind, o.counters.Of(kind)+n)
 	g.clock++
 	if _, ok := kind.Keyword(); ok {
 		o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, g.clock}) // 613.7c: every counter of the kind has the timestamp of the new one
 	}
-	g.layersChanged() // 613.4c, 613.1f
 }
 
 // removeCounters removes n counters of the kind from the object (122.1, 704.5q); every removal goes through it.
 // A kind of keyword counter none is left of takes its timestamp with it, and its keyword (122.1b).
 func (g *Game) removeCounters(id ObjectID, kind CounterKind, n int) {
+	defer g.changingLayers()() // 613.4c, 613.1f
 	o := &g.objects[id]
 	o.counters = o.counters.With(kind, o.counters.Of(kind)-n)
 	if o.counters.Of(kind) == 0 {
 		o.keywordStamps = unstamped(o.keywordStamps, kind)
 	}
-	g.layersChanged() // 613.4c, 613.1f
 }
 
 // stamped returns the timestamps with the one given in place of its kind's, by increasing kind as the counters are.

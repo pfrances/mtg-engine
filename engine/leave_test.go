@@ -283,6 +283,29 @@ func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
 	}
 }
 
+// TestRule800_4a_AnEffectOfAPlayerWhoLeftThatIsNotControlDoesntEnd checks 800.4a: in a game of three players, player 2's Turn to Frog makes player 1's Grizzly Bears a 1/1 Frog until end of turn.
+// Player 2 then loses and leaves: only the effects that give them control of objects end, so the Bears stay a Frog.
+func TestRule800_4a_AnEffectOfAPlayerWhoLeftThatIsNotControlDoesntEnd(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfPlayersInMainPhase(t, 3)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	priorityToPlayer(t, g, 2)
+	mustCastWith(t, g, 2, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorColorless)
+	resolveStack(t, g)
+	wantPower(t, g, bears, 1, 1, "Grizzly Bears under Turn to Frog")
+	engine.SetLife(g, 2, 0)
+	g.PassPriority() // player 2 loses and leaves
+
+	if !g.HasLost(2) {
+		t.Fatal("HasLost(2) = false, want true")
+	}
+	wantPower(t, g, bears, 1, 1, "Grizzly Bears once the player whose Turn to Frog it is left")
+	if !engine.HasSubtype(g, bears, "Frog") || engine.HasSubtype(g, bears, "Bear") {
+		t.Errorf("Grizzly Bears is a Frog = %t, a Bear = %t, want a Frog that is no longer a Bear: Turn to Frog gives no control, so it doesn't end", engine.HasSubtype(g, bears, "Frog"), engine.HasSubtype(g, bears, "Bear"))
+	}
+}
+
 // TestUnknownPlayerCantAct checks that a player ID no player has is refused with ErrUnknownPlayer, not a panic, by every call that takes a player to act:
 // the entry points reject invalid input (docs/adr/0001).
 func TestUnknownPlayerCantAct(t *testing.T) {

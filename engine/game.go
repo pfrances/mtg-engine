@@ -74,6 +74,12 @@ type Game struct {
 	clock int
 	// derived is what the game deduces of what the layers read, for the generation it was deduced at.
 	derived derived
+	// unsettled reports that something the layers read changed since the game last settled ([Game.settle]), which the batch that closes next does, whether or not it has an event.
+	// Between acts it is false: the act that changed it closed a batch.
+	unsettled bool
+	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under
+	// ([object.controller]), with that player: what [Game.noteControlChanges] compares the layers' next table with.
+	controlledByEffects []controlled
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn []spellCast
 	chooser      Chooser
@@ -236,6 +242,7 @@ func (g *Game) copyTo(c *Game) {
 	c.delayed = refill(old.delayed, g.delayed)
 	c.effects = refill(old.effects, g.effects) // their slices are shared, as nothing changes an effect once it is created
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
+	c.controlledByEffects = refill(old.controlledByEffects, g.controlledByEffects)
 	c.combat = combat{
 		declaring:   refill(old.combat.declaring, g.combat.declaring),
 		attacks:     refill(old.combat.attacks, g.combat.attacks),
@@ -541,6 +548,8 @@ func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 
 // untap untaps the permanents player p controls (502.3).
 func (g *Game) untap(p PlayerID) {
+	g.beginSimultaneous() // they untap at once
+	defer g.endSimultaneous()
 	for _, id := range g.permanentsControlledBy(p) {
 		g.setTapped(id, false)
 	}

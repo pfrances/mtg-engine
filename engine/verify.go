@@ -2,15 +2,26 @@ package engine
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 
 	"mtg-engine/model"
 )
 
-// verify does the acts of the journal again, with the answers given, and has the function the game was configured with told if they come to another game, or to another choice waited for.
+// errUnsettled is what the function the game was configured with is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it ([Game.changingLayers]).
+var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
+
+// verify has the function the game was configured with told if the game is unsettled as the act ends, then does the acts of the journal again, with the answers given,
+// and has it told if they come to another game, or to another choice waited for.
 func (g *Game) verify() {
 	j := &g.journal
-	if g.check == nil || j.kept == nil {
+	if g.check == nil {
+		return
+	}
+	if g.unsettled && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
+		g.check(errUnsettled)
+	}
+	if j.kept == nil {
 		return
 	}
 	again := &Game{}

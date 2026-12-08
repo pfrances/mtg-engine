@@ -113,9 +113,8 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 		id: effectID(g.effectsMade), timestamp: g.clock, source: source, you: you, turn: g.turn,
 		objects: objects, parts: p, rules: rules, until: durationOf(you, until),
 	}
-	defer g.noteControlChanges(p.in(layerControl) || e.until.asLongAs != nil)()
+	defer g.changingLayers()()
 	g.effects = append(g.effects, e)
-	g.layersChanged()
 }
 
 // zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,
@@ -177,9 +176,8 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 }
 
 // endLapsed ends the effects whose condition no longer holds (611.2b), as the battlefield is after the change that made it false: an effect doesn't begin again once it has ended,
-// even if its condition holds again later. It is called wherever the condition may change: an effect created or ended, or a permanent leaving the battlefield ([Game.noteControlChanges]).
-// The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again,
-// so a condition that something other than those changes must call this where it changes.
+// even if its condition holds again later. It is called as the game settles ([Game.settle]), which every change of what the layers read leads to ([Game.layersChanged]).
+// The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
 func (g *Game) endLapsed() {
 	if !g.summary().conditional {
 		return
@@ -202,34 +200,56 @@ type controlled struct {
 	by PlayerID
 }
 
-// controllers returns who controls each permanent on the battlefield, in the order of [Game.battlefield].
-func (g *Game) controllers() []controlled {
-	controllers := make([]controlled, len(g.battlefield))
-	for i, id := range g.battlefield {
-		controllers[i] = controlled{id, g.controller(id)}
-	}
-	return controllers
+// settle applies the consequences the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes ([Game.closeBatch]):
+//   - the effects whose condition no longer holds end (611.2b, [Game.endLapsed]);
+//   - what changed controllers is noted ([Game.noteControlChanges]): 302.6 and 506.4.
+//
+// It is called by [Game.closeBatch] alone, which calls it again while it ended an effect ([Game.endLapsed] changes the layers again): another effect's condition may depend on that effect,
+// and each pass that ends an effect needs one effect to end, which are finite, so it ends.
+func (g *Game) settle() {
+	g.unsettled = false
+	g.endLapsed()
+	g.noteControlChanges()
 }
 
-// noteControlChanges returns the function that, once the control-changing effects have changed, notes that each permanent whose controller isn't the one it was
-// in before came under its new controller's control this turn, which they haven't controlled continuously since their most recent turn began (302.6).
-// Each of them leaves combat too (506.4).
-// It is for a change that adds or ends effects, or removes a permanent a condition may read from the battlefield; if active is false, no effect that changes control is involved
-// and it does nothing. The effects whose condition no longer holds once the change is made end first ([Game.endLapsed]).
-func (g *Game) noteControlChanges(active bool) func() {
-	if !active {
-		return func() {}
+// noteControlChanges notes each permanent that came under the control of a player other than the one who controlled it as the game last settled:
+//   - it has come under its new controller's control this turn, so they haven't controlled it continuously since their most recent turn began (302.6);
+//   - it leaves combat (506.4).
+//
+// What it compares with is [Game.controlledByEffects]; the controller a permanent entered under, which no effect has changed and only its leaving the battlefield does,
+// is the raw one ([object.controller]). It does nothing while no effect changes a controller, and none did.
+// TODO(#99): a planeswalker or a battle being attacked whose controller changes leaves combat too; [combat.removeFromCombat] handles attackers and blockers only.
+func (g *Game) noteControlChanges() {
+	control := g.summary().control
+	if !control && len(g.controlledByEffects) == 0 {
+		return
 	}
-	before := g.controllers()
-	return func() {
-		g.endLapsed()
-		for _, b := range before {
-			if o := &g.objects[b.id]; o.zone == zoneBattlefield && !o.gone && g.controller(b.id) != b.by {
-				o.enteredTurn = g.turn
-				g.combat.removeFromCombat(b.id) // 506.4
+	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
+	if control {
+		for _, r := range g.battlefieldLayers() {
+			if r.st.controller != g.objects[r.id].controller {
+				now = append(now, controlled{r.id, r.st.controller})
 			}
 		}
 	}
+	// by returns who controlled the permanent as of the list, who raw says if it isn't one.
+	by := func(list []controlled, id ObjectID) PlayerID {
+		if i := slices.IndexFunc(list, func(c controlled) bool { return c.id == id }); i >= 0 {
+			return list[i].by
+		}
+		return g.objects[id].controller
+	}
+	for _, c := range slices.Concat(g.controlledByEffects, now) {
+		o := &g.objects[c.id]
+		if o.zone != zoneBattlefield || o.gone {
+			continue
+		}
+		if was, is := by(g.controlledByEffects, c.id), by(now, c.id); was != is {
+			o.enteredTurn = g.turn          // 302.6
+			g.combat.removeFromCombat(c.id) // 506.4
+		}
+	}
+	g.controlledByEffects = now
 }
 
 // unblockableBy returns the colors whose creatures can't block the object because of effects that last (509.1b).
@@ -249,7 +269,7 @@ func (g *Game) unblockableBy(id ObjectID) model.Colors {
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of
 // their player's next turn, at the end of that one (611.2a).
 func (g *Game) endEffects() {
-	defer g.noteControlChanges(g.summary().control)()
+	defer g.changingLayers()()
 	g.effects = slices.DeleteFunc(g.effects, func(e effect) bool {
 		switch e.until.point {
 		case endOfTurn:
@@ -260,7 +280,6 @@ func (g *Game) endEffects() {
 		}
 		return false
 	})
-	g.layersChanged()
 }
 
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
@@ -316,8 +335,8 @@ type layeredEffect struct {
 	stamp  stamp
 	parts  *parts
 	source int // the row of the object whose static ability it is, or that its cast made what it is; -1 for a resolution's
-	// you is the player the effect's text calls "you" (109.5): a resolution's controller; for another effect, none.
-	// A static ability's is its object's controller as the layers have made it so far ([layeredEffect.appliedBy]).
+	// you is the player the effect's text calls "you" (109.5): a resolution's controller; unset for another effect, which [layeredEffect.appliedBy] reads from its row instead.
+	// A static ability's is its object's controller as the layers have made it so far.
 	you PlayerID
 	// key is the static ability's, which its object has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
 	key     abilityKey

@@ -87,9 +87,9 @@ func (g *Game) attach(id, to ObjectID) bool {
 	if o == nil || o.attachedTo == to || !g.canBeAttached(id, to) {
 		return false
 	}
+	defer g.changingLayers()()
 	g.clock++
 	o.attachedTo, o.timestamp = to, g.clock
-	g.layersChanged()
 	return true
 }
 
@@ -168,8 +168,8 @@ func (g *Game) unattach(id ObjectID) {
 	if g.bestowed(id) {
 		g.objects[id].becomes = nil
 	}
+	defer g.changingLayers()()
 	g.objects[id].attachedTo = 0
-	g.layersChanged()
 }
 
 // unattachFromLeft has what is attached to the permanents that left the battlefield in the batch of events that just closed become unattached (701.3d):

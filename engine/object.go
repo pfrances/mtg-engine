@@ -329,7 +329,24 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
-func (g *Game) layersChanged() { g.derived.generation++ }
+// What follows from the change that the rules make at once is applied as the batch closes ([Game.settle]), which [Game.unsettled] says is left to do.
+// A mutator that has no event to record calls it through [Game.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
+// [Game.beginStep] call it themselves, as they are inside the batch of the event they record, and [Game.endLapsed] and [Game.leave] are called as a batch closes.
+func (g *Game) layersChanged() {
+	g.derived.generation++
+	g.unsettled = true
+}
+
+// changingLayers opens the bracket of a mutator of what the layers read, and returns the function that closes it: [Game.layersChanged], then [Game.endSimultaneous],
+// so that the batch of the change closes, and the game settles ([Game.settle]), once the mutator returns, whether or not it records an event, or an action's bracket around it closes it later.
+// A mutator that changes what the layers read defers it as it begins, `defer g.changingLayers()()`, so that none tells the layers without bracketing, or brackets without telling them.
+func (g *Game) changingLayers() func() {
+	g.beginSimultaneous()
+	return func() {
+		g.layersChanged()
+		g.endSimultaneous()
+	}
+}
 
 // ownState returns the state the object is in.
 func (g *Game) ownState(id ObjectID) objectState { return g.objects[id].objectState }
@@ -706,6 +723,8 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if to == zoneBattlefield && g.cards[g.objects[id].card].copy {
 		g.cards[g.objects[id].card].copy, g.cards[g.objects[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
+	g.beginSimultaneous() // from the object leaving to its events recorded, one batch (603.10a, 614.12b); the game settles as it closes
+	defer g.endSimultaneous()
 	g.takeOut(id)
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
@@ -730,12 +749,10 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h)
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
-	g.beginSimultaneous()
 	if from != zoneNone {
 		g.record(left) // a token being created leaves nothing
 	}
 	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
-	g.endSimultaneous()
 	return left
 }
 
@@ -768,6 +785,8 @@ func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {
 // It records the change as an event, whose new object and destination are 0. A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
 	from := g.objects[id].zone
+	g.beginSimultaneous() // it leaves and the event is recorded as one
+	defer g.endSimultaneous()
 	g.takeOut(id)
 	g.record(model.LeftZone{Object: id, From: from})
 }
@@ -780,7 +799,6 @@ func (g *Game) takeOut(id ObjectID) {
 		g.objects[id].gone = true
 		return
 	}
-	defer g.noteControlChanges(g.objects[id].zone == zoneBattlefield && g.summary().conditional)() // an effect may last for as long as the permanent is there (611.2b)
 	if g.objects[id].zone == zoneBattlefield {
 		c := g.characteristics(id)
 		g.objects[id].lastKnown = &c
@@ -826,8 +844,8 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 
 // setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
 func (g *Game) setTapped(id ObjectID, tapped bool) {
+	defer g.changingLayers()() // an effect's filter may read it
 	g.objects[id].tapped = tapped
-	g.layersChanged() // an effect's filter may read it
 }
 
 // permanent returns the permanent with the ID, or nil if no object with that ID is on the battlefield.
