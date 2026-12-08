@@ -262,6 +262,20 @@ func TestRule707_3_ACopyOfACopyHasTheCopiedValues(t *testing.T) {
 	}
 }
 
+// TestRule707_2_ACopyOfThaliaTaxesSpells checks 707.2, 613.2a, 601.2f: Chameleon entering as a copy of Thalia, Guardian of Thraben has its static ability,
+// so noncreature spells cost {1} more for each of the two.
+func TestRule707_2_ACopyOfThaliaTaxesSpells(t *testing.T) {
+	t.Parallel()
+
+	var of engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
+	of = engine.PutOntoBattlefield(g, 0, "Thalia, Guardian of Thraben")
+	engine.PutInHand(g, 0, "Swords to Plowshares")
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, W)})
+	mustEnterChameleon(t, g)
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, W)})
+}
+
 // TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp checks 707.8, 202.3b: the copy of Archangel Avacyn is the creature of its front face.
 func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp(t *testing.T) {
 	t.Parallel()

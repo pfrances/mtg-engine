@@ -36,7 +36,15 @@ const (
 	KeywordFlash
 	// KeywordCompleated has the planeswalker enter with two fewer loyalty counters for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
 	KeywordCompleated
+	// KeywordEquip is "Equip [cost]" (702.6a), an activated ability: an [ActivatedAbility] says it is one, never a [KeywordSet].
+	KeywordEquip
+	// KeywordStation is the station ability (702.184a), an activated ability: an [ActivatedAbility] says it is one, never a [KeywordSet].
+	KeywordStation
 )
+
+// Listed reports whether the keyword is an activated or triggered ability, each instance of which counts (113.2c, 702.1): the ability is an entry of a list of abilities
+// that says it is the keyword, not a bit of a [KeywordSet], where instances would be one.
+func (k Keyword) Listed() bool { return k == KeywordEquip || k == KeywordStation }
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64

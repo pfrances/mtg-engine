@@ -7,6 +7,7 @@ func Station() ActivatedAbility {
 	return ActivatedAbility{
 		Cost:         Cost{TapUntapped: &ObjectFilter{Types: NewTypeSet(CardTypeCreature), Another: true, Controller: ControllerYou}},
 		SorcerySpeed: true,
+		Keyword:      KeywordStation,
 		Effect: Do(func(ctx Ctx) {
 			if paid := ctx.Paid(); len(paid) == 1 {
 				ctx.PutCounters(CounterKindCharge, ctx.Object(paid[0]).Power, ctx.Source())

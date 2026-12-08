@@ -103,9 +103,9 @@ func write(s *strings.Builder, v reflect.Value) {
 		switch {
 		case v.IsNil():
 			s.WriteString("nil")
-		case v.Type() == reflect.TypeFor[*entry]():
+		case v.Type() == reflect.TypeFor[*entry]() || v.Type() == reflect.TypeFor[*face]():
 			s.WriteString(v.Elem().FieldByName("Name").String())
-		case v.Type() == reflect.TypeFor[*Ability]():
+		case v.Type() == reflect.TypeFor[onStack]() || v.Type() == reflect.TypeFor[abilityDef]():
 			s.WriteString("an ability")
 		case v.Kind() == reflect.Interface:
 			s.WriteString(v.Elem().Type().String())
@@ -122,7 +122,7 @@ func write(s *strings.Builder, v reflect.Value) {
 		s.WriteByte('}')
 	case reflect.Slice, reflect.Array:
 		s.WriteByte('[')
-		if v.Type().Elem() == reflect.TypeFor[Ability]() {
+		if v.Type().Elem() == reflect.TypeFor[held]() {
 			s.WriteString("abilities")
 		} else {
 			for i := range v.Len() {

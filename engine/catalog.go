@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"fmt"
 
 	"mtg-engine/model"
@@ -26,8 +25,8 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", e.Name)
 		}
 		for _, f := range e.faces() {
-			for i := range f.abilities {
-				if zones := f.abilities[i].zones; zones.Has(zoneLibrary) || zones.Has(zoneHand) {
+			for i, h := range f.abilities {
+				if t, ok := h.def.(*triggeredDef); ok && (t.zones.Has(zoneLibrary) || t.zones.Has(zoneHand)) {
 					return nil, fmt.Errorf("building a catalog: card %s: face %s: triggered ability %d functions in a hand or library", e.Name, f.Name, i)
 				}
 			}
@@ -39,7 +38,8 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 
 // newEntry returns the entry of the card, which has been checked.
 func newEntry(card *model.OracleCard) *entry {
-	e := &entry{face: *newFace(card.Front()), castAsItself: card.CastAsItself()}
+	e := &entry{castAsItself: card.CastAsItself()}
+	e.face.build(card.Front()) // its abilities are keyed on the face in the entry
 	for _, f := range card.Forms() {
 		e.forms = append(e.forms, formFace{name: f.Name, face: newFace(f.Values), kind: f.Kind})
 	}
@@ -66,32 +66,37 @@ func (c *Catalog) Card(name string) (v model.CopiableValues, ok bool) {
 
 // newFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.
 func newFace(v model.CopiableValues) *face {
-	f := &face{CopiableValues: v}
+	f := &face{}
+	f.build(v)
+	return f
+}
+
+// build makes the face the one with the copiable values, as [newFace] returns it. The keys of its abilities name it where it is, which nothing moves afterward.
+func (f *face) build(v model.CopiableValues) {
+	f.CopiableValues = v
 	f.additional = costOf(v.AdditionalCost)
 	usual := model.NewZoneSet(zoneBattlefield) // 113.6
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)
 	}
-	if v.ManaAbility.Exists() {
-		f.abilities = append(f.abilities, Ability{Mana: v.ManaAbility})
-	}
-	for i := range v.Activated {
-		a, effect := &v.Activated[i], v.Activated[i].Effect
-		f.abilities = append(f.abilities, Ability{Activated: true, Cost: costOf(a.Cost), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, effect: &effect})
-	}
-	for i := range v.Triggered {
-		a := &v.Triggered[i]
-		f.abilities = append(f.abilities, Ability{triggered: a, zones: cmp.Or(a.Zones(), usual)})
-	}
-	if s, ok := v.Spell(); ok {
-		f.abilities = append(f.abilities, Ability{effect: &s})
-	}
-	for _, e := range v.Statics.Layered {
-		f.layered = append(f.layered, compileStatic(objectsOf(e.Objects), e.Mods))
+	for _, a := range printedAbilities(&v) {
+		h := f.add(compileAbility(a, usual))
+		if s, ok := h.def.(*staticDef); ok && len(s.effect.parts.mods) > 0 {
+			f.layered = append(f.layered, layeredStatic{key: h.key, s: s})
+		}
 	}
 	for _, grant := range v.SelfGrants {
+		s := &staticDef{zones: model.NewZoneSet(zoneBattlefield, zoneStack)} // 113.6e
 		objects := func(v model.View, o model.Object) bool { return o.ID == v.Source() && grant.AsLongAs(v) }
-		f.granted = append(f.granted, compileStatic(objects, []model.Mod{model.AddKeywords{Keywords: grant.Keywords}}))
+		s.effect = compileStatic(objects, []model.Mod{model.AddKeywords{Keywords: grant.Keywords}})
+		f.granted = append(f.granted, layeredStatic{key: f.add(s).key, s: s})
+	}
+	if len(v.Replacements) > 0 {
+		own := &staticDef{self: true, zones: model.NewZoneSet(zoneLibrary, zoneHand, zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand)} // 113.6b, 113.6h
+		for _, r := range v.Replacements {
+			own.replacements = append(own.replacements, r)
+		}
+		f.add(own)
 	}
 	f.becomes = make([]*parts, len(v.AlternativeCosts))
 	for i, a := range v.AlternativeCosts {
@@ -100,7 +105,65 @@ func newFace(v model.CopiableValues) *face {
 			f.becomes[i] = &p
 		}
 	}
-	return f
+}
+
+// add adds the ability to those printed on the face, and returns its entry.
+func (f *face) add(def abilityDef) held {
+	h := held{def: def, key: abilityKey{face: f, part: len(f.abilities)}}
+	f.abilities = append(f.abilities, h)
+	return h
+}
+
+// printedAbilities returns the abilities the copiable values give, as [face].abilities lists them: those of the fields that held them before Abilities did, then those of Abilities.
+// "{T}: Add ..." is a mana ability whose cost is {T}, and sacrificing its permanent if it says so (605.1a).
+// TODO(#108): Abilities alone, once the cards are written with it.
+func printedAbilities(v *model.CopiableValues) []model.Ability {
+	var abilities []model.Ability
+	if a := v.ManaAbility; a.Exists() {
+		abilities = append(abilities, implicitTap(a))
+	}
+	for _, a := range v.Activated {
+		abilities = append(abilities, a)
+	}
+	for _, a := range v.Triggered {
+		abilities = append(abilities, a)
+	}
+	if s, ok := v.Spell(); ok {
+		abilities = append(abilities, model.SpellAbility{Effect: s})
+	}
+	if rules := v.Statics.Cast.Mods(); len(rules) > 0 {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: rules}})
+	}
+	for _, e := range v.Statics.Layered {
+		abilities = append(abilities, model.Static{Effect: e})
+	}
+	for _, e := range v.Statics.Costs {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: e}}}})
+	}
+	for _, e := range v.Statics.TotalCosts {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: e}}}})
+	}
+	for _, r := range v.Statics.Replacements {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{r}}})
+	}
+	for _, r := range v.Statics.CounterReplacements {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.CounterReplacement(r)}}})
+	}
+	for _, r := range v.Statics.ProliferateReplacements {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.ProliferateReplacement(r)}}})
+	}
+	if v.Statics.NoMaximumHandSize {
+		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{}}}}})
+	}
+	return append(abilities, v.Abilities...)
+}
+
+// implicitTap returns the "{T}: Add ..." mana ability with its cost said: {T}, and sacrificing its permanent if it says so (605.1a).
+// TODO(#108): gone once the cards are written with Abilities.
+func implicitTap(a model.ManaAbility) model.ManaAbility {
+	a.Cost = model.Cost{Tap: true, SacrificeSelf: a.SacrificeSelf}
+	a.SacrificeSelf = false
+	return a
 }
 
 // costOf returns the cost the engine pays of what a card says it costs (118.8).

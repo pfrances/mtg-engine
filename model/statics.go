@@ -42,6 +42,9 @@ type Continuous struct {
 	Mods    []Mod
 	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer, so an effect that removes abilities doesn't end them.
 	Rules []ScopedRulesMod
+	// Replacements are its replacement effects (614.1), each of which says what it applies to: a static ability's (604.2). The scope of Objects isn't theirs (613.6).
+	// TODO(#123): a resolution's, such as Lava Coil's "If that creature would die this turn, exile it instead".
+	Replacements []ReplacementEffect
 }
 
 // Scope is which objects a modification is about: [TheseObjects] or [Matching].

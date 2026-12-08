@@ -55,7 +55,7 @@ func All() []*model.OracleCard {
 		vedalkenOrrery(), rout(), teferiTimeRaveler(), berserk(), drannithMagistrate(), voidWinnower(), gaddockTeeg(), laviniaAzoriusRenegade(), ruleOfLaw(),
 		silence(), grandAbolisher(), trinisphere(), borneUponAWind(), teferiMageOfZhalfir(), dressDown(),
 		bonecrusherGiant(), farAway(), phyrexianFleshgorger(),
-		humility(), opalescence(), gloriousAnthem(), stopCold(),
+		humility(), opalescence(), gloriousAnthem(), stopCold(), fireWhip(),
 		crashingTide(), mutualDestruction(), colossalRattlewurm(),
 		nyxbornRollicker(),
 		galacticWayfarer(), lumenClassFrigate(), fellGravship(),

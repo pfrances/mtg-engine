@@ -12,6 +12,8 @@ type ActivatedAbility struct {
 	// it only as a sorcery and only if none of that permanent's loyalty abilities has been activated that turn (606.3). See [LoyaltyAbility].
 	Loyalty bool
 	Effect  Effect
+	// Keyword is the keyword ability it is (702.1): [KeywordEquip], [KeywordStation]; 0 for none.
+	Keyword Keyword
 }
 
 // LoyaltyAbility returns the loyalty ability "[+N]: [Effect]" or "[−N]: [Effect]" (606.2), whose cost puts N loyalty counters on its permanent or removes N from it (606.4);

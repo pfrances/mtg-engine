@@ -89,6 +89,9 @@ func (v *CopiableValues) check() error {
 	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
+	if err := v.checkAbilities(costs); err != nil {
+		return err
+	}
 	return v.Statics.Check(costs...)
 }
 
@@ -98,8 +101,126 @@ func (v *CopiableValues) costNames() []string {
 	for _, a := range v.AlternativeCosts {
 		names = append(names, a.Name)
 	}
+	for _, a := range v.Abilities {
+		if s, ok := a.(Static); ok {
+			rules := castRulesOf(s.Effect.Rules)
+			names = append(names, rules.CostNames()...)
+		}
+	}
 	return append(names, v.Statics.Cast.CostNames()...)
 }
+
+// checkAbilities returns why the abilities of the face aren't some the engine can play, if they aren't: an instant or sorcery has exactly one spell ability
+// and another card none (113.3a), the triggered abilities say their paragraphs in order (113.2c), and a keyword that is an activated or triggered ability is
+// one of them, not a bit of a [KeywordSet] (702.1). costs are the names of the alternative costs the card has (118.9), which a static ability's rules about casting may name.
+func (v *CopiableValues) checkAbilities(costs []string) error {
+	spells := 0
+	if v.isSpell {
+		spells++
+	}
+	paragraph := 0
+	for i, a := range v.Abilities {
+		switch a := a.(type) {
+		case SpellAbility:
+			spells++
+		case TriggeredAbility:
+			if v.Oracle != "" && a.paragraph == 0 {
+				return fmt.Errorf("ability %d: not said which paragraph of the Oracle text it is", i) // 113.2c
+			}
+			if a.paragraph < paragraph {
+				return fmt.Errorf("ability %d: paragraph %d after paragraph %d", i, a.paragraph, paragraph) // 113.2c; one paragraph may hold several (702.72a, 607.2h)
+			}
+			paragraph = a.paragraph
+		case Static:
+			if err := a.checkCasting(costs); err != nil {
+				return fmt.Errorf("ability %d: %w", i, err)
+			}
+		case ManaAbility, ActivatedAbility, nil:
+		}
+		if err := checkAbility(a); err != nil {
+			return fmt.Errorf("ability %d: %w", i, err)
+		}
+	}
+	if isSpell := v.Types.Has(CardTypeInstant) || v.Types.Has(CardTypeSorcery); spells > 1 || isSpell != (spells == 1) {
+		return errors.New("an instant or sorcery without exactly one spell ability, or another card with one") // 113.3a
+	}
+	if listed(v.Keywords) {
+		return errors.New("a keyword that is an activated or triggered ability in a set of keywords") // 702.1
+	}
+	return nil
+}
+
+// checkAbility returns why the ability isn't one the engine can play, if it isn't. A static ability's rules about casting are checked with the card's cost names
+// ([Static.checkCasting]).
+func checkAbility(a Ability) error {
+	switch a := a.(type) {
+	case nil:
+		return errors.New("no ability")
+	case ManaAbility:
+		return a.check()
+	case ActivatedAbility:
+		if err := a.check(); err != nil {
+			return err
+		}
+		if a.Keyword != 0 && !a.Keyword.Listed() {
+			return errors.New("an activated ability that says it is a keyword that isn't one") // 702.1
+		}
+	case TriggeredAbility:
+		return a.check()
+	case Static:
+		return a.Effect.checkStatic()
+	case SpellAbility:
+		return a.Effect.check()
+	}
+	return nil
+}
+
+// check returns why the mana ability, written with its cost, can't be played, if it can't: it adds no mana, or its cost is more than {T} and sacrificing its permanent,
+// the only parts the engine pays for a mana ability yet.
+// TODO: Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
+func (a ManaAbility) check() error {
+	if !a.Exists() {
+		return errors.New("a mana ability that adds no mana") // 605.1a
+	}
+	rest := a.Cost
+	rest.Tap, rest.SacrificeSelf = false, false
+	if rest != (Cost{}) || a.SacrificeSelf || !a.Cost.Tap && !a.Cost.SacrificeSelf {
+		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both, or that says sacrificing it outside its cost")
+	}
+	return nil
+}
+
+// checkCasting returns why the static ability's rules about casting can't be applied, if they can't: see [CastRules.Check].
+// costs are the names of the alternative costs the card that has it has (118.9).
+func (s Static) checkCasting(costs []string) error {
+	rules := castRulesOf(s.Effect.Rules)
+	if err := rules.Check(costs...); err != nil {
+		return fmt.Errorf("a static ability about casting spells: %w", err)
+	}
+	return nil
+}
+
+// castRulesOf returns the rules about casting among the modifications of the rules, by kind.
+func castRulesOf(mods []ScopedRulesMod) CastRules {
+	var rs CastRules
+	for _, m := range mods {
+		switch m := m.Mod.(type) {
+		case CastPermission:
+			rs.Permissions = append(rs.Permissions, m)
+		case CastProhibition:
+			rs.Prohibitions = append(rs.Prohibitions, m)
+		case AsThoughFlash:
+			rs.AsThoughFlash = append(rs.AsThoughFlash, m)
+		case LandPermission:
+			rs.PlayLands = append(rs.PlayLands, m)
+		case CantBeBlockedBy, SpellCostEffect, TotalCostEffect, NoMaximumHandSize:
+		}
+	}
+	return rs
+}
+
+// listed reports whether the set holds a keyword that is an activated or triggered ability ([Keyword.Listed]).
+func listed(s KeywordSet) bool { return s.Has(KeywordEquip) || s.Has(KeywordStation) }
 
 // CostNames returns the names of the alternative costs the permissions give (118.9), which a filter may name: "using its warp ability".
 func (rs *CastRules) CostNames() []string {
@@ -150,18 +271,100 @@ func isGainControl(m Mod) bool {
 	return ok
 }
 
-// checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), it has no rules modifications yet,
-// and a modification of control, which it would give to its permanent's controller as the layers read it each time (613.8a(b)), isn't applied yet.
-// TODO(#121): the rules modifications and the control of a static ability.
+// checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
+// modifications; a modification of control, which it would give to its permanent's controller as the layers read it each time (613.8a(b)), isn't applied yet,
+// and neither is a rules modification with a scope, nor one about blocking. What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
+// TODO(#121): the control of a static ability, and its rules modifications with a scope.
 func (c *Continuous) checkStatic() error {
-	if _, ok := c.Objects.(Matching); !ok {
+	if _, ok := c.Objects.(Matching); !ok && (len(c.Mods) > 0 || c.Objects != nil) {
 		return errors.New("a scope that isn't a Matching") // 611.3a
-	}
-	if len(c.Rules) > 0 {
-		return errors.New("rules modifications, which a static ability doesn't apply yet")
 	}
 	if slices.ContainsFunc(c.Mods, isGainControl) {
 		return errors.New("a modification of control, which the layers don't apply to a static ability yet") // 613.1b
+	}
+	for _, m := range c.Mods {
+		if err := checkMod(m); err != nil {
+			return err
+		}
+	}
+	for _, r := range c.Rules {
+		if err := checkStaticRule(r); err != nil {
+			return err
+		}
+	}
+	for _, r := range c.Replacements {
+		if err := checkReplacementEffect(r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkStaticRule returns why a static ability can't have the rules modification, if it can't.
+func checkStaticRule(r ScopedRulesMod) error {
+	if r.Scope != nil {
+		return errors.New("a static ability's rules modification with a scope, which the engine doesn't read yet") // 611.3a
+	}
+	switch m := r.Mod.(type) {
+	case nil:
+		return errors.New("a rules modification that is none")
+	case SpellCostEffect:
+		if m.Spells == nil {
+			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
+		}
+	case TotalCostEffect:
+		if m.Spells == nil {
+			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
+		}
+	case CantBeBlockedBy:
+		return errors.New("a static ability's rule about blocking, which the engine doesn't read yet") // 509.1b
+	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize:
+	}
+	return nil
+}
+
+// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [checkReplacements].
+func checkReplacementEffect(r ReplacementEffect) error {
+	switch r := r.(type) {
+	case nil:
+		return errors.New("a replacement effect that is none")
+	case Replacement:
+		return checkReplacements([]Replacement{r})
+	case CounterReplacement:
+		return checkEventReplacements([]EventReplacement[ProposedCounters]{EventReplacement[ProposedCounters](r)})
+	case ProliferateReplacement:
+		return checkEventReplacements([]EventReplacement[ProposedProliferate]{EventReplacement[ProposedProliferate](r)})
+	}
+	return nil
+}
+
+// checkMod returns why a static ability can't have the modification, if it can't: a keyword that is an activated or triggered ability isn't given as a bit (702.1),
+// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), and, until the engine generates the effects of the abilities
+// an object has in each layer and looks for triggered abilities among them, neither a static ability that modifies characteristics nor a triggered ability.
+// TODO(#121): grant those two.
+func checkMod(m Mod) error {
+	switch m := m.(type) {
+	case AddKeywords:
+		if listed(m.Keywords) {
+			return errors.New("a keyword that is an activated or triggered ability given in a set of keywords") // 702.1
+		}
+	case GrantAbility:
+		switch a := m.Ability.(type) {
+		case SpellAbility:
+			return errors.New("a grant of a spell ability") // 113.3a
+		case Static:
+			if len(a.Effect.Mods) > 0 {
+				return errors.New("a grant of a static ability that modifies characteristics, which the layers don't apply yet")
+			}
+			if err := a.checkCasting(nil); err != nil {
+				return err
+			}
+		case TriggeredAbility:
+			return errors.New("a grant of a triggered ability, which the engine doesn't look for yet")
+		case ManaAbility, ActivatedAbility, nil:
+		}
+		return checkAbility(m.Ability)
+	case SetTypes, SetCreatureTypes, AddTypes, GainControl, LoseAll, AddToxic, AddHexproofFrom, AddManaAbility, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }

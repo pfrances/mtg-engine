@@ -75,6 +75,9 @@ type effect struct {
 //     when the rule applies, and which is every object if it has none;
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics.
 func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
+	if len(c.Replacements) > 0 {
+		panic("a resolution's replacement effect, which the engine doesn't create yet (#123)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+	}
 	if len(c.Mods) > 0 && c.Objects == nil {
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
@@ -310,29 +313,17 @@ func (g *Game) applyCounters(table []layeredRow) {
 	}
 }
 
-// withAbilities returns the permanents on the battlefield that have their abilities, once the layers are applied: the static abilities that change
-// the rules about casting spells and what they cost generate effects only while their permanent has them (604.2), and apply after the layers (613.11).
-func (g *Game) withAbilities() []ObjectID {
-	if !g.anyLayerSources() && !slices.ContainsFunc(g.effects, func(e effect) bool { return e.parts.loses }) {
-		return g.battlefield // no permanent can have lost its abilities
-	}
-	var ids []ObjectID
-	for _, r := range g.battlefieldLayers() {
-		if !r.c.lostAbilities {
-			ids = append(ids, r.id)
-		}
-	}
-	return ids
-}
-
 // layeredEffect is a continuous effect that applies to a table: one a resolution generated, one a static ability of the permanent on a row of the table does,
 // what its cast made the object on a row, or a counter on it. It has a part in each layer some of its modifications are in (613.6).
 type layeredEffect struct {
 	timestamp int
 	parts     *parts
-	source    int                                     // the row of the static ability's permanent; -1 for one that has started, as a resolution's has
-	objects   func(v model.View, o model.Object) bool // what a static ability's text indicates (611.3a); nil for one that has started
-	you       PlayerID                                // whom a static ability's text calls "you": its permanent's controller, or the one who controls or would cast the spell it is a grant of
+	source    int // the row of the static ability's permanent; -1 for one that has started, as a resolution's has
+	// key is the static ability's, which its permanent has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
+	key     abilityKey
+	effect  effectID
+	objects func(v model.View, o model.Object) bool // what a static ability's text indicates (611.3a); nil for one that has started
+	you     PlayerID                                // whom a static ability's text calls "you": its permanent's controller, or the one who controls or would cast the spell it is a grant of
 	// started reports whether the effect has started to apply, in the first layer it has a part in. From then on it applies to the same objects,
 	// affected, even once its source has lost its abilities (613.6), and exists, as it was then, which a static ability's does while its permanent has it (604.2).
 	started  bool
@@ -355,7 +346,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		for j, r := range table {
 			affected[j] = slices.Contains(e.objects, r.id)
 		}
-		effects = append(effects, layeredEffect{timestamp: e.timestamp, parts: &e.parts, source: -1, started: true, exists: true, affected: affected})
+		effects = append(effects, layeredEffect{timestamp: e.timestamp, parts: &e.parts, source: -1, effect: e.id, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
@@ -365,13 +356,13 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		// The face that is up is the one whose abilities apply (712.6e), the face a spell is cast as (712.8c); "you" is its controller (109.5).
 		def, you := g.copiable(r.id, r.st.form), r.st.controller
 		if r.st.zone == zoneBattlefield {
-			for j := range def.layered {
-				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, parts: &def.layered[j].parts, objects: def.layered[j].objects, you: you})
+			for _, l := range def.layered {
+				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, key: l.key, parts: &l.s.effect.parts, objects: l.s.effect.objects, you: you})
 			}
 		}
 		if r.st.zone == zoneBattlefield || r.st.zone == zoneStack {
-			for j := range def.granted {
-				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, parts: &def.granted[j].parts, objects: def.granted[j].objects, you: you})
+			for _, l := range def.granted {
+				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, key: l.key, parts: &l.s.effect.parts, objects: l.s.effect.objects, you: you})
 			}
 		}
 		if r.st.becomes != nil {
@@ -539,12 +530,12 @@ type reach struct {
 }
 
 // reach returns whether the effect exists and the objects it applies to, as the table is: those it started with once it has (613.6),
-// otherwise those its text indicates (611.3a), which a static ability's does while its permanent has its abilities (604.2). It changes nothing.
+// otherwise those its text indicates (611.3a), which a static ability's does while its permanent has the ability (604.2). It changes nothing.
 func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	if e.started {
 		return reach{e.exists, e.affected}
 	}
-	if table[e.source].c.lostAbilities {
+	if !slices.ContainsFunc(table[e.source].c.abilities, func(h held) bool { return h.key == e.key }) {
 		return reach{}
 	}
 	v := g.tableView(e, table)
@@ -579,6 +570,7 @@ func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
 // modify applies the effect's parts in the layer to the rows of the target table that it applies to, as the rows of the table are (611.3a), one part after another
 // in the order given (613.6): a part reads the whole table before it modifies any row, so that what it does to a row changes none of the rows it affects.
 func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, affected []bool) {
+	by := e.grantor(table)
 	for _, m := range e.parts.mods {
 		if m.layer() != l {
 			continue
@@ -592,12 +584,21 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 				continue
 			}
 			if read != nil {
-				applyMod(bound(m, read[i]), &target[i].st, target[i].c)
+				applyMod(bound(m, read[i]), &target[i].st, target[i].c, by)
 			} else {
-				applyMod(m, &target[i].st, target[i].c)
+				applyMod(m, &target[i].st, target[i].c, by)
 			}
 		}
 	}
+}
+
+// grantor returns who applies the effect, as the key of an ability it grants says (607.5): the resolution's effect, or the permanent of the table whose static ability it is,
+// which grants it to the objects it applies to (113.7).
+func (e *layeredEffect) grantor(table []layeredRow) abilityKey {
+	if e.effect != 0 || e.source < 0 {
+		return abilityKey{effect: e.effect}
+	}
+	return abilityKey{grantor: table[e.source].id, part: e.key.part}
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
@@ -619,7 +620,7 @@ func applyEffect(e *effect, l layer, table []layeredRow) {
 		}
 		for i := range table {
 			if slices.Contains(e.objects, table[i].id) {
-				applyMod(m, &table[i].st, table[i].c)
+				applyMod(m, &table[i].st, table[i].c, abilityKey{effect: e.id})
 			}
 		}
 	}

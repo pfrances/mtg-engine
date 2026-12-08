@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"reflect"
 	"slices"
 	"testing"
 
@@ -27,16 +26,12 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 	}
 }
 
-// sameCharacteristics reports whether two objects have the same characteristics: their abilities are the same one by one (an ability a layer adds is its own copy), or none,
-// and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
+// sameCharacteristics reports whether two objects have the same characteristics: the same abilities, by what they do and which instance each is, which a layer that grants one
+// gives the same in every table, and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
-	sameAbilities := slices.EqualFunc(a.abilities, b.abilities, func(x, y Ability) bool {
-		return x.Mana == y.Mana && x.Activated == y.Activated && x.SorcerySpeed == y.SorcerySpeed && x.Loyalty == y.Loyalty && x.triggered == y.triggered && x.effect == y.effect &&
-			x.zones == y.zones && reflect.DeepEqual(x.Cost, y.Cost) && reflect.DeepEqual(x.Targets, y.Targets)
-	})
-	return sameAbilities && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
+	return slices.Equal(a.abilities, b.abilities) && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
-		a.restrictions == b.restrictions && a.lostAbilities == b.lostAbilities && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
+		a.restrictions == b.restrictions && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
 		a.enchant == b.enchant
 }
 
@@ -288,7 +283,7 @@ func ReturnToHand(g *Game, id ObjectID) {
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
-	ability := &mustLookupCard(g, name).abilities[0]
+	ability := spellAbilityIn(valuesAs(&mustLookupCard(g, name).face, mvOwn))
 	source, n := g.battlefield[0], len(g.objects)
 	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects = g.objects[:n] // the object it was is forgotten, so that the game doesn't grow

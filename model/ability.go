@@ -1,0 +1,61 @@
+package model
+
+// Ability is an ability of an object (113.1a): printed on its face, in [CopiableValues].Abilities, or granted to it by a [GrantAbility] (613.1f).
+// Whether an activated ability is a mana ability is its type (605.1a): only a [ManaAbility] adds mana, as no [Ctx] instruction does.
+//
+//sumtype:decl
+type Ability interface {
+	isAbility()
+}
+
+func (ManaAbility) isAbility()      {} // 605.1a
+func (ActivatedAbility) isAbility() {} // 602, not a mana ability
+func (TriggeredAbility) isAbility() {} // 603
+func (Static) isAbility()           {} // 604
+func (SpellAbility) isAbility()     {} // 113.3a
+
+// Static is a static ability (113.3d, 604.1): the continuous effect it generates while it functions (604.2), which applies in the layers its Mods are in,
+// modifies the rules of the game with its Rules (613.11), or replaces events with its Replacements (614).
+// It functions on the battlefield (113.6). Its Objects is a [Matching], read as the layers apply it (611.3a), and its Rules have no scope.
+type Static struct {
+	Effect Continuous
+}
+
+// SpellAbility is the spell ability of an instant or sorcery (113.3a): what it does as it resolves (608.2). An instant or sorcery has exactly one, where it is printed.
+type SpellAbility struct {
+	Effect Effect
+}
+
+// GrantAbility gives the object the ability (613.1f), in layer 6, as an ability of its own: "Enchanted creature has '{T}: This creature deals 1 damage to any target.'".
+// The object that has it is its source (113.7), and its controller its "you" (109.5): "this creature" is the enchanted creature, not the Aura.
+// A spell ability can't be granted; nor yet a static ability that modifies characteristics, nor a triggered ability.
+type GrantAbility struct{ Ability Ability }
+
+func (GrantAbility) isMod() {}
+
+// NoMaximumHandSize is "You have no maximum hand size" (402.2): a modification of the rules of the game (613.11) for the controller of its static ability,
+// or for the player a resolution's effect calls "you".
+type NoMaximumHandSize struct{}
+
+func (NoMaximumHandSize) isRulesMod() {}
+
+func (SpellCostEffect) isRulesMod() {} // 601.2f, 613.11
+func (TotalCostEffect) isRulesMod() {} // 601.2f, 613.11
+
+// ReplacementEffect is a replacement effect a static ability generates (614.1): [Replacement] for a zone change, [CounterReplacement] for counters put,
+// [ProliferateReplacement] for a player proliferating.
+//
+//sumtype:decl
+type ReplacementEffect interface {
+	isReplacementEffect()
+}
+
+// CounterReplacement replaces counters being put on a permanent or player (122.6): Vorinclex's "put twice that many of each of those kinds of counters".
+type CounterReplacement EventReplacement[ProposedCounters]
+
+// ProliferateReplacement replaces a player proliferating (701.34): Tekuthal's "proliferate twice instead".
+type ProliferateReplacement EventReplacement[ProposedProliferate]
+
+func (Replacement) isReplacementEffect()            {}
+func (CounterReplacement) isReplacementEffect()     {}
+func (ProliferateReplacement) isReplacementEffect() {}
