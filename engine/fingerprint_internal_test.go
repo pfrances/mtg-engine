@@ -31,11 +31,22 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"engine.entry":           "face -forms -castAsItself",
 	"engine.face":            "CopiableValues -abilities -additional -layeredIn -becomes",
-	"model.CopiableValues": "Characteristics Oracle -Partners -Abilities -AlternativeCosts -Own -Cast -OptionalCosts -Enchant -AdditionalCost " +
-		"-Replacements -isSpell",
-	"model.Characteristics": "Name ManaCost Supertypes Types Subtypes Keywords Toxic Restrictions Power Toughness Loyalty ColorIndicator",
-	"model.ManaCost":        "Symbols Phyrexian Generic X",
-	"model.List[string]":    "elems",
+	"model.CopiableValues": "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost " +
+		"Replacements -isSpell",
+	"model.ManaAbility":      "-Cost Kind Mana Damage",
+	"model.ActivatedAbility": "-Cost SorcerySpeed Loyalty Effect Keyword",
+	"model.Static":           "Effect Zones CharacteristicDefining",
+	"model.Continuous":       "Objects Mods Rules -Replacements",
+	"model.SpellAbility":     "Effect",
+	"model.Effect":           "announcement -resolve -reflexive -err",
+	"model.Announcement":     "Modal MoreThanOnce Modes least most",
+	"model.count":            "fixed -of", // as Number: see writtenWhen
+	"model.AnnouncedMode":    "Text Targets",
+	"model.TargetInstance":   "AnyOf least most",
+	"model.TargetSpec":       "Kind Filter Zone -Player",
+	"model.Characteristics":  "Name ManaCost Supertypes Types Subtypes Keywords Toxic Restrictions Power Toughness Loyalty ColorIndicator",
+	"model.ManaCost":         "Symbols Phyrexian Generic X",
+	"model.List[string]":     "elems",
 	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters counterStamps " +
 		"goadedBy stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver",
 	"engine.objectState":     "zone form controller becomes copiedFace",
@@ -44,7 +55,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Target":           "Object Player",
 	"engine.replacementOf":   "r source you",
 	"model.Replacement":      "Text Kind -Applies -Modify May",
-	"model.Triggering":       "first causes -onlyIf -effect -sample",
+	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords toxic hexproofFrom restrictions -abilities power toughness colorIndicator enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
@@ -55,7 +66,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.pendingTrigger":          "TriggeredAbility controller -ability",
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
-	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers -sample stated -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"engine.effect":                  "id timestamp source you turn objects parts rules until",
 	"engine.duration":                "point player -asLongAs",
 	"model.ScopedRulesMod":           "Scope Mod",
@@ -102,7 +113,21 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.modifyPT":                  "pt",
 	"model.Matching":                   "Zones Filter",
 	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn AnyMana ExileInstead Tax AfterTurn Transformed",
-	"model.AlternativeCost":            "Name -Of -Becomes",
+	"model.AlternativeCost":            "Name -Of Becomes",
+	"model.SetTypes":                   "Types",
+	"model.SetCreatureTypes":           "Types",
+	"model.AddTypes":                   "Types",
+	"model.AddSubtypes":                "Subtypes",
+	"model.LoseKeywords":               "Keywords",
+	"model.GainControl":                "",
+	"model.LoseAll":                    "",
+	"model.AddKeywords":                "Keywords",
+	"model.AddToxic":                   "N",
+	"model.AddHexproofFrom":            "Colors",
+	"model.AddEnchant":                 "Enchants",
+	"model.SetPT":                      "PT",
+	"model.ModifyPT":                   "PT",
+	"model.GrantAbility":               "-Ability",
 	"model.CastProhibition":            "-Spells -ManaValue Text",
 	"model.AsThoughFlash":              "-Spells",
 	"model.LandPermission":             "From -Lands",
@@ -116,6 +141,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglobals // a read-only table of the test
 	// a card's entry is written as its name, which tells the catalog's apart, and a token's as its face, which the card's code makes (111.3)
 	"engine.card.entry": func(c reflect.Value) bool { return c.FieldByName("token").Bool() },
+	// a count is written as the number it is ([model.TargetInstance.Number]), which is its fixed one only if it has no code to work it out by
+	"model.count.fixed": func(c reflect.Value) bool { return c.FieldByName("of").IsNil() },
 	// [model.TriggeredAbility.Zones] is its stated zones, if there are
 	"model.TriggeredAbility.zones": func(a reflect.Value) bool { return a.FieldByName("stated").Uint() == 0 },
 }
@@ -134,6 +161,15 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[addEnchant](), reflect.TypeFor[setPT](), reflect.TypeFor[modifyPT](),
 	},
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
+	reflect.TypeFor[model.Ability](): {
+		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
+		reflect.TypeFor[model.SpellAbility](),
+	},
+	reflect.TypeFor[model.Mod](): {
+		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](),
+		reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](), reflect.TypeFor[model.AddToxic](), reflect.TypeFor[model.AddHexproofFrom](),
+		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
+	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
 		reflect.TypeFor[model.CantBeBlockedBy](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](),
@@ -203,6 +239,8 @@ func TestFingerprintKnowsEveryVariant(t *testing.T) {
 		reflect.TypeFor[mod]():            {".", "layer"},
 		reflect.TypeFor[model.Scope]():    {"../model", "isScope"},
 		reflect.TypeFor[model.RulesMod](): {"../model", "isRulesMod"},
+		reflect.TypeFor[model.Ability]():  {"../model", "isAbility"},
+		reflect.TypeFor[model.Mod]():      {"../model", "isMod"},
 	}
 	for iface, by := range sealed {
 		want := mustImplementers(t, by.dir, by.method)
@@ -350,7 +388,7 @@ type changer struct {
 	// fields are the fields, as "type.field", the value being changed is in, the innermost last; changed those a change was told by the fingerprint in.
 	fields  []string
 	changed map[string]bool
-	// given are the fields a value was given to, so that it is given once.
+	// given are the routes a value was given at, so that it is given once at each.
 	given map[string]bool
 	// commits put the values taken out of interfaces, which are copies, back, the innermost last.
 	commits []func()
@@ -443,14 +481,11 @@ func (c *changer) walkInterface(v reflect.Value, path string) {
 		n.Set(v.Elem())
 		in(n, func() { c.walk(n, path) })
 	}
-	key := path
-	if len(c.fields) > 0 {
-		key = c.fields[len(c.fields)-1]
-	}
-	if c.given[key+" types"] {
+	key := c.route() + " types"
+	if c.given[key] {
 		return
 	}
-	c.given[key+" types"] = true
+	c.given[key] = true
 	types, ok := variants[v.Type()]
 	if !ok {
 		c.t.Errorf("%s is a %s, which isn't in variants", path, v.Type())
@@ -474,12 +509,10 @@ func (c *changer) walkInterface(v reflect.Value, path string) {
 
 // give gives the value to v, which hasn't one, for as long as walk walks it, once for the field v is: the fingerprint then changes with what v holds, as a part of the game would.
 func (c *changer) give(v, value reflect.Value, walk func()) {
-	if len(c.fields) > 0 && c.given[c.fields[len(c.fields)-1]] {
+	if c.given[c.route()] {
 		return
 	}
-	if len(c.fields) > 0 {
-		c.given[c.fields[len(c.fields)-1]] = true
-	}
+	c.given[c.route()] = true
 	was := reflect.New(v.Type()).Elem()
 	was.Set(v)
 	v.Set(value)
@@ -488,6 +521,9 @@ func (c *changer) give(v, value reflect.Value, walk func()) {
 	v.Set(was)
 	c.rebase()
 }
+
+// route returns the fields the value being changed is in, which tell where it is but for the indexes.
+func (c *changer) route() string { return strings.Join(c.fields, "/") }
 
 // change changes v to the value and back, and tells if the fingerprint didn't change.
 func (c *changer) change(v reflect.Value, path string, value reflect.Value) {

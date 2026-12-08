@@ -12,17 +12,22 @@ import (
 //
 // It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its journal,
 // how it is being played, and what the layers have computed of it, which they compute again from the rest.
-// A definition, a value made from a card's data or by its code that nothing changes once made, is written as what tells it apart from another, not as all it holds:
-//   - a face as its characteristics and its Oracle text, not its abilities, costs and rules: a face is a card's, or a copy's (707.2), whose parts follow from the face it copies;
-//   - an ability not at all: an object's abilities follow from its faces and the effects that grant them, all written;
-//   - a triggering as the event that made the ability trigger first and its causes (603.2), not its effect, which the card's code makes from them and the game checks against the card's sample
-//     ([Game.checkTriggering]); a delayed triggered ability as its text, the kinds of events it triggers on and its zones;
-//   - an alternative cost a permission gives as its name.
+// A definition, a value made from a card's data or by its code that nothing changes once made, a face, an ability, a triggering, is written as its data,
+// with the numbers of modes and targets as the object it is of sees them; it leaves out:
+//   - code: what an effect does, a trigger condition, an "if" clause, a replacement effect, a filter's condition and which spells or lands a rule is about,
+//     a cost worked out, a power and toughness that isn't fixed;
+//   - what follows from the rest: the abilities a face compiles to, the ability an object on the stack is, the sample a triggering is checked against,
+//     the paragraph a triggered ability's text is, why a definition isn't one;
+//   - costs and casting: an ability's cost, a card's forms, its alternative costs' costs, additional and optional costs, cast rules, self grants and partner abilities;
+//   - the reflexive triggered abilities an effect can create, a static ability's replacement effects, and the ability a static ability grants, written as what grants it;
+//   - a card's definition, but for a token's: it is the catalog's, which its name tells apart.
 //
-// A divergence that changes only what is left out of a definition shows as soon as the definition decides something the fingerprint writes:
-// an object it affects, a choice it offers, which doing the acts again compares too ([Game.ask]).
+// A divergence confined to what is left out is told only once it decides something written, an object affected or a choice offered,
+// which doing the acts again compares too ([Game.ask]), and only within the acts done again from the game last kept ([actsKept]): a divergence that decides nothing
+// written before the game is kept again is in the game kept, and never told. Each of these is code, or data a card's code makes along with what is written,
+// so a card whose code isn't deterministic shows it in what is written too, unless its nondeterminism lands only there.
 func (g *Game) fingerprint(b []byte) []byte {
-	w := writer{b: b}
+	w := writer{b: b, g: g}
 	w.line("game")
 	w.num(int(g.format))
 	w.num(int(g.active))
@@ -54,7 +59,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	}
 	for id := range g.objects {
 		w.lineOf("objects", id)
-		w.object(&g.objects[id])
+		w.object(ObjectID(id), &g.objects[id])
 	}
 	w.line("zones")
 	ints(&w, g.battlefield)
@@ -92,7 +97,15 @@ func (g *Game) fingerprint(b []byte) []byte {
 }
 
 // writer appends the parts of a game to its buffer, each value followed by a space.
-type writer struct{ b []byte }
+type writer struct {
+	b []byte
+	g *Game
+	// v is the game as the object whose parts are being written sees it, which works out the numbers of modes and targets an effect has ([writer.seenBy]).
+	v view
+}
+
+// seenBy has the numbers the parts written next have be worked out as the source sees them, for the player.
+func (w *writer) seenBy(source ObjectID, you PlayerID) { w.v = view{g: w.g, source: source, you: you} }
 
 // line begins the line of the part; lineOf that of the part's element of the index.
 func (w *writer) line(part string) {
@@ -179,6 +192,7 @@ func (w *writer) card(c *card) {
 	switch {
 	case absent(w, c.entry):
 	case c.token:
+		w.seenBy(0, c.owner)
 		w.face(&c.entry.face)
 	default:
 		w.text(c.entry.Name)
@@ -193,7 +207,8 @@ func (w *writer) card(c *card) {
 }
 
 // object writes the object, but not the ability it is on the stack, which its source's abilities, or its triggering, tell.
-func (w *writer) object(o *object) {
+func (w *writer) object(id ObjectID, o *object) {
+	w.seenBy(id, o.controller)
 	w.num(int(o.zone))
 	w.text(string(o.form))
 	w.num(int(o.controller))
@@ -240,13 +255,103 @@ func (w *writer) targets(targets []Target) {
 	w.close()
 }
 
-// face writes the face as its characteristics and Oracle text: see [Game.fingerprint].
+// face writes the face as its copiable values, but not its costs and rules of casting, nor their code: see [Game.fingerprint].
 func (w *writer) face(f *face) {
 	if absent(w, f) {
 		return
 	}
-	w.printed(&f.Characteristics)
-	w.text(f.Oracle)
+	v := &f.CopiableValues
+	w.printed(&v.Characteristics)
+	w.text(v.Oracle)
+	w.open()
+	for _, a := range v.Abilities {
+		w.ability(a)
+	}
+	w.close()
+	w.open()
+	for i := range v.AlternativeCosts {
+		w.alternativeCost(&v.AlternativeCosts[i])
+	}
+	w.close()
+	w.filter(v.Enchant)
+	w.open()
+	for i := range v.Replacements {
+		w.replacement(&v.Replacements[i])
+	}
+	w.close()
+}
+
+// ability writes the ability as its kind, what is chosen for its effect as it is put on the stack and what its kind has besides, but not its cost nor its code.
+func (w *writer) ability(a model.Ability) {
+	switch a := a.(type) {
+	case model.ManaAbility:
+		w.text("mana")
+		w.num(int(a.Kind))
+		ints(w, a.Mana[:])
+		w.num(a.Damage)
+	case model.ActivatedAbility:
+		w.text("activated")
+		w.flag(a.SorcerySpeed)
+		w.flag(a.Loyalty)
+		w.announcement(a.Effect.Announcement())
+		w.num(int(a.Keyword))
+	case model.TriggeredAbility:
+		w.text("triggered")
+		w.triggeredAbility(&a)
+	case model.Static:
+		w.text("static")
+		w.bits(uint64(a.Zones))
+		w.flag(a.CharacteristicDefining)
+		w.scope(a.Effect.Objects)
+		w.modelMods(a.Effect.Mods)
+		w.rules(a.Effect.Rules)
+	case model.SpellAbility:
+		w.text("spell")
+		w.announcement(a.Effect.Announcement())
+	}
+}
+
+// triggeredAbility writes the triggered ability as its text, the kinds of events it triggers on, its zones and what is chosen for its effect, but not its code.
+func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
+	w.text(a.String())
+	w.bits(uint64(a.Kinds()))
+	w.bits(uint64(a.Zones()))
+	w.announcement(a.Announcement())
+}
+
+// announcement writes what is chosen for an effect as it is put on the stack, the numbers as the object being written sees them.
+func (w *writer) announcement(a model.Announcement) {
+	w.flag(a.Modal)
+	w.flag(a.MoreThanOnce)
+	least, most := a.Number(&w.v)
+	w.num(least)
+	w.num(most)
+	w.open()
+	for _, m := range a.Modes {
+		w.text(m.Text)
+		w.open()
+		for _, t := range m.Targets {
+			least, most := t.Number(&w.v)
+			w.num(least)
+			w.num(most)
+			w.open()
+			for i := range t.AnyOf {
+				s := &t.AnyOf[i]
+				w.num(int(s.Kind))
+				w.filter(&s.Filter)
+				w.num(int(s.Zone))
+			}
+			w.close()
+		}
+		w.close()
+	}
+	w.close()
+}
+
+// alternativeCost writes the alternative cost as its name and what it makes the spell become, but not the cost, which is code.
+func (w *writer) alternativeCost(a *model.AlternativeCost) {
+	w.text(a.Name)
+	w.modelMods(a.Becomes)
 }
 
 // printed writes characteristics as a card or its copiable values have them.
@@ -400,16 +505,21 @@ func (w *writer) mod(m mod) {
 func (w *writer) replacements(rs []replacementOf) {
 	w.open()
 	for _, r := range rs {
-		w.text(r.r.Text)
-		w.num(int(r.r.Kind))
-		w.num(int(r.r.May))
+		w.replacement(&r.r)
 		w.num(int(r.source))
 		w.num(int(r.you))
 	}
 	w.close()
 }
 
-// triggering writes the time an ability triggered as its first event and its causes: see [Game.fingerprint].
+// replacement writes the replacement effect but for its code.
+func (w *writer) replacement(r *model.Replacement) {
+	w.text(r.Text)
+	w.num(int(r.Kind))
+	w.num(int(r.May))
+}
+
+// triggering writes the time an ability triggered as its first event, its causes and what is chosen for its effect, but not the code of its effect and its "if" clause.
 func (w *writer) triggering(t *model.Triggering) {
 	if absent(w, t) {
 		return
@@ -420,6 +530,9 @@ func (w *writer) triggering(t *model.Triggering) {
 		w.event(e)
 	}
 	w.close()
+	if e := t.Effect(); !absent(w, e) {
+		w.announcement(e.Announcement())
+	}
 }
 
 func (w *writer) event(e model.Event) {
@@ -521,6 +634,7 @@ func (w *writer) before(b *beforeEvent) {
 
 // pending writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
 func (w *writer) pending(p *pendingTrigger) {
+	w.seenBy(p.Source, p.controller)
 	w.num(int(p.Source))
 	w.num(p.Ability)
 	w.num(p.ID)
@@ -529,16 +643,15 @@ func (w *writer) pending(p *pendingTrigger) {
 	w.num(int(p.controller))
 }
 
-// delayed writes the delayed triggered ability as its text, the kinds of events it triggers on and its zones: see [Game.fingerprint].
 func (w *writer) delayed(d *delayedTriggeredAbility) {
+	w.seenBy(d.source, d.controller)
 	w.num(int(d.source))
 	w.num(int(d.controller))
-	w.text(d.ability.String())
-	w.bits(uint64(d.ability.Kinds()))
-	w.bits(uint64(d.ability.Zones()))
+	w.triggeredAbility(&d.ability)
 }
 
 func (w *writer) effect(e *effect) {
+	w.seenBy(e.source, e.you)
 	w.num(int(e.id))
 	w.num(e.timestamp)
 	w.num(int(e.source))
@@ -546,14 +659,18 @@ func (w *writer) effect(e *effect) {
 	w.num(e.turn)
 	ints(w, e.objects)
 	w.parts(&e.parts)
+	w.rules(e.rules)
+	w.num(int(e.until.point))
+	w.num(int(e.until.player))
+}
+
+func (w *writer) rules(rs []model.ScopedRulesMod) {
 	w.open()
-	for _, r := range e.rules {
+	for _, r := range rs {
 		w.scope(r.Scope)
 		w.rulesMod(r.Mod)
 	}
 	w.close()
-	w.num(int(e.until.point))
-	w.num(int(e.until.player))
 }
 
 func (w *writer) scope(s model.Scope) {
@@ -577,7 +694,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("castPermission")
 		w.num(int(m.From))
 		w.text(m.Using)
-		w.text(m.Instead.Name)
+		w.alternativeCost(&m.Instead)
 		w.num(m.PerTurn)
 		w.flag(m.OnYourTurn)
 		w.flag(m.AnyMana)
@@ -607,8 +724,63 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	}
 }
 
+// modelMods writes the modifications of characteristics an ability or an alternative cost makes, but for what the code of a value decides, and a granted ability as what grants it.
+func (w *writer) modelMods(ms []model.Mod) {
+	w.open()
+	for _, m := range ms {
+		switch m := m.(type) {
+		case model.SetTypes:
+			w.text("setTypes")
+			w.bits(uint64(m.Types.Types))
+			w.list(m.Types.Subtypes)
+		case model.SetCreatureTypes:
+			w.text("setCreatureTypes")
+			w.list(m.Types)
+		case model.AddTypes:
+			w.text("addTypes")
+			w.bits(uint64(m.Types))
+		case model.AddSubtypes:
+			w.text("addSubtypes")
+			w.list(m.Subtypes)
+		case model.LoseKeywords:
+			w.text("loseKeywords")
+			w.bits(uint64(m.Keywords))
+		case model.GainControl:
+			w.text("gainControl")
+		case model.LoseAll:
+			w.text("loseAll")
+		case model.AddKeywords:
+			w.text("addKeywords")
+			w.bits(uint64(m.Keywords))
+		case model.AddToxic:
+			w.text("addToxic")
+			w.num(m.N)
+		case model.AddHexproofFrom:
+			w.text("addHexproofFrom")
+			w.bits(uint64(m.Colors))
+		case model.AddEnchant:
+			w.text("addEnchant")
+			w.filter(&m.Enchants)
+		case model.SetPT:
+			w.text("setPT")
+			pt, fixed := m.PT.Fixed()
+			w.flag(fixed)
+			w.num(pt.Power)
+			w.num(pt.Toughness)
+		case model.ModifyPT:
+			w.text("modifyPT")
+			w.num(m.PT.Power)
+			w.num(m.PT.Toughness)
+		case model.GrantAbility:
+			w.text("grantAbility")
+		}
+	}
+	w.close()
+}
+
 // spellCast writes the spell cast this turn as it was as it became cast, and the rule it was cast through.
 func (w *writer) spellCast(s *spellCast) {
+	w.seenBy(s.spell.ID, s.player)
 	w.num(int(s.player))
 	o := &s.spell
 	w.printed(&o.Characteristics)

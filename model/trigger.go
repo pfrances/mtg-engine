@@ -120,6 +120,10 @@ func (a TriggeredAbility) Zones() ZoneSet {
 	return a.zones
 }
 
+// Announcement returns what is chosen for its effect as it is put on the stack, for the zero value of what its trigger event determines (603.3c-d):
+// its modes and instances of the word "target", which are those of each time it triggers, but for what can be chosen for them and how many are.
+func (a TriggeredAbility) Announcement() Announcement { return a.sample.announcement }
+
 // Triggers returns each time it triggers on the events of the batch (603.2c), before its "if" clause is checked.
 func (a TriggeredAbility) Triggers(v View, b Batch) []Triggering { return a.triggers(v, b) }
 
