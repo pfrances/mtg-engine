@@ -82,7 +82,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
 	p := compileAll(c.Mods, you)
-	if p.reads {
+	if p.reads != 0 {
 		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
 	if p.grantsStatics {
@@ -347,7 +347,6 @@ type layeredEffect struct {
 	key     abilityKey
 	effect  effectID
 	objects func(v model.View, o model.Object) bool // what a static ability's text indicates (611.3a); nil for one that has started
-	you     PlayerID                                // whom a static ability's text calls "you": its permanent's controller, or the one who controls or would cast the spell it is a grant of
 	// started reports whether the effect has started to apply, in the first layer it has a part in. From then on it applies to the same objects,
 	// affected, even once its source has lost its abilities (613.6), and exists, as it was then, which a static ability's does while its permanent has it (604.2).
 	started  bool
@@ -440,7 +439,7 @@ func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bo
 				continue
 			}
 			at := stamp{cda: s.cda, at: max(o.timestamp, h.grantedAt), grantedAt: h.grantedAt}
-			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.key, parts: &s.effect.parts, objects: s.effect.objects, you: r.st.controller})
+			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.key, parts: &s.effect.parts, objects: s.effect.objects})
 		}
 	}
 	return effects
@@ -552,9 +551,10 @@ func (g *Game) nextToApply(l layer, effects []layeredEffect, pending []int, tabl
 }
 
 // canDepend reports whether the effect may depend on another one in the layer: one that has started doesn't, which applies to
-// the same objects and exists as it did (613.6), unless what it does reads them, as the power and toughness a static ability sets in 7b with a [model.Dynamic] value.
+// the same objects and exists as it did (613.6), unless what it does in the layer reads the game (613.8a), as the power and toughness a static ability sets
+// with a [model.Dynamic] value, in 7a or 7b.
 func (e *layeredEffect) canDepend(l layer) bool {
-	return !e.started || l == layerPTSet && e.exists && e.parts.reads
+	return !e.started || e.exists && e.parts.reads.Has(l)
 }
 
 // applied returns the table with the effect's part in the layer applied, to see what that changes (613.8a): the effect itself and the table stay as they are.
@@ -691,13 +691,13 @@ func (e *layeredEffect) grantedBy(table []layeredRow) grantedBy {
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
-// have made them so far, read in place.
+// have made them so far, read in place, and "you" is its object's controller as they have made it, read on each table (613.1b, 613.8a(b), 109.5):
+// the controller of a permanent or a spell, the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
 func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 	if e.v == nil {
-		source := table[e.source].id
-		e.v = g.view(source, table[e.source].st.controller) // "you" is its permanent's controller as layer 2 has made it (613.1b)
+		e.v = g.view(table[e.source].id, 0)
 	}
-	e.v.table = table
+	e.v.you, e.v.table = table[e.source].st.controller, table
 	return e.v
 }
 

@@ -175,8 +175,8 @@ type parts struct {
 	mods []mod
 	// layers are the layers some modification is in: the effect has a part in each.
 	layers layerSet
-	// reads reports whether a modification reads the game (see [setPT]).
-	reads bool
+	// reads are the layers in which a modification reads the game (see [setPT]), where the effect may depend on another one once it has started (613.8a).
+	reads layerSet
 	// loses reports whether a modification has the objects lose all abilities (613.1f), and grants whether one grants them an ability.
 	loses, grants bool
 	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained ([Game.applyLayer]).
@@ -188,8 +188,8 @@ func newParts(mods ...mod) parts {
 	p := parts{mods: mods}
 	for _, m := range mods {
 		p.layers |= 1 << m.layer()
-		if s, ok := m.(setPT); ok {
-			p.reads = p.reads || s.reads
+		if s, ok := m.(setPT); ok && s.reads {
+			p.reads |= 1 << m.layer()
 		}
 		_, loses := m.(loseAll)
 		g, grants := m.(grant)
@@ -213,7 +213,10 @@ func compileAll(mods []model.Mod, you PlayerID) parts {
 }
 
 // in reports whether the effect has a part in the layer (613.6).
-func (p *parts) in(l layer) bool { return p.layers&(1<<l) != 0 }
+func (p *parts) in(l layer) bool { return p.layers.Has(l) }
+
+// Has reports whether the set holds the layer.
+func (s layerSet) Has(l layer) bool { return s&(1<<l) != 0 }
 
 // controller returns the player the parts give control of the objects to (613.1b); ok is false if they give none.
 func (p *parts) controller() (by PlayerID, ok bool) {
