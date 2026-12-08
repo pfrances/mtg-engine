@@ -281,7 +281,9 @@ func TestRule613_4a_KudoSetsTheBasePowerAndToughnessAfterNightmaresDefinition(t 
 	nightmare := engine.PutOntoBattlefield(g, 0, "Nightmare")
 
 	wantPT(t, g, nightmare, 2, 2)
-	if !engine.HasSubtype(g, nightmare, "Bear") || !engine.HasSubtype(g, nightmare, "Horse") {
-		t.Errorf("Nightmare's subtypes lack Bear or Horse, want both: Bear is in addition to its other types")
+	for _, subtype := range []string{"Bear", "Horse"} { // Bear is in addition to its other types
+		if !engine.HasSubtype(g, nightmare, subtype) {
+			t.Errorf("HasSubtype(g, Nightmare, %q) = false, want true", subtype)
+		}
 	}
 }

@@ -196,7 +196,8 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 
 // characteristicsIn returns the characteristics the object has in the state, in layers: its own, or those it would have in another (613.1):
 // as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
-// The continuous effects that exist apply to it as they would there, and its own as the state generates them ([Game.layeredEffects]).
+// The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
+// and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
 	if !g.anyLayerSources() && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.hasConditionalEffects() && !g.objects[id].hasKeywordCounters() { // a condition reads other objects
 		c := g.printed(id, st.form)

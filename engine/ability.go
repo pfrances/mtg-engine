@@ -49,7 +49,7 @@ type staticDef struct {
 	// cda reports whether it is a characteristic-defining ability (604.3): its effect applies first in its layer (613.3), and depends on no other effect but such a one's (613.8a(c)).
 	cda bool
 	// self reports whether its replacement effects apply to its object only: a card's own ([model.CopiableValues].Replacements, 113.6b, 113.6h).
-	// TODO(#121): a property of the replacement itself, once [model.Static] says the zones it functions in.
+	// TODO(#121): a property of the replacement itself, a [model.Replacement] that says it applies to This (PR 4b), in a [model.Static] that functions in every zone.
 	self bool
 }
 
