@@ -695,3 +695,190 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 		t.Errorf("ManaInPool(0, B) = %d, want 1: nothing was paid", got)
 	}
 }
+
+// waitingForHowToPay has the game wait for the choices of how to pay a Phyrexian mana symbol, and pay generic mana with the colorless mana first, as the options are in order.
+func waitingForHowToPay() engine.Chooser {
+	return waiter{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionPayMana {
+			return nil
+		}
+		return slices.Collect(func(yield func(int) bool) {
+			for i := range c.Least {
+				if !yield(i) {
+					return
+				}
+			}
+		})
+	}}
+}
+
+// answerPhyrexianWithLife answers the choice the game waits for of how to pay a Phyrexian mana symbol, with 2 life, and returns the error of Answer.
+func answerPhyrexianWithLife(t *testing.T, g *engine.Game) error {
+	t.Helper()
+
+	c, ok := g.Waiting()
+	if !ok || c.Purpose.Action != model.ActionPayPhyrexian {
+		t.Fatalf("Waiting() = %+v, %t, want the choice of how to pay a Phyrexian mana symbol", c, ok)
+	}
+	return g.Answer([]int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })})
+}
+
+// castLegionnaireWithLife has player 0 cast the Porcelain Legionnaire, whose {W/P} the game waits for, and pay the {W/P} with 2 life.
+func castLegionnaireWithLife(t *testing.T, g *engine.Game, legionnaire engine.ObjectID) {
+	t.Helper()
+
+	if err := g.CastSpell(0, legionnaire, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Porcelain Legionnaire) returned unexpected error: %v", err)
+	}
+	if err := answerPhyrexianWithLife(t, g); err != nil {
+		t.Fatalf("Answer(life) for Porcelain Legionnaire returned unexpected error: %v", err)
+	}
+}
+
+// castDismemberRefusedForLife has player 0, with 3 life and a {B}, cast Dismember on the target and pay both {B/P} with life, which the answer to the second choice shows to be refused for it (119.4).
+func castDismemberRefusedForLife(t *testing.T, g *engine.Game, dismember engine.ObjectID, target engine.ObjectID) {
+	t.Helper()
+
+	if err := g.CastSpell(0, dismember, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
+	}
+	if err := answerPhyrexianWithLife(t, g); err != nil {
+		t.Fatalf("Answer(life) the first time returned unexpected error: %v", err)
+	}
+	if err := answerPhyrexianWithLife(t, g); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Fatalf("Answer(life) the second time error = %v, want %v", err, engine.ErrNotEnoughLife)
+	}
+	if c, ok := g.Waiting(); ok {
+		t.Fatalf("Waiting() = %+v, want no choice: the cast was refused", c)
+	}
+}
+
+// TestRule601_2b_AnActAfterARefusedAnswerIsDoneWithoutTheRefusedOne checks 601.2b, 119.4, and #133: once the answer to Dismember's second {B/P} is refused for life, the cast is out of the game's journal,
+// so that the answer to the choice of the next act, casting the Porcelain Legionnaire, is not an attempt to do the refused cast again, which would be [engine.ErrNotDeterministic].
+func TestRule601_2b_AnActAfterARefusedAnswerIsDoneWithoutTheRefusedOne(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, waitingForHowToPay())
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	dismember := engine.PutInHand(g, 0, "Dismember")[0]
+	legionnaire := engine.PutInHand(g, 0, "Porcelain Legionnaire")[0]
+	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, B)
+	engine.SetLife(g, 0, 3)
+
+	castDismemberRefusedForLife(t, g, dismember, bears)
+	castLegionnaireWithLife(t, g, legionnaire)
+
+	if got := names(g, g.Stack()); !slices.Contains(got, "Porcelain Legionnaire") {
+		t.Errorf("Stack() = %q, want it to hold Porcelain Legionnaire", got)
+	}
+	if got := g.Life(0); got != 1 {
+		t.Errorf("Life(0) = %d, want 1: the Legionnaire's {W/P} was paid with 2 life, and Dismember's cast was refused", got)
+	}
+}
+
+// TestRule601_2b_AnswersOfEarlierActsSurviveARefusedAnswer checks 601.2b, 119.4, and #133: with the Porcelain Legionnaire cast with a choice answered, then Dismember refused after the answers to its choices,
+// the answer to the choice of a third act, a second Legionnaire, doesn't lose the answer to the first: its cast is done again with it, as the game keeps the answers of the acts before the refused one.
+func TestRule601_2b_AnswersOfEarlierActsSurviveARefusedAnswer(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, waitingForHowToPay())
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	first, second := engine.PutInHand(g, 0, "Porcelain Legionnaire")[0], engine.PutInHand(g, 0, "Porcelain Legionnaire")[0]
+	dismember := engine.PutInHand(g, 0, "Dismember")[0]
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorColorless)
+	}
+	engine.AddMana(g, 0, B)
+	engine.SetLife(g, 0, 5)
+
+	castLegionnaireWithLife(t, g, first)
+	passAll(g) // it resolves
+	castDismemberRefusedForLife(t, g, dismember, bears)
+	castLegionnaireWithLife(t, g, second)
+
+	if got := names(g, g.Stack()); !slices.Contains(got, "Porcelain Legionnaire") {
+		t.Errorf("Stack() = %q, want it to hold the second Porcelain Legionnaire", got)
+	}
+	if got := permanentNames(g, 0); !slices.Contains(got, "Porcelain Legionnaire") {
+		t.Errorf("Permanents(0) = %q, want them to hold the first Porcelain Legionnaire, cast again with its answer", got)
+	}
+	if got := g.Life(0); got != 1 {
+		t.Errorf("Life(0) = %d, want 1: each Legionnaire's {W/P} was paid with 2 life, and Dismember's cast was refused", got)
+	}
+}
+
+// TestRule601_2f_CostRefusedAtTheStageItFailsAt checks 601.2f, 601.2h, 107.3: a cost the cast can't pay is refused at the stage of payment, as with no mana for Porcelain Legionnaire's {2},
+// and a value of X for a total cost without X, as a card that replaces its cost by one without X (118.9d) has, at the stage of the cost.
+func TestRule601_2f_CostRefusedAtTheStageItFailsAt(t *testing.T) {
+	t.Parallel()
+
+	noX := xSorceryWith(model.CopiableValues{Cast: func(model.View, model.Casting, model.Cost) model.Cost {
+		return model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}}}
+	}})
+	tests := []struct {
+		name      string
+		setup     func(g *engine.Game) (engine.ObjectID, engine.CastChoices)
+		wantStage engine.CastStage
+		wantErr   error
+	}{
+		{
+			name: "no_mana_for_the_cost",
+			setup: func(g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+				return engine.PutInHand(g, 0, "Porcelain Legionnaire")[0], engine.CastChoices{}
+			},
+			wantStage: engine.CastStagePayment, wantErr: engine.ErrNotEnoughMana,
+		},
+		{
+			name: "x_for_a_total_cost_without_x",
+			setup: func(g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+				engine.AddMana(g, 0, engine.ColorBlue)
+				return engine.PutCardInHand(g, 0, noX), engine.CastChoices{X: 2}
+			},
+			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id, choices := tc.setup(g)
+
+			wantStage(t, g.CastSpell(0, id, choices), tc.wantStage, tc.wantErr)
+		})
+	}
+}
+
+// TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor checks 602.2b, 119.4, and #133: Skrelv, Defector Mite's {W/P}, {T} with no {W} and 1 life is refused for the life
+// whether the chooser waits or not, and the game is not left waiting on how to pay the {W/P}.
+func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		chooser engine.Chooser
+	}{
+		{name: "immediate_chooser", chooser: engine.DefaultChooser{}},
+		{name: "waiting_chooser", chooser: waiter{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, tc.chooser)
+			skrelv := engine.PutOntoBattlefield(g, 0, "Skrelv, Defector Mite")
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.SetLife(g, 0, 1)
+
+			err := g.ActivateAbility(0, skrelv, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughLife)
+			if c, ok := g.Waiting(); ok {
+				t.Errorf("Waiting() = %+v, want no choice: the activation was refused", c)
+			}
+			if tapped, _ := g.IsTapped(skrelv); tapped {
+				t.Errorf("IsTapped(Skrelv) = true, want false: the activation was refused")
+			}
+		})
+	}
+}

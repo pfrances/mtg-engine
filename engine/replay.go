@@ -161,6 +161,7 @@ func (g *Game) Waiting() (c Choice, ok bool) {
 
 // Answer makes the choice the game waits for, choosing the options of the indexes, and has the game go on.
 // It returns [ErrNotDeterministic] if that can't be done because of a card; the game then can't go on.
+// It also returns the refusal of the act answered, if the choices made in it make it one, as the act would have returned it had they been made at once: the act changed nothing, and the game doesn't wait.
 func (g *Game) Answer(chosen []int) error {
 	j := g.journal
 	if g.waiting == nil || g.acting || j.kept == nil {
@@ -194,6 +195,8 @@ func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 }
 
 // redo does the acts of the journal again, with the answers given, in the game kept.
+// The last act is the one answered: if it is refused, it is dropped from the journal with its answers, and its refusal is returned as it is, not as [ErrNotDeterministic].
+// The limit: a card whose act, done again, diverges only by being refused as the last act is, is reported as that refusal, not as not deterministic.
 func (g *Game) redo() error {
 	j := &g.journal
 	for i, do := range j.acts {
@@ -203,7 +206,7 @@ func (g *Game) redo() error {
 		case g.diverged != nil:
 			return g.diverged
 		case err != nil && i == len(j.acts)-1:
-			j.acts, j.answers = j.acts[:i:i], j.answers[:first:first] // the act answered is refused after the choices made in it: it is out of the journal, as [Game.act] has it for one refused at once
+			j.acts, j.answers, j.next = j.acts[:i:i], j.answers[:first:first], first // the act answered is refused after the choices made in it: it is out of the journal, with its answers, as [Game.act] has it for one refused at once
 			return err
 		case err != nil:
 			return fmt.Errorf("doing an act again: %w: %w", ErrNotDeterministic, err)
