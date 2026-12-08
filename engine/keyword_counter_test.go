@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule122_1b_AKeywordCounterGivesItsKeyword checks 122.1b: a flying, a trample and an indestructible counter each give Grizzly Bears that keyword and no other.
@@ -184,5 +185,110 @@ func TestAKeywordCounterPutOnTheGameLeavesItsCloneAsItWas(t *testing.T) {
 	}
 	if got := clone.Counters(bears, engine.CounterKindIndestructible); got != 1 {
 		t.Errorf("Counters(Grizzly Bears, indestructible) in the clone = %d, want 1", got)
+	}
+}
+
+// removingCounters returns a chooser that removes n counters of the kind, when counters are to be removed.
+func removingCounters(kind engine.CounterKind, n int) picker {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionRemoveCounters {
+			return nil
+		}
+		var chosen []int
+		for i, o := range c.Options {
+			if o.Counter == kind && len(chosen) < n {
+				chosen = append(chosen, i)
+			}
+		}
+		return chosen
+	}}
+}
+
+// TestRule122_1b_RemovingSomeOfTheKeywordCountersKeepsTheKeyword checks 122.1b, 613.1f: Heartless Act removes three of the four indestructible counters on Tekuthal, Inquiry Dominus,
+// which stays indestructible with the one left.
+func TestRule122_1b_RemovingSomeOfTheKeywordCountersKeepsTheKeyword(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, removingCounters(engine.CounterKindIndestructible, 3))
+	dominus := engine.PutOntoBattlefield(g, 1, tekuthal)
+	engine.PutCounters(g, dominus, engine.CounterKindIndestructible, 4)
+
+	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(dominus))}, engine.ColorBlack, engine.ColorColorless)
+	passAll(g)
+
+	if got := g.Counters(dominus, engine.CounterKindIndestructible); got != 1 {
+		t.Fatalf("Counters(Tekuthal, indestructible) = %d, want 1", got)
+	}
+	if !engine.HasKeyword(g, dominus, engine.KeywordIndestructible) {
+		t.Errorf("Tekuthal isn't indestructible with an indestructible counter left")
+	}
+}
+
+// TestRule613_7c_RemovingACounterLeavesTheOthersOfItsKindTheirTimestamp checks 613.7c, 613.1f: Tekuthal, Inquiry Dominus gets an indestructible counter before Humility enters
+// and another after, which gives both the later timestamp; Heartless Act removes one, and the one left keeps that timestamp, so Tekuthal stays indestructible.
+func TestRule613_7c_RemovingACounterLeavesTheOthersOfItsKindTheirTimestamp(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, removingCounters(engine.CounterKindIndestructible, 1))
+	dominus := engine.PutOntoBattlefield(g, 1, tekuthal)
+	engine.PutCounters(g, dominus, engine.CounterKindIndestructible, 1)
+	engine.PutOntoBattlefield(g, 0, "Humility")
+	engine.PutCounters(g, dominus, engine.CounterKindIndestructible, 1)
+
+	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(dominus))}, engine.ColorBlack, engine.ColorColorless)
+	passAll(g)
+
+	if got := g.Counters(dominus, engine.CounterKindIndestructible); got != 1 {
+		t.Fatalf("Counters(Tekuthal, indestructible) = %d, want 1", got)
+	}
+	if !engine.HasKeyword(g, dominus, engine.KeywordIndestructible) {
+		t.Errorf("Tekuthal isn't indestructible with the counter left, whose timestamp is after Humility's")
+	}
+}
+
+// TestRule122_1b_EachKindOfKeywordCounterGivesItsKeyword checks 122.1b, 613.1f: Grizzly Bears with flying and indestructible counters has both keywords, and Heartless Act
+// removing every counter of one kind takes that keyword alone; a clone of the game taken before keeps both (issue 109, which has them share their counters).
+// No card of the catalog puts a keyword counter of another kind than indestructible, so the test's setup puts the counters.
+func TestRule122_1b_EachKindOfKeywordCounterGivesItsKeyword(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		removed, kept engine.CounterKind // the removed kind's counters are put first
+		lost, has     engine.Keyword
+	}{
+		{name: "flying_removed", removed: engine.CounterKindFlying, kept: engine.CounterKindIndestructible, lost: engine.KeywordFlying, has: engine.KeywordIndestructible},
+		{name: "indestructible_removed", removed: engine.CounterKindIndestructible, kept: engine.CounterKindFlying, lost: engine.KeywordIndestructible, has: engine.KeywordFlying},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, removingCounters(tc.removed, 3))
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.PutCounters(g, bears, tc.removed, 3)
+			engine.PutCounters(g, bears, tc.kept, 1)
+			for _, k := range []engine.Keyword{tc.lost, tc.has} {
+				if !engine.HasKeyword(g, bears, k) {
+					t.Errorf("Grizzly Bears doesn't have %v with flying and indestructible counters", k)
+				}
+			}
+			clone := g.Clone()
+
+			mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorColorless)
+			passAll(g)
+
+			if engine.HasKeyword(g, bears, tc.lost) {
+				t.Errorf("Grizzly Bears has %v with no counter of its kind left", tc.lost)
+			}
+			if !engine.HasKeyword(g, bears, tc.has) {
+				t.Errorf("Grizzly Bears doesn't have %v, whose counter is left", tc.has)
+			}
+			for _, k := range []engine.Keyword{tc.lost, tc.has} {
+				if !engine.HasKeyword(clone, bears, k) {
+					t.Errorf("Grizzly Bears doesn't have %v in the clone taken before Heartless Act", k)
+				}
+			}
+		})
 	}
 }

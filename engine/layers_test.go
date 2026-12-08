@@ -157,6 +157,25 @@ func TestRule613_1f_OneAbilityRemovesAbilitiesAndSetsPowerAndToughnessAndGoesWho
 	}
 }
 
+// TestRule122_6_SludgeMonsterPutsASlimeCounterOnTheCreatureItTargets checks 122.6, 613.1f: Sludge Monster's ability, which triggers as it enters, puts a slime counter
+// on Serra Angel, which then loses flying and is 2/2.
+func TestRule122_6_SludgeMonsterPutsASlimeCounterOnTheCreatureItTargets(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	angel := engine.PutOntoBattlefield(g, 1, "Serra Angel")
+	mustCastWith(t, g, 0, "Sludge Monster", engine.CastChoices{},
+		engine.ColorBlue, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	passAll(g) // Sludge Monster resolves, and its ability triggers
+	passAll(g) // the ability resolves
+
+	if got := g.Counters(angel, engine.CounterKindSlime); got != 1 {
+		t.Fatalf("Counters(Serra Angel, slime) = %d, want 1", got)
+	}
+	wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel with a slime counter")
+	wantPower(t, g, angel, 2, 2, "Serra Angel with a slime counter")
+}
+
 // citanulHierophantsCard is Citanul Hierophants.
 func citanulHierophantsCard() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
