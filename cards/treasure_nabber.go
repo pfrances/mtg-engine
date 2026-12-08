@@ -11,7 +11,7 @@ func treasureNabber() *model.OracleCard {
 		Triggered: []model.TriggeredAbility{
 			model.WheneverThat(model.TapsForMana(model.AnOpponent(), model.A(artifact())), model.DoThat(func(ctx model.Ctx, taps model.List[model.TappedForMana]) {
 				for tap := range taps.All {
-					ctx.GainControl(model.UntilEndOfYourNextTurn, tap.Permanent)
+					ctx.Create(model.UntilEndOfYourNextTurn, model.Continuous{Objects: model.TheseObjects{tap.Permanent}, Mods: []model.Mod{model.GainControl{}}})
 				}
 			})).Paragraph(1),
 		},

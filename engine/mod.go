@@ -104,8 +104,11 @@ type modifyPT struct{ pt model.PT }
 func (modifyPT) layer() layer { return layerPTModify }
 
 // compile returns the modification the layers apply, once for the ability or the resolution it is of; ok is false for none.
-func compile(m model.Mod) (compiled mod, ok bool) {
+// you is the player the modification of control gives control to: the controller of the resolution (613.1b).
+func compile(m model.Mod, you PlayerID) (compiled mod, ok bool) {
 	switch m := m.(type) {
+	case model.GainControl:
+		return control{you}, true
 	case model.SetTypes:
 		return setTypes{m.Types}, true
 	case model.SetCreatureTypes:
@@ -168,11 +171,11 @@ func newParts(mods ...mod) parts {
 	return p
 }
 
-// compileAll returns the parts of an effect the modifications are.
-func compileAll(mods []model.Mod) parts {
+// compileAll returns the parts of an effect the modifications are, for the player you whom its text calls "you".
+func compileAll(mods []model.Mod, you PlayerID) parts {
 	compiled := make([]mod, 0, len(mods))
 	for _, m := range mods {
-		if c, ok := compile(m); ok {
+		if c, ok := compile(m, you); ok {
 			compiled = append(compiled, c)
 		}
 	}
@@ -254,5 +257,15 @@ type staticEffect struct {
 
 // compileStatic returns the static ability that applies the modifications to the objects it reports.
 func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod) staticEffect {
-	return staticEffect{objects: objects, parts: compileAll(mods)}
+	return staticEffect{objects: objects, parts: compileAll(mods, 0)}
+}
+
+// objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, and its filter.
+// A static ability's scope is one: [model.Statics.Check] rejects any other.
+func objectsOf(scope model.Scope) func(v model.View, o model.Object) bool {
+	if s, ok := scope.(model.Matching); ok {
+		zones := zonesOf(s)
+		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }
+	}
+	return func(model.View, model.Object) bool { return false }
 }

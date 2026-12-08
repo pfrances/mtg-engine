@@ -26,10 +26,8 @@ func docentOfPerfection() *model.OracleCard {
 		ColorIndicator: model.NewColors(model.ColorBlue), Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Triggered: []model.TriggeredAbility{model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3)},
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Subtypes.Has("Wizard")
-			},
-			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+			Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.ControllerYou}},
+			Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
 		}}},
 	})
 	return model.NonmodalDFC(docent, iteration)

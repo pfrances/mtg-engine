@@ -55,8 +55,14 @@ func castOffers(g *engine.Game, p engine.PlayerID, name string) []castOffer {
 // wantOffers checks that Actions offers player 0 those actions to cast the cards of that name, in that order; none if it can't cast them.
 func wantOffers(t *testing.T, g *engine.Game, name string, want ...castOffer) {
 	t.Helper()
-	if got := castOffers(g, 0, name); !reflect.DeepEqual(got, want) {
-		t.Errorf("Actions(0) to cast %s:\n got  %v\n want %v", name, got, want)
+	wantOffersOf(t, g, 0, name, want...)
+}
+
+// wantOffersOf is [wantOffers] for player p.
+func wantOffersOf(t *testing.T, g *engine.Game, p engine.PlayerID, name string, want ...castOffer) {
+	t.Helper()
+	if got := castOffers(g, p, name); !reflect.DeepEqual(got, want) {
+		t.Errorf("Actions(%d) to cast %s:\n got  %v\n want %v", p, name, got, want)
 	}
 }
 
@@ -108,13 +114,19 @@ func mustCastID(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.Objec
 // priorityToPlayer0 has players pass until player 0, whose casting the tests check, has priority, in the same step.
 func priorityToPlayer0(t *testing.T, g *engine.Game) {
 	t.Helper()
+	priorityToPlayer(t, g, 0)
+}
+
+// priorityToPlayer has players pass until player p has priority, in the same step.
+func priorityToPlayer(t *testing.T, g *engine.Game, p engine.PlayerID) {
+	t.Helper()
 	for range g.PlayerCount() {
-		if p, ok := g.PriorityPlayer(); ok && p == 0 {
+		if who, ok := g.PriorityPlayer(); ok && who == p {
 			return
 		}
 		g.PassPriority()
 	}
-	t.Fatal("player 0 never got priority")
+	t.Fatalf("player %d never got priority", p)
 }
 
 // formatCost returns the cost as a card prints it, its mana then the life it has to pay besides: {2}{B} + 2 life.
@@ -286,6 +298,75 @@ func TestRule611_2a_PermissionFromAResolutionUntilTheEndOfYourNextTurn(t *testin
 	mustPassUntil(t, g, 6, engine.StepUpkeep)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // over at the end of player 0's next turn
+}
+
+// TestRule611_2a_UntilTheEndOfYourNextTurnIsTheTurnOfWhoseEffectItIs checks 611.2a, 601.3: Light Up the Stage cast by player 1 of 4: its permission is player 1's, so it still holds
+// on the turns of the players after them, including player 0's, and it is over at the end of player 1's next turn, not at the end of the next turn of player 0.
+func TestRule611_2a_UntilTheEndOfYourNextTurnIsTheTurnOfWhoseEffectItIs(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	engine.PutOnTopOfLibrary(g, 1, "Grizzly Bears", "Swords to Plowshares")
+	mustCastID(t, g, 1, engine.PutInHand(g, 1, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
+	mustResolveStack(t, g)
+	swords := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)}
+	for _, turn := range []int{3, 5, 6} { // players 2 and 0, then player 1 again
+		mustPassUntil(t, g, turn, engine.StepPrecombatMain)
+		priorityToPlayer(t, g, 1)
+		wantOffersOf(t, g, 1, "Swords to Plowshares", swords)
+	}
+	endStep(g)
+	mustPassUntil(t, g, 7, engine.StepUpkeep)
+	priorityToPlayer(t, g, 1)
+	wantOffersOf(t, g, 1, "Swords to Plowshares") // over at the end of player 1's next turn
+}
+
+// TestRule611_2c_APermissionIsAboutTheObjectsItsScopeHas checks 611.2c, 601.3: Light Up the Stage: the permission is for the two cards it exiled, not for Hill Giant,
+// another card in exile.
+func TestRule611_2c_APermissionIsAboutTheObjectsItsScopeHas(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Hill Giant"))
+	engine.PutOnTopOfLibrary(g, 0, "Grizzly Bears", "Swords to Plowshares")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
+	mustResolveStack(t, g)
+
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
+	wantOffers(t, g, "Hill Giant")
+}
+
+// TestRule611_2_TwoEffectsOfOneSourceAreTwoPermissions checks 601.3, 611.2: two effects of one source, Hill Giant, that each let player 0 cast a spell from their graveyard once
+// during the turn, are two permissions: casting a spell through one leaves the other for another spell.
+func TestRule611_2_TwoEffectsOfOneSourceAreTwoPermissions(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	source := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	oncePerTurn := model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, PerTurn: 1}}}}
+	engine.Create(g, source, 0, model.UntilEndOfTurn, oncePerTurn)
+	engine.Create(g, source, 0, model.UntilEndOfTurn, oncePerTurn)
+	for range 4 {
+		engine.AddMana(g, 0, G)
+	}
+	bears := lastIn(g.Graveyard(0))
+	var via []engine.Permission
+	for _, a := range g.Actions(0) {
+		if a.Kind == engine.ActionKindCast && a.Object == bears && a.Via.Source() == source {
+			via = append(via, a.Via)
+		}
+	}
+	if len(via) != 2 {
+		t.Fatalf("permissions to cast Grizzly Bears from the graveyard that the effects give = %d, want 2", len(via))
+	}
+
+	mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
+	mustResolveStack(t, g)
+
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Hill Giant", Cost: manaCost(1, G), Payable: true}) // the effect that wasn't used
 }
 
 // TestRule609_4b_AnotherPlayersCardWithManaOfAnyType checks 601.3, 609.4b: Hostage Taker: another player's card, and mana of any type.
@@ -519,7 +600,7 @@ func TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong(
 
 	def := xSorceryWith(model.CopiableValues{
 		AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
-		Own:              model.CastRules{AsThoughFlash: []model.CastFilter{func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}},
+		Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}}},
 	})
 	if err := def.Check(); err == nil {
 		t.Error("Check() of a card whose filter reads X for its own alternative cost = nil, want an error")

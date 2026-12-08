@@ -543,3 +543,22 @@ func TestRule113_2c_EveryTriggeredAbilityOfTheCatalogIsItsOracleParagraph(t *tes
 		}
 	}
 }
+
+// TestRule611_2c_ToxicDelugeDoesntShrinkACreatureThatEntersAfterward checks 611.2c, 613.4c: the creatures Toxic Deluge gives -X/-X are those on the battlefield as it resolves,
+// whoever controls them, and the set doesn't change: a creature that enters afterward is neither shrunk nor killed.
+func TestRule611_2c_ToxicDelugeDoesntShrinkACreatureThatEntersAfterward(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastWith(t, g, 0, "Toxic Deluge", engine.CastChoices{X: 1}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	passAll(g)
+	later := engine.PutOntoBattlefield(g, 2, "Hill Giant")
+
+	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
+		t.Errorf("Power, Toughness of the Hill Giant that was there = %v, want %v", got, want)
+	}
+	if got, want := [2]int{g.Power(later), g.Toughness(later)}, [2]int{3, 3}; got != want {
+		t.Errorf("Power, Toughness of the Hill Giant that entered afterward = %v, want %v", got, want)
+	}
+}

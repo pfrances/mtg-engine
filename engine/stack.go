@@ -214,8 +214,10 @@ func (g *Game) resolveTop() {
 		switch {
 		case g.isAdventure(top):
 			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became
-			itself := func(_ model.View, c model.Casting) bool { return c.Spell.ID == card && c.Spell.Form == "" }                                             // not as an Adventure this way
-			g.allow(top, g.controller(top), model.CastRules{Permissions: []model.CastPermission{{From: zoneExile, Spells: itself}}}, model.UntilObjectsChange) // 716.3d
+			g.create(top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.TheseObjects{card},
+				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
+			}}})
 		default:
 			g.move(zoneMove{id: top, enters: objectState{zone: zoneGraveyard}}) // 608.2n
 		}
@@ -274,3 +276,6 @@ func (g *Game) Source(id ObjectID) ObjectID {
 	}
 	return id
 }
+
+// notAsAdventure covers a spell that isn't cast as its Adventure: a card exiled on an adventure is cast as the creature, not as the Adventure again (716.3d).
+func notAsAdventure(_ model.View, c model.Casting) bool { return c.Spell.Form == "" }

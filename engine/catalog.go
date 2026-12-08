@@ -87,7 +87,7 @@ func newFace(v model.CopiableValues) *face {
 		f.abilities = append(f.abilities, Ability{effect: &s})
 	}
 	for _, e := range v.Statics.Layered {
-		f.layered = append(f.layered, compileStatic(e.Objects, e.Mods))
+		f.layered = append(f.layered, compileStatic(objectsOf(e.Objects), e.Mods))
 	}
 	for _, grant := range v.SelfGrants {
 		objects := func(v model.View, o model.Object) bool { return o.ID == v.Source() && grant.AsLongAs(v) }
@@ -96,7 +96,7 @@ func newFace(v model.CopiableValues) *face {
 	f.becomes = make([]*parts, len(v.AlternativeCosts))
 	for i, a := range v.AlternativeCosts {
 		if a.Becomes != nil {
-			p := compileAll(a.Becomes)
+			p := compileAll(a.Becomes, 0)
 			f.becomes[i] = &p
 		}
 	}

@@ -72,10 +72,8 @@ func chromaticLantern() *model.OracleCard {
 		Oracle:      "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color.",
 		ManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeLand)
-			},
-			Mods: []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}},
+			Mods:    []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
 		}}},
 	})
 }

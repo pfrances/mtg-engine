@@ -16,10 +16,8 @@ func dressDown() *model.OracleCard {
 			model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, this(), ctx.You()) })).Paragraph(4),
 		},
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(_ model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
-			},
-			Mods: []model.Mod{model.LoseAll{}},
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			Mods:    []model.Mod{model.LoseAll{}},
 		}}},
 	})
 }

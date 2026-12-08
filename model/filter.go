@@ -16,6 +16,8 @@ type ObjectFilter struct {
 	Token, Nontoken bool
 	// This is the source itself (201.5), "this", and Another any other object: "another".
 	This, Another bool
+	// AttachedToSource is the object the source is attached to (301.5a, 303.4m): "enchanted creature", "equipped creature".
+	AttachedToSource bool
 	// Controller is whom an object must be controlled by, relative to the controller of the spell or ability; the zero value allows anyone.
 	Controller ControllerFilter
 	// Where is what the rest of the filter can't say, which an object must fulfill too; nil for nothing. It keeps no state of its own and is deterministic.
@@ -25,7 +27,7 @@ type ObjectFilter struct {
 // IsZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) IsZero() bool {
 	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
-		f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && f.Controller == ControllerAny && f.Where == nil
+		f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && f.Controller == ControllerAny && f.Where == nil
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
@@ -38,6 +40,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		o.Keywords&f.Keywords != f.Keywords, o.Keywords&f.ExcludedKeywords != 0,
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
+		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
 		!f.Controller.Allows(o.Controller, v.You()):
 		return false
 	default:

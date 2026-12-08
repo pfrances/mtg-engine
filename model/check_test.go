@@ -199,8 +199,8 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 			name: "prohibition_of_no_spells", wantErr: true,
 			card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{Text: "Spells can't be cast."}}}}}),
 		},
-		{name: "as_though_flash", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{model.AnySpell}}}})},
-		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}}}), wantErr: true},
+		{name: "as_though_flash", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: model.AnySpell}}}}})},
+		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: nil}}}}}), wantErr: true},
 		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
 		{
 			name: "granted_cost_of_nothing", wantErr: true,
@@ -325,7 +325,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtLeast(c.Spell.X) },
 			}}}),
 		},
-		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{readsX}}), wantErr: true},
+		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: readsX}}}), wantErr: true},
 		{name: "cost_effect", card: artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: readsX, Generic: 1}}}})}, // 601.2f: X is chosen
 		{
 			name: "total_cost_effect",
@@ -335,48 +335,48 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			Spells: func(_ model.View, c model.Casting) bool { return len(c.Targets) > 0 && len(c.Modes) > 0 },
 			Text:   "Spells that target can't be cast.",
 		}}})},
-		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, using(model.WarpCost))}})},
-		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, atLeast4)}}), wantErr: true},
-		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isEnchantment, atLeast4)}}), wantErr: true},
-		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isLegendary, atLeast4)}}), wantErr: true},
-		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isAdventure, atLeast4)}}), wantErr: true},
-		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isGreen, atLeast4)}}), wantErr: true},
-		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WarpCost), atLeast4)}}), wantErr: true},
+		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, using(model.WarpCost))}}})},
+		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, atLeast4)}}}), wantErr: true},
+		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isEnchantment, atLeast4)}}}), wantErr: true},
+		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isLegendary, atLeast4)}}}), wantErr: true},
+		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isAdventure, atLeast4)}}}), wantErr: true},
+		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isGreen, atLeast4)}}}), wantErr: true},
+		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.WarpCost), atLeast4)}}}), wantErr: true},
 		{
 			name: "without_paying", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WithoutPayingManaCost), atLeast4)}}),
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.WithoutPayingManaCost), atLeast4)}}}),
 		},
 		{
 			name: "using_its_own_alternative_cost", wantErr: true,
 			card: artifact(model.CopiableValues{
 				AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
-				Own:              model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using("dash"), atLeast4)}},
+				Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using("dash"), atLeast4)}}},
 			}),
 		},
 		{
 			name: "using_the_cost_a_permission_gives", wantErr: true,
 			card: cast(model.CastRules{
 				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.Alternative("flashback", model.Cost{})}},
-				AsThoughFlash: []model.CastFilter{guarded(using("flashback"), atLeast4)},
+				AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using("flashback"), atLeast4)}},
 			}),
 		},
 		{
 			name: "against_the_lands_you_control", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}))
-			}}}),
+			}}}}),
 		},
 		{
 			name: "against_the_cards_in_hand", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return c.Spell.ManaValue() <= len(v.Hand(v.You(), model.ObjectFilter{}))
-			}}}),
+			}}}}),
 		},
 		{
 			name: "against_the_spells_cast", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return c.Spell.ManaValue() <= v.SpellsCast(c.Player)
-			}}}),
+			}}}}),
 		},
 	}
 	for _, tc := range tests {
@@ -524,6 +524,52 @@ func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhi
 			})
 
 			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet checks (issue 121) that a card is rejected when a static ability that modifies characteristics has a scope
+// that isn't a Matching (611.3a), rules modifications, or a modification of control (613.1b), and so is an alternative cost whose Becomes gives control: the engine doesn't apply
+// them yet, and a card that has one must not be played with it silently dropped.
+func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
+	t.Parallel()
+
+	artifact := func(v model.CopiableValues) *model.OracleCard {
+		v.Name, v.Types = "Test Artifact", model.NewTypeSet(model.CardTypeArtifact)
+		return model.Permanent(v)
+	}
+	layered := func(c model.Continuous) *model.OracleCard {
+		return artifact(model.CopiableValues{Statics: model.Statics{Layered: []model.Continuous{c}}})
+	}
+	becoming := func(mods ...model.Mod) *model.OracleCard {
+		alt := model.Alternative("dash", model.Cost{})
+		alt.Becomes = mods
+		return artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{alt}})
+	}
+	anthem := []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "matching", card: layered(model.Continuous{Objects: model.Matching{}, Mods: anthem})},
+		{name: "these_objects", card: layered(model.Continuous{Objects: model.TheseObjects{1}, Mods: anthem}), wantErr: true},
+		{name: "no_objects", card: layered(model.Continuous{Mods: anthem}), wantErr: true},
+		{
+			name: "rules", wantErr: true,
+			card: layered(model.Continuous{Objects: model.Matching{}, Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}}),
+		},
+		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}}), wantErr: true},
+		{name: "alternative_cost_that_becomes", card: becoming(anthem...)},
+		{name: "alternative_cost_that_gains_control", card: becoming(model.GainControl{}), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
 				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
 			}
 		})

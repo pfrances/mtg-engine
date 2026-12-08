@@ -20,7 +20,7 @@ func necrogenRotpriest() *model.OracleCard {
 		Activated: []model.ActivatedAbility{{
 			Cost: model.Cost{Mana: cost(1, black, green)},
 			Effect: model.On(model.TargetPermanent(withToxic(creatureYouControl())), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Pump(0, 0, model.NewKeywordSet(model.KeywordDeathtouch), targets...)
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordDeathtouch)}}})
 			}),
 		}},
 	})

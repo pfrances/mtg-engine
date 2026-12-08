@@ -22,9 +22,10 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && flyers.Matches(v, o) && len(v.Permanents(flyers)) >= 2
-			},
+			Objects: model.Matching{Filter: model.ObjectFilter{
+				Types: flyers.Types, Keywords: flyers.Keywords,
+				Where: func(v model.View, _ model.Object) bool { return len(v.Permanents(flyers)) >= 2 },
+			}},
 			Mods: []model.Mod{model.LoseAll{}},
 		}}},
 	}))
@@ -43,11 +44,11 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 	academy := model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Owner == v.You() && o.Zone == model.ZoneHand && len(v.Permanents(model.ObjectFilter{
+			Objects: model.Matching{Zones: model.NewZoneSet(model.ZoneHand), Filter: model.ObjectFilter{Where: func(v model.View, o model.Object) bool {
+				return o.Owner == v.You() && len(v.Permanents(model.ObjectFilter{
 					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
 				})) > 0
-			},
+			}}},
 			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 		}}},
 	})
@@ -159,10 +160,8 @@ func citanulHierophantsCard() *model.OracleCard {
 		Oracle: "Creatures you control have \"{T}: Add {G}.\"",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Druid"), Power: 3, Toughness: 2,
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
-			},
-			Mods: []model.Mod{model.AddManaAbility{Ability: model.AddsMana(model.Mana{model.ColorGreen: 1})}},
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+			Mods:    []model.Mod{model.AddManaAbility{Ability: model.AddsMana(model.Mana{model.ColorGreen: 1})}},
 		}}},
 	})
 }
@@ -174,10 +173,8 @@ func cryptolithRiteCard() *model.OracleCard {
 		Oracle: "Creatures you control have \"{T}: Add one mana of any color.\"",
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Controller == v.You() && o.Types.Has(model.CardTypeCreature)
-			},
-			Mods: []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+			Mods:    []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
 		}}},
 	})
 }

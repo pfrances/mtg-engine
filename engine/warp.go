@@ -60,9 +60,10 @@ func warpExileEffect(perm ObjectID) model.Effect {
 				continue
 			}
 			r.g.objects[card].warped = true
-			turn := r.g.turn
-			later := func(_ model.View, c model.Casting) bool { return c.Spell.ID == card && c.Turn > turn }
-			r.g.allow(r.source, r.g.owner(card), model.CastRules{Permissions: []model.CastPermission{{From: zoneExile, Spells: later}}}, model.UntilObjectsChange)
+			r.g.create(r.source, r.g.owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.TheseObjects{card},
+				Mod:   model.CastPermission{From: zoneExile, Spells: model.AnySpell, AfterTurn: r.g.turn}, // 702.185a: after the current turn has ended
+			}}})
 		}
 	})
 }

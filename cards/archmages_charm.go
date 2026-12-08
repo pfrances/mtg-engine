@@ -16,6 +16,8 @@ func archmagesCharm() *model.OracleCard {
 			model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(2, players...) })),
 		model.NewMode("Gain control of target nonland permanent with mana value 1 or less.",
 			model.On(model.TargetPermanent(where(nonland(), func(_ model.View, o model.Object) bool { return o.ManaValue() <= 1 })),
-				func(ctx model.Ctx, targets []model.ObjectID) { ctx.GainControl(model.UntilObjectsChange, targets...) })),
+				func(ctx model.Ctx, targets []model.ObjectID) {
+					ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
+				})),
 	))
 }

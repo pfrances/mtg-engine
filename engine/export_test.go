@@ -350,7 +350,7 @@ func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectI
 
 // GiveUntilEndOfTurn has the object gain the keywords until end of turn, as the resolution of a spell would (613.1f).
 func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
-	g.pump([]ObjectID{id}, 0, 0, keywords)
+	g.create(id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
 }
 
 // ManaValue returns the object's mana value (202.3), as a card sees it.
@@ -360,7 +360,7 @@ func ManaValue(g *Game, id ObjectID) int { return g.view(id, g.owner(id)).Object
 // a rule a test needs that no card of the catalog has.
 func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
 	setUp(g)
-	g.addEffect(continuousEffect{you: p, cast: &model.CastRules{Permissions: []model.CastPermission{{From: zoneGraveyard, Spells: spells}}}, duration: durationEndOfTurn})
+	g.create(0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: zoneGraveyard, Spells: spells}}}})
 }
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
@@ -410,7 +410,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 // CommanderName returns the name of the card.
 func CommanderName(g *Game, c CardID) string { return g.cards[c].entry.Name }
 
-// Become has the permanents be what the modifications make them, as a resolution's effect would ([model.Ctx.Become]).
-func Become(g *Game, ids []ObjectID, mods []model.Mod, until model.Until) {
-	g.become(ids, mods, until)
+// Create has a spell or ability of the object, whose controller is player you, create the continuous effect, as a resolution would ([model.Ctx.Create]).
+func Create(g *Game, source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
+	g.create(source, you, until, c)
 }

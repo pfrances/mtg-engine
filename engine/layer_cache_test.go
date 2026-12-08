@@ -78,9 +78,10 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 			Name: "Test Crowd", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as you have three or more opponents, creatures you control have flying."
 			Statics: model.Statics{Layered: []model.Continuous{{
-				Objects: func(v model.View, o model.Object) bool {
-					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && len(v.Opponents()) >= 3
-				},
+				Objects: model.Matching{Filter: model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou,
+					Where: func(v model.View, _ model.Object) bool { return len(v.Opponents()) >= 3 },
+				}},
 				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
 			}}},
 		}))
