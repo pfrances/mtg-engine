@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -108,7 +109,7 @@ func (v *CopiableValues) checkAbilities(costs []string) error {
 			}
 		case ManaAbility, ActivatedAbility, nil:
 		}
-		if err := checkAbility(a); err != nil {
+		if err := checkAbility(a, v.UsualZones()); err != nil {
 			return fmt.Errorf("ability %d: %w", i, err)
 		}
 	}
@@ -121,9 +122,9 @@ func (v *CopiableValues) checkAbilities(costs []string) error {
 	return nil
 }
 
-// checkAbility returns why the ability isn't one the engine can play, if it isn't. A static ability's rules about casting are checked with the card's cost names
-// ([Static.checkCasting]).
-func checkAbility(a Ability) error {
+// checkAbility returns why the ability isn't one the engine can play, if it isn't, an ability of an object whose abilities usually function in the zones (113.6).
+// A static ability's rules about casting are checked with the card's cost names ([Static.checkCasting]).
+func checkAbility(a Ability, usual ZoneSet) error {
 	switch a := a.(type) {
 	case nil:
 		return errors.New("no ability")
@@ -145,7 +146,7 @@ func checkAbility(a Ability) error {
 		if a.CharacteristicDefining {
 			return a.checkDefining()
 		}
-		return a.checkZones()
+		return a.checkZones(usual)
 	case SpellAbility:
 		return a.Effect.check()
 	}
@@ -269,14 +270,15 @@ func (s Static) checkDefining() error {
 	return nil
 }
 
-// checkZones returns why the static ability can't function in the zones it says, if it can't (113.6b-f): off the battlefield, the engine applies what it does
-// to its own object only, in the layers, as it computes that object's characteristics. It doesn't compute another object's from it, nor read its rules or replacement effects there.
+// checkZones returns why the static ability can't function in the zones it says, or in the usual ones if it says none (113.6), if it can't (113.6b-f):
+// off the battlefield, the engine applies what it does to its own object only, in the layers, as it computes that object's characteristics.
+// It doesn't compute another object's from it, nor read its rules or replacement effects there.
 // TODO(#121): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b), and a card's own replacement effects.
-func (s Static) checkZones() error {
-	if s.Zones&^allZones != 0 {
+func (s Static) checkZones(usual ZoneSet) error {
+	if s.Zones&^EveryZone != 0 {
 		return errors.New("a static ability that functions in a zone that isn't one")
 	}
-	if s.Zones == 0 || s.Zones == NewZoneSet(ZoneBattlefield) {
+	if cmp.Or(s.Zones, usual) == NewZoneSet(ZoneBattlefield) {
 		return nil
 	}
 	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) {
@@ -287,9 +289,6 @@ func (s Static) checkZones() error {
 	}
 	return nil
 }
-
-// allZones is every zone (400.1).
-const allZones ZoneSet = 1<<(ZoneCommand+1) - 1<<ZoneLibrary
 
 // checkStaticRule returns why a static ability can't have the rules modification, if it can't.
 func checkStaticRule(r ScopedRulesMod) error {
@@ -353,7 +352,7 @@ func checkMod(m Mod) error {
 			return errors.New("a grant of a triggered ability, which the engine doesn't look for yet")
 		case ManaAbility, ActivatedAbility, nil:
 		}
-		return checkAbility(m.Ability)
+		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
 	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, LoseAll, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil

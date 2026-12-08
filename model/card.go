@@ -66,6 +66,14 @@ func (v *CopiableValues) Spell() (spell Effect, ok bool) {
 	return Effect{}, false
 }
 
+// UsualZones returns the zones its abilities function in unless they say others (113.6): the battlefield for a permanent's, the stack for an instant's or sorcery's.
+func (v *CopiableValues) UsualZones() ZoneSet {
+	if !v.Types.IsPermanent() {
+		return NewZoneSet(ZoneStack)
+	}
+	return NewZoneSet(ZoneBattlefield)
+}
+
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.
 // A constructor builds it, [OracleCard.Check] says whether it is one the rules know, and nothing changes it afterward.
 type OracleCard struct {

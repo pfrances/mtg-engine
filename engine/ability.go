@@ -107,7 +107,7 @@ func compileStaticAbility(a model.Static, usual model.ZoneSet) *staticDef {
 	c := a.Effect
 	s := &staticDef{rules: c.Rules, replacements: c.Replacements, zones: cmp.Or(a.Zones, usual), cda: a.CharacteristicDefining}
 	if s.cda {
-		s.zones = everyZone
+		s.zones = model.EveryZone
 	}
 	if len(c.Mods) > 0 {
 		s.effect = compileStatic(objectsOf(c.Objects), c.Mods, s.cda)

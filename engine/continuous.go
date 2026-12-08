@@ -124,13 +124,10 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 // which it is in whatever zone the ability functions (113.6).
 func zonesOf(m model.Matching) model.ZoneSet {
 	if m.Filter.This {
-		return everyZone
+		return model.EveryZone
 	}
 	return cmp.Or(m.Zones, model.NewZoneSet(zoneBattlefield))
 }
-
-// everyZone is the set of every zone (400.1).
-const everyZone = model.ZoneSet(1<<(zoneCommand+1) - 1<<zoneLibrary)
 
 // affectedAtStart returns the objects that a scope says an effect that modifies the characteristics or control of objects affects as it begins (611.2c).
 func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope) []ObjectID {

@@ -75,18 +75,14 @@ func newFace(v model.CopiableValues) *face {
 func (f *face) build(v model.CopiableValues) {
 	f.CopiableValues = v
 	f.additional = costOf(v.AdditionalCost)
-	usual := model.NewZoneSet(zoneBattlefield) // 113.6
-	if !v.Types.IsPermanent() {
-		usual = model.NewZoneSet(zoneStack)
-	}
 	for _, a := range v.Abilities {
-		h := f.add(compileAbility(a, usual))
+		h := f.add(compileAbility(a, v.UsualZones()))
 		if s, ok := h.def.(*staticDef); ok && len(s.effect.parts.mods) > 0 {
 			f.layeredIn |= s.zones
 		}
 	}
 	if len(v.Replacements) > 0 {
-		own := &staticDef{self: true, zones: model.NewZoneSet(zoneLibrary, zoneHand, zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand)} // 113.6b, 113.6h
+		own := &staticDef{self: true, zones: model.EveryZone} // 113.6b, 113.6h
 		for _, r := range v.Replacements {
 			own.replacements = append(own.replacements, r)
 		}

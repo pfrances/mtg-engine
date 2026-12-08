@@ -672,6 +672,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "static_ability_of_a_spell_for_itself", card: artifact(model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), func(model.View) bool { return true }))},
 		{name: "static_ability_off_the_battlefield_for_other_objects", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}), wantErr: true},
 		{name: "static_ability_off_the_battlefield_with_a_rule", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: anyCost}}}}), wantErr: true},
+		{name: "static_ability_of_an_instant_for_other_objects", card: instant(model.CopiableValues{Name: "Test Spell", Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}},
+		}}, model.Do(nothing)), wantErr: true},
+		{name: "static_ability_of_an_instant_with_a_rule", card: instant(model.CopiableValues{Name: "Test Spell", Abilities: []model.Ability{ruling(model.ScopedRulesMod{Mod: anyCost})}}, model.Do(nothing)), wantErr: true},
 		{name: "static_ability_in_no_zone_there_is", card: artifact(model.Static{Zones: 1, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 		{name: "characteristic_defining_ability", card: artifact(model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))},
 		{name: "characteristic_defining_ability_of_other_objects", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}}), wantErr: true},
