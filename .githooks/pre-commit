@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse a commit whose Go code isn't formatted; `task fmt` formats it.
+exec task fmt-check

@@ -21,4 +21,7 @@ Talk with the user in French, naming issues and PRs by their content; write code
 
 ## Done
 
-A change is done when `task check` passes.
+A change is done when `task test` passes.
+
+- The pre-commit hook runs `task fmt-check`; the pre-push hook runs `task check` (format, lint, tests). `task hooks` installs them once per clone.
+- The CI runs the format check, the linter and the tests under the race detector.

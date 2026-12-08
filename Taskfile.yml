@@ -6,21 +6,37 @@ tasks:
     cmds:
       - golangci-lint fmt
 
+  fmt-check:
+    summary: Fails if the Go code isn't formatted, the gate the pre-commit hook runs
+    cmds:
+      - golangci-lint fmt --diff
+
   lint:
     summary: Runs the Go linter
     cmds:
       - golangci-lint run
 
   test:
-    summary: Runs the tests under the race detector
+    summary: Runs the tests, the check of each change
+    cmds:
+      - go test ./...
+
+  race:
+    summary: Runs the tests under the race detector, as the CI does
     cmds:
       - go test -race ./...
 
   check:
-    summary: Lint then test, the gate before a commit
+    summary: Format check, lint, then test, the gate the pre-push hook runs
     cmds:
+      - task: fmt-check
       - task: lint
       - task: test
+
+  hooks:
+    summary: Makes git run the repo's hooks (.githooks), once per clone
+    cmds:
+      - git config core.hooksPath .githooks
 
   rules:
     summary: Downloads the Comprehensive Rules text into docs/rules/ (not committed, Wizards of the Coast holds the copyright)
