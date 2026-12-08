@@ -799,6 +799,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Harmonious Grovestrider": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Heartless Act": {
 		"commander": "legal",
 		"legacy": "legal",

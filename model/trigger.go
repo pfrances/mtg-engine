@@ -17,6 +17,7 @@ type TriggeredAbility struct {
 	triggers  func(v View, b Batch) []Triggering
 	sample    Effect  // its effect, or the one it has for the zero value of what its trigger event determines: what is checked of it
 	stated    ZoneSet // the zones stated for the ability, which prevail over those of its trigger condition
+	keyword   Keyword // the keyword ability it is (702.1), ward's; 0 for none
 	err       error   // why it isn't a triggered ability, if it isn't
 }
 
@@ -108,6 +109,9 @@ func (a TriggeredAbility) printedIn(oracle string) TriggeredAbility {
 
 // String returns its text: its paragraph of the Oracle text of its face, or "" if it isn't said.
 func (a TriggeredAbility) String() string { return a.text }
+
+// Keyword returns the keyword ability it is (702.1), [KeywordWard] for one [Ward] or [WardPayLife] returns; 0 for one that is no keyword.
+func (a TriggeredAbility) Keyword() Keyword { return a.keyword }
 
 // Kinds returns the kinds of events it can trigger on.
 func (a TriggeredAbility) Kinds() EventKinds { return a.kinds }

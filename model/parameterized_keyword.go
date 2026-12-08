@@ -4,7 +4,7 @@ import "errors"
 
 // ParameterizedKeyword is a static keyword ability with a parameter, each instance of which is an ability of its own (702.1, 113.2c): toxic N (702.164a),
 // hexproof from [quality] (702.11d). It functions on the battlefield, where rules read it and no layer does.
-// Equip and station are keyword abilities too, written as the [ActivatedAbility] they are.
+// Equip and station are keyword abilities too, written as the [ActivatedAbility] they are, and ward as the [TriggeredAbility] it is ([Ward]).
 type ParameterizedKeyword struct {
 	Keyword Keyword
 	// N is toxic's N; 0 for another keyword.

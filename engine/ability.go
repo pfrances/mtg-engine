@@ -113,9 +113,13 @@ func keywordsOf(def abilityDef) KeywordSet {
 		if d.keyword != 0 {
 			return model.NewKeywordSet(d.keyword)
 		}
+	case *triggeredDef:
+		if k := d.t.Keyword(); k != 0 {
+			return model.NewKeywordSet(k)
+		}
 	case *parameterizedDef:
 		return model.NewKeywordSet(d.Keyword)
-	case *manaDef, *triggeredDef, *staticDef, *spellDef:
+	case *manaDef, *staticDef, *spellDef:
 	}
 	return 0
 }
