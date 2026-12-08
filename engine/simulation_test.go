@@ -1,7 +1,6 @@
 package engine_test
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -18,7 +17,7 @@ import (
 // The harness is test-only for now: a simulator in a package of its own would take it over.
 //
 // Two engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
-// #134, which shaped it: a cast that [engine.Action.Payable] allows can be refused by paying with priority, so the agent taps all its permanents and tries again, and counts the casts still refused (refusedCasts).
+// #134: a cast that [engine.Action.Payable] allowed was refused by paying with priority; it is fixed, and the agent counts the casts the game still refuses (refusedCasts).
 
 const (
 	commanderPlayers     = 4
@@ -306,12 +305,6 @@ func (a *agent) playOrCast(g *engine.Game, p engine.PlayerID) bool {
 			cast = g.CastCommander
 		}
 		err := cast(p, act.Object, choices)
-		if errors.Is(err, engine.ErrNotEnoughMana) { // #134: the mana the game taps for the cost isn't always of the right colors, which the player then taps themselves: all they have
-			for _, id := range g.Permanents(p) {
-				_ = g.TapForMana(p, id, engine.ManaChoice{})
-			}
-			err = cast(p, act.Object, choices)
-		}
 		if err != nil {
 			a.failed[act.Object] = true
 			a.stats.refusedCasts++

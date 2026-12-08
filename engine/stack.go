@@ -100,28 +100,15 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	cost := payable(g.totalCost(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
-	var sources []manaSource
-	if mode.duringResolution {
-		sources = g.manaAvailable(p) // the player may activate mana abilities to pay (601.2g)
-	}
-	if err := g.checkCostAtStage(p, id, cost, choices.X, sources); err != nil { // before any choice is waited for: a cost that can't be paid any way is refused as soon as it is known
+	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	phyrexian := hasPhyrexian(cost)
-	cost = g.announcePhyrexian(p, id, cost, choices.X, sources) // 601.2b
-	undo := func() {}
-	if mode.duringResolution {
-		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting
+	cost := payable(g.totalCost(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
+	if err = g.checkAffordable(p, id, cost, choices.X); err != nil {
+		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	if phyrexian { // the ways announced can be unpayable, as with life for both of two symbols; nothing else was announced
-		if err := g.checkCostAtStage(p, id, cost, choices.X, nil); err != nil {
-			undo()
-			return fmt.Errorf("casting %s: %w", g.label(id), err)
-		}
-	}
-	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil {
-		undo()
+	cost, err = g.payWithManaAbilities(p, id, cost, choices.X) // 601.2b, 601.2g
+	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	g.putOnStack(p, cand, choices, cost, mode)
@@ -134,11 +121,6 @@ func (g *Game) checkCostAtStage(p PlayerID, id ObjectID, c Cost, x int, sources 
 		return refused(costStage(err), err)
 	}
 	return nil
-}
-
-// hasPhyrexian reports whether the cost has a Phyrexian mana symbol, whose payment is announced (601.2b).
-func hasPhyrexian(c Cost) bool {
-	return slices.ContainsFunc(c.Mana.Phyrexian[:], func(n int) bool { return n > 0 })
 }
 
 // costStage returns the stage of casting at which [Game.checkCost] refuses a cost with the error.

@@ -127,35 +127,6 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 	return moved
 }
 
-// activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
-// each only if the mana it adds brings them closer to paying it, and returns what undoes it: a cast that turns out illegal returns the game to the moment before it was proposed
-// (601.2e, 734), so the permanents tapped are untapped and the pool is as it was. Mana abilities don't use the stack (605.3b), and no player receives priority.
-// A permanent that deals damage as it taps can't have that undone: the player is only offered what is certain, so none is activated for a cast that may fail.
-func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x int) (undo func()) {
-	pool := g.players[p].pool
-	var tapped []ObjectID
-	undo = func() {
-		for _, id := range tapped {
-			g.setTapped(id, false)
-		}
-		g.players[p].pool = pool
-	}
-	// The spells cast as an effect resolves are cast without paying their mana cost (608.2g), so none has a Phyrexian mana symbol (107.4f) left to pay: Pool.CanPay doesn't look at them.
-	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
-		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(p, want, g.players[p].pool, tapped), Most: 1}
-		chosen := g.choose(c)
-		if len(chosen) == 0 {
-			return undo
-		}
-		o := chosen[0]
-		g.setTapped(o.Object, true)
-		tapped = append(tapped, o.Object)
-		mana, _ := g.manaAdded(p, g.characteristics(o.Object).abilities[o.Number].Mana, ManaChoice{Ability: o.Number, Color: o.Color})
-		g.players[p].pool.Add(mana)
-	}
-	return undo
-}
-
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
 func (r *resolution) CopyCard(id ObjectID) ObjectID {
 	if !r.g.exists(id) || r.g.isAbility(id) {
