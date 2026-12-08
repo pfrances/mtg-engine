@@ -73,7 +73,8 @@ type effect struct {
 //   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none;
-//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics.
+//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
+//   - a grant of a static ability that modifies characteristics makes nothing: see [Game.checkGrants].
 func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
 	if len(c.Replacements) > 0 {
 		panic("a resolution's replacement effect, which the engine doesn't create yet (#123)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
@@ -85,9 +86,8 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	if p.reads != 0 {
 		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
-	if p.grantsStatics {
-		// TODO(#121): PR 5's summary of each generation, which tells the fast path of [Game.characteristicsIn] that a resolution granted one.
-		panic("a resolution's grant of a static ability that modifies characteristics, which the engine doesn't generate yet") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+	if !g.checkGrants(source, &p) {
+		return
 	}
 	var objects []ObjectID
 	if len(p.mods) > 0 {
