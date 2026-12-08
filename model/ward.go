@@ -6,7 +6,7 @@ func Ward(cost ManaCost) TriggeredAbility {
 	return ward(func(ctx Ctx, that PlayerID) bool { return ctx.MayPayMana(that, cost) })
 }
 
-// WardPayLife returns "Ward—Pay life equal to [n]" (702.21a), n read for the ability's source as the ability resolves (608.2h, 113.7a).
+// WardPayLife returns "Ward—Pay life equal to [n]" (702.21a), n read for the ability's source as the ability resolves (608.2h, 113.7a), and 0 if it is negative (107.1b, 119.4b).
 func WardPayLife[N Number](life N) TriggeredAbility {
 	n := countOf(life)
 	return ward(func(ctx Ctx, that PlayerID) bool { return ctx.MayPayLife(that, n.in(ctx)) })
