@@ -217,9 +217,9 @@ func isGainControl(m Mod) bool {
 }
 
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
-// modifications; a modification of control, which it would give to its permanent's controller as the layers read it each time (613.8a(b)), isn't applied yet,
-// and neither is a rules modification with a scope, nor one about blocking. What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
-// TODO(#121): the control of a static ability, and its rules modifications with a scope.
+// modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),
+// but a rules modification with a scope isn't applied yet, nor one about blocking. What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
+// TODO(#121): the rules modifications of a static ability with a scope.
 func (c *Continuous) checkStatic() error {
 	m, ok := c.Objects.(Matching)
 	if !ok && (len(c.Mods) > 0 || c.Objects != nil) {
@@ -227,9 +227,6 @@ func (c *Continuous) checkStatic() error {
 	}
 	if m.Filter.This && m.Zones != 0 {
 		return errors.New("a scope that is its source with zones, which it is in whatever zone the ability functions") // 113.6
-	}
-	if slices.ContainsFunc(c.Mods, isGainControl) {
-		return errors.New("a modification of control, which the layers don't apply to a static ability yet") // 613.1b
 	}
 	for _, m := range c.Mods {
 		if err := checkMod(m); err != nil {

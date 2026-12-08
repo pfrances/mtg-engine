@@ -468,7 +468,6 @@ func (w *writer) mod(m mod) {
 		w.face(m.values)
 	case control:
 		w.text("control")
-		w.num(int(m.by))
 	case setTypes:
 		w.text("setTypes")
 		w.bits(uint64(m.types.Types))

@@ -97,7 +97,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
 	"engine.copyOf":                    "values",
-	"engine.control":                   "by",
+	"engine.control":                   "",
 	"engine.setTypes":                  "types",
 	"model.TypeLine":                   "Types Subtypes",
 	"engine.setCreatureTypes":          "types",

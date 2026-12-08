@@ -83,7 +83,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	if len(c.Mods) > 0 && c.Objects == nil {
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
-	p := compileAll(c.Mods, you)
+	p := compileAll(c.Mods)
 	if p.reads != 0 {
 		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
@@ -316,6 +316,9 @@ type layeredEffect struct {
 	stamp  stamp
 	parts  *parts
 	source int // the row of the object whose static ability it is, or that its cast made what it is; -1 for a resolution's
+	// you is the player the effect's text calls "you" (109.5): a resolution's controller; for another effect, none.
+	// A static ability's is its object's controller as the layers have made it so far ([layeredEffect.appliedBy]).
+	you PlayerID
 	// key is the static ability's, which its object has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
 	key     abilityKey
 	effect  effectID
@@ -374,7 +377,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		for j, r := range table {
 			affected[j] = slices.Contains(e.objects, r.id)
 		}
-		effects = append(effects, layeredEffect{stamp: stamp{at: e.timestamp}, parts: &e.parts, source: -1, effect: e.id, started: true, exists: true, affected: affected})
+		effects = append(effects, layeredEffect{stamp: stamp{at: e.timestamp}, parts: &e.parts, source: -1, you: e.you, effect: e.id, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
@@ -632,7 +635,7 @@ func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
 // modify applies the effect's parts in the layer to the rows of the target table that it applies to, as the rows of the table are (611.3a), one part after another
 // in the order given (613.6): a part reads the whole table before it modifies any row, so that what it does to a row changes none of the rows it affects.
 func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, affected []bool) {
-	by := e.grantedBy(table)
+	by := e.appliedBy(table)
 	for _, m := range e.parts.mods {
 		if m.layer() != l {
 			continue
@@ -654,13 +657,14 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 	}
 }
 
-// grantedBy returns the effect as what grants an ability (607.5, 613.7a): the resolution's effect, or the object of the table whose static ability it is,
-// which grants it to the objects it applies to (113.7), with the effect's timestamp.
-func (e *layeredEffect) grantedBy(table []layeredRow) grantedBy {
+// appliedBy returns the effect as what applies a modification: what grants an ability (607.5, 613.7a), the resolution's effect, or the object of the table whose static ability it is,
+// which grants it to the objects it applies to (113.7), with the effect's timestamp; and who is "you" (109.5): a resolution's controller, or for a static ability its object's
+// controller as the layers have made it so far (613.1b).
+func (e *layeredEffect) appliedBy(table []layeredRow) appliedBy {
 	if e.effect != 0 || e.source < 0 {
-		return grantedBy{key: abilityKey{effect: e.effect}, at: e.stamp.at}
+		return appliedBy{key: abilityKey{effect: e.effect}, at: e.stamp.at, you: e.you}
 	}
-	return grantedBy{key: abilityKey{grantor: table[e.source].id, part: e.key.part}, at: e.stamp.at}
+	return appliedBy{key: abilityKey{grantor: table[e.source].id, part: e.key.part}, at: e.stamp.at, you: table[e.source].st.controller}
 }
 
 // tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
@@ -682,7 +686,7 @@ func applyEffect(e *effect, l layer, table []layeredRow) {
 		}
 		for i := range table {
 			if slices.Contains(e.objects, table[i].id) {
-				applyMod(m, &table[i].st, table[i].c, grantedBy{key: abilityKey{effect: e.id}, at: e.timestamp})
+				applyMod(m, &table[i].st, table[i].c, appliedBy{key: abilityKey{effect: e.id}, at: e.timestamp, you: e.you})
 			}
 		}
 	}

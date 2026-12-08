@@ -317,3 +317,23 @@ func TestRule613_1b_ACardSeesTheControllerLayer2Made(t *testing.T) {
 		t.Errorf("Object(Grizzly Bears).Controller = %d, want 0, the thief", got)
 	}
 }
+
+// TestRule613_1b_ControlMagicGivesItsControllerTheCreature checks 613.1b, 109.5, 303.4: Control Magic, cast on player 1's Grizzly Bears, is "You control enchanted creature",
+// a static ability of the Aura, so its controller, player 0, controls the Bears for as long as it is attached.
+func TestRule613_1b_ControlMagicGivesItsControllerTheCreature(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	blue := engine.ColorBlue
+	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, blue, blue, blue, blue)
+
+	passAll(g)
+
+	if !controls(g, 0, bears) || controls(g, 1, bears) {
+		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears player 0's", permanentNames(g, 0), permanentNames(g, 1))
+	}
+	if got, ok := g.Controller(bears); !ok || got != 0 {
+		t.Errorf("Controller(Grizzly Bears) = %d, %v, want 0, true", got, ok)
+	}
+}

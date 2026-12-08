@@ -16,8 +16,7 @@ func (g *Game) leave(p PlayerID) {
 
 	done := g.noteControlChanges(g.summary().control)
 	g.effects = slices.DeleteFunc(g.effects, func(e effect) bool {
-		by, gives := e.parts.controller()
-		return gives && by == p
+		return e.parts.in(layerControl) && e.you == p
 	})
 	g.layersChanged()
 	done()

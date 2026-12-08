@@ -39,8 +39,8 @@ type copyOf struct{ values *face }
 
 func (copyOf) layer() layer { return layerCopy }
 
-// control gives control of the object to the player (613.1b). It is the one place layer 2 sets a controller.
-type control struct{ by PlayerID }
+// control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which [appliedBy] says. It is the one place layer 2 sets a controller.
+type control struct{}
 
 func (control) layer() layer { return layerControl }
 
@@ -114,11 +114,11 @@ type modifyPT struct{ pt model.PT }
 func (modifyPT) layer() layer { return layerPTModify }
 
 // compile returns the modification the layers apply, once for the ability or the resolution it is of; ok is false for none.
-// you is the player the modification of control gives control to: the controller of the resolution (613.1b); index is its place among the modifications of its effect.
-func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
+// index is its place among the modifications of its effect.
+func compile(m model.Mod, index int) (compiled mod, ok bool) {
 	switch m := m.(type) {
 	case model.GainControl:
-		return control{you}, true
+		return control{}, true
 	case model.SetTypes:
 		return setTypes{m.Types}, true
 	case model.SetCreatureTypes:
@@ -192,11 +192,11 @@ func newParts(mods ...mod) parts {
 	return p
 }
 
-// compileAll returns the parts of an effect the modifications are, for the player you whom its text calls "you".
-func compileAll(mods []model.Mod, you PlayerID) parts {
+// compileAll returns the parts of an effect the modifications are.
+func compileAll(mods []model.Mod) parts {
 	compiled := make([]mod, 0, len(mods))
 	for i, m := range mods {
-		if c, ok := compile(m, you, i); ok {
+		if c, ok := compile(m, i); ok {
 			compiled = append(compiled, c)
 		}
 	}
@@ -209,24 +209,14 @@ func (p *parts) in(l layer) bool { return p.layers.Has(l) }
 // Has reports whether the set holds the layer.
 func (s layerSet) Has(l layer) bool { return s&(1<<l) != 0 }
 
-// controller returns the player the parts give control of the objects to (613.1b); ok is false if they give none.
-func (p *parts) controller() (by PlayerID, ok bool) {
-	for _, m := range p.mods {
-		if c, is := m.(control); is {
-			return c.by, true
-		}
-	}
-	return 0, false
-}
-
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
 // A [setPT] that reads must be [bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of.
-func applyMod(m mod, st *objectState, c *characteristics, by grantedBy) {
+func applyMod(m mod, st *objectState, c *characteristics, by appliedBy) {
 	switch m := m.(type) {
 	case copyOf:
 		*c = valuesAs(m.values, mvOwn)
 	case control:
-		st.controller = m.by
+		st.controller = by.you
 	case setTypes:
 		c.types, c.subtypes = m.types.Types, m.types.Subtypes
 	case setCreatureTypes:
@@ -297,11 +287,12 @@ func (c *characteristics) loseKeywords(keywords KeywordSet) {
 	}
 }
 
-// grantedBy is the effect that grants an ability (613.1f): the key the ability is an instance of (607.5), and the effect's timestamp, which a static ability it grants
-// has if it is later than its object's (613.7a).
-type grantedBy struct {
+// appliedBy is the effect that applies a modification: the key an ability it grants is an instance of (607.5), the effect's timestamp, which a static ability it grants
+// has if it is later than its object's (613.7a), and you, the player its text calls "you" (109.5), whom a modification of control gives control to (613.1b).
+type appliedBy struct {
 	key abilityKey
 	at  int
+	you PlayerID
 }
 
 // staticEffect is what a static ability does to the characteristics of objects (611.3a), compiled once for the ability: its [model.Continuous].
@@ -313,7 +304,7 @@ type staticEffect struct {
 // compileStatic returns the static ability that applies the modifications to the objects it reports, a characteristic-defining one if defining (604.3),
 // whose power and toughness are set in layer 7a (613.4a).
 func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod, defining bool) staticEffect {
-	p := compileAll(mods, 0)
+	p := compileAll(mods)
 	if defining {
 		for i, m := range p.mods {
 			if s, ok := m.(setPT); ok {

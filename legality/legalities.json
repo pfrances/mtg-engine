@@ -339,6 +339,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Confiscate": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Consider": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -360,6 +370,16 @@
 		"vintage": "legal"
 	},
 	"Contaminant Grafter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Control Magic": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
