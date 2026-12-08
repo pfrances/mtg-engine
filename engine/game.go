@@ -212,6 +212,8 @@ func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 
 // Clone returns a copy of the game that shares nothing with it but the catalog, which never changes, and the chooser:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
+// Both also share the slices nothing changes in place: the effects', and the counters of the objects and players ([model.Counters]) with their keyword counters' timestamps ([stamped]),
+// which a change replaces.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
 // A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Waiting]).
 func (g *Game) Clone() *Game {
@@ -605,7 +607,7 @@ type player struct {
 	landsPlayed int // lands played this turn
 	pool        Mana
 	life        int
-	counters    counters
+	counters    model.Counters
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
 	commanderDamage []commanderDamage
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)

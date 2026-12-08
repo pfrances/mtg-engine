@@ -167,6 +167,16 @@ func ints[T ~int](w *writer, s []T) {
 	w.close()
 }
 
+// counters writes the counters, each kind there is with its number.
+func (w *writer) counters(c model.Counters) {
+	w.open()
+	for kind, n := range c.All() {
+		w.num(int(kind))
+		w.num(n)
+	}
+	w.close()
+}
+
 func (w *writer) player(p *player) {
 	ints(w, p.library)
 	ints(w, p.hand)
@@ -175,7 +185,7 @@ func (w *writer) player(p *player) {
 	w.num(p.landsPlayed)
 	ints(w, p.pool[:])
 	w.num(p.life)
-	ints(w, p.counters[:])
+	w.counters(p.counters)
 	w.open()
 	for _, d := range p.commanderDamage {
 		w.num(int(d.commander))
@@ -234,8 +244,13 @@ func (w *writer) object(id ObjectID, o *object) {
 	w.num(o.loyaltyActivatedTurn)
 	w.num(o.damage)
 	w.flag(o.deathtouched)
-	ints(w, o.counters[:])
-	ints(w, o.counterStamps[:])
+	w.counters(o.counters)
+	w.open()
+	for _, s := range o.keywordStamps {
+		w.num(int(s.kind))
+		w.num(s.at)
+	}
+	w.close()
 	w.bits(uint64(o.goadedBy))
 	w.flag(o.stayedOutOfCommandZone)
 	w.num(o.enteredTurn)
@@ -790,7 +805,7 @@ func (w *writer) spellCast(s *spellCast) {
 	w.num(int(o.Zone))
 	w.num(int(o.Owner))
 	w.num(int(o.Controller))
-	ints(w, o.Counters[:])
+	w.counters(o.Counters)
 	w.flag(o.Tapped)
 	w.flag(o.Commander)
 	w.flag(o.Warped)

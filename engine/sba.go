@@ -51,7 +51,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		case g.isLethallyDamaged(id):
 			destroyed = append(destroyed, id)
 		}
-		if c := &g.objects[id].counters; c[CounterKindPlusOnePlusOne] > 0 && c[CounterKindMinusOneMinusOne] > 0 {
+		if c := g.objects[id].counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
 		}
 		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
@@ -65,7 +65,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 			continue
 		}
 		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
-		if pl.life <= 0 || pl.drewFromEmpty || pl.counters[CounterKindPoison] >= poisonToLose || (g.format == FormatCommander && slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose })) {
+		if pl.life <= 0 || pl.drewFromEmpty || pl.counters.Of(CounterKindPoison) >= poisonToLose || (g.format == FormatCommander && slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose })) {
 			losing = append(losing, p)
 		}
 		pl.drewFromEmpty = false
@@ -73,8 +73,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 
 	g.beginSimultaneous()
 	for _, id := range annihilating {
-		c := &g.objects[id].counters // 704.5q
-		n := min(c[CounterKindPlusOnePlusOne], c[CounterKindMinusOneMinusOne])
+		c := g.objects[id].counters // 704.5q
+		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
 		g.removeCounters(id, CounterKindPlusOnePlusOne, n)
 		g.removeCounters(id, CounterKindMinusOneMinusOne, n)
 	}

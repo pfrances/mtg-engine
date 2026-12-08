@@ -320,8 +320,8 @@ func (g *Game) applyResolutionLayers(table []layeredRow) {
 // applyCounters applies the counters that modify power and toughness (613.4c).
 func (g *Game) applyCounters(table []layeredRow) {
 	for i := range table {
-		c := &g.objects[table[i].id].counters
-		n := c[CounterKindPlusOnePlusOne] - c[CounterKindMinusOneMinusOne]
+		c := g.objects[table[i].id].counters
+		n := c.Of(CounterKindPlusOnePlusOne) - c.Of(CounterKindMinusOneMinusOne)
 		table[i].c.power += n
 		table[i].c.toughness += n
 	}

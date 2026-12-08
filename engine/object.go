@@ -88,9 +88,10 @@ type object struct {
 	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
-	counters     counters
-	// counterStamps is the timestamp of the counters of each kind: the time the last one was put on it (613.7c).
-	counterStamps [len(counters{})]int
+	counters     model.Counters
+	// keywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),
+	// as the order of the counters that modify power and toughness changes nothing (613.4c).
+	keywordStamps []counterStamp
 	// goadedBy is the set of the players who goaded it, until their next turn (701.15a), by bit.
 	// TODO: have a goaded creature attack, and another player, if able (701.15b, 508.1d).
 	goadedBy uint32
@@ -453,7 +454,7 @@ func (g *Game) hasZeroToughness(id ObjectID) bool {
 // hasZeroLoyalty reports whether the object is a planeswalker with loyalty 0 (704.5i): its loyalty is the number of loyalty counters on it (306.5c).
 // It is put into its owner's graveyard, not destroyed (701.8b).
 func (g *Game) hasZeroLoyalty(id ObjectID) bool {
-	return g.characteristics(id).types.Has(CardTypePlaneswalker) && g.objects[id].counters[CounterKindLoyalty] <= 0
+	return g.characteristics(id).types.Has(CardTypePlaneswalker) && g.objects[id].counters.Of(CounterKindLoyalty) <= 0
 }
 
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
@@ -665,7 +666,7 @@ func (g *Game) entersWithLoyalty(id ObjectID) {
 	if g.hasKeyword(id, KeywordCompleated) {
 		n -= compleatedLoyalty * g.objects[id].lifeSymbols
 	}
-	g.putCountersOn(g.controller(id), id, counterOf(CounterKindLoyalty, n))
+	g.putCountersOn(g.controller(id), id, model.CountersOf(CounterKindLoyalty, n))
 }
 
 // compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).

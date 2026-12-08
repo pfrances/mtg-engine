@@ -1,38 +1,28 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"cmp"
+	"slices"
 
-// counters is [model.Counters], with what only the engine does with them.
-type counters model.Counters
+	"mtg-engine/model"
+)
 
-// each returns one counter of each kind there is at least one of, which proliferating adds (701.34a).
-func (c *counters) each() (one counters) {
-	for kind, n := range c {
-		if n > 0 {
-			one[kind] = 1
-		}
-	}
-	return one
+// counterStamp is the timestamp of the counters of a kind on an object: the time the last one was put on it (613.7c).
+type counterStamp struct {
+	kind CounterKind
+	at   int
 }
 
 // hasKeywordCounters reports whether the object has a keyword counter on it (122.1b), whose effect is one of the layers (613.1f).
-func (o *object) hasKeywordCounters() bool {
-	for kind, n := range o.counters {
-		if _, ok := CounterKind(kind).Keyword(); ok && n > 0 {
-			return true
-		}
-	}
-	return false
-}
+func (o *object) hasKeywordCounters() bool { return len(o.keywordStamps) > 0 }
 
 // keywordCounterEffects returns the effects of the keyword counters on the object, the row of the table: each kind of counter gives its keyword to the object alone
 // in layer 6 (122.1b, 613.1f), with the timestamp of its counters (613.7c). The effects have started, as a resolution's have.
 func (o *object) keywordCounterEffects(row, rows int) (effects []layeredEffect) {
-	for kind, n := range o.counters {
-		if keyword, ok := CounterKind(kind).Keyword(); ok && n > 0 {
-			p := newParts(addKeywords{model.NewKeywordSet(keyword)})
-			effects = append(effects, becoming(&p, o.counterStamps[kind], row, rows))
-		}
+	for _, s := range o.keywordStamps {
+		keyword, _ := s.kind.Keyword()
+		p := newParts(addKeywords{model.NewKeywordSet(keyword)})
+		effects = append(effects, becoming(&p, s.at, row, rows))
 	}
 	return effects
 }
@@ -43,7 +33,7 @@ func (g *Game) Counters(id ObjectID, kind CounterKind) int {
 	if !g.known(id) {
 		return 0
 	}
-	return g.objects[id].counters[kind]
+	return g.objects[id].counters.Of(kind)
 }
 
 // PoisonCounters returns the number of poison counters the player has (122.1f); 0 for an ID no player has.
@@ -51,13 +41,13 @@ func (g *Game) PoisonCounters(p PlayerID) int {
 	if !g.isPlayer(p) {
 		return 0
 	}
-	return g.players[p].counters[CounterKindPoison]
+	return g.players[p].counters.Of(CounterKindPoison)
 }
 
 // putCountersOn has the putter put the counters on the permanent (122.6), through the replacement effects that apply to it (614.1a).
 // It is the one path of counters put on a permanent: [Game.addCounters] is the step it ends in.
-func (g *Game) putCountersOn(putter PlayerID, id ObjectID, c counters) {
-	g.putCounters(model.ProposedCounters{Putter: putter, Object: id, Counters: model.Counters(c)})
+func (g *Game) putCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
+	g.putCounters(model.ProposedCounters{Putter: putter, Object: id, Counters: c})
 }
 
 // counterReplacement returns the replacement effect as one that watches for counters put (122.6); ok is false for another.
@@ -72,8 +62,8 @@ func counterReplacement(r model.ReplacementEffect) (e model.EventReplacement[mod
 
 // giveCounters has the putter give the player the counters (122.6), through the replacement effects that apply to it (614.1a).
 // It is the one path of counters a player gets: [Game.addPlayerCounters] is the step it ends in.
-func (g *Game) giveCounters(putter, p PlayerID, c counters) {
-	g.putCounters(model.ProposedCounters{Putter: putter, Player: p, Counters: model.Counters(c)})
+func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
+	g.putCounters(model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }
 
 // putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those of the static abilities of the permanents on the battlefield.
@@ -87,41 +77,71 @@ func (g *Game) putCounters(p model.ProposedCounters) {
 		}
 		p = replaceEvent(g, p, rs, player, p.Object)
 	}
-	for kind, n := range p.Counters {
-		switch {
-		case n <= 0:
-		case p.Object != 0:
-			g.addCounters(p.Object, CounterKind(kind), n)
-		default:
-			g.addPlayerCounters(p.Player, CounterKind(kind), n)
+	for kind, n := range p.Counters.All() {
+		if p.Object != 0 {
+			g.addCounters(p.Object, kind, n)
+		} else {
+			g.addPlayerCounters(p.Player, kind, n)
 		}
 	}
 }
 
 // addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects: only [Game.putCounters] and the setup of a test call it.
+// It puts none for n at 0 or less (107.1b), which gives no counter a timestamp.
 func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
+	if n <= 0 {
+		return
+	}
 	o := &g.objects[id]
-	o.counters[kind] += n
+	o.counters = o.counters.With(kind, o.counters.Of(kind)+n)
 	g.clock++
-	o.counterStamps[kind] = g.clock // 613.7c: every counter of the kind has the timestamp of the new one
-	g.layersChanged()               // 613.4c, 613.1f
+	if _, ok := kind.Keyword(); ok {
+		o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, g.clock}) // 613.7c: every counter of the kind has the timestamp of the new one
+	}
+	g.layersChanged() // 613.4c, 613.1f
 }
 
 // removeCounters removes n counters of the kind from the object (122.1, 704.5q); every removal goes through it.
+// A kind of keyword counter none is left of takes its timestamp with it, and its keyword (122.1b).
 func (g *Game) removeCounters(id ObjectID, kind CounterKind, n int) {
-	g.objects[id].counters[kind] -= n
-	g.layersChanged() // 613.4c
+	o := &g.objects[id]
+	o.counters = o.counters.With(kind, o.counters.Of(kind)-n)
+	if o.counters.Of(kind) == 0 {
+		o.keywordStamps = unstamped(o.keywordStamps, kind)
+	}
+	g.layersChanged() // 613.4c, 613.1f
 }
+
+// stamped returns the timestamps with the one given in place of its kind's, by increasing kind as the counters are.
+// It returns a new slice, since the clones of a game share the objects' slices with it.
+func stamped(stamps []counterStamp, s counterStamp) []counterStamp {
+	i, ok := slices.BinarySearchFunc(stamps, s.kind, byKind)
+	if ok {
+		stamps = slices.Clone(stamps)
+		stamps[i] = s
+		return stamps
+	}
+	return slices.Concat(stamps[:i], []counterStamp{s}, stamps[i:])
+}
+
+// unstamped returns the timestamps without the kind's, nil if none is left; a new slice, as [stamped]'s is.
+func unstamped(stamps []counterStamp, kind CounterKind) []counterStamp {
+	i, ok := slices.BinarySearchFunc(stamps, kind, byKind)
+	switch {
+	case !ok:
+		return stamps
+	case len(stamps) == 1:
+		return nil
+	}
+	return slices.Concat(stamps[:i], stamps[i+1:])
+}
+
+func byKind(s counterStamp, kind CounterKind) int { return cmp.Compare(s.kind, kind) }
 
 // addPlayerCounters gives the player n counters of the kind, the last step of giving them (122.6), as [Game.addCounters] is for an object's.
 func (g *Game) addPlayerCounters(p PlayerID, kind CounterKind, n int) {
-	g.players[p].counters[kind] += n
+	pl := &g.players[p]
+	pl.counters = pl.counters.With(kind, pl.counters.Of(kind)+n)
 }
 
-// counterOf returns n counters of the kind, none for a negative n (107.1b).
-func counterOf(kind CounterKind, n int) (c counters) {
-	c[kind] = max(n, 0)
-	return c
-}
-
-func isCounterKind(kind CounterKind) bool { return kind > 0 && int(kind) < len(counters{}) }
+func isCounterKind(kind CounterKind) bool { return kind > 0 && kind <= model.CounterKindSlime }

@@ -598,7 +598,7 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 	for i, tc := range tests {
 		o := objects[i]
 		if o.Kind != tc.kind || o.Token != tc.token || o.Zone != tc.zone || o.Owner != tc.owner || o.Controller != tc.controller ||
-			o.Counters[model.CounterKindPlusOnePlusOne] != tc.counters || o.ManaValue() != tc.value {
+			o.Counters.Of(model.CounterKindPlusOnePlusOne) != tc.counters || o.ManaValue() != tc.value {
 			t.Errorf("%s = %+v, want %+v", tc.name, o, tc)
 		}
 	}
