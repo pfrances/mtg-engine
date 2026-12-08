@@ -222,6 +222,132 @@ func TestRule613_1f_FleshgorgerWithoutAbilitiesHasNoWard(t *testing.T) {
 	}
 }
 
+// TestRule613_1f_AGrantedWardTriggers checks 613.1f, 613.4c, 702.21a: Coppercoat Vanguard has Youthful Knight, another Human, be 3/1 with ward {1}.
+// Player 1 casts Swords to Plowshares at the Knight with {W} only, can't pay {1}, and Swords to Plowshares is countered.
+func TestRule613_1f_AGrantedWardTriggers(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight, _ := knightWithVanguards(g, 1)
+	wantPower(t, g, knight, 3, 1, "Youthful Knight with Coppercoat Vanguard")
+	if !engine.HasKeyword(g, knight, engine.KeywordWard) {
+		t.Error("HasKeyword(Youthful Knight, KeywordWard) = false, want true")
+	}
+	g.PassPriority()
+	mustSwordsAt(t, g, 1, knight)
+	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares", "Youthful Knight"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() = %q, want %q: the ward ability above the spell", got, want)
+	}
+	resolveStack(t, g)
+
+	if !controls(g, 0, knight) {
+		t.Errorf("Permanents(0) = %q, want Youthful Knight: player 1 couldn't pay {1}", permanentNames(g, 0))
+	}
+}
+
+// TestRule613_1f_CoppercoatVanguardHasNoWardItself checks 613.1f, 702.21a: Coppercoat Vanguard gives ward to each other Human only,
+// so Swords to Plowshares at it triggers nothing and exiles it.
+func TestRule613_1f_CoppercoatVanguardHasNoWardItself(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	_, vanguards := knightWithVanguards(g, 1)
+	if engine.HasKeyword(g, vanguards[0], engine.KeywordWard) {
+		t.Error("HasKeyword(Coppercoat Vanguard, KeywordWard) = true, want false")
+	}
+	g.PassPriority()
+	mustSwordsAt(t, g, 1, vanguards[0])
+	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q", got, want)
+	}
+	resolveStack(t, g)
+
+	if controls(g, 0, vanguards[0]) {
+		t.Errorf("Permanents(0) = %q, want no Coppercoat Vanguard", permanentNames(g, 0))
+	}
+}
+
+// TestRule113_7a_GrantedWardOnTheStackCountersAfterItsGranterLeaves checks 113.7a and the ruling of 2023-05-12 on Coppercoat Vanguard: with the ward ability
+// of Youthful Knight on the stack, player 1 exiles Coppercoat Vanguard with another Swords to Plowshares. The ward ability still asks for {1}; player 1 can't pay,
+// so the Swords to Plowshares that targets the Knight is countered.
+func TestRule113_7a_GrantedWardOnTheStackCountersAfterItsGranterLeaves(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight, vanguards := knightWithVanguards(g, 1)
+	g.PassPriority()
+	mustSwordsAt(t, g, 1, knight)
+	mustSwordsAt(t, g, 1, vanguards[0])
+	resolveStack(t, g)
+
+	if controls(g, 0, vanguards[0]) {
+		t.Errorf("Permanents(0) = %q, want no Coppercoat Vanguard", permanentNames(g, 0))
+	}
+	if !controls(g, 0, knight) {
+		t.Errorf("Permanents(0) = %q, want Youthful Knight: ward countered the Swords to Plowshares that targets it", permanentNames(g, 0))
+	}
+}
+
+// TestRule113_2c_EachInstanceOfWardTriggers checks 113.2c, 702.21a: two Coppercoat Vanguards give Youthful Knight two instances of ward {1}, which trigger each.
+// With one Plains, player 1 pays one, and the other counters Swords to Plowshares.
+func TestRule113_2c_EachInstanceOfWardTriggers(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight, _ := knightWithVanguards(g, 2)
+	plains := engine.PutOntoBattlefield(g, 1, "Plains")
+	g.PassPriority()
+	mustSwordsAt(t, g, 1, knight)
+	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares", "Youthful Knight", "Youthful Knight"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() = %q, want %q: two ward abilities", got, want)
+	}
+	resolveStack(t, g)
+
+	if tapped, _ := g.IsTapped(plains); !tapped {
+		t.Error("IsTapped(Plains) = false, want true: tapped for a ward's {1}")
+	}
+	if !controls(g, 0, knight) {
+		t.Errorf("Permanents(0) = %q, want Youthful Knight: the unpaid ward countered Swords to Plowshares", permanentNames(g, 0))
+	}
+}
+
+// TestRule113_2c_EachInstanceOfWardIsPaid checks 113.2c, 702.21a: with two Plains, player 1 pays both instances of ward {1} that two Coppercoat Vanguards give Youthful Knight,
+// and Swords to Plowshares exiles the 4/1 Knight: player 0 gains 4 life.
+func TestRule113_2c_EachInstanceOfWardIsPaid(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	knight, _ := knightWithVanguards(g, 2)
+	plains := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
+	life := g.Life(0)
+	g.PassPriority()
+	mustSwordsAt(t, g, 1, knight)
+	resolveStack(t, g)
+
+	for _, id := range plains {
+		if tapped, _ := g.IsTapped(id); !tapped {
+			t.Errorf("IsTapped(Plains %d) = false, want true: tapped for a ward's {1}", id)
+		}
+	}
+	if controls(g, 0, knight) {
+		t.Errorf("Permanents(0) = %q, want no Youthful Knight: player 1 paid both wards", permanentNames(g, 0))
+	}
+	if got, want := g.Life(0), life+4; got != want {
+		t.Errorf("Life(0) = %d, want %d: the Knight's power is 4", got, want)
+	}
+}
+
+// knightWithVanguards puts Youthful Knight and n Coppercoat Vanguards, "Each other Human you control gets +1/+0 and has ward {1}.",
+// onto the battlefield under player 0's control, and returns the Knight and the Vanguards.
+func knightWithVanguards(g *engine.Game, n int) (engine.ObjectID, []engine.ObjectID) {
+	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
+	var vanguards []engine.ObjectID
+	for range n {
+		vanguards = append(vanguards, engine.PutOntoBattlefield(g, 0, "Coppercoat Vanguard"))
+	}
+	return knight, vanguards
+}
+
 // mustSwordsAt has player p, who has priority, cast Swords to Plowshares at the permanent with {W} they add for it.
 func mustSwordsAt(t *testing.T, g *engine.Game, p engine.PlayerID, target engine.ObjectID) {
 	t.Helper()
