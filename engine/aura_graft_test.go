@@ -3,6 +3,7 @@ package engine_test
 // Aura Graft: "Gain control of target Aura that's attached to a permanent. Attach it to another permanent it can enchant." (701.3, 702.5a, 303.4j, 613.1b, 613.8a)
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -180,5 +181,55 @@ func TestRule704_5m_FireWhipTakenByAuraGraftWithNowhereToGoIsPutIntoTheGraveyard
 
 	if got := names(g, g.Graveyard(1)); len(got) != 1 || got[0] != "Fire Whip" {
 		t.Errorf("Graveyard(1) = %q, Permanents(0) = %q, Permanents(1) = %q, want Fire Whip in its owner's graveyard", got, permanentNames(g, 0), permanentNames(g, 1))
+	}
+}
+
+// TestRule800_4c_TheCreatureHostageTakerCastIsExiledWhenControlMagicLeavesIt checks 800.4c, 800.4a, 613.1b: in a game of three players, player 0's Hostage Taker takes player 1's
+// Grizzly Bears, and player 0 casts them. Player 2's Control Magic takes them. Player 0 loses and leaves: Hostage Taker and the cards they own leave the game, but the Bears are
+// controlled by player 2, so they stay. Player 1's Aura Graft then gains control of Control Magic and attaches it to Hill Giant: the Bears, which entered under player 0's control,
+// are controlled by a player who has left the game, and are exiled.
+func TestRule800_4c_TheCreatureHostageTakerCastIsExiledWhenControlMagicLeavesIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g)
+	var bears engine.ObjectID
+	for _, id := range g.Exile() {
+		if g.Name(id) == "Grizzly Bears" {
+			bears = id
+		}
+	}
+	mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
+	mustResolveStack(t, g)
+	bears = lastIn(g.Permanents(0))
+	if g.Name(bears) != "Grizzly Bears" {
+		t.Fatalf("Permanents(0) = %q, want the Grizzly Bears player 0 cast", permanentNames(g, 0))
+	}
+	controlMagic := engine.PutOntoBattlefield(g, 2, "Control Magic")
+	mustAttach(t, g, controlMagic, bears)
+	engine.SetLife(g, 0, 0)
+	g.PassPriority() // player 0 loses and leaves
+	if !g.HasLost(0) || !controls(g, 2, bears) {
+		t.Fatalf("HasLost(0) = %v, Permanents(2) = %q, want player 0 gone and the Grizzly Bears with player 2, who control Control Magic", g.HasLost(0), permanentNames(g, 2))
+	}
+
+	priorityToPlayer(t, g, 1)
+	castAuraGraft(t, g, 1, controlMagic)
+	mustResolveStack(t, g)
+
+	if got := g.AttachedTo(controlMagic); got != giant {
+		t.Fatalf("AttachedTo(Control Magic) = %d, want Hill Giant (%d)", got, giant)
+	}
+	if got := names(g, g.Exile()); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Exile() = %q, Permanents(0) = %q, Permanents(1) = %q, Permanents(2) = %q, want the Grizzly Bears exiled: no control effect gives them to a player in the game any more",
+			got, permanentNames(g, 0), permanentNames(g, 1), permanentNames(g, 2))
+	}
+	for p := range engine.PlayerID(3) {
+		if controls(g, p, bears) {
+			t.Errorf("Permanents(%d) = %q, want the Grizzly Bears nobody's", p, permanentNames(g, p))
+		}
 	}
 }

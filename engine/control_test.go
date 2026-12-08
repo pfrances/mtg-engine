@@ -338,11 +338,11 @@ func TestRule613_1b_ControlMagicGivesItsControllerTheCreature(t *testing.T) {
 	}
 }
 
-// mustNewGameOfPlayersInMainPhase starts a game of n players, each with a library of Islands, in player 0's first precombat main phase.
-func mustNewGameOfPlayersInMainPhase(t *testing.T, n int) *engine.Game {
+// mustNewGameOfThreePlayersInMainPhase starts a game of three players, each with a library of Islands, in player 0's first precombat main phase.
+func mustNewGameOfThreePlayersInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, n)}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -357,7 +357,7 @@ func mustNewGameOfPlayersInMainPhase(t *testing.T, n int) *engine.Game {
 func TestRule613_8a_ConfiscateOnControlMagicTakesTheCreatureToo(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameOfPlayersInMainPhase(t, 3)
+	g := mustNewGameOfThreePlayersInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	controlMagic := engine.PutOntoBattlefield(g, 0, "Control Magic")
 	mustAttach(t, g, controlMagic, bears)

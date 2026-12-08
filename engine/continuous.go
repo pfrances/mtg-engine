@@ -202,14 +202,17 @@ type controlled struct {
 
 // settle applies the consequences the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes ([Game.closeBatch]):
 //   - the effects whose condition no longer holds end (611.2b, [Game.endLapsed]);
-//   - what changed controllers is noted ([Game.noteControlChanges]): 302.6 and 506.4.
+//   - what changed controllers is noted ([Game.noteControlChanges]): 302.6 and 506.4;
+//   - what a player who left the game is left controlling is exiled ([Game.exileWhatLeftPlayersControl]): 800.4c.
 //
 // It is called by [Game.closeBatch] alone, which calls it again while it ended an effect ([Game.endLapsed] changes the layers again): another effect's condition may depend on that effect,
 // and each pass that ends an effect needs one effect to end, which are finite, so it ends.
 func (g *Game) settle() {
 	g.unsettled = false
 	g.endLapsed()
+	was := g.controlledByEffects
 	g.noteControlChanges()
+	g.exileWhatLeftPlayersControl(was)
 }
 
 // noteControlChanges notes each permanent that came under the control of a player other than the one who controlled it as the game last settled:
@@ -250,6 +253,22 @@ func (g *Game) noteControlChanges() {
 		}
 	}
 	g.controlledByEffects = now
+}
+
+// exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),
+// that a player who has left the game controls now (800.4c): the effect that gave it ended, none other gives it to a player in the game, and the player it entered the battlefield under has left.
+// 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
+// with that player until their effect ends. They are exiled together, once each is found.
+func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
+	var exiled []ObjectID
+	for _, c := range was {
+		if o := &g.objects[c.id]; o.zone == zoneBattlefield && !o.gone && g.players[g.controller(c.id)].left {
+			exiled = append(exiled, c.id)
+		}
+	}
+	for _, id := range exiled {
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}}) // 800.4c
+	}
 }
 
 // unblockableBy returns the colors whose creatures can't block the object because of effects that last (509.1b).
