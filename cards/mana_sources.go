@@ -112,9 +112,9 @@ func fellwarStone() *model.OracleCard {
 func castleVantress() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Castle Vantress", Types: model.NewTypeSet(model.CardTypeLand),
-		Oracle:       "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2.",
-		Replacements: []model.Replacement{model.EntersTappedUnless("This land enters tapped unless you control an Island.", model.ObjectFilter{Subtypes: model.ListOf("Island")})},
+		Oracle: "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2.",
 		Abilities: []model.Ability{
+			model.EntersTappedUnless("This land enters tapped unless you control an Island.", model.ObjectFilter{Subtypes: model.ListOf("Island")}),
 			model.AddsMana(one(blue)),
 			model.ActivatedAbility{
 				Cost:   model.Cost{Mana: cost(2, blue, blue), Tap: true},

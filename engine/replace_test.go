@@ -19,6 +19,8 @@ const (
 	testExiler     = "Test Exiler"
 	testWrath      = "Test Wrath"
 	testHtarw      = "Test Htarw"
+
+	leylineOfTheVoidName = "Leyline of the Void"
 )
 
 // leyline is a test card whose static ability reads "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead".
@@ -31,6 +33,28 @@ func leyline() *model.OracleCard {
 				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
 				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
 					m.To, m.Bottom = model.ZoneLibrary, true
+					return m
+				},
+			}}}},
+		},
+	})
+}
+
+// leylineOfTheVoid is Leyline of the Void. TODO(103.6a): beginning the game with it on the battlefield from an opening hand isn't wired.
+func leylineOfTheVoid() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: leylineOfTheVoidName, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle: "If this card is in your opening hand, you may begin the game with it on the battlefield.\n" +
+			"If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text: "If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
+				Applies: func(v model.View, m model.ProposedMove) bool {
+					o := v.Object(m.Object)
+					return m.To == model.ZoneGraveyard && !o.Token && model.IsOpponent(v, o.Owner)
+				},
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
 					return m
 				},
 			}}}},
@@ -98,7 +122,7 @@ func gatekeeper() *model.OracleCard {
 func tapland() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testTapland, Types: model.NewTypeSet(model.CardTypeLand),
-		Replacements: []model.Replacement{model.EntersTapped()},
+		Abilities: []model.Ability{model.EntersTapped()},
 	})
 }
 
@@ -141,7 +165,7 @@ func wrath(name string, reversed bool) *model.OracleCard {
 func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
@@ -213,6 +237,34 @@ func TestRule616_1_TheAffectedObjectsControllerChoosesTheReplacementToApply(t *t
 				t.Errorf("Graveyard(0) = %q, want no Lunarch Veteran", names(g, g.Graveyard(0)))
 			}
 		})
+	}
+}
+
+// TestReplacementsOfferTheObjectsOwnFirst checks the order the replacements of a move are offered in, which [engine.DefaultChooser] applies them in
+// (616.1e lets the player choose any): Luminous Phantom would be put into a graveyard with an opponent's Leyline of the Void on the battlefield, and its own replacement
+// comes first, before those of the static abilities of the permanents. Issue #121 (PR 4b) keeps that order as a card's own replacement effects become static abilities.
+func TestReplacementsOfferTheObjectsOwnFirst(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionApplyReplacement {
+			asked = append(asked, c)
+		}
+		return nil
+	}})
+	mustDisturbVeteran(t, g)
+	mustResolveStack(t, g)
+	phantom := lastIn(g.Permanents(0))
+	leyline := engine.PutOntoBattlefield(g, 1, leylineOfTheVoidName)
+
+	engine.PutIntoGraveyard(g, phantom)
+
+	if len(asked) != 1 {
+		t.Fatalf("replacement choices = %d, want 1", len(asked))
+	}
+	if got, want := indexes(asked[0], phantom, leyline), []int{0, 1}; !slices.Equal(got, want) {
+		t.Errorf("indexes of the Phantom's and Leyline of the Void's options = %v, want %v", got, want)
 	}
 }
 

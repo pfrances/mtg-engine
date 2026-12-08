@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -77,16 +78,14 @@ func (f *face) build(v model.CopiableValues) {
 	f.additional = costOf(v.AdditionalCost)
 	for _, a := range v.Abilities {
 		h := f.add(compileAbility(a, v.UsualZones()))
-		if s, ok := h.def.(*staticDef); ok && len(s.effect.parts.mods) > 0 {
+		s, ok := h.def.(*staticDef)
+		if !ok {
+			continue
+		}
+		if len(s.effect.parts.mods) > 0 {
 			f.layeredIn |= s.zones
 		}
-	}
-	if len(v.Replacements) > 0 {
-		own := &staticDef{self: true, zones: model.EveryZone} // 113.6b, 113.6h
-		for _, r := range v.Replacements {
-			own.replacements = append(own.replacements, r)
-		}
-		f.add(own)
+		f.watchesItself = f.watchesItself || slices.ContainsFunc(s.replacements, watchesItself)
 	}
 	f.becomes = make([]*parts, len(v.AlternativeCosts))
 	for i, a := range v.AlternativeCosts {

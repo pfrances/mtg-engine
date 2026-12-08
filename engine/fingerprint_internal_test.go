@@ -24,7 +24,7 @@ import (
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield stack exile combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds triggerings -catalog effects effectsMade clock -layerSourcesAt -hasLayerSources -conditionalAt -hasConditional -generation -layerCache " +
+		"pending delayed triggerKinds grantedTriggerKinds triggerings -catalog effects effectsMade clock -layerSourcesAt -hasLayerSources -conditionalAt -hasConditional -generation -layerCache " +
 		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":          "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage": "commander amount",
@@ -33,9 +33,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.counterStamp":    "kind at",
 	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"engine.entry":           "face -forms -castAsItself",
-	"engine.face":            "CopiableValues -abilities -additional -layeredIn -becomes",
-	"model.CopiableValues": "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost " +
-		"Replacements -isSpell",
+	"engine.face":            "CopiableValues -abilities watchesItself -additional -layeredIn -becomes",
+	"model.CopiableValues":   "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
 	"model.ManaAbility":      "-Cost Kind Mana Damage",
 	"model.ActivatedAbility": "-Cost SorcerySpeed Loyalty Effect Keyword",
 	"model.Static":           "Effect Zones CharacteristicDefining",
@@ -53,11 +52,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters keywordStamps " +
 		"goadedBy stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver",
 	"engine.objectState":     "zone form controller becomes copiedFace",
-	"engine.parts":           "mods layers reads loses grants grantsStatics",
+	"engine.parts":           "mods layers reads loses grants grantsStatics grantsTriggers",
 	"engine.castRecord":      "modes targets x altCost paid lifeSymbols replacements",
 	"model.Target":           "Object Player",
 	"engine.replacementOf":   "r source you",
-	"model.Replacement":      "Text Kind -Applies -Modify May",
+	"model.Replacement":      "Text Kind -Applies -Modify May This",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords toxic hexproofFrom restrictions -abilities power toughness colorIndicator enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Keywords ExcludedKeywords Token Nontoken This Another " +

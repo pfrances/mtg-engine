@@ -909,6 +909,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Infinity Formula": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ishai, Ojutai Dragonspeaker": {
 		"commander": "legal",
 		"legacy": "legal",

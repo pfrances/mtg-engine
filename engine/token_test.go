@@ -24,9 +24,9 @@ func tokenMaker(token *model.OracleCard, n int, created *[]model.Object) *model.
 	})
 }
 
-func testToken(name string, replacements ...model.Replacement) *model.OracleCard {
+func testToken(name string, abilities ...model.Ability) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Replacements: replacements,
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: abilities,
 	})
 }
 

@@ -164,3 +164,62 @@ func TestRule613_7a_TheHammerAttachedAgainKeepsItsOwnAbilityBeforeTheGrantedOne(
 	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn under Gravity Sphere")
 	wantPT(t, g, avacyn, 4, 4)
 }
+
+// TestRule603_2_InfinityFormulaGivesItsCreatureAnAttackTrigger checks 603.2, 113.7, 604.2, 613.1f: Infinity Formula, cast with Grizzly Bears on player 0's battlefield,
+// is attached to them as it enters, and gives them +1/+2 and "Whenever this creature attacks, you gain 2 life". The Bears attack: the ability triggers,
+// its source is the Bears, and player 0 gains 2 life.
+func TestRule603_2_InfinityFormulaGivesItsCreatureAnAttackTrigger(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := mustEquipBearsWithInfinityFormula(t, g)
+	life := g.Life(0)
+
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+	stack := g.Stack()
+	if len(stack) != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1: the ability the Bears have triggers", len(stack))
+	}
+	if got := g.Source(stack[0]); got != bears {
+		t.Errorf("Source(Stack()[0]) = %d, want Grizzly Bears (%d): \"this creature\"", got, bears)
+	}
+	mustResolveStack(t, g)
+	if got := g.Life(0); got != life+2 {
+		t.Errorf("Life(0) = %d, want %d", got, life+2)
+	}
+}
+
+// TestRule613_7_DressDownRemovesTheAttackTriggerInfinityFormulaGives checks 613.1f, 613.7: Grizzly Bears equipped with Infinity Formula, with an opponent's
+// Dress Down on the battlefield after the Formula, lose the ability it gives them, and attack without it triggering.
+func TestRule613_7_DressDownRemovesTheAttackTriggerInfinityFormulaGives(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := mustEquipBearsWithInfinityFormula(t, g)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
+
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+	if stack := g.Stack(); len(stack) != 0 {
+		t.Errorf("Stack() = %q, want nothing: Grizzly Bears have lost the ability", names(g, stack))
+	}
+}
+
+// mustEquipBearsWithInfinityFormula puts Grizzly Bears onto player 0's battlefield and casts Infinity Formula, which is attached to them as it enters,
+// and returns the Bears.
+func mustEquipBearsWithInfinityFormula(t *testing.T, g *engine.Game) engine.ObjectID {
+	t.Helper()
+
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWithFloatingMana(t, g, 0, "Infinity Formula", engine.ColorWhite, engine.ColorColorless, engine.ColorColorless)
+	mustResolveStack(t, g)
+	formula := lastIn(g.Permanents(0))
+	if got := g.AttachedTo(formula); got != bears {
+		t.Fatalf("AttachedTo(Infinity Formula) = %d, want Grizzly Bears (%d): its enters trigger attaches it", got, bears)
+	}
+	wantPT(t, g, bears, 3, 4)
+	return bears
+}

@@ -45,6 +45,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for _, kinds := range g.triggerKinds {
 		w.bits(uint64(kinds))
 	}
+	w.bits(uint64(g.grantedTriggerKinds))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
 	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text
@@ -270,7 +271,7 @@ func (w *writer) targets(targets []Target) {
 	w.close()
 }
 
-// face writes the face as its copiable values, but not its costs and rules of casting, nor their code: see [Game.fingerprint].
+// face writes the face as its copiable values and whether it watches itself, but not its costs and rules of casting, nor their code: see [Game.fingerprint].
 func (w *writer) face(f *face) {
 	if absent(w, f) {
 		return
@@ -289,11 +290,7 @@ func (w *writer) face(f *face) {
 	}
 	w.close()
 	w.filter(v.Enchant)
-	w.open()
-	for i := range v.Replacements {
-		w.replacement(&v.Replacements[i])
-	}
-	w.close()
+	w.flag(f.watchesItself)
 }
 
 // ability writes the ability as its kind, what is chosen for its effect as it is put on the stack and what its kind has besides, but not its cost nor its code.
@@ -458,6 +455,7 @@ func (w *writer) parts(p *parts) {
 	w.flag(p.loses)
 	w.flag(p.grants)
 	w.flag(p.grantsStatics)
+	w.bits(uint64(p.grantsTriggers))
 }
 
 // mod writes the modification, a grant as its place among the modifications of its effect: see [Game.fingerprint].
@@ -532,6 +530,7 @@ func (w *writer) replacement(r *model.Replacement) {
 	w.text(r.Text)
 	w.num(int(r.Kind))
 	w.num(int(r.May))
+	w.flag(r.This)
 }
 
 // triggering writes the time an ability triggered as its first event, its causes and what is chosen for its effect, but not the code of its effect and its "if" clause.

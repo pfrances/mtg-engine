@@ -16,12 +16,19 @@ type replacementOf struct {
 
 // permissionReplacements returns the replacement effects that come with the permission a spell is cast through, which apply to the spell for as long as it is that object:
 // Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
+// Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
 func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replacementOf {
 	if !perm.r.ExileInstead {
 		return nil
 	}
-	exile := model.ExileInsteadOfGraveyard()
-	exile.Text = "If a spell cast this way would be put into a graveyard, exile it instead."
+	exile := model.Replacement{
+		Text:    "If a spell cast this way would be put into a graveyard, exile it instead.",
+		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneGraveyard },
+		Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+			m.To = zoneExile
+			return m
+		},
+	}
 	return []replacementOf{{r: exile, source: perm.view.source, you: perm.view.you}}
 }
 
@@ -30,7 +37,10 @@ func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replace
 // a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered.
 //
 // A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:
-// under Humility, Chameleon has no "enter as a copy" to apply.
+// under Humility, Chameleon has no "enter as a copy" to apply. Its static abilities' replacement effects that watch other objects don't apply to its own entering.
+// A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([face].watchesItself):
+// [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
+// TODO(#121): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
 // TODO(614.12): with the replacements applied so far, as a copy's own "enters with" once it enters as a copy (707.5).
 // TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
@@ -42,17 +52,15 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 	if m.enters.zone == zoneBattlefield {
 		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
-	if len(g.copiable(id, st.form).Replacements) > 0 {
-		if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
-			for _, r := range before.own {
-				if r.source == id {
-					rs = append(rs, r)
-				}
+	if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
+		for _, r := range before.own {
+			if r.source == id {
+				rs = append(rs, r)
 			}
-		} else {
-			c := g.characteristicsIn(id, st)
-			rs = appendOwn(rs, &c, st.zone, id, st.controller)
 		}
+	} else if g.copiable(id, st.form).watchesItself {
+		c := g.characteristicsIn(id, st)
+		rs = appendOwn(rs, &c, st.zone, id, st.controller)
 	}
 	rs = append(rs, g.objects[id].replacements...)
 	if g.isCommander(id) {
@@ -65,8 +73,8 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 // as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
 // and one that has lost its abilities through another's static ability hasn't got them back.
 type beforeEvent struct {
-	statics []replacementOf // those of the static abilities in force (604.2) that apply to any object, in the order the permanents that have them entered
-	own     []replacementOf // those of the permanents' own abilities, which apply to them only (113.6b), of the permanents that had them (613.1f)
+	statics []replacementOf // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
+	own     []replacementOf // those that watch for their own permanent's zone changes only ([model.Replacement].This), of the permanents that had them (613.1f)
 	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
 	battlefield []ObjectID
 }
@@ -81,7 +89,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	for _, s := range g.staticsInForce() {
 		for _, r := range s.s.replacements {
 			if r, ok := r.(model.Replacement); ok {
-				if s.s.self {
+				if r.This {
 					b.own = append(b.own, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
 				} else {
 					b.statics = append(b.statics, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
@@ -174,20 +182,23 @@ func staticEventReplacements[E any](g *Game, of func(model.ReplacementEffect) (m
 	return rs
 }
 
-// appendOwn appends to the replacement effects those of the object's own abilities that function in the zone (113.6b, 113.6h), an object with the characteristics,
-// controlled by you.
+// appendOwn appends to the replacement effects those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own zone changes only,
+// an object with the characteristics, controlled by you.
 func appendOwn(rs []replacementOf, c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf {
 	for _, s := range staticsIn(c, z) {
-		if !s.self {
-			continue
-		}
 		for _, r := range s.replacements {
-			if r, ok := r.(model.Replacement); ok {
+			if r, ok := r.(model.Replacement); ok && r.This {
 				rs = append(rs, replacementOf{r: r, source: id, you: you})
 			}
 		}
 	}
 	return rs
+}
+
+// watchesItself reports whether the replacement effect watches for its source's own zone changes only ([model.Replacement].This).
+func watchesItself(r model.ReplacementEffect) bool {
+	own, ok := r.(model.Replacement)
+	return ok && own.This
 }
 
 // replaceEvent applies the replacement effects to the event that would happen (614.6), and returns it as it now would: those that apply, each once at most (614.5), one at a time,

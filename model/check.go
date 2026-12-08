@@ -60,9 +60,6 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#121): 613.1b
 		}
 	}
-	if err := checkReplacements(v.Replacements); err != nil {
-		return err
-	}
 	costs := v.costNames()
 	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
@@ -271,9 +268,9 @@ func (s Static) checkDefining() error {
 }
 
 // checkZones returns why the static ability can't function in the zones it says, or in the usual ones if it says none (113.6), if it can't (113.6b-f):
-// off the battlefield, the engine applies what it does to its own object only, in the layers, as it computes that object's characteristics.
-// It doesn't compute another object's from it, nor read its rules or replacement effects there.
-// TODO(#121): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b), and a card's own replacement effects.
+// off the battlefield, the engine applies what it does to its own object only: in the layers, as it computes that object's characteristics, and through its replacement effects
+// that watch for that object's zone changes ([Replacement].This). It doesn't compute another object's from it, nor read its rules or its other replacement effects there.
+// TODO(#121): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b).
 func (s Static) checkZones(usual ZoneSet) error {
 	if s.Zones&^EveryZone != 0 {
 		return errors.New("a static ability that functions in a zone that isn't one")
@@ -284,11 +281,20 @@ func (s Static) checkZones(usual ZoneSet) error {
 	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) {
 		return errors.New("a static ability that functions off the battlefield and modifies other objects than its own") // 113.6b
 	}
-	if len(s.Effect.Rules) > 0 || len(s.Effect.Replacements) > 0 {
-		return errors.New("a static ability that functions off the battlefield with rules modifications or replacement effects") // 113.6b
+	if len(s.Effect.Rules) > 0 || slices.ContainsFunc(s.Effect.Replacements, watchesOthers) {
+		return errors.New("a static ability that functions off the battlefield with rules modifications, or replacement effects that watch other objects than its own") // 113.6b
 	}
 	return nil
 }
+
+// watchesItself reports whether the replacement effect watches for its source's own zone changes only: a [Replacement] with This.
+func watchesItself(r ReplacementEffect) bool {
+	own, ok := r.(Replacement)
+	return ok && own.This
+}
+
+// watchesOthers reports whether the replacement effect watches for events of other objects than its source.
+func watchesOthers(r ReplacementEffect) bool { return !watchesItself(r) }
 
 // checkStaticRule returns why a static ability can't have the rules modification, if it can't.
 func checkStaticRule(r ScopedRulesMod) error {
@@ -313,13 +319,13 @@ func checkStaticRule(r ScopedRulesMod) error {
 	return nil
 }
 
-// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [checkReplacements].
+// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [checkReplacement].
 func checkReplacementEffect(r ReplacementEffect) error {
 	switch r := r.(type) {
 	case nil:
 		return errors.New("a replacement effect that is none")
 	case Replacement:
-		return checkReplacements([]Replacement{r})
+		return checkReplacement(r)
 	case CounterReplacement:
 		return checkEventReplacements([]EventReplacement[ProposedCounters]{EventReplacement[ProposedCounters](r)})
 	case ProliferateReplacement:
@@ -329,10 +335,10 @@ func checkReplacementEffect(r ReplacementEffect) error {
 }
 
 // checkMod returns why a static ability can't have the modification, if it can't: a keyword that is an activated or triggered ability isn't given as a bit (702.1),
-// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability, which the engine doesn't look for
-// among those granted. A static ability granted is generated in layer 6, where it is gained (613.1f), so it may modify characteristics in layers 6 and 7 only,
-// and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn, which the key of an instance can't name (607.5).
-// TODO(#121): grant a triggered ability.
+// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability that functions off the battlefield,
+// where the engine looks for the triggered abilities printed on cards only. A static ability granted is generated in layer 6, where it is gained (613.1f),
+// so it may modify characteristics in layers 6 and 7 only, and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn,
+// which the key of an instance can't name (607.5), nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only.
 // TODO(#131): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
 func checkMod(m Mod) error {
 	switch m := m.(type) {
@@ -349,7 +355,9 @@ func checkMod(m Mod) error {
 				return err
 			}
 		case TriggeredAbility:
-			return errors.New("a grant of a triggered ability, which the engine doesn't look for yet")
+			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) {
+				return errors.New("a grant of a triggered ability that functions off the battlefield, where the engine doesn't look for those granted") // 113.6
+			}
 		case ManaAbility, ActivatedAbility, nil:
 		}
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
@@ -376,19 +384,21 @@ func checkGrantedStatic(s Static) error {
 		case LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, ModifyPT:
 		}
 	}
+	if slices.ContainsFunc(s.Effect.Replacements, watchesItself) {
+		// TODO(#121): PR 5's summary of each generation, which would tell the engine an object was granted one without its reading the object's characteristics on every zone change.
+		return errors.New("a grant of a replacement effect that watches its own object's zone changes, which the engine looks for among its card's abilities only") // 113.6h, 614.12
+	}
 	return s.checkCasting(nil)
 }
 
-// checkReplacements returns why a replacement effect of a card's abilities can't be applied, if one can't: it lacks its text, what it applies to or what it does,
+// checkReplacement returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
 // or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
-func checkReplacements(rs []Replacement) error {
-	for _, r := range rs {
-		switch {
-		case r.Text == "" || r.Applies == nil || r.Modify == nil:
-			return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
-		case r.Kind == ReplacementKindSelf:
-			return errors.New("a self-replacement effect as an ability's") // 614.15
-		}
+func checkReplacement(r Replacement) error {
+	switch {
+	case r.Text == "" || r.Applies == nil || r.Modify == nil:
+		return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
+	case r.Kind == ReplacementKindSelf:
+		return errors.New("a self-replacement effect as an ability's") // 614.15
 	}
 	return nil
 }

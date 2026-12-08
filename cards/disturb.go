@@ -21,9 +21,9 @@ func lunarchVeteran() *model.OracleCard {
 		Name: "Luminous Phantom", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Spirit", cleric), Power: 1, Toughness: 1,
 		Oracle:   "Flying\nWhenever another creature you control leaves the battlefield, you gain 1 life.\nIf Luminous Phantom would be put into a graveyard from anywhere, exile it instead.",
 		Keywords: model.NewKeywordSet(model.KeywordFlying), ColorIndicator: model.NewColors(model.ColorWhite),
-		Replacements: []model.Replacement{model.ExileInsteadOfGraveyard()},
 		Abilities: []model.Ability{
 			model.Whenever(model.LeavesTheBattlefield(model.A(another(creatureYouControl()))), gainOneLife()).Paragraph(2),
+			model.ExileInsteadOfGraveyard(),
 		},
 	})
 	return model.NonmodalDFC(veteran, phantom)
