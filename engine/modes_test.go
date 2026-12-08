@@ -23,7 +23,11 @@ func mustNewMainPhaseWith(t *testing.T, chooser engine.Chooser, cards ...*model.
 
 // instant returns an instant that costs nothing and has the effect.
 func instant(name string, effect model.Effect) *model.OracleCard {
-	return model.Instant(model.CopiableValues{Name: name}, effect)
+	return model.Instant(model.CopiableValues{Name: name,
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: effect},
+		},
+	})
 }
 
 // castError puts the card in player 0's hand and returns why they can't cast it with the choices.
@@ -142,7 +146,9 @@ func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
 			var offered []string
 			bell := model.Permanent(model.CopiableValues{
 				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
-				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), test.effect)},
+				Abilities: []model.Ability{
+					model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), test.effect),
+				},
 			})
 			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 				if c.Purpose.Action != model.ActionChooseMode {
@@ -312,7 +318,11 @@ func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
 	t.Parallel()
 
 	small := model.ObjectFilter{Where: func(v model.View, o model.Object) bool { return o.Power <= v.X() }}
-	zap := model.Instant(model.CopiableValues{Name: "Zap", ManaCost: model.ManaCost{X: 1}}, model.On(model.TargetPermanent(small), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) }))
+	zap := model.Instant(model.CopiableValues{Name: "Zap", ManaCost: model.ManaCost{X: 1},
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(small), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) })},
+		},
+	})
 	g := mustNewMainPhaseWith(t, nil, zap)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	for range 5 {
@@ -501,15 +511,17 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 
 			bell := model.Permanent(model.CopiableValues{
 				Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
-				Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), model.Choose(2, 2,
-					model.NewMode("Destroy target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-						func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) })),
-					model.NewMode("Put a +1/+1 counter on target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-						func(model.Ctx, []model.ObjectID) {})),
-					model.NewMode("You gain 1 life for each creature, plus 2.", model.Do(func(ctx model.Ctx) {
-						ctx.GainLife(2+len(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), ctx.You())
-					})),
-				))},
+				Abilities: []model.Ability{
+					model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), model.Choose(2, 2,
+						model.NewMode("Destroy target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+							func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) })),
+						model.NewMode("Put a +1/+1 counter on target creature.", model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+							func(model.Ctx, []model.ObjectID) {})),
+						model.NewMode("You gain 1 life for each creature, plus 2.", model.Do(func(ctx model.Ctx) {
+							ctx.GainLife(2+len(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), ctx.You())
+						})),
+					)),
+				},
 			})
 			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseMode {
@@ -764,9 +776,13 @@ func TestRule603_12_EachReflexiveAbilityIsItsOwn(t *testing.T) {
 func TestRule601_2c_XTargets(t *testing.T) {
 	t.Parallel()
 
-	swine := model.Sorcery(model.CopiableValues{Name: "Swine", ManaCost: model.ManaCost{X: 1}}, model.On(model.Exactly(model.View.X, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) {
-		ctx.GainLife(len(ctx.Exile(targets...)), ctx.You())
-	}))
+	swine := model.Sorcery(model.CopiableValues{Name: "Swine", ManaCost: model.ManaCost{X: 1},
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.Exactly(model.View.X, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.GainLife(len(ctx.Exile(targets...)), ctx.You())
+			})},
+		},
+	})
 	for name, test := range map[string]struct {
 		x, targets int
 		want       error

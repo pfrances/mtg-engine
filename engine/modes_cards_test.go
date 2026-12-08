@@ -208,7 +208,11 @@ func TestRejectImperfection(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewMainPhaseWith(t, nil, model.Instant(model.CopiableValues{Name: "Blaze", ManaCost: model.ManaCost{X: 1}}, model.Do(func(model.Ctx) {})))
+			g := mustNewMainPhaseWith(t, nil, model.Instant(model.CopiableValues{Name: "Blaze", ManaCost: model.ManaCost{X: 1},
+				Abilities: []model.Ability{
+					model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+				},
+			}))
 			engine.GivePoisonCounters(g, 1, 1)
 			mustCastWith(t, g, 0, "Blaze", engine.CastChoices{X: test.x}, slices.Repeat([]engine.Color{engine.ColorRed}, test.x)...)
 			mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(engine.TargetObject(g.Stack()[0]))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)

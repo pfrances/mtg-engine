@@ -25,12 +25,14 @@ func kopala() *model.OracleCard {
 		Name: "Kopala, Warden of Waves", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Merfolk", "Wizard"), Power: 2, Toughness: 2,
-		Statics: model.Statics{Costs: []model.SpellCostEffect{{
-			Spells: func(v model.View, c model.Casting) bool {
-				return model.IsOpponent(v, c.Player) && targetsAny(v, c, merfolkYouControl)
-			},
-			Generic: 2,
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
+				Spells: func(v model.View, c model.Casting) bool {
+					return model.IsOpponent(v, c.Player) && targetsAny(v, c, merfolkYouControl)
+				},
+				Generic: 2,
+			}}}}},
+		},
 	})
 }
 
@@ -46,12 +48,12 @@ func elderwoodScion() *model.OracleCard {
 		Name: "Elderwood Scion", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}, Generic: 3},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elemental"), Power: 4, Toughness: 4,
 		Keywords: model.NewKeywordSet(model.KeywordTrample, model.KeywordLifelink),
-		Statics: model.Statics{Costs: []model.SpellCostEffect{
-			{Spells: func(v model.View, c model.Casting) bool { return c.Player == v.You() && targetsAny(v, c, this) }, Generic: -2},
-			{Spells: func(v model.View, c model.Casting) bool {
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.Casting) bool { return c.Player == v.You() && targetsAny(v, c, this) }, Generic: -2}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.Casting) bool {
 				return model.IsOpponent(v, c.Player) && targetsAny(v, c, this)
-			}, Generic: 2},
-		}},
+			}, Generic: 2}}}}},
+		},
 	})
 }
 
@@ -65,12 +67,14 @@ func shieldOfTheFlock() *model.OracleCard {
 	creatureYouControl := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}
 	return model.Permanent(model.CopiableValues{
 		Name: "Shield of the Flock", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
-			Spells: func(v model.View, c model.Casting) bool {
-				return model.IsOpponent(v, c.Player) && targetsAny(v, c, creatureYouControl)
-			},
-			Text: shieldOfTheFlockText,
-		}}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
+				Spells: func(v model.View, c model.Casting) bool {
+					return model.IsOpponent(v, c.Player) && targetsAny(v, c, creatureYouControl)
+				},
+				Text: shieldOfTheFlockText,
+			}}}}},
+		},
 	})
 }
 
@@ -266,12 +270,14 @@ const sanctuaryWardText = "Your opponents can't cast spells that target you."
 func sanctuaryWard() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Sanctuary Ward", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
-			Spells: func(v model.View, c model.Casting) bool {
-				return model.IsOpponent(v, c.Player) && slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object == 0 && t.Player == v.You() })
-			},
-			Text: sanctuaryWardText,
-		}}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
+				Spells: func(v model.View, c model.Casting) bool {
+					return model.IsOpponent(v, c.Player) && slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object == 0 && t.Player == v.You() })
+				},
+				Text: sanctuaryWardText,
+			}}}}},
+		},
 	})
 }
 

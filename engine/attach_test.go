@@ -83,10 +83,12 @@ func spiritBond() *model.OracleCard {
 func animateAuras() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Animate Auras", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeAura)}},
-			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeAura)}},
+				Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
+			}},
+		},
 	})
 }
 
@@ -97,10 +99,12 @@ func shortSword() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Short Sword", ManaCost: model.ManaCost{Generic: 1},
 		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(model.SubtypeEquipment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
-			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+			}},
+		},
 	})
 }
 
@@ -186,12 +190,14 @@ func marchOfTheMachines() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "March of the Machines", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
 		Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}},
-			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Dynamic(func(_ model.View, o model.Object) model.PT {
-				return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
-			})}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}},
+				Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Dynamic(func(_ model.View, o model.Object) model.PT {
+					return model.PT{Power: o.ManaValue(), Toughness: o.ManaValue()}
+				})}},
+			}},
+		},
 	})
 }
 
@@ -263,9 +269,13 @@ func TestRule702_103f_ABestowedAuraAttachedIllegallyBecomesUnattached(t *testing
 //
 //	Put all cards from your hand onto the battlefield.
 func unfold() *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: "Unfold"}, model.Do(func(ctx model.Ctx) {
-		ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...)
-	}))
+	return model.Sorcery(model.CopiableValues{Name: "Unfold",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...)
+			})},
+		},
+	})
 }
 
 // TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses checks 303.4f: an Aura put onto the battlefield other than by resolving
@@ -336,9 +346,11 @@ func lastRites() *model.OracleCard {
 		Name: "Last Rites", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura),
 		Enchant: model.EnchantCreature(),
-		Triggered: []model.TriggeredAbility{model.WheneverThat(model.Each(func(v model.View, e model.LeftZone) bool {
-			return e.From == model.ZoneBattlefield && e.Object == v.Object(v.Source()).AttachedTo
-		}), model.DoThat(func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) }))},
+		Abilities: []model.Ability{
+			model.WheneverThat(model.Each(func(v model.View, e model.LeftZone) bool {
+				return e.From == model.ZoneBattlefield && e.Object == v.Object(v.Source()).AttachedTo
+			}), model.DoThat(func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) })),
+		},
 	})
 }
 

@@ -43,6 +43,9 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 	}
 }
 
+// necrogenGivesDeathtouch is the index of Necrogen Rotpriest's activated ability, after the triggered ability printed before it.
+const necrogenGivesDeathtouch = 1
+
 // TestRule602_2_NecrogenRotpriestGivesDeathtouchToATargetCreatureWithToxic checks 602.2, 115.1, 702.2: its ability targets a creature its controller controls with toxic,
 // Venerated Rotpriest, which gains deathtouch until end of turn; Grizzly Bears has no toxic, so it isn't a legal target.
 func TestRule602_2_NecrogenRotpriestGivesDeathtouchToATargetCreatureWithToxic(t *testing.T) {
@@ -56,11 +59,11 @@ func TestRule602_2_NecrogenRotpriestGivesDeathtouchToATargetCreatureWithToxic(t 
 		engine.AddMana(g, 0, c)
 	}
 
-	err := g.ActivateAbility(0, necrogen, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+	err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Fatalf("ActivateAbility(0, Necrogen Rotpriest, targeting Grizzly Bears) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	if err := g.ActivateAbility(0, necrogen, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(venerated))}); err != nil {
+	if err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(venerated))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Necrogen Rotpriest, targeting Venerated Rotpriest) returned unexpected error: %v", err)
 	}
 	passAll(g)

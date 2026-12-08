@@ -199,8 +199,12 @@ func TestRule109_5_YouIsTheControllerOfEachSource(t *testing.T) {
 
 // testCreature returns a 1/1 creature with the triggered abilities, for a rule no card of package cards has the abilities of.
 func testCreature(name string, triggered ...model.TriggeredAbility) *model.OracleCard {
+	abilities := make([]model.Ability, len(triggered))
+	for i, t := range triggered {
+		abilities[i] = t
+	}
 	return model.Permanent(model.CopiableValues{
-		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Triggered: triggered,
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: abilities,
 	})
 }
 
@@ -365,7 +369,11 @@ func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
 	t.Parallel()
 
 	permanent := model.TargetPermanent(model.ObjectFilter{})
-	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.OnTwo(permanent, permanent, func(model.Ctx, []model.ObjectID, []model.ObjectID) {}))
+	twice := model.Instant(model.CopiableValues{Name: "Twice",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.OnTwo(permanent, permanent, func(model.Ctx, []model.ObjectID, []model.ObjectID) {})},
+		},
+	})
 	skittish := testCreature("Skittish", model.WheneverThat(model.Each(func(v model.View, e model.BecameTarget) bool {
 		return e.Object == v.Source()
 	}), model.DoThat(
@@ -392,17 +400,24 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	thisCast := model.Each(func(v model.View, e model.SpellCast) bool { return e.Spell == v.Source() })
 	youCast := model.Cast(model.You(), model.A(model.ObjectFilter{}))
 	upkeep := model.Each(func(_ model.View, e model.StepBegan) bool { return e.Step == model.StepUpkeep })
-	wish := model.Instant(model.CopiableValues{Name: "Wish", Triggered: []model.TriggeredAbility{model.WheneverThat(thisCast, model.DoThat(gain))}},
-		model.Do(func(model.Ctx) {}))
+	wish := model.Instant(model.CopiableValues{
+		Name: "Wish",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+			model.WheneverThat(thisCast, model.DoThat(gain)),
+		},
+	})
 	gainOnce := func(ctx model.Ctx, _ model.List[model.SpellCast]) { ctx.GainLife(1, ctx.You()) }
 	titan := testCreature("Titan", model.WheneverThat(thisIsCast, model.DoThat(gainOnce)))
 	emissary := testCreature("Emissary", model.WheneverThat(youCast, model.DoThat(gainOnce)).FunctioningIn(model.ZoneExile, model.ZoneBattlefield))
 	monarch := model.Permanent(model.CopiableValues{
 		Name: "Monarch", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.WheneverThat(upkeep, model.DoThat(func(ctx model.Ctx, _ model.StepBegan) {
-			ctx.GainLife(1, ctx.You())
-		})).
-			FunctioningIn(model.ZoneCommand)},
+		Abilities: []model.Ability{
+			model.WheneverThat(upkeep, model.DoThat(func(ctx model.Ctx, _ model.StepBegan) {
+				ctx.GainLife(1, ctx.You())
+			})).
+				FunctioningIn(model.ZoneCommand),
+		},
 	})
 	quiet := model.Permanent(model.CopiableValues{
 		Name: "Quiet", Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
@@ -511,8 +526,11 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 
 	var seen model.Object
 	probe := model.Instant(
-		model.CopiableValues{Name: "Probe", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1, X: 2}},
-		model.Do(func(ctx model.Ctx) { seen = ctx.Object(ctx.Source()) }),
+		model.CopiableValues{Name: "Probe", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1, X: 2},
+			Abilities: []model.Ability{
+				model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { seen = ctx.Object(ctx.Source()) })},
+			},
+		},
 	)
 	var ability model.Object
 	targeted := testCreature("Targeted", model.WheneverThat(model.Each(func(v model.View, e model.BecameTarget) bool {
@@ -525,11 +543,15 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	var objects []model.Object
 	var ids []model.ObjectID
-	look := model.Instant(model.CopiableValues{Name: "Look"}, model.Do(func(ctx model.Ctx) {
-		for _, id := range ids {
-			objects = append(objects, ctx.Object(id))
-		}
-	}))
+	look := model.Instant(model.CopiableValues{Name: "Look",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				for _, id := range ids {
+					objects = append(objects, ctx.Object(id))
+				}
+			})},
+		},
+	})
 	g := mustNewGameFrom(t, testConfig(t, probe, targeted, pointer, look))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 
@@ -593,7 +615,11 @@ func TestRule608_2f_AnActionOnSeveralObjectsIsOneEvent(t *testing.T) {
 
 		func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) })))
 	var ids []model.ObjectID
-	exile := model.Sorcery(model.CopiableValues{Name: "Banish"}, model.Do(func(ctx model.Ctx) { ctx.Exile(ids...) }))
+	exile := model.Sorcery(model.CopiableValues{Name: "Banish",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Exile(ids...) })},
+		},
+	})
 	g := mustNewGameFrom(t, testConfig(t, watcher, exile))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	ids = []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Watcher"), engine.PutOntoBattlefield(g, 1, "Watcher")}
@@ -803,10 +829,14 @@ func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) 
 	}), model.Do(
 
 		func(model.Ctx) {})))
-	banish := model.Sorcery(model.CopiableValues{Name: "Banish"}, model.Do(func(ctx model.Ctx) {
-		resolving = ctx
-		ctx.Exile(ctx.Permanents(model.ObjectFilter{Another: true, Controller: model.ControllerOpponent})...)
-	}))
+	banish := model.Sorcery(model.CopiableValues{Name: "Banish",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				resolving = ctx
+				ctx.Exile(ctx.Permanents(model.ObjectFilter{Another: true, Controller: model.ControllerOpponent})...)
+			})},
+		},
+	})
 	g := mustNewGameFrom(t, testConfig(t, rebel, banish))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Rebel")
@@ -825,17 +855,21 @@ func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
 	t.Parallel()
 
 	permanent, player := model.TargetPermanent(model.ObjectFilter{}), model.TargetAPlayer(nil)
-	twice := model.Instant(model.CopiableValues{Name: "Twice"}, model.Choose(2, 2,
-		model.NewMode("Put a +1/+1 counter on target permanent and target permanent.", model.OnTwo(permanent, permanent, func(ctx model.Ctx, first, second []model.ObjectID) {
-			ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, slices.Concat(first, second)...)
-		})),
-		model.NewMode("Target player and target player each lose 1 life, draw a card and get a poison counter.", model.OnTwo(player, player, func(ctx model.Ctx, first, second []model.PlayerID) {
-			players := slices.Concat(first, second)
-			ctx.LoseLife(1, players...)
-			ctx.Draw(1, players...)
-			ctx.GetCounters(model.CounterKindPoison, 1, players...)
-		})),
-	))
+	twice := model.Instant(model.CopiableValues{Name: "Twice",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Choose(2, 2,
+				model.NewMode("Put a +1/+1 counter on target permanent and target permanent.", model.OnTwo(permanent, permanent, func(ctx model.Ctx, first, second []model.ObjectID) {
+					ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, slices.Concat(first, second)...)
+				})),
+				model.NewMode("Target player and target player each lose 1 life, draw a card and get a poison counter.", model.OnTwo(player, player, func(ctx model.Ctx, first, second []model.PlayerID) {
+					players := slices.Concat(first, second)
+					ctx.LoseLife(1, players...)
+					ctx.Draw(1, players...)
+					ctx.GetCounters(model.CounterKindPoison, 1, players...)
+				})),
+			)},
+		},
+	})
 	g := mustNewGameFrom(t, testConfig(t, twice))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -862,7 +896,9 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 	gainX := func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }
 	hydra := model.Permanent(model.CopiableValues{
 		Name: "Hydra", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), // a 0/0, which dies at once
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), model.Do(gainX))},
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(gainX)),
+		},
 	})
 	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.A(model.ObjectFilter{Another: true})), model.Do(gainX)))
 	g := mustNewGameFrom(t, testConfig(t, hydra, greeter))
@@ -919,15 +955,19 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 		asked = append(asked, c.Player)
 		return nil
 	}}
-	ask := model.Sorcery(model.CopiableValues{Name: "Ask"}, model.Do(func(ctx model.Ctx) {
-		for p := range model.PlayerID(5) {
-			ctx.Choose(p, model.Purpose{}, []model.ObjectID{1, 2})
-		}
-		opponents = ctx.Opponents()
-		ctx.GainLife(5, 3)
-		ctx.GetCounters(model.CounterKindPoison, 1, 3)
-		ctx.Draw(1, 3)
-	}))
+	ask := model.Sorcery(model.CopiableValues{Name: "Ask",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				for p := range model.PlayerID(5) {
+					ctx.Choose(p, model.Purpose{}, []model.ObjectID{1, 2})
+				}
+				opponents = ctx.Opponents()
+				ctx.GainLife(5, 3)
+				ctx.GetCounters(model.CounterKindPoison, 1, 3)
+				ctx.Draw(1, 3)
+			})},
+		},
+	})
 	cfg := testConfig(t, ask)
 	cfg.Players = append(cfg.Players, cfg.Players[0], cfg.Players[0])
 	cfg.Chooser = chooser

@@ -28,9 +28,12 @@ func newKelloggGame(t *testing.T, treasures int) (g *engine.Game, kellogg engine
 	return g, kellogg, tokens, bears
 }
 
+// kelloggGainsControl is the index of Kellogg's activated ability, after the triggered ability printed before it.
+const kelloggGainsControl = 1
+
 // activateKellogg has player 0 activate Kellogg's ability targeting the creature, sacrificing the permanents.
 func activateKellogg(g *engine.Game, kellogg, target engine.ObjectID, paid []engine.ObjectID) error {
-	return g.ActivateAbility(0, kellogg, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(target)), Paid: paid})
+	return g.ActivateAbility(0, kellogg, kelloggGainsControl, engine.CastChoices{Targets: oneEach(engine.TargetObject(target)), Paid: paid})
 }
 
 // mustStealWithKellogg has player 0 activate Kellogg's ability by sacrificing the five Treasures, and the ability resolve.

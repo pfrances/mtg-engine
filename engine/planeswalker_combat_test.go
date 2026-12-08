@@ -176,13 +176,15 @@ func oathOfKayaCard() *model.OracleCard {
 		Oracle: "When Oath of Kaya enters, it deals 3 damage to any target and you gain 3 life.\n" +
 			"Whenever an opponent attacks a planeswalker you control with one or more creatures, Oath of Kaya deals 2 damage to that player and you gain 2 life.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Triggered: []model.TriggeredAbility{model.WheneverThat(
-			model.PlayerAttacks(model.AnOpponent(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypePlaneswalker), Controller: model.ControllerYou})),
-			model.DoThat(func(ctx model.Ctx, attacks model.List[model.AttackerDeclared]) {
-				a, _ := attacks.First()
-				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(a.Player))
-				ctx.GainLife(2, ctx.You())
-			})).Paragraph(2)},
+		Abilities: []model.Ability{
+			model.WheneverThat(
+				model.PlayerAttacks(model.AnOpponent(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypePlaneswalker), Controller: model.ControllerYou})),
+				model.DoThat(func(ctx model.Ctx, attacks model.List[model.AttackerDeclared]) {
+					a, _ := attacks.First()
+					ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(a.Player))
+					ctx.GainLife(2, ctx.You())
+				})).Paragraph(2),
+		},
 	})
 }
 

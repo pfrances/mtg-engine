@@ -53,10 +53,13 @@ func (g tekuthalGame) addMana() {
 	}
 }
 
+// tekuthalRemovesCounters is the index of Tekuthal's activated ability, after the static ability printed before it.
+const tekuthalRemovesCounters = 1
+
 // activate has player 1 activate Tekuthal's ability, with the mana {1}{U}{U}.
 func (g tekuthalGame) activate() error {
 	g.addMana()
-	return g.ActivateAbility(1, g.tekuthal, 0, engine.CastChoices{})
+	return g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{})
 }
 
 // removal is a counter of the kind on a permanent of the name, which a player chooses to remove.
@@ -219,7 +222,7 @@ func TestRule118_3_TekuthalsAbilityCantBeActivatedWithFewerThanThreeCountersToRe
 	if payable() {
 		t.Errorf("Actions(1) says Tekuthal's ability can be paid with 2 counters among the others")
 	}
-	if err := g.ActivateAbility(1, g.tekuthal, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughCounters) {
+	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughCounters) {
 		t.Errorf("ActivateAbility(1, Tekuthal) with 2 counters among the others error = %v, want %v", err, engine.ErrNotEnoughCounters)
 	}
 
@@ -241,7 +244,7 @@ func TestRule118_3_TekuthalsAbilityCantBeActivatedWithFewerThanThreeCountersToRe
 	if !payable() {
 		t.Errorf("Actions(1) says Tekuthal's ability can't be paid with 3 counters among the others")
 	}
-	if err := g.ActivateAbility(1, g.tekuthal, 0, engine.CastChoices{}); err != nil {
+	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); err != nil {
 		t.Errorf("ActivateAbility(1, Tekuthal) with 3 counters among the others returned unexpected error: %v", err)
 	}
 }
@@ -254,7 +257,7 @@ func TestRule107_4f_TekuthalsPhyrexianManaIsPaidWithLifeAlongsideTheCounters(t *
 	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
 	engine.AddMana(g.Game, 1, engine.ColorColorless)
 
-	if err := g.ActivateAbility(1, g.tekuthal, 0, engine.CastChoices{}); err != nil {
+	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) with {1} and 40 life returned unexpected error: %v", err)
 	}
 
@@ -274,7 +277,7 @@ func TestRule118_3_TekuthalsAbilityCantBePaidWithCountersWithoutTheRestOfItsCost
 	g := newTekuthalGame(t, nil)
 	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
 
-	if err := g.ActivateAbility(1, g.tekuthal, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("ActivateAbility(1, Tekuthal) with no mana error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 
@@ -388,7 +391,7 @@ func TestRule613_7c_TekuthalLosesItsIndestructibleCounterKeywordToLaterHumility(
 		t.Errorf("Counters(Tekuthal, indestructible) = %d, want 1: the counter stays", got)
 	}
 	g.addMana()
-	if err := g.ActivateAbility(1, g.tekuthal, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNoActivatedAbility) {
+	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); !errors.Is(err, engine.ErrNoActivatedAbility) {
 		t.Errorf("ActivateAbility(1, Tekuthal) under Humility error = %v, want %v", err, engine.ErrNoActivatedAbility)
 	}
 }

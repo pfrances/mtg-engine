@@ -173,13 +173,15 @@ func setsPowerToThatOf(name, target, read string, mods ...model.Mod) *model.Orac
 	}
 	return model.Permanent(model.CopiableValues{
 		Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == target }}},
-			Mods: append(mods, model.SetPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
-				p := powerOf(v, read)
-				return model.PT{Power: p, Toughness: p}
-			})}),
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == target }}},
+				Mods: append(mods, model.SetPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
+					p := powerOf(v, read)
+					return model.PT{Power: p, Toughness: p}
+				})}),
+			}},
+		},
 	})
 }
 

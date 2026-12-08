@@ -287,7 +287,11 @@ func countOf(pool []engine.Color, c engine.Color) int {
 func TestRule118_8_SpellsAdditionalCostIsPaidAsItIsCast(t *testing.T) {
 	t.Parallel()
 
-	def := model.Instant(model.CopiableValues{Name: "Test Spell", AdditionalCost: model.Cost{Life: 2}}, model.Do(func(model.Ctx) {}))
+	def := model.Instant(model.CopiableValues{Name: "Test Spell", AdditionalCost: model.Cost{Life: 2},
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+		},
+	})
 	g := mustNewGameInMainPhase(t)
 
 	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, def), engine.CastChoices{}); err != nil {

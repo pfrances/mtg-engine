@@ -25,7 +25,11 @@ const (
 )
 
 func testModalDFC() *model.OracleCard {
-	sorcery := model.Sorcery(model.CopiableValues{Name: testSorceryFace, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}}, model.Do(func(model.Ctx) {}))
+	sorcery := model.Sorcery(model.CopiableValues{Name: testSorceryFace, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}},
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+		},
+	})
 	creature := model.Permanent(model.CopiableValues{
 		Name: testCreatureFace, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
@@ -268,17 +272,21 @@ const (
 func testStaticsCards() []*model.OracleCard {
 	anthem := model.Permanent(model.CopiableValues{
 		Name: anthemFace, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
-			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+			}},
+		},
 	})
 	tax := model.Permanent(model.CopiableValues{
 		Name: taxFace, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Costs: []model.SpellCostEffect{{
-			Spells:  func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) },
-			Generic: 1,
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
+				Spells:  func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) },
+				Generic: 1,
+			}}}}},
+		},
 	})
 	front := model.Permanent(model.CopiableValues{Name: ownFront, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
 	back := model.Permanent(model.CopiableValues{

@@ -93,7 +93,8 @@ func xSorcery() *model.OracleCard { return xSorceryWith(model.CopiableValues{}) 
 // xSorceryWith returns xSorcery with the rules the values have about casting it.
 func xSorceryWith(v model.CopiableValues) *model.OracleCard {
 	v.Name, v.ManaCost = "X Sorcery", engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}
-	return model.Sorcery(v, model.Do(func(model.Ctx) {}))
+	v.Abilities = append([]model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}, v.Abilities...)
+	return model.Sorcery(v)
 }
 
 const (

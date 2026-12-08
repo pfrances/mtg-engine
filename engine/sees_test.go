@@ -42,7 +42,11 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
-	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome"}, model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) }))
+	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) })},
+		},
+	})
 	g := mustNewGameFrom(t, testConfig(t, greeter, welcome))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutInHand(g, 0, "Greeter", "Greeter")
@@ -63,7 +67,7 @@ func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 
 	amphibian := model.Permanent(model.CopiableValues{
 		Name: "Amphibian", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Oracle: "here\nthere",
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(model.Ctx) {})).Paragraph(1),
 			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(model.Ctx) {})).FunctioningIn(model.ZoneGraveyard).Paragraph(2),
 		},
@@ -169,14 +173,18 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 
 	var ids []model.ObjectID
 	var counters int
-	misuse := model.Sorcery(model.CopiableValues{Name: "Misuse"}, model.Do(func(ctx model.Ctx) {
-		ctx.PutOntoBattlefield(ids...)
-		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
-		counters = 0
-		for _, id := range ids {
-			counters += ctx.Object(id).Counters[model.CounterKindPlusOnePlusOne]
-		}
-	}))
+	misuse := model.Sorcery(model.CopiableValues{Name: "Misuse",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.PutOntoBattlefield(ids...)
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
+				counters = 0
+				for _, id := range ids {
+					counters += ctx.Object(id).Counters[model.CounterKindPlusOnePlusOne]
+				}
+			})},
+		},
+	})
 	g := mustNewGameFrom(t, testConfig(t, misuse))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")

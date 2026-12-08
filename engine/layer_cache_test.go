@@ -77,13 +77,15 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 			Name: "Test Crowd", Types: model.NewTypeSet(model.CardTypeEnchantment),
 			// "As long as you have three or more opponents, creatures you control have flying."
-			Statics: model.Statics{Layered: []model.Continuous{{
-				Objects: model.Matching{Filter: model.ObjectFilter{
-					Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou,
-					Where: func(v model.View, _ model.Object) bool { return len(v.Opponents()) >= 3 },
+			Abilities: []model.Ability{
+				model.Static{Effect: model.Continuous{
+					Objects: model.Matching{Filter: model.ObjectFilter{
+						Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou,
+						Where: func(v model.View, _ model.Object) bool { return len(v.Opponents()) >= 3 },
+					}},
+					Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
 				}},
-				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
-			}}},
+			},
 		}))
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears with three opponents")

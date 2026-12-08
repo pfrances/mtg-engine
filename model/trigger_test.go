@@ -15,7 +15,7 @@ func TestRule113_2c_ATriggeredAbilityIsAParagraphOfItsOracleText(t *testing.T) {
 	const oracle = "Whenever you proliferate, draw a card." // Ezuri, Stalker of Spheres, second paragraph
 	ability := model.Whenever(model.Proliferate(model.You()), model.Do(nothing))
 	ezuri := func(oracle string, a model.TriggeredAbility) *model.OracleCard {
-		return model.Permanent(model.CopiableValues{Name: "Ezuri, Stalker of Spheres", Types: model.NewTypeSet(model.CardTypeCreature), Oracle: oracle, Triggered: []model.TriggeredAbility{a}})
+		return model.Permanent(model.CopiableValues{Name: "Ezuri, Stalker of Spheres", Types: model.NewTypeSet(model.CardTypeCreature), Oracle: oracle, Abilities: []model.Ability{a}})
 	}
 	full := "When Ezuri enters, you may pay {3}. If you do, proliferate twice.\n" + oracle
 
@@ -23,11 +23,11 @@ func TestRule113_2c_ATriggeredAbilityIsAParagraphOfItsOracleText(t *testing.T) {
 	if err := card.Check(); err != nil {
 		t.Fatalf("Check() = %v, want nil", err)
 	}
-	if got := card.Front().Triggered[0].String(); got != oracle {
+	if got := card.Front().Abilities[0].(model.TriggeredAbility).String(); got != oracle {
 		t.Errorf("String() = %q, want %q", got, oracle)
 	}
 	modal := "Whenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand." // Hullbreaker Horror
-	if got := ezuri("Flash\n"+modal, ability.Paragraph(2)).Front().Triggered[0].String(); got != modal {
+	if got := ezuri("Flash\n"+modal, ability.Paragraph(2)).Front().Abilities[0].(model.TriggeredAbility).String(); got != modal {
 		t.Errorf("String() = %q, want %q: the modes are of the paragraph above them (700.2)", got, modal)
 	}
 	tests := []struct {

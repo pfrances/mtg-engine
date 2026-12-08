@@ -523,7 +523,9 @@ func TestRule103_8_GameWaitsInTheFirstUpkeep(t *testing.T) {
 
 	first := model.Permanent(model.CopiableValues{
 		Name: "First", Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), gainTarget()).FunctioningIn(model.ZoneCommand)},
+		Abilities: []model.Ability{
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), gainTarget()).FunctioningIn(model.ZoneCommand),
+		},
 	})
 	cfg := commanderConfig("First", "First")
 	cfg.Catalog, cfg.Chooser = mustCatalog(t, first), waiter{}

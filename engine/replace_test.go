@@ -25,14 +25,16 @@ const (
 func leyline() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testLeyline, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Replacements: []model.Replacement{{
-			Text:    "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead.",
-			Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
-				m.To, m.Bottom = model.ZoneLibrary, true
-				return m
-			},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text:    "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead.",
+				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.To, m.Bottom = model.ZoneLibrary, true
+					return m
+				},
+			}}}},
+		},
 	})
 }
 
@@ -40,14 +42,16 @@ func leyline() *model.OracleCard {
 func unexiler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testUnexiler, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Replacements: []model.Replacement{{
-			Text:    "If a card would be put into exile from anywhere, put it into its owner's graveyard instead.",
-			Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneExile },
-			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
-				m.To = model.ZoneGraveyard
-				return m
-			},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text:    "If a card would be put into exile from anywhere, put it into its owner's graveyard instead.",
+				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneExile },
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneGraveyard
+					return m
+				},
+			}}}},
+		},
 	})
 }
 
@@ -55,17 +59,19 @@ func unexiler() *model.OracleCard {
 func usurper() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testUsurper, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Replacements: []model.Replacement{{
-			Text: "Creatures enter under your control.",
-			Kind: model.ReplacementKindControl,
-			Applies: func(v model.View, m model.ProposedMove) bool {
-				return m.To == model.ZoneBattlefield && m.Controller != v.You() && v.Object(m.Object).Types.Has(model.CardTypeCreature)
-			},
-			Modify: func(v model.View, m model.ProposedMove) model.ProposedMove {
-				m.Controller = v.You()
-				return m
-			},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text: "Creatures enter under your control.",
+				Kind: model.ReplacementKindControl,
+				Applies: func(v model.View, m model.ProposedMove) bool {
+					return m.To == model.ZoneBattlefield && m.Controller != v.You() && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+				},
+				Modify: func(v model.View, m model.ProposedMove) model.ProposedMove {
+					m.Controller = v.You()
+					return m
+				},
+			}}}},
+		},
 	})
 }
 
@@ -73,16 +79,18 @@ func usurper() *model.OracleCard {
 func gatekeeper() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testGatekeeper, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Replacements: []model.Replacement{{
-			Text: "Creatures your opponents would control enter tapped.",
-			Applies: func(v model.View, m model.ProposedMove) bool {
-				return m.To == model.ZoneBattlefield && m.Controller != v.You() && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
-			},
-			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
-				m.Tapped = true
-				return m
-			},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text: "Creatures your opponents would control enter tapped.",
+				Applies: func(v model.View, m model.ProposedMove) bool {
+					return m.To == model.ZoneBattlefield && m.Controller != v.You() && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+				},
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.Tapped = true
+					return m
+				},
+			}}}},
+		},
 	})
 }
 
@@ -98,29 +106,35 @@ func tapland() *model.OracleCard {
 func exiler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testExiler, Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
-		Statics: model.Statics{Replacements: []model.Replacement{{
-			Text: "If a creature would die, exile it instead.",
-			Applies: func(v model.View, m model.ProposedMove) bool {
-				return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard && v.Object(m.Object).Types.Has(model.CardTypeCreature)
-			},
-			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
-				m.To = model.ZoneExile
-				return m
-			},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text: "If a creature would die, exile it instead.",
+				Applies: func(v model.View, m model.ProposedMove) bool {
+					return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+				},
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}},
+		},
 	})
 }
 
 // wrath is a test sorcery that destroys all nonland permanents at once (608.2f), the one moved first being the one that entered the battlefield first,
 // or last if reversed, so that a test sees that the order of the moves of one event changes nothing.
 func wrath(name string, reversed bool) *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: name}, model.Do(func(ctx model.Ctx) {
-		ids := ctx.Permanents(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)})
-		if reversed {
-			slices.Reverse(ids)
-		}
-		ctx.Destroy(ids...)
-	}))
+	return model.Sorcery(model.CopiableValues{Name: name,
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ids := ctx.Permanents(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)})
+				if reversed {
+					slices.Reverse(ids)
+				}
+				ctx.Destroy(ids...)
+			})},
+		},
+	})
 }
 
 // mustNewReplacementGame is [mustNewGameInMainPhaseWith] for a game with the test cards of this file besides those of package cards.

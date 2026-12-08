@@ -377,7 +377,8 @@ func TestChromaticLanternTapsForAnyColor(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
 
-	if err := g.TapForMana(0, lantern, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
+	// Its mana ability follows the static ability that grants it, as printed.
+	if err := g.TapForMana(0, lantern, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack}); err != nil {
 		t.Fatalf("TapForMana(0, Chromatic Lantern, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
 	}
 
@@ -535,8 +536,8 @@ func TestRule113_2c_EveryTriggeredAbilityOfTheCatalogIsItsOracleParagraph(t *tes
 			faces = append(faces, f.Values)
 		}
 		for _, face := range faces {
-			for i, a := range face.Triggered {
-				if a.String() == "" {
+			for i, a := range face.Abilities {
+				if a, ok := a.(model.TriggeredAbility); ok && a.String() == "" {
 					t.Errorf("%s: triggered ability %d has no text: the face lacks its Oracle text", face.Name, i)
 				}
 			}

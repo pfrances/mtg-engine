@@ -295,7 +295,7 @@ func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *tes
 			}
 			passAll(g) // the ability resolves
 
-			err := g.ActivateAbility(1, kellogg, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(target)), Paid: treasures})
+			err := g.ActivateAbility(1, kellogg, kelloggGainsControl, engine.CastChoices{Targets: oneEach(engine.TargetObject(target)), Paid: treasures})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("ActivateAbility(1, Kellogg, 0) targeting the creature with %v chosen error = %v, want %v", tc.color, err, tc.wantErr)
 			}
