@@ -15,7 +15,10 @@ func silverSurferGalactussHerald() *model.OracleCard {
 		Oracle: "Flying\nWhen Silver Surfer enters, you may search your library for a card named Galactus, Devourer of Worlds, reveal it, put it into your hand, then shuffle.\n" +
 			"Whenever Silver Surfer deals combat damage to a player, until the end of your next turn, target creature attacks that player each combat if able.",
 		Keywords: keywords(model.KeywordFlying), Power: 4, Toughness: 5,
-	}, model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
-		searchForNamedCard(ctx, ctx.You(), "Galactus, Devourer of Worlds")
-	})).Paragraph(2))
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				searchForNamedCard(ctx, ctx.You(), "Galactus, Devourer of Worlds")
+			})).Paragraph(2),
+		},
+	})
 }

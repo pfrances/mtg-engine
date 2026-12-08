@@ -14,10 +14,13 @@ func crashingTide() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Crashing Tide", ManaCost: mana(2, model.ColorBlue),
 		SelfGrants: []model.SelfGrant{{Keywords: model.NewKeywordSet(model.KeywordFlash), AsLongAs: youControlA(model.ObjectFilter{Subtypes: model.ListOf("Merfolk")})}},
-	}, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-		ctx.ReturnToHand(targets...)
-		ctx.Draw(1, ctx.You())
-	}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.ReturnToHand(targets...)
+				ctx.Draw(1, ctx.You())
+			})},
+		},
+	})
 }
 
 // This spell has flash as long as you control a permanent with flash.
@@ -29,7 +32,10 @@ func mutualDestruction() *model.OracleCard {
 		Name: "Mutual Destruction", ManaCost: mana(0, model.ColorBlack),
 		SelfGrants:     []model.SelfGrant{{Keywords: model.NewKeywordSet(model.KeywordFlash), AsLongAs: youControlA(model.ObjectFilter{Keywords: model.NewKeywordSet(model.KeywordFlash)})}},
 		AdditionalCost: model.Cost{Sacrifice: &sacrifice},
-	}, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) }))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })},
+		},
+	})
 }
 
 // Colossal Rattlewurm has flash as long as you control a Desert.

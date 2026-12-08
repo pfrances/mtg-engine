@@ -13,22 +13,26 @@ func docentOfPerfection() *model.OracleCard {
 		Oracle: "Flying\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token. Then if you control three or more Wizards, transform this creature.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Insect", "Horror"), Power: 5, Toughness: 4,
 		Keywords: model.NewKeywordSet(model.KeywordFlying),
-		Triggered: []model.TriggeredAbility{model.Whenever(castSpell, model.Do(func(ctx model.Ctx) {
-			createWizard(ctx)
-			if len(ctx.Permanents(youControl(wizard()))) >= 3 {
-				ctx.Transform(ctx.Source())
-			}
-		})).Paragraph(2)},
+		Abilities: []model.Ability{
+			model.Whenever(castSpell, model.Do(func(ctx model.Ctx) {
+				createWizard(ctx)
+				if len(ctx.Permanents(youControl(wizard()))) >= 3 {
+					ctx.Transform(ctx.Source())
+				}
+			})).Paragraph(2),
+		},
 	})
 	iteration := model.Permanent(model.CopiableValues{
 		Name: "Final Iteration", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Eldrazi", "Insect"), Power: 6, Toughness: 5,
 		Oracle:         "Flying\nWizards you control get +2/+1 and have flying.\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.",
 		ColorIndicator: model.NewColors(model.ColorBlue), Keywords: model.NewKeywordSet(model.KeywordFlying),
-		Triggered: []model.TriggeredAbility{model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3)},
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.ControllerYou}},
-			Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+			}},
+			model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3),
+		},
 	})
 	return model.NonmodalDFC(docent, iteration)
 }

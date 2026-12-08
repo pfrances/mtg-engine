@@ -11,13 +11,13 @@ func dressDown() *model.OracleCard {
 		Name: "Dress Down", ManaCost: mana(1, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Oracle:   "Flash\nWhen this enchantment enters, draw a card.\nCreatures lose all abilities.\nAt the beginning of the end step, sacrifice this enchantment.",
 		Keywords: model.NewKeywordSet(model.KeywordFlash),
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+				Mods:    []model.Mod{model.LoseAll{}},
+			}},
 			model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, this(), ctx.You()) })).Paragraph(4),
 		},
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
-			Mods:    []model.Mod{model.LoseAll{}},
-		}}},
 	})
 }

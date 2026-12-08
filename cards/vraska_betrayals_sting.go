@@ -15,7 +15,7 @@ func vraskaBetrayalsSting() *model.OracleCard {
 			"−9: If target player has fewer than nine poison counters, they get a number of poison counters equal to the difference.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
 		Subtypes: model.ListOf("Vraska"), Keywords: keywords(model.KeywordCompleated), Loyalty: 6,
-		Activated: []model.ActivatedAbility{
+		Abilities: []model.Ability{
 			model.LoyaltyAbility(0, model.Do(func(ctx model.Ctx) {
 				ctx.Draw(1, ctx.You())
 				ctx.LoseLife(1, ctx.You())
@@ -25,7 +25,7 @@ func vraskaBetrayalsSting() *model.OracleCard {
 				ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
 					model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Treasure")}},
 					model.LoseAll{},
-					model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor, SacrificeSelf: true}},
+					model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor}},
 				}})
 			})),
 			model.LoyaltyAbility(-9, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {

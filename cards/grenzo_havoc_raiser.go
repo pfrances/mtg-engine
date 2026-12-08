@@ -13,7 +13,7 @@ func grenzoHavocRaiser() *model.OracleCard {
 		Oracle:     "Whenever a creature you control deals combat damage to a player, choose one —\n• Goad target creature that player controls.\n• Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goblin", "Rogue"), Power: 2, Toughness: 2,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.WheneverThat(model.DealCombatDamage(model.A(creatureYouControl()), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
 				damage, _ := dealt.First()
 				player, _ := damage.To.Player()

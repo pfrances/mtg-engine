@@ -10,7 +10,7 @@ func bonecrusherGiant() *model.OracleCard {
 		Name: "Bonecrusher Giant", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 		Oracle: "Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Giant"), Power: 4, Toughness: 3,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.WheneverThat(model.BecomesTheTargetOf(model.This(), model.A(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, targeted model.List[model.BecameTarget]) {
 				e, _ := targeted.First()
 				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(ctx.Object(e.Of).Controller))
@@ -19,6 +19,9 @@ func bonecrusherGiant() *model.OracleCard {
 	})
 	stomp := model.Instant(model.CopiableValues{
 		Name: "Stomp", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1}, Subtypes: model.ListOf(model.SubtypeAdventure),
-	}, model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) }))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) })},
+		},
+	})
 	return model.Adventurer(giant, stomp)
 }

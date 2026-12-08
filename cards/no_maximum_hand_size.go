@@ -6,11 +6,13 @@ import "mtg-engine/model"
 // {T}: Add {C}.
 func reliquaryTower() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name:        "Reliquary Tower",
-		Oracle:      "You have no maximum hand size.\n{T}: Add {C}.",
-		Types:       model.NewTypeSet(model.CardTypeLand),
-		ManaAbility: model.AddsMana(model.Mana{model.ColorColorless: 1}),
-		Statics:     model.Statics{NoMaximumHandSize: true},
+		Name:   "Reliquary Tower",
+		Oracle: "You have no maximum hand size.\n{T}: Add {C}.",
+		Types:  model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{}}}}},
+			model.AddsMana(model.Mana{model.ColorColorless: 1}),
+		},
 	})
 }
 
@@ -19,10 +21,12 @@ func reliquaryTower() *model.OracleCard {
 func thoughtVessel() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Thought Vessel", ManaCost: cost(2),
-		Oracle:      "You have no maximum hand size.\n{T}: Add {C}.",
-		Types:       model.NewTypeSet(model.CardTypeArtifact),
-		ManaAbility: model.AddsMana(model.Mana{model.ColorColorless: 1}),
-		Statics:     model.Statics{NoMaximumHandSize: true},
+		Oracle: "You have no maximum hand size.\n{T}: Add {C}.",
+		Types:  model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{}}}}},
+			model.AddsMana(model.Mana{model.ColorColorless: 1}),
+		},
 	})
 }
 
@@ -35,8 +39,8 @@ func curiosityCrafter() *model.OracleCard {
 		Oracle: "Flying\nYou have no maximum hand size.\nWhenever a creature token you control deals combat damage to a player, draw a card.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird", "Wizard"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 3, Toughness: 3,
-		Statics: model.Statics{NoMaximumHandSize: true},
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{}}}}},
 			model.Whenever(model.DealCombatDamage(model.A(token(creatureYouControl())), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(3),
 		},
 	})

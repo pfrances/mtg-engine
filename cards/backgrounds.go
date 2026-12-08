@@ -10,10 +10,12 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 		Oracle: "Tokens you control have \"{T}: Add {G}.\"\nChoose a Background (You can have a Background as a second commander.)",
 		Power:  2, Toughness: 3,
 		Partners: []model.PartnerAbility{model.ChooseABackground()},
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Token: true, Controller: model.ControllerYou}},
-			Mods:    []model.Mod{model.AddManaAbility{Ability: model.AddsMana(one(green))}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Token: true, Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.AddsMana(one(green))}},
+			}},
+		},
 	})
 }
 
@@ -25,12 +27,14 @@ func raisedByGiants() *model.OracleCard {
 		Name: "Raised by Giants", ManaCost: cost(5, green), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeBackground),
 		Oracle: "Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.",
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{
-				Types: model.NewTypeSet(model.CardTypeCreature),
-				Where: func(v model.View, o model.Object) bool { return o.Commander && o.Owner == v.You() },
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeCreature),
+					Where: func(v model.View, o model.Object) bool { return o.Commander && o.Owner == v.You() },
+				}},
+				Mods: []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}},
 			}},
-			Mods: []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}},
-		}}},
+		},
 	})
 }

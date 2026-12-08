@@ -21,7 +21,9 @@ func one(color model.Color) (m model.Mana) {
 func basicLandCard(name string, color model.Color) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, Supertypes: model.NewSupertypeSet(model.SupertypeBasic), Types: model.NewTypeSet(model.CardTypeLand), Subtypes: model.ListOf(name),
-		ManaAbility: model.AddsMana(one(color)),
+		Abilities: []model.Ability{
+			model.AddsMana(one(color)),
+		},
 	})
 }
 
@@ -35,14 +37,18 @@ func forest() *model.OracleCard   { return basicLandCard("Forest", model.ColorGr
 func ancientTomb() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Ancient Tomb", Types: model.NewTypeSet(model.CardTypeLand),
-		ManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 2}, Damage: 2},
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 2}, Damage: 2},
+		},
 	})
 }
 
 func manaRock(name string, generic int, ability model.ManaAbility) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, ManaCost: cost(generic), Types: model.NewTypeSet(model.CardTypeArtifact),
-		ManaAbility: ability,
+		Abilities: []model.Ability{
+			ability,
+		},
 	})
 }
 
@@ -50,7 +56,9 @@ func manaRock(name string, generic int, ability model.ManaAbility) *model.Oracle
 func seatOfTheSynod() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Seat of the Synod", Oracle: "{T}: Add {U}.", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
-		ManaAbility: model.AddsMana(one(model.ColorBlue)),
+		Abilities: []model.Ability{
+			model.AddsMana(one(model.ColorBlue)),
+		},
 	})
 }
 
@@ -61,7 +69,7 @@ func solRing() *model.OracleCard {
 
 // {T}: Add one mana of any color in your commander's color identity.
 func arcaneSignet() *model.OracleCard {
-	return manaRock("Arcane Signet", 2, model.ManaAbility{Kind: model.ManaAbilityKindCommanderIdentity})
+	return manaRock("Arcane Signet", 2, model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity})
 }
 
 // Lands you control have "{T}: Add one mana of any color."
@@ -69,18 +77,20 @@ func arcaneSignet() *model.OracleCard {
 func chromaticLantern() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Chromatic Lantern", ManaCost: cost(3), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Oracle:      "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color.",
-		ManaAbility: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor},
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}},
-			Mods:    []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
-		}}},
+		Oracle: "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor}}},
+			}},
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},
+		},
 	})
 }
 
 // {T}: Add one mana of any color that a land an opponent controls could produce.
 func fellwarStone() *model.OracleCard {
-	return manaRock("Fellwar Stone", 2, model.ManaAbility{Kind: model.ManaAbilityKindOpponentLandColor})
+	return manaRock("Fellwar Stone", 2, model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor})
 }
 
 // This land enters tapped unless you control an Island.
@@ -91,10 +101,12 @@ func castleVantress() *model.OracleCard {
 		Name: "Castle Vantress", Types: model.NewTypeSet(model.CardTypeLand),
 		Oracle:       "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2.",
 		Replacements: []model.Replacement{model.EntersTappedUnless("This land enters tapped unless you control an Island.", model.ObjectFilter{Subtypes: model.ListOf("Island")})},
-		ManaAbility:  model.AddsMana(one(blue)),
-		Activated: []model.ActivatedAbility{{
-			Cost:   model.Cost{Mana: cost(2, blue, blue), Tap: true},
-			Effect: model.Do(func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) }),
-		}},
+		Abilities: []model.Ability{
+			model.AddsMana(one(blue)),
+			model.ActivatedAbility{
+				Cost:   model.Cost{Mana: cost(2, blue, blue), Tap: true},
+				Effect: model.Do(func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) }),
+			},
+		},
 	})
 }

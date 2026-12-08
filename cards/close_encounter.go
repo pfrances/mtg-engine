@@ -9,7 +9,10 @@ func closeEncounter() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: "Close Encounter", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 		AdditionalCost: model.Cost{Choose: &chosen},
-	}, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-		ctx.Damage(ctx.Source(), ctx.Object(ctx.Paid()[0]).Power, model.RecipientObject(targets[0])) // its power as it last was, if it has left (608.2h)
-	}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Damage(ctx.Source(), ctx.Object(ctx.Paid()[0]).Power, model.RecipientObject(targets[0])) // its power as it last was, if it has left (608.2h)
+			})},
+		},
+	})
 }

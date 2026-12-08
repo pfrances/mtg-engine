@@ -12,22 +12,24 @@ func tekuthalInquiryDominus() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Horror"),
 		Keywords: keywords(model.KeywordFlying), Power: 3, Toughness: 5,
-		Activated: []model.ActivatedAbility{{
-			Cost: model.Cost{
-				Mana: model.ManaCost{Generic: 1, Phyrexian: model.Mana{model.ColorBlue: 2}},
-				RemoveCountersAmong: model.CountersAmongCost{N: 3, Filter: &model.ObjectFilter{
-					Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypePlaneswalker), Another: true, Controller: model.ControllerYou,
-				}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.ProliferateReplacement{
+				Text:    "If you would proliferate, proliferate twice instead.",
+				Applies: func(v model.View, e model.ProposedProliferate) bool { return e.Player == v.You() },
+				Modify: func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate {
+					e.Times *= 2
+					return e
+				},
+			}}}},
+			model.ActivatedAbility{
+				Cost: model.Cost{
+					Mana: model.ManaCost{Generic: 1, Phyrexian: model.Mana{model.ColorBlue: 2}},
+					RemoveCountersAmong: model.CountersAmongCost{N: 3, Filter: &model.ObjectFilter{
+						Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypePlaneswalker), Another: true, Controller: model.ControllerYou,
+					}},
+				},
+				Effect: model.Do(func(ctx model.Ctx) { ctx.PutCounters(model.CounterKindIndestructible, 1, ctx.Source()) }),
 			},
-			Effect: model.Do(func(ctx model.Ctx) { ctx.PutCounters(model.CounterKindIndestructible, 1, ctx.Source()) }),
-		}},
-		Statics: model.Statics{ProliferateReplacements: []model.EventReplacement[model.ProposedProliferate]{{
-			Text:    "If you would proliferate, proliferate twice instead.",
-			Applies: func(v model.View, e model.ProposedProliferate) bool { return e.Player == v.You() },
-			Modify: func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate {
-				e.Times *= 2
-				return e
-			},
-		}}},
+		},
 	})
 }

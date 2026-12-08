@@ -12,7 +12,7 @@ func elegyAcolyte() *model.OracleCard {
 		Oracle: "Lifelink\nWhenever one or more creatures you control deal combat damage to a player, you draw a card and lose 1 life.\nVoid — At the beginning of your end step, if a nonland permanent left the battlefield this turn or a spell was warped this turn, create a 2/2 colorless Robot artifact creature token.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"),
 		Keywords: model.NewKeywordSet(model.KeywordLifelink), Power: 4, Toughness: 4,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.DealCombatDamage(model.OneOrMore(creature()).ControlledBy(model.You()), model.APlayer()), model.Do(func(ctx model.Ctx) {
 				ctx.Draw(1, ctx.You())
 				ctx.LoseLife(1, ctx.You())

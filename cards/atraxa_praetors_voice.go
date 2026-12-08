@@ -12,7 +12,7 @@ func atraxaPraetorsVoice() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Angel", "Horror"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance, model.KeywordDeathtouch, model.KeywordLifelink),
 		Power:    4, Toughness: 4,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(model.Ctx.Proliferate)).Paragraph(2),
 		},
 	})
