@@ -1,0 +1,3 @@
+#!/bin/sh
+# Check the format, lint and test before a push; the CI runs the race detector.
+exec task check
