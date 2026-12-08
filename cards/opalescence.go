@@ -7,9 +7,7 @@ func opalescence() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Opalescence", ManaCost: mana(2, model.ColorWhite, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.ID != v.Source() && o.Types.Has(model.CardTypeEnchantment) && !o.Subtypes.Has("Aura")
-			},
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeEnchantment), ExcludedSubtypes: model.ListOf(model.SubtypeAura), Another: true}},
 			Mods: []model.Mod{
 				model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)},
 				model.SetPT{PT: model.Dynamic(func(_ model.View, o model.Object) model.PT {

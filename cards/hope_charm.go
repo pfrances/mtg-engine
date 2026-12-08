@@ -12,7 +12,7 @@ func hopeCharm() *model.OracleCard {
 	}, model.ChooseOne(
 		model.NewMode("Target creature gains first strike until end of turn.",
 			model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Pump(0, 0, model.NewKeywordSet(model.KeywordFirstStrike), targets...)
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFirstStrike)}}})
 			})),
 		model.NewMode("Target player gains 2 life.",
 			model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.GainLife(2, players...) })),

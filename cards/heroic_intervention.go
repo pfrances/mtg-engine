@@ -8,6 +8,9 @@ func heroicIntervention() *model.OracleCard {
 		Name: "Heroic Intervention", ManaCost: cost(1, green),
 		Oracle: "Permanents you control gain hexproof and indestructible until end of turn.",
 	}, model.Do(func(ctx model.Ctx) {
-		ctx.Pump(0, 0, model.NewKeywordSet(model.KeywordHexproof, model.KeywordIndestructible), ctx.Permanents(youControl(model.ObjectFilter{}))...)
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{
+			Objects: model.Matching{Filter: youControl(model.ObjectFilter{})},
+			Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproof, model.KeywordIndestructible)}},
+		})
 	}))
 }

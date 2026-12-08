@@ -13,7 +13,7 @@ import "slices"
 //
 // Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
 // a card holds some about itself (Own), a permanent holds some while it is on the battlefield ([Statics].Cast), and a resolving spell or ability creates some
-// that last for a while ([Ctx.Allow]).
+// that last for a while ([Ctx.Create]).
 
 // Casting is a spell a player proposes to cast, as the permissions and prohibitions see it (601.3).
 type Casting struct {
@@ -54,15 +54,20 @@ func Always(ns Numbers) ManaValues { return func(View, Casting) Numbers { return
 type CastRules struct {
 	Permissions  []CastPermission
 	Prohibitions []CastProhibition
-	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b): the spells it covers, [AnySpell] for every spell.
-	// It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
-	// which a resolution can create for spells that don't exist yet.
-	AsThoughFlash []CastFilter
+	// AsThoughFlash are "You may cast [spells] as though they had flash" (601.3b).
+	AsThoughFlash []AsThoughFlash
 	// PlayLands are "You may play lands from [a zone]" (116.2a, 305.1): the other half of "play", whose first half is casting spells. The rules of the game
 	// hold the hand's. They are separate from Permissions because a land isn't cast, so none of what a permission says of a spell (cost, timing, X) applies:
 	// a land play is a special action, only at sorcery speed, and counts against the land drop (305.2).
 	PlayLands []LandPermission
 }
+
+// AsThoughFlash is "You may cast [spells] as though they had flash" (601.3b): the spells it covers, [AnySpell] for every spell.
+// It is "you" who may, as for a permission. The spell doesn't have flash: it is a rule of the game, not a characteristic (611.2c),
+// which a resolution can create for spells that don't exist yet.
+type AsThoughFlash struct{ Spells CastFilter }
+
+func (AsThoughFlash) isRulesMod() {}
 
 // LandPermission is "You may play lands from ...": the lands it covers, and from which zone (116.2a, 305.1). It is always "you" who may, as for a [CastPermission].
 type LandPermission struct {
@@ -73,6 +78,8 @@ type LandPermission struct {
 	// The engine plays only a face that is a land, so a filter needn't say "lands".
 	Lands CastFilter
 }
+
+func (LandPermission) isRulesMod() {}
 
 // AnyCard is the filter of every card: "lands", for a [LandPermission].
 func AnyCard(View, Casting) bool { return true }
@@ -107,10 +114,15 @@ type CastPermission struct {
 	ExileInstead bool
 	// Tax is generic mana added to the cost each time, as the commander tax is (903.8): the engine counts the times.
 	Tax int
+	// AfterTurn limits it to the turns after the one numbered so, counted from 1 like [Casting].Turn: "after the current turn has ended" (702.185a) is the number of the turn it is created in.
+	// 0 is no limit.
+	AfterTurn int
 	// Transformed is "cast this card transformed" (712.8a): it allows the card to be cast with the back face of a nonmodal double-faced card up, and only so.
 	// A card's own one is of its front face, and is considered as the back face is cast, though no other rule of the front face is (712.8c-d).
 	Transformed bool
 }
+
+func (CastPermission) isRulesMod() {}
 
 // OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:
 // "You may cast this spell as though it had flash if you pay {2} more to cast it" is {2}, AsThoughFlash (601.3c).
@@ -131,41 +143,42 @@ type CastProhibition struct {
 	Text string
 }
 
-// Until is how long rules created by a resolving spell or ability last (611.2): a [UntilKind], with the condition of "for as long as [condition]" when it is [AsLongAs].
+func (CastProhibition) isRulesMod() {}
+
+// Until is how long an effect a resolving spell or ability creates lasts (611.2a): until a point, and for as long as a condition holds if it has one (611.2b).
+// "Your" in a point is the controller of what resolves.
 type Until struct {
-	Kind UntilKind
-	// Condition is what "for as long as" says (611.2b): the rules apply only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
-	// and they end the moment it doesn't, for good. If it is false as they would begin, they do nothing. nil for the other kinds.
+	Point UntilPoint
+	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
+	// and ends the moment it doesn't, for good. If it is false as the effect would begin, it does nothing. nil for none.
 	Condition func(v View) bool
 }
 
-// UntilKind is the kind of duration an [Until] is.
-type UntilKind int
+// UntilPoint is the moment an [Until] ends an effect at, if its condition doesn't end it first.
+type UntilPoint int
 
 const (
-	// UntilKindEndOfTurn is "this turn".
-	UntilKindEndOfTurn UntilKind = iota + 1
-	// UntilKindEndOfYourNextTurn is "Until the end of your next turn".
-	UntilKindEndOfYourNextTurn
-	// UntilKindObjectsChange lasts as long as the game: rules about given objects end of themselves once they change zones (400.7),
-	// which is "for as long as it remains exiled".
-	UntilKindObjectsChange
-	// UntilKindAsLongAs is "for as long as [condition]" (611.2b).
-	UntilKindAsLongAs
+	// UntilPointEndOfTurn is "this turn": the cleanup step (514.2).
+	UntilPointEndOfTurn UntilPoint = iota + 1
+	// UntilPointEndOfYourNextTurn is "Until the end of your next turn".
+	UntilPointEndOfYourNextTurn
+	// UntilPointEndOfGame is no point at all: an effect about given objects ends of itself once they change zones (400.7), which is "for as long as it remains exiled",
+	// and one with a condition ends when it doesn't hold.
+	UntilPointEndOfGame
 )
 
 var (
 	// UntilEndOfTurn is "this turn".
-	UntilEndOfTurn = Until{Kind: UntilKindEndOfTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	UntilEndOfTurn = Until{Point: UntilPointEndOfTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 	// UntilEndOfYourNextTurn is "Until the end of your next turn".
-	UntilEndOfYourNextTurn = Until{Kind: UntilKindEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
-	// UntilObjectsChange is "for as long as it remains exiled": see [UntilKindObjectsChange].
-	UntilObjectsChange = Until{Kind: UntilKindObjectsChange} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	UntilEndOfYourNextTurn = Until{Point: UntilPointEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilEndOfGame is the duration of an effect that is about [TheseObjects], which ends once they change zones: "for as long as it remains exiled".
+	UntilEndOfGame = Until{Point: UntilPointEndOfGame} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 )
 
-// AsLongAs is "for as long as [condition]" (611.2b): see [Until.Condition].
+// AsLongAs is "for as long as [condition]" (611.2b): see [Until].Condition.
 func AsLongAs(condition func(v View) bool) Until {
-	return Until{Kind: UntilKindAsLongAs, Condition: condition}
+	return Until{Point: UntilPointEndOfGame, Condition: condition}
 }
 
 // TotalCostEffect applies to the total cost of a spell once it is determined (601.2f): "each spell that would cost less than three mana to cast costs three mana".

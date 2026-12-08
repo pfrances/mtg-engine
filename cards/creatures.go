@@ -110,8 +110,11 @@ func skrelvDefectorMite() *model.OracleCard {
 			Cost: model.Cost{Mana: model.ManaCost{Phyrexian: model.Mana{white: 1}}, Tap: true},
 			Effect: model.On(model.TargetPermanent(another(creatureYouControl())), func(ctx model.Ctx, targets []model.ObjectID) {
 				colors := model.NewColors(ctx.ChooseColor(ctx.You(), model.Purpose{})) // 608.2d: chosen as the ability resolves, once for all its effects
-				ctx.Gain(model.Grant{Toxic: 1, HexproofFrom: colors}, targets...)
-				ctx.CantBeBlockedBy(colors, targets...)
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{
+					Objects: model.TheseObjects(targets),
+					Mods:    []model.Mod{model.AddToxic{N: 1}, model.AddHexproofFrom{Colors: colors}},
+					Rules:   []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlockedBy{Colors: colors}}},
+				})
 			}),
 		}},
 	})

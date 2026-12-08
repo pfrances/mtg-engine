@@ -55,7 +55,7 @@ func (g *Game) checkDelayed(source ObjectID, a model.TriggeredAbility) bool {
 
 // checkCasting tells, if the game verifies, why the rules about casting that the source creates as it resolves can't be applied, which no catalog could check,
 // and reports whether they can (601.3).
-func (g *Game) checkCasting(source ObjectID, rules *model.CastRules) bool {
+func (g *Game) checkCasting(source ObjectID, rules model.CastRules) bool {
 	if g.check == nil {
 		return true
 	}

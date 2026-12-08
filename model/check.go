@@ -182,7 +182,8 @@ func (rs *CastRules) Check(costs ...string) error {
 			return fmt.Errorf("prohibition %q: %w", p.Text, err)
 		}
 	}
-	for _, f := range rs.AsThoughFlash {
+	for _, a := range rs.AsThoughFlash {
+		f := a.Spells
 		if f == nil {
 			return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
 		}

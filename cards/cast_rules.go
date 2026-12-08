@@ -4,8 +4,6 @@ package cards
 // Each has the Oracle text, and only what casting needs of it: what else it does is left out where the engine has nothing for it, and said so.
 
 import (
-	"slices"
-
 	"mtg-engine/model"
 )
 
@@ -21,11 +19,6 @@ func yourOpponentCasts(v model.View, c model.Casting) bool { return model.IsOppo
 
 func noncreatureSpell(_ model.View, c model.Casting) bool {
 	return !c.Spell.Types.Has(model.CardTypeCreature)
-}
-
-// oneOf is a filter of castings of these objects only: once one changes zones, it is a new object (400.7), which the rules no longer cover.
-func oneOf(ids []model.ObjectID) model.CastFilter {
-	return func(_ model.View, c model.Casting) bool { return slices.Contains(ids, c.Spell.ID) }
 }
 
 // Companion — Each permanent card in your starting deck has mana value 2 or less. (left out)
@@ -105,10 +98,11 @@ func garruksHorde() *model.OracleCard {
 func lightUpTheStage() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: "Light Up the Stage", ManaCost: mana(2, model.ColorRed)}, model.Do(func(ctx model.Ctx) {
 		exiled := model.Became(ctx.ExileTop(2, ctx.You()))
-		ctx.Allow(model.CastRules{
-			Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled)}},
-			PlayLands:   []model.LandPermission{{From: model.ZoneExile, Lands: oneOf(exiled)}}, // "play": lands too
-		}, model.UntilEndOfYourNextTurn)
+		those := model.TheseObjects(exiled)
+		ctx.Create(model.UntilEndOfYourNextTurn, model.Continuous{Rules: []model.ScopedRulesMod{
+			{Scope: those, Mod: model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell}},
+			{Scope: those, Mod: model.LandPermission{From: model.ZoneExile, Lands: model.AnyCard}}, // "play": lands too
+		}})
 	}))
 }
 
@@ -123,7 +117,10 @@ func hostageTaker() *model.OracleCard {
 		Triggered: []model.TriggeredAbility{
 			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				exiled := model.Became(ctx.Exile(targets...))
-				ctx.Allow(model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneExile, Spells: oneOf(exiled), AnyMana: true}}}, model.UntilObjectsChange)
+				ctx.Create(model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+					Scope: model.TheseObjects(exiled),
+					Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, AnyMana: true},
+				}}})
 			})).Paragraph(1),
 		},
 	})
@@ -133,7 +130,7 @@ func hostageTaker() *model.OracleCard {
 func vedalkenOrrery() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Vedalken Orrery", ManaCost: mana(4), Types: model.NewTypeSet(model.CardTypeArtifact),
-		Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{model.AnySpell}}},
+		Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: model.AnySpell}}}},
 	})
 }
 
@@ -141,7 +138,7 @@ func vedalkenOrrery() *model.OracleCard {
 // Draw a card.
 func borneUponAWind() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Borne Upon a Wind", ManaCost: mana(1, model.ColorBlue)}, model.Do(func(ctx model.Ctx) {
-		ctx.Allow(model.CastRules{AsThoughFlash: []model.CastFilter{model.AnySpell}}, model.UntilEndOfTurn)
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AsThoughFlash{Spells: model.AnySpell}}}})
 		ctx.Draw(1, ctx.You())
 	}))
 }
@@ -156,8 +153,12 @@ func teferiMageOfZhalfir() *model.OracleCard {
 		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Statics: model.Statics{
 			Layered: []model.Continuous{{
-				Objects: func(v model.View, o model.Object) bool {
-					return o.Owner == v.You() && o.Zone != model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
+				Objects: model.Matching{
+					Zones: model.NewZoneSet(model.ZoneLibrary, model.ZoneHand, model.ZoneGraveyard, model.ZoneStack, model.ZoneExile, model.ZoneCommand),
+					Filter: model.ObjectFilter{
+						Types: model.NewTypeSet(model.CardTypeCreature),
+						Where: func(v model.View, o model.Object) bool { return o.Owner == v.You() },
+					},
 				},
 				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 			}},
@@ -211,7 +212,7 @@ func berserk() *model.OracleCard {
 		}}},
 	}, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 		for _, t := range targets {
-			ctx.Pump(ctx.Object(t).Power, 0, 0, t)
+			ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{t}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: ctx.Object(t).Power}}}})
 		}
 	}))
 }
@@ -300,7 +301,9 @@ func ruleOfLaw() *model.OracleCard {
 // Your opponents can't cast spells this turn.
 func silence() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Silence", ManaCost: mana(0, model.ColorWhite)}, model.Do(func(ctx model.Ctx) {
-		ctx.Allow(model.CastRules{Prohibitions: []model.CastProhibition{{Spells: yourOpponentCasts, Text: "Your opponents can't cast spells this turn."}}}, model.UntilEndOfTurn)
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{
+			Mod: model.CastProhibition{Spells: yourOpponentCasts, Text: "Your opponents can't cast spells this turn."},
+		}}})
 	}))
 }
 

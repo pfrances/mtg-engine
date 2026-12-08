@@ -519,7 +519,7 @@ func TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong(
 
 	def := xSorceryWith(model.CopiableValues{
 		AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
-		Own:              model.CastRules{AsThoughFlash: []model.CastFilter{func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}},
+		Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}}},
 	})
 	if err := def.Check(); err == nil {
 		t.Error("Check() of a card whose filter reads X for its own alternative cost = nil, want an error")

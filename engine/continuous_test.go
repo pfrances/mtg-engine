@@ -8,9 +8,14 @@ import (
 	"mtg-engine/model"
 )
 
+// getsUntilEndOfTurn has the objects get +power/+toughness until end of turn, as a card that creates the effect would (611.2a, 613.4c).
+func getsUntilEndOfTurn(ctx model.Ctx, power, toughness int, ids ...model.ObjectID) {
+	ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(ids), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: power, Toughness: toughness}}}})
+}
+
 // targetGetsMinusOne is the effect of a test-only spell: "Target creature gets -n/-n until end of turn".
 func targetGetsMinusOne(n int) model.Effect {
-	return model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Pump(-n, -n, 0, targets...) })
+	return model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) { getsUntilEndOfTurn(ctx, -n, -n, targets...) })
 }
 
 // TestRule613_4c_EffectModifiesTargetsPowerAndToughness checks 611.2a, 613.4c: a spell that gives its target creature -1/-1 until end of turn
@@ -42,7 +47,7 @@ func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
-		ctx.Pump(2, 2, 0, targets...)
+		getsUntilEndOfTurn(ctx, 2, 2, targets...)
 		for _, target := range targets {
 			ctx.Damage(ctx.Source(), 3, model.RecipientObject(target))
 		}
@@ -111,7 +116,7 @@ func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	flickered := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
-		ctx.Pump(-1, -1, 0, ctx.Permanents(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)})...)
+		getsUntilEndOfTurn(ctx, -1, -1, ctx.Permanents(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)})...)
 	}))
 	passAll(g)
 
@@ -143,7 +148,7 @@ func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
-		ctx.Pump(-1, -1, 0, targets...)
+		getsUntilEndOfTurn(ctx, -1, -1, targets...)
 		ctx.Destroy(targets...)
 	}), giant)
 	passAll(g)
@@ -192,7 +197,7 @@ func TestRule608_2h_TargetGetsMinusOneForEachPoisonCounterItsControllerHas(t *te
 	mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
 		for _, target := range targets {
 			n := ctx.PoisonCounters(ctx.Object(target).Controller)
-			ctx.Pump(-n, -n, 0, target)
+			getsUntilEndOfTurn(ctx, -n, -n, target)
 		}
 	}), giant)
 

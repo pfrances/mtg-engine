@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -104,8 +105,11 @@ type modifyPT struct{ pt model.PT }
 func (modifyPT) layer() layer { return layerPTModify }
 
 // compile returns the modification the layers apply, once for the ability or the resolution it is of; ok is false for none.
-func compile(m model.Mod) (compiled mod, ok bool) {
+// you is the player the modification of control gives control to: the controller of the resolution (613.1b).
+func compile(m model.Mod, you PlayerID) (compiled mod, ok bool) {
 	switch m := m.(type) {
+	case model.GainControl:
+		return control{you}, true
 	case model.SetTypes:
 		return setTypes{m.Types}, true
 	case model.SetCreatureTypes:
@@ -168,15 +172,20 @@ func newParts(mods ...mod) parts {
 	return p
 }
 
-// compileAll returns the parts of an effect the modifications are.
-func compileAll(mods []model.Mod) parts {
+// compileAll returns the parts of an effect the modifications are, for the player you whom its text calls "you".
+func compileAll(mods []model.Mod, you PlayerID) parts {
 	compiled := make([]mod, 0, len(mods))
 	for _, m := range mods {
-		if c, ok := compile(m); ok {
+		if c, ok := compile(m, you); ok {
 			compiled = append(compiled, c)
 		}
 	}
 	return newParts(compiled...)
+}
+
+// without returns the parts without those in the layer.
+func (p *parts) without(l layer) parts {
+	return newParts(slices.DeleteFunc(slices.Clone(p.mods), func(m mod) bool { return m.layer() == l })...)
 }
 
 // in reports whether the effect has a part in the layer (613.6).
@@ -253,6 +262,19 @@ type staticEffect struct {
 }
 
 // compileStatic returns the static ability that applies the modifications to the objects it reports.
+// TODO(#121): a modification of control, which a static ability gives to its permanent's controller as the layers read it each time (613.8a(b)), isn't applied yet.
 func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod) staticEffect {
-	return staticEffect{objects: objects, parts: compileAll(mods)}
+	return staticEffect{objects: objects, parts: compileAll(slices.DeleteFunc(slices.Clone(mods), func(m model.Mod) bool { _, control := m.(model.GainControl); return control }), 0)}
+}
+
+// objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, which are the battlefield if it has none, and its filter.
+func objectsOf(scope model.Scope) func(v model.View, o model.Object) bool {
+	switch s := scope.(type) {
+	case model.Matching:
+		zones := cmp.Or(s.Zones, model.NewZoneSet(zoneBattlefield))
+		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }
+	case model.TheseObjects:
+		return func(_ model.View, o model.Object) bool { return slices.Contains(s, o.ID) }
+	}
+	return func(model.View, model.Object) bool { return false }
 }

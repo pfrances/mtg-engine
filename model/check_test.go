@@ -199,8 +199,8 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 			name: "prohibition_of_no_spells", wantErr: true,
 			card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{Text: "Spells can't be cast."}}}}}),
 		},
-		{name: "as_though_flash", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{model.AnySpell}}}})},
-		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}}}), wantErr: true},
+		{name: "as_though_flash", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: model.AnySpell}}}}})},
+		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Statics: model.Statics{Cast: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: nil}}}}}), wantErr: true},
 		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
 		{
 			name: "granted_cost_of_nothing", wantErr: true,
@@ -325,7 +325,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 				ManaValue: func(_ model.View, c model.Casting) model.Numbers { return model.AtLeast(c.Spell.X) },
 			}}}),
 		},
-		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{readsX}}), wantErr: true},
+		{name: "as_though_flash", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: readsX}}}), wantErr: true},
 		{name: "cost_effect", card: artifact(model.CopiableValues{Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: readsX, Generic: 1}}}})}, // 601.2f: X is chosen
 		{
 			name: "total_cost_effect",
@@ -335,48 +335,48 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			Spells: func(_ model.View, c model.Casting) bool { return len(c.Targets) > 0 && len(c.Modes) > 0 },
 			Text:   "Spells that target can't be cast.",
 		}}})},
-		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, using(model.WarpCost))}})},
-		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isSorcery, atLeast4)}}), wantErr: true},
-		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isEnchantment, atLeast4)}}), wantErr: true},
-		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isLegendary, atLeast4)}}), wantErr: true},
-		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isAdventure, atLeast4)}}), wantErr: true},
-		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(isGreen, atLeast4)}}), wantErr: true},
-		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WarpCost), atLeast4)}}), wantErr: true},
+		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, using(model.WarpCost))}}})},
+		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, atLeast4)}}}), wantErr: true},
+		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isEnchantment, atLeast4)}}}), wantErr: true},
+		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isLegendary, atLeast4)}}}), wantErr: true},
+		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isAdventure, atLeast4)}}}), wantErr: true},
+		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isGreen, atLeast4)}}}), wantErr: true},
+		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.WarpCost), atLeast4)}}}), wantErr: true},
 		{
 			name: "without_paying", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using(model.WithoutPayingManaCost), atLeast4)}}),
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.WithoutPayingManaCost), atLeast4)}}}),
 		},
 		{
 			name: "using_its_own_alternative_cost", wantErr: true,
 			card: artifact(model.CopiableValues{
 				AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
-				Own:              model.CastRules{AsThoughFlash: []model.CastFilter{guarded(using("dash"), atLeast4)}},
+				Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using("dash"), atLeast4)}}},
 			}),
 		},
 		{
 			name: "using_the_cost_a_permission_gives", wantErr: true,
 			card: cast(model.CastRules{
 				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.Alternative("flashback", model.Cost{})}},
-				AsThoughFlash: []model.CastFilter{guarded(using("flashback"), atLeast4)},
+				AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using("flashback"), atLeast4)}},
 			}),
 		},
 		{
 			name: "against_the_lands_you_control", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}))
-			}}}),
+			}}}}),
 		},
 		{
 			name: "against_the_cards_in_hand", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return c.Spell.ManaValue() <= len(v.Hand(v.You(), model.ObjectFilter{}))
-			}}}),
+			}}}}),
 		},
 		{
 			name: "against_the_spells_cast", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.CastFilter{func(v model.View, c model.Casting) bool {
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return c.Spell.ManaValue() <= v.SpellsCast(c.Player)
-			}}}),
+			}}}}),
 		},
 	}
 	for _, tc := range tests {

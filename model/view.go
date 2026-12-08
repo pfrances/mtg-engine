@@ -158,22 +158,15 @@ type Ctx interface {
 	Damage(source ObjectID, n int, to ...Recipient)
 	// Untap untaps the permanents (701.26b).
 	Untap(ids ...ObjectID)
-	// Pump has the creatures get +power/+toughness and the keywords until end of turn (611.2a, 613.4c).
-	Pump(power, toughness int, keywords KeywordSet, ids ...ObjectID)
-
-	// Gain has the creatures gain the abilities with a parameter until end of turn (611.2a, 613.1f): "gains toxic 1 and hexproof from that color".
-	Gain(grant Grant, ids ...ObjectID)
-	// Become has the permanents be affected by the modifications for as long as until says (611.2a), the objects it affects being those as it begins (611.2c), as one effect with a part in
-	// each layer some of them are in, applied there in the order they are given (613.6). "Becomes a Treasure artifact with '{T}, Sacrifice this artifact: Add one mana of any color'
-	// and loses all other card types and abilities" is [SetTypes], [LoseAll] and [AddManaAbility]. The values are fixed: the effect reads no game once it has begun (611.2d),
-	// so a card evaluates a value at resolution (608.2h) and passes it as [Fixed]. A [Dynamic] one is a mistake in the card, and Become panics at it.
-	Become(mods []Mod, until Until, ids ...ObjectID)
-	// CantBeBlockedBy has each of the creatures be unblockable by creatures of those colors this turn (509.1b, 611.2a): "It can't be blocked by creatures of that color this turn."
-	CantBeBlockedBy(colors Colors, ids ...ObjectID)
-
-	// GainControl has you gain control of the permanents, for as long as until says (611.2a): the effect changes their controller in layer 2 (613.1b),
-	// and each one that changes controller hasn't been under its new controller's control since their most recent turn began (302.6).
-	GainControl(until Until, ids ...ObjectID)
+	// Create creates the continuous effect that lasts as long as until says (611.2a): the one verb for every effect of a resolution, from "creatures you control get +1/+1 until end of turn"
+	// to "Your opponents can't cast spells this turn" and "Gain control of target creature". Its modifications are those of c, which the effect has a part in each layer some of them
+	// are in (613.6), with the objects c.Objects says: [TheseObjects] are the permanents of the set that are still there, and [Matching] the objects that match as it begins (611.2c),
+	// a set that doesn't change afterwards. Each of its rules modifications has the objects it is about.
+	// The values are fixed: the effect reads no game once it has begun (611.2d), so a card evaluates a value at resolution (608.2h) and passes it as [Fixed]. A [Dynamic] one is a mistake
+	// in the card, and Create panics at it. The effect's "you" is the controller of what resolves.
+	// A closure in c captures nothing that varies between resolutions: what the resolution works out goes in [Fixed] values and [TheseObjects] scopes, which the engine tells apart.
+	// A [GainControl] for a player who has left the game does nothing (800.4b), and nothing is created if nothing is left of the effect.
+	Create(until Until, c Continuous)
 
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
 	Trigger(r ReflexiveTriggering)
@@ -181,8 +174,4 @@ type Ctx interface {
 	// CreateDelayedTrigger creates the delayed triggered ability (603.7a), which triggers once, the next time its trigger condition is met after this resolution (603.7b).
 	// Its source is the spell, or the source of the ability, that creates it, and its controller the player who controlled it as it resolved (603.7d-e).
 	CreateDelayedTrigger(a TriggeredAbility)
-
-	// Allow creates the permissions and prohibitions, which last as long as until says (611.2a): "Until the end of your next turn, you may play those cards",
-	// "Your opponents can't cast spells this turn". Their "you" is the controller of what resolves.
-	Allow(rules CastRules, until Until)
 }

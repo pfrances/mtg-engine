@@ -60,10 +60,8 @@ func sylviaBrightspear() *model.OracleCard {
 // teamControls is "[subtype]s your team controls have [keywords]". The engine has no teams (Two-Headed Giant is out of scope), so a player's team is the player.
 func teamControls(subtype string, granted model.KeywordSet) model.Continuous {
 	return model.Continuous{
-		Objects: func(v model.View, o model.Object) bool {
-			return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Subtypes.Has(subtype)
-		},
-		Mods: []model.Mod{model.AddKeywords{Keywords: granted}},
+		Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf(subtype), Controller: model.ControllerYou}},
+		Mods:    []model.Mod{model.AddKeywords{Keywords: granted}},
 	}
 }
 

@@ -140,7 +140,7 @@ const (
 type ruleRef struct {
 	origin origin
 	source ObjectID   // the card or the permanent it is on, or what created it; 0 for the rules
-	effect int        // the id of the continuous effect it is in
+	effect effectID   // the id of the continuous effect it is in
 	index  int        // its place among the rules of its kind its source has
 	form   model.Form // for the card's own, the form it counts for, "" for the card itself: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
@@ -167,7 +167,7 @@ type rule[T any] struct {
 type inForce struct {
 	perms   []rule[model.CastPermission]
 	prohibs []rule[model.CastProhibition]
-	flash   []rule[model.CastFilter]     // "you may cast ... as though they had flash" (601.3b)
+	flash   []rule[model.AsThoughFlash]  // "you may cast ... as though they had flash" (601.3b)
 	lands   []rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [Game.landFaces]
 	abled   []ObjectID
 }
@@ -268,7 +268,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 			in.prohibs = append(in.prohibs, rule[model.CastProhibition]{nth(i), v, r})
 		}
 		for i, r := range rs.AsThoughFlash {
-			in.flash = append(in.flash, rule[model.CastFilter]{nth(i), v, r})
+			in.flash = append(in.flash, rule[model.AsThoughFlash]{nth(i), v, r})
 		}
 		for i, r := range rs.PlayLands {
 			in.lands = append(in.lands, rule[model.LandPermission]{nth(i), v, r})
@@ -278,16 +278,51 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 	for _, form := range append([]model.Form{""}, g.formNames(id)...) {
 		add(ruleRef{origin: originOwn, source: id, form: form}, g.view(id, p), g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
 	}
-	for _, e := range g.effects {
-		if e.cast != nil {
-			add(ruleRef{origin: originEffect, source: e.source, effect: e.id}, g.view(e.source, e.you), *e.cast)
-		}
+	for i := range g.effects {
+		g.addEffectRules(&in, &g.effects[i], id)
 	}
 	in.abled = g.withAbilities()
 	for _, perm := range in.abled {
 		add(ruleRef{origin: originStatic, source: perm}, g.view(perm, g.controller(perm)), g.faceUp(perm).Statics.Cast)
 	}
 	return in
+}
+
+// addEffectRules adds to the rules in force those of the continuous effect that are about the card (611.2c): a rule whose scope doesn't have it isn't in force for it.
+// A rule is named by its place among the rules of its kind the effect has, whichever are about the card, so that the permission a spell was cast through is the same one later.
+func (g *Game) addEffectRules(in *inForce, e *effect, id ObjectID) {
+	var v *view
+	var perms, prohibs, flashes, lands int
+	for _, r := range e.rules {
+		covered := g.inScope(e, r.Scope, id)
+		if covered && v == nil {
+			v = g.view(e.source, e.you)
+		}
+		ref := ruleRef{origin: originEffect, source: e.source, effect: e.id}
+		switch m := r.Mod.(type) {
+		case model.CastPermission:
+			ref.index, perms = perms, perms+1
+			if covered {
+				in.perms = append(in.perms, rule[model.CastPermission]{ref, v, m})
+			}
+		case model.CastProhibition:
+			ref.index, prohibs = prohibs, prohibs+1
+			if covered {
+				in.prohibs = append(in.prohibs, rule[model.CastProhibition]{ref, v, m})
+			}
+		case model.AsThoughFlash:
+			ref.index, flashes = flashes, flashes+1
+			if covered {
+				in.flash = append(in.flash, rule[model.AsThoughFlash]{ref, v, m})
+			}
+		case model.LandPermission:
+			ref.index, lands = lands, lands+1
+			if covered {
+				in.lands = append(in.lands, rule[model.LandPermission]{ref, v, m})
+			}
+		case model.CantBeBlockedBy:
+		}
+	}
 }
 
 // gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,
@@ -455,6 +490,9 @@ func (g *Game) permits(perm rule[model.CastPermission], c model.Casting) bool {
 	if perm.r.OnYourTurn && c.Active != perm.view.you {
 		return false
 	}
+	if perm.r.AfterTurn > 0 && c.Turn <= perm.r.AfterTurn {
+		return false
+	}
 	if !perm.r.Spells(perm.view, c) {
 		return false
 	}
@@ -487,14 +525,14 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
-func asThoughFlash(p PlayerID, cand candidate, def *face, c model.Casting, flash []rule[model.CastFilter]) bool {
-	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.CastFilter]) bool { return r.ref.ofOtherFace(c.Spell.Form) })
+func asThoughFlash(p PlayerID, cand candidate, def *face, c model.Casting, flash []rule[model.AsThoughFlash]) bool {
+	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.AsThoughFlash]) bool { return r.ref.ofOtherFace(c.Spell.Form) })
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
 		}
 	}
-	return slices.ContainsFunc(flash, func(r rule[model.CastFilter]) bool { return r.view.you == p && r.r(r.view, c) })
+	return slices.ContainsFunc(flash, func(r rule[model.AsThoughFlash]) bool { return r.view.you == p && r.r.Spells(r.view, c) })
 }
 
 // forbidding is a prohibition in force whose filter covers the spell (stage 3), with the mana values it forbids: nil for every one.
@@ -822,28 +860,4 @@ func (g *Game) spellsCast(p PlayerID) int {
 		}
 	}
 	return n
-}
-
-// Allow creates a continuous effect that holds the rules about casting, which lasts as long as until says (611.2a).
-func (r *resolution) Allow(rules model.CastRules, until model.Until) {
-	r.g.allow(r.source, r.you, rules, until)
-}
-
-// allow creates the continuous effect the resolution of the source generates that holds the rules about casting, whose "you" is player you,
-// and which lasts as long as until says (611.2a): those of [model.Ctx.Allow], and those the rules of the game have a resolution create (702.185a, 716.3d).
-func (g *Game) allow(source ObjectID, you PlayerID, rules model.CastRules, until model.Until) {
-	if !g.checkCasting(source, &rules) {
-		return
-	}
-	g.addEffect(lasting(continuousEffect{source: source, you: you, cast: &rules}, until))
-}
-
-// lasting returns the effect lasting as long as until says (611.2): its duration, and its condition if it is "for as long as" ([model.AsLongAs]).
-func lasting(e continuousEffect, until model.Until) continuousEffect {
-	e.duration = map[model.UntilKind]duration{
-		model.UntilKindEndOfTurn: durationEndOfTurn, model.UntilKindEndOfYourNextTurn: durationEndOfYourNextTurn,
-		model.UntilKindObjectsChange: durationObjects, model.UntilKindAsLongAs: durationObjects,
-	}[until.Kind]
-	e.asLongAs = until.Condition
-	return e
 }

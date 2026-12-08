@@ -12,10 +12,8 @@ func lumenClassFrigate() *model.OracleCard {
 		Activated: []model.ActivatedAbility{model.Station()},
 		Statics: model.Statics{Layered: model.Stations(
 			model.StationSymbol{N: 2, Static: []model.Continuous{{
-				Objects: func(v model.View, o model.Object) bool {
-					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.ID != v.Source() && o.Types.Has(model.CardTypeCreature)
-				},
-				Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
 			}}},
 			model.StationSymbol{N: 12, Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordLifelink), PT: &model.PT{Power: 3, Toughness: 5}},
 		)},

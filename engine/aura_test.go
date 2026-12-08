@@ -18,8 +18,9 @@ func holyStrength() *model.OracleCard {
 		Name: "Holy Strength", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura),
 		Enchant: model.EnchantCreature(),
-		Statics: model.Statics{Layered: []model.Continuous{{Objects: model.Enchanted,
-			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 2}}},
+		Statics: model.Statics{Layered: []model.Continuous{{
+			Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 2}}},
 		}}},
 	})
 }

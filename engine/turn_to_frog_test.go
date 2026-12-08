@@ -111,10 +111,10 @@ func TestRule205_1a_TurnToFrogReplacesOnlyCreatureTypes(t *testing.T) {
 	}
 }
 
-// TestBecomeRefusesAValueThatReadsTheGame checks that a card whose resolution has a creature become something with a [model.Dynamic] value is a bug in the card, which Become panics at:
+// TestCreateRefusesAValueThatReadsTheGame checks that a card whose resolution has a creature become something with a [model.Dynamic] value is a bug in the card, which Create panics at:
 // the value is worked out at resolution and passed fixed (608.2h, 611.2d). The style guide forbids a panic but for a bug nothing could have prevented (#121, ADR 0001),
 // and no card of the catalog resolves with a Dynamic value, so only a direct call reaches it.
-func TestBecomeRefusesAValueThatReadsTheGame(t *testing.T) {
+func TestCreateRefusesAValueThatReadsTheGame(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -123,8 +123,8 @@ func TestBecomeRefusesAValueThatReadsTheGame(t *testing.T) {
 
 	defer func() {
 		if recover() == nil {
-			t.Error("Become with a Dynamic value didn't panic, want a panic")
+			t.Error("Create with a Dynamic value didn't panic, want a panic")
 		}
 	}()
-	engine.Become(g, []engine.ObjectID{angel}, []model.Mod{dynamic}, model.UntilEndOfTurn)
+	engine.Create(g, angel, 1, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{angel}, Mods: []model.Mod{dynamic}})
 }

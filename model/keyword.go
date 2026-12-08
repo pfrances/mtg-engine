@@ -53,14 +53,6 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 // Has reports whether the set holds the keyword.
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
-// Grant is the abilities with a parameter that an effect gives a creature, which the keywords of a [KeywordSet] can't carry. Its zero value gives none.
-type Grant struct {
-	// Toxic is the N of the toxic N ability it gives (702.164a); it adds to the creature's total toxic value (702.164b).
-	Toxic int
-	// HexproofFrom is the colors it gives "hexproof from [color]" for, one ability each (702.11d, 702.11f).
-	HexproofFrom Colors
-}
-
 // Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), or whether a spell can be countered (113.6g), other than a keyword's; the catalog holds only the ones the engine applies.
 type Restriction int
 

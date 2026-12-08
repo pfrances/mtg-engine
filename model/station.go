@@ -33,7 +33,7 @@ func Stations(symbols ...StationSymbol) []Continuous {
 	for _, s := range symbols {
 		charged := func(v View) bool { return v.Object(v.Source()).Counters[CounterKindCharge] >= s.N }
 		if s.Keywords != 0 || s.PT != nil {
-			own := Continuous{Objects: func(v View, o Object) bool { return o.ID == v.Source() && charged(v) }}
+			own := Continuous{Objects: Matching{Filter: ObjectFilter{This: true, Where: func(v View, _ Object) bool { return charged(v) }}}}
 			if s.PT != nil {
 				own.Mods = append(own.Mods, AddTypes{NewTypeSet(CardTypeCreature)}, SetPT{Fixed(*s.PT)})
 			}
@@ -43,8 +43,11 @@ func Stations(symbols ...StationSymbol) []Continuous {
 			effects = append(effects, own)
 		}
 		for _, e := range s.Static {
-			objects := e.Objects
-			e.Objects = func(v View, o Object) bool { return charged(v) && objects(v, o) }
+			if m, ok := e.Objects.(Matching); ok {
+				where := m.Filter.Where
+				m.Filter.Where = func(v View, o Object) bool { return charged(v) && (where == nil || where(v, o)) }
+				e.Objects = m
+			}
 			effects = append(effects, e)
 		}
 	}

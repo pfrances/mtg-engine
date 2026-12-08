@@ -5,7 +5,7 @@ import "mtg-engine/model"
 // A permanent may enter the battlefield as a copy of another (614.1c, 707.5): "You may have Chameleon enter as a copy of a creature you control". It becomes a copy
 // as it enters, not after: its controller chooses what it copies as the replacement effect applies, and the copiable values it acquires (707.2) are those of the permanent
 // copied once the layer 1 effects on it have applied (613.2c, 707.3), with the exceptions the effect makes (707.9). They are a face, which the object has
-// ([object].copying, for what reads its abilities) and a continuous effect of layer 1a gives it (613.2a), which the layers apply to its characteristics like any other.
+// ([objectState].copy, made by a rule, for what reads its abilities and for layer 1a, which gives it the values (613.2a) and applies them to its characteristics like any other).
 // What isn't copiable values isn't copied: counters, status, what is attached to it, the effects of other layers, a bestowed permanent's being an Aura (707.2, 702.103b).
 //
 // TODO(707.5): the replacement effects of the copy that modify how it enters ("enters with", "as this enters") take effect, as the copy enters.

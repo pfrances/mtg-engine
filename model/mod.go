@@ -12,6 +12,8 @@ type Value[T any] struct {
 func Fixed[T any](t T) Value[T] { return Value[T]{fixed: t} }
 
 // Dynamic returns the value that is what of returns for the object it applies to, which reads the objects as the layers have made them so far.
+// A closure in a modification, a [Scope], an [ObjectFilter] or a condition captures nothing that varies between resolutions: what a resolution works out goes in a [Fixed] value
+// or a [TheseObjects] scope, because the effects of two resolutions of the same ability are told apart by the data they hold, not by their code.
 // It reads no object off the battlefield and nothing of the players but who is still in the game and whose turn it is, as the effect it is a part of reads nothing else:
 // see [Continuous].
 func Dynamic[T any](of func(v View, o Object) T) Value[T] { return Value[T]{of: of} }
@@ -52,6 +54,11 @@ func (SetCreatureTypes) isMod() {}
 type AddTypes struct{ Types TypeSet }
 
 func (AddTypes) isMod() {}
+
+// GainControl is "gain control of [objects]" (613.1b): the objects change to the controller of the effect, the player its text calls "you" (109.5).
+type GainControl struct{}
+
+func (GainControl) isMod() {}
 
 // LoseAll is "loses all abilities" (613.1f): the abilities the object had and the keywords, until the modifications after this one in the layer give it some.
 type LoseAll struct{}

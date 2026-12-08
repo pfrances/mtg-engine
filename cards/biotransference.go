@@ -11,14 +11,17 @@ func biotransference() *model.OracleCard {
 		Oracle: "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.\n" +
 			"Whenever you cast an artifact spell, you lose 1 life and create a 2/2 black Necron Warrior artifact creature token.",
 		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: func(v model.View, o model.Object) bool {
-				if !o.Types.Has(model.CardTypeCreature) {
-					return false
-				}
-				if o.Zone == model.ZoneBattlefield || o.Zone == model.ZoneStack {
-					return o.Controller == v.You()
-				}
-				return o.Owner == v.You()
+			Objects: model.Matching{
+				Zones: model.NewZoneSet(model.ZoneLibrary, model.ZoneHand, model.ZoneBattlefield, model.ZoneGraveyard, model.ZoneStack, model.ZoneExile, model.ZoneCommand),
+				Filter: model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeCreature),
+					Where: func(v model.View, o model.Object) bool {
+						if o.Zone == model.ZoneBattlefield || o.Zone == model.ZoneStack {
+							return o.Controller == v.You()
+						}
+						return o.Owner == v.You()
+					},
+				},
 			},
 			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}},
 		}}},

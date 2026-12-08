@@ -140,7 +140,7 @@ func collectiveUnconscious() *model.OracleCard {
 func drownInIchor() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: "Drown in Ichor", ManaCost: cost(1, black)},
 		model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-			ctx.Pump(-4, -4, 0, targets...)
+			ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -4, Toughness: -4}}}})
 			ctx.Proliferate()
 		}))
 }
@@ -149,7 +149,10 @@ func drownInIchor() *model.OracleCard {
 func toxicDeluge() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Toxic Deluge", ManaCost: cost(2, black), AdditionalCost: model.Cost{XLife: true},
-	}, model.Do(func(ctx model.Ctx) { ctx.Pump(-ctx.X(), -ctx.X(), 0, ctx.Permanents(creature())...) }))
+	}, model.Do(func(ctx model.Ctx) {
+		x := ctx.X()
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.Matching{Filter: creature()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -x, Toughness: -x}}}})
+	}))
 }
 
 // Each opponent gets a poison counter. Then each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has.
@@ -158,7 +161,7 @@ func phyresisOutbreak() *model.OracleCard {
 		ctx.GetCounters(model.CounterKindPoison, 1, ctx.Opponents()...)
 		for _, p := range ctx.Opponents() {
 			n := ctx.PoisonCounters(p)
-			ctx.Pump(-n, -n, 0, ctx.Permanents(controlledBy(p, creature()))...)
+			ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(ctx.Permanents(controlledBy(p, creature()))), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -n, Toughness: -n}}}})
 		}
 	}))
 }

@@ -11,7 +11,9 @@ func diplomaticRelations() *model.OracleCard {
 			if len(mine) == 0 { // 608.2b: an illegal first target is no "it" to deal damage
 				return
 			}
-			ctx.Pump(1, 0, model.NewKeywordSet(model.KeywordVigilance), mine...)
+			ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(mine), Mods: []model.Mod{
+				model.ModifyPT{PT: model.PT{Power: 1}}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordVigilance)},
+			}})
 			ctx.Damage(mine[0], ctx.Object(mine[0]).Power, model.RecipientObjects(theirs...)...)
 		}))
 }

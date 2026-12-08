@@ -268,49 +268,8 @@ func (r *resolution) Untap(ids ...ObjectID) {
 	}
 }
 
-func (r *resolution) Pump(power, toughness int, keywords model.KeywordSet, ids ...ObjectID) {
-	r.g.pump(r.creatures(ids), power, toughness, keywords)
-}
-
-func (r *resolution) Gain(grant model.Grant, ids ...ObjectID) {
-	r.g.gain(r.creatures(ids), grant)
-}
-
-func (r *resolution) Become(mods []model.Mod, until model.Until, ids ...ObjectID) {
-	var permanents []ObjectID
-	for _, id := range ids {
-		if r.g.permanent(id) != nil {
-			permanents = append(permanents, id)
-		}
-	}
-	if len(permanents) > 0 {
-		r.g.become(permanents, mods, until)
-	}
-}
-
-func (r *resolution) CantBeBlockedBy(colors model.Colors, ids ...ObjectID) {
-	r.g.cantBeBlockedBy(r.creatures(ids), colors)
-}
-
-// creatures returns those of the objects that are creatures on the battlefield.
-func (r *resolution) creatures(ids []ObjectID) []ObjectID {
-	var creatures []ObjectID
-	for _, id := range ids {
-		if r.g.permanent(id) != nil && r.g.isCreature(id) {
-			creatures = append(creatures, id)
-		}
-	}
-	return creatures
-}
-
-func (r *resolution) GainControl(until model.Until, ids ...ObjectID) {
-	var permanents []ObjectID
-	for _, id := range ids {
-		if r.g.permanent(id) != nil {
-			permanents = append(permanents, id)
-		}
-	}
-	r.g.gainControl(r.source, r.you, permanents, until)
+func (r *resolution) Create(until model.Until, c model.Continuous) {
+	r.g.create(r.source, r.you, until, c)
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {

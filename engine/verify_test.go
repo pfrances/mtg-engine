@@ -129,18 +129,16 @@ func TestVerifyTellsOfRulesAboutCastingThatDontFit(t *testing.T) {
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		rules model.CastRules
+		rules model.RulesMod
 		want  bool
 	}{
-		"fits":                   {rules: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell}}}},
-		"a permission":           {rules: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard}}}, want: true},
-		"a prohibition":          {rules: model.CastRules{Prohibitions: []model.CastProhibition{{Text: "You can't cast spells."}}}, want: true},
-		"as though it had flash": {rules: model.CastRules{AsThoughFlash: []model.CastFilter{nil}}, want: true},
+		"fits":                   {rules: model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell}},
+		"a permission":           {rules: model.CastPermission{From: model.ZoneGraveyard}, want: true},
+		"a prohibition":          {rules: model.CastProhibition{Text: "You can't cast spells."}, want: true},
+		"as though it had flash": {rules: model.AsThoughFlash{}, want: true},
 		"a filter that reads X": {
-			rules: model.CastRules{Permissions: []model.CastPermission{{
-				From: model.ZoneGraveyard, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.X == 0 },
-			}}},
-			want: true,
+			rules: model.CastPermission{From: model.ZoneGraveyard, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.X == 0 }},
+			want:  true,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -148,7 +146,9 @@ func TestVerifyTellsOfRulesAboutCastingThatDontFit(t *testing.T) {
 
 			var told int
 			cfg := testConfig(t,
-				instant("Allow", model.Do(func(ctx model.Ctx) { ctx.Allow(test.rules, model.UntilEndOfTurn) })),
+				instant("Allow", model.Do(func(ctx model.Ctx) {
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: test.rules}}})
+				})),
 				instant("Spell", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
 			cfg.Verify = func(error) { told++ }
 			g := mustNewGameFrom(t, cfg)
