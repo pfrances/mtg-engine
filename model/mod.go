@@ -55,6 +55,11 @@ type AddTypes struct{ Types TypeSet }
 
 func (AddTypes) isMod() {}
 
+// AddSubtypes is "is a [subtype] in addition to its other types" (613.1d): Kudo's "are Bears in addition to their other types".
+type AddSubtypes struct{ Subtypes List[string] }
+
+func (AddSubtypes) isMod() {}
+
 // GainControl is "gain control of [objects]" (613.1b): the objects change to the controller of the effect, the player its text calls "you" (109.5).
 type GainControl struct{}
 

@@ -59,6 +59,11 @@ type addTypes struct{ types TypeSet }
 
 func (addTypes) layer() layer { return layerType }
 
+// addSubtypes is [model.AddSubtypes].
+type addSubtypes struct{ subtypes model.List[string] }
+
+func (addSubtypes) layer() layer { return layerType }
+
 // loseAll is [model.LoseAll].
 type loseAll struct{}
 
@@ -100,12 +105,18 @@ func (addEnchant) layer() layer { return layerAbility }
 
 // setPT is [model.SetPT]. reads is whether its value is [model.Dynamic]: it reads the game for each object it applies to (613.8a), which is the one thing that lets an effect
 // depend on another once it has started. A setPT that reads is applied once bound ([bound]), to the value read for the object.
+// defining is whether a characteristic-defining ability sets them, which it does in layer 7a (613.4a), before the others set them in 7b (613.4b).
 type setPT struct {
-	pt    model.Value[model.PT]
-	reads bool
+	pt              model.Value[model.PT]
+	reads, defining bool
 }
 
-func (setPT) layer() layer { return layerPTSet }
+func (s setPT) layer() layer {
+	if s.defining {
+		return layerPTDefining
+	}
+	return layerPTSet
+}
 
 // modifyPT is [model.ModifyPT].
 type modifyPT struct{ pt model.PT }
@@ -124,6 +135,8 @@ func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 		return setCreatureTypes{m.Types}, true
 	case model.AddTypes:
 		return addTypes{m.Types}, true
+	case model.AddSubtypes:
+		return addSubtypes{m.Subtypes}, true
 	case model.LoseAll:
 		return loseAll{}, true
 	case model.AddKeywords:
@@ -151,7 +164,7 @@ func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 // A modification that reads nothing is its own.
 func bound(m mod, read model.PT) mod {
 	if s, ok := m.(setPT); ok && s.reads {
-		return setPT{pt: model.Fixed(read)}
+		return setPT{pt: model.Fixed(read), defining: s.defining}
 	}
 	return m
 }
@@ -226,6 +239,8 @@ func applyMod(m mod, st *objectState, c *characteristics, by grantedBy) {
 		c.subtypes = creatureTypesAs(c.subtypes, m.types)
 	case addTypes:
 		c.types |= m.types
+	case addSubtypes:
+		c.subtypes = subtypesWith(c.subtypes, m.subtypes)
 	case loseAll:
 		c.loseAll()
 	case addKeywords:
@@ -265,6 +280,17 @@ func creatureTypesAs(subtypes, creatureTypes model.List[string]) model.List[stri
 	return model.ListOf(kept...)
 }
 
+// subtypesWith returns the subtypes with those of added that they don't have.
+func subtypesWith(subtypes, added model.List[string]) model.List[string] {
+	all := slices.Collect(subtypes.All)
+	for s := range added.All {
+		if !subtypes.Has(s) {
+			all = append(all, s)
+		}
+	}
+	return model.ListOf(all...)
+}
+
 // loseAll has the object lose all its abilities (613.1f).
 func (c *characteristics) loseAll() {
 	c.keywords, c.toxic, c.hexproofFrom, c.restrictions, c.abilities = 0, 0, 0, 0, nil
@@ -293,15 +319,26 @@ type grantedBy struct {
 	at  int
 }
 
-// staticEffect is a static ability of a face that modifies the characteristics of objects (611.3a), compiled once for the face: [model.Continuous], or a grant to itself.
+// staticEffect is what a static ability does to the characteristics of objects (611.3a), compiled once for the ability: its [model.Continuous].
 type staticEffect struct {
 	objects func(v model.View, o model.Object) bool
 	parts   parts
 }
 
-// compileStatic returns the static ability that applies the modifications to the objects it reports.
-func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod) staticEffect {
-	return staticEffect{objects: objects, parts: compileAll(mods, 0)}
+// compileStatic returns the static ability that applies the modifications to the objects it reports, a characteristic-defining one if defining (604.3),
+// whose power and toughness are set in layer 7a (613.4a).
+func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod, defining bool) staticEffect {
+	p := compileAll(mods, 0)
+	if defining {
+		for i, m := range p.mods {
+			if s, ok := m.(setPT); ok {
+				s.defining = true
+				p.mods[i] = s
+			}
+		}
+		p = newParts(p.mods...)
+	}
+	return staticEffect{objects: objects, parts: p}
 }
 
 // objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, and its filter.

@@ -3,6 +3,7 @@ package engine_test
 // Static abilities that modify characteristics in several layers: types (613.1d), abilities (613.1f), and power and toughness (613.4).
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -223,4 +224,64 @@ func TestRule613_8a_AnEffectThatStartedInAnEarlierLayerStillDependsOnWhatItsValu
 	wantPower(t, g, rook, 5, 5, "Rook")
 	wantPower(t, g, anvil, 5, 5, "Anvil")
 	wantKeyword(t, g, anvil, model.KeywordReach, true, "Anvil")
+}
+
+// putSwamps puts n Swamps onto the battlefield under the player's control.
+func putSwamps(g *engine.Game, p engine.PlayerID, n int) {
+	for range n {
+		engine.PutOntoBattlefield(g, p, "Swamp")
+	}
+}
+
+// TestRule613_4a_DressDownTakesNightmaresDefinitionAndItIsZeroZero checks 604.3, 613.4a, 613.1f, 208.2a, 704.5f: Nightmare, "Nightmare's power and toughness are each equal
+// to the number of Swamps you control", is 3/3 with three Swamps; Dress Down, "Creatures lose all abilities", removes its characteristic-defining ability in layer 6,
+// before it would apply in 7a, so its printed * counts as 0, and the 0/0 Nightmare is put into its owner's graveyard.
+func TestRule613_4a_DressDownTakesNightmaresDefinitionAndItIsZeroZero(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	putSwamps(g, 0, 3)
+	nightmare := engine.PutOntoBattlefield(g, 0, "Nightmare")
+	wantPT(t, g, nightmare, 3, 3)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
+	wantPT(t, g, nightmare, 0, 0)
+	engine.PerformStateBasedActions(g)
+
+	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Nightmare"}) {
+		t.Errorf("Graveyard(0) = %q, want the 0/0 Nightmare put there (704.5f)", got)
+	}
+}
+
+// TestRule113_6a_NightmareCountsItsOwnersSwampsOffTheBattlefield checks 113.6a, 109.5, 108.4a: a characteristic-defining ability functions everywhere, so Nightmare in its owner's
+// graveyard or hand counts the Swamps its owner controls, not another player's. Kudo, King Among Bears, "Other creatures have base power and toughness 2/2", affects
+// the creatures on the battlefield only, not the Nightmare cards.
+func TestRule113_6a_NightmareCountsItsOwnersSwampsOffTheBattlefield(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	putSwamps(g, 0, 3)
+	putSwamps(g, 1, 1)
+	engine.PutOntoBattlefield(g, 1, "Kudo, King Among Bears")
+	engine.PutInGraveyard(g, 0, "Nightmare")
+	inGraveyard := lastIn(g.Graveyard(0))
+	inHand := engine.PutInHand(g, 0, "Nightmare")[0]
+
+	wantPT(t, g, inGraveyard, 3, 3)
+	wantPT(t, g, inHand, 3, 3)
+}
+
+// TestRule613_4a_KudoSetsTheBasePowerAndToughnessAfterNightmaresDefinition checks 613.4a, 613.4b, 613.3: Kudo, King Among Bears, then Nightmare with three Swamps:
+// Nightmare's characteristic-defining ability applies in 7a, and Kudo's "base power and toughness 2/2" after it in 7b, though Kudo's timestamp is earlier, so Nightmare is a 2/2 Bear.
+func TestRule613_4a_KudoSetsTheBasePowerAndToughnessAfterNightmaresDefinition(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Kudo, King Among Bears")
+	putSwamps(g, 0, 3)
+	nightmare := engine.PutOntoBattlefield(g, 0, "Nightmare")
+
+	wantPT(t, g, nightmare, 2, 2)
+	if !engine.HasSubtype(g, nightmare, "Bear") || !engine.HasSubtype(g, nightmare, "Horse") {
+		t.Errorf("Nightmare's subtypes lack Bear or Horse, want both: Bear is in addition to its other types")
+	}
 }

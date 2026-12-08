@@ -358,12 +358,14 @@ type layeredEffect struct {
 	seen *reach
 }
 
-// stamp is an effect's place in the order its layer applies the effects in (613.7): its timestamp, then, for a static ability's effect, the timestamp of the effect
-// that granted the ability, 0 if it is printed. A static ability's effect has its object's timestamp, or the grant's if that is later (613.7a), so that an object's
-// own static abilities apply before those granted to it at the same timestamp, which apply in the order they were granted, as their relative order remains (613.7a).
-// At equal values, a static ability's effect applies before what its object's cast made it and its keyword counters, and two effects in the order they are generated,
-// which is the order printed for an object's own static abilities (a stable sort).
+// stamp is an effect's place in the order its layer applies the effects in (613.7). The effects of characteristic-defining abilities apply first (613.3, 613.4a),
+// then the others by timestamp, then, for a static ability's effect, by the timestamp of the effect that granted the ability, 0 if it is printed. A static ability's effect
+// has its object's timestamp, or the grant's if that is later (613.7a), so that an object's own static abilities apply before those granted to it at the same timestamp,
+// which apply in the order they were granted, as their relative order remains (613.7a). At equal values, a static ability's effect applies before what its object's
+// cast made it and its keyword counters, and two effects in the order they are generated, which is the order printed for an object's own static abilities (a stable sort).
 type stamp struct {
+	// cda reports whether the effect is a characteristic-defining ability's (604.3).
+	cda           bool
 	at, grantedAt int
 	// made reports whether the effect is what its object's cast or copy made it, or one of its keyword counters, rather than a static ability's.
 	made bool
@@ -371,16 +373,15 @@ type stamp struct {
 
 // compare orders the stamps as their effects apply: a negative number if a's applies first.
 func (a stamp) compare(b stamp) int {
-	if c := cmp.Compare(a.at, b.at); c != 0 {
-		return c
-	}
-	if c := cmp.Compare(a.grantedAt, b.grantedAt); c != 0 {
-		return c
-	}
+	return cmp.Or(firstIf(a.cda, b.cda), cmp.Compare(a.at, b.at), cmp.Compare(a.grantedAt, b.grantedAt), firstIf(!a.made, !b.made))
+}
+
+// firstIf orders two effects by a property that the one that has it applies first with: a negative number if only a has it.
+func firstIf(a, b bool) int {
 	switch {
-	case a.made == b.made:
+	case a == b:
 		return 0
-	case b.made:
+	case a:
 		return -1
 	default:
 		return 1
@@ -438,7 +439,7 @@ func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bo
 			if len(s.effect.parts.mods) == 0 || slices.ContainsFunc(effects, func(e layeredEffect) bool { return e.source == i && e.key == h.key }) {
 				continue
 			}
-			at := stamp{at: max(o.timestamp, h.grantedAt), grantedAt: h.grantedAt}
+			at := stamp{cda: s.cda, at: max(o.timestamp, h.grantedAt), grantedAt: h.grantedAt}
 			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.key, parts: &s.effect.parts, objects: s.effect.objects, you: r.st.controller})
 		}
 	}
@@ -514,7 +515,7 @@ func (g *Game) nextToApply(l layer, effects []layeredEffect, pending []int, tabl
 		if !hypotheticals[j].done {
 			hypotheticals[j] = applied{done: true, table: g.applied(&effects[pending[j]], l, table)}
 		}
-		return hypotheticals[j].table != nil && g.dependsOn(&effects[pending[i]], l, table, hypotheticals[j].table)
+		return hypotheticals[j].table != nil && g.dependsOn(&effects[pending[i]], &effects[pending[j]], l, table, hypotheticals[j].table)
 	}
 	for i, k := range pending {
 		if !effects[k].canDepend(l) {
@@ -577,9 +578,10 @@ func (g *Game) applied(e *layeredEffect, l layer, table []layeredRow) []layeredR
 
 // dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
 // would change the existence of a, what it applies to, or what it does to the things it applies to. An effect that has started applies to the same
-// objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then.
-func (g *Game) dependsOn(a *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
-	if !a.canDepend(l) {
+// objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then. An effect of a characteristic-defining ability depends
+// only on another such one, and another effect not on one (613.8a(c)).
+func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []layeredRow) bool {
+	if !a.canDepend(l) || a.stamp.cda != b.stamp.cda {
 		return false
 	}
 	before := g.reachOn(a, table)

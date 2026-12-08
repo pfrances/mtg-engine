@@ -22,6 +22,21 @@ type Static struct {
 	// Zones are the zones it functions in when it says so (113.6b-f), or when a rule says so for what it does, as [ThisSpellHas] (113.6e); zero is the usual ones (113.6):
 	// the battlefield for a permanent's, the stack for an instant's or sorcery's.
 	Zones ZoneSet
+	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3, 604.3a): printed on the card, it defines the subtypes, power or toughness of
+	// its own object alone, unconditionally. It functions everywhere (113.6a), so it has no Zones, and applies before the other effects of its layer (613.3), in 7a for power
+	// and toughness (613.4a).
+	CharacteristicDefining bool
+}
+
+// PowerAndToughnessEqualTo returns "[This object]'s power and toughness are each equal to [a number]" (Nightmare), a characteristic-defining ability (604.3a)
+// whose number is read as the layers apply: the view sees the game from the object, for the player whose "you" it is, its controller, or its owner outside the battlefield
+// and the stack (109.5, 108.4a). It reads the battlefield as a [Continuous]'s Objects does.
+func PowerAndToughnessEqualTo(n func(v View) int) Static {
+	pt := func(v View, _ Object) PT { return PT{Power: n(v), Toughness: n(v)} }
+	return Static{
+		Effect:                 Continuous{Objects: Matching{Filter: ObjectFilter{This: true}}, Mods: []Mod{SetPT{PT: Dynamic(pt)}}},
+		CharacteristicDefining: true,
+	}
 }
 
 // SpellAbility is the spell ability of an instant or sorcery (113.3a): what it does as it resolves (608.2). An instant or sorcery has exactly one, where it is printed.

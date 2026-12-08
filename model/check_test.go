@@ -611,7 +611,8 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword that is an activated ability as a bit (702.1); a mana ability whose cost
 // is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; a grant of a spell ability, of a triggered ability, which the engine
 // doesn't look for yet, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
-// and a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule.
+// a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
+// and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	t.Parallel()
 
@@ -636,6 +637,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	anyCost := model.SpellCostEffect{Spells: func(model.View, model.Casting) bool { return true }, Generic: 1}
 	graveyard := model.NewZoneSet(model.ZoneGraveyard)
 	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
+	setPT := []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -671,6 +673,18 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "static_ability_off_the_battlefield_for_other_objects", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}), wantErr: true},
 		{name: "static_ability_off_the_battlefield_with_a_rule", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: anyCost}}}}), wantErr: true},
 		{name: "static_ability_in_no_zone_there_is", card: artifact(model.Static{Zones: 1, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
+		{name: "characteristic_defining_ability", card: artifact(model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))},
+		{name: "characteristic_defining_ability_of_other_objects", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}}), wantErr: true},
+		{name: "characteristic_defining_ability_with_a_condition", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(model.View, model.Object) bool { return true }}}, Mods: setPT,
+		}}), wantErr: true},
+		{name: "characteristic_defining_ability_that_gives_a_keyword", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste,
+		}}), wantErr: true},
+		{name: "characteristic_defining_ability_in_zones", card: artifact(model.Static{CharacteristicDefining: true, Zones: graveyard, Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: setPT,
+		}}), wantErr: true},
+		{name: "grant_of_a_characteristic_defining_ability", card: artifact(grants(model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))), wantErr: true},
 		{name: "scope_that_is_its_source_in_zones", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 	}
 	for _, tc := range tests {

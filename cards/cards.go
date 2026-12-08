@@ -57,7 +57,7 @@ func All() []*model.OracleCard {
 		bonecrusherGiant(), farAway(), phyrexianFleshgorger(),
 		humility(), opalescence(), gloriousAnthem(), stopCold(), fireWhip(),
 		crashingTide(), mutualDestruction(), colossalRattlewurm(), desert(), merfolkOfThePearlTrident(),
-		colossusHammer(), gravitySphere(), runeOfFlight(),
+		colossusHammer(), gravitySphere(), runeOfFlight(), nightmare(), kudoKingAmongBears(),
 		nyxbornRollicker(),
 		galacticWayfarer(), lumenClassFrigate(), fellGravship(), kavaronMemorialWorld(),
 		plains(),

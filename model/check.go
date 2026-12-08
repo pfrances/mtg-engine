@@ -142,6 +142,9 @@ func checkAbility(a Ability) error {
 		if err := a.Effect.checkStatic(); err != nil {
 			return err
 		}
+		if a.CharacteristicDefining {
+			return a.checkDefining()
+		}
 		return a.checkZones()
 	case SpellAbility:
 		return a.Effect.check()
@@ -246,6 +249,26 @@ func (c *Continuous) checkStatic() error {
 	return nil
 }
 
+// checkDefining returns why the static ability can't be a characteristic-defining ability, if it can't (604.3a): it defines its own object's characteristics alone,
+// unconditionally, so its scope is This with no condition; it defines subtypes, power or toughness only, so its modifications are [SetCreatureTypes] or [SetPT];
+// it functions everywhere (113.6a), so it says no zones. No modification sets colors yet, nor does any engine part read a CDA's rules or replacement effects.
+func (s Static) checkDefining() error {
+	m, _ := s.Effect.Objects.(Matching) // a scope that isn't one is rejected by [Continuous.checkStatic]
+	only := m.Filter
+	only.This = false
+	if !m.Filter.This || !only.IsZero() || len(s.Effect.Mods) == 0 || s.Zones != 0 || len(s.Effect.Rules) > 0 || len(s.Effect.Replacements) > 0 {
+		return errors.New("a characteristic-defining ability that isn't about its own object alone, unconditionally, in every zone, or does something else") // 604.3a(3), 604.3a(5), 113.6a
+	}
+	for _, mod := range s.Effect.Mods {
+		switch mod.(type) {
+		case SetCreatureTypes, SetPT:
+		case SetTypes, AddTypes, AddSubtypes, GainControl, LoseAll, AddKeywords, LoseKeywords, AddToxic, AddHexproofFrom, GrantAbility, AddEnchant, ModifyPT:
+			return errors.New("a characteristic-defining ability that defines what isn't subtypes, power or toughness") // 604.3a(1)
+		}
+	}
+	return nil
+}
+
 // checkZones returns why the static ability can't function in the zones it says, if it can't (113.6b-f): off the battlefield, the engine applies what it does
 // to its own object only, in the layers, as it computes that object's characteristics. It doesn't compute another object's from it, nor read its rules or replacement effects there.
 // TODO(#121): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b), and a card's own replacement effects.
@@ -331,16 +354,19 @@ func checkMod(m Mod) error {
 		case ManaAbility, ActivatedAbility, nil:
 		}
 		return checkAbility(m.Ability)
-	case SetTypes, SetCreatureTypes, AddTypes, GainControl, LoseAll, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, LoseAll, LoseKeywords, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }
 
 // checkGrantedStatic returns why the static ability can't be granted, if it can't: see [checkMod].
 func checkGrantedStatic(s Static) error {
+	if s.CharacteristicDefining {
+		return errors.New("a grant of a characteristic-defining ability, which only one printed on the card is") // 604.3a(2), 604.3a(4)
+	}
 	for _, m := range s.Effect.Mods {
 		switch m.(type) {
-		case SetTypes, SetCreatureTypes, AddTypes, GainControl:
+		case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl:
 			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
 		case GrantAbility:
 			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5

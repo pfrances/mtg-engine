@@ -1009,6 +1009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kudo, King Among Bears": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lashwhip Predator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1160,6 +1170,16 @@
 		"vintage": "legal"
 	},
 	"Necrogen Rotpriest": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Nightmare": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
