@@ -39,8 +39,6 @@ type CopiableValues struct {
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".
 	Own CastRules
-	// SelfGrants are what it gives itself as long as a condition holds, which function on the stack (113.6e): "This spell has flash as long as you control a Merfolk".
-	SelfGrants []SelfGrant
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
 	Cast CastFunc
 	// OptionalCosts are the additional costs its caster may choose to pay (601.2b), each with what it allows: Rout's {2} for casting it as though it had flash.

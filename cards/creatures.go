@@ -16,6 +16,12 @@ func creatureCard(v model.CopiableValues) *model.OracleCard {
 
 func keywords(k ...model.Keyword) model.KeywordSet { return model.NewKeywordSet(k...) }
 
+func merfolkOfThePearlTrident() *model.OracleCard {
+	return creatureCard(model.CopiableValues{
+		Name: "Merfolk of the Pearl Trident", ManaCost: cost(0, blue), Subtypes: model.ListOf("Merfolk"), Power: 1, Toughness: 1,
+	})
+}
+
 func glistenerElf() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Glistener Elf", ManaCost: cost(0, green), Subtypes: model.ListOf(phyrexian, elf, warrior),

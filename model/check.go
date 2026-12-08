@@ -59,11 +59,6 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#121): 613.1b
 		}
 	}
-	for _, g := range v.SelfGrants {
-		if g.Keywords == 0 || g.AsLongAs == nil {
-			return errors.New("a grant to itself without keywords or its condition") // 113.6e
-		}
-	}
 	if err := checkReplacements(v.Replacements); err != nil {
 		return err
 	}
@@ -144,7 +139,10 @@ func checkAbility(a Ability) error {
 	case TriggeredAbility:
 		return a.check()
 	case Static:
-		return a.Effect.checkStatic()
+		if err := a.Effect.checkStatic(); err != nil {
+			return err
+		}
+		return a.checkZones()
 	case SpellAbility:
 		return a.Effect.check()
 	}
@@ -220,8 +218,12 @@ func isGainControl(m Mod) bool {
 // and neither is a rules modification with a scope, nor one about blocking. What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
 // TODO(#121): the control of a static ability, and its rules modifications with a scope.
 func (c *Continuous) checkStatic() error {
-	if _, ok := c.Objects.(Matching); !ok && (len(c.Mods) > 0 || c.Objects != nil) {
+	m, ok := c.Objects.(Matching)
+	if !ok && (len(c.Mods) > 0 || c.Objects != nil) {
 		return errors.New("a scope that isn't a Matching") // 611.3a
+	}
+	if m.Filter.This && m.Zones != 0 {
+		return errors.New("a scope that is its source with zones, which it is in whatever zone the ability functions") // 113.6
 	}
 	if slices.ContainsFunc(c.Mods, isGainControl) {
 		return errors.New("a modification of control, which the layers don't apply to a static ability yet") // 613.1b
@@ -243,6 +245,28 @@ func (c *Continuous) checkStatic() error {
 	}
 	return nil
 }
+
+// checkZones returns why the static ability can't function in the zones it says, if it can't (113.6b-f): off the battlefield, the engine applies what it does
+// to its own object only, in the layers, as it computes that object's characteristics. It doesn't compute another object's from it, nor read its rules or replacement effects there.
+// TODO(#121): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b), and a card's own replacement effects.
+func (s Static) checkZones() error {
+	if s.Zones&^allZones != 0 {
+		return errors.New("a static ability that functions in a zone that isn't one")
+	}
+	if s.Zones == 0 || s.Zones == NewZoneSet(ZoneBattlefield) {
+		return nil
+	}
+	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) {
+		return errors.New("a static ability that functions off the battlefield and modifies other objects than its own") // 113.6b
+	}
+	if len(s.Effect.Rules) > 0 || len(s.Effect.Replacements) > 0 {
+		return errors.New("a static ability that functions off the battlefield with rules modifications or replacement effects") // 113.6b
+	}
+	return nil
+}
+
+// allZones is every zone (400.1).
+const allZones ZoneSet = 1<<(ZoneCommand+1) - 1<<ZoneLibrary
 
 // checkStaticRule returns why a static ability can't have the rules modification, if it can't.
 func checkStaticRule(r ScopedRulesMod) error {

@@ -128,7 +128,7 @@ func (g *Game) canBeAttachedIn(id ObjectID, st objectState, to ObjectID) bool {
 func becoming(p *parts, timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
-	return layeredEffect{timestamp: timestamp, source: row, parts: p, started: true, exists: true, affected: affected}
+	return layeredEffect{stamp: stamp{at: timestamp, made: true}, source: row, parts: p, started: true, exists: true, affected: affected}
 }
 
 // attachingAsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,

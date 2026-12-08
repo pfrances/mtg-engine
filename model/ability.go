@@ -16,9 +16,12 @@ func (SpellAbility) isAbility()     {} // 113.3a
 
 // Static is a static ability (113.3d, 604.1): the continuous effect it generates while it functions (604.2), which applies in the layers its Mods are in,
 // modifies the rules of the game with its Rules (613.11), or replaces events with its Replacements (614).
-// It functions on the battlefield (113.6). Its Objects is a [Matching], read as the layers apply it (611.3a), and its Rules have no scope.
+// Its Objects is a [Matching], read as the layers apply it (611.3a), and its Rules have no scope.
 type Static struct {
 	Effect Continuous
+	// Zones are the zones it functions in when it says so (113.6b-f), or when a rule says so for what it does, as [ThisSpellHas] (113.6e); zero is the usual ones (113.6):
+	// the battlefield for a permanent's, the stack for an instant's or sorcery's.
+	Zones ZoneSet
 }
 
 // SpellAbility is the spell ability of an instant or sorcery (113.3a): what it does as it resolves (608.2). An instant or sorcery has exactly one, where it is printed.

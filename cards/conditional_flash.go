@@ -13,8 +13,8 @@ func youControlA(f model.ObjectFilter) func(model.View) bool {
 func crashingTide() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Crashing Tide", ManaCost: mana(2, model.ColorBlue),
-		SelfGrants: []model.SelfGrant{{Keywords: model.NewKeywordSet(model.KeywordFlash), AsLongAs: youControlA(model.ObjectFilter{Subtypes: model.ListOf("Merfolk")})}},
 		Abilities: []model.Ability{
+			model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), youControlA(model.ObjectFilter{Subtypes: model.ListOf("Merfolk")})),
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.ReturnToHand(targets...)
 				ctx.Draw(1, ctx.You())
@@ -30,9 +30,9 @@ func mutualDestruction() *model.OracleCard {
 	sacrifice := creature()
 	return model.Sorcery(model.CopiableValues{
 		Name: "Mutual Destruction", ManaCost: mana(0, model.ColorBlack),
-		SelfGrants:     []model.SelfGrant{{Keywords: model.NewKeywordSet(model.KeywordFlash), AsLongAs: youControlA(model.ObjectFilter{Keywords: model.NewKeywordSet(model.KeywordFlash)})}},
 		AdditionalCost: model.Cost{Sacrifice: &sacrifice},
 		Abilities: []model.Ability{
+			model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), youControlA(model.ObjectFilter{Keywords: model.NewKeywordSet(model.KeywordFlash)})),
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })},
 		},
 	})
@@ -45,6 +45,8 @@ func colossalRattlewurm() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Colossal Rattlewurm", ManaCost: mana(2, model.ColorGreen, model.ColorGreen), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Wurm"), Keywords: model.NewKeywordSet(model.KeywordTrample), Power: 6, Toughness: 5,
-		SelfGrants: []model.SelfGrant{{Keywords: model.NewKeywordSet(model.KeywordFlash), AsLongAs: youControlA(model.ObjectFilter{Subtypes: model.ListOf("Desert")})}},
+		Abilities: []model.Ability{
+			model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), youControlA(model.ObjectFilter{Subtypes: model.ListOf("Desert")})),
+		},
 	})
 }

@@ -82,14 +82,8 @@ func (f *face) build(v model.CopiableValues) {
 	for _, a := range v.Abilities {
 		h := f.add(compileAbility(a, usual))
 		if s, ok := h.def.(*staticDef); ok && len(s.effect.parts.mods) > 0 {
-			f.layered = append(f.layered, layeredStatic{key: h.key, s: s})
+			f.layeredIn |= s.zones
 		}
-	}
-	for _, grant := range v.SelfGrants {
-		s := &staticDef{zones: model.NewZoneSet(zoneBattlefield, zoneStack)} // 113.6e
-		objects := func(v model.View, o model.Object) bool { return o.ID == v.Source() && grant.AsLongAs(v) }
-		s.effect = compileStatic(objects, []model.Mod{model.AddKeywords{Keywords: grant.Keywords}})
-		f.granted = append(f.granted, layeredStatic{key: f.add(s).key, s: s})
 	}
 	if len(v.Replacements) > 0 {
 		own := &staticDef{self: true, zones: model.NewZoneSet(zoneLibrary, zoneHand, zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand)} // 113.6b, 113.6h

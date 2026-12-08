@@ -610,7 +610,8 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 // TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword that is an activated ability as a bit (702.1); a mana ability whose cost
 // is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; and a grant of a spell ability, of a triggered ability, or of a static
-// ability that modifies characteristics, which the engine doesn't look for yet.
+// ability that modifies characteristics, which the engine doesn't look for yet; and a static ability that functions off the battlefield (113.6b) with what the engine reads
+// there of none but its own object: a modification of other objects, or a rule.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	t.Parallel()
 
@@ -633,6 +634,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	mana := model.ManaAbility{Cost: tap, Kind: model.ManaAbilityKindAnyColor}
 	trigger := model.Whenever(draw(), model.Do(nothing))
 	anyCost := model.SpellCostEffect{Spells: func(model.View, model.Casting) bool { return true }, Generic: 1}
+	graveyard := model.NewZoneSet(model.ZoneGraveyard)
+	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -661,6 +664,11 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_spell_ability", card: artifact(grants(model.SpellAbility{Effect: model.Do(nothing)})), wantErr: true},
 		{name: "grant_of_a_triggered_ability", card: artifact(grants(trigger)), wantErr: true},
 		{name: "grant_of_a_layered_static_ability", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.LoseAll{}}}})), wantErr: true},
+		{name: "static_ability_of_a_spell_for_itself", card: artifact(model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), func(model.View) bool { return true }))},
+		{name: "static_ability_off_the_battlefield_for_other_objects", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}), wantErr: true},
+		{name: "static_ability_off_the_battlefield_with_a_rule", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: anyCost}}}}), wantErr: true},
+		{name: "static_ability_in_no_zone_there_is", card: artifact(model.Static{Zones: 1, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
+		{name: "scope_that_is_its_source_in_zones", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

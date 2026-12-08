@@ -91,7 +91,7 @@ func compileAbility(a model.Ability, usual model.ZoneSet) abilityDef {
 	case model.TriggeredAbility:
 		return &triggeredDef{t: &a, zones: cmp.Or(a.Zones(), usual)}
 	case model.Static:
-		return compileStaticAbility(a.Effect, model.NewZoneSet(zoneBattlefield))
+		return compileStaticAbility(a.Effect, cmp.Or(a.Zones, usual))
 	case model.SpellAbility:
 		return &spellDef{does: &a.Effect}
 	}

@@ -116,10 +116,17 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.
 	g.layersChanged()
 }
 
-// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a).
+// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,
+// which it is in whatever zone the ability functions (113.6).
 func zonesOf(m model.Matching) model.ZoneSet {
+	if m.Filter.This {
+		return everyZone
+	}
 	return cmp.Or(m.Zones, model.NewZoneSet(zoneBattlefield))
 }
+
+// everyZone is the set of every zone (400.1).
+const everyZone = model.ZoneSet(1<<(zoneCommand+1) - 1<<zoneLibrary)
 
 // affectedAtStart returns the objects that a scope says an effect that modifies the characteristics or control of objects affects as it begins (611.2c).
 func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope) []ObjectID {
@@ -274,11 +281,13 @@ func (g *Game) endEffects() {
 
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
 // it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
-// The effects of a layer are those of resolutions and those of the static abilities of the permanents of the table that still have them (604.2);
-// see [Game.applyLayer].
+// The effects of a layer are those of resolutions, and those of the static abilities each object of the table has in its zone (604.2, 113.6), which are generated
+// once layer 1 has given it the abilities it copies (613.2); see [Game.applyLayer].
 func (g *Game) applyLayers(table []layeredRow) {
 	effects := g.layeredEffects(table)
-	for l := layerCopy; l <= layerPTSwitch; l++ {
+	g.applyLayer(layerCopy, table, effects)
+	effects = g.addStatics(table, effects)
+	for l := layerControl; l <= layerPTSwitch; l++ {
 		g.applyLayer(l, table, effects)
 		if l == layerPTModify {
 			g.applyCounters(table)
@@ -316,10 +325,10 @@ func (g *Game) applyCounters(table []layeredRow) {
 // layeredEffect is a continuous effect that applies to a table: one a resolution generated, one a static ability of the permanent on a row of the table does,
 // what its cast made the object on a row, or a counter on it. It has a part in each layer some of its modifications are in (613.6).
 type layeredEffect struct {
-	timestamp int
-	parts     *parts
-	source    int // the row of the static ability's permanent; -1 for one that has started, as a resolution's has
-	// key is the static ability's, which its permanent has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
+	stamp  stamp
+	parts  *parts
+	source int // the row of the object whose static ability it is, or that its cast made what it is; -1 for a resolution's
+	// key is the static ability's, which its object has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
 	key     abilityKey
 	effect  effectID
 	objects func(v model.View, o model.Object) bool // what a static ability's text indicates (611.3a); nil for one that has started
@@ -334,9 +343,35 @@ type layeredEffect struct {
 	seen *reach
 }
 
-// layeredEffects returns the effects that apply to the table, in timestamp order (613.7), the timestamp of a static ability's being its permanent's (613.7a).
-// Each row's own effects are those its state generates: the static abilities of the face it has up, on the battlefield (604.2, 712.6e),
-// its grants to itself on the battlefield and the stack (113.6e), which the spell a player would cast is on (601.3d), and what its cast made it (702.103b).
+// stamp is an effect's place in the order its layer applies the effects in (613.7): its timestamp, the one of a static ability's effect being its object's (613.7a).
+// At equal timestamps, a static ability's effect applies before what its object's cast made it and its keyword counters, and two effects of an object's static abilities
+// in the order they are generated, which is the order printed (a stable sort).
+type stamp struct {
+	at int
+	// made reports whether the effect is what its object's cast or copy made it, or one of its keyword counters, rather than a static ability's.
+	made bool
+}
+
+// compare orders the stamps as their effects apply: a negative number if a's applies first.
+func (a stamp) compare(b stamp) int {
+	if c := cmp.Compare(a.at, b.at); c != 0 {
+		return c
+	}
+	switch {
+	case a.made == b.made:
+		return 0
+	case b.made:
+		return -1
+	default:
+		return 1
+	}
+}
+
+// byStamp orders the effects as their layers apply them (613.7).
+func byStamp(a, b layeredEffect) int { return a.stamp.compare(b.stamp) }
+
+// layeredEffects returns the effects that apply to the table that come from no ability, in timestamp order (613.7): those of resolutions, and each row's own that its state
+// generates, what its cast made it (702.103b), what it copies (707.5), and its keyword counters (613.1f). Those of static abilities are added once layer 1 has applied ([Game.addStatics]).
 func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 	var effects []layeredEffect
 	for i := range g.effects {
@@ -346,24 +381,12 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		for j, r := range table {
 			affected[j] = slices.Contains(e.objects, r.id)
 		}
-		effects = append(effects, layeredEffect{timestamp: e.timestamp, parts: &e.parts, source: -1, effect: e.id, started: true, exists: true, affected: affected})
+		effects = append(effects, layeredEffect{stamp: stamp{at: e.timestamp}, parts: &e.parts, source: -1, effect: e.id, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
 		if o.gone || o.ability != nil {
 			continue
-		}
-		// The face that is up is the one whose abilities apply (712.6e), the face a spell is cast as (712.8c); "you" is its controller (109.5).
-		def, you := g.copiable(r.id, r.st.form), r.st.controller
-		if r.st.zone == zoneBattlefield {
-			for _, l := range def.layered {
-				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, key: l.key, parts: &l.s.effect.parts, objects: l.s.effect.objects, you: you})
-			}
-		}
-		if r.st.zone == zoneBattlefield || r.st.zone == zoneStack {
-			for _, l := range def.granted {
-				effects = append(effects, layeredEffect{timestamp: o.timestamp, source: i, key: l.key, parts: &l.s.effect.parts, objects: l.s.effect.objects, you: you})
-			}
 		}
 		if r.st.becomes != nil {
 			effects = append(effects, becoming(r.st.becomes, o.timestamp, i, len(table)))
@@ -374,7 +397,26 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		}
 		effects = append(effects, o.keywordCounterEffects(i, len(table))...)
 	}
-	slices.SortStableFunc(effects, func(a, b layeredEffect) int { return a.timestamp - b.timestamp })
+	slices.SortStableFunc(effects, byStamp)
+	return effects
+}
+
+// addStatics returns the effects with those the static abilities generate that each object of the table has, as the layers have made it so far, in the zone it is in
+// (604.2, 113.6): the abilities of the face it has up (712.6e), or the face a spell is cast as (712.8c), or those it copies (613.2), on the battlefield, and its grants to itself
+// on the stack, where the spell a player would cast is (113.6e, 601.3d). The effects are in timestamp order, a static ability's having its object's (613.7a).
+func (g *Game) addStatics(table []layeredRow, effects []layeredEffect) []layeredEffect {
+	for i, r := range table {
+		o := &g.objects[r.id]
+		if o.gone || o.ability != nil {
+			continue
+		}
+		for h, s := range staticsIn(r.c, r.st.zone) {
+			if len(s.effect.parts.mods) > 0 {
+				effects = append(effects, layeredEffect{stamp: stamp{at: o.timestamp}, source: i, key: h.key, parts: &s.effect.parts, objects: s.effect.objects, you: r.st.controller})
+			}
+		}
+	}
+	slices.SortStableFunc(effects, byStamp)
 	return effects
 }
 

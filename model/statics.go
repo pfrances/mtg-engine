@@ -38,7 +38,7 @@ type TheseObjects []ObjectID
 func (TheseObjects) isScope() {}
 
 // Matching is the objects that match a filter, as the text of a static ability indicates them (611.3a): in the zones, which the battlefield is if there are none,
-// seen from the source of the ability, for its controller.
+// seen from the source of the ability, for its controller. A filter that is This is the source itself, in whatever zone the ability functions: it has no Zones.
 type Matching struct {
 	Zones  ZoneSet
 	Filter ObjectFilter
@@ -70,13 +70,17 @@ type PT struct {
 	Power, Toughness int
 }
 
-// SelfGrant is an ability of a card that gives itself keywords as long as a condition holds: "This spell has flash as long as you control a Merfolk".
-// It grants the object it is on another ability, which restricts or modifies how that object can be cast, so it functions only on the stack (113.6e), and on the
-// battlefield for a permanent card (113.6), where it is a static ability that is lost with the others (604.2, 613.1f). It applies in layer 6 as a [Continuous] does.
-// The card in the hand doesn't have the keywords, but its controller may begin to cast it as though it had flash if the condition holds then (601.3d).
-type SelfGrant struct {
-	Keywords KeywordSet
-	// AsLongAs is the condition, seen from the card, for the player whose "you" it is: who controls it on the stack or the battlefield,
-	// who would cast it when they begin to (109.5, 601.3d). It reads the battlefield as a [Continuous]'s Objects does.
-	AsLongAs func(v View) bool
+// ThisSpellHas returns "This spell has [keywords] as long as [condition]" (Mutual Destruction), or "[This card] has [keywords] as long as [condition]" (Colossal Rattlewurm):
+// an ability of a card that grants it keywords that modify how it can be cast, so it functions only on the stack (113.6e), where it applies in layer 6.
+// The card in the hand doesn't have them, but its controller may begin to cast it as though it had flash if the condition holds then (601.3d).
+// asLongAs is the condition, seen from the card, for the player whose "you" it is: who controls the spell, who would cast it when they begin to (109.5, 601.3d).
+// It reads the battlefield as a [Continuous]'s Objects does.
+func ThisSpellHas(keywords KeywordSet, asLongAs func(v View) bool) Static {
+	return Static{
+		Effect: Continuous{
+			Objects: Matching{Filter: ObjectFilter{This: true, Where: func(v View, _ Object) bool { return asLongAs(v) }}},
+			Mods:    []Mod{AddKeywords{Keywords: keywords}},
+		},
+		Zones: NewZoneSet(ZoneStack),
+	}
 }
