@@ -445,9 +445,6 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 		}
 		o := chosen[0]
 		ability := manaAt(g.characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
-		if ability == nil {
-			return undo
-		}
 		mana, _ := g.manaAdded(p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
 		g.activateManaAbility(p, o.Object, mana, ability)
 		tapped = append(tapped, o.Object)
