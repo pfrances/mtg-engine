@@ -43,7 +43,7 @@ func PartnerDash(text string) PartnerAbility {
 	return PartnerAbility{Kind: PartnerKindPartnerDash, Text: text}
 }
 
-// PartnerWith is "partner with [name]" (702.124j), which is the designation only: the triggered ability it also represents is one of the card's [CopiableValues.Triggered].
+// PartnerWith is "partner with [name]" (702.124j), which is the designation only: the triggered ability it also represents is one of the card's [CopiableValues].Abilities.
 func PartnerWith(name string) PartnerAbility {
 	return PartnerAbility{Kind: PartnerKindPartnerWith, Text: name}
 }

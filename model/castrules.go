@@ -12,7 +12,7 @@ import "slices"
 //  5. payment: what mana can pay it (601.2g-h).
 //
 // Stages 1 to 3 read the same three kinds of rules, [CastRules]. The rules of the game hold some (casting from the hand, the commander),
-// a card holds some about itself (Own), a permanent holds some while it is on the battlefield ([Statics].Cast), and a resolving spell or ability creates some
+// a card holds some about itself (Own), a permanent holds some while it is on the battlefield ([Static]), and a resolving spell or ability creates some
 // that last for a while ([Ctx.Create]).
 
 // Casting is a spell a player proposes to cast, as the permissions and prohibitions see it (601.3).

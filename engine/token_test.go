@@ -12,12 +12,16 @@ const testTokenMaker = "Test Token Maker"
 
 // tokenMaker is a test sorcery that creates the tokens, n of them at once, and records what it sees of them as it goes on.
 func tokenMaker(token *model.OracleCard, n int, created *[]model.Object) *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: testTokenMaker}, model.Do(func(ctx model.Ctx) {
-		*created = nil // an act may be done again to be checked (Config.Verify)
-		for _, id := range ctx.CreateTokens(token, n) {
-			*created = append(*created, ctx.Object(id))
-		}
-	}))
+	return model.Sorcery(model.CopiableValues{Name: testTokenMaker,
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				*created = nil // an act may be done again to be checked (Config.Verify)
+				for _, id := range ctx.CreateTokens(token, n) {
+					*created = append(*created, ctx.Object(id))
+				}
+			})},
+		},
+	})
 }
 
 func testToken(name string, replacements ...model.Replacement) *model.OracleCard {
@@ -59,16 +63,18 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 	const slowing = "Test Slowing Field"
 	field := model.Permanent(model.CopiableValues{
 		Name: slowing, Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Replacements: []model.Replacement{{
-			Text: "Creatures enter tapped.",
-			Applies: func(v model.View, m model.ProposedMove) bool {
-				return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
-			},
-			Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
-				m.Tapped = true
-				return m
-			},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+				Text: "Creatures enter tapped.",
+				Applies: func(v model.View, m model.ProposedMove) bool {
+					return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+				},
+				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+					m.Tapped = true
+					return m
+				},
+			}}}},
+		},
 	})
 	for _, tc := range []struct {
 		name  string

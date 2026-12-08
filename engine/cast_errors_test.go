@@ -203,11 +203,13 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 	putTestBan := func(g *engine.Game) {
 		engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-			Statics: model.Statics{Cast: model.CastRules{Prohibitions: []model.CastProhibition{{
-				Spells:    model.AnySpell,
-				ManaValue: model.Always(model.AtLeast(4)),
-				Text:      ban,
-			}}}},
+			Abilities: []model.Ability{
+				model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
+					Spells:    model.AnySpell,
+					ManaValue: model.Always(model.AtLeast(4)),
+					Text:      ban,
+				}}}}},
+			},
 		}))
 	}
 	lav, win, teeg := put("Lavinia, Azorius Renegade"), put("Void Winnower"), put("Gaddock Teeg")

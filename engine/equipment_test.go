@@ -10,12 +10,15 @@ import (
 	"mtg-engine/engine"
 )
 
+// equipAbility is the index of the equip ability of Lightning Greaves and Swiftfoot Boots, after the static ability printed before it.
+const equipAbility = 1
+
 // equip has player 0 activate the equip ability of the Equipment, targeting the creature, and returns the error of the activation. The mana pays for the ability.
 func equip(g *engine.Game, equipment, creature engine.ObjectID, mana ...engine.Color) error {
 	for _, c := range mana {
 		engine.AddMana(g, 0, c)
 	}
-	return g.ActivateAbility(0, equipment, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(creature))})
+	return g.ActivateAbility(0, equipment, equipAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(creature))})
 }
 
 // mustEquip has player 0 equip the Equipment to the creature and the ability resolve.

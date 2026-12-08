@@ -10,7 +10,7 @@ func fynnTheFangbearer() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Warrior"),
 		Keywords: model.NewKeywordSet(model.KeywordDeathtouch), Power: 1, Toughness: 3,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.WheneverThat(model.DealCombatDamage(model.A(withDeathtouch(creatureYouControl())), model.APlayer()), model.DoThat(func(ctx model.Ctx, dealt model.List[model.CombatDamage]) {
 				d, _ := dealt.First()
 				player, _ := d.To.Player()

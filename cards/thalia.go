@@ -10,8 +10,8 @@ func thaliaGuardianOfThraben() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Soldier"), Power: 2, Toughness: 1,
 		Keywords: model.NewKeywordSet(model.KeywordFirstStrike),
-		Statics: model.Statics{Costs: []model.SpellCostEffect{
-			model.CostMore(1, func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) }),
-		}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(1, func(_ model.View, c model.Casting) bool { return !c.Spell.Types.Has(model.CardTypeCreature) })}}}},
+		},
 	})
 }

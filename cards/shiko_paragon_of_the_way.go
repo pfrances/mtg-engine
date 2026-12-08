@@ -14,10 +14,12 @@ func shikoParagonOfTheWay() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Spirit", "Dragon"), Power: 4, Toughness: 5,
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordVigilance),
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), model.On(model.TargetCardIn(model.ZoneGraveyard, target), func(ctx model.Ctx, targets []model.ObjectID) {
-			for _, exiled := range model.Became(ctx.Exile(targets...)) {
-				ctx.MayCastWithoutPaying(ctx.CopyCard(exiled), model.AtLeast(0)) // "Copy it, then you may cast the copy" (707.12)
-			}
-		})).Paragraph(2)},
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetCardIn(model.ZoneGraveyard, target), func(ctx model.Ctx, targets []model.ObjectID) {
+				for _, exiled := range model.Became(ctx.Exile(targets...)) {
+					ctx.MayCastWithoutPaying(ctx.CopyCard(exiled), model.AtLeast(0)) // "Copy it, then you may cast the copy" (707.12)
+				}
+			})).Paragraph(2),
+		},
 	})
 }

@@ -79,7 +79,12 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 	both.Supertypes, both.Types = l.Supertypes|r.Supertypes, l.Types|r.Types
 	both.Subtypes = ListOf(slices.Concat(l.Subtypes.elems, r.Subtypes.elems)...)
 	both.Keywords = l.Keywords | r.Keywords
-	both.spell, both.isSpell = Fuse(l.spell, r.spell), true
+	both.isSpell = true
+	if ls, ok := l.Spell(); ok {
+		if rs, ok := r.Spell(); ok {
+			both.Abilities = []Ability{SpellAbility{Effect: Fuse(ls, rs)}}
+		}
+	}
 	c := &OracleCard{faces: []CopiableValues{both, l, r}, split: true, forms: []CastForm{{Name: Form(l.Name), Values: l, Kind: FormKindHalf}, {Name: Form(r.Name), Values: r, Kind: FormKindHalf}}}
 	if fuse {
 		c.forms = append(c.forms, CastForm{Name: FormFused, Values: both, Kind: FormKindFused})

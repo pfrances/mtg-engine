@@ -31,7 +31,9 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 func costEffectCard(name string, spells model.CostFilter, generic int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
-		Statics: model.Statics{Costs: []model.SpellCostEffect{{Spells: spells, Generic: generic}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: spells, Generic: generic}}}}},
+		},
 	})
 }
 
@@ -114,7 +116,10 @@ func TestRule118_9_AlternativeCostsOfTheFormCast(t *testing.T) {
 	pruning := model.Instant(model.CopiableValues{
 		Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure),
 		AlternativeCosts: []model.AlternativeCost{model.Alternative("trim", model.Cost{})},
-	}, model.Do(func(model.Ctx) {}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+		},
+	})
 	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
 	card := engine.PutInHand(g, 0, "Hedge Giant")[0]
 
@@ -145,8 +150,11 @@ func TestRule118_9_UsingACostTheFormDoesntHave(t *testing.T) {
 		AlternativeCosts: []model.AlternativeCost{model.Alternative("shortcut", model.Cost{Mana: green(0)})},
 		Own:              model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: "shortcut"}}},
 	})
-	pruning := model.Instant(model.CopiableValues{Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure)},
-		model.Do(func(model.Ctx) {}))
+	pruning := model.Instant(model.CopiableValues{Name: "Pruning", ManaCost: green(1), Subtypes: model.ListOf(model.SubtypeAdventure),
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+		},
+	})
 	g := mustNewTestGameInMainPhase(t, model.Adventurer(giant, pruning))
 	engine.PutInGraveyard(g, 0, "Hedge Giant")
 
@@ -161,7 +169,10 @@ func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
 	lodge := model.Permanent(model.CopiableValues{Name: "Storied Lodge", Types: model.NewTypeSet(model.CardTypeLand)})
 	tale := model.Instant(model.CopiableValues{
 		Name: "Tall Tale", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, Subtypes: model.ListOf(model.SubtypeAdventure),
-	}, model.Do(func(model.Ctx) {}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
+		},
+	})
 	arbor := model.Prototype(model.Permanent(model.CopiableValues{
 		Name: "Prototype Arbor", Types: model.NewTypeSet(model.CardTypeLand, model.CardTypeCreature), Power: 1, Toughness: 1,
 	}), model.ManaCost{Generic: 1}, 1, 1)

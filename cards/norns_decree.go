@@ -9,7 +9,7 @@ func nornsDecree() *model.OracleCard {
 		Name: "Norn's Decree", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 		Oracle: "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter.\nWhenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card.",
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.WheneverThat(
 				model.DealCombatDamage(model.OneOrMore(creature()).ControlledBy(model.AnOpponent()), model.You()),
 				model.DoThat(func(ctx model.Ctx, dealt model.List[model.CombatDamage]) {

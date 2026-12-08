@@ -22,11 +22,14 @@ func TestRule306_5b_PlaneswalkerEntersWithLoyaltyCountersEqualToItsPrintedLoyalt
 	}
 }
 
+// teferiMinusThree is the index of the −3 of Teferi, Time Raveler, after the static ability printed before it.
+const teferiMinusThree = 1
+
 // activateTeferiMinusThree has player 1 activate the −3 of Teferi, Time Raveler with the choices and lets it resolve.
 func activateTeferiMinusThree(t *testing.T, g *engine.Game, walker engine.ObjectID, choices engine.CastChoices) {
 	t.Helper()
 
-	if err := g.ActivateAbility(1, walker, 0, choices); err != nil {
+	if err := g.ActivateAbility(1, walker, teferiMinusThree, choices); err != nil {
 		t.Fatalf("ActivateAbility(1, Teferi, -3) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
@@ -117,9 +120,12 @@ func triumphantReckoningCard() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: triumphantReckoning, ManaCost: model.ManaCost{Generic: 6, Symbols: model.Mana{model.ColorWhite: 3}},
 		Oracle: "Return all artifact, enchantment, and planeswalker cards from your graveyard to the battlefield.",
-	}, model.Do(func(ctx model.Ctx) {
-		ctx.PutOntoBattlefield(ctx.Graveyard(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment, model.CardTypePlaneswalker)})...)
-	}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.PutOntoBattlefield(ctx.Graveyard(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment, model.CardTypePlaneswalker)})...)
+			})},
+		},
+	})
 }
 
 // TestRule306_5b_APlaneswalkerThatEntersWithoutBeingCastEntersWithLoyaltyCountersEqualToItsPrintedLoyalty checks 306.5b: player 1's Triumphant Reckoning returns the Jace Beleren in their

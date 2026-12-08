@@ -6,7 +6,10 @@ import "mtg-engine/model"
 func diabolicEdict() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: "Diabolic Edict", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
-	}, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, targets []model.PlayerID) {
-		ctx.SacrificeChosen(1, creature(), targets...)
-	}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, targets []model.PlayerID) {
+				ctx.SacrificeChosen(1, creature(), targets...)
+			})},
+		},
+	})
 }

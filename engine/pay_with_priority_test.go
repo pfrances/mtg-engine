@@ -97,7 +97,7 @@ func TestRule605_1a_ManaAbilitiesActivatedToPayTriggerAbilities(t *testing.T) {
 
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			boots := engine.PutOntoBattlefield(g, 1, "Swiftfoot Boots")
-			return g.ActivateAbility(1, boots, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			return g.ActivateAbility(1, boots, equipAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
 		}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -188,7 +188,7 @@ func TestRule734_ARefusedActivationLeavesThePermanentsItWouldHaveTappedUntapped(
 		plains = append(plains, engine.PutOntoBattlefield(g, 0, "Plains"))
 	}
 
-	if err := g.ActivateAbility(0, contagion, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrTapped) {
+	if err := g.ActivateAbility(0, contagion, contagionEngineProliferate, engine.CastChoices{}); !errors.Is(err, engine.ErrTapped) {
 		t.Fatalf("ActivateAbility(0, Contagion Engine) while it is tapped error = %v, want %v", err, engine.ErrTapped)
 	}
 

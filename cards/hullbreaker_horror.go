@@ -14,7 +14,7 @@ func hullbreakerHorror() *model.OracleCard {
 		Oracle: "Flash\nThis spell can't be countered.\nWhenever you cast a spell, choose up to one —\n• Return target spell you don't control to its owner's hand.\n• Return target nonland permanent to its owner's hand.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Kraken", "Horror"), Power: 7, Toughness: 8,
 		Keywords: model.NewKeywordSet(model.KeywordFlash), Restrictions: model.NewRestrictionSet(model.RestrictionCantBeCountered),
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.ChooseUpToOne(
 				model.NewMode("Return target spell you don't control to its owner's hand.", model.On(model.TargetSpell(youDontControl(model.ObjectFilter{})), bounce)),
 				model.NewMode("Return target nonland permanent to its owner's hand.", model.On(model.TargetPermanent(nonland()), bounce)),

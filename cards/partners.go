@@ -24,9 +24,12 @@ func ishaiOjutaiDragonspeaker() *model.OracleCard {
 		Oracle:   "Flying\nWhenever an opponent casts a spell, put a +1/+1 counter on Ishai.\nPartner (You can have two commanders if both have partner.)",
 		Keywords: keywords(model.KeywordFlying), Power: 1, Toughness: 1,
 		Partners: []model.PartnerAbility{model.Partner()},
-	}, model.Whenever(model.Cast(model.AnOpponent(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) {
-		ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
-	})).Paragraph(2))
+		Abilities: []model.Ability{
+			model.Whenever(model.Cast(model.AnOpponent(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
+			})).Paragraph(2),
+		},
+	})
 }
 
 // Partner with Sylvia Brightspear (When this creature enters, target player may put Sylvia into their hand from their library, then shuffle.)
@@ -39,8 +42,11 @@ func khorvathBrightflame() *model.OracleCard {
 			"Flying, haste\nKnights your team controls have flying and haste.",
 		Keywords: keywords(model.KeywordFlying, model.KeywordHaste), Power: 3, Toughness: 4,
 		Partners: []model.PartnerAbility{model.PartnerWith("Sylvia Brightspear")},
-		Statics:  model.Statics{Layered: []model.Continuous{teamControls("Knight", keywords(model.KeywordFlying, model.KeywordHaste))}},
-	}, partnerWithSearch("Sylvia Brightspear").Paragraph(1))
+		Abilities: []model.Ability{
+			partnerWithSearch("Sylvia Brightspear").Paragraph(1),
+			model.Static{Effect: teamControls("Knight", keywords(model.KeywordFlying, model.KeywordHaste))},
+		},
+	})
 }
 
 // Partner with Khorvath Brightflame (When this creature enters, target player may put Khorvath into their hand from their library, then shuffle.)
@@ -53,8 +59,11 @@ func sylviaBrightspear() *model.OracleCard {
 			"Double strike\nDragons your team controls have double strike.",
 		Keywords: keywords(model.KeywordDoubleStrike), Power: 2, Toughness: 2,
 		Partners: []model.PartnerAbility{model.PartnerWith("Khorvath Brightflame")},
-		Statics:  model.Statics{Layered: []model.Continuous{teamControls("Dragon", keywords(model.KeywordDoubleStrike))}},
-	}, partnerWithSearch("Khorvath Brightflame").Paragraph(1))
+		Abilities: []model.Ability{
+			partnerWithSearch("Khorvath Brightflame").Paragraph(1),
+			model.Static{Effect: teamControls("Dragon", keywords(model.KeywordDoubleStrike))},
+		},
+	})
 }
 
 // teamControls is "[subtype]s your team controls have [keywords]". The engine has no teams (Two-Headed Giant is out of scope), so a player's team is the player.

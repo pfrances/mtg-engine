@@ -285,7 +285,11 @@ func aCreature() model.Targets[model.ObjectID] {
 func mustCastTestSpell(t *testing.T, g *engine.Game, effect model.Effect, targets ...engine.ObjectID) {
 	t.Helper()
 
-	def := model.Instant(model.CopiableValues{Name: "Test Spell"}, effect)
+	def := model.Instant(model.CopiableValues{Name: "Test Spell",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: effect},
+		},
+	})
 	choices := engine.CastChoices{}
 	for _, id := range targets {
 		choices.Targets = append(choices.Targets, []engine.Target{engine.TargetObject(id)})

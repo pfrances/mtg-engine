@@ -79,7 +79,7 @@ func (f *face) build(v model.CopiableValues) {
 	if !v.Types.IsPermanent() {
 		usual = model.NewZoneSet(zoneStack)
 	}
-	for _, a := range printedAbilities(&v) {
+	for _, a := range v.Abilities {
 		h := f.add(compileAbility(a, usual))
 		if s, ok := h.def.(*staticDef); ok && len(s.effect.parts.mods) > 0 {
 			f.layered = append(f.layered, layeredStatic{key: h.key, s: s})
@@ -112,58 +112,6 @@ func (f *face) add(def abilityDef) held {
 	h := held{def: def, key: abilityKey{face: f, part: len(f.abilities)}}
 	f.abilities = append(f.abilities, h)
 	return h
-}
-
-// printedAbilities returns the abilities the copiable values give, as [face].abilities lists them: those of the fields that held them before Abilities did, then those of Abilities.
-// "{T}: Add ..." is a mana ability whose cost is {T}, and sacrificing its permanent if it says so (605.1a).
-// TODO(#108): Abilities alone, once the cards are written with it.
-func printedAbilities(v *model.CopiableValues) []model.Ability {
-	var abilities []model.Ability
-	if a := v.ManaAbility; a.Exists() {
-		abilities = append(abilities, implicitTap(a))
-	}
-	for _, a := range v.Activated {
-		abilities = append(abilities, a)
-	}
-	for _, a := range v.Triggered {
-		abilities = append(abilities, a)
-	}
-	if s, ok := v.Spell(); ok {
-		abilities = append(abilities, model.SpellAbility{Effect: s})
-	}
-	if rules := v.Statics.Cast.Mods(); len(rules) > 0 {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: rules}})
-	}
-	for _, e := range v.Statics.Layered {
-		abilities = append(abilities, model.Static{Effect: e})
-	}
-	for _, e := range v.Statics.Costs {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: e}}}})
-	}
-	for _, e := range v.Statics.TotalCosts {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: e}}}})
-	}
-	for _, r := range v.Statics.Replacements {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{r}}})
-	}
-	for _, r := range v.Statics.CounterReplacements {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.CounterReplacement(r)}}})
-	}
-	for _, r := range v.Statics.ProliferateReplacements {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.ProliferateReplacement(r)}}})
-	}
-	if v.Statics.NoMaximumHandSize {
-		abilities = append(abilities, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{}}}}})
-	}
-	return append(abilities, v.Abilities...)
-}
-
-// implicitTap returns the "{T}: Add ..." mana ability with its cost said: {T}, and sacrificing its permanent if it says so (605.1a).
-// TODO(#108): gone once the cards are written with Abilities.
-func implicitTap(a model.ManaAbility) model.ManaAbility {
-	a.Cost = model.Cost{Tap: true, SacrificeSelf: a.SacrificeSelf}
-	a.SacrificeSelf = false
-	return a
 }
 
 // costOf returns the cost the engine pays of what a card says it costs (118.8).

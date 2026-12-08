@@ -408,7 +408,7 @@ func jaceBeleren() *model.OracleCard {
 		Name: jace, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 2}},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
 		Subtypes: model.ListOf("Jace"), Loyalty: 3,
-		Activated: []model.ActivatedAbility{
+		Abilities: []model.Ability{
 			model.LoyaltyAbility(2, model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.Players()...) })),
 			model.LoyaltyAbility(-1, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(1, players...) })),
 			model.LoyaltyAbility(-10, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Mill(20, players...) })),

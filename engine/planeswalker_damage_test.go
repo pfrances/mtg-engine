@@ -17,7 +17,10 @@ func lightningStrikeCard() *model.OracleCard {
 	return model.Instant(model.CopiableValues{
 		Name: lightningStrike, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}},
 		Oracle: "Lightning Strike deals 3 damage to any target.",
-	}, model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 3, targets...) }))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 3, targets...) })},
+		},
+	})
 }
 
 // TestRule120_3c_DamageDealtToAPlaneswalkerRemovesThatManyLoyaltyCounters checks 120.3c, 120.3a: player 0's Lightning Strike deals 3 damage to the Jace Beleren player 1 controls,
@@ -55,10 +58,12 @@ func kaitoCard() *model.OracleCard {
 			"0: Surveil 2. Then draw a card for each opponent who lost life this turn.\n" +
 			"−2: Tap target creature. Put two stun counters on it.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker), Subtypes: model.ListOf("Kaito"), Loyalty: 4,
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(v model.View, o model.Object) bool { return o.Controller == v.Players()[0] }}},
-			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 4})}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(v model.View, o model.Object) bool { return o.Controller == v.Players()[0] }}},
+				Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 4})}},
+			}},
+		},
 	})
 }
 

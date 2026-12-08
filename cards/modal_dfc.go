@@ -12,16 +12,19 @@ import "mtg-engine/model"
 func shatterskullSmashing() *model.OracleCard {
 	smashing := model.Sorcery(model.CopiableValues{
 		Name: "Shatterskull Smashing", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, X: 1},
-	}, model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
-		func(ctx model.Ctx, targets []model.ObjectID) {
-			damage := ctx.X()
-			if damage >= 6 {
-				damage *= 2
-			}
-			for _, t := range targets {
-				ctx.Damage(ctx.Source(), damage, model.RecipientObject(t))
-			}
-		}))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
+				func(ctx model.Ctx, targets []model.ObjectID) {
+					damage := ctx.X()
+					if damage >= 6 {
+						damage *= 2
+					}
+					for _, t := range targets {
+						ctx.Damage(ctx.Source(), damage, model.RecipientObject(t))
+					}
+				})},
+		},
+	})
 	return model.ModalDFC(smashing, landFace("Shatterskull, the Hammer Pass", model.ColorRed))
 }
 
@@ -46,5 +49,9 @@ func valentinDeanOfTheVein() *model.OracleCard {
 func landFace(name string, color model.Color) *model.OracleCard {
 	var m model.Mana
 	m[color] = 1
-	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand), ManaAbility: model.AddsMana(m)})
+	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{
+			model.AddsMana(m),
+		},
+	})
 }

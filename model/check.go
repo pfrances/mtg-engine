@@ -36,11 +36,6 @@ func (v *CopiableValues) check() error {
 	if err := v.Characteristics.check(); err != nil {
 		return err
 	}
-	if v.isSpell {
-		if err := v.spell.check(); err != nil {
-			return err
-		}
-	}
 	if isSpell := v.Types.Has(CardTypeInstant) || v.Types.Has(CardTypeSorcery); isSpell != v.isSpell || isSpell == v.Types.IsPermanent() {
 		return errors.New("the card types don't fit: an instant or sorcery can't be a permanent, and any other card is one") // 110.4, 308.1
 	}
@@ -49,19 +44,6 @@ func (v *CopiableValues) check() error {
 	}
 	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
-	}
-	for i := range v.Triggered {
-		if err := v.Triggered[i].check(); err != nil {
-			return fmt.Errorf("triggered ability %d: %w", i, err)
-		}
-		if v.Oracle != "" && v.Triggered[i].paragraph == 0 {
-			return fmt.Errorf("triggered ability %d: not said which paragraph of the Oracle text it is", i) // 113.2c
-		}
-	}
-	for i := range v.Activated {
-		if err := v.Activated[i].check(); err != nil {
-			return fmt.Errorf("activated ability %d: %w", i, err)
-		}
 	}
 	if v.AdditionalCost.actsOnItsPermanent() {
 		return errors.New("an additional cost that taps, sacrifices or removes counters from the permanent whose ability it would be, or from among permanents, which a spell isn't") // 118.8
@@ -89,10 +71,7 @@ func (v *CopiableValues) check() error {
 	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
-	if err := v.checkAbilities(costs); err != nil {
-		return err
-	}
-	return v.Statics.Check(costs...)
+	return v.checkAbilities(costs)
 }
 
 // costNames returns the names of the alternative costs the card has, or one of its rules about casting gives (118.9).
@@ -107,7 +86,7 @@ func (v *CopiableValues) costNames() []string {
 			names = append(names, rules.CostNames()...)
 		}
 	}
-	return append(names, v.Statics.Cast.CostNames()...)
+	return names
 }
 
 // checkAbilities returns why the abilities of the face aren't some the engine can play, if they aren't: an instant or sorcery has exactly one spell ability
@@ -115,9 +94,6 @@ func (v *CopiableValues) costNames() []string {
 // one of them, not a bit of a [KeywordSet] (702.1). costs are the names of the alternative costs the card has (118.9), which a static ability's rules about casting may name.
 func (v *CopiableValues) checkAbilities(costs []string) error {
 	spells := 0
-	if v.isSpell {
-		spells++
-	}
 	paragraph := 0
 	for i, a := range v.Abilities {
 		switch a := a.(type) {
@@ -175,17 +151,17 @@ func checkAbility(a Ability) error {
 	return nil
 }
 
-// check returns why the mana ability, written with its cost, can't be played, if it can't: it adds no mana, or its cost is more than {T} and sacrificing its permanent,
+// check returns why the mana ability can't be played, if it can't: it adds no mana, or its cost is more than {T} and sacrificing its permanent,
 // the only parts the engine pays for a mana ability yet.
 // TODO(#108): Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
 func (a ManaAbility) check() error {
-	if !a.Exists() {
+	if a.Kind == 0 {
 		return errors.New("a mana ability that adds no mana") // 605.1a
 	}
 	rest := a.Cost
 	rest.Tap, rest.SacrificeSelf = false, false
-	if rest != (Cost{}) || a.SacrificeSelf || !a.Cost.Tap && !a.Cost.SacrificeSelf {
-		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both, or that says sacrificing it outside its cost")
+	if rest != (Cost{}) || !a.Cost.Tap && !a.Cost.SacrificeSelf {
+		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both")
 	}
 	return nil
 }
@@ -231,38 +207,6 @@ func (rs *CastRules) CostNames() []string {
 		}
 	}
 	return names
-}
-
-// Check returns why the static abilities that are about casting spells can't be applied, if they can't: see [CastRules.Check];
-// the filter of one that changes what spells cost is a [CostFilter], which applies once X is chosen (601.2f) and may read it.
-// costs are the names of the alternative costs the card that has them has (118.9), which a filter may name.
-func (s *Statics) Check(costs ...string) error {
-	costs = append(s.Cast.CostNames(), costs...)
-	if err := s.Cast.Check(costs...); err != nil {
-		return fmt.Errorf("a static ability about casting spells: %w", err)
-	}
-	for i := range s.Layered {
-		if err := s.Layered[i].checkStatic(); err != nil {
-			return fmt.Errorf("static ability %d that modifies characteristics: %w", i, err)
-		}
-	}
-	for _, e := range s.Costs {
-		if e.Spells == nil {
-			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
-		}
-	}
-	for _, e := range s.TotalCosts {
-		if e.Spells == nil {
-			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
-		}
-	}
-	if err := checkEventReplacements(s.CounterReplacements); err != nil {
-		return err
-	}
-	if err := checkEventReplacements(s.ProliferateReplacements); err != nil {
-		return err
-	}
-	return checkReplacements(s.Replacements)
 }
 
 // isGainControl reports whether the modification is a [GainControl].
@@ -364,7 +308,7 @@ func checkMod(m Mod) error {
 		case ManaAbility, ActivatedAbility, nil:
 		}
 		return checkAbility(m.Ability)
-	case SetTypes, SetCreatureTypes, AddTypes, GainControl, LoseAll, AddToxic, AddHexproofFrom, AddManaAbility, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, GainControl, LoseAll, AddToxic, AddHexproofFrom, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }

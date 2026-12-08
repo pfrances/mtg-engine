@@ -1,28 +1,5 @@
 package model
 
-// Statics are the static abilities of a permanent that generate effects while it is on the battlefield, for as long as it has them (604.2, 611.3):
-// once it loses its abilities, every one of them stops at once (613.1f).
-type Statics struct {
-	// Cast are those that permit or prohibit casting spells (601.3): Lurrus, Drannith Magistrate.
-	// TODO(#121): the static abilities that generate rules modifications become [Continuous].Rules, the same types.
-	Cast CastRules
-	// Layered are those that modify the characteristics of objects, each in the layers it has a part in (613.1, 613.6): Opalescence's type and
-	// power and toughness, Dress Down's removal of abilities, Glorious Anthem's +1/+1.
-	Layered []Continuous
-	// Costs are those that change what spells cost (601.2f): Thalia.
-	Costs []SpellCostEffect
-	// TotalCosts are those that apply to the total cost of spells once it is determined (601.2f): Trinisphere.
-	TotalCosts []TotalCostEffect
-	// Replacements are those that replace zone changes, of any object (614.1): "If a card would be put into a graveyard from anywhere, exile it instead".
-	Replacements []Replacement
-	// CounterReplacements are those that replace counters being put on a permanent or player (122.6): Vorinclex's "put twice that many of each of those kinds of counters".
-	CounterReplacements []EventReplacement[ProposedCounters]
-	// ProliferateReplacements are those that replace a player proliferating (701.34): Tekuthal's "proliferate twice instead".
-	ProliferateReplacements []EventReplacement[ProposedProliferate]
-	// NoMaximumHandSize is "You have no maximum hand size" (402.2): a continuous effect that affects a game rule rather than objects (613.11), on the controller of the permanent.
-	NoMaximumHandSize bool
-}
-
 // Continuous is a continuous effect (611): what a static ability of a permanent generates while it is on the battlefield and has it (611.3), or a resolving spell or ability
 // creates through [Ctx.Create] (611.2). It modifies the characteristics and control of the objects of its Objects scope with Mods, and the rules of the game with Rules (613.11).
 // It has a part in each layer some of its Mods are in (613.1, 613.4, 613.6), applied there in the order of the list: Opalescence's [AddTypes] in layer 4 and its
@@ -36,7 +13,7 @@ type Statics struct {
 // which the engine doesn't compute the characteristics of the battlefield again for. A [Dynamic] value of a Mod reads the same.
 // A resolution's Objects is a [TheseObjects], or a Matching the engine turns into the objects it matches as the effect begins (611.2c), and its values are [Fixed] (611.2d).
 type Continuous struct {
-	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Statics.Check] enforces,
+	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Continuous.checkStatic] enforces,
 	// and has no Rules yet nor a [GainControl].
 	Objects Scope
 	Mods    []Mod

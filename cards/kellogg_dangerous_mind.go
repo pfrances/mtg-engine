@@ -12,15 +12,15 @@ func kelloggDangerousMind() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Mercenary"), Power: 3, Toughness: 2,
 		Keywords: model.NewKeywordSet(model.KeywordFirstStrike, model.KeywordHaste),
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.CreateTokens(model.TreasureToken(), 1) })).Paragraph(2),
+			model.ActivatedAbility{
+				Cost:         model.Cost{SacrificeN: model.SacrificeCost{N: 5, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Treasure")}}},
+				SorcerySpeed: true,
+				Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
+					ctx.Create(model.AsLongAs(youControlThis), model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
+				}),
+			},
 		},
-		Activated: []model.ActivatedAbility{{
-			Cost:         model.Cost{SacrificeN: model.SacrificeCost{N: 5, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Treasure")}}},
-			SorcerySpeed: true,
-			Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Create(model.AsLongAs(youControlThis), model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
-			}),
-		}},
 	})
 }

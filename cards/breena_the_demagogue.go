@@ -16,7 +16,7 @@ func breenaTheDemagogue() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird", "Warlock"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 3,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.WheneverThat(
 				model.PlayerAttacks(model.APlayer(), model.AnOpponent()).If(func(v model.View, attacks model.List[model.AttackerDeclared]) bool {
 					a, _ := attacks.First()

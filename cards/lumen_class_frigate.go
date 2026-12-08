@@ -9,13 +9,12 @@ func lumenClassFrigate() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Lumen-Class Frigate", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Spacecraft"),
-		Activated: []model.ActivatedAbility{model.Station()},
-		Statics: model.Statics{Layered: model.Stations(
+		Abilities: append([]model.Ability{model.Station()}, model.Stations(
 			model.StationSymbol{N: 2, Static: []model.Continuous{{
 				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.ControllerYou}},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
 			}}},
 			model.StationSymbol{N: 12, Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordLifelink), PT: &model.PT{Power: 3, Toughness: 5}},
-		)},
+		)...),
 	})
 }

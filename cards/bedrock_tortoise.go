@@ -12,12 +12,14 @@ func bedrockTortoise() *model.OracleCard {
 		Oracle: "During your turn, creatures you control have hexproof.\n" +
 			"Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.",
 		Subtypes: model.ListOf("Turtle"), Power: 0, Toughness: 6,
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{
-				Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou,
-				Where: func(v model.View, _ model.Object) bool { return v.Players()[0] == v.You() }, // during your turn
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou,
+					Where: func(v model.View, _ model.Object) bool { return v.Players()[0] == v.You() }, // during your turn
+				}},
+				Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordHexproof)}},
 			}},
-			Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordHexproof)}},
-		}}},
+		},
 	})
 }

@@ -9,7 +9,10 @@ func embraceOblivion() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Embrace Oblivion", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 		AdditionalCost: model.Cost{Sacrifice: &sacrifice},
-	}, model.On(model.TargetPermanent(where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool {
-		return o.Types.Has(model.CardTypeCreature) || o.Subtypes.Has("Spacecraft")
-	})), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) }))
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool {
+				return o.Types.Has(model.CardTypeCreature) || o.Subtypes.Has("Spacecraft")
+			})), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })},
+		},
+	})
 }

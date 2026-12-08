@@ -21,13 +21,15 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 	engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{
-				Types: flyers.Types, Keywords: flyers.Keywords,
-				Where: func(v model.View, _ model.Object) bool { return len(v.Permanents(flyers)) >= 2 },
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{
+					Types: flyers.Types, Keywords: flyers.Keywords,
+					Where: func(v model.View, _ model.Object) bool { return len(v.Permanents(flyers)) >= 2 },
+				}},
+				Mods: []model.Mod{model.LoseAll{}},
 			}},
-			Mods: []model.Mod{model.LoseAll{}},
-		}}},
+		},
 	}))
 	for _, id := range angels {
 		wantKeyword(t, g, id, engine.KeywordFlying, false, "a Serra Angel")
@@ -43,14 +45,16 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 	// "Creature cards in your hand have flash as long as you control a creature with flying."
 	academy := model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Zones: model.NewZoneSet(model.ZoneHand), Filter: model.ObjectFilter{Where: func(v model.View, o model.Object) bool {
-				return o.Owner == v.You() && len(v.Permanents(model.ObjectFilter{
-					Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
-				})) > 0
-			}}},
-			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Zones: model.NewZoneSet(model.ZoneHand), Filter: model.ObjectFilter{Where: func(v model.View, o model.Object) bool {
+					return o.Owner == v.You() && len(v.Permanents(model.ObjectFilter{
+						Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
+					})) > 0
+				}}},
+				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
+			}},
+		},
 	})
 
 	t.Run("flying_given_before_the_source_entered", func(t *testing.T) {
@@ -159,10 +163,12 @@ func citanulHierophantsCard() *model.OracleCard {
 		Name: "Citanul Hierophants", ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}},
 		Oracle: "Creatures you control have \"{T}: Add {G}.\"",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Druid"), Power: 3, Toughness: 2,
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
-			Mods:    []model.Mod{model.AddManaAbility{Ability: model.AddsMana(model.Mana{model.ColorGreen: 1})}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.AddsMana(model.Mana{model.ColorGreen: 1})}},
+			}},
+		},
 	})
 }
 
@@ -172,10 +178,12 @@ func cryptolithRiteCard() *model.OracleCard {
 		Name: "Cryptolith Rite", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}},
 		Oracle: "Creatures you control have \"{T}: Add one mana of any color.\"",
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.Continuous{{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
-			Mods:    []model.Mod{model.AddManaAbility{Ability: model.ManaAbility{Kind: model.ManaAbilityKindAnyColor}}},
-		}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor}}},
+			}},
+		},
 	})
 }
 
@@ -191,10 +199,10 @@ func piaNalaarCard() *model.OracleCard {
 			"{1}{R}: Target artifact creature gets +1/+0 until end of turn.\n" +
 			"{1}, Sacrifice an artifact: Target creature can't block this turn.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Artificer"), Power: 2, Toughness: 2,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Enters(model.This()), nothing).Paragraph(1)},
-		Activated: []model.ActivatedAbility{
-			{Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}}, Effect: nothing},
-			{Cost: model.Cost{Mana: model.Generic(1), SacrificeN: model.SacrificeCost{N: 1, Filter: &artifact}}, Effect: nothing},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}}, Effect: nothing},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.Generic(1), SacrificeN: model.SacrificeCost{N: 1, Filter: &artifact}}, Effect: nothing},
+			model.Whenever(model.Enters(model.This()), nothing).Paragraph(1),
 		},
 	})
 }

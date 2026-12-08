@@ -79,7 +79,7 @@ type addHexproofFrom struct{ colors model.Colors }
 
 func (addHexproofFrom) layer() layer { return layerAbility }
 
-// grant is [model.GrantAbility], and [model.AddManaAbility]: it adds the ability to the object's, keyed on who grants it and on index, its place among
+// grant is [model.GrantAbility]: it adds the ability to the object's, keyed on who grants it and on index, its place among
 // the modifications of the effect (607.5).
 type grant struct {
 	def   abilityDef
@@ -127,8 +127,6 @@ func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 		return addToxic{m.N}, true
 	case model.AddHexproofFrom:
 		return addHexproofFrom{m.Colors}, true
-	case model.AddManaAbility:
-		return grant{def: &manaDef{implicitTap(m.Ability)}, index: index}, true
 	case model.GrantAbility:
 		return grant{def: compileAbility(m.Ability, model.NewZoneSet(zoneBattlefield)), index: index}, true
 	case model.AddEnchant:

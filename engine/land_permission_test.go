@@ -97,7 +97,9 @@ func TestRule113_6_DressDownTakesAwayAPermissionToPlayLands(t *testing.T) {
 
 	courser := model.Permanent(model.CopiableValues{
 		Name: "Test Courser", Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
-		Statics: model.Statics{Cast: model.CastRules{PlayLands: []model.LandPermission{{From: model.ZoneLibrary, Lands: model.AnyCard}}}},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
+		},
 	})
 	g := mustNewMDFCGame(t, courser)
 	engine.PutOnTopOfLibrary(g, 0, "Mountain")

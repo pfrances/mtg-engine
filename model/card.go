@@ -32,24 +32,13 @@ type CopiableValues struct {
 	Partners []PartnerAbility
 
 	// Abilities are its abilities (113.1a), in the order printed: every kind of ability, which the engine reads from here.
-	// TODO(#108): the fields below that hold abilities move here.
 	Abilities []Ability
 
-	// Triggered are its triggered abilities (113.3c), in the order printed.
-	Triggered []TriggeredAbility
-
-	// Activated are its activated abilities (113.3b, 602.1) that aren't mana abilities, in the order printed.
-	Activated []ActivatedAbility
-
-	// ManaAbility is its "{T}: Add ..." mana ability (605.1a); the zero value is no mana ability.
-	ManaAbility ManaAbility
 	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): evoke, dash. Warp is a permission (Own).
 	AlternativeCosts []AlternativeCost
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".
 	Own CastRules
-	// Statics are its static abilities that apply while it is on the battlefield and has them (604.2, 611.3).
-	Statics Statics
 	// SelfGrants are what it gives itself as long as a condition holds, which function on the stack (113.6e): "This spell has flash as long as you control a Merfolk".
 	SelfGrants []SelfGrant
 	// Cast is what it does to its own cost as it is cast (601.2f); nil leaves the cost as it is.
@@ -63,16 +52,20 @@ type CopiableValues struct {
 	AdditionalCost Cost
 	// Replacements are the replacement effects its own abilities generate, which apply to it only, wherever it is (113.6b, 113.6h) while it has them (613.1f):
 	// [ExileInsteadOfGraveyard], [EntersTapped]. Each one's Applies says which of its zone changes it watches for.
-	// Those of a permanent that apply to other objects too are [Statics].Replacements.
+	// Those of a permanent that apply to other objects too are the Replacements of a [Static]'s [Continuous].
 	Replacements []Replacement
 
-	spell   Effect
-	isSpell bool // it is built as an instant or sorcery
+	isSpell bool // it is built as an instant or sorcery: the flag, not its Abilities, marks that, as [Permanent] keeps the SpellAbility of the values it is given
 }
 
-// Spell returns what the spell ability does (113.3a); ok is false for what isn't an instant or sorcery.
+// Spell returns what the spell ability does (113.3a); ok is false for what has none: what isn't an instant or sorcery.
 func (v *CopiableValues) Spell() (spell Effect, ok bool) {
-	return v.spell, v.isSpell
+	for _, a := range v.Abilities {
+		if s, ok := a.(SpellAbility); ok {
+			return s.Effect, true
+		}
+	}
+	return Effect{}, false
 }
 
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.
@@ -87,32 +80,26 @@ type OracleCard struct {
 // Permanent returns the card that becomes a permanent as it resolves (608.3a), which is the engine's to do: it has no spell ability (113.3a).
 // Its types are among the permanent types (110.4).
 func Permanent(v CopiableValues) *OracleCard {
-	v.spell, v.isSpell = Effect{}, false
+	v.isSpell = false
 	return newCard(v)
 }
 
-// Instant returns the instant whose spell ability (113.3a) has the effect.
-func Instant(v CopiableValues, spell Effect) *OracleCard {
-	return newSpell(v, CardTypeInstant, spell)
+// Instant returns the instant whose spell ability (113.3a) is the [SpellAbility] among its Abilities.
+func Instant(v CopiableValues) *OracleCard {
+	v.Types |= NewTypeSet(CardTypeInstant)
+	v.isSpell = true
+	return newCard(v)
 }
 
-// Sorcery returns the sorcery whose spell ability (113.3a) has the effect.
-func Sorcery(v CopiableValues, spell Effect) *OracleCard {
-	return newSpell(v, CardTypeSorcery, spell)
-}
-
-func newSpell(v CopiableValues, t CardType, spell Effect) *OracleCard {
-	v.Types |= NewTypeSet(t)
-	v.spell, v.isSpell = spell, true
+// Sorcery returns the sorcery whose spell ability (113.3a) is the [SpellAbility] among its Abilities.
+func Sorcery(v CopiableValues) *OracleCard {
+	v.Types |= NewTypeSet(CardTypeSorcery)
+	v.isSpell = true
 	return newCard(v)
 }
 
 func newCard(v CopiableValues) *OracleCard {
 	v.Partners = slices.Clone(v.Partners)
-	v.Triggered = slices.Clone(v.Triggered)
-	for i := range v.Triggered {
-		v.Triggered[i] = v.Triggered[i].printedIn(v.Oracle)
-	}
 	v.Abilities = slices.Clone(v.Abilities)
 	for i, a := range v.Abilities {
 		if t, ok := a.(TriggeredAbility); ok {
@@ -126,7 +113,6 @@ func newCard(v CopiableValues) *OracleCard {
 func (c *OracleCard) Front() CopiableValues {
 	v := c.faces[0]
 	v.Partners = slices.Clone(v.Partners)
-	v.Triggered = slices.Clone(v.Triggered)
 	v.Abilities = slices.Clone(v.Abilities)
 	return v
 }

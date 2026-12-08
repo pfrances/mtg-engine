@@ -103,21 +103,16 @@ const (
 )
 
 // ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.
-// As [CopiableValues].ManaAbility or in [AddManaAbility], it is "{T}: Add ...", its cost {T} and, with SacrificeSelf, sacrificing its permanent; in [CopiableValues].Abilities
-// or a [GrantAbility], its cost is Cost.
-// TODO(#108): Cost becomes its only cost once the cards are written with Abilities.
+// It is an element of [CopiableValues].Abilities or a [GrantAbility].
 type ManaAbility struct {
-	// Cost is its cost, in Abilities or a GrantAbility: {T} is Cost.Tap. The engine pays only {T} and sacrificing its permanent yet.
+	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a). The engine pays only those two yet.
 	Cost   Cost
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
 	Damage int  // the damage it deals to its controller as it adds the mana
-	// SacrificeSelf is "{T}, Sacrifice this permanent: Add ..." (605.1a, 701.21a): its controller sacrifices the permanent as they pay, once it is tapped.
-	SacrificeSelf bool
 }
 
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.
-func AddsMana(mana Mana) ManaAbility { return ManaAbility{Kind: ManaAbilityKindFixed, Mana: mana} }
-
-// Exists reports whether it is a mana ability, that is whether it isn't the zero value.
-func (a ManaAbility) Exists() bool { return a.Kind != 0 }
+func AddsMana(mana Mana) ManaAbility {
+	return ManaAbility{Cost: Cost{Tap: true}, Kind: ManaAbilityKindFixed, Mana: mana}
+}

@@ -80,11 +80,6 @@ type AddHexproofFrom struct{ Colors Colors }
 
 func (AddHexproofFrom) isMod() {}
 
-// AddManaAbility gives the object the "{T}: Add ..." mana ability (605.1a) besides its own (613.1f): "Lands you control have '{T}: Add one mana of any color.'".
-type AddManaAbility struct{ Ability ManaAbility }
-
-func (AddManaAbility) isMod() {}
-
 // AddEnchant gives the object the enchant ability (702.5a) that says what it can enchant (613.1f): "gains enchant creature".
 type AddEnchant struct{ Enchants ObjectFilter }
 

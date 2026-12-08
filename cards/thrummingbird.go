@@ -9,7 +9,7 @@ func thrummingbird() *model.OracleCard {
 		Oracle: "Flying\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bird", "Horror"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(model.Ctx.Proliferate)).Paragraph(2),
 		},
 	})

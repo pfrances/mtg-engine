@@ -13,8 +13,10 @@ func susanForeman() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(model.SubtypeTimeLord), Power: 1, Toughness: 1,
 		Oracle: "If you would planeswalk, instead look at the top two cards of your planar deck, put one on the bottom of your planar deck and the other on top, then planeswalk.\n" +
 			"{T}: Add {G}.\nDoctor's companion (You can have two commanders if the other is the Doctor.)",
-		ManaAbility: model.AddsMana(one(green)),
-		Partners:    []model.PartnerAbility{model.DoctorsCompanion()},
+		Partners: []model.PartnerAbility{model.DoctorsCompanion()},
+		Abilities: []model.Ability{
+			model.AddsMana(one(green)),
+		},
 	})
 }
 

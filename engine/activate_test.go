@@ -9,19 +9,26 @@ import (
 	"mtg-engine/model"
 )
 
-// contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", before its enters ability: the abilities of a card are its mana ability, its activated abilities, then its triggered ones.
-const contagionEngineProliferate = 0
+// contagionEngineProliferate is the index of Contagion Engine's activated ability "{4}, {T}: Proliferate twice", after its enters ability: the abilities of a card are in the order printed.
+const contagionEngineProliferate = 1
 
 // mustActivate puts the mana in the pool of the permanent's controller, then has them activate its first ability, which has no target.
 func mustActivate(t *testing.T, g *engine.Game, id engine.ObjectID, mana ...engine.Color) {
+	t.Helper()
+
+	mustActivateAbility(t, g, id, 0, mana...)
+}
+
+// mustActivateAbility puts the mana in the pool of the permanent's controller, then has them activate its ability of the index, which has no target.
+func mustActivateAbility(t *testing.T, g *engine.Game, id engine.ObjectID, ability int, mana ...engine.Color) {
 	t.Helper()
 
 	p, _ := g.Controller(id)
 	for _, c := range mana {
 		engine.AddMana(g, p, c)
 	}
-	if err := g.ActivateAbility(p, id, 0, engine.CastChoices{}); err != nil {
-		t.Fatalf("ActivateAbility(%d, %s, 0) returned unexpected error: %v", p, g.Name(id), err)
+	if err := g.ActivateAbility(p, id, ability, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(%d, %s, %d) returned unexpected error: %v", p, g.Name(id), ability, err)
 	}
 }
 
@@ -40,7 +47,7 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 	engine.GivePoisonCounters(g, 1, 1)
 
-	mustActivate(t, g, contagion, fourColorless()...)
+	mustActivateAbility(t, g, contagion, contagionEngineProliferate, fourColorless()...)
 
 	stack := g.Stack()
 	if len(stack) != 1 || g.Source(stack[0]) != contagion {
@@ -85,7 +92,7 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 			return engine.PutOntoBattlefield(g, 1, "Contagion Engine"), contagionEngineProliferate
 		}},
 		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
-			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 1
+			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 0
 		}},
 		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 2
@@ -134,7 +141,9 @@ func healerWith(keywords model.KeywordSet) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Test Healer", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: keywords, Power: 1, Toughness: 1,
-		Activated: []model.ActivatedAbility{{Cost: model.Cost{Tap: true}, Effect: gainLife(1)}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: gainLife(1)},
+		},
 	})
 }
 
@@ -184,7 +193,7 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrSummoningSick) {
 		t.Errorf("ActivateAbility(0, Test Healer) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
 	}
-	mustActivate(t, g, contagion, fourColorless()...)
+	mustActivateAbility(t, g, contagion, contagionEngineProliferate, fourColorless()...)
 
 	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
 	mustActivate(t, g, healer)
@@ -197,7 +206,9 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Totem", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Activated: []model.ActivatedAbility{{Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effect: gainLife(1)}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effect: gainLife(1)},
+		},
 	})
 	g := mustNewGameInMainPhase(t)
 	totem := mustCastDef(t, g, def)
@@ -218,7 +229,9 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 func artifactWithCost(c model.Cost) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Test Relic", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Activated: []model.ActivatedAbility{{Cost: c, Effect: drawACard()}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: c, Effect: drawACard()},
+		},
 	})
 }
 
@@ -266,7 +279,9 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Wand", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Activated: []model.ActivatedAbility{{Cost: model.Cost{Tap: true}, Effect: loseLifeOfTargetOpponent()}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: loseLifeOfTargetOpponent()},
+		},
 	})
 	g := mustNewGameInMainPhase(t)
 	wand := mustCastDef(t, g, def)
@@ -302,7 +317,9 @@ func TestRule602_2b_TargetsAreAnnouncedBeforeTheCostIsChecked(t *testing.T) {
 
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Activated: []model.ActivatedAbility{{Cost: model.Cost{Mana: engine.ManaCost{Generic: 4}, Tap: true}, Effect: loseLifeOfTargetOpponent()}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{Mana: engine.ManaCost{Generic: 4}, Tap: true}, Effect: loseLifeOfTargetOpponent()},
+		},
 	})
 	for _, tc := range []struct {
 		name    string
@@ -376,10 +393,12 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Font", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Activated: []model.ActivatedAbility{{
-			Cost:   model.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}},
-			Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }),
-		}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost:   model.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}},
+				Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }),
+			},
+		},
 	})
 	g := mustNewGameInMainPhase(t)
 	font := mustCastDef(t, g, def)
@@ -428,7 +447,10 @@ func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact), ManaAbility: model.AddsMana(engine.Mana{engine.ColorGreen: 1}),
+		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.AddsMana(engine.Mana{engine.ColorGreen: 1}),
+		},
 	})
 	g := mustNewGameInMainPhase(t)
 	talisman := mustCastDef(t, g, def)
@@ -470,13 +492,15 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
-		Activated: []model.ActivatedAbility{{
-			Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
-			Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Destroy(targets...)
-				ctx.GainLife(3, ctx.You())
-			}),
-		}},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
+				Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+					ctx.Destroy(targets...)
+					ctx.GainLife(3, ctx.You())
+				}),
+			},
+		},
 	})
 	g := mustNewGameInMainPhase(t)
 	rod := mustCastDef(t, g, def)
@@ -511,8 +535,10 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 
 	def := model.Permanent(model.CopiableValues{
 		Name: "Test Martyr", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
-		Activated: []model.ActivatedAbility{{Cost: model.Cost{SacrificeSelf: true}, Effect: drawACard()}},
-		Triggered: []model.TriggeredAbility{model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.ControllerYou})), gainLife(2))},
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{SacrificeSelf: true}, Effect: drawACard()},
+			model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.ControllerYou})), gainLife(2)),
+		},
 	})
 	g := mustNewGameInMainPhase(t)
 	martyr := mustCastDef(t, g, def, engine.ColorBlack)

@@ -9,7 +9,7 @@ func voidwingHybrid() *model.OracleCard {
 		Oracle: "Flying\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen you proliferate, return this card from your graveyard to your hand.",
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Bat"),
 		Keywords: model.NewKeywordSet(model.KeywordFlying), Toxic: 1, Power: 2, Toughness: 1,
-		Triggered: []model.TriggeredAbility{
+		Abilities: []model.Ability{
 			model.Whenever(model.Proliferate(model.You()), model.Do(func(ctx model.Ctx) {
 				ctx.ReturnToHand(ctx.Source())
 			})).Paragraph(3).

@@ -506,7 +506,9 @@ func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
 	striker := mustCastDef(t, g, model.Permanent(model.CopiableValues{
 		Name: "Test Striker", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
 		Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike, engine.KeywordHaste), Power: 1, Toughness: 1,
-		Triggered: []model.TriggeredAbility{model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.LoseLife(1, ctx.Opponents()...) }))},
+		Abilities: []model.Ability{
+			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.LoseLife(1, ctx.Opponents()...) })),
+		},
 	}), engine.ColorGreen)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
