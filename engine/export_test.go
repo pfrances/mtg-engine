@@ -416,3 +416,15 @@ func VerifyAtEnd(g *Game) { g.verifiedAtEnd = true }
 
 // VerifyNow does the acts since the game was kept again, as Config.Verify does after each act, and has it told if they come to another game.
 func VerifyNow(g *Game) { g.verify() }
+
+// ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (abilityKey) they are (113.2c, 607.5).
+func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
+	keys := map[abilityKey]bool{}
+	for _, h := range g.characteristics(id).abilities {
+		if _, ok := h.def.(*manaDef); ok {
+			total++
+			keys[h.key] = true
+		}
+	}
+	return total, len(keys)
+}

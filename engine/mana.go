@@ -244,7 +244,7 @@ func (g *Game) manaAvailable(p PlayerID) []manaSource {
 		var options []manaOption
 		for i, h := range g.characteristics(id).abilities {
 			a, ok := h.def.(*manaDef)
-			if !ok || irreversible(a) || !a.Cost.Tap { // a reversible one taps its permanent: [model.ManaAbility]'s Check
+			if !ok || irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check
 				continue
 			}
 			for color := Color(0); color <= ColorColorless; color++ {

@@ -81,3 +81,18 @@ func TestRule613_7_DressDownRemovesTheAbilityFireWhipGives(t *testing.T) {
 		t.Errorf("abilities of Fire Whip to activate = %v, want %v: its own sacrifice ability", got, want)
 	}
 }
+
+// TestRule607_5_TwoChromaticLanternsGiveALandTwoManaAbilitiesOfTheirOwn checks 113.2c, 607.5: each Chromatic Lantern grants "{T}: Add one mana of any color" to a Forest,
+// which has its own mana ability too, so the Forest has three mana abilities, each a distinct instance.
+func TestRule607_5_TwoChromaticLanternsGiveALandTwoManaAbilitiesOfTheirOwn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+	forest := engine.PutOntoBattlefield(g, 0, "Forest")
+
+	if total, distinct := engine.ManaAbilityKeys(g, forest); total != 3 || distinct != 3 {
+		t.Errorf("the Forest has %d mana abilities of %d distinct instances, want 3 of 3", total, distinct)
+	}
+}

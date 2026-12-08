@@ -24,7 +24,7 @@ var ErrIllegalModes = errors.New("illegal choice of modes")
 
 // announce returns the choices the player makes for the spell they cast or the ability they activate, as it keeps them, or why they aren't legal (601.2b-c).
 // Nothing changes them, as the act they are of holds them too.
-// The source is the card cast, or the source of the ability, which is [noAbility] for a spell that targets nothing.
+// The source is the card cast, or the source of the ability, and the ability is [noAbility] for a spell whose card has no spell ability.
 func (g *Game) announce(source ObjectID, ability onStack, choices CastChoices, p PlayerID) (CastChoices, error) {
 	v := g.view(source, p)
 	v.x = choices.X

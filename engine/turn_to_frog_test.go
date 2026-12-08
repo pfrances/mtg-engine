@@ -3,6 +3,7 @@ package engine_test
 // Turn to Frog: "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1." (611.2a, 613.1d, 613.1f, 613.4b, 613.6)
 
 import (
+	"reflect"
 	"testing"
 
 	"mtg-engine/engine"
@@ -143,4 +144,24 @@ func TestCreateRefusesModificationsWithoutObjects(t *testing.T) {
 		}
 	}()
 	engine.Create(g, angel, 1, model.UntilEndOfTurn, model.Continuous{Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+}
+
+// TestRule613_1f_ThaliaTurnedToAFrogStopsTaxingNoncreatureSpells checks 613.1f, 604.2: no permanent has a static ability that applies in a layer, yet Turn to Frog's loss of
+// all abilities takes away Thalia's "Noncreature spells cost {1} more to cast": a second Turn to Frog costs {1}{U}, not {2}{U}.
+func TestRule613_1f_ThaliaTurnedToAFrogStopsTaxingNoncreatureSpells(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	thalia := engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
+	engine.PutInHand(g, 0, "Turn to Frog")
+	if offers := castOffers(g, 0, "Turn to Frog"); len(offers) != 1 || !reflect.DeepEqual(offers[0].Cost, manaCost(2, U)) {
+		t.Fatalf("offers to cast Turn to Frog with Thalia on the battlefield = %v, want one at {2}{U}", offers)
+	}
+
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(thalia))}, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+	resolveStack(t, g)
+
+	if offers := castOffers(g, 0, "Turn to Frog"); len(offers) != 1 || !reflect.DeepEqual(offers[0].Cost, manaCost(1, U)) {
+		t.Errorf("offers to cast Turn to Frog with Thalia a Frog = %v, want one at {1}{U}: she lost all abilities", offers)
+	}
 }

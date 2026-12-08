@@ -480,7 +480,7 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 
 // hasNoMaximumHandSize reports whether a rule in force gives the player no maximum hand size (402.2, 613.11): a static ability in force of a permanent they control,
 // which one that has lost its abilities doesn't have (613.1f), or a resolution's effect for which they are "you".
-// TODO: a rule about the hand size of other players than its "you" (Jin-Gitaxias, Core Augur), with the order of 613.11.
+// TODO(#127): a rule about the hand size of other players than its "you" (Jin-Gitaxias, Core Augur), with the order of 613.11.
 func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
 	noMaximum := func(rules []model.ScopedRulesMod) bool {
 		return slices.ContainsFunc(rules, func(r model.ScopedRulesMod) bool {

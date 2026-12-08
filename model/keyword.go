@@ -44,7 +44,10 @@ const (
 
 // Listed reports whether the keyword is an activated or triggered ability, each instance of which counts (113.2c, 702.1): the ability is an entry of a list of abilities
 // that says it is the keyword, not a bit of a [KeywordSet], where instances would be one.
-func (k Keyword) Listed() bool { return k == KeywordEquip || k == KeywordStation }
+func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
+
+// listedKeywords are the keywords that are [Keyword.Listed].
+var listedKeywords = NewKeywordSet(KeywordEquip, KeywordStation)
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64

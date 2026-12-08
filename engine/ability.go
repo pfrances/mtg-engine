@@ -3,6 +3,7 @@ package engine
 import (
 	"cmp"
 	"iter"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -148,14 +149,17 @@ func (g *Game) staticsInForce() []staticInForce {
 	return statics
 }
 
-// changesAbilities reports whether a resolution's effect adds or removes abilities (613.1f).
+// changesAbilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b).
 func (g *Game) changesAbilities() bool {
 	for i := range g.effects {
 		if p := &g.effects[i].parts; p.loses || p.grants {
 			return true
 		}
 	}
-	return false
+	return slices.ContainsFunc(g.battlefield, func(id ObjectID) bool {
+		p := g.objects[id].becomes
+		return p != nil && (p.loses || p.grants)
+	})
 }
 
 // onStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does

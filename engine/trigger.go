@@ -37,9 +37,8 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	// ability is what it is on the stack: its source's triggered ability, or [noAbility]; key is which of its source's abilities it is (607), zero for none.
+	// ability is what it is on the stack: its source's triggered ability, or [noAbility].
 	ability onStack
-	key     abilityKey
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
@@ -165,7 +164,7 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 			if !ok || !a.zones.Has(s.zone) || a.t.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
-			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a, key: h.key}
+			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
 			found = append(found, g.triggers(&b, s, t, a.t)...)
 		}
 	}

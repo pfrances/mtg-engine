@@ -259,7 +259,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 func (g *Game) layersChanged() { g.generation++ }
 
 // anyLayerSources reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-// ([model.Statics].Layered, or a grant to itself): while none does, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
+// (a [model.Continuous] with Mods, or a grant to itself): while none does, an object's characteristics depend on no other object's, and [Game.characteristics] computes them alone.
 // It is deduced from the battlefield as it is, once for each generation of the game ([Game.layersChanged]), so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 func (g *Game) anyLayerSources() bool {

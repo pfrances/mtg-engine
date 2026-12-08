@@ -96,6 +96,8 @@ func (g *Game) fingerprint() string {
 }
 
 // write writes what the value holds, through pointers, but not what is code, nor the definitions of cards, which nothing changes.
+// A face is written in full where it is data, as the copied face of a permanent, which a copy effect builds as the game goes;
+// the face an [abilityKey] names is written as its name, because the abilities of that face refer to it.
 func write(s *strings.Builder, v reflect.Value) {
 	switch v.Kind() { //nolint:exhaustive // every other kind is written as it is
 	case reflect.Func:
@@ -103,7 +105,7 @@ func write(s *strings.Builder, v reflect.Value) {
 		switch {
 		case v.IsNil():
 			s.WriteString("nil")
-		case v.Type() == reflect.TypeFor[*entry]() || v.Type() == reflect.TypeFor[*face]():
+		case v.Type() == reflect.TypeFor[*entry]():
 			s.WriteString(v.Elem().FieldByName("Name").String())
 		case v.Type() == reflect.TypeFor[onStack]() || v.Type() == reflect.TypeFor[abilityDef]():
 			s.WriteString("an ability")
@@ -115,8 +117,16 @@ func write(s *strings.Builder, v reflect.Value) {
 		}
 	case reflect.Struct:
 		s.WriteByte('{')
-		for _, field := range v.Fields() {
-			write(s, field)
+		for f, field := range v.Fields() {
+			if v.Type() == reflect.TypeFor[abilityKey]() && f.Name == "face" {
+				if field.IsNil() {
+					s.WriteString("nil")
+				} else {
+					s.WriteString(field.Elem().FieldByName("Name").String())
+				}
+			} else {
+				write(s, field)
+			}
 			s.WriteByte(' ')
 		}
 		s.WriteByte('}')

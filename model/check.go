@@ -177,7 +177,7 @@ func checkAbility(a Ability) error {
 
 // check returns why the mana ability, written with its cost, can't be played, if it can't: it adds no mana, or its cost is more than {T} and sacrificing its permanent,
 // the only parts the engine pays for a mana ability yet.
-// TODO: Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
+// TODO(#108): Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
 func (a ManaAbility) check() error {
 	if !a.Exists() {
 		return errors.New("a mana ability that adds no mana") // 605.1a
@@ -220,7 +220,7 @@ func castRulesOf(mods []ScopedRulesMod) CastRules {
 }
 
 // listed reports whether the set holds a keyword that is an activated or triggered ability ([Keyword.Listed]).
-func listed(s KeywordSet) bool { return s.Has(KeywordEquip) || s.Has(KeywordStation) }
+func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
 
 // CostNames returns the names of the alternative costs the permissions give (118.9), which a filter may name: "using its warp ability".
 func (rs *CastRules) CostNames() []string {
