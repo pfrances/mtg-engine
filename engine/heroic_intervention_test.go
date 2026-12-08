@@ -38,3 +38,18 @@ func TestRule611_2c_HeroicInterventionGivesTheKeywordsToThePermanentsYouControlW
 		t.Errorf("Permanents(0) names = %q, want %q: Heartless Act destroyed nothing", got, want)
 	}
 }
+
+// TestRule611_2c_HeroicInterventionGivesTheKeywordsToPermanentsThatAreNotCreatures checks 611.2c, 702.11b: "Permanents you control" are all of them, a noncreature permanent too:
+// Chromatic Lantern has hexproof and indestructible once Heroic Intervention has resolved.
+func TestRule611_2c_HeroicInterventionGivesTheKeywordsToPermanentsThatAreNotCreatures(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
+	mustCastWithFloatingMana(t, g, 0, "Heroic Intervention", engine.ColorGreen, engine.ColorColorless)
+	passAll(g)
+
+	if !engine.HasKeyword(g, lantern, engine.KeywordHexproof) || !engine.HasKeyword(g, lantern, engine.KeywordIndestructible) {
+		t.Errorf("Chromatic Lantern lacks hexproof or indestructible once Heroic Intervention resolved, want both")
+	}
+}
