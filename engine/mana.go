@@ -410,13 +410,18 @@ func (g *Game) checkAffordable(p PlayerID, id ObjectID, cost Cost, x int) error 
 
 // payWithManaAbilities has player p pay for the object, a spell or an ability with this cost, with the value x announced for X (601.2b, 601.2g-h): they announce the Phyrexian mana symbols,
 // then activate mana abilities while the mana in their pool doesn't pay the cost, and the cost is checked. It returns the cost as announced, and, if they can't pay it,
-// the reason as a [CastError], the game being as it was before they activated any mana ability. It is the one payment of a spell cast with priority or as another resolves, and of an activated ability.
+// the reason as a [CastError]. It is the one payment of a spell cast with priority or as another resolves, of an activated ability, and of a cost an effect asks for as it resolves
+// ([Game.payDuringResolution]); the caller then pays the cost returned ([Game.payCost]).
+// Only a payment that is never undone, the one during a resolution, has irreversibleToo: the player may activate [irreversible] mana abilities for it, and the mana abilities activated
+// stay activated if they can't pay. For any other, a cast or an activation that may turn out illegal, the game is as it was before they activated any mana ability if they can't pay.
 // The caller has checked that the cost is affordable ([Game.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
-func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost Cost, x int) (Cost, error) {
-	cost = g.announcePhyrexian(p, id, cost, x, withoutTapped(g.manaAvailable(p), id, cost))
-	undo := g.activateManaAbilities(p, id, cost, x, false)
+func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost Cost, x int, irreversibleToo bool) (Cost, error) {
+	cost = g.announcePhyrexian(p, id, cost, x, withoutTapped(g.manaSources(p, irreversibleToo), id, cost))
+	undo := g.activateManaAbilities(p, id, cost, x, irreversibleToo)
 	if err := g.checkCostAtStage(p, id, cost, x, nil); err != nil {
-		undo()
+		if !irreversibleToo {
+			undo()
+		}
 		return cost, err
 	}
 	return cost, nil
@@ -458,13 +463,12 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 }
 
 // payDuringResolution has player p pay the cost, which they can and chose to, as the spell or ability resolves (117.1d, 118.12a): they announce its Phyrexian mana symbols,
-// X being 0, then activate any mana abilities they can (605.3a), irreversible ones too, and pay it as a cast does ([Game.payCost]). It reports whether they paid:
+// X being 0, then activate any mana abilities they can (605.3a), irreversible ones too, and pay it as a cast does ([Game.payWithManaAbilities], [Game.payCost]). It reports whether they paid:
 // they don't if they stop activating mana abilities before their pool can pay it, and nothing is undone then, the mana they added staying in their pool (106.4).
 // The object is the one resolving.
 func (g *Game) payDuringResolution(p PlayerID, id ObjectID, cost Cost) bool {
-	cost = g.announcePhyrexian(p, id, cost, 0, g.manaSources(p, true))
-	g.activateManaAbilities(p, id, cost, 0, true)
-	if g.checkCost(p, id, cost, 0, nil) != nil {
+	cost, err := g.payWithManaAbilities(p, id, cost, 0, true)
+	if err != nil {
 		return false
 	}
 	g.payCost(p, id, cost, 0)

@@ -107,7 +107,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if err = g.checkAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	cost, err = g.payWithManaAbilities(p, id, cost, choices.X) // 601.2b, 601.2g
+	cost, err = g.payWithManaAbilities(p, id, cost, choices.X, false) // 601.2b, 601.2g
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}

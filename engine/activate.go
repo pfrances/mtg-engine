@@ -97,7 +97,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
 	cost := g.announceCounters(p, id, a.cost) // the counters it removes are named as the ability is activated (602.2b)
-	cost, err = g.payWithManaAbilities(p, id, cost, choices.X)
+	cost, err = g.payWithManaAbilities(p, id, cost, choices.X, false)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
