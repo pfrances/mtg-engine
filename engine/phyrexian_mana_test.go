@@ -619,3 +619,79 @@ func TestRule115_1_SkrelvsAbilityCantTargetSkrelv(t *testing.T) {
 		t.Errorf("ManaInPool(0, W) = %d, want 1: nothing was paid", got)
 	}
 }
+
+// TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor checks 601.2b, 601.2f, 118.3, and #133: Porcelain Legionnaire, {2}{W/P}, with no mana in the pool is refused for it
+// whether the chooser waits or not, and the game is not left waiting on how to pay the {W/P}.
+func TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		chooser engine.Chooser
+	}{
+		{name: "immediate_chooser", chooser: engine.DefaultChooser{}},
+		{name: "waiting_chooser", chooser: waiter{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, tc.chooser)
+			legionnaire := engine.PutInHand(g, 0, "Porcelain Legionnaire")[0]
+
+			if err := g.CastSpell(0, legionnaire, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+				t.Errorf("CastSpell(0, Porcelain Legionnaire) with no mana error = %v, want %v", err, engine.ErrNotEnoughMana)
+			}
+			if c, ok := g.Waiting(); ok {
+				t.Errorf("Waiting() = %+v, want no choice: the cast was refused", c)
+			}
+			if got := g.Hand(0); !slices.Contains(got, legionnaire) {
+				t.Errorf("Hand(0) = %v, want it to hold Porcelain Legionnaire: the cast was refused", got)
+			}
+		})
+	}
+}
+
+// TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce checks 601.2b, 119.4, and #133: with 3 life, {1} and {B}, a player who has the game wait and pays both of Dismember's {B/P} with life
+// is refused for the life, which the answer to the second choice shows: Answer returns the refusal the immediate chooser's CastSpell does, not [engine.ErrNotDeterministic], the game doesn't wait on,
+// and nothing was paid.
+func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, waiter{})
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	spell := engine.PutInHand(g, 0, "Dismember")[0]
+	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, B)
+	engine.SetLife(g, 0, 3)
+	answerWithLife := func() error {
+		c, ok := g.Waiting()
+		if !ok {
+			t.Fatalf("Waiting() = none, want the choice of how to pay a {B/P}")
+		}
+		return g.Answer([]int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })})
+	}
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
+	}
+	if err := answerWithLife(); err != nil {
+		t.Fatalf("Answer(life) the first time returned unexpected error: %v", err)
+	}
+	err := answerWithLife()
+	if !errors.Is(err, engine.ErrNotEnoughLife) || errors.Is(err, engine.ErrNotDeterministic) {
+		t.Errorf("Answer(life) the second time error = %v, want %v and not %v", err, engine.ErrNotEnoughLife, engine.ErrNotDeterministic)
+	}
+	if c, ok := g.Waiting(); ok {
+		t.Errorf("Waiting() = %+v, want no choice: the cast was refused", c)
+	}
+	if got := g.Hand(0); !slices.Contains(got, spell) {
+		t.Errorf("Hand(0) = %v, want it to hold Dismember: the cast was refused", got)
+	}
+	if got, want := g.Life(0), 3; got != want {
+		t.Errorf("Life(0) = %d, want %d: nothing was paid", got, want)
+	}
+	if got := g.ManaInPool(0, B); got != 1 {
+		t.Errorf("ManaInPool(0, B) = %d, want 1: nothing was paid", got)
+	}
+}

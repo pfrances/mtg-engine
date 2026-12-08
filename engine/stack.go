@@ -105,18 +105,17 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if mode.duringResolution {
 		sources = g.manaAvailable(p) // the player may activate mana abilities to pay (601.2g)
 	}
+	if err := g.checkCost(p, id, cost, choices.X, sources); err != nil { // before any choice is waited for: a cost that can't be paid any way is refused as soon as it is known
+		return fmt.Errorf("casting %s: %w", g.label(id), refused(costStage(err), err))
+	}
 	cost = g.announcePhyrexian(p, id, cost, choices.X, sources) // 601.2b
 	undo := func() {}
 	if mode.duringResolution {
 		undo = g.activateManaAbilities(p, id, cost, choices.X) // 601.2g; with priority, the player did so before casting
 	}
-	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil {
+	if err := g.checkCost(p, id, cost, choices.X, nil); err != nil { // the ways announced can still be unpayable, as with life for both of two symbols
 		undo()
-		stage := CastStagePayment
-		if errors.Is(err, ErrIllegalX) {
-			stage = CastStageCost // X for a total cost without X (107.3)
-		}
-		return fmt.Errorf("casting %s: %w", g.label(id), refused(stage, err))
+		return fmt.Errorf("casting %s: %w", g.label(id), refused(costStage(err), err))
 	}
 	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil {
 		undo()
@@ -124,6 +123,14 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	g.putOnStack(p, cand, choices, cost, mode)
 	return nil
+}
+
+// costStage returns the stage of casting at which [Game.checkCost] refuses a cost with the error.
+func costStage(err error) CastStage {
+	if errors.Is(err, ErrIllegalX) {
+		return CastStageCost // X for a total cost without X (107.3)
+	}
+	return CastStagePayment
 }
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),

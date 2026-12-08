@@ -174,6 +174,9 @@ func (g *Game) Answer(chosen []int) error {
 	g.unreplayable = unreplayable
 	g.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
 	if err := g.redo(); err != nil {
+		if !errors.Is(err, ErrNotDeterministic) {
+			return err // the act answered is refused, as it would have been had the choices been made at once: it changed nothing, and the game doesn't wait
+		}
 		g.journal, g.waiting = j, waited
 		return err
 	}
@@ -194,11 +197,14 @@ func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 func (g *Game) redo() error {
 	j := &g.journal
 	for i, do := range j.acts {
-		answered := len(j.answers)
+		answered, first := len(j.answers), j.next
 		err := g.run(do)
 		switch {
 		case g.diverged != nil:
 			return g.diverged
+		case err != nil && i == len(j.acts)-1:
+			j.acts, j.answers = j.acts[:i:i], j.answers[:first:first] // the act answered is refused after the choices made in it: it is out of the journal, as [Game.act] has it for one refused at once
+			return err
 		case err != nil:
 			return fmt.Errorf("doing an act again: %w: %w", ErrNotDeterministic, err)
 		case i < len(j.acts)-1 && (g.waiting != nil || len(j.answers) > answered):

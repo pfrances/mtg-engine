@@ -17,7 +17,7 @@ import (
 // BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that they are played.
 // The harness is test-only for now: a simulator in a package of its own would take it over.
 //
-// Two engine bugs found by playing shaped it. #133: a cast refused after a choice the game waited for leaves the game waiting, so the cards with Phyrexian mana, whose payment is refused then, are left out of the decks.
+// Two engine bugs found by playing shaped it. #133: a cast refused after a choice the game waited for leaves the game waiting, which the cards with Phyrexian mana showed, and is fixed.
 // #134: a cast that [engine.Action.Payable] allows can be refused by paying with priority, so the agent taps all its permanents and tries again, and counts the casts still refused (refusedCasts).
 
 const (
@@ -77,7 +77,7 @@ func simulatedLibraries(all []*model.OracleCard, players, size int) [][]string {
 }
 
 // simulationLegal reports whether the card may be in a deck of the color identity: within it (903.4), and not a land (the decks have basic ones), nor a card with another way to cast
-// (split, adventure, modal double-faced: the agent casts the front only), nor one with Phyrexian mana (#133), nor one of simulationExcluded.
+// (split, adventure, modal double-faced: the agent casts the front only), nor one of simulationExcluded.
 func simulationLegal(card *model.OracleCard, identity model.Colors) bool {
 	f := card.Front()
 	return !f.Types.Has(model.CardTypeLand) && len(card.Forms()) == 0 && f.ColorIdentity()&^identity == 0 &&
