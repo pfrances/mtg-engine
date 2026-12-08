@@ -620,8 +620,8 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 
 // TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword that is an activated ability as a bit (702.1); a mana ability whose cost
-// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; a grant of a spell ability, of a triggered ability, which the engine
-// doesn't look for yet, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
+// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
+// doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
 // a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
 // and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
@@ -682,7 +682,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_mana_ability", card: artifact(grants(mana))},
 		{name: "grant_of_a_rule", card: artifact(grants(ruling(model.ScopedRulesMod{Mod: anyCost})))},
 		{name: "grant_of_a_spell_ability", card: artifact(grants(model.SpellAbility{Effect: model.Do(nothing)})), wantErr: true},
-		{name: "grant_of_a_triggered_ability", card: artifact(grants(trigger)), wantErr: true},
+		{name: "grant_of_a_triggered_ability", card: artifact(grants(trigger))},
+		{name: "grant_of_a_triggered_ability_off_the_battlefield", card: artifact(grants(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.ZoneGraveyard))), wantErr: true},
 		{name: "grant_of_a_layered_static_ability", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.LoseAll{}}}}))},
 		{name: "grant_of_a_static_ability_that_gives_a_keyword", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}))},
 		{name: "grant_of_a_static_ability_that_changes_types", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})), wantErr: true},

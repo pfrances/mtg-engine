@@ -335,11 +335,10 @@ func checkReplacementEffect(r ReplacementEffect) error {
 }
 
 // checkMod returns why a static ability can't have the modification, if it can't: a keyword that is an activated or triggered ability isn't given as a bit (702.1),
-// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability, which the engine doesn't look for
-// among those granted. A static ability granted is generated in layer 6, where it is gained (613.1f), so it may modify characteristics in layers 6 and 7 only,
-// and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn, which the key of an instance can't name (607.5),
-// nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only.
-// TODO(#121): grant a triggered ability.
+// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability that functions off the battlefield,
+// where the engine looks for the triggered abilities printed on cards only. A static ability granted is generated in layer 6, where it is gained (613.1f),
+// so it may modify characteristics in layers 6 and 7 only, and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn,
+// which the key of an instance can't name (607.5), nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only.
 // TODO(#131): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
 func checkMod(m Mod) error {
 	switch m := m.(type) {
@@ -356,7 +355,9 @@ func checkMod(m Mod) error {
 				return err
 			}
 		case TriggeredAbility:
-			return errors.New("a grant of a triggered ability, which the engine doesn't look for yet")
+			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) {
+				return errors.New("a grant of a triggered ability that functions off the battlefield, where the engine doesn't look for those granted") // 113.6
+			}
 		case ManaAbility, ActivatedAbility, nil:
 		}
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))

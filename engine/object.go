@@ -511,22 +511,36 @@ func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 	return CardID(len(g.cards) - 1)
 }
 
-// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
+// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5),
+// and the kinds of events those its static abilities and alternative costs grant may trigger on, for any permanent.
 func (g *Game) noteTriggers(c *card, f *face) {
 	for _, h := range f.abilities {
-		t, ok := h.def.(*triggeredDef)
-		if !ok {
-			continue
-		}
-		zones, kinds := t.zones, t.t.Kinds()
-		c.triggerZones |= zones
-		c.triggerKinds |= kinds
-		for z := range model.Zone(len(g.triggerKinds)) {
-			if zones.Has(z) {
-				g.triggerKinds[z] |= kinds
+		switch a := h.def.(type) {
+		case *triggeredDef:
+			zones, kinds := a.zones, a.t.Kinds()
+			c.triggerZones |= zones
+			c.triggerKinds |= kinds
+			for z := range model.Zone(len(g.triggerKinds)) {
+				if zones.Has(z) {
+					g.triggerKinds[z] |= kinds
+				}
 			}
+		case *staticDef:
+			g.noteGrantedTriggers(&a.effect.parts)
+		case *manaDef, *activatedDef, *spellDef:
 		}
 	}
+	for _, p := range f.becomes {
+		if p != nil {
+			g.noteGrantedTriggers(p)
+		}
+	}
+}
+
+// noteGrantedTriggers notes the kinds of events the triggered abilities the effect grants may trigger on, for the permanents it may grant them to.
+func (g *Game) noteGrantedTriggers(p *parts) {
+	g.grantedTriggerKinds |= p.grantsTriggers
+	g.triggerKinds[zoneBattlefield] |= p.grantsTriggers
 }
 
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.

@@ -164,3 +164,57 @@ func TestRule613_7a_TheHammerAttachedAgainKeepsItsOwnAbilityBeforeTheGrantedOne(
 	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn under Gravity Sphere")
 	wantPT(t, g, avacyn, 4, 4)
 }
+
+// TestRule603_2_InfinityFormulaGivesItsCreatureAnAttackTrigger checks 603.2, 113.7, 604.2, 613.1f: Infinity Formula, cast with Grizzly Bears on player 0's battlefield,
+// is attached to them as it enters, and gives them +1/+2 and "Whenever this creature attacks, you gain 2 life". The Bears attack: the ability triggers,
+// its source is the Bears, and player 0 gains 2 life. With an opponent's Dress Down on the battlefield after the Formula, the Bears lose the ability, and attack without it triggering.
+func TestRule603_2_InfinityFormulaGivesItsCreatureAnAttackTrigger(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name      string
+		dressDown bool
+	}{
+		{name: "equipped"},
+		{name: "under Dress Down", dressDown: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			mustCastWithFloatingMana(t, g, 0, "Infinity Formula", engine.ColorWhite, engine.ColorColorless, engine.ColorColorless)
+			mustResolveStack(t, g)
+			formula := lastIn(g.Permanents(0))
+			if got := g.AttachedTo(formula); got != bears {
+				t.Fatalf("AttachedTo(Infinity Formula) = %d, want Grizzly Bears (%d): its enters trigger attaches it", got, bears)
+			}
+			wantPT(t, g, bears, 3, 4)
+			if tc.dressDown {
+				engine.PutOntoBattlefield(g, 1, "Dress Down")
+			}
+			life := g.Life(0)
+
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+
+			stack := g.Stack()
+			if tc.dressDown {
+				if len(stack) != 0 {
+					t.Errorf("Stack() = %q, want nothing: Grizzly Bears have lost the ability", names(g, stack))
+				}
+				return
+			}
+			if len(stack) != 1 {
+				t.Fatalf("len(Stack()) = %d, want 1: the ability the Bears have triggers", len(stack))
+			}
+			if got := g.Source(stack[0]); got != bears {
+				t.Errorf("Source of the ability = %d, want Grizzly Bears (%d): \"this creature\"", got, bears)
+			}
+			mustResolveStack(t, g)
+			if got := g.Life(0); got != life+2 {
+				t.Errorf("Life(0) = %d, want %d", got, life+2)
+			}
+		})
+	}
+}

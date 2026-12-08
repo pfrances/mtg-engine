@@ -181,6 +181,8 @@ type parts struct {
 	loses, grants bool
 	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained ([Game.applyLayer]).
 	grantsStatics bool
+	// grantsTriggers are the kinds of events the triggered abilities it grants can trigger on.
+	grantsTriggers model.EventKinds
 }
 
 // newParts returns the modifications as the parts of an effect.
@@ -196,6 +198,9 @@ func newParts(mods ...mod) parts {
 		p.loses, p.grants = p.loses || loses, p.grants || grants
 		if s, ok := g.def.(*staticDef); grants && ok && len(s.effect.parts.mods) > 0 {
 			p.grantsStatics = true
+		}
+		if t, ok := g.def.(*triggeredDef); grants && ok {
+			p.grantsTriggers |= t.t.Kinds()
 		}
 	}
 	return p

@@ -315,12 +315,12 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 	return sources
 }
 
-// mayTrigger reports whether a triggered ability printed on the object's card functions in the zone it is in, or last was in, and one can trigger on the kinds of events.
-// An ability an effect gives it will count too, once an effect can (613.1f).
+// mayTrigger reports whether the object may have a triggered ability that functions in the zone it is in, or last was in, and can trigger on the kinds of events:
+// one printed on its card, or, for a permanent, one an effect may grant it (613.1f). A permanent that left the battlefield was last there, so a granted "dies" ability counts.
 func (g *Game) mayTrigger(id ObjectID, kinds model.EventKinds) bool {
 	o := &g.objects[id]
 	c := &g.cards[o.card]
-	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone)
+	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone) || o.zone == zoneBattlefield && g.grantedTriggerKinds&kinds != 0
 }
 
 // delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, with what it was as it was created:
