@@ -66,10 +66,11 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 	return s
 }
 
-// Has reports whether the set holds the keyword.
+// Has reports whether the set holds the keyword, its bit alone: an object with hexproof from has hexproof for a filter ([ObjectFilter.Matches]), not for Has (702.11e).
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
 
-// WithVariants returns the set with the variants of its keywords: hexproof brings hexproof from, which an effect that causes an object to lose hexproof removes too (702.11e).
+// WithVariants returns the set with the variants of its keywords, hexproof → hexproof from: an effect that causes an object to lose hexproof removes hexproof from too (702.11e).
+// withBases goes the other way.
 func (s KeywordSet) WithVariants() KeywordSet {
 	if s.Has(KeywordHexproof) {
 		s |= 1 << KeywordHexproofFrom
@@ -77,8 +78,9 @@ func (s KeywordSet) WithVariants() KeywordSet {
 	return s
 }
 
-// asFound returns the set with the keyword each of its variants is a variant of: an effect that looks for hexproof finds "hexproof from [quality]" (702.11d-e).
-func (s KeywordSet) asFound() KeywordSet {
+// withBases returns the set with the keyword each of its variants is a variant of, hexproof from → hexproof: an effect that looks for hexproof finds "hexproof from [quality]" (702.11d-e).
+// [KeywordSet.WithVariants] goes the other way.
+func (s KeywordSet) withBases() KeywordSet {
 	if s.Has(KeywordHexproofFrom) {
 		s |= 1 << KeywordHexproof
 	}

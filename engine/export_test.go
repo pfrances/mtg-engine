@@ -29,8 +29,8 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 	}
 }
 
-// listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]).
-var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests
+// listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]). The tests rebuild the set from Listed, as model's own is unexported.
+var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests, built once
 	var s KeywordSet
 	for k := range Keyword(64) {
 		if k.Listed() {

@@ -10,7 +10,7 @@ type ObjectFilter struct {
 	Supertypes, ExcludedSupertypes SupertypeSet
 	// Subtypes holds the subtypes an object must have at least one of, as "a Forest or Island card", and ExcludedSubtypes those it must have none of: "non-Human". The empty list allows any.
 	Subtypes, ExcludedSubtypes List[string]
-	// Keywords holds the keyword abilities an object must have every one of, "with flying", and ExcludedKeywords those it must have none of: "without flying". A variant of a keyword is one of that keyword ([KeywordSet.WithVariants]): "with hexproof" finds "hexproof from [quality]" (702.11e).
+	// Keywords holds the keyword abilities an object must have every one of, "with flying", and ExcludedKeywords those it must have none of: "without flying". A variant of a keyword counts as that keyword: "with hexproof" finds "hexproof from [quality]", and "without hexproof" leaves it out (702.11d-e).
 	Keywords, ExcludedKeywords KeywordSet
 	// Token is "token", and Nontoken "nontoken" (111.1).
 	Token, Nontoken bool
@@ -37,7 +37,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
 		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
 		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
-		o.Keywords.asFound()&f.Keywords != f.Keywords, o.Keywords.asFound()&f.ExcludedKeywords != 0, // 702.1d, 702.11e
+		o.Keywords.withBases()&f.Keywords != f.Keywords, o.Keywords.withBases()&f.ExcludedKeywords != 0, // 702.1d, 702.11e
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
