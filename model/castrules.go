@@ -63,7 +63,7 @@ type CastRules struct {
 }
 
 // Mods returns the rules as modifications of the rules of the game (613.11), each about every object, as the rules that a [Continuous] holds are.
-func (rs CastRules) Mods() []ScopedRulesMod {
+func (rs *CastRules) Mods() []ScopedRulesMod {
 	var mods []ScopedRulesMod
 	for _, r := range rs.Permissions {
 		mods = append(mods, ScopedRulesMod{Mod: r})
