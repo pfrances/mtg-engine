@@ -177,14 +177,19 @@ func hillGiant() *model.OracleCard {
 	return creatureCard(model.CopiableValues{Name: "Hill Giant", ManaCost: cost(3, red), Subtypes: model.ListOf("Giant"), Power: 3, Toughness: 3})
 }
 
-// Whenever you proliferate, draw a card.
-// TODO(#25): When Ezuri enters, you may pay {3}. If you do, proliferate twice. It needs a cost paid optionally as a triggered ability resolves.
+// When Ezuri enters, you may pay {3}. If you do, proliferate twice. Whenever you proliferate, draw a card.
 func ezuriStalkerOfSpheres() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Ezuri, Stalker of Spheres", ManaCost: cost(2, green, blue), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Oracle:   "When Ezuri enters, you may pay {3}. If you do, proliferate twice.\nWhenever you proliferate, draw a card.",
 		Subtypes: model.ListOf(phyrexian, elf, warrior), Power: 3, Toughness: 3,
 		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				if ctx.MayPayMana(ctx.You(), cost(3)) {
+					ctx.Proliferate()
+					ctx.Proliferate()
+				}
+			})).Paragraph(1),
 			model.Whenever(model.Proliferate(model.You()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
 		},
 	})

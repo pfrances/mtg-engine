@@ -411,6 +411,52 @@ func TestEzuriDrawsACardWheneverItsControllerProliferates(t *testing.T) {
 	}
 }
 
+// TestEzuriProliferatesTwiceIfItsControllerPaysAsItEnters checks Ezuri, Stalker of Spheres's "When Ezuri enters, you may pay {3}. If you do, proliferate twice." (118.12, 701.34a):
+// its controller pays {3} with their lands as the ability resolves, so Grizzly Bears gets two more +1/+1 counters and Ezuri's other ability draws a card for each proliferating;
+// a controller who declines doesn't proliferate.
+func TestEzuriProliferatesTwiceIfItsControllerPaysAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		pays     bool
+		counters int
+		drawn    int
+	}{
+		{name: "pays", pays: true, counters: 3, drawn: 2},
+		{name: "declines", pays: false, counters: 1, drawn: 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			asked := 0
+			g := mustNewGameInMainPhaseWith(t, asksToPayMana(tc.pays, &asked))
+			engine.PutOntoBattlefield(g, 0, "Island")
+			for range 6 {
+				engine.PutOntoBattlefield(g, 0, "Forest")
+			}
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+			if err := g.CastSpell(0, engine.PutInHand(g, 0, "Ezuri, Stalker of Spheres")[0], engine.CastChoices{}); err != nil {
+				t.Fatalf("CastSpell(0, Ezuri) returned unexpected error: %v", err)
+			}
+			hand := len(g.Hand(0))
+			resolveStack(t, g) // Ezuri, its enters ability, then each draw
+
+			if asked != 1 {
+				t.Errorf("player 0 was asked to pay %d times, want 1", asked)
+			}
+			if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != tc.counters {
+				t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want %d", got, tc.counters)
+			}
+			if got := len(g.Hand(0)) - hand; got != tc.drawn {
+				t.Errorf("cards drawn = %d, want %d", got, tc.drawn)
+			}
+		})
+	}
+}
+
 // TestDrownInIchorWeakensTargetCreatureThenProliferates checks Drown in Ichor: its target, Colossal Dreadmaw, 6/6 with a -1/-1 counter, gets -4/-4 until end of turn,
 // then its caster proliferates, giving it a second -1/-1 counter: at 0/0, it dies (704.5f).
 func TestDrownInIchorWeakensTargetCreatureThenProliferates(t *testing.T) {

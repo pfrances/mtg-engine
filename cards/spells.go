@@ -2,14 +2,18 @@ package cards
 
 import "mtg-engine/model"
 
-// nothingYet is the spell ability of a spell whose effect isn't implemented yet.
-func nothingYet() model.Effect { return model.Do(func(model.Ctx) {}) }
-
-// TODO(#7): counter target spell unless its controller pays {3}.
+// Counter target spell unless its controller pays {3}.
 func manaLeak() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Mana Leak", ManaCost: cost(1, blue),
+		Oracle: "Counter target spell unless its controller pays {3}.",
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: nothingYet()},
+			model.SpellAbility{Effect: model.On(model.TargetSpell(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
+				for _, spell := range targets {
+					if !ctx.MayPayMana(ctx.Object(spell).Controller, cost(3)) {
+						ctx.Counter(spell)
+					}
+				}
+			})},
 		},
 	})
 }
