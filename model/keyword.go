@@ -44,6 +44,8 @@ const (
 	KeywordToxic
 	// KeywordHexproofFrom is "hexproof from [quality]" (702.11d), a variant of hexproof with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
 	KeywordHexproofFrom
+	// KeywordWard is "Ward [cost]" (702.21a), a triggered ability: a [TriggeredAbility] says it is one, never a [KeywordSet].
+	KeywordWard
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -52,7 +54,7 @@ const (
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64

@@ -69,7 +69,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.pendingTrigger":          "TriggeredAbility controller -ability",
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
-	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"engine.effect":                  "id timestamp source you turn objects parts rules until",
 	"engine.duration":                "point player -asLongAs",
 	"model.ScopedRulesMod":           "Scope Mod",

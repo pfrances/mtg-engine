@@ -240,11 +240,22 @@ func DealCombatDamage(who Objects, to Recipients) TriggerCondition[List[CombatDa
 
 // BecomesTheTargetOf is "[permanents] become the target of [spells]" (115.1, 112.1).
 func BecomesTheTargetOf(what, of Objects) TriggerCondition[List[BecameTarget]] {
+	return becomesTheTargetOf(what, of, false)
+}
+
+// BecomesTheTargetOfSpellOrAbility is "[permanents] become the target of [spells or abilities]" (115.1, 112.1, 113.1c): an activated or triggered ability on the stack too.
+func BecomesTheTargetOfSpellOrAbility(what, of Objects) TriggerCondition[List[BecameTarget]] {
+	return becomesTheTargetOf(what, of, true)
+}
+
+// becomesTheTargetOf is the trigger condition of permanents becoming the target of spells, or of abilities on the stack too if abilities is true.
+func becomesTheTargetOf(what, of Objects, abilities bool) TriggerCondition[List[BecameTarget]] {
 	return occurrences(func(v View, e BecameTarget) (k key, _ BecameTarget, ok bool) {
 		if k[0], ok = what.object(v, e.Object); ok {
 			k[1], ok = of.object(v, e.Of)
 		}
-		return k, e, ok && v.Object(e.Object).Kind == ObjectKindPermanent && v.Object(e.Of).Kind == ObjectKindSpell
+		kind := v.Object(e.Of).Kind
+		return k, e, ok && v.Object(e.Object).Kind == ObjectKindPermanent && (kind == ObjectKindSpell || abilities && kind == ObjectKindAbility)
 	}, what, of)
 }
 

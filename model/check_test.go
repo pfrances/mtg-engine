@@ -682,6 +682,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "hexproof_from_no_quality", card: artifact(model.ParameterizedKeyword{Keyword: model.KeywordHexproofFrom}), wantErr: true},
 		{name: "keyword_without_a_parameter", card: artifact(model.ParameterizedKeyword{Keyword: model.KeywordFlying, N: 1}), wantErr: true},
 		{name: "grant_of_toxic", card: artifact(grants(model.Toxic(1)))},
+		{name: "ward_as_a_keyword", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Keywords: model.NewKeywordSet(model.KeywordWard)}), wantErr: true},
+		{name: "grant_of_ward", card: artifact(grants(model.Ward(model.ManaCost{Generic: 1})))},
 		{name: "grant_of_hexproof_from_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproofFrom)}}}}), wantErr: true},
 		{name: "cost_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: anyCost}))},
 		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Generic: 1}})), wantErr: true},

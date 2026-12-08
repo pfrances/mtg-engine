@@ -24,10 +24,11 @@ func countOf[N Number](n N) count {
 
 // in returns it as the view sees it; a negative number is 0 (107.1b).
 func (c count) in(v View) int {
-	if c.of == nil {
-		return c.fixed
+	n := c.fixed
+	if c.of != nil {
+		n = c.of(v)
 	}
-	return max(c.of(v), 0)
+	return max(n, 0)
 }
 
 // isFixed reports whether it is the number, whatever the view.

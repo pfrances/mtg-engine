@@ -328,12 +328,13 @@ func (w *writer) ability(a model.Ability) {
 	}
 }
 
-// triggeredAbility writes the triggered ability as its text, the kinds of events it triggers on, its zones and what is chosen for its effect, but not its code.
+// triggeredAbility writes the triggered ability as its text, the kinds of events it triggers on, its zones, what is chosen for its effect and the keyword it is, but not its code.
 func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 	w.text(a.String())
 	w.bits(uint64(a.Kinds()))
 	w.bits(uint64(a.Zones()))
 	w.announcement(a.Announcement())
+	w.num(int(a.Keyword()))
 }
 
 // announcement writes what is chosen for an effect as it is put on the stack, the numbers as the object being written sees them.
