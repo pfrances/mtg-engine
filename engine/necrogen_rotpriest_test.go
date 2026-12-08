@@ -1,6 +1,6 @@
 package engine_test
 
-// Necrogen Rotpriest: "Whenever a creature you control with toxic deals combat damage to a player, that player gets an additional poison counter. /
+// Necrogen Rotpriest: "Toxic 2 / Whenever a creature you control with toxic deals combat damage to a player, that player gets an additional poison counter. /
 // {1}{B}{G}: Target creature you control with toxic gains deathtouch until end of turn."
 
 import (
@@ -12,6 +12,7 @@ import (
 
 // TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCreatureWithToxic checks 702.164c, 603.2: a creature with toxic that deals combat damage to a player,
 // Venerated Rotpriest (toxic 1), gives them its poison counter and one more from Necrogen Rotpriest, once, and a creature without toxic, Grizzly Bears, gives them none.
+// Necrogen Rotpriest attacking alone gives its two poison counters of toxic 2 and the one more of its own trigger.
 func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCreatureWithToxic(t *testing.T) {
 	t.Parallel()
 
@@ -22,6 +23,7 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 	}{
 		{name: "creature_with_toxic", attacker: "Venerated Rotpriest", want: 2},
 		{name: "creature_without_toxic", attacker: "Grizzly Bears", want: 0},
+		{name: "necrogen_rotpriest_itself", attacker: "Necrogen Rotpriest", want: 3},
 	}
 
 	for _, tc := range tests {
@@ -29,8 +31,10 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			engine.PutOntoBattlefield(g, 0, "Necrogen Rotpriest")
-			attacker := engine.PutOntoBattlefield(g, 0, tc.attacker)
+			attacker := engine.PutOntoBattlefield(g, 0, "Necrogen Rotpriest")
+			if tc.attacker != "Necrogen Rotpriest" {
+				attacker = engine.PutOntoBattlefield(g, 0, tc.attacker)
+			}
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 			mustPassUntil(t, g, 1, engine.StepCombatDamage)
