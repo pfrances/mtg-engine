@@ -282,13 +282,14 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 	var sources []possibleSource
 	entered := ObjectID(len(g.objects)) // the first object that entered a zone in the batch: the later ones did too
 	for _, e := range b.events {
-		switch e := e.(type) {
+		switch e := e.(type) { //nolint:gochecksumtype // only the zone changes tell which objects may trigger
 		case model.EnteredZone:
 			entered = min(entered, e.Object)
 		case model.LeftZone:
 			if g.mayTrigger(e.Object, b.kinds) {
 				sources = append(sources, possibleSource{id: e.Object, zone: e.From, left: true})
 			}
+		default: // the other events move no object
 		}
 	}
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {

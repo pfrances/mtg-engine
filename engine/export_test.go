@@ -323,7 +323,7 @@ func AtOnce(ctx model.Ctx, do func()) {
 func KeepEvery(g *Game, acts int) { g.actsKept = acts }
 
 // Fingerprint says all the game has come to.
-func Fingerprint(g *Game) string { return g.fingerprint() }
+func Fingerprint(g *Game) string { return string(g.fingerprint(nil)) }
 
 // CostLife returns the life the cost has its controller pay with X at 0.
 func CostLife(c Cost) int { return c.life(0) }
@@ -410,12 +410,6 @@ func CommanderName(g *Game, c CardID) string { return g.cards[c].entry.Name }
 func Create(g *Game, source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
 	g.create(source, you, until, c)
 }
-
-// VerifyAtEnd has the game do its acts again to be checked (Config.Verify) only when VerifyNow is called, not after each act.
-func VerifyAtEnd(g *Game) { g.verifiedAtEnd = true }
-
-// VerifyNow does the acts since the game was kept again, as Config.Verify does after each act, and has it told if they come to another game.
-func VerifyNow(g *Game) { g.verify() }
 
 // ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (abilityKey) they are (113.2c, 607.5).
 func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {

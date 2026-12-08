@@ -1,0 +1,581 @@
+package engine
+
+import (
+	"bytes"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"unsafe"
+
+	"mtg-engine/cards"
+	"mtg-engine/model"
+)
+
+// The fingerprint is written by hand, field by field ([Game.fingerprint]): these tests keep it in step with the game's state. They are white-box (package engine),
+// as the claim is about the game's own structs, the unexported ones included: that every field of them the fingerprint is said to write changes it.
+
+// fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
+// with the reason in the fingerprint's code. Funcs are code, which it never writes.
+var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
+	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield stack exile combat events simultaneousDepth before leftHosts " +
+		"pending delayed triggerKinds triggerings -catalog effects effectsMade clock -layerSourcesAt -hasLayerSources -conditionalAt -hasConditional -generation -layerCache " +
+		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
+	"engine.player":          "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
+	"engine.commanderDamage": "commander amount",
+	"engine.card":            "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
+	"engine.entry":           "face -forms -castAsItself",
+	"engine.face":            "CopiableValues -abilities -additional -layeredIn -becomes",
+	"model.CopiableValues": "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost " +
+		"Replacements -isSpell",
+	"model.ManaAbility":      "-Cost Kind Mana Damage",
+	"model.ActivatedAbility": "-Cost SorcerySpeed Loyalty Effect Keyword",
+	"model.Static":           "Effect Zones CharacteristicDefining",
+	"model.Continuous":       "Objects Mods Rules -Replacements",
+	"model.SpellAbility":     "Effect",
+	"model.Effect":           "announcement -resolve -reflexive -err",
+	"model.Announcement":     "Modal MoreThanOnce Modes least most",
+	"model.count":            "fixed -of", // as Number: see writtenWhen
+	"model.AnnouncedMode":    "Text Targets",
+	"model.TargetInstance":   "AnyOf least most",
+	"model.TargetSpec":       "Kind Filter Zone -Player",
+	"model.Characteristics":  "Name ManaCost Supertypes Types Subtypes Keywords Toxic Restrictions Power Toughness Loyalty ColorIndicator",
+	"model.ManaCost":         "Symbols Phyrexian Generic X",
+	"model.List[string]":     "elems",
+	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters counterStamps " +
+		"goadedBy stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver",
+	"engine.objectState":     "zone form controller becomes copiedFace",
+	"engine.parts":           "mods layers reads loses grants grantsStatics",
+	"engine.castRecord":      "modes targets x altCost paid lifeSymbols replacements",
+	"model.Target":           "Object Player",
+	"engine.replacementOf":   "r source you",
+	"model.Replacement":      "Text Kind -Applies -Modify May",
+	"model.Triggering":       "first causes -onlyIf effect -sample",
+	"engine.characteristics": "values mv name cost supertypes types subtypes keywords toxic hexproofFrom restrictions -abilities power toughness colorIndicator enchant",
+	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Keywords ExcludedKeywords Token Nontoken This Another " +
+		"AttachedToSource Controller -Where",
+	"engine.combat":                  "declaring attacks blocks removed damageStep struckFirst",
+	"engine.Attack":                  "Attacker Defender Planeswalker",
+	"engine.Block":                   "Blocker Attacker",
+	"engine.beforeEvent":             "statics own battlefield",
+	"engine.pendingTrigger":          "TriggeredAbility controller -ability",
+	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
+	"engine.delayedTriggeredAbility": "source controller ability",
+	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"engine.effect":                  "id timestamp source you turn objects parts rules until",
+	"engine.duration":                "point player -asLongAs",
+	"model.ScopedRulesMod":           "Scope Mod",
+	"engine.spellCast":               "player spell via",
+	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
+		"AttachedTo",
+	"engine.ruleRef":                   "origin source effect key index form",
+	"engine.abilityKey":                "face grantor effect part mod",
+	"rand.PCG":                         "hi lo",
+	"engine.Choice":                    "Player Object Purpose Text Options Least Most MoreThanOnce Ordered",
+	"model.Purpose":                    "Action Counter",
+	"engine.Option":                    "Kind Object Player Number Color Counter Text",
+	"model.StepBegan":                  "Step Active",
+	"model.LeftZone":                   "Object Became From To",
+	"model.EnteredZone":                "Object Was From To",
+	"model.Transformed":                "Object",
+	"model.DamageDealt":                "Source Amount To Combat",
+	"model.CombatDamage":               "DamageDealt Controller",
+	"model.Recipient":                  "object player isPlayer",
+	"model.BecameTarget":               "Object Of",
+	"model.SpellCast":                  "Spell",
+	"model.Proliferated":               "Player",
+	"model.Scried":                     "Player",
+	"model.Surveilled":                 "Player",
+	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
+	"model.TappedForMana":              "Permanent Player",
+	"engine.copyOf":                    "values",
+	"engine.control":                   "by",
+	"engine.setTypes":                  "types",
+	"model.TypeLine":                   "Types Subtypes",
+	"engine.setCreatureTypes":          "types",
+	"engine.addTypes":                  "types",
+	"engine.addSubtypes":               "subtypes",
+	"engine.loseAll":                   "",
+	"engine.addKeywords":               "keywords",
+	"engine.loseKeywords":              "keywords",
+	"engine.addToxic":                  "n",
+	"engine.addHexproofFrom":           "colors",
+	"engine.grant":                     "-def index",
+	"engine.addEnchant":                "enchants",
+	"engine.setPT":                     "pt reads defining",
+	"model.Value[mtg-engine/model.PT]": "fixed -of",
+	"model.PT":                         "Power Toughness",
+	"engine.modifyPT":                  "pt",
+	"model.Matching":                   "Zones Filter",
+	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn AnyMana ExileInstead Tax AfterTurn Transformed",
+	"model.AlternativeCost":            "Name -Of Becomes",
+	"model.SetTypes":                   "Types",
+	"model.SetCreatureTypes":           "Types",
+	"model.AddTypes":                   "Types",
+	"model.AddSubtypes":                "Subtypes",
+	"model.LoseKeywords":               "Keywords",
+	"model.GainControl":                "",
+	"model.LoseAll":                    "",
+	"model.AddKeywords":                "Keywords",
+	"model.AddToxic":                   "N",
+	"model.AddHexproofFrom":            "Colors",
+	"model.AddEnchant":                 "Enchants",
+	"model.SetPT":                      "PT",
+	"model.ModifyPT":                   "PT",
+	"model.GrantAbility":               "-Ability",
+	"model.CastProhibition":            "-Spells -ManaValue Text",
+	"model.AsThoughFlash":              "-Spells",
+	"model.LandPermission":             "From -Lands",
+	"model.CantBeBlockedBy":            "Colors",
+	"model.SpellCostEffect":            "-Spells Generic",
+	"model.TotalCostEffect":            "-Spells Minimum",
+	"model.NoMaximumHandSize":          "",
+}
+
+// writtenWhen tells, for the fields the fingerprint writes only in some states of the struct they are of, whether it writes them in this one.
+var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglobals // a read-only table of the test
+	// a card's entry is written as its name, which tells the catalog's apart, and a token's as its face, which the card's code makes (111.3)
+	"engine.card.entry": func(c reflect.Value) bool { return c.FieldByName("token").Bool() },
+	// a count is written as the number it is ([model.TargetInstance.Number]), which is its fixed one only if it has no code to work it out by
+	"model.count.fixed": func(c reflect.Value) bool { return c.FieldByName("of").IsNil() },
+	// [model.TriggeredAbility.Zones] is its stated zones, if there are
+	"model.TriggeredAbility.zones": func(a reflect.Value) bool { return a.FieldByName("stated").Uint() == 0 },
+}
+
+// variants lists, for each interface the fingerprint writes, the types that implement it, each written as a value of its own.
+var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a read-only table of the test
+	reflect.TypeFor[model.Event](): {
+		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](),
+		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
+		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.AttackerDeclared](),
+		reflect.TypeFor[model.TappedForMana](),
+	},
+	reflect.TypeFor[mod](): {
+		reflect.TypeFor[copyOf](), reflect.TypeFor[control](), reflect.TypeFor[setTypes](), reflect.TypeFor[setCreatureTypes](), reflect.TypeFor[addTypes](), reflect.TypeFor[addSubtypes](), reflect.TypeFor[loseKeywords](),
+		reflect.TypeFor[loseAll](), reflect.TypeFor[addKeywords](), reflect.TypeFor[addToxic](), reflect.TypeFor[addHexproofFrom](), reflect.TypeFor[grant](),
+		reflect.TypeFor[addEnchant](), reflect.TypeFor[setPT](), reflect.TypeFor[modifyPT](),
+	},
+	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
+	reflect.TypeFor[model.Ability](): {
+		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
+		reflect.TypeFor[model.SpellAbility](),
+	},
+	reflect.TypeFor[model.Mod](): {
+		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](),
+		reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](), reflect.TypeFor[model.AddToxic](), reflect.TypeFor[model.AddHexproofFrom](),
+		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
+	},
+	reflect.TypeFor[model.RulesMod](): {
+		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
+		reflect.TypeFor[model.CantBeBlockedBy](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](),
+	},
+}
+
+// TestFingerprintKnowsEveryField checks that every field of the structs a game's fingerprint writes is written or left out on purpose,
+// starting from the game and from the types of the interfaces it writes, so that a field added to the game's state is fingerprinted too (#140).
+func TestFingerprintKnowsEveryField(t *testing.T) {
+	t.Parallel()
+
+	seen := map[reflect.Type]bool{}
+	var walk func(reflect.Type)
+	walk = func(typ reflect.Type) {
+		if seen[typ] {
+			return
+		}
+		seen[typ] = true
+		switch typ.Kind() { //nolint:exhaustive // the other kinds hold no fields
+		case reflect.Pointer, reflect.Slice, reflect.Array:
+			walk(typ.Elem())
+		case reflect.Interface:
+			if _, ok := variants[typ]; !ok {
+				t.Errorf("interface %s isn't in variants: write each of its types in the fingerprint, then list them", typ)
+			}
+		case reflect.Struct:
+			listed, ok := fingerprinted[typ.String()]
+			if !ok {
+				t.Errorf("struct %s isn't in fingerprinted: write it in the fingerprint, then list its fields", typ)
+				return
+			}
+			var fields []string
+			for f := range typ.Fields() {
+				fields = append(fields, f.Name)
+			}
+			marked := strings.Fields(listed)
+			if got, want := strings.Join(fields, " "), strings.Join(unmarked(marked), " "); got != want {
+				t.Errorf("fields of %s = %q, fingerprinted lists %q: write a field added in the fingerprint, then list it", typ, got, want)
+				return
+			}
+			for i, f := range marked {
+				switch field := typ.Field(i); {
+				case strings.HasPrefix(f, "-"):
+				case field.Type.Kind() == reflect.Func:
+					t.Errorf("field %s of %s is code, which no fingerprint writes: list it as -%s", f, typ, f)
+				default:
+					walk(field.Type)
+				}
+			}
+		}
+	}
+	walk(reflect.TypeFor[Game]())
+	for _, types := range variants {
+		for _, typ := range types {
+			walk(typ)
+		}
+	}
+}
+
+// TestFingerprintKnowsEveryVariant checks that variants lists every type of the package that implements each interface, by the method that seals it,
+// so that a type added, an event say, is written and its fields checked too (#140).
+func TestFingerprintKnowsEveryVariant(t *testing.T) {
+	t.Parallel()
+
+	sealed := map[reflect.Type]struct{ dir, method string }{
+		reflect.TypeFor[model.Event]():    {"../model", "kind"},
+		reflect.TypeFor[mod]():            {".", "layer"},
+		reflect.TypeFor[model.Scope]():    {"../model", "isScope"},
+		reflect.TypeFor[model.RulesMod](): {"../model", "isRulesMod"},
+		reflect.TypeFor[model.Ability]():  {"../model", "isAbility"},
+		reflect.TypeFor[model.Mod]():      {"../model", "isMod"},
+	}
+	for iface, by := range sealed {
+		want := mustImplementers(t, by.dir, by.method)
+		var got []string
+		for _, typ := range variants[iface] {
+			got = append(got, typ.Name())
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
+			t.Errorf("variants of %s = %v, want the types with method %s in %s: %v", iface, got, by.method, by.dir, want)
+		}
+	}
+}
+
+// mustImplementers returns, sorted, the types declared in the package in the directory that have the method, or embed a type that has it.
+func mustImplementers(t *testing.T, dir, method string) []string {
+	t.Helper()
+
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatalf("Glob(%s) returned unexpected error: %v", dir, err)
+	}
+	has := map[string]bool{}
+	embeds := map[string][]string{} // the types each struct embeds
+	fset := token.NewFileSet()
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, name, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatalf("ParseFile(%s) returned unexpected error: %v", name, err)
+		}
+		for _, decl := range f.Decls {
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if d.Recv != nil && d.Name.Name == method {
+					has[typeName(d.Recv.List[0].Type)] = true
+				}
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					if ts, ok := spec.(*ast.TypeSpec); ok {
+						if st, ok := ts.Type.(*ast.StructType); ok {
+							for _, field := range st.Fields.List {
+								if len(field.Names) == 0 {
+									embeds[ts.Name.Name] = append(embeds[ts.Name.Name], typeName(field.Type))
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	for grown := true; grown; {
+		grown = false
+		for typ, embedded := range embeds {
+			if !has[typ] && slices.ContainsFunc(embedded, func(e string) bool { return has[e] }) {
+				has[typ], grown = true, true
+			}
+		}
+	}
+	var names []string
+	for name := range has {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// typeName returns the name of the type a receiver or an embedded field is of.
+func typeName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.StarExpr:
+		return typeName(e.X)
+	case *ast.IndexExpr:
+		return typeName(e.X)
+	case *ast.SelectorExpr:
+		return e.Sel.Name
+	case *ast.Ident:
+		return e.Name
+	}
+	return ""
+}
+
+// unmarked returns the names without the mark of those left out.
+func unmarked(names []string) []string {
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = strings.TrimPrefix(n, "-")
+	}
+	return out
+}
+
+// TestFingerprintChangesWithEveryField checks that changing any field the fingerprint is said to write, in a game, changes the fingerprint (#140):
+// a field listed in fingerprinted but not written, or a type of an interface whose case is missing, is told. A part the game doesn't have, a pending trigger say,
+// is given to it, as the zero value of its type with its parts in turn, and each type of an interface in turn, so that every field is changed somewhere.
+func TestFingerprintChangesWithEveryField(t *testing.T) {
+	t.Parallel()
+
+	g := mustFingerprintedGame(t)
+	c := changer{t: t, g: g, changed: map[string]bool{}, given: map[string]bool{}, seen: map[seenPointer]bool{}}
+	c.rebase()
+	c.walk(reflect.ValueOf(g).Elem(), "g")
+	var missed []string
+	for typ, listed := range fingerprinted {
+		for f := range strings.FieldsSeq(listed) {
+			if key := typ + "." + f; !strings.HasPrefix(f, "-") && !c.changed[key] {
+				missed = append(missed, key)
+			}
+		}
+	}
+	slices.Sort(missed)
+	if len(missed) > 0 {
+		t.Errorf("fields of the game changed = all but %v, want every field written", missed)
+	}
+}
+
+// mustFingerprintedGame returns a two-player game of its own catalog, which the test may change, in which player 0 controls a Grizzly Bears and a Hill Giant token
+// that got +1/+1 until end of turn, and player 1's Grizzly Bears died.
+func mustFingerprintedGame(t *testing.T) *Game {
+	t.Helper()
+
+	catalog, err := NewCatalog(cards.All()...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	cfg := Config{Format: FormatNoCommander, Catalog: catalog, Players: []PlayerConfig{{Library: []string{"Forest", "Island"}}, {Library: []string{"Swamp", "Grizzly Bears"}}}}
+	g, err := NewGameWithoutOpeningHands(cfg)
+	if err != nil {
+		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
+	}
+	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
+	PutTokenOntoBattlefield(g, 0, "Hill Giant")
+	Create(g, bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	PutIntoGraveyard(g, PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	return g
+}
+
+// changer changes each field of the game the fingerprint is said to write, one at a time and back, and tells when the fingerprint doesn't change with it.
+type changer struct {
+	t    *testing.T
+	g    *Game
+	base []byte // the fingerprint of the game as it is
+	// fields are the fields, as "type.field", the value being changed is in, the innermost last; changed those a change was told by the fingerprint in.
+	fields  []string
+	changed map[string]bool
+	// given are the routes a value was given at, so that it is given once at each.
+	given map[string]bool
+	// commits put the values taken out of interfaces, which are copies, back, the innermost last.
+	commits []func()
+	seen    map[seenPointer]bool
+}
+
+// seenPointer is a value walked through a pointer, which is walked once: the pointer keeps it, so that no value given later is at the same address.
+type seenPointer struct {
+	at  unsafe.Pointer
+	typ reflect.Type
+}
+
+// fingerprint returns the fingerprint of the game with the values changed in it.
+func (c *changer) fingerprint() []byte {
+	for _, commit := range slices.Backward(c.commits) {
+		commit()
+	}
+	return c.g.fingerprint(nil)
+}
+
+func (c *changer) rebase() { c.base = c.fingerprint() }
+
+// walk changes each value the fingerprint writes in v, whose path in the game is path.
+func (c *changer) walk(v reflect.Value, path string) {
+	switch v.Kind() { //nolint:exhaustive // a fingerprinted field is none of the others, as TestFingerprintKnowsEveryField checks
+	case reflect.Bool:
+		c.change(v, path, reflect.ValueOf(!v.Bool()).Convert(v.Type()))
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		c.change(v, path, reflect.ValueOf(v.Int()+1).Convert(v.Type()))
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		c.change(v, path, reflect.ValueOf(v.Uint()+1).Convert(v.Type()))
+	case reflect.String:
+		c.change(v, path, reflect.ValueOf(v.String()+"x").Convert(v.Type()))
+	case reflect.Pointer:
+		if v.IsNil() {
+			n := reflect.New(v.Type().Elem())
+			fill(n.Elem(), 0)
+			c.give(v, n, func() { c.walk(n.Elem(), path) })
+			return
+		}
+		if at := (seenPointer{v.UnsafePointer(), v.Type()}); !c.seen[at] {
+			c.seen[at] = true
+			c.walk(v.Elem(), path)
+		}
+	case reflect.Slice:
+		if v.Len() == 0 {
+			n := reflect.MakeSlice(v.Type(), 1, 1)
+			fill(n.Index(0), 0)
+			c.give(v, n, func() { c.walk(n.Index(0), path+"[0]") })
+			return
+		}
+		for i := range v.Len() {
+			c.walk(settable(v.Index(i)), path+"["+strconv.Itoa(i)+"]")
+		}
+	case reflect.Array:
+		for i := range v.Len() {
+			c.walk(settable(v.Index(i)), path+"["+strconv.Itoa(i)+"]")
+		}
+	case reflect.Struct:
+		marked := strings.Fields(fingerprinted[v.Type().String()])
+		for i, f := range marked {
+			key := v.Type().String() + "." + f
+			if strings.HasPrefix(f, "-") || writtenWhen[key] != nil && !writtenWhen[key](v) {
+				continue
+			}
+			c.fields = append(c.fields, key)
+			c.walk(settable(v.Field(i)), path+"."+f)
+			c.fields = c.fields[:len(c.fields)-1]
+		}
+	case reflect.Interface:
+		c.walkInterface(v, path)
+	default:
+		c.t.Errorf("%s is a %s, which the fingerprint doesn't write", path, v.Kind())
+	}
+}
+
+// walkInterface walks the value in the interface, then, once for the field it is of, the zero value of each of its types.
+func (c *changer) walkInterface(v reflect.Value, path string) {
+	was := reflect.New(v.Type()).Elem()
+	was.Set(v)
+	defer func() { v.Set(was); c.rebase() }()
+	in := func(n reflect.Value, walk func()) {
+		c.commits = append(c.commits, func() { v.Set(n) })
+		c.rebase()
+		walk()
+		c.commits = c.commits[:len(c.commits)-1]
+	}
+	if !v.IsNil() {
+		n := reflect.New(v.Elem().Type()).Elem()
+		n.Set(v.Elem())
+		in(n, func() { c.walk(n, path) })
+	}
+	key := c.route() + " types"
+	if c.given[key] {
+		return
+	}
+	c.given[key] = true
+	types, ok := variants[v.Type()]
+	if !ok {
+		c.t.Errorf("%s is a %s, which isn't in variants", path, v.Type())
+		return
+	}
+	var fingerprints [][]byte
+	for _, typ := range types {
+		n := reflect.New(typ).Elem()
+		fill(n, 0)
+		in(n, func() {
+			if i := slices.IndexFunc(fingerprints, func(f []byte) bool { return bytes.Equal(f, c.base) }); i >= 0 {
+				c.t.Errorf("Fingerprint() with a %s at %s = that with a %s, want another", typ, path, types[i])
+			} else {
+				c.told()
+			}
+			fingerprints = append(fingerprints, c.base)
+			c.walk(n, path+".("+typ.String()+")")
+		})
+	}
+}
+
+// give gives the value to v, which hasn't one, for as long as walk walks it, once for the field v is: the fingerprint then changes with what v holds, as a part of the game would.
+func (c *changer) give(v, value reflect.Value, walk func()) {
+	if c.given[c.route()] {
+		return
+	}
+	c.given[c.route()] = true
+	was := reflect.New(v.Type()).Elem()
+	was.Set(v)
+	v.Set(value)
+	c.rebase()
+	walk()
+	v.Set(was)
+	c.rebase()
+}
+
+// route returns the fields the value being changed is in, which tell where it is but for the indexes.
+func (c *changer) route() string { return strings.Join(c.fields, "/") }
+
+// change changes v to the value and back, and tells if the fingerprint didn't change.
+func (c *changer) change(v reflect.Value, path string, value reflect.Value) {
+	was := reflect.New(v.Type()).Elem()
+	was.Set(v)
+	v.Set(value)
+	if bytes.Equal(c.fingerprint(), c.base) {
+		c.t.Errorf("Fingerprint() with %s changed = the same, want another", path)
+	} else {
+		c.told()
+	}
+	v.Set(was)
+}
+
+// told notes that the fields the value changed is in changed the fingerprint.
+func (c *changer) told() {
+	for _, f := range c.fields {
+		c.changed[f] = true
+	}
+}
+
+// fill gives the fields of v the fingerprint writes that hold nothing a value, recursively: a pointer the zero value it points to, a slice one element;
+// an interface stays nil, as walkInterface gives it each of its types.
+func fill(v reflect.Value, depth int) {
+	if depth > 16 {
+		return
+	}
+	switch v.Kind() { //nolint:exhaustive // the other kinds hold nothing to give a value to
+	case reflect.Pointer:
+		if v.IsNil() {
+			v.Set(reflect.New(v.Type().Elem()))
+		}
+		fill(v.Elem(), depth+1)
+	case reflect.Slice:
+		if v.Len() == 0 {
+			v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		}
+		fill(settable(v.Index(0)), depth+1)
+	case reflect.Array:
+		for i := range v.Len() {
+			fill(settable(v.Index(i)), depth+1)
+		}
+	case reflect.Struct:
+		for i, f := range strings.Fields(fingerprinted[v.Type().String()]) {
+			if !strings.HasPrefix(f, "-") {
+				fill(settable(v.Field(i)), depth+1)
+			}
+		}
+	}
+}
+
+// settable returns v, which is addressable, as a value that can be set, an unexported field's too.
+func settable(v reflect.Value) reflect.Value {
+	return reflect.NewAt(v.Type(), unsafe.Pointer(v.UnsafeAddr())).Elem()
+}

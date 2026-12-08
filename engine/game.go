@@ -92,9 +92,6 @@ type Game struct {
 	actsKept     int
 	journal      journal
 	check        func(error) // what is told that doing the acts again doesn't come to the same; nil if it isn't checked
-	// verifiedAtEnd has [Config.Verify] check as the acts kept are forgotten and when [Game.verify] is called, not after each act: a test game checks once as its test ends.
-	// A divergence that converges again between two checks, up to actsKept acts, isn't told. A clone checks after each act.
-	verifiedAtEnd bool
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
 	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
@@ -222,7 +219,6 @@ func (g *Game) Clone() *Game {
 	g.copyTo(c)
 	c.waiting = g.waiting // which nothing changes
 	c.journal = g.journal.lend()
-	c.verifiedAtEnd = false
 	return c
 }
 

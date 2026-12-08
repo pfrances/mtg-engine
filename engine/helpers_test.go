@@ -1,7 +1,6 @@
 package engine_test
 
 import (
-	"flag"
 	"slices"
 	"sync"
 	"testing"
@@ -10,9 +9,6 @@ import (
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
-
-// verifyEachAct has the games of the tests that don't configure Config.Verify do their acts again after each act, not once as the test ends, to find the act that isn't deterministic.
-var verifyEachAct = flag.Bool("verify-each-act", false, "verify test games after each act, not once as the test ends") //nolint:gochecknoglobals // a test flag
 
 func mustNewGame(t *testing.T, n int) *engine.Game {
 	t.Helper()
@@ -52,20 +48,15 @@ func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config) *engine.Game {
 	return mustStart(t, cfg, engine.NewGame)
 }
 
-func mustStart(t *testing.T, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) *engine.Game {
-	t.Helper()
+func mustStart(tb testing.TB, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) *engine.Game {
+	tb.Helper()
 
-	atEnd := cfg.Verify == nil && !*verifyEachAct
 	if cfg.Verify == nil {
-		cfg.Verify = func(err error) { t.Errorf("an act done again: %v", err) }
+		cfg.Verify = func(err error) { tb.Errorf("an act done again: %v", err) }
 	}
-	g, err := startGame(t, cfg, start)
+	g, err := startGame(tb, cfg, start)
 	if err != nil {
-		t.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
-	}
-	if atEnd { // the acts of NewGame itself ran before this, and were checked after each
-		engine.VerifyAtEnd(g)
-		t.Cleanup(func() { engine.VerifyNow(g) })
+		tb.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
 }
