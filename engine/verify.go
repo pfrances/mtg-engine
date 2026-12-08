@@ -1,9 +1,8 @@
 package engine
 
 import (
+	"bytes"
 	"fmt"
-	"reflect"
-	"strings"
 
 	"mtg-engine/model"
 )
@@ -22,12 +21,18 @@ func (g *Game) verify() {
 		g.check(err)
 		return
 	}
-	was, is := strings.Split(g.fingerprint(), "\n"), strings.Split(again.fingerprint(), "\n")
-	for i := range min(len(was), len(is)) {
-		if was[i] != is[i] {
-			g.check(fmt.Errorf("%w: %s\nwas %s", ErrNotDeterministic, is[i], was[i]))
+	was, is := g.fingerprint(nil), again.fingerprint(nil)
+	if bytes.Equal(was, is) {
+		return
+	}
+	for {
+		wasLine, wasRest, _ := bytes.Cut(was, []byte{'\n'})
+		isLine, isRest, _ := bytes.Cut(is, []byte{'\n'})
+		if !bytes.Equal(wasLine, isLine) {
+			g.check(fmt.Errorf("%w: %s\nwas %s", ErrNotDeterministic, isLine, wasLine))
 			return
 		}
+		was, is = wasRest, isRest
 	}
 }
 
@@ -86,75 +91,3 @@ func (g *Game) checkGrants(source ObjectID, p *parts) bool {
 type unanswering struct{}
 
 func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
-
-// fingerprint says all the game is, a line for each part of it, but what it is made of that isn't what it has come to: its catalog, its chooser, its journal and how it is being played.
-func (g *Game) fingerprint() string {
-	var s strings.Builder
-	for f, field := range reflect.ValueOf(g).Elem().Fields() {
-		switch name := f.Name; name {
-		case "catalog", "chooser", "rng", "check", "verifiedAtEnd", "unreplayable", "actsKept", "journal", "acting", "stopping", "diverged", "generation", "layerCache", "layerSourcesAt", "hasLayerSources", "conditionalAt", "hasConditional":
-		case "players", "objects":
-			for n := range field.Len() {
-				fmt.Fprintf(&s, "%s[%d] ", name, n)
-				write(&s, field.Index(n))
-				s.WriteByte('\n')
-			}
-		default:
-			s.WriteString(name + " ")
-			write(&s, field)
-			s.WriteByte('\n')
-		}
-	}
-	return s.String()
-}
-
-// write writes what the value holds, through pointers, but not what is code, nor the definitions of cards, which nothing changes.
-// A face is written in full where it is data, as the copied face of a permanent, which a copy effect builds as the game goes;
-// the face an [abilityKey] names is written as its name, because the abilities of that face refer to it.
-func write(s *strings.Builder, v reflect.Value) {
-	switch v.Kind() { //nolint:exhaustive // every other kind is written as it is
-	case reflect.Func:
-	case reflect.Pointer, reflect.Interface:
-		switch {
-		case v.IsNil():
-			s.WriteString("nil")
-		case v.Type() == reflect.TypeFor[*entry]():
-			s.WriteString(v.Elem().FieldByName("Name").String())
-		case v.Type() == reflect.TypeFor[onStack]() || v.Type() == reflect.TypeFor[abilityDef]():
-			s.WriteString("an ability")
-		case v.Kind() == reflect.Interface:
-			s.WriteString(v.Elem().Type().String())
-			write(s, v.Elem())
-		default:
-			write(s, v.Elem())
-		}
-	case reflect.Struct:
-		s.WriteByte('{')
-		for f, field := range v.Fields() {
-			if v.Type() == reflect.TypeFor[abilityKey]() && f.Name == "face" {
-				if field.IsNil() {
-					s.WriteString("nil")
-				} else {
-					s.WriteString(field.Elem().FieldByName("Name").String())
-				}
-			} else {
-				write(s, field)
-			}
-			s.WriteByte(' ')
-		}
-		s.WriteByte('}')
-	case reflect.Slice, reflect.Array:
-		s.WriteByte('[')
-		if v.Type().Elem() == reflect.TypeFor[held]() {
-			s.WriteString("abilities")
-		} else {
-			for i := range v.Len() {
-				write(s, v.Index(i))
-				s.WriteByte(' ')
-			}
-		}
-		s.WriteByte(']')
-	default:
-		fmt.Fprint(s, v)
-	}
-}

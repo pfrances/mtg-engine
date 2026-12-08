@@ -3,6 +3,8 @@ package model
 // Event is something that happened in the game, as the triggered abilities see it (603.2). It is a fact: nothing changes it once it has happened.
 // It holds the IDs of the objects it is about, whose characteristics a [View] gives, as they are or as they last were (608.2h).
 // It holds comparable values only, so that a copy shares nothing with it.
+//
+//sumtype:decl
 type Event interface {
 	// kind returns its kind, alone in the set.
 	kind() EventKinds

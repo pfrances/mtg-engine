@@ -323,7 +323,7 @@ func AtOnce(ctx model.Ctx, do func()) {
 func KeepEvery(g *Game, acts int) { g.actsKept = acts }
 
 // Fingerprint says all the game has come to.
-func Fingerprint(g *Game) string { return g.fingerprint() }
+func Fingerprint(g *Game) string { return string(g.fingerprint(nil)) }
 
 // CostLife returns the life the cost has its controller pay with X at 0.
 func CostLife(c Cost) int { return c.life(0) }
