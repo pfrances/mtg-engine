@@ -7,17 +7,6 @@ import (
 	"mtg-engine/model"
 )
 
-// testHumility is "Creatures lose all abilities", as Dress Down has, on a permanent that stays.
-var testHumility = model.Permanent(model.CopiableValues{ //nolint:gochecknoglobals // a read-only fixture
-	Name: "Test Humility", Types: model.NewTypeSet(model.CardTypeEnchantment),
-	Statics: model.Statics{Layered: []model.LayeredEffect{{
-		Objects: func(_ model.View, o model.Object) bool {
-			return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
-		},
-		Mods: []model.Mod{model.LoseAll{}},
-	}}},
-})
-
 // TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility checks that, while a permanent has a static ability that applies in a layer,
 // the characteristics of an object read after a change to the game are those the layers make of the game as it now is (613.1, 611.3a),
 // for every kind of change the layers read: whatever the engine keeps of what it computed before the change, it doesn't read it after.
@@ -50,21 +39,21 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		humility := engine.PutCardOntoBattlefield(g, 1, testHumility)
+		humility := engine.PutOntoBattlefield(g, 1, "Humility")
 		angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
-		wantKeyword(t, g, angel, engine.KeywordFlying, false, "a Serra Angel under Test Humility")
+		wantKeyword(t, g, angel, engine.KeywordFlying, false, "a Serra Angel under Humility")
 		engine.ExilePermanent(g, humility)
-		wantKeyword(t, g, angel, engine.KeywordFlying, true, "a Serra Angel once Test Humility is exiled")
+		wantKeyword(t, g, angel, engine.KeywordFlying, true, "a Serra Angel once Humility is exiled")
 	})
 
 	t.Run("an_effect_created_then_ended", func(t *testing.T) {
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		engine.PutCardOntoBattlefield(g, 1, testHumility)
+		engine.PutOntoBattlefield(g, 1, "Humility")
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		wantKeyword(t, g, bears, engine.KeywordFlying, false, "Grizzly Bears")
-		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying)) // a later timestamp than Test Humility's (613.7)
+		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying)) // a later timestamp than Humility's (613.7)
 		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears given flying")
 		mustPassUntil(t, g, 2, engine.StepUpkeep)
 		wantKeyword(t, g, bears, engine.KeywordFlying, false, "Grizzly Bears once the effect ended (514.2)")
@@ -115,20 +104,11 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		t.Parallel()
 
 		g := mustNewGameInMainPhase(t)
-		engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
-			Name: "Test Tailwind", Types: model.NewTypeSet(model.CardTypeEnchantment),
-			// "As long as it's your turn, creatures you control have flying."
-			Statics: model.Statics{Layered: []model.LayeredEffect{{
-				Objects: func(v model.View, o model.Object) bool {
-					return o.Zone == model.ZoneBattlefield && o.Controller == v.You() && o.Types.Has(model.CardTypeCreature) && v.Players()[0] == v.You()
-				},
-				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},
-			}}},
-		}))
+		engine.PutOntoBattlefield(g, 0, "Bedrock Tortoise") // "During your turn, creatures you control have hexproof."
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-		wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears on its controller's turn")
+		wantKeyword(t, g, bears, engine.KeywordHexproof, true, "Grizzly Bears on its controller's turn")
 		mustPassUntil(t, g, 2, engine.StepUpkeep)
-		wantKeyword(t, g, bears, engine.KeywordFlying, false, "Grizzly Bears on the next player's turn")
+		wantKeyword(t, g, bears, engine.KeywordHexproof, false, "Grizzly Bears on the next player's turn")
 	})
 
 	t.Run("a_prototyped_permanent_entering_as_a_creature_entering_triggers", func(t *testing.T) {

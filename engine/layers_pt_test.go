@@ -107,34 +107,16 @@ func TestRule613_6_HumilityAndOpalescence(t *testing.T) {
 }
 
 // TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo checks, with two effects of layer 4, that one whose objects another's application
-// changes waits for it: "Creatures are artifacts in addition to their other types" is older than "Enchantments are creatures in addition",
-// yet applies after it, so enchantments are artifacts too (613.8a, 613.8b).
+// changes waits for it: Biotransference's "Creatures you control are artifacts in addition to their other types" is older than Opalescence's "Each other non-Aura enchantment
+// is a creature in addition to its other types", yet applies after it, so enchantments are artifacts too (613.8a, 613.8b).
 func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 	t.Parallel()
 
-	artifacts := model.Permanent(model.CopiableValues{
-		Name: "Test Rust", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
-			Objects: func(_ model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeCreature)
-			},
-			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}},
-		}}},
-	})
-	creatures := model.Permanent(model.CopiableValues{
-		Name: "Test Animation", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Statics: model.Statics{Layered: []model.LayeredEffect{{
-			Objects: func(_ model.View, o model.Object) bool {
-				return o.Zone == model.ZoneBattlefield && o.Types.Has(model.CardTypeEnchantment)
-			},
-			Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}},
-		}}},
-	})
-
 	g := mustNewGameInMainPhase(t)
-	rust := engine.PutCardOntoBattlefield(g, 0, artifacts)
-	animation := engine.PutCardOntoBattlefield(g, 0, creatures)
-	for _, id := range []engine.ObjectID{rust, animation} {
+	biotransference := engine.PutOntoBattlefield(g, 0, "Biotransference")
+	anthem := engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
+	engine.PutOntoBattlefield(g, 0, "Opalescence")
+	for _, id := range []engine.ObjectID{biotransference, anthem} {
 		wantCreature(t, g, id, true, "an enchantment")
 		if !engine.HasType(g, id, model.CardTypeArtifact) {
 			t.Errorf("object %d: is not an artifact, though the effect that makes it a creature applies before the one that makes creatures artifacts", id)
@@ -143,24 +125,16 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 }
 
 // TestRule613_8b_ADependencyLoopAppliesInTimestampOrder checks that two effects of layer 4 that each change what the other applies to,
-// "Creatures are artifacts" and "Artifacts are creatures" with a creature and an artifact on the battlefield, still apply, in timestamp order (613.8b).
+// Biotransference's "Creatures you control are artifacts" and March of the Machines's "Each noncreature artifact is an artifact creature" with a creature and an artifact
+// on the battlefield, still apply, in timestamp order (613.8b).
 func TestRule613_8b_ADependencyLoopAppliesInTimestampOrder(t *testing.T) {
 	t.Parallel()
 
-	makes := func(name string, from, to model.CardType) *model.OracleCard {
-		return model.Permanent(model.CopiableValues{
-			Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
-			Statics: model.Statics{Layered: []model.LayeredEffect{{
-				Objects: func(_ model.View, o model.Object) bool { return o.Zone == model.ZoneBattlefield && o.Types.Has(from) },
-				Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(to)}},
-			}}},
-		})
-	}
 	g := mustNewGameInMainPhase(t)
-	engine.PutCardOntoBattlefield(g, 0, makes("Test Loop One", model.CardTypeCreature, model.CardTypeArtifact))
-	engine.PutCardOntoBattlefield(g, 0, makes("Test Loop Two", model.CardTypeArtifact, model.CardTypeCreature))
+	engine.PutOntoBattlefield(g, 0, "Biotransference")
+	engine.PutCardOntoBattlefield(g, 0, marchOfTheMachines())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	trinket := engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{Name: "Test Trinket", Types: model.NewTypeSet(model.CardTypeArtifact)}))
+	trinket := engine.PutOntoBattlefield(g, 0, "Sol Ring")
 	for _, id := range []engine.ObjectID{bears, trinket} {
 		wantCreature(t, g, id, true, "an artifact or creature")
 		if !engine.HasType(g, id, model.CardTypeArtifact) {

@@ -40,9 +40,9 @@ var simulatedDecks = [commanderPlayers]struct { //nolint:gochecknoglobals // a r
 	{"Elmar, Ulvenwald Informant", []model.Color{model.ColorRed, model.ColorGreen}},
 }
 
-// simulationExcluded are cards of the catalog the decks leave out: they have a player announce a value or choose among what the agent doesn't, or aren't a card a deck plays for a game.
+// simulationExcluded are cards of the catalog the decks leave out: they have a player announce a value or choose among what the agent doesn't, or aren't a card a deck plays for a game: Biotransference and Bedrock Tortoise are in the catalog for the layer tests, and would change the seeded games of every deck.
 var simulationExcluded = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Walking Ballista", "Void Winnower", "Omniscience", "Humility", "Opalescence",
+	"Walking Ballista", "Void Winnower", "Omniscience", "Humility", "Opalescence", "Biotransference", "Bedrock Tortoise",
 }
 
 var basicLands = [...]string{ //nolint:gochecknoglobals // a read-only lookup table
