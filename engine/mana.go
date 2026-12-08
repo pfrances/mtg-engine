@@ -28,7 +28,7 @@ func allFiveColors() colorSet { return colorsWhere(func(Color) bool { return tru
 // has reports whether the set holds the color, one of the five.
 func (s colorSet) has(c Color) bool { return s&(1<<c) != 0 }
 
-// ErrNotEnoughMana is returned when a player casts a spell without the mana in their pool to pay its cost (118.3).
+// ErrNotEnoughMana is returned when a player casts a spell or activates an ability whose mana cost the mana in their pool and what their mana abilities add can't pay (118.3, 601.2g).
 var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
 
 // ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
@@ -64,7 +64,8 @@ type ManaChoice struct {
 }
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
-// it taps the permanent and adds the mana to the player's pool at once (605.3b).
+// it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
+// activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates with this beforehand.
 func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	return g.act(func(g *Game) error { return g.tapForMana(p, id, choice) })
 }
@@ -83,6 +84,7 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
 	}
 	g.activateManaAbility(p, id, mana, ability)
+	g.retainPriority() // 117.3c
 	return nil
 }
 
@@ -173,7 +175,8 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 }
 
 // activateManaAbility taps the permanent player p controls, sacrifices it if the ability's cost says so (701.21a), and adds the mana to their pool (605.3b),
-// as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2), and they then receive priority again (117.3c).
+// as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
+// the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
 func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability model.ManaAbility) {
 	g.setTapped(id, true)
 	g.players[p].pool.Add(mana)
@@ -182,7 +185,6 @@ func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability m
 		g.sacrificeAsCost(id)
 	}
 	g.dealDamage([]damage{{source: id, amount: ability.Damage, player: p}})
-	g.retainPriority()
 }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
@@ -358,10 +360,9 @@ func unpaid(cost ManaCost, mana Mana) ManaCost {
 	return cost
 }
 
-// helpfulMana returns the ways player p could activate a mana ability of the sources that aren't in skip, among those the game could activate for them (see [Game.manaAvailable]),
+// helpfulMana returns the ways a player could activate a mana ability of the sources, among those the game could activate for them (see [Game.manaAvailable]),
 // whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources.
-func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID) []Option {
-	sources := slices.DeleteFunc(g.manaAvailable(p), func(s manaSource) bool { return slices.Contains(skip, s.id) })
+func (g *Game) helpfulMana(cost ManaCost, pool Mana, sources []manaSource) []Option {
 	var options []Option
 	for i, s := range sources {
 		others := slices.Delete(slices.Clone(sources), i, i+1)
@@ -374,6 +375,60 @@ func (g *Game) helpfulMana(p PlayerID, cost ManaCost, pool Mana, skip []ObjectID
 		}
 	}
 	return options
+}
+
+// checkAffordable returns the [CastError] with which the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
+// with the mana in their pool and the mana abilities they could activate, as [Game.canAfford] counts them (601.2g-h).
+func (g *Game) checkAffordable(p PlayerID, id ObjectID, cost Cost, x int) error {
+	return g.checkCostAtStage(p, id, cost, x, withoutTapped(g.manaAvailable(p), id, cost))
+}
+
+// payWithManaAbilities has player p pay for the object, a spell or an ability with this cost, with the value x announced for X (601.2b, 601.2g-h): they announce the Phyrexian mana symbols,
+// then activate mana abilities while the mana in their pool doesn't pay the cost, and the cost is checked. It returns the cost as announced, and, if they can't pay it,
+// the reason as a [CastError], the game being as it was before they activated any mana ability. It is the one payment of a spell cast with priority or as another resolves, and of an activated ability.
+// The caller has checked that the cost is affordable ([Game.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
+func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost Cost, x int) (Cost, error) {
+	cost = g.announcePhyrexian(p, id, cost, x, withoutTapped(g.manaAvailable(p), id, cost))
+	undo := g.activateManaAbilities(p, id, cost, x)
+	if err := g.checkCostAtStage(p, id, cost, x, nil); err != nil {
+		undo()
+		return cost, err
+	}
+	return cost, nil
+}
+
+// activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
+// each only if the mana it adds brings them closer to paying it, and returns what undoes it: a cast that turns out illegal returns the game to the moment before it was proposed
+// (601.2e, 734), so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
+// Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do.
+// A permanent that deals damage as it taps can't have that undone: the player is only offered what is certain, so none is activated for a cast that may fail.
+// The permanent whose ability the cost taps isn't offered ([withoutTapped]).
+func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x int) (undo func()) {
+	pool := g.players[p].pool
+	pending := len(g.pending)
+	var tapped []ObjectID
+	undo = func() {
+		for _, id := range tapped {
+			g.setTapped(id, false)
+		}
+		g.players[p].pool = pool
+		g.pending = g.pending[:pending]
+	}
+	// The spells cast as an effect resolves are cast without paying their mana cost (608.2g), so none has a Phyrexian mana symbol (107.4f) left to pay: Pool.CanPay doesn't look at them.
+	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
+		sources := withoutTapped(g.manaAvailable(p), spell, cost)
+		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(want, g.players[p].pool, sources), Most: 1}
+		chosen := g.choose(c)
+		if len(chosen) == 0 {
+			return undo
+		}
+		o := chosen[0]
+		ability := g.characteristics(o.Object).abilities[o.Number].Mana
+		mana, _ := g.manaAdded(p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
+		g.activateManaAbility(p, o.Object, mana, ability)
+		tapped = append(tapped, o.Object)
+	}
+	return undo
 }
 
 // withMana returns the pool with the mana added.

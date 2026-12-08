@@ -118,7 +118,7 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 }
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: with the mana in their pool and that of the sources, which they could tap for mana first,
-// except the object itself when the cost taps it (see [Game.checkCost]).
+// except the object itself when the cost taps it (see [withoutTapped]): the one payment [Game.payWithManaAbilities] makes.
 func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) bool {
 	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
 		return false
@@ -126,11 +126,13 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if len(g.sacrificeCandidates(p, id, c)) < c.SacrificeN.N {
 		return false
 	}
-	sources = withoutTapped(sources, id, c) // the payment never taps what its cost taps (see [Game.activateManaAbilities])
+	sources = withoutTapped(sources, id, c) // the payment never taps what its cost taps
 	return g.checkCost(p, id, c, x, sources) == nil
 }
 
 // withoutTapped returns the sources but for the permanent whose ability the cost is, when the cost taps it: its {T} can't also be spent for its mana.
+// It is the only place that excludes it. A permanent the cost has the player name to tap (118.3, [Cost.TapUntapped]) isn't excluded: no card combines that with mana to pay,
+// and the exclusion needs the permanent they named, which [Game.canAfford] doesn't have.
 func withoutTapped(sources []manaSource, id ObjectID, c Cost) []manaSource {
 	if !c.Tap {
 		return sources
