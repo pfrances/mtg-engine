@@ -145,6 +145,39 @@ func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *te
 	}
 }
 
+// TestRule509_1b_TwoEffectsThatMakeACreatureUnblockableByColorsStopBothColors checks 509.1b, 611.2c: Skrelv's ability resolves with green chosen, then a second effect has the same
+// creature can't be blocked by red creatures: Grizzly Bears, a green creature, and Boggart Brute, a red one, can't be declared as blockers of it, and Serra Angel, a white one, can.
+func TestRule509_1b_TwoEffectsThatMakeACreatureUnblockableByColorsStopBothColors(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		blocker string
+		wantErr error
+	}{
+		{blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{blocker: "Boggart Brute", wantErr: engine.ErrCantBlock},
+		{blocker: "Serra Angel"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.blocker, func(t *testing.T) {
+			t.Parallel()
+
+			g, target := mustResolveSkrelv(t, G, "Grizzly Bears")
+			engine.Create(g, target, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{target}, Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}})
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking the creature) with green chosen and red from another effect error = %v, want %v", tc.blocker, err, tc.wantErr)
+			}
+		})
+	}
+}
+
 // TestRule514_2_SkrelvsGrantsEndInCleanup checks 514.2: next turn the creature the ability targeted has no toxic, no hexproof from the color and can be blocked by a creature of it.
 func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 	t.Parallel()
