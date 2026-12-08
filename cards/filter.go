@@ -58,9 +58,10 @@ func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
-// withToxic is what the filter says, "with toxic" (702.164).
+// withToxic is what the filter says, "with toxic" (702.164, 702.1d).
 func withToxic(f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.Toxic > 0 })
+	f.Keywords |= model.NewKeywordSet(model.KeywordToxic)
+	return f
 }
 
 // youDontControl is what the filter says, "you don't control".

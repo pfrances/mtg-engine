@@ -123,7 +123,7 @@ func (g *Game) canBeTargetedBy(id, source ObjectID, you PlayerID) bool {
 	case g.controller(id) == you:
 		return true
 	}
-	return !c.keywords.Has(KeywordHexproof) && c.hexproofFrom&g.colorsOf(source) == 0
+	return !c.keywords.Has(KeywordHexproof) && !c.hexproofFrom(g.colorsOf(source))
 }
 
 // ModeOption is a mode that can be chosen for a spell or ability (700.2a-b), one with a legal choice of targets. What isn't modal has one.

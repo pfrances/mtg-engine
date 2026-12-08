@@ -40,14 +40,19 @@ const (
 	KeywordEquip
 	// KeywordStation is the station ability (702.184a), an activated ability: an [ActivatedAbility] says it is one, never a [KeywordSet].
 	KeywordStation
+	// KeywordToxic is "toxic N" (702.164a), a static ability with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
+	KeywordToxic
+	// KeywordHexproofFrom is "hexproof from [quality]" (702.11d), a variant of hexproof with a parameter: a [ParameterizedKeyword] says it is one, never a [KeywordSet].
+	KeywordHexproofFrom
 )
 
-// Listed reports whether the keyword is an activated or triggered ability, each instance of which counts (113.2c, 702.1): the ability is an entry of a list of abilities
-// that says it is the keyword, not a bit of a [KeywordSet], where instances would be one.
+// Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
+// each instance of which counts, where the bits of a [KeywordSet] would make them one. The Keywords of [CopiableValues] never hold one;
+// those of an [Object] do, for each it has an instance of.
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64
@@ -61,8 +66,26 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 	return s
 }
 
-// Has reports whether the set holds the keyword.
+// Has reports whether the set holds the keyword, its bit alone: an object with hexproof from has hexproof for a filter ([ObjectFilter.Matches]), not for Has (702.11e).
 func (s KeywordSet) Has(k Keyword) bool { return s&(1<<k) != 0 }
+
+// WithVariants returns the set with the variants of its keywords, hexproof → hexproof from: an effect that causes an object to lose hexproof removes hexproof from too (702.11e).
+// withBases goes the other way.
+func (s KeywordSet) WithVariants() KeywordSet {
+	if s.Has(KeywordHexproof) {
+		s |= 1 << KeywordHexproofFrom
+	}
+	return s
+}
+
+// withBases returns the set with the keyword each of its variants is a variant of, hexproof from → hexproof: an effect that looks for hexproof finds "hexproof from [quality]" (702.11d-e).
+// [KeywordSet.WithVariants] goes the other way.
+func (s KeywordSet) withBases() KeywordSet {
+	if s.Has(KeywordHexproofFrom) {
+		s |= 1 << KeywordHexproof
+	}
+	return s
+}
 
 // Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), or whether a spell can be countered (113.6g), other than a keyword's; the catalog holds only the ones the engine applies.
 type Restriction int

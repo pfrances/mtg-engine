@@ -69,7 +69,8 @@ func typhoidRats() *model.OracleCard {
 func pestilentSyphoner() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Pestilent Syphoner", ManaCost: cost(1, black), Subtypes: model.ListOf(phyrexian, "Insect"),
-		Keywords: keywords(model.KeywordFlying), Toxic: 1, Power: 1, Toughness: 1,
+		Keywords: keywords(model.KeywordFlying), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Toxic(1)},
 	})
 }
 
@@ -113,16 +114,17 @@ func skrelvDefectorMite() *model.OracleCard {
 		Name: "Skrelv, Defector Mite", ManaCost: cost(0, white), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Oracle: "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nSkrelv can't block.\n{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn. ({W/P} can be paid with either {W} or 2 life.)",
 		Types:  model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(phyrexian, "Mite"),
-		Toxic: 1, Restrictions: model.NewRestrictionSet(model.RestrictionCantBlock), Power: 1, Toughness: 1,
+		Restrictions: model.NewRestrictionSet(model.RestrictionCantBlock), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
+			model.Toxic(1),
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.ManaCost{Phyrexian: model.Mana{white: 1}}, Tap: true},
 				Effect: model.On(model.TargetPermanent(another(creatureYouControl())), func(ctx model.Ctx, targets []model.ObjectID) {
-					colors := model.NewColors(ctx.ChooseColor(ctx.You(), model.Purpose{})) // 608.2d: chosen as the ability resolves, once for all its effects
+					color := ctx.ChooseColor(ctx.You(), model.Purpose{}) // 608.2d: chosen as the ability resolves, once for all its effects
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{
 						Objects: model.TheseObjects(targets),
-						Mods:    []model.Mod{model.AddToxic{N: 1}, model.AddHexproofFrom{Colors: colors}},
-						Rules:   []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlockedBy{Colors: colors}}},
+						Mods:    []model.Mod{model.GrantAbility{Ability: model.Toxic(1)}, model.GrantAbility{Ability: model.HexproofFrom(color)}},
+						Rules:   []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlockedBy{Colors: model.NewColors(color)}}},
 					})
 				}),
 			},
@@ -153,10 +155,11 @@ func darksteelMyr() *model.OracleCard {
 // Trample. Toxic 1. Whenever Bloated Contaminator deals combat damage to a player, proliferate.
 func bloatedContaminator() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
-		Name: "Bloated Contaminator", ManaCost: cost(2, green), Subtypes: model.ListOf(phyrexian, "Rhino"),
+		Name: "Bloated Contaminator", ManaCost: cost(2, green), Subtypes: model.ListOf(phyrexian, "Beast"),
 		Oracle:   "Trample\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
-		Keywords: keywords(model.KeywordTrample), Toxic: 1, Power: 4, Toughness: 4,
+		Keywords: keywords(model.KeywordTrample), Power: 4, Toughness: 4,
 		Abilities: []model.Ability{
+			model.Toxic(1),
 			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(model.Ctx.Proliferate)).Paragraph(3),
 		},
 	})

@@ -161,10 +161,8 @@ type characteristics struct {
 	supertypes SupertypeSet
 	types      TypeSet
 	subtypes   model.List[string]
-	keywords   KeywordSet
-	toxic      int // the total toxic value (702.164b)
-	// hexproofFrom are the colors it has "hexproof from [color]" for (702.11d).
-	hexproofFrom model.Colors
+	// keywords are the keyword abilities it has an instance of (702.1): a bit of the set itself, or one of its abilities ([keywordsOf]).
+	keywords     KeywordSet
 	restrictions RestrictionSet
 	abilities    []held
 	power        int
@@ -366,8 +364,7 @@ func valuesAs(def *face, mv mvRule) characteristics {
 		supertypes:   def.Supertypes,
 		types:        def.Types,
 		subtypes:     def.Subtypes,
-		keywords:     def.Keywords,
-		toxic:        def.Toxic,
+		keywords:     def.keywords,
 		restrictions: def.Restrictions,
 		abilities:    def.abilities,
 		power:        def.Power,
@@ -424,6 +421,31 @@ func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card
 
 // hasKeyword reports whether the object has the keyword ability (702).
 func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
+
+// totalToxic returns the total toxic value of an object with the characteristics: the sum of the N of its toxic abilities (702.164b).
+func (c *characteristics) totalToxic() int {
+	if !c.keywords.Has(KeywordToxic) {
+		return 0
+	}
+	total := 0
+	for _, h := range c.abilities {
+		if k, ok := h.def.(*parameterizedDef); ok && k.Keyword == KeywordToxic {
+			total += k.N
+		}
+	}
+	return total
+}
+
+// hexproofFrom reports whether an object with the characteristics has "hexproof from" a color among the colors (702.11d); its instances are redundant (702.11h).
+func (c *characteristics) hexproofFrom(colors model.Colors) bool {
+	if !c.keywords.Has(KeywordHexproofFrom) {
+		return false
+	}
+	return slices.ContainsFunc(c.abilities, func(h held) bool {
+		k, ok := h.def.(*parameterizedDef)
+		return ok && k.Keyword == KeywordHexproofFrom && k.From&colors != 0
+	})
+}
 
 // colorsOf returns the colors of the object (105.2): of a spell, or of the source of an ability.
 func (g *Game) colorsOf(id ObjectID) model.Colors {
@@ -527,7 +549,7 @@ func (g *Game) noteTriggers(c *card, f *face) {
 			}
 		case *staticDef:
 			g.noteGrantedTriggers(&a.effect.parts)
-		case *manaDef, *activatedDef, *spellDef:
+		case *manaDef, *activatedDef, *spellDef, *parameterizedDef:
 		}
 	}
 	for _, p := range f.becomes {

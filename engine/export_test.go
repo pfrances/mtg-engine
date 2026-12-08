@@ -23,14 +23,37 @@ func checkLayerCache(g *Game, cached []layeredRow) {
 		if c := cached[i]; c.id != r.id || c.st.controller != r.st.controller || !sameCharacteristics(*c.c, *r.c) {
 			panic(fmt.Sprintf("the cached characteristics of object %d (%s) are %+v, want %+v", r.id, r.c.name, *c.c, *r.c)) //nolint:forbidigo // as above
 		}
+		if listed, want := r.c.keywords&listedKeywords, abilitiesKeywords(r.c); listed != want {
+			panic(fmt.Sprintf("the keywords of object %d (%s) index %b of its abilities' keywords, want %b", r.id, r.c.name, listed, want)) //nolint:forbidigo // as above
+		}
 	}
+}
+
+// listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]). The tests rebuild the set from Listed, as model's own is unexported.
+var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests, built once
+	var s KeywordSet
+	for k := range Keyword(64) {
+		if k.Listed() {
+			s |= model.NewKeywordSet(k)
+		}
+	}
+	return s
+}()
+
+// abilitiesKeywords returns the keywords the object's abilities are: those its index of keywords holds a listed keyword for, and only those.
+func abilitiesKeywords(c *characteristics) KeywordSet {
+	var s KeywordSet
+	for _, h := range c.abilities {
+		s |= keywordsOf(h.def)
+	}
+	return s
 }
 
 // sameCharacteristics reports whether two objects have the same characteristics: the same abilities, by what they do and which instance each is, which a layer that grants one
 // gives the same in every table, and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
 func sameCharacteristics(a, b characteristics) bool {
 	return slices.Equal(a.abilities, b.abilities) && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
-		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords && a.toxic == b.toxic &&
+		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords &&
 		a.restrictions == b.restrictions && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
 		a.enchant == b.enchant
 }

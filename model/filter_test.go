@@ -71,3 +71,32 @@ func TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_11e_AFilterForHexproofFindsHexproofFrom checks 702.11e, 702.1d: a "hexproof from [quality]" ability is a hexproof ability, so "with hexproof" finds
+// a creature that has one and "without hexproof" doesn't; "with hexproof from" doesn't find a creature with hexproof alone.
+func TestRule702_11e_AFilterForHexproofFindsHexproofFrom(t *testing.T) {
+	t.Parallel()
+
+	hexproof, from := model.NewKeywordSet(model.KeywordHexproof), model.NewKeywordSet(model.KeywordHexproofFrom)
+	tests := []struct {
+		name     string
+		filter   model.ObjectFilter
+		keywords model.KeywordSet
+		want     bool
+	}{
+		{name: "with_hexproof_finds_hexproof_from", filter: model.ObjectFilter{Keywords: hexproof}, keywords: from, want: true},
+		{name: "without_hexproof_leaves_out_hexproof_from", filter: model.ObjectFilter{ExcludedKeywords: hexproof}, keywords: from, want: false},
+		{name: "with_hexproof_from_leaves_out_hexproof", filter: model.ObjectFilter{Keywords: from}, keywords: hexproof, want: false},
+		{name: "with_hexproof_finds_hexproof", filter: model.ObjectFilter{Keywords: hexproof}, keywords: hexproof, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			o := model.Object{ID: 2, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature), Keywords: tc.keywords}
+			if got := tc.filter.Matches(watching{}, o); got != tc.want {
+				t.Errorf("Matches(creature with keywords %b) = %t, want %t", tc.keywords, got, tc.want)
+			}
+		})
+	}
+}

@@ -79,16 +79,6 @@ type loseKeywords struct{ keywords KeywordSet }
 
 func (loseKeywords) layer() layer { return layerAbility }
 
-// addToxic is [model.AddToxic].
-type addToxic struct{ n int }
-
-func (addToxic) layer() layer { return layerAbility }
-
-// addHexproofFrom is [model.AddHexproofFrom].
-type addHexproofFrom struct{ colors model.Colors }
-
-func (addHexproofFrom) layer() layer { return layerAbility }
-
 // grant is [model.GrantAbility]: it adds the ability to the object's, keyed on who grants it and on index, its place among
 // the modifications of the effect (607.5).
 type grant struct {
@@ -142,11 +132,7 @@ func compile(m model.Mod, you PlayerID, index int) (compiled mod, ok bool) {
 	case model.AddKeywords:
 		return addKeywords{m.Keywords}, true
 	case model.LoseKeywords:
-		return loseKeywords{m.Keywords}, true
-	case model.AddToxic:
-		return addToxic{m.N}, true
-	case model.AddHexproofFrom:
-		return addHexproofFrom{m.Colors}, true
+		return loseKeywords{m.Keywords.WithVariants()}, true // 702.11e
 	case model.GrantAbility:
 		return grant{def: compileAbility(m.Ability, model.NewZoneSet(zoneBattlefield)), index: index}, true
 	case model.AddEnchant:
@@ -255,14 +241,11 @@ func applyMod(m mod, st *objectState, c *characteristics, by grantedBy) {
 		c.keywords |= m.keywords
 	case loseKeywords:
 		c.loseKeywords(m.keywords)
-	case addToxic:
-		c.toxic += m.n // 702.164b
-	case addHexproofFrom:
-		c.hexproofFrom |= m.colors
 	case grant:
 		key := by.key
 		key.mod = m.index
 		c.abilities = append(slices.Clip(c.abilities), held{def: m.def, key: key, grantedAt: by.at}) // the face's own slice isn't ours to write in
+		c.keywords |= keywordsOf(m.def)
 	case addEnchant:
 		c.enchant = m.enchants
 	case setPT:
@@ -301,23 +284,17 @@ func subtypesWith(subtypes, added model.List[string]) model.List[string] {
 
 // loseAll has the object lose all its abilities (613.1f).
 func (c *characteristics) loseAll() {
-	c.keywords, c.toxic, c.hexproofFrom, c.restrictions, c.abilities = 0, 0, 0, 0, nil
+	c.keywords, c.restrictions, c.abilities = 0, 0, nil
 }
 
-// loseKeywords has the object lose every instance of the keyword abilities (113.10b): those of its set, and those that are abilities of their own, as equip.
+// loseKeywords has the object lose every instance of the keyword abilities (113.10b): those of its set, and those that are abilities of their own, as equip and toxic.
+// The index of its keywords loses them all, so it stays the keywords of what is left.
 func (c *characteristics) loseKeywords(keywords KeywordSet) {
 	c.keywords &^= keywords
-	if slices.ContainsFunc(c.abilities, func(h held) bool { return keywords.Has(keywordOf(h.def)) }) {
-		c.abilities = slices.DeleteFunc(slices.Clone(c.abilities), func(h held) bool { return keywords.Has(keywordOf(h.def)) }) // the face's own slice isn't ours to write in
+	lost := func(h held) bool { return keywordsOf(h.def)&keywords != 0 }
+	if slices.ContainsFunc(c.abilities, lost) {
+		c.abilities = slices.DeleteFunc(slices.Clone(c.abilities), lost) // the face's own slice, which every object of the card shares, isn't ours to write in
 	}
-}
-
-// keywordOf returns the keyword ability the ability is (702.1), 0 for one that is none.
-func keywordOf(def abilityDef) model.Keyword {
-	if a, ok := def.(*activatedDef); ok {
-		return a.keyword
-	}
-	return 0
 }
 
 // grantedBy is the effect that grants an ability (613.1f): the key the ability is an instance of (607.5), and the effect's timestamp, which a static ability it grants
