@@ -385,7 +385,7 @@ func unpaid(cost ManaCost, mana Mana) ManaCost {
 	return cost
 }
 
-// helpfulMana returns the ways a player could activate a mana ability of the sources, among those the game could activate for them (see [Game.manaAvailable]),
+// helpfulMana returns the ways a player could activate a mana ability of the sources, among those the game could activate for them (see [Game.manaSources]),
 // whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources.
 func (g *Game) helpfulMana(cost ManaCost, pool Mana, sources []manaSource) []Option {
 	var options []Option
@@ -445,7 +445,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 		g.players[p].pool = pool
 		g.pending = g.pending[:pending]
 	}
-	// The spells cast as an effect resolves are cast without paying their mana cost (608.2g), so none has a Phyrexian mana symbol (107.4f) left to pay: Pool.CanPay doesn't look at them.
+	// Its one caller, [Game.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([Game.announcePhyrexian]), so none is left (107.4f): Pool.CanPay doesn't look at them.
 	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
 		sources := withoutTapped(g.manaSources(p, irreversibleToo), spell, cost)
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(want, g.players[p].pool, sources), Most: 1}
