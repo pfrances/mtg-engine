@@ -49,6 +49,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 // [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
 // TODO(614.12): with the replacements applied so far, as a copy's own "enters with" once it enters as a copy (707.5).
+// TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e, [resolution.PutOntoBattlefieldThatIs]), which is created once it has entered.
 // TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
 func (g *Game) replacements(m zoneMove) []replacementOf {

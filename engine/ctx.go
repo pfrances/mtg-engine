@@ -462,6 +462,18 @@ func (r *resolution) PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...Obj
 	return r.putOntoBattlefieldUnder(p, ids, tapped)
 }
 
+// PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
+// ([Game.closeBatch]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
+// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it ([Game.replacements] has the TODO):
+// the engine reads a permanent as it would exist for its own replacement effects alone, which an effect of a type, Liliana, Death's Majesty's, neither adds nor removes.
+func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID) []model.LeftZone {
+	r.g.beginSimultaneous()
+	defer r.g.endSimultaneous()
+	put := r.putOntoBattlefield(ids, false)
+	r.g.create(r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
+	return put
+}
+
 func (r *resolution) putOntoBattlefield(ids []ObjectID, tapped bool) []model.LeftZone {
 	return r.putOntoBattlefieldUnder(r.you, ids, tapped)
 }

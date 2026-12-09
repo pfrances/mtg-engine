@@ -289,6 +289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Champion of the Perished": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Charix, the Raging Isle": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -739,6 +749,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Frost Breath": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Frost Titan": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1185,6 +1205,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Liliana, Death's Majesty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

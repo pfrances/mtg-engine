@@ -180,11 +180,8 @@ func teferiMageOfZhalfir() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{
-					Zones: model.NewZoneSet(model.ZoneLibrary, model.ZoneHand, model.ZoneGraveyard, model.ZoneStack, model.ZoneExile, model.ZoneCommand),
-					Filter: model.ObjectFilter{
-						Types: model.NewTypeSet(model.CardTypeCreature),
-						Where: func(v model.View, o model.Object) bool { return o.Owner == v.You() },
-					},
+					Zones:  model.NewZoneSet(model.ZoneLibrary, model.ZoneHand, model.ZoneGraveyard, model.ZoneStack, model.ZoneExile, model.ZoneCommand),
+					Filter: youOwn(creature()),
 				},
 				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
 			}},

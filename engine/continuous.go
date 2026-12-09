@@ -102,9 +102,9 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 
 // canBeUsedUp reports whether the effect has nothing but rules of the kinds the engine uses up, which a [model.Duration] with Next needs: no code ends any other effect by [momentUsedUp].
 //   - A cost effect is used up by the spell it applies to (611.2f).
-//   - A [model.DoesntUntap] is used up by the untap step that keeps a permanent from untapping, if it is about [model.TheseObjects]: those of a [model.Matching] or of no scope are
-//     the permanents of several players, whose first untap step would use it up for all of them. So would a [model.TheseObjects] of permanents of several players,
-//     which the engine doesn't refuse yet (Frost Breath, TODO(#123) in [Game.untap]).
+//   - A [model.DoesntUntap] is used up by the untap step of the controller of a permanent it covers, for the permanents that player controls, if it is about [model.TheseObjects]:
+//     each permanent's untap step then uses up its own part ([Game.untap], [effect.restOf]). Those of a [model.Matching] or of no scope are read as the rule applies, unlike the objects of a modification (611.2c),
+//     so they have no permanents of their own for an untap step to use them up for.
 func canBeUsedUp(c model.Continuous) bool {
 	if len(c.Mods) > 0 || len(c.Replacements) > 0 || len(c.Rules) == 0 {
 		return false

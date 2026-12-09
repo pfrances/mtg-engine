@@ -56,6 +56,17 @@ func nonAngel(f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
+// nonZombie is "non-Zombie" and what the filter says.
+func nonZombie(f model.ObjectFilter) model.ObjectFilter {
+	f.ExcludedSubtypes = model.ListOf("Zombie")
+	return f
+}
+
+// youOwn is what the filter says, "you own" (108.3).
+func youOwn(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(v model.View, o model.Object) bool { return o.Owner == v.You() })
+}
+
 // withDeathtouch is what the filter says, "with deathtouch".
 func withDeathtouch(f model.ObjectFilter) model.ObjectFilter {
 	f.Keywords |= model.NewKeywordSet(model.KeywordDeathtouch)
