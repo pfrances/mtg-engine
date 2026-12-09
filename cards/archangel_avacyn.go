@@ -10,6 +10,12 @@ func archangelAvacyn() *model.OracleCard {
 	archangel := model.Permanent(face("Archangel Avacyn", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlash, model.KeywordFlying, model.KeywordVigilance),
 		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{
+					Objects: model.Matching{Filter: youControl(creature())},
+					Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordIndestructible)}},
+				})
+			})).Paragraph(3),
 			model.Whenever(model.Dies(model.A(youControl(nonAngel(creature())))), model.Do(func(ctx model.Ctx) {
 				avacyn := ctx.Source()
 				ctx.CreateDelayedTrigger(model.Whenever(model.BeginningOf(model.APlayer(), model.StepUpkeep), model.Do(func(ctx model.Ctx) { ctx.Transform(avacyn) })))
@@ -24,5 +30,5 @@ func archangelAvacyn() *model.OracleCard {
 			})).Paragraph(2),
 		},
 	}))
-	return model.PartlyWired(model.NonmodalDFC(archangel, purifier), "its enters ability, \"creatures you control gain indestructible until end of turn\": the engine has no grant to creatures until end of turn")
+	return model.NonmodalDFC(archangel, purifier)
 }
