@@ -379,7 +379,7 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 			if perm.ref.ofOtherFace(form) {
 				continue // 712.8c
 			}
-			for _, way := range g.waysThrough(id, form, perm.r, in) {
+			for _, way := range g.waysThrough(id, form, perm.r) {
 				for _, opt := range subsets(len(g.copiable(id, form).OptionalCosts)) {
 					cands = append(cands, candidate{Way: way.CastWay, Via: Permission{perm.ref}, Optional: opt, id: id, perm: perm, alt: way.alt})
 				}
@@ -456,27 +456,12 @@ type costedWay struct {
 	alt model.AlternativeCost
 }
 
-// waysThrough returns the ways the permission lets the card be cast in the form as: the cost it gives, if it gives one; otherwise the form's own costs,
-// or the one it names, if a permission in force for that form gives it or the form has it (118.9, 601.2b). The form's are those of the spell it would be:
-// an Adventure's, not its card's (716.3a). A face's own permissions give nothing to another face (712.8c): each face of a modal double-faced card with warp
-// is cast for its own warp cost.
-func (g *Game) waysThrough(id ObjectID, form model.Form, perm model.CastPermission, in *inForce) []costedWay {
-	if perm.Instead.Name != "" {
-		return []costedWay{{CastWay{From: perm.From, Cost: perm.Instead.Name, Form: form}, perm.Instead}}
-	}
-	alts := g.copiable(id, form).AlternativeCosts
-	if perm.Using != "" {
-		given := func(a model.AlternativeCost) bool { return a.Name == perm.Using }
-		if i := slices.IndexFunc(in.perms, func(r rule[model.CastPermission]) bool { return !r.ref.ofOtherFace(form) && given(r.r.Instead) }); i >= 0 {
-			return []costedWay{{CastWay{From: perm.From, Cost: perm.Using, Form: form}, in.perms[i].r.Instead}}
-		}
-		if i := slices.IndexFunc(alts, given); i >= 0 {
-			return []costedWay{{CastWay{From: perm.From, Cost: perm.Using, Form: form}, alts[i]}}
-		}
-		return nil
-	}
-	ways := []costedWay{{CastWay{From: perm.From, Form: form}, model.AlternativeCost{}}}
-	for _, alt := range alts {
+// waysThrough returns the ways the permission lets the card be cast in the form as, one for each cost [model.CopiableValues.CostsThrough] gives (118.9, 601.2b).
+// The values are those of the form cast: an Adventure's costs, not its card's (716.3a), and a face's own permissions give nothing to another face (712.8c):
+// each face of a modal double-faced card with warp is cast for its own warp cost.
+func (g *Game) waysThrough(id ObjectID, form model.Form, perm model.CastPermission) []costedWay {
+	var ways []costedWay
+	for _, alt := range g.copiable(id, form).CostsThrough(perm) {
 		ways = append(ways, costedWay{CastWay{From: perm.From, Cost: alt.Name, Form: form}, alt})
 	}
 	return ways

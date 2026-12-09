@@ -365,25 +365,3 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost, Form: back}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
 	)
 }
-
-// TestRule712_8c_APermissionUsingWarpNeedsTheWarpOfTheFaceCast checks 712.8c, 118.9, 702.185a: a back face that may be cast from the graveyard
-// "using its warp ability" has none of its own, and the front face's warp doesn't count for it: the back face can't be cast from the graveyard.
-func TestRule712_8c_APermissionUsingWarpNeedsTheWarpOfTheFaceCast(t *testing.T) {
-	t.Parallel()
-
-	const front, back = "Test Warp Front", "Test Graveyard Back"
-	card := model.ModalDFC(
-		model.Permanent(model.CopiableValues{
-			Name: front, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-			Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}})}},
-		}),
-		model.Permanent(model.CopiableValues{
-			Name: back, ManaCost: model.ManaCost{Generic: 3}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-			Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.WarpCost}}},
-		}),
-	)
-	g := mustNewMDFCGame(t, card)
-	engine.PutInGraveyard(g, 0, front)
-
-	wantOffers(t, g, front)
-}

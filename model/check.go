@@ -60,6 +60,12 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#188): 613.1b
 		}
 	}
+	for _, p := range v.Own.Permissions {
+		// Only this face's costs count, on purpose: a cost another object applies is never "its" ability (118.9, 712.8c).
+		if _, ok := v.costUsing(p.Using); p.Using != "" && !ok {
+			return errors.New("a permission using an alternative cost its face doesn't have") // 118.9, 712.8c
+		}
+	}
 	costs := v.costNames()
 	if err := v.Own.Check(costs...); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)

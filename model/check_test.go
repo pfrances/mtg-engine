@@ -294,6 +294,39 @@ func using(cost string) model.CastFilter {
 	return func(_ model.View, c model.Casting) bool { return c.Cost == cost }
 }
 
+// TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected checks 118.9, 712.8c: a card's own permission to cast it "using" an alternative cost needs the face
+// it is of to have that cost: only that face's costs count, never another face's.
+func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T) {
+	t.Parallel()
+
+	creature := func(name string, own ...model.CastPermission) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Own: model.CastRules{Permissions: own}})
+	}
+	warp := model.Warp(model.Cost{})
+	fromGraveyard := func(using string) model.CastPermission {
+		return model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: using}
+	}
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "own", card: model.Permanent(cardNamed(t, "Timeline Culler"))},
+		{name: "unknown_cost", card: creature("Test Culler", warp, fromGraveyard("Warp")), wantErr: true},
+		{name: "a_cost_the_face_lacks", card: creature("Test Culler", warp, fromGraveyard(model.BestowCost)), wantErr: true},
+		{name: "other_face", card: model.ModalDFC(creature("Test Front", warp), creature("Test Back", fromGraveyard(model.WarpCost))), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 // TestRule601_3a_OnlyThePermissionFilterIsBlindToX checks 601.3a, 601.2f: the same filter, which reads the mana value with X chosen, is rejected as the filter
 // of a permission to cast, which applies before X is chosen, and accepted as the filter of a cost effect, which applies after.
 func TestRule601_3a_OnlyThePermissionFilterIsBlindToX(t *testing.T) {
