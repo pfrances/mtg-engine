@@ -55,6 +55,9 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 // or while the stack isn't empty (602.5d).
 var ErrCantActivateNow = errors.New("can't activate this ability now")
 
+// ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2).
+var ErrCantActivate = errors.New("a rule in force prohibits activating the ability")
+
 // ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
@@ -81,11 +84,14 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if !g.canActivateNow(p, id, a) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
 	}
+	var buf [32]rulesEffect
+	rules := g.activationRules(g.rulesEffectsInto(buf[:0]), p) // the one walk of the rules in force the call makes
+	if !rules.allows(id) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
+	}
 	if !legalX(a.cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	var buf [32]rulesEffect
-	rules := g.activationRules(g.rulesEffectsInto(buf[:0])) // the one walk of the rules in force the call makes
 	choices, err := g.announce(id, a, choices, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
@@ -108,17 +114,33 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	return nil
 }
 
-// activationRules is what the rules in force say of activating abilities, which a call that asks about activating collects once, from its one walk of the rules ([Game.rulesEffectsInto]),
-// and then asks of each permanent: what it costs to activate its abilities. It lives on the caller's stack, and the call doesn't outlive the game's state it read.
+// activationRules is what the rules in force say of the activations of one player now, which a call that asks about activating collects once, from its one walk of the rules
+// ([Game.rulesEffectsInto]), and then asks of each permanent: whether the player may activate its abilities (602.5), and what it costs them (602.2b).
+// It lives on the caller's stack, and the call doesn't outlive the game's state it read.
 type activationRules struct {
-	g     *Game
-	costs []rule[model.ActivationCostEffect]
-	asked lazyObject // the permanent last asked about, as a scope reads it, which every question about it shares
+	g       *Game
+	prohibs []rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
+	costs   []rule[model.ActivationCostEffect]
+	asked   lazyObject // the permanent last asked about, as a scope reads it, which every question about it shares
 }
 
-// activationRules returns the rules about activating abilities among the effects.
-func (g *Game) activationRules(effects []rulesEffect) activationRules {
-	return activationRules{g: g, costs: rulesOf[model.ActivationCostEffect](g, effects)}
+// activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
+func (g *Game) activationRules(effects []rulesEffect, p PlayerID) activationRules {
+	prohibs := rulesOf[model.ActivationProhibition](g, effects)
+	a := model.Activation{Player: p, Active: g.active}
+	kept := prohibs[:0]
+	for i := range prohibs {
+		if r := &prohibs[i]; r.mod.Activations == nil || r.mod.Activations(&r.view, a) {
+			kept = append(kept, *r)
+		}
+	}
+	return activationRules{g: g, prohibs: kept, costs: rulesOf[model.ActivationCostEffect](g, effects)}
+}
+
+// activationRulesNow is [Game.activationRules] for a caller that has no walk of the rules in force of its own: it makes the one.
+func (g *Game) activationRulesNow(p PlayerID) activationRules {
+	var buf [32]rulesEffect
+	return g.activationRules(g.rulesEffectsInto(buf[:0]), p)
 }
 
 // about returns the source as a scope reads it, built once for as long as the questions are about it.
@@ -127,6 +149,18 @@ func (r *activationRules) about(source ObjectID) *lazyObject {
 		r.asked = r.g.lazyObject(source)
 	}
 	return &r.asked
+}
+
+// allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3): no prohibition has the source in its scope.
+// It says nothing of the timing (602.5d), which [Game.canActivateNow] does: 101.2 has the prohibition win where the timing allows.
+func (r *activationRules) allows(source ObjectID) bool {
+	obj := r.about(source)
+	for i := range r.prohibs {
+		if p := &r.prohibs[i]; obj.covers(&p.view, p.scope) {
+			return false
+		}
+	}
+	return true
 }
 
 // cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that

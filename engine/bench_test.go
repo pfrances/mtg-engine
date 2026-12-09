@@ -482,7 +482,7 @@ func benchActions(b *testing.B, g *engine.Game) {
 }
 
 // BenchmarkActionsWithActivationRulesInForce is [BenchmarkActionsWithActivatedAbilities] with Grand Abolisher under player 1 and Training Grounds and Suppression Field under player 0,
-// asked on player 1's turn once the players before them have passed priority, where the rules about casting and the cost of activating are in force (601.3, 602.2b).
+// asked on player 1's turn once the players before them have passed priority, where the rules about casting, the cost of activating and the prohibitions of activating are all in force (601.3, 602.2b, 602.5).
 func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 	g := newBenchBoard(b)
 	putOntoBattlefield(g, 0, "Necrogen Rotpriest", "Castle Vantress", "Skrelv, Defector Mite", "Training Grounds", "Suppression Field")

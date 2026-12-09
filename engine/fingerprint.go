@@ -773,6 +773,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("activationCostEffect")
 		w.num(m.Generic)
 		w.num(m.LeastMana)
+	case model.ActivationProhibition:
+		w.text("activationProhibition")
+		w.text(m.Text)
 	case model.TotalCostEffect:
 		w.text("totalCostEffect")
 		w.num(m.Minimum)

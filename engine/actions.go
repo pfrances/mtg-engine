@@ -76,11 +76,11 @@ func (g *Game) Actions(p PlayerID) []Action {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
-	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
 	var buf [32]rulesEffect
 	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
 	shared := g.castingRulesIn(effects)    // the rules in force, which the cards share
-	rules := g.activationRules(effects)
+	rules := g.activationRules(effects, p)
+	sources := g.manaSourcesWith(p, false, &rules) // what each offer counts on to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castable(p)
 	ctxs := make([]castCtx, len(ids))
@@ -108,7 +108,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, h := range g.characteristics(id).abilities {
 			a, ok := h.def.(*activatedDef)
-			if !ok || !g.canActivateNow(p, id, a) {
+			if !ok || !g.canActivateNow(p, id, a) || !rules.allows(id) {
 				continue
 			}
 			cost := rules.cost(id, a, 0)

@@ -290,7 +290,7 @@ func TestRule800_4a_AnEffectOfAPlayerWhoLeftThatIsNotControlDoesntEnd(t *testing
 
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	priorityToPlayer(t, g, 2)
+	mustPassToPlayer(t, g, 2)
 	mustCastWith(t, g, 2, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorColorless)
 	resolveStack(t, g)
 	wantPower(t, g, bears, 1, 1, "Grizzly Bears under Turn to Frog")

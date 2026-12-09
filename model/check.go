@@ -309,6 +309,11 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return err
 		}
 		return checkPermanentScope(r.Scope)
+	case ActivationProhibition:
+		if m.Text == "" {
+			return errors.New("a prohibition of activating abilities without its text") // 602.5
+		}
+		return checkPermanentScope(r.Scope)
 	case TotalCostEffect:
 		if m.Spells == nil {
 			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f

@@ -115,11 +115,11 @@ func mustCastID(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.Objec
 // priorityToPlayer0 has players pass until player 0, whose casting the tests check, has priority, in the same step.
 func priorityToPlayer0(t *testing.T, g *engine.Game) {
 	t.Helper()
-	priorityToPlayer(t, g, 0)
+	mustPassToPlayer(t, g, 0)
 }
 
-// priorityToPlayer has players pass until player p has priority, in the same step.
-func priorityToPlayer(t *testing.T, g *engine.Game, p engine.PlayerID) {
+// mustPassToPlayer has players pass until player p has priority, in the same step.
+func mustPassToPlayer(t *testing.T, g *engine.Game, p engine.PlayerID) {
 	t.Helper()
 	for range g.PlayerCount() {
 		if who, ok := g.PriorityPlayer(); ok && who == p {
@@ -314,12 +314,12 @@ func TestRule611_2a_UntilTheEndOfYourNextTurnIsTheTurnOfWhoseEffectItIs(t *testi
 	swords := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)}
 	for _, turn := range []int{3, 5, 6} { // players 2 and 0, then player 1 again
 		mustPassUntil(t, g, turn, engine.StepPrecombatMain)
-		priorityToPlayer(t, g, 1)
+		mustPassToPlayer(t, g, 1)
 		wantOffersOf(t, g, 1, "Swords to Plowshares", swords)
 	}
 	endStep(g)
 	mustPassUntil(t, g, 7, engine.StepUpkeep)
-	priorityToPlayer(t, g, 1)
+	mustPassToPlayer(t, g, 1)
 	wantOffersOf(t, g, 1, "Swords to Plowshares") // over at the end of player 1's next turn
 }
 

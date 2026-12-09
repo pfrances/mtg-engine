@@ -365,16 +365,27 @@ func silence() *model.OracleCard {
 }
 
 // During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.
-// PROTOTYPE: the abilities are left out.
 func grandAbolisher() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Grand Abolisher", ManaCost: mana(0, model.ColorWhite, model.ColorWhite),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"), Power: 2, Toughness: 2,
+		Oracle: "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.",
+		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"), Power: 2, Toughness: 2,
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
-				Spells: func(v model.View, c model.Casting) bool { return c.Active == v.You() && yourOpponentCasts(v, c) },
-				Text:   "During your turn, your opponents can't cast spells.",
-			}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{
+				{Mod: model.CastProhibition{
+					Spells: func(v model.View, c model.Casting) bool { return c.Active == v.You() && yourOpponentCasts(v, c) },
+					Text:   "During your turn, your opponents can't cast spells.",
+				}},
+				{
+					Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypeEnchantment)}},
+					Mod: model.ActivationProhibition{
+						Activations: func(v model.View, a model.Activation) bool {
+							return a.Active == v.You() && model.IsOpponent(v, a.Player)
+						},
+						Text: "During your turn, your opponents can't activate abilities of artifacts, creatures, or enchantments.",
+					},
+				},
+			}}},
 		},
 	})
 }
