@@ -446,7 +446,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 func CommanderName(g *Game, c CardID) string { return g.cards[c].entry.Name }
 
 // Create has a spell or ability of the object, whose controller is player you, create the continuous effect, as a resolution would ([model.Ctx.Create]).
-func Create(g *Game, source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
+func Create(g *Game, source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
 	g.create(source, you, until, c)
 }
 

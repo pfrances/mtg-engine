@@ -318,7 +318,7 @@ func (r *resolution) Untap(ids ...ObjectID) {
 	}
 }
 
-func (r *resolution) Create(until model.Until, c model.Continuous) {
+func (r *resolution) Create(until model.Duration, c model.Continuous) {
 	r.g.create(r.source, r.you, until, c)
 }
 

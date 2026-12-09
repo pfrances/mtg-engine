@@ -18,7 +18,7 @@ func kelloggDangerousMind() *model.OracleCard {
 				Cost:         model.Cost{SacrificeN: model.SacrificeCost{N: 5, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Treasure")}}},
 				SorcerySpeed: true,
 				Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-					ctx.Create(model.AsLongAs(youControlThis), model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
+					ctx.Create(model.ForAsLongAs(youControlThis), model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
 				}),
 			},
 		},

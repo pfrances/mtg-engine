@@ -31,14 +31,14 @@ type duration struct {
 }
 
 // durationOf returns how long an effect lasts that until describes, for the player you, whom a "your" in it names.
-func durationOf(you PlayerID, until model.Until) duration {
+func durationOf(you PlayerID, until model.Duration) duration {
 	d := duration{point: endOfGame, asLongAs: until.Condition}
 	switch until.Point {
-	case model.UntilPointEndOfTurn:
+	case model.DurationPointEndOfTurn:
 		d.point = endOfTurn
-	case model.UntilPointEndOfYourNextTurn:
+	case model.DurationPointEndOfYourNextTurn:
 		d.point, d.player = endOfNextTurnOf, you
-	case model.UntilPointEndOfGame:
+	case model.DurationPointEndOfGame:
 	}
 	return d
 }
@@ -76,7 +76,7 @@ type effect struct {
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics.
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained ([Game.applyLayer]), from then on (613.1f, 604.2).
-func (g *Game) create(source ObjectID, you PlayerID, until model.Until, c model.Continuous) {
+func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
 	if len(c.Replacements) > 0 {
 		panic("a resolution's replacement effect, which the engine doesn't create yet (#123)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
