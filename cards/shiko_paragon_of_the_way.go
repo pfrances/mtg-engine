@@ -7,7 +7,7 @@ import "mtg-engine/model"
 // When Shiko enters, exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost.
 // (A copy of a permanent spell becomes a token.)
 func shikoParagonOfTheWay() *model.OracleCard {
-	target := where(nonland(), func(v model.View, o model.Object) bool { return o.Owner == v.You() && o.ManaValue() <= 3 })
+	target := where(youOwn(nonland()), func(_ model.View, o model.Object) bool { return o.ManaValue() <= 3 })
 	return model.Permanent(model.CopiableValues{
 		Name: "Shiko, Paragon of the Way", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1, model.ColorWhite: 1}, Generic: 2},
 		Oracle:     "Flying, vigilance\nWhen Shiko enters, exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost. (A copy of a permanent spell becomes a token.)",

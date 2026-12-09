@@ -166,7 +166,7 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 //     would change their last known information after the fact (608.2h), so it must snapshot first. Nothing in the catalog does.
 //   - 400.7h: the permission to cast a card is about the card, and still applies once the cast has moved it to the stack, until it is paid for (601.2h):
 //     no batch may close between the two, or this drops the permission before the cost is paid.
-//   - TODO(#123): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
+//   - TODO(#216): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
 func (g *Game) endAt(m moment) {
 	if len(g.effects) == 0 && len(g.designations) == 0 {
 		return
