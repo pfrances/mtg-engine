@@ -40,12 +40,8 @@ func (g *Game) combatRulesInForce() combatRules {
 }
 
 // mayBlock reports whether the restrictions in force let the blocker block the attacker (509.1b): none says the attacker can't be blocked by it, and none says it can't block the attacker.
-// Every restriction on a pair of creatures, a keyword's, a static ability's or a resolution's, goes through it, so that they are cumulative (509.1b).
+// Every restriction on a pair of creatures, a keyword's (702.9b), a static ability's or a resolution's, goes through it, so that they are cumulative (509.1b).
 func (in *combatRules) mayBlock(blocker, attacker model.Object) bool {
-	// 702.9b, 702.17b: until the keywords' own rules are in force like the others'.
-	if attacker.Keywords.Has(model.KeywordFlying) && !blocker.Keywords.Has(model.KeywordFlying) && !blocker.Keywords.Has(model.KeywordReach) {
-		return false
-	}
 	for i := range in.cantBeBlocked {
 		if r := &in.cantBeBlocked[i]; r.view.inScope(r.scope, attacker) && r.mod.By.Matches(&r.view, blocker) {
 			return false
@@ -59,12 +55,9 @@ func (in *combatRules) mayBlock(blocker, attacker model.Object) bool {
 	return true
 }
 
-// minimumBlockers returns the fewest creatures that can block the attacker: the greatest number of the rules about it that say a minimum, and one if none does.
+// minimumBlockers returns the fewest creatures that can block the attacker: the greatest number of the rules about it that say a minimum, menace's included (702.111b), and one if none does.
 func (in *combatRules) minimumBlockers(attacker model.Object) int {
 	n := 1
-	if attacker.Keywords.Has(model.KeywordMenace) { // 702.111b, until the keywords' own rules are in force like the others'
-		n = 2
-	}
 	for i := range in.minimums {
 		if r := &in.minimums[i]; r.view.inScope(r.scope, attacker) {
 			n = max(n, r.mod.N)

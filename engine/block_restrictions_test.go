@@ -216,3 +216,27 @@ func TestRule603_2_ChampionOfLambholtGetsACounterAsAnotherCreatureYouControlEnte
 		})
 	}
 }
+
+// TestRule702_9b_ACreatureThatLostFlyingOrMenaceCanBeBlockedByASingleCreatureWithoutIt checks 702.9b, 702.111b, 113.3d, 604.2, 613.1f: flying and menace are static abilities, so Dress Down, which has creatures lose all abilities,
+// takes the restriction it puts on blockers from Serra Angel and from Boggart Brute's menace its minimum, and Grizzly Bears alone can block each.
+func TestRule702_9b_ACreatureThatLostFlyingOrMenaceCanBeBlockedByASingleCreatureWithoutIt(t *testing.T) {
+	t.Parallel()
+
+	for _, attacker := range []string{"Serra Angel", "Boggart Brute"} {
+		t.Run(attacker, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attacking := engine.PutOntoBattlefield(g, 0, attacker)
+			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.PutOntoBattlefield(g, 1, "Dress Down")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacking, Defender: 1})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacking}}); err != nil {
+				t.Errorf("DeclareBlockers(1, Grizzly Bears blocking %s) under Dress Down returned unexpected error: %v", attacker, err)
+			}
+		})
+	}
+}

@@ -376,6 +376,85 @@ func TestRule702_111b_MenaceCanBeBlockedOnlyByTwoOrMoreCreatures(t *testing.T) {
 	}
 }
 
+// TestRule702_111b_MenaceCountsTheBlockersOfEachAttacker checks 702.111b, 509.1b: each creature with menace needs two blockers of its own, so with two of them attacking, two Grizzly Bears
+// blocking one and a third the other don't make a legal declaration, and two blocking each do.
+func TestRule702_111b_MenaceCountsTheBlockersOfEachAttacker(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		onSecondBrute int
+		wantErr       error
+	}{
+		{name: "two_and_one", onSecondBrute: 1, wantErr: engine.ErrCantBlock},
+		{name: "two_and_two", onSecondBrute: 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			first, second := engine.PutOntoBattlefield(g, 0, "Boggart Brute"), engine.PutOntoBattlefield(g, 0, "Boggart Brute")
+			var bears []engine.ObjectID
+			for range 4 {
+				bears = append(bears, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+			}
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: first, Defender: 1}, engine.Attack{Attacker: second, Defender: 1})
+			passAll(g)
+
+			blocks := []engine.Block{{Blocker: bears[0], Attacker: first}, {Blocker: bears[1], Attacker: first}}
+			for i := range tc.onSecondBrute {
+				blocks = append(blocks, engine.Block{Blocker: bears[2+i], Attacker: second})
+			}
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, two Grizzly Bears blocking a Boggart Brute and %d the other) error = %v, want %v", tc.onSecondBrute, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule702_111b_MenaceIsAboutTheCreatureThatHasIt checks 702.111b: a creature with menace is no restriction on the creatures it blocks, so Boggart Brute alone can block Grizzly Bears.
+func TestRule702_111b_MenaceIsAboutTheCreatureThatHasIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	brute := engine.PutOntoBattlefield(g, 1, "Boggart Brute")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+
+	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: brute, Attacker: bears}}); err != nil {
+		t.Errorf("DeclareBlockers(1, Boggart Brute blocking Grizzly Bears) returned unexpected error: %v", err)
+	}
+}
+
+// TestRule702_9b_FlyingAndMenaceHoldWhileAStaticAbilityAppliesInALayer checks 702.9b, 702.111b, 113.3d, 613.1f: Glorious Anthem, whose static ability applies in a layer, doesn't take
+// from Serra Angel its flying or from Boggart Brute its menace, and Galerider Sliver, whose static ability gives Slivers flying, gives it to itself: Grizzly Bears alone can't block them.
+func TestRule702_9b_FlyingAndMenaceHoldWhileAStaticAbilityAppliesInALayer(t *testing.T) {
+	t.Parallel()
+
+	for _, attacker := range []string{"Serra Angel", "Boggart Brute", "Galerider Sliver"} {
+		t.Run(attacker, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attacking := engine.PutOntoBattlefield(g, 0, attacker)
+			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears") // so player 1 has a declaration to make (509.1b)
+			engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
+			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacking, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacking}}); !errors.Is(err, engine.ErrCantBlock) {
+				t.Errorf("DeclareBlockers(1, Grizzly Bears blocking %s) under Glorious Anthem error = %v, want %v", attacker, err, engine.ErrCantBlock)
+			}
+		})
+	}
+}
+
 // TestRule509_1b_CreatureThatCantBeBlocked checks 509.1b: a creature whose static ability reads "[this] can't be blocked", such as Blighted Agent, can't be blocked,
 // not even by a creature with flying or reach.
 func TestRule509_1b_CreatureThatCantBeBlocked(t *testing.T) {

@@ -125,18 +125,19 @@ func prohibitedBy(rs []rule[model.CastProhibition]) error {
 	return e
 }
 
-// origin is who holds a rule about casting.
+// origin is who holds a rule in force.
 type origin int
 
 const (
 	originRules       origin = iota + 1 // the rules of the game: the hand (601.3), warp (702.185b), the command zone (903.8)
 	originOwn                           // the card itself (113.6e-f)
 	originStatic                        // a static ability of a permanent on the battlefield (611.3)
+	originKeyword                       // a keyword ability of a permanent on the battlefield, one instance of which counts (113.3d, 702.9c); its ref names the permanent only
 	originEffect                        // a continuous effect a resolving spell or ability created (611.2)
 	originInstruction                   // the instruction of a resolving spell or ability that has a player cast a card, for that one cast only (608.2g)
 )
 
-// ruleRef names a rule about casting in force, of any kind: who holds it, and which of the rules of that kind its source has it is.
+// ruleRef names a rule in force, of any kind: who holds it, and which of the rules of that kind its source has it is.
 type ruleRef struct {
 	origin origin
 	source ObjectID   // the card or the permanent it is on, or what created it; 0 for the rules

@@ -155,24 +155,43 @@ type staticInForce struct {
 	s      *staticDef
 }
 
-// staticsInForce returns the static abilities of the permanents on the battlefield that have them once the layers are applied (604.2, 613.1f), in the order the permanents entered,
-// each with the permanent that has it. While no permanent has a static ability that applies in a layer and no effect adds or removes abilities, each has those of the face it has up
-// (712.6e), after layer 1 (613.2): a copy's are what it copied (707.2).
-func (g *Game) staticsInForce() iter.Seq[staticInForce] {
-	return func(yield func(staticInForce) bool) {
-		if sum := g.summary(); !sum.layered && !sum.abilities {
-			for _, id := range g.battlefield {
-				for _, h := range g.faceUp(id).abilities {
-					if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) && !yield(staticInForce{holder: id, key: h.key, s: s}) {
-						return
-					}
+// permanentInForce is a permanent on the battlefield with the abilities and the keyword abilities it has once the layers are applied (613.1f).
+type permanentInForce struct {
+	id        ObjectID
+	abilities []held
+	keywords  model.KeywordSet
+}
+
+// permanentsInForce returns the permanents on the battlefield in the order they entered, each with what it has once the layers are applied: the one walk over them that what has
+// abilities in force reads, the static abilities and the keyword abilities alike (604.2, 113.3d). The characteristics are the table's rows while a permanent has a static ability that applies
+// in a layer or an effect adds or removes abilities (see [Game.characteristics]), and are each read alone otherwise.
+func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
+	return func(yield func(permanentInForce) bool) {
+		if sum := g.summary(); sum.layered || sum.abilities {
+			for _, r := range g.battlefieldLayers() {
+				if !yield(permanentInForce{id: r.id, abilities: r.c.abilities, keywords: r.c.keywords}) {
+					return
 				}
 			}
 			return
 		}
-		for _, r := range g.battlefieldLayers() {
-			for h, s := range staticsIn(r.c, zoneBattlefield) {
-				if !yield(staticInForce{holder: r.id, key: h.key, s: s}) {
+		for _, id := range g.battlefield {
+			c := g.characteristics(id)
+			if !yield(permanentInForce{id: id, abilities: c.abilities, keywords: c.keywords}) {
+				return
+			}
+		}
+	}
+}
+
+// staticsInForce returns the static abilities of the permanents on the battlefield that have them once the layers are applied (604.2, 613.1f), in the order the permanents entered,
+// each with the permanent that has it: a copy's are what it copied (707.2).
+func (g *Game) staticsInForce() iter.Seq[staticInForce] {
+	return func(yield func(staticInForce) bool) {
+		for p := range g.permanentsInForce() {
+			for i := range p.abilities {
+				h := &p.abilities[i]
+				if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) && !yield(staticInForce{holder: p.id, key: h.key, s: s}) {
 					return
 				}
 			}
