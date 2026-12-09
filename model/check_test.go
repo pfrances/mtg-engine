@@ -323,6 +323,11 @@ func isLegendary(_ model.View, c model.Casting) bool {
 
 func isAdventure(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has("Adventure") }
 
+// inForm returns the filter of the spells cast in the form (601.3e).
+func inForm(f model.Form) model.CastFilter {
+	return func(_ model.View, c model.Casting) bool { return c.Spell.Form == f }
+}
+
 func isGreen(_ model.View, c model.Casting) bool {
 	return c.Spell.ManaCost.Symbols[model.ColorGreen] > 0
 }
@@ -447,11 +452,21 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, atLeast4)}}}), wantErr: true},
 		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isEnchantment, atLeast4)}}}), wantErr: true},
 		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isLegendary, atLeast4)}}}), wantErr: true},
+		{name: "of_adventure_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormAdventure), atLeast4)}}}), wantErr: true},
+		{name: "of_left_halves", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormLeftHalf), atLeast4)}}}), wantErr: true},
+		{name: "of_right_halves", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormRightHalf), atLeast4)}}}), wantErr: true},
+		{name: "of_fused_split_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormFused), atLeast4)}}}), wantErr: true},
+		{name: "of_prototyped_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormPrototyped), atLeast4)}}}), wantErr: true},
+		{name: "of_back_faces", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormBackFace), atLeast4)}}}), wantErr: true},
 		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isAdventure, atLeast4)}}}), wantErr: true},
 		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isGreen, atLeast4)}}}), wantErr: true},
 		{
 			name: "of_bestowed_auras", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindBestow), isAura), atLeast4)}}}),
+		},
+		{
+			name: "of_disturbed_back_faces", wantErr: true, // 702.146a: a disturbed spell is a back face
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindDisturb), inForm(model.FormBackFace)), atLeast4)}}}),
 		},
 		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindWarp), atLeast4)}}}), wantErr: true},
 		{

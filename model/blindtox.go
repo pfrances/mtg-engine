@@ -38,6 +38,23 @@ func (k AlternativeCostKind) sampleTypes() []TypeLine {
 	return cardTypeLines()
 }
 
+// sampleForm returns the form of the spells cast for the alternative cost (601.3a): a disturbed spell is always a back face (702.146a, 712.8a), and the others are cast as the normal one.
+func (k AlternativeCostKind) sampleForm() Form {
+	if k == AlternativeCostKindDisturb {
+		return FormBackFace
+	}
+	return FormNormal
+}
+
+// sampleTypes returns the type lines of the spells cast in the form (601.3a): an instant and a sorcery, with the subtype the form needs, if it is a spell's ([Form.spellForm]),
+// and a spell cast prototyped or as a back face may be of any card type.
+func (f Form) sampleTypes() []TypeLine {
+	if spell, subtype := f.spellForm(); spell {
+		return spellTypeLines(subtype)
+	}
+	return cardTypeLines()
+}
+
 // cardTypeLines returns the type lines of a spell of each card type.
 func cardTypeLines() []TypeLine {
 	var lines []TypeLine
@@ -49,6 +66,18 @@ func cardTypeLines() []TypeLine {
 	return lines
 }
 
+// spellTypeLines returns the type lines of an instant and of a sorcery with the subtype, if there is one.
+func spellTypeLines(subtype string) []TypeLine {
+	var subtypes List[string]
+	if subtype != "" {
+		subtypes = ListOf(subtype)
+	}
+	return []TypeLine{
+		{Types: NewTypeSet(CardTypeInstant), Subtypes: subtypes},
+		{Types: NewTypeSet(CardTypeSorcery), Subtypes: subtypes},
+	}
+}
+
 // sampleCastings returns castings of spells with X in their mana cost, X being 0, each with the view it is seen from, enough that a filter's other clauses
 // let it read X for some. The whole product of what a filter may read would be too many to try for each card of a catalog, so it is a covering design,
 // one variation at a time, which doesn't cover a filter that reads X only for a spell with two of them:
@@ -56,10 +85,11 @@ func cardTypeLines() []TypeLine {
 //   - each situation: by each of two players, on either's turn, from each zone a spell is cast from, at a time a sorcery can be cast or not,
 //     in a game where nothing has happened and in one that holds one of everything ([sampleView]);
 //   - of each base spell, {X}{1} of each card type, cast for its mana cost, and for each alternative cost, which it is sampled for only as the types the rules give it:
-//     a bestowed spell is an Aura enchantment, once ([AlternativeCostKind.sampleTypes]);
-//   - and of each base spell cast for its mana cost and varied in one way at a time: {X}{X}{1}, {X}{G}, {X}{W}{U}, legendary, an Adventure.
+//     a bestowed spell is an Aura enchantment, once ([AlternativeCostKind.sampleTypes]), and a disturbed one is a back face ([AlternativeCostKind.sampleForm]);
+//   - of each base spell, cast in each form but the normal one, which it is sampled for only as the types the rules give it ([Form.sampleTypes]);
+//   - and of each base spell cast for its mana cost and varied in one way at a time: {X}{X}{1}, {X}{G}, {X}{W}{U}, legendary.
 //
-// That is 2×2×5×3×2 situations of 8×(1+4+5)+1 spells: 9720 castings, which keeps a catalog's checks to a few milliseconds.
+// That is 2×2×5×3×2 situations of 8×(1+4+4)+1+8+16 spells: 11640 castings, which keeps a catalog's checks to a few milliseconds.
 func sampleCastings() iter.Seq2[View, Casting] {
 	type spell struct {
 		Object
@@ -74,20 +104,28 @@ func sampleCastings() iter.Seq2[View, Casting] {
 	}
 	for _, line := range cardTypeLines() {
 		base := sample(line)
-		spells = append(spells, spell{base, 0})
-		xx, green, whiteBlue, legendary, adventure := base, base, base, base, base
+		spells = append(spells, spell{Object: base})
+		xx, green, whiteBlue, legendary := base, base, base, base
 		xx.ManaCost.X = 2
 		green.ManaCost = ManaCost{Symbols: Mana{ColorGreen: 1}, X: 1}
 		whiteBlue.ManaCost = ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, X: 1}
 		legendary.Supertypes = NewSupertypeSet(SupertypeLegendary)
-		adventure.Subtypes = ListOf("Adventure")
-		for _, o := range []Object{xx, green, whiteBlue, legendary, adventure} {
-			spells = append(spells, spell{o, 0})
+		for _, o := range []Object{xx, green, whiteBlue, legendary} {
+			spells = append(spells, spell{Object: o})
 		}
 	}
 	for k := range alternativeCostKinds() {
 		for _, line := range k.sampleTypes() {
-			spells = append(spells, spell{sample(line), k})
+			o := sample(line)
+			o.Form = k.sampleForm()
+			spells = append(spells, spell{Object: o, cost: k})
+		}
+	}
+	for f := range otherForms() {
+		for _, line := range f.sampleTypes() {
+			o := sample(line)
+			o.Form = f
+			spells = append(spells, spell{Object: o})
 		}
 	}
 	return func(yield func(View, Casting) bool) {
