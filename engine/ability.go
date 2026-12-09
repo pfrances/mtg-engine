@@ -158,24 +158,26 @@ type staticInForce struct {
 // staticsInForce returns the static abilities of the permanents on the battlefield that have them once the layers are applied (604.2, 613.1f), in the order the permanents entered,
 // each with the permanent that has it. While no permanent has a static ability that applies in a layer and no effect adds or removes abilities, each has those of the face it has up
 // (712.6e), after layer 1 (613.2): a copy's are what it copied (707.2).
-func (g *Game) staticsInForce() []staticInForce {
-	var statics []staticInForce
-	if sum := g.summary(); !sum.layered && !sum.abilities {
-		for _, id := range g.battlefield {
-			for _, h := range g.faceUp(id).abilities {
-				if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) {
-					statics = append(statics, staticInForce{holder: id, key: h.key, s: s})
+func (g *Game) staticsInForce() iter.Seq[staticInForce] {
+	return func(yield func(staticInForce) bool) {
+		if sum := g.summary(); !sum.layered && !sum.abilities {
+			for _, id := range g.battlefield {
+				for _, h := range g.faceUp(id).abilities {
+					if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) && !yield(staticInForce{holder: id, key: h.key, s: s}) {
+						return
+					}
+				}
+			}
+			return
+		}
+		for _, r := range g.battlefieldLayers() {
+			for h, s := range staticsIn(r.c, zoneBattlefield) {
+				if !yield(staticInForce{holder: r.id, key: h.key, s: s}) {
+					return
 				}
 			}
 		}
-		return statics
 	}
-	for _, r := range g.battlefieldLayers() {
-		for h, s := range staticsIn(r.c, zoneBattlefield) {
-			statics = append(statics, staticInForce{holder: r.id, key: h.key, s: s})
-		}
-	}
-	return statics
 }
 
 // onStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does

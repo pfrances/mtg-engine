@@ -475,18 +475,15 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 // which one that has lost its abilities doesn't have (613.1f), or a resolution's effect for which they are "you".
 // TODO(#127): a rule about the hand size of other players than its "you" (Jin-Gitaxias, Core Augur), with the order of 613.11.
 func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
-	noMaximum := func(rules []model.ScopedRulesMod) bool {
-		return slices.ContainsFunc(rules, func(r model.ScopedRulesMod) bool {
+	for e := range g.rulesEffects() {
+		if e.you == p && slices.ContainsFunc(e.mods, func(r model.ScopedRulesMod) bool {
 			_, ok := r.Mod.(model.NoMaximumHandSize)
 			return ok
-		})
-	}
-	for i := range g.effects {
-		if e := &g.effects[i]; e.you == p && noMaximum(e.rules) {
+		}) {
 			return true
 		}
 	}
-	return slices.ContainsFunc(g.staticsInForce(), func(s staticInForce) bool { return g.controller(s.holder) == p && noMaximum(s.s.rules) })
+	return false
 }
 
 // maximumHandSize is a player's maximum hand size, normally seven (402.2).

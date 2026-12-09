@@ -151,20 +151,6 @@ func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope)
 	return nil
 }
 
-// inScope reports whether the object is one that the scope of a rules modification of the effect is about; a nil scope is about every object.
-// A [model.Matching] is read from the effect's source, for its "you".
-func (g *Game) inScope(e *effect, scope model.Scope, id ObjectID) bool {
-	switch s := scope.(type) {
-	case nil:
-		return true
-	case model.TheseObjects:
-		return slices.Contains(s, id)
-	case model.Matching:
-		return zonesOf(s).Has(g.objects[id].zone) && g.view(e.source, e.you).matches(&s.Filter, id)
-	}
-	return false
-}
-
 // holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
 func (g *Game) holds(e *effect, table []layeredRow) bool {
 	if e.until.asLongAs == nil {
@@ -274,10 +260,12 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 // unblockableBy returns the colors whose creatures can't block the object because of effects that last (509.1b).
 func (g *Game) unblockableBy(id ObjectID) model.Colors {
 	var colors model.Colors
+	o := g.view(0, 0).Object(id)
 	for i := range g.effects {
 		e := &g.effects[i]
+		v := g.view(e.source, e.you)
 		for _, r := range e.rules {
-			if m, ok := r.Mod.(model.CantBeBlockedBy); ok && g.inScope(e, r.Scope, id) {
+			if m, ok := r.Mod.(model.CantBeBlockedBy); ok && v.inScope(r.Scope, o) {
 				colors |= m.Colors
 			}
 		}

@@ -770,7 +770,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_hexproof_from_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproofFrom)}}}}), wantErr: true},
 		{name: "cost_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: anyCost}))},
 		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Generic: 1}})), wantErr: true},
-		{name: "rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},
+		{name: "cost_rule_with_a_scope_its_filter_says_instead", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},
 		{name: "grant_of_an_activated_ability", card: artifact(grants(activated))},
 		{name: "grant_of_a_mana_ability", card: artifact(grants(mana))},
 		{name: "grant_of_a_rule", card: artifact(grants(ruling(model.ScopedRulesMod{Mod: anyCost})))},

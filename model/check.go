@@ -293,9 +293,6 @@ func watchesOthers(r ReplacementEffect) bool { return !watchesItself(r) }
 
 // checkStaticRule returns why a static ability can't have the rules modification, if it can't.
 func checkStaticRule(r ScopedRulesMod) error {
-	if r.Scope != nil {
-		return errors.New("a static ability's rules modification with a scope, which the engine doesn't read yet") // 611.3a
-	}
 	switch m := r.Mod.(type) {
 	case nil:
 		return errors.New("a rules modification that is none")
@@ -303,13 +300,26 @@ func checkStaticRule(r ScopedRulesMod) error {
 		if m.Spells == nil {
 			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
 		}
+		return checkSaysWhatItCovers(r.Scope)
 	case TotalCostEffect:
 		if m.Spells == nil {
 			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
 		}
+		return checkSaysWhatItCovers(r.Scope)
 	case CantBeBlockedBy:
 		return errors.New("a static ability's rule about blocking, which the engine doesn't read yet") // 509.1b
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize:
+		return checkSaysWhatItCovers(r.Scope)
+	}
+	return nil
+}
+
+// checkSaysWhatItCovers returns why a static ability's rule that says itself what it covers has a scope, if it does: a rule about casting says it with its filter of the spells, the cards
+// or the lands, and the maximum hand size with its controller (402.2). A static ability's scope is about the battlefield (611.3a), so it covers no card that is cast or played
+// (601.3, 601.2f, 305.1), and a card that wrote one would silently do nothing.
+func checkSaysWhatItCovers(scope Scope) error {
+	if scope != nil {
+		return errors.New("a static ability's rule about casting or the maximum hand size with a scope, which it says itself what it covers instead of") // 611.3a, 601.3, 402.2
 	}
 	return nil
 }

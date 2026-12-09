@@ -8,7 +8,10 @@ import (
 )
 
 // matches reports whether the object matches the filter, as the source and player of the view see it.
-func (v *view) matches(f *ObjectFilter, id ObjectID) bool { return f.Matches(v, v.Object(id)) }
+// A filter that is the source itself matches no other object, which it knows before it reads one.
+func (v *view) matches(f *ObjectFilter, id ObjectID) bool {
+	return (!f.This || id == v.source) && f.Matches(v, v.Object(id))
+}
 
 // ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than an instance of the word "target" in its text allows,
 // or targets for more or fewer instances than there are in the modes chosen (601.2c).
