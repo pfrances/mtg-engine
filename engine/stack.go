@@ -148,8 +148,8 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.recordTargeted(spell)                                                                      // 601.2c
 	g.payCost(p, spell, cost, choices.X)
-	if g.faceUp(spell).AdditionalCost.Sacrifice != nil {
-		g.sacrifice(choices.Paid[0]) // 601.2h
+	if cost.SacrificeN.N > 0 {
+		g.sacrificeAsCost(choices.Paid...) // 601.2h
 	}
 	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
 	for e := range applied.ids() {

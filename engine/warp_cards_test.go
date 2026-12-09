@@ -393,3 +393,58 @@ func TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNext
 		t.Errorf("Permanents(0) = %v, Exile() = %v, want %s exiled at the next end step", names(g, g.Permanents(0)), names(g, g.Exile()), name)
 	}
 }
+
+// TestRule118_8_ASpellWhoseAdditionalCostHasNothingToNameIsNotPayable checks 601.2b, 118.8: with the mana for it, Embrace Oblivion is payable only once its caster controls an artifact or creature
+// to sacrifice, and Close Encounter only once they control a creature or own a warped card in exile to choose. Actions says it, so that nobody casts what the game would refuse (#218).
+func TestRule118_8_ASpellWhoseAdditionalCostHasNothingToNameIsNotPayable(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		card string
+		mana []engine.Color
+	}{
+		{"Embrace Oblivion", []engine.Color{engine.ColorBlack}},
+		{"Close Encounter", []engine.Color{engine.ColorGreen, engine.ColorColorless}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.card, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.PutInHand(g, 0, tc.card)
+			for _, c := range tc.mana {
+				engine.AddMana(g, 0, c)
+			}
+
+			if got := castOffers(g, 0, tc.card); len(got) != 1 || got[0].Payable {
+				t.Errorf("Actions(0) to cast %s with only an opponent's creature = %v, want one offer, not payable", tc.card, got)
+			}
+			engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			if got := castOffers(g, 0, tc.card); len(got) != 1 || !got[0].Payable {
+				t.Errorf("Actions(0) to cast %s with a creature of their own = %v, want one payable offer", tc.card, got)
+			}
+		})
+	}
+}
+
+// TestRule118_8_CloseEncounterIsPayableChoosingAWarpedCardInExile checks 601.2b, 118.8: without a creature, a warped card in exile is enough to name for Close Encounter's additional cost.
+func TestRule118_8_CloseEncounterIsPayableChoosingAWarpedCardInExile(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustResolveStack(t, g)
+	for _, id := range g.Permanents(0) { // the Human Soldier token the Knight made is a creature to choose too: leave only the warped card
+		engine.ExilePermanent(g, id)
+	}
+	engine.PutInHand(g, 0, "Close Encounter")
+	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, engine.ColorColorless)
+
+	if got := castOffers(g, 0, "Close Encounter"); len(got) != 1 || !got[0].Payable {
+		t.Errorf("Actions(0) to cast Close Encounter with a warped card in exile = %v, want one payable offer", got)
+	}
+}

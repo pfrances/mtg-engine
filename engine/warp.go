@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"iter"
 	"slices"
 
 	"mtg-engine/model"
@@ -11,24 +12,38 @@ import (
 // matching what its text says, or any for a spell without such a cost (118.8, 601.2b).
 var ErrIllegalPaid = errors.New("illegal object for the additional cost")
 
-// paidCandidates returns what player p may name for the additional cost of the card: the permanents they control that match what they must sacrifice,
-// or the permanents and cards in exile that match what they must choose; none for a card, in the form it is cast in, without one.
+// paidCandidates returns what player p may name for the additional cost of the card, in the form it is cast in: the permanents they control that match what they must sacrifice,
+// or the permanents and cards in exile that match what they must choose; none for a card without either (118.8).
 func (g *Game) paidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {
-	def := g.copiable(id, form)
-	v := g.view(id, p)
-	switch {
-	case def.AdditionalCost.Sacrifice != nil:
-		return v.matching(g.permanentsControlledBy(p), def.AdditionalCost.Sacrifice)
-	case def.AdditionalCost.Choose != nil:
-		return v.matching(slices.Concat(g.battlefield, g.exile), def.AdditionalCost.Choose)
+	c := g.copiable(id, form).additional
+	if c.SacrificeN.N > 0 {
+		return g.sacrificeCandidates(p, id, c)
 	}
-	return nil
+	return slices.Collect(g.choosable(p, id, c))
+}
+
+// choosable yields what player p may choose for the additional cost c of the spell: the permanents and cards in exile that match; nothing for a cost that chooses none (118.8).
+// It is a sequence so that [Game.canAfford], which needs only the first, builds no slice of them.
+func (g *Game) choosable(p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
+	return func(yield func(ObjectID) bool) {
+		if c.Choose == nil {
+			return
+		}
+		v := g.viewValue(id, p)
+		for _, pool := range [2][]ObjectID{g.battlefield, g.exile} {
+			for _, o := range pool {
+				if v.matches(c.Choose, o) && !yield(o) {
+					return
+				}
+			}
+		}
+	}
 }
 
 // checkPaid returns why what player p names for the additional cost of the card isn't legal, if it isn't.
 func (g *Game) checkPaid(p PlayerID, id ObjectID, form model.Form, paid []ObjectID) error {
-	def := g.copiable(id, form)
-	if def.AdditionalCost.Sacrifice == nil && def.AdditionalCost.Choose == nil {
+	c := g.copiable(id, form).additional
+	if c.SacrificeN.N == 0 && c.Choose == nil {
 		if len(paid) != 0 {
 			return ErrIllegalPaid
 		}

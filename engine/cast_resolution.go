@@ -73,7 +73,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	choices.Targets = targets
 	if candidates := g.paidCandidates(p, id, choices.Way.Form); len(candidates) > 0 {
 		action := model.ActionSacrifice
-		if g.copiable(id, choices.Way.Form).AdditionalCost.Sacrifice == nil {
+		if g.copiable(id, choices.Way.Form).additional.SacrificeN.N == 0 {
 			action = 0
 		}
 		for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: objectOptions(candidates), Least: 1, Most: 1}) {

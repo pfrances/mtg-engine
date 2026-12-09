@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"math"
 	"slices"
 
@@ -10,7 +11,8 @@ import (
 )
 
 // Cost is the activation cost of an activated ability (602.1a), everything before the colon, or the additional cost of a spell (118.8);
-// its zero value is {0}, a cost paid by doing nothing (118.5). [Game.checkCost] and [Game.payCost] check and pay both.
+// its zero value is {0}, a cost paid by doing nothing (118.5). [Game.checkCost] and [Game.payCost] check and pay both, but for what the cost has its controller name,
+// which [Game.canAfford] and [Game.checkNamed] check, a spell's additional cost sacrificing one permanent as "Sacrifice N [filter]" does (SacrificeN), or choosing one (Choose).
 type Cost struct {
 	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
 	Mana ManaCost
@@ -31,6 +33,9 @@ type Cost struct {
 	SacrificeN model.SacrificeCost
 	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
 	RemoveCountersAmong model.CountersAmongCost
+	// Choose is, for the additional cost of a spell, "choose a [filter]" (118.8, [model.Cost.Choose]): the one permanent or card in exile its caster names, which isn't sacrificed. nil for none.
+	// [Game.canAfford] checks that there is one, and [Game.checkPaid] that the one named is legal; nothing pays it, there being nothing to pay.
+	Choose *ObjectFilter
 
 	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [OptionKindCounter] each.
 	removed []Option
@@ -233,10 +238,23 @@ func (g *Game) tapCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
 
 // sacrificeCandidates returns the permanents player p controls that match what the cost has them sacrifice (701.21a), for the ability of the source; none for a cost that sacrifices none.
 func (g *Game) sacrificeCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
-	if c.SacrificeN.N == 0 {
-		return nil
+	return slices.Collect(g.sacrificable(p, source, c))
+}
+
+// sacrificable yields the permanents player p controls that match what the cost has them sacrifice (701.21a), for the ability of the source; none for a cost that sacrifices none.
+// It is a sequence so that [Game.canAfford], which needs only some of them, builds no slice of them.
+func (g *Game) sacrificable(p PlayerID, source ObjectID, c Cost) iter.Seq[ObjectID] {
+	return func(yield func(ObjectID) bool) {
+		if c.SacrificeN.N == 0 {
+			return
+		}
+		v := g.viewValue(source, p)
+		for _, id := range g.battlefield {
+			if g.controller(id) == p && v.matches(c.SacrificeN.Filter, id) && !yield(id) {
+				return
+			}
+		}
 	}
-	return g.view(source, p).matching(g.permanentsControlledBy(p), c.SacrificeN.Filter)
 }
 
 // checkNamed returns why what player p names as the cost of the source's ability, in paid, isn't legal, if it isn't (ErrIllegalPaid): one untapped permanent they control that
