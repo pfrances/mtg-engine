@@ -762,7 +762,8 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
 // plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
-func (g *Game) costToCast(cc *castCtx, cand candidate) Cost {
+// It also returns the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
+func (g *Game) costToCast(cc *castCtx, cand candidate) (Cost, appliedEffects) {
 	id := cand.id
 	c := g.casting(cc, cand)
 	def := g.copiable(id, cand.Way.Form)
@@ -780,9 +781,13 @@ func (g *Game) costToCast(cc *castCtx, cand candidate) Cost {
 	}
 	in := g.rules(cc)
 	var effects costEffects
+	var fromResolutions appliedEffects
 	for i := range in.costs {
 		if r := &in.costs[i]; r.mod.Spells(&r.view, c) {
 			effects.add(r.mod.CostChange)
+			if r.ref.origin == originEffect {
+				fromResolutions.add(r.ref.effect)
+			}
 		}
 	}
 	base.Mana = countingX(base.Mana, cand.x)
@@ -794,7 +799,7 @@ func (g *Game) costToCast(cc *castCtx, cand candidate) Cost {
 	if base.Life > 0 {
 		total.Life = Fixed(total.Life.n + base.Life)
 	}
-	return total
+	return total, fromResolutions
 }
 
 // totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):

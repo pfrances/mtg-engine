@@ -99,7 +99,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		cands, _ := g.canBegin(cc)
 		for _, cand := range cands {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
-			cost := g.costToCast(cc, cand)
+			cost, _ := g.costToCast(cc, cand)
 			actions = append(actions, Action{
 				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
 			})

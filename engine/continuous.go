@@ -40,11 +40,16 @@ type effect struct {
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
 //   - a replacement effect of it watches the moves of the objects in its Affected, or of every object if it has none. Only a [model.Replacement], which watches a zone change, is collected
 //     today. An effect that is none, one that isn't a [model.Replacement], and a [model.Replacement] whose This is set, which belongs to a static ability, are mistakes in the card,
-//     which panic.
+//     which panic;
+//   - a [model.Duration] with Next is for an effect that has cost effects, or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
+//     before its point does ([Game.endAt], momentUsedUp): any other is a mistake in the card too.
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained ([Game.applyLayer]), from then on (613.1f, 604.2).
 // TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
 func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
+	if until.Next && !canBeUsedUp(c) {
+		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+	}
 	if len(c.Mods) > 0 && c.Objects == nil {
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
@@ -93,6 +98,26 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	e.id, e.timestamp = effectID(g.effectsMade), g.clock
 	defer g.changingLayers()()
 	g.effects = append(g.effects, e)
+}
+
+// canBeUsedUp reports whether the effect has nothing but rules of the kinds the engine uses up, which a [model.Duration] with Next needs: no code ends any other effect by [momentUsedUp].
+//   - A cost effect is used up by the spell it applies to (611.2f).
+//   - A [model.DoesntUntap] is used up by the untap step that keeps a permanent from untapping, if it is about [model.TheseObjects]: those of a [model.Matching] or of no scope are
+//     the permanents of several players, whose first untap step would use it up for all of them. So would a [model.TheseObjects] of permanents of several players,
+//     which the engine doesn't refuse yet (Frost Breath, TODO(#123) in [Game.untap]).
+func canBeUsedUp(c model.Continuous) bool {
+	if len(c.Mods) > 0 || len(c.Replacements) > 0 || len(c.Rules) == 0 {
+		return false
+	}
+	for _, r := range c.Rules {
+		_, cost := r.Mod.(model.SpellCostEffect)
+		_, untap := r.Mod.(model.DoesntUntap)
+		_, these := r.Scope.(model.TheseObjects)
+		if !cost && (!untap || !these) {
+			return false
+		}
+	}
+	return true
 }
 
 // zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,

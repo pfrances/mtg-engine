@@ -1,0 +1,56 @@
+package engine_test
+
+import (
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp checks that a resolution whose effect is for the next occurrence only (model.Next), and has modifications, no rules,
+// or a rule that nothing ends it by, is a bug in the card, which Create panics at: no code would ever end it before its point does. That includes a [model.DoesntUntap] about
+// permanents that no list names (611.2c): the first untap step of any of their controllers would use it up for all of them (#123, Frost Breath). The style guide forbids a panic
+// but for a bug nothing could have prevented (#121, ADR 0001), and no card of the catalog is wrong this way, so only a direct call reaches it.
+func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		c    func(target engine.ObjectID) model.Continuous
+	}{
+		{"modifications", func(target engine.ObjectID) model.Continuous {
+			return model.Continuous{Objects: model.TheseObjects{target}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}}
+		}},
+		{"no rules", func(engine.ObjectID) model.Continuous { return model.Continuous{} }},
+		{"a replacement effect beside a cost effect", func(engine.ObjectID) model.Continuous {
+			return model.Continuous{
+				Rules:        []model.ScopedRulesMod{{Mod: model.CostLess(1, func(model.View, model.Casting) bool { return true })}},
+				Replacements: []model.ScopedReplacement{{Effect: model.Replacement{Text: "A replacement.", Applies: func(model.View, model.ProposedMove) bool { return true }, Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove { return m }}}},
+			}
+		}},
+		{"a rule nothing uses up", func(target engine.ObjectID) model.Continuous {
+			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{target}, Mod: model.CantBeBlocked{}}}}
+		}},
+		{"doesn't untap, of the objects a filter matches", func(engine.ObjectID) model.Continuous {
+			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{Controller: model.ControllerOpponent}}, Mod: model.DoesntUntap{}}}}
+		}},
+		{"doesn't untap, of every object", func(engine.ObjectID) model.Continuous {
+			return model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.DoesntUntap{}}}}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			angel := engine.PutOntoBattlefield(g, 1, "Serra Angel")
+
+			defer func() {
+				if recover() == nil {
+					t.Errorf("Create with Next and %s didn't panic, want a panic", tt.name)
+				}
+			}()
+			engine.Create(g, angel, 1, model.Next(model.UntilEndOfGame), tt.c(angel))
+		})
+	}
+}

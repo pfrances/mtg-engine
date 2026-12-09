@@ -745,6 +745,7 @@ func (w *writer) duration(d *duration) {
 	w.num(int(d.point))
 	w.num(int(d.player))
 	w.num(d.turn)
+	w.flag(d.next)
 }
 
 func (w *writer) rules(rs []model.ScopedRulesMod) {

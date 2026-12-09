@@ -2,6 +2,7 @@ package engine
 
 import (
 	"cmp"
+	"iter"
 	"slices"
 
 	"mtg-engine/model"
@@ -69,4 +70,38 @@ func (c *costEffects) apply(mana model.ManaCost) model.ManaCost {
 	mana.Generic -= c.less
 	mana.Generic = max(mana.Generic, 0)
 	return mana
+}
+
+// appliedEffects are the effects of resolutions whose cost effect applied to a casting (601.2f), which casting the spell uses up if they are for the next spell only ([Game.endAt]).
+// It is a value, the first four in an array and a slice past that, as [costEffects] is: a caller that lists or costs and doesn't cast allocates nothing.
+type appliedEffects struct {
+	first [4]effectID
+	n     int
+	more  []effectID
+}
+
+// add gathers the effect.
+func (a *appliedEffects) add(e effectID) {
+	if a.n < len(a.first) {
+		a.first[a.n] = e
+		a.n++
+		return
+	}
+	a.more = append(a.more, e)
+}
+
+// ids returns the effects in the order added.
+func (a *appliedEffects) ids() iter.Seq[effectID] {
+	return func(yield func(effectID) bool) {
+		for _, e := range a.first[:a.n] {
+			if !yield(e) {
+				return
+			}
+		}
+		for _, e := range a.more {
+			if !yield(e) {
+				return
+			}
+		}
+	}
 }
