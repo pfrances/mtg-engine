@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"testing"
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/legality"
 	"mtg-engine/model"
 )
 
@@ -28,59 +28,416 @@ const (
 // so that a game that reaches it points at a game that doesn't come to an end (an engine limit, or a loop), which the benchmark reports.
 const simulationTurnCap = 80
 
-// simulatedDecks are the commanders of the players, and the colors of the singleton deck each is given (903.4): their color identity, which the cards of the deck stay within.
-var simulatedDecks = [commanderPlayers]struct { //nolint:gochecknoglobals // a read-only fixture of the simulation
+// simulatedDeck is a player's Commander deck (903.5): their commander, and the nonland cards of a library whose other cards are basic lands.
+type simulatedDeck struct {
 	commander string
-	colors    []model.Color
-}{
-	{"Lavinia, Azorius Renegade", []model.Color{model.ColorWhite, model.ColorBlue}},
-	{"Karador, Ghost Chieftain", []model.Color{model.ColorWhite, model.ColorBlack, model.ColorGreen}},
-	{"Kellogg, Dangerous Mind", []model.Color{model.ColorBlack, model.ColorRed}},
-	{"Elmar, Ulvenwald Informant", []model.Color{model.ColorRed, model.ColorGreen}},
+	colors    []model.Color // the colors of the commander's color identity, of which the deck has basic lands in turn
+	spells    []string      // sorted by name, at most maxSpells(commanderLibrarySize)
 }
 
-// simulationExcluded are cards of the catalog the decks leave out: they have a player announce a value or choose among what the agent doesn't, or aren't a card a deck plays for a game: Biotransference and Bedrock Tortoise are in the catalog for the layer tests, and would change the seeded games of every deck.
+// maxSpells is the most spells a library of size cards holds: five eighths of it, the rest being basic lands.
+func maxSpells(size int) int { return size * 5 / 8 }
+
+// simulatedDecks are the decks of the players. Only a deliberate change edits them, in a commit of its own saying that BenchmarkGame's numbers restart,
+// so that a card added to the catalog leaves the seeded games as they are (#198).
+var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals // a read-only fixture of the simulation
+	{
+		commander: "Lavinia, Azorius Renegade",
+		colors:    []model.Color{model.ColorWhite, model.ColorBlue},
+		spells: []string{
+			"Adept Watershaper",
+			"Anticipate",
+			"Arcane Signet",
+			"Archmage's Charm",
+			"Aura Graft",
+			"Avacyn, Angel of Hope",
+			"Blighted Agent",
+			"Borne Upon a Wind",
+			"Brainstorm",
+			"Chameleon, Master of Disguise",
+			"Charix, the Raging Isle",
+			"Chromatic Lantern",
+			"Colossus Hammer",
+			"Confiscate",
+			"Consider",
+			"Contagion Engine",
+			"Control Magic",
+			"Coppercoat Vanguard",
+			"Corrupted Resolve",
+			"Counterspell",
+			"Crashing Tide",
+			"Curiosity Crafter",
+			"Darksteel Myr",
+			"Drannith Magistrate",
+			"Dress Down",
+			"Experimental Augury",
+			"Fellwar Stone",
+			"Fencing Ace",
+			"Flux Channeler",
+			"Galerider Sliver",
+			"Gigastorm Titan",
+			"Glorious Anthem",
+			"Grand Abolisher",
+			"Grim Monolith",
+			"Hope Charm",
+			"Hullbreaker Horror",
+			"Impulse",
+			"Inexorable Tide",
+			"Infinity Formula",
+			"Ishai, Ojutai Dragonspeaker",
+			"Knight Luminary",
+			"Lightning Greaves",
+			"Linvala, Keeper of Silence",
+			"Lumen-Class Frigate",
+			"Magnificent End",
+			"Mana Leak",
+			"Merfolk of the Pearl Trident",
+			"Metastatic Evangel",
+			"Myr Galvanizer",
+			"Norn's Decree",
+			"Opt",
+			"Path to Exile",
+			"Ponder",
+			"Porcelain Legionnaire",
+			"Preordain",
+			"Reject Imperfection",
+			"Rout",
+			"Rule of Law",
+			"Rune of Flight",
+			"Serra Angel",
+			"Serum Visions",
+		},
+	},
+	{
+		commander: "Karador, Ghost Chieftain",
+		colors:    []model.Color{model.ColorWhite, model.ColorBlack, model.ColorGreen},
+		spells: []string{
+			"Adept Watershaper",
+			"Anguished Unmaking",
+			"Arcane Signet",
+			"Assassin's Trophy",
+			"Avacyn, Angel of Hope",
+			"Berserk",
+			"Birds of Paradise",
+			"Bloated Contaminator",
+			"Bolas's Citadel",
+			"Breena, the Demagogue",
+			"Champion of Lambholt",
+			"Chromatic Lantern",
+			"Close Encounter",
+			"Collective Unconscious",
+			"Colossal Dreadmaw",
+			"Colossal Rattlewurm",
+			"Colossus Hammer",
+			"Contagion Engine",
+			"Contaminant Grafter",
+			"Coppercoat Vanguard",
+			"Darksteel Myr",
+			"Dauthi Horror",
+			"Demonic Tutor",
+			"Diabolic Edict",
+			"Diplomatic Relations",
+			"Dismember",
+			"Drana, Kalastria Bloodchief",
+			"Drannith Magistrate",
+			"Drown in Ichor",
+			"Elegy Acolyte",
+			"Embrace Oblivion",
+			"Evolution Sage",
+			"Farseek",
+			"Fell Gravship",
+			"Fellwar Stone",
+			"Fencing Ace",
+			"Fynn, the Fangbearer",
+			"Gaddock Teeg",
+			"Galactic Wayfarer",
+			"Garruk's Horde",
+			"Giant Spider",
+			"Gladecover Scout",
+			"Glistener Elf",
+			"Glorious Anthem",
+			"Grand Abolisher",
+			"Grim Monolith",
+			"Grizzly Bears",
+			"Harmonious Grovestrider",
+			"Heartless Act",
+			"Heroic Intervention",
+			"Hope Charm",
+			"Ichor Rats",
+			"Infectious Bite",
+			"Infinity Formula",
+			"Jaheira, Friend of the Forest",
+			"Knight Luminary",
+			"Krosan Drover",
+			"Kudo, King Among Bears",
+			"Lashwhip Predator",
+			"Lightning Greaves",
+			"Liliana, the Last Hope",
+		},
+	},
+	{
+		commander: "Kellogg, Dangerous Mind",
+		colors:    []model.Color{model.ColorBlack, model.ColorRed},
+		spells: []string{
+			"Act of Treason",
+			"Arcane Signet",
+			"Boggart Brute",
+			"Bolas's Citadel",
+			"Chromatic Lantern",
+			"Colossus Hammer",
+			"Contagion Engine",
+			"Darksteel Myr",
+			"Dauthi Horror",
+			"Demonic Tutor",
+			"Diabolic Edict",
+			"Dismember",
+			"Drana, Kalastria Bloodchief",
+			"Drown in Ichor",
+			"Earthbind",
+			"Elegy Acolyte",
+			"Embrace Oblivion",
+			"Fell Gravship",
+			"Fellwar Stone",
+			"Fire Whip",
+			"Gravity Sphere",
+			"Grenzo, Havoc Raiser",
+			"Grim Monolith",
+			"Heartless Act",
+			"Hill Giant",
+			"Ichor Rats",
+			"Khorvath Brightflame",
+			"Light Up the Stage",
+			"Lightning Greaves",
+			"Liliana, the Last Hope",
+			"Mutual Destruction",
+			"Myr Galvanizer",
+			"Nightmare",
+			"Nova Hellkite",
+			"Nyxborn Rollicker",
+			"Pestilent Syphoner",
+			"Phyresis Outbreak",
+			"Phyrexian Arena",
+			"Rograkh, Son of Rohgahh",
+			"Silver Surfer, Galactus's Herald",
+			"Sol Ring",
+			"Supernatural Stamina",
+			"Swiftfoot Boots",
+			"Thought Vessel",
+			"Timeline Culler",
+			"Toxic Deluge",
+			"Treasure Nabber",
+			"Trinisphere",
+			"Trumpeting Carnosaur",
+			"Typhoid Rats",
+			"Vampire Nighthawk",
+			"Vedalken Orrery",
+			"Vraska's Fall",
+			"Vraska, Betrayal's Sting",
+			"Zulaport Cutthroat",
+		},
+	},
+	{
+		commander: "Elmar, Ulvenwald Informant",
+		colors:    []model.Color{model.ColorRed, model.ColorGreen},
+		spells: []string{
+			"Act of Treason",
+			"Arcane Signet",
+			"Berserk",
+			"Birds of Paradise",
+			"Bloated Contaminator",
+			"Bloodbraid Elf",
+			"Boggart Brute",
+			"Champion of Lambholt",
+			"Chromatic Lantern",
+			"Close Encounter",
+			"Collective Unconscious",
+			"Colossal Dreadmaw",
+			"Colossal Rattlewurm",
+			"Colossus Hammer",
+			"Contagion Engine",
+			"Contaminant Grafter",
+			"Darksteel Myr",
+			"Diplomatic Relations",
+			"Earthbind",
+			"Evolution Sage",
+			"Farseek",
+			"Fellwar Stone",
+			"Fire Whip",
+			"Fynn, the Fangbearer",
+			"Galactic Wayfarer",
+			"Garruk's Horde",
+			"Giant Spider",
+			"Gladecover Scout",
+			"Glistener Elf",
+			"Gravity Sphere",
+			"Grenzo, Havoc Raiser",
+			"Grim Monolith",
+			"Grizzly Bears",
+			"Harmonious Grovestrider",
+			"Heroic Intervention",
+			"Hill Giant",
+			"Infectious Bite",
+			"Jaheira, Friend of the Forest",
+			"Khorvath Brightflame",
+			"Krosan Drover",
+			"Lashwhip Predator",
+			"Light Up the Stage",
+			"Lightning Greaves",
+			"Llanowar Elves",
+			"Myr Galvanizer",
+			"Nature's Lore",
+			"Nova Hellkite",
+			"Nyxborn Rollicker",
+			"Raised by Giants",
+			"Rograkh, Son of Rohgahh",
+			"Silhana Ledgewalker",
+			"Silver Surfer, Galactus's Herald",
+			"Sol Ring",
+			"Susan Foreman",
+			"Swiftfoot Boots",
+			"Thought Vessel",
+			"Three Visits",
+			"Treasure Nabber",
+			"Trinisphere",
+			"Trumpeting Carnosaur",
+			"Vedalken Orrery",
+		},
+	},
+}
+
+// simulationExcluded are cards no deck may hold: what they do waits on an X, a choice or a response that the agent never gives (#199).
 var simulationExcluded = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Walking Ballista", "Void Winnower", "Omniscience", "Humility", "Opalescence", "Biotransference", "Bedrock Tortoise",
+	"Walking Ballista", "Void Winnower", "Omniscience", "Humility", "Opalescence",
 }
 
 var basicLands = [...]string{ //nolint:gochecknoglobals // a read-only lookup table
 	model.ColorWhite: "Plains", model.ColorBlue: "Island", model.ColorBlack: "Swamp", model.ColorRed: "Mountain", model.ColorGreen: "Forest",
 }
 
-// simulatedLibraries returns the library of each of the first players decks of simulatedDecks, of size cards: five eighths spells, the first by name of the cards that are legal (see simulationLegal)
-// so that a card added to the catalog moves few of them, then basic lands of the deck's colors.
-func simulatedLibraries(all []*model.OracleCard, players, size int) [][]string {
-	byName := slices.SortedFunc(slices.Values(all), func(x, y *model.OracleCard) int { return strings.Compare(x.Front().Name, y.Front().Name) })
+// library returns the deck's library of size cards: at most five eighths of them spells, taken one in so many through the whole list, then basic lands of the deck's colors in turn.
+// A Commander library holds every spell, in order; a smaller one, as TestSimulatedGameComesToItsEnd's, still draws from the whole alphabet rather than its first names.
+func (d simulatedDeck) library(size int) []string {
+	n := min(len(d.spells), maxSpells(size))
+	library := make([]string, 0, size)
+	for i := range n {
+		library = append(library, d.spells[i*len(d.spells)/n])
+	}
+	for i := 0; len(library) < size; i++ {
+		library = append(library, basicLands[d.colors[i%len(d.colors)]])
+	}
+	return library
+}
+
+// mustSimulatedLibraries returns the libraries of the first players decks of simulatedDecks, of size cards each, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
+func mustSimulatedLibraries(tb testing.TB, players, size int) [][]string {
+	tb.Helper()
+
+	if faults := checkSimulatedDecks(tb, simulatedDecks[:]); len(faults) > 0 {
+		tb.Fatalf("simulatedDecks have %d faults, listed by TestSimulatedDecks: %q", len(faults), faults)
+	}
 	libraries := make([][]string, players)
 	for p, deck := range simulatedDecks[:players] {
-		var identity model.Colors
-		for _, c := range deck.colors {
-			identity |= model.NewColors(c)
-		}
-		library := make([]string, 0, size)
-		for _, card := range byName {
-			if len(library) == size*5/8 {
-				break
-			}
-			if name := card.Front().Name; name != deck.commander && simulationLegal(card, identity) {
-				library = append(library, name)
-			}
-		}
-		for i := 0; len(library) < size; i++ {
-			library = append(library, basicLands[deck.colors[i%len(deck.colors)]])
-		}
-		libraries[p] = library
+		libraries[p] = deck.library(size)
 	}
 	return libraries
 }
 
-// simulationLegal reports whether the card may be in a deck of the color identity: within it (903.4), and not a land (the decks have basic ones), nor a card with another way to cast
-// (split, adventure, modal double-faced: the agent casts the front only), nor one of simulationExcluded.
-func simulationLegal(card *model.OracleCard, identity model.Colors) bool {
-	f := card.Front()
-	return !f.Types.Has(model.CardTypeLand) && len(card.Forms()) == 0 && f.ColorIdentity()&^identity == 0 &&
-		!slices.Contains(simulationExcluded, f.Name)
+// checkSimulatedDecks returns every fault of the decks, one line each, whatever the games use:
+// a break of the deck construction rules of Commander as package legality checks them, on the deck of 99 cards and its commander
+// (903.3 the commander, 903.5a the size, 903.5b singleton, 903.5c the color identity, 903.5d the basic lands, and the Commander card list);
+// a card the agent doesn't play, which is a land (the decks have basic ones), a card with another way to cast it (split, Adventure, modal double-faced: the agent casts the front only), or one of simulationExcluded;
+// and more spells than maxSpells allows, or spells out of order, which would change the libraries without a word.
+func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
+	tb.Helper()
+
+	catalog := mustCatalog(tb)
+	oracle := map[string]*model.OracleCard{}
+	for _, card := range cards.All() {
+		oracle[card.Front().Name] = card
+	}
+	var faults []string
+	for _, deck := range decks {
+		violations, err := legality.Check(legality.Commander, legality.Deck{Commanders: []string{deck.commander}, Main: deck.library(commanderLibrarySize)}, catalog)
+		if err != nil {
+			tb.Fatalf("legality.Check(Commander, the deck of %s) returned unexpected error: %v", deck.commander, err)
+		}
+		for _, v := range violations {
+			if v.Rule == "" { // a card the catalog doesn't hold, which its reason names
+				faults = append(faults, fmt.Sprintf("the deck of %s holds a card %s", deck.commander, v.Reason))
+				continue
+			}
+			faults = append(faults, fmt.Sprintf("the deck of %s breaks %s: %s %q", deck.commander, v.Rule, v.Reason, v.Cards))
+		}
+		if limit := maxSpells(commanderLibrarySize); len(deck.spells) > limit {
+			faults = append(faults, fmt.Sprintf("the deck of %s holds %d spells, want at most %d", deck.commander, len(deck.spells), limit))
+		}
+		if !slices.IsSorted(deck.spells) {
+			faults = append(faults, fmt.Sprintf("the spells of the deck of %s aren't sorted by name", deck.commander))
+		}
+		for _, name := range deck.spells {
+			card, ok := oracle[name]
+			switch {
+			case !ok: // legality reports it
+			case card.Front().Types.Has(model.CardTypeLand):
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, a land: the decks have basic ones", deck.commander, name))
+			case len(card.Forms()) > 0:
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, which has another way to cast it: the agent casts the front only", deck.commander, name))
+			case slices.Contains(simulationExcluded, name):
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, one of simulationExcluded", deck.commander, name))
+			}
+		}
+	}
+	return faults
+}
+
+// TestSimulatedDecks checks the decks BenchmarkGame and TestSimulatedGameComesToItsEnd play, in every run, as the benchmark doesn't run in CI (#198).
+func TestSimulatedDecks(t *testing.T) {
+	t.Parallel()
+
+	for _, fault := range checkSimulatedDecks(t, simulatedDecks[:]) {
+		t.Error(fault)
+	}
+}
+
+// TestSimulatedDecksFaults gives checkSimulatedDecks a deck with each kind of fault, which it reports once, and a sound one, which it doesn't (#198).
+func TestSimulatedDecksFaults(t *testing.T) {
+	t.Parallel()
+
+	kellogg := func(spells ...string) simulatedDeck {
+		return simulatedDeck{commander: "Kellogg, Dangerous Mind", colors: []model.Color{model.ColorBlack, model.ColorRed}, spells: spells}
+	}
+	// Lavinia's deck at its fullest, and a card that fits it and isn't in it, so that one more makes more spells than a deck holds.
+	lavinia := simulatedDecks[0]
+	extra := slices.DeleteFunc([]string{"Sol Ring", "Thought Vessel", "Swiftfoot Boots"}, func(name string) bool { return slices.Contains(lavinia.spells, name) })
+	if len(lavinia.spells) != maxSpells(commanderLibrarySize) || len(extra) == 0 {
+		t.Fatalf("simulatedDecks[0] has %d spells, and %q of the cards that fit it aren't in it, want %d spells and a card", len(lavinia.spells), extra, maxSpells(commanderLibrarySize))
+	}
+	tooMany := lavinia
+	tooMany.spells = slices.Sorted(slices.Values(append(slices.Clone(lavinia.spells), extra[0])))
+
+	for _, test := range []struct {
+		name string
+		deck simulatedDeck
+		want int
+	}{
+		{"sound", kellogg("Demonic Tutor", "Dismember", "Sol Ring"), 0},
+		{"unsorted", kellogg("Sol Ring", "Demonic Tutor"), 1},
+		{"too many spells", tooMany, 1},
+		{"a land", kellogg("Ancient Tomb", "Demonic Tutor"), 1},
+		{"a card with forms", kellogg("Bonecrusher Giant", "Demonic Tutor"), 1},
+		{"an excluded card", kellogg("Demonic Tutor", "Walking Ballista"), 1},
+		{"an off-color card", kellogg("Brainstorm", "Demonic Tutor"), 1},
+		{"a duplicate", kellogg("Demonic Tutor", "Demonic Tutor"), 1},
+		{"a card missing from the catalog", kellogg("Black Lotus", "Demonic Tutor"), 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := checkSimulatedDecks(t, []simulatedDeck{test.deck}); len(got) != test.want {
+				t.Errorf("checkSimulatedDecks(the deck of %s with %d spells) = %q, want %d faults", test.deck.commander, len(test.deck.spells), got, test.want)
+			}
+		})
+	}
 }
 
 // mustNewSimulatedGame starts the game of the seed with the libraries, whose chooser is the default one, or waits for every choice.
@@ -359,7 +716,8 @@ func (a *agent) mine(g *engine.Game, p engine.PlayerID, t engine.Target) bool {
 }
 
 // TestSimulatedGameComesToItsEnd plays a seeded game of two players with 40-card decks to its end, the same game with and without clones played ahead, in a game that waits for each choice (#106).
-// The game checks the layer cache on each read, which is slow, so it is a small one, and the decks are as BenchmarkGame's but for their size.
+// The game checks the layer cache on each read, which is slow, so it is a small one: its decks are the first two of BenchmarkGame's with 25 spells each,
+// taken one in so many through the whole list (see simulatedDeck.library), so that the game reaches cards from A to Z rather than the first names, as it is the one whole game whose clones are compared with it.
 func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	t.Parallel()
 
@@ -367,9 +725,9 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 		t.Skip("plays whole games, which takes seconds")
 	}
 
-	libraries := simulatedLibraries(cards.All(), 2, 40)
+	libraries := mustSimulatedLibraries(t, 2, 40)
 	play := func(rolloutEvery int) (*engine.Game, playStats) {
-		g := mustNewSimulatedGame(t, 1, libraries, true)
+		g := mustNewSimulatedGame(t, 0, libraries, true)
 		s := newSimulation(simulationTurnCap, rolloutEvery)
 		if err := s.play(g); err != nil {
 			t.Fatalf("play() with a clone every %d turns returned unexpected error: %v", rolloutEvery, err)
