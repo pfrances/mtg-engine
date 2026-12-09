@@ -194,11 +194,11 @@ func berserk() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 				for _, t := range targets {
-					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{t}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: ctx.Object(t).Power}}}})
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{t}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordTrample)}, model.ModifyPT{PT: model.PT{Power: ctx.Object(t).Power}}}})
 				}
 			})},
 		},
-	})), "the trample it grants", "the delayed trigger that destroys the creature at the beginning of the next end step if it attacked this turn")
+	})), "the delayed trigger that destroys the creature at the beginning of the next end step if it attacked this turn")
 }
 
 func drannithMagistrate() *model.OracleCard {
