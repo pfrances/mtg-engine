@@ -23,8 +23,8 @@ func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 // setFace turns the permanent over to the face, "" for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do.
 func (g *Game) setFace(id ObjectID, face model.Form) {
+	defer g.changingLayers()()
 	g.objects[id].form = face
-	g.layersChanged()
 }
 
 // transform transforms the permanent (701.27a), and reports whether it did: nothing happens to what isn't a double-faced permanent (701.27d),
@@ -40,6 +40,8 @@ func (g *Game) transform(id ObjectID) bool {
 	if t := g.faceOf(g.objects[id].card, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return false
 	}
+	g.beginSimultaneous() // it transforms and the event is recorded as one
+	defer g.endSimultaneous()
 	g.setFace(id, face)
 	g.objects[id].turnedOver++
 	g.record(model.Transformed{Object: id})

@@ -79,6 +79,12 @@ func UncheckedLayerCache(b *testing.B) {
 // setUp has the game be set up as it is about to be, by no act of a player: the acts before can't be done again from there.
 func setUp(g *Game) { g.journal = journal{} }
 
+// settled has the game settle, as it does once any act changes what the layers read: a helper that puts a permanent by hand calls it, so that the game is settled as the test's acts begin.
+func settled(g *Game) {
+	g.beginSimultaneous()
+	g.endSimultaneous()
+}
+
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
 func mustLookupCard(g *Game, name string) *entry {
 	def, ok := g.catalog.lookup(name)
@@ -182,6 +188,7 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string)
 	setUp(g)
 	id := g.putCard(g.newCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
 	g.objects[id].enteredTurn = 0
+	settled(g)
 	return id
 }
 
@@ -371,6 +378,7 @@ func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectI
 	setUp(g)
 	id := g.putCard(g.newCard(mustCheck(card), p, false), zoneBattlefield, p)
 	g.objects[id].enteredTurn = 0
+	settled(g)
 	return id
 }
 

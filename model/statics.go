@@ -14,7 +14,7 @@ package model
 // A resolution's Objects is a [TheseObjects], or a Matching the engine turns into the objects it matches as the effect begins (611.2c), and its values are [Fixed] (611.2d).
 type Continuous struct {
 	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Continuous.checkStatic] enforces,
-	// and has no Rules yet nor a [GainControl].
+	// and gives control to its permanent's controller with a [GainControl]; it has no Rules yet.
 	Objects Scope
 	Mods    []Mod
 	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent has the ability, so an effect that removes the ability ends them (604.2).

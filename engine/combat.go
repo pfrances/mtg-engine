@@ -110,6 +110,7 @@ func (g *Game) declareAttackers(p PlayerID, attacks []Attack) error {
 	if err := g.checkAttacks(p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
+	g.beginSimultaneous() // the attackers are tapped and declared as one, so that what triggers on it sees them tapped
 	for _, a := range attacks {
 		if !g.hasKeyword(a.Attacker, KeywordVigilance) { // 702.20b
 			g.setTapped(a.Attacker, true) // 508.1f
@@ -117,7 +118,6 @@ func (g *Game) declareAttackers(p PlayerID, attacks []Attack) error {
 	}
 	g.combat.attacks = slices.Clone(attacks)
 	g.combat.declaring = nil
-	g.beginSimultaneous()
 	for _, a := range attacks {
 		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}

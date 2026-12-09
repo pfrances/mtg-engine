@@ -603,7 +603,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 			name: "rule_about_blocking", wantErr: true,
 			card: layered(model.Continuous{Objects: model.Matching{}, Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}}),
 		},
-		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}}), wantErr: true},
+		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}})},
 		{name: "alternative_cost_that_becomes", card: becoming(anthem...)},
 		{name: "alternative_cost_that_gains_control", card: becoming(model.GainControl{}), wantErr: true},
 	}

@@ -24,7 +24,7 @@ import (
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield stack exile combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds triggerings -catalog effects effectsMade clock -derived " +
+		"pending delayed triggerKinds triggerings -catalog effects effectsMade clock -derived unsettled controlledByEffects " +
 		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",
@@ -53,6 +53,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters keywordStamps " +
 		"goadedBy stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver",
 	"engine.objectState":     "zone form controller becomes copiedFace",
+	"engine.controlled":      "id by",
 	"engine.parts":           "mods layers reads loses grants grantsStatics grantsTriggers",
 	"engine.castRecord":      "modes targets x altCost paid lifeSymbols replacements",
 	"model.Target":           "Object Player",
@@ -97,7 +98,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
 	"engine.copyOf":                    "values",
-	"engine.control":                   "by",
+	"engine.control":                   "",
 	"engine.setTypes":                  "types",
 	"model.TypeLine":                   "Types Subtypes",
 	"engine.setCreatureTypes":          "types",

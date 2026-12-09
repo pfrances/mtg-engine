@@ -44,6 +44,33 @@ func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
 func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.battlefield, &f) }
 
+// CanBeAttached reads the table while the layers apply (see [view.table]): the attachment and the permanent as the layers have made them so far, "you" in the enchant ability being
+// the controller the table gives the attachment, or its owner's state if it is no permanent. What isn't a row of the table isn't on the battlefield, and can't be enchanted.
+func (v *view) CanBeAttached(attachment, to ObjectID) bool {
+	if !v.g.known(attachment) {
+		return false
+	}
+	if v.table == nil {
+		return v.g.canBeAttached(attachment, to)
+	}
+	rows := func(id ObjectID) *layeredRow {
+		if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
+			return &v.table[i]
+		}
+		return nil
+	}
+	a, on := rows(attachment), rows(to)
+	if on == nil || attachment == to {
+		return false
+	}
+	if a == nil {
+		c := v.g.characteristicsIn(attachment, v.g.ownState(attachment))
+		a = &layeredRow{id: attachment, st: v.g.ownState(attachment), c: &c}
+	}
+	as := &view{g: v.g, source: attachment, you: a.st.controller, table: v.table}
+	return as.canBeAttachedAs(a.c, on.c.types, to)
+}
+
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
 	if !v.g.isPlayer(p) {
 		return nil

@@ -42,6 +42,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.num(g.effectsMade)
 	w.num(g.clock)
 	w.flag(g.resolving)
+	w.flag(g.unsettled)
 	for _, kinds := range g.triggerKinds {
 		w.bits(uint64(kinds))
 	}
@@ -85,6 +86,11 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for i := range g.effects {
 		w.lineOf("effects", i)
 		w.effect(&g.effects[i])
+	}
+	w.line("controlledByEffects")
+	for _, c := range g.controlledByEffects {
+		w.num(int(c.id))
+		w.num(int(c.by))
 	}
 	for i := range g.castThisTurn {
 		w.lineOf("castThisTurn", i)
@@ -468,7 +474,6 @@ func (w *writer) mod(m mod) {
 		w.face(m.values)
 	case control:
 		w.text("control")
-		w.num(int(m.by))
 	case setTypes:
 		w.text("setTypes")
 		w.bits(uint64(m.types.Types))
