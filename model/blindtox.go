@@ -128,8 +128,9 @@ func sampleCastings() iter.Seq2[View, Casting] {
 			spells = append(spells, spell{Object: o})
 		}
 	}
+	players := []PlayerID{0, 1} // read, never written, by every view, which would otherwise allocate it at each of the thousands of calls
 	return func(yield func(View, Casting) bool) {
-		for _, v := range []sampleView{{}, {held: true}} {
+		for _, v := range []*sampleView{{players: players}, {players: players, held: true}} {
 			for _, from := range []Zone{ZoneHand, ZoneLibrary, ZoneGraveyard, ZoneExile, ZoneCommand} {
 				for _, step := range []Step{StepUpkeep, StepPrecombatMain, StepEnd} {
 					for p := range PlayerID(2) {
@@ -152,14 +153,17 @@ func sampleCastings() iter.Seq2[View, Casting] {
 // sampleView is a two-player game seen by player 0 (player 1 is their opponent). In the one not held, nothing has happened: no permanents,
 // no cards in hand, no spells cast. In the one held, whatever is asked for is there once: one permanent of each filter, one card in each hand,
 // one spell cast by each player; so that a filter that compares a spell's mana value with what the game holds reads X for some spell.
-type sampleView struct{ held bool }
+type sampleView struct {
+	players []PlayerID
+	held    bool
+}
 
-func (sampleView) You() PlayerID          { return 0 }
-func (sampleView) Source() ObjectID       { return 0 }
-func (sampleView) Object(ObjectID) Object { return Object{} }
-func (sampleView) Opponents() []PlayerID  { return []PlayerID{1} }
-func (sampleView) Players() []PlayerID    { return []PlayerID{0, 1} }
-func (sampleView) Life(PlayerID) int      { return 40 }
+func (sampleView) You() PlayerID           { return 0 }
+func (sampleView) Source() ObjectID        { return 0 }
+func (sampleView) Object(ObjectID) Object  { return Object{} }
+func (v sampleView) Opponents() []PlayerID { return v.players[1:] }
+func (v sampleView) Players() []PlayerID   { return v.players }
+func (sampleView) Life(PlayerID) int       { return 40 }
 func (v sampleView) Permanents(ObjectFilter) []ObjectID {
 	if v.held {
 		return []ObjectID{1}
