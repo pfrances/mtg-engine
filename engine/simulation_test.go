@@ -5,10 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"math/rand/v2"
+	"os"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"mtg-engine/cards"
@@ -18,7 +22,7 @@ import (
 )
 
 // This file plays whole Commander games, as a simulator that judges decks would: by a small agent whose random choices are those of the game's seed, with clones of the game played ahead.
-// BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that a game of decks of its own, the regression game, is played to its end.
+// BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that a game of decks of its own, the regression game, is played to its end, and TestSimulatedGames, which the daily simulation runs, plays BenchmarkGame's games of other seeds.
 // The harness is test-only for now: a simulator in a package of its own would take it over.
 //
 // Three engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
@@ -411,7 +415,7 @@ func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 	return faults
 }
 
-// TestSimulatedDecks checks the decks BenchmarkGame plays, in every run, as the benchmark doesn't run in CI (#198).
+// TestSimulatedDecks checks the decks BenchmarkGame and TestSimulatedGames play, in every run, as the benchmark doesn't run in CI (#198).
 func TestSimulatedDecks(t *testing.T) {
 	t.Parallel()
 
@@ -665,6 +669,17 @@ func played(variant string, play func() error) (stopped *simulationFault) {
 		return &simulationFault{kind: faultError, detail: fmt.Sprintf("playing the game %s: %v", variant, err)}
 	}
 	return nil
+}
+
+// recovered returns the faults of the simulation of a seed, or the panic that stopped it out of the play of its game, as in setting the game up or judging it,
+// recovered and reported with its stack, so that a panic fails the seed and not the run of every seed.
+func recovered(simulate func() []simulationFault) (faults []simulationFault) {
+	defer func() {
+		if r := recover(); r != nil {
+			faults = []simulationFault{{kind: faultPanic, detail: fmt.Sprintf("simulating the game: %v\n%s", r, debug.Stack())}}
+		}
+	}()
+	return simulate()
 }
 
 // faults returns what went wrong in the game: what stopped a play, the game alone's first, the other then left unjudged;
@@ -1186,6 +1201,71 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	}
 }
 
+// TestSimulatedGames plays BenchmarkGame's games of other seeds, as many as MTG_SIMULATION_SEEDS says from the seed MTG_SIMULATION_FIRST_SEED (0 if unset), each in a subtest named after its seed,
+// and fails a seed whose game has a fault: four players with simulatedDecks, the game played alone and with clones, checked as the regression game is (see simulatedGame.faults).
+// It is skipped unless MTG_SIMULATION_SEEDS is set: random seeds find faults that have nothing to do with the change at hand, so they are played by the daily simulation
+// (.github/workflows/simulation.yml), whose reporter (cmd/simulation-report) opens an issue per fault, titled by its kind. What the games did over all seeds is logged.
+// docs/testing.md says how to play the game of a seed again, and the reporter's issues say it of the seeds they name.
+func TestSimulatedGames(t *testing.T) {
+	t.Parallel()
+
+	n, first, err := simulationSeeds(os.Getenv("MTG_SIMULATION_SEEDS"), os.Getenv("MTG_SIMULATION_FIRST_SEED"))
+	if err != nil {
+		t.Fatalf("reading the variables of the simulation: %v", err)
+	}
+	if n == 0 || testing.Short() {
+		t.Skip("plays whole games of random seeds, which the daily simulation does: set MTG_SIMULATION_SEEDS to play them")
+	}
+
+	players := mustSimulatedPlayers(t)
+	var mu sync.Mutex
+	var total playStats
+	t.Cleanup(func() { // after the games of every seed
+		t.Logf("over %d games without clones: %d casts, %d activations, %d attackers, %d blockers; %d casts refused, %d choices of spells dropped as unpayable",
+			n, total.casts, total.activations, total.attackers, total.blockers, total.refusedCasts, total.unpayableChoices)
+	})
+	for seed := first; seed < first+n; seed++ {
+		t.Run(fmt.Sprintf("seed=%d", seed), func(t *testing.T) {
+			t.Parallel()
+
+			faults := recovered(func() []simulationFault {
+				game := playSimulatedGame(t, seed, players)
+				logFirstRefusals(t, game)
+				mu.Lock()
+				total.add(game.alone.stats)
+				mu.Unlock()
+				return game.faults()
+			})
+			for _, f := range faults {
+				t.Error(f)
+			}
+		})
+	}
+}
+
+// simulationSeeds reads the variables of the daily simulation: how many games it plays, none if unset, and the seed of the first, 0 if unset;
+// set, they must name at least one game, and no seed past the last one.
+func simulationSeeds(seeds, first string) (n, from uint64, err error) {
+	if seeds == "" {
+		return 0, 0, nil
+	}
+	if n, err = strconv.ParseUint(seeds, 10, 64); err != nil {
+		return 0, 0, fmt.Errorf("MTG_SIMULATION_SEEDS: %w", err)
+	}
+	if n == 0 {
+		return 0, 0, errors.New("MTG_SIMULATION_SEEDS is 0, want at least one game")
+	}
+	if first != "" {
+		if from, err = strconv.ParseUint(first, 10, 64); err != nil {
+			return 0, 0, fmt.Errorf("MTG_SIMULATION_FIRST_SEED: %w", err)
+		}
+	}
+	if n > math.MaxUint64-from {
+		return 0, 0, fmt.Errorf("MTG_SIMULATION_FIRST_SEED %d leaves fewer than MTG_SIMULATION_SEEDS %d seeds up to the last one", from, n)
+	}
+	return n, from, nil
+}
+
 // agentSeeds is how many seeds the tests of the agent's chances play a position under: each from a clone of the position, so that only the agent's choices differ.
 const agentSeeds = 40
 
@@ -1535,5 +1615,74 @@ func TestPlayedStops(t *testing.T) {
 	}
 	if got := played("alone", func() error { return nil }); got != nil {
 		t.Errorf("played(a play to the end) = %+v, want nil", got)
+	}
+}
+
+// TestRecoveredStops checks that a panic anywhere in the simulation of a seed, out of the play of its game too, as in setting the game up or judging it,
+// is reported as a fault of kind panic with the stack of the function that panicked, so that the other seeds go on and the reporter reads it; and that the faults are returned otherwise.
+func TestRecoveredStops(t *testing.T) {
+	t.Parallel()
+
+	judging := func() []simulationFault { panic("a game judged that wasn't played") } //nolint:forbidigo // the panic the test recovers, out of played
+	if got := recovered(judging); len(got) != 1 || got[0].kind != faultPanic || !strings.Contains(got[0].detail, "TestRecoveredStops") {
+		t.Errorf("recovered(a panicking simulation) = %+v, want one fault of kind %q with the stack of TestRecoveredStops", got, faultPanic)
+	}
+	want := []simulationFault{{kind: faultUnfinished, detail: "on turn 40"}}
+	if got := recovered(func() []simulationFault { return want }); !slices.Equal(got, want) {
+		t.Errorf("recovered(a simulation with faults) = %+v, want %+v", got, want)
+	}
+}
+
+// TestSimulationSeeds checks how the daily simulation's variables are read: how many games, none when unset, and the seed of the first, 0 when unset.
+func TestSimulationSeeds(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name      string
+		seeds     string
+		first     string
+		wantSeeds uint64
+		wantFirst uint64
+	}{
+		{name: "unset", wantSeeds: 0, wantFirst: 0},
+		{name: "seeds", seeds: "30", wantSeeds: 30, wantFirst: 0},
+		{name: "seeds_from_a_first", seeds: "5", first: "16841234567", wantSeeds: 5, wantFirst: 16841234567},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			seeds, first, err := simulationSeeds(test.seeds, test.first)
+			if err != nil {
+				t.Fatalf("simulationSeeds(%q, %q) returned unexpected error: %v", test.seeds, test.first, err)
+			}
+			if seeds != test.wantSeeds || first != test.wantFirst {
+				t.Errorf("simulationSeeds(%q, %q) = %d, %d, want %d, %d", test.seeds, test.first, seeds, first, test.wantSeeds, test.wantFirst)
+			}
+		})
+	}
+}
+
+// TestSimulationSeedsRejectsWhatIsNotACount checks that variables of the daily simulation that aren't a count of games, at least one, from a first seed with as many after it,
+// fail the test rather than play no game or other games.
+func TestSimulationSeedsRejectsWhatIsNotACount(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name  string
+		seeds string
+		first string
+	}{
+		{name: "seeds", seeds: "many"},
+		{name: "first", seeds: "5", first: "-1"},
+		{name: "no_game", seeds: "0"},
+		{name: "past_the_last_seed", seeds: "2", first: "18446744073709551615"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			if seeds, first, err := simulationSeeds(test.seeds, test.first); err == nil {
+				t.Errorf("simulationSeeds(%q, %q) = %d, %d, nil, want an error", test.seeds, test.first, seeds, first)
+			}
+		})
 	}
 }
