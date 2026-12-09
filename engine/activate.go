@@ -27,7 +27,7 @@ type Cost struct {
 	TapUntapped *ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
-	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6).
+	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6), and which can't be paid if a rule in force lets none be put (614.17b).
 	PutCounters model.CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
 	SacrificeN model.SacrificeCost
@@ -56,6 +56,9 @@ var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
 // ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has,
 // or than there are among the permanents the cost names (118.3).
 var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
+
+// ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
+var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
 // or while the stack isn't empty (602.5d).
@@ -316,6 +319,9 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters.Of(rc.Kind) < rc.N {
 		return ErrNotEnoughCounters // 118.3
+	}
+	if pc := c.PutCounters; pc.N > 0 && g.puttable(model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(pc.Kind, pc.N)}).IsZero() {
+		return ErrCantPutCounters // 614.17b, 601.2h: counters no rule lets be put can't be put as a cost
 	}
 	if ra := c.RemoveCountersAmong; ra.N > 0 {
 		available := g.countersAmong(p, id, ra)

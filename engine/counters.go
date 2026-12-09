@@ -68,7 +68,11 @@ func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 
 // putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those of the static abilities of the permanents on the battlefield.
 // The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
+// The counters of a kind a rule in force says the player can't get, or the permanent can't have put on it, aren't put (122.1, 122.6): no replacement effect sees them (614.17c).
 func (g *Game) putCounters(p model.ProposedCounters) {
+	if p.Counters = g.puttable(p); p.Counters.IsZero() {
+		return
+	}
 	rs := staticEventReplacements(g, counterReplacement)
 	if len(rs) > 0 {
 		player := p.Player
@@ -84,6 +88,34 @@ func (g *Game) putCounters(p model.ProposedCounters) {
 			g.addPlayerCounters(p.Player, kind, n)
 		}
 	}
+}
+
+// puttable returns the counters that would be put but those of the kinds a rule in force keeps from being put: [model.CantGetCounters] about the player who would get them,
+// or [model.CantHaveCountersPut] whose scope covers the permanent they would be put on (Melira, Sylvok Outcast). It reads the rules in force only for counters to put.
+func (g *Game) puttable(p model.ProposedCounters) model.Counters {
+	c := p.Counters
+	if c.IsZero() {
+		return c
+	}
+	var buf [32]rulesEffect
+	effects := g.rulesEffectsInto(buf[:0])
+	if p.Object != 0 {
+		rules := rulesOf[model.CantHaveCountersPut](g, effects)
+		obj := g.lazyObject(p.Object)
+		for i := range rules {
+			if r := &rules[i]; obj.covers(&r.view, r.scope) {
+				c = c.With(r.mod.Kind, 0)
+			}
+		}
+		return c
+	}
+	rules := rulesOf[model.CantGetCounters](g, effects)
+	for i := range rules {
+		if r := &rules[i]; r.mod.About(&r.view, p.Player) {
+			c = c.With(r.mod.Kind, 0)
+		}
+	}
+	return c
 }
 
 // addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects: only [Game.putCounters] and the setup of a test call it.

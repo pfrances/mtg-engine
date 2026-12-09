@@ -60,8 +60,8 @@ type Matching struct {
 
 func (Matching) isScope() {}
 
-// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping or blocking,
-// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]).
+// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping, blocking or counters put on permanents,
+// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]), the counters they get ([CantGetCounters]).
 //
 //sumtype:decl
 type RulesMod interface {
@@ -91,6 +91,13 @@ func (CantBlock) isRulesMod() {}
 type MinimumBlockers struct{ N int }
 
 func (MinimumBlockers) isRulesMod() {}
+
+// CantHaveCountersPut is "[the permanents of the Scope] can't have [kind] counters put on them" (122.6): Melira, Sylvok Outcast's "Creatures you control can't have -1/-1 counters
+// put on them". The counters aren't put, and no replacement effect of counters put sees them (614.17c); those already on them stay.
+// A static ability's Scope says which permanents, as the text indicates them (611.3a); nil is every permanent.
+type CantHaveCountersPut struct{ Kind CounterKind }
+
+func (CantHaveCountersPut) isRulesMod() {} // 122.6, 613.11
 
 // PT is a power and a toughness (208.1), or a change to them (613.4c).
 type PT struct {

@@ -837,6 +837,13 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantLoseLife:
 		w.text("cantLoseLife")
 		w.num(int(m.Players))
+	case model.CantGetCounters:
+		w.text("cantGetCounters")
+		w.num(int(m.Players))
+		w.num(int(m.Kind))
+	case model.CantHaveCountersPut:
+		w.text("cantHaveCountersPut")
+		w.num(int(m.Kind))
 	}
 }
 

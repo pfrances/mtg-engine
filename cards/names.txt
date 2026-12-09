@@ -49,6 +49,7 @@ Darksteel Myr
 Dauthi Horror
 Demonic Tutor
 Desert
+Devoted Druid
 Diabolic Edict
 Diplomatic Relations
 Dismember
@@ -131,6 +132,7 @@ Lunarch Veteran
 Lurrus of the Dream-Den
 Magnificent End
 Mana Leak
+Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
 Mountain

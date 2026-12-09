@@ -314,6 +314,11 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkPermanentScope(r.Scope)
 	case DoesntUntap:
 		return checkPermanentScope(r.Scope)
+	case CantHaveCountersPut:
+		if m.Kind == 0 {
+			return errors.New("a rule about counters put without their kind") // 122.6
+		}
+		return checkPermanentScope(r.Scope)
 	case ActivationProhibition:
 		if m.Text == "" {
 			return errors.New("a prohibition of activating abilities without its text") // 602.5
@@ -333,11 +338,16 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife:
 		return checkSaysWhatItCovers(r.Scope)
+	case CantGetCounters:
+		if m.Kind == 0 {
+			return errors.New("a rule about counters a player can't get without their kind") // 122.1
+		}
+		return checkSaysWhatItCovers(r.Scope)
 	}
 	return nil
 }
 
-// checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs) can't have the scope, if it can't: it is the permanents the rule is about,
+// checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs, counters put on them) can't have the scope, if it can't: it is the permanents the rule is about,
 // as the text of the ability indicates them (611.3a), so none (the rule is about every permanent) or a [Matching], which is its source with no zones if it is This (113.6).
 // TODO(#175): an ability that functions in another zone (cycling, channel) is about an object there, which this rejects.
 func checkPermanentScope(scope Scope) error {

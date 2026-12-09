@@ -25,7 +25,7 @@ type Cost struct {
 	TapUntapped *ObjectFilter
 	// RemoveCounters is "Remove N [kind] counters from [this]" (118.3): the counters its controller removes from the permanent whose ability it is.
 	RemoveCounters CounterCost
-	// PutCounters is "Put N [kind] counters on [this]": the counters its controller puts on the permanent whose ability it is, as a replacement effect may change (122.6, 606.4).
+	// PutCounters is "Put N [kind] counters on [this]": the counters its controller puts on the permanent whose ability it is, as a replacement effect may change (122.6, 606.4), and it can't be paid if a rule in force lets none be put (614.17b).
 	PutCounters CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay (602.2b).
 	// [View.Paid] is those sacrificed as the ability resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.

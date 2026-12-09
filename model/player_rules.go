@@ -90,3 +90,15 @@ func (r CantLoseLife) About(v View, p PlayerID) bool { return r.Players.Matches(
 func LifeTotalCantChange(players PlayerFilter) []ScopedRulesMod {
 	return []ScopedRulesMod{{Mod: CantGainLife{Players: players}}, {Mod: CantLoseLife{Players: players}}}
 }
+
+// CantGetCounters is "[Players] can't get [kind] counters" (122.1): Melira, Sylvok Outcast's "You can't get poison counters" is [You] with [CounterKindPoison].
+// The counters aren't put, and no replacement effect of counters put sees them (614.17c); those the player already has stay (Melira's ruling of 2011-06-01).
+type CantGetCounters struct {
+	Players PlayerFilter
+	Kind    CounterKind
+}
+
+func (CantGetCounters) isRulesMod() {} // 122.1, 613.11
+
+// About reports whether the rule is about the player.
+func (r CantGetCounters) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }

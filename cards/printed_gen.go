@@ -59,6 +59,7 @@ func generatedNames() []string {
 		"Dauthi Horror",
 		"Demonic Tutor",
 		"Desert",
+		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
 		"Dismember",
@@ -141,6 +142,7 @@ func generatedNames() []string {
 		"Lurrus of the Dream-Den",
 		"Magnificent End",
 		"Mana Leak",
+		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
 		"Mountain",
@@ -635,6 +637,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Desert"),
 		}, Oracle: "{T}: Add {C}.\n{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step."}, true
+	case "Devoted Druid":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Devoted Druid",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elf", "Druid"),
+			Toughness: 2,
+		}, Oracle: "{T}: Add {G}.\nPut a -1/-1 counter on this creature: Untap this creature."}, true
 	case "Diabolic Edict":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Diabolic Edict",
@@ -1322,6 +1332,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell unless its controller pays {3}."}, true
+	case "Melira, Sylvok Outcast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Melira, Sylvok Outcast",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scout"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect."}, true
 	case "Merfolk of the Pearl Trident":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Merfolk of the Pearl Trident",
@@ -2421,6 +2441,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Desert", Layout: "normal",
 			Faces: []string{"Desert"},
 		}, true
+	case "Devoted Druid":
+		return printed{
+			Name: "Devoted Druid", Layout: "normal",
+			Faces:         []string{"Devoted Druid"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Diabolic Edict":
 		return printed{
 			Name: "Diabolic Edict", Layout: "normal",
@@ -3033,6 +3060,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Mana Leak"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Melira, Sylvok Outcast":
+		return printed{
+			Name: "Melira, Sylvok Outcast", Layout: "normal",
+			Faces:         []string{"Melira, Sylvok Outcast"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Merfolk of the Pearl Trident":
 		return printed{
