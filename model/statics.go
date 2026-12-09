@@ -19,9 +19,22 @@ type Continuous struct {
 	Mods    []Mod
 	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent has the ability, so an effect that removes the ability ends them (604.2).
 	Rules []ScopedRulesMod
-	// Replacements are its replacement effects (614.1), each of which says what it applies to: a static ability's (604.2). The scope of Objects isn't theirs (613.6).
-	// TODO(#123): a resolution's, such as Lava Coil's "If that creature would die this turn, exile it instead".
-	Replacements []ReplacementEffect
+	// Replacements are its replacement effects (614.1), each with the objects it is about ([ScopedReplacement]).
+	// A static ability's say what they apply to themselves ([Replacement].This, or what Applies reads), so they name no objects (604.2). The scope of Objects isn't theirs (613.6).
+	// A resolution's replacement effect names the objects it is about, if it names them: "If that creature would die this turn, exile it instead".
+	Replacements []ScopedReplacement
+}
+
+// ScopedReplacement is a replacement effect, with the objects it is about when a resolution names them.
+// Affected is the objects whose events it watches: an event it watches is about one of them as the affected object (616.1),
+// the object moving for a zone change ([ProposedMove].Object). Nil is every object, which Applies narrows.
+// A replacement about the source of an event rather than what it affects ("if that creature would deal damage") needs a field of its own,
+// which the first event with a source adds (#107); Affected keeps its meaning.
+// A replacement about a named player, 616.1's affected player, isn't expressible either: the first event whose affected object is a player adds it (#107).
+// A static ability's Affected is nil ([Continuous.checkStatic]).
+type ScopedReplacement struct {
+	Affected TheseObjects
+	Effect   ReplacementEffect
 }
 
 // Scope is which objects a modification is about: [TheseObjects] or [Matching].

@@ -524,12 +524,17 @@ func (w *writer) mod(m mod) {
 
 func (w *writer) replacements(rs []replacementOf) {
 	w.open()
-	for _, r := range rs {
-		w.replacement(&r.r)
-		w.num(int(r.source))
-		w.num(int(r.you))
+	for i := range rs {
+		w.replacementOf(&rs[i])
 	}
 	w.close()
+}
+
+// replacementOf writes a replacement effect with its source and its controller, but for its code.
+func (w *writer) replacementOf(r *replacementOf) {
+	w.replacement(&r.r)
+	w.num(int(r.source))
+	w.num(int(r.you))
 }
 
 // replacement writes the replacement effect but for its code.
@@ -538,6 +543,36 @@ func (w *writer) replacement(r *model.Replacement) {
 	w.num(int(r.Kind))
 	w.num(int(r.May))
 	w.flag(r.This)
+}
+
+// resolutionReplacements writes the replacement effects of resolutions in force: the objects they watch, then each as [writer.replacements] writes it.
+func (w *writer) resolutionReplacements(rs []resolutionReplacement) {
+	w.open()
+	for _, r := range rs {
+		ints(w, r.affected)
+		w.replacementOf(&r.r)
+	}
+	w.close()
+}
+
+// scopedReplacements writes the replacement effects of an effect: the objects each watches, then the effect as what it is but for its code.
+func (w *writer) scopedReplacements(rs []model.ScopedReplacement) {
+	w.open()
+	for _, r := range rs {
+		ints(w, r.Affected)
+		switch r := r.Effect.(type) {
+		case model.Replacement:
+			w.text("replacement")
+			w.replacement(&r)
+		case model.CounterReplacement:
+			w.text("counterReplacement")
+			w.text(r.Text)
+		case model.ProliferateReplacement:
+			w.text("proliferateReplacement")
+			w.text(r.Text)
+		}
+	}
+	w.close()
 }
 
 // triggering writes the time an ability triggered as its first event, its causes and what is chosen for its effect, but not the code of its effect and its "if" clause.
@@ -650,6 +685,7 @@ func (w *writer) before(b *beforeEvent) {
 	}
 	w.replacements(b.statics)
 	w.replacements(b.own)
+	w.resolutionReplacements(b.resolutions)
 	ints(w, b.battlefield)
 }
 
@@ -680,6 +716,7 @@ func (w *writer) effect(e *effect) {
 	ints(w, e.objects)
 	w.parts(&e.parts)
 	w.rules(e.rules)
+	w.scopedReplacements(e.replacements)
 	w.duration(&e.until)
 }
 

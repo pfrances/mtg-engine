@@ -13,14 +13,14 @@ func tekuthalInquiryDominus() *model.OracleCard {
 		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Horror"),
 		Keywords: keywords(model.KeywordFlying), Power: 3, Toughness: 5,
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.ProliferateReplacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.ProliferateReplacement{
 				Text:    "If you would proliferate, proliferate twice instead.",
 				Applies: func(v model.View, e model.ProposedProliferate) bool { return e.Player == v.You() },
 				Modify: func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate {
 					e.Times *= 2
 					return e
 				},
-			}}}},
+			}}}}},
 			model.ActivatedAbility{
 				Cost: model.Cost{
 					Mana: model.ManaCost{Generic: 1, Phyrexian: model.Mana{model.ColorBlue: 2}},

@@ -450,7 +450,7 @@ func Create(g *Game, source ObjectID, you PlayerID, until model.Duration, c mode
 	g.create(source, you, until, c)
 }
 
-// EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, or in the scope of one of their rules (611.2c):
+// EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, in the scope of one of their rules (611.2c), or among the Affected of one of their replacement effects:
 // the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
 func EffectsAbout(g *Game, id ObjectID) int {
 	n := 0
@@ -458,6 +458,11 @@ func EffectsAbout(g *Game, id ObjectID) int {
 		about := slices.Contains(e.objects, id)
 		for _, r := range e.rules {
 			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
+				about = true
+			}
+		}
+		for _, r := range e.replacements {
+			if slices.Contains(r.Affected, id) {
 				about = true
 			}
 		}

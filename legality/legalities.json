@@ -1549,6 +1549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Scorching Dragonfire": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Seat of the Synod": {
 		"commander": "legal",
 		"legacy": "legal",

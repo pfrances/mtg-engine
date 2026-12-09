@@ -57,6 +57,30 @@ func TestAPermissionWhoseCardWasCastIsDropped(t *testing.T) {
 	}
 }
 
+// TestAReplacementEffectWhoseObjectHasCeasedToExistIsDropped checks #123, 400.7: the game keeps no replacement effect of a resolution about an object that has ceased to exist,
+// as it can no longer apply to anything: no answer of the game tells, so the store is the only vantage point on the claim.
+// Player 0's Dragonfire leaves player 1's Giant Spider alive, with one effect about it, and player 0's Dismember exiles it, a new object in exile, so none is left.
+func TestAReplacementEffectWhoseObjectHasCeasedToExistIsDropped(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	scorch(t, g, spider)
+	if got := engine.EffectsAbout(g, spider); got != 1 {
+		t.Fatalf("effects about the Giant Spider after Scorching Dragonfire resolved = %d, want 1: its replacement effect", got)
+	}
+
+	mustCastWith(t, g, 0, "Dismember", engine.CastChoices{Targets: oneEach(engine.TargetObject(spider))}, engine.ColorColorless, B, B)
+	resolveStack(t, g)
+
+	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Giant Spider"}) {
+		t.Fatalf("Exile() = %q, want the Giant Spider exiled", got)
+	}
+	if got := engine.EffectsAbout(g, spider); got != 0 {
+		t.Errorf("effects about the Giant Spider that left the battlefield = %d, want 0: it has ceased to exist", got)
+	}
+}
+
 // TestRule611_2c_HeroicInterventionStillProtectsWhatRemainsOnceOneOfItsPermanentsLeaves checks 611.2c, 702.12b, 400.7: an effect about several objects goes on applying to those
 // that remain once one of them leaves: Heroic Intervention's, about player 0's Hill Giant, Grizzly Bears and Teferi, Time Raveler, still gives the Hill Giant indestructible once Teferi's −3
 // has returned the Grizzly Bears to their owner's hand, and the Giant survives Rout. (Hexproof doesn't stop the controller's own ability, and indestructible doesn't stop a bounce.)
