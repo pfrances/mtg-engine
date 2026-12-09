@@ -6,7 +6,7 @@ import "mtg-engine/model"
 // Enchant artifact or creature
 // When this Aura enters, tap enchanted permanent.
 // Enchanted permanent loses all abilities and doesn't untap during its controller's untap step.
-// (Outlaws of Thunder Junction. The enters trigger and "doesn't untap" are left out: the engine has no effect that taps a permanent, and no untap restriction.)
+// (Outlaws of Thunder Junction. The enters trigger is left out: the engine has no effect that taps a permanent.)
 func stopCold() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Stop Cold", ManaCost: mana(3, model.ColorBlue),
@@ -14,7 +14,10 @@ func stopCold() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Enchant:  &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)},
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: []model.Mod{model.LoseAll{}}}},
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: []model.Mod{model.LoseAll{}},
+				Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mod: model.DoesntUntap{}}},
+			}},
 		},
 	})
 }

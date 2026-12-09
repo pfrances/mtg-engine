@@ -309,6 +309,8 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return err
 		}
 		return checkPermanentScope(r.Scope)
+	case DoesntUntap:
+		return checkPermanentScope(r.Scope)
 	case ActivationProhibition:
 		if m.Text == "" {
 			return errors.New("a prohibition of activating abilities without its text") // 602.5

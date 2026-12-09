@@ -869,6 +869,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Grim Monolith": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Grizzly Bears": {
 		"commander": "legal",
 		"legacy": "legal",

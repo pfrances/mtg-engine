@@ -558,17 +558,42 @@ func (g *Game) isPlayer(p PlayerID) bool { return p >= 0 && p < g.playerCount() 
 // playerCount returns the number of players the game started with, as the PlayerID one past the last player's.
 func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 
-// untap untaps the permanents player p controls (502.3).
+// untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
+// The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
 func (g *Game) untap(p PlayerID) {
+	var buf [32]rulesEffect
+	rules := rulesOf[model.DoesntUntap](g, g.rulesEffectsInto(buf[:0]))
+	var untapping []ObjectID
+	for _, id := range g.permanentsControlledBy(p) {
+		if g.untaps(rules, id, p) {
+			untapping = append(untapping, id)
+		}
+	}
 	g.beginSimultaneous() // they untap at once
 	defer g.endSimultaneous()
-	for _, id := range g.permanentsControlledBy(p) {
+	for _, id := range untapping {
 		g.setTapped(id, false)
 	}
 }
 
 // seatAfter returns the player after p in turn order, whether or not they have left the game.
 func (g *Game) seatAfter(p PlayerID) PlayerID { return (p + 1) % g.playerCount() }
+
+// untaps reports whether the permanent untaps during the untap step of player step (502.3): none of the rules in force has it in its scope and says it doesn't untap during
+// that step, which is its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
+func (g *Game) untaps(rules []rule[model.DoesntUntap], id ObjectID, step PlayerID) bool {
+	if step != g.controller(id) {
+		return true
+	}
+	obj := g.lazyObject(id)
+	for i := range rules {
+		if r := &rules[i]; obj.covers(&r.view, r.scope) {
+			return false
+		}
+	}
+	return true
+}
 
 // nextInGame returns the player after p in turn order who hasn't left the game.
 func (g *Game) nextInGame(p PlayerID) PlayerID {

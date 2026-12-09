@@ -784,6 +784,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "activation_prohibition", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.ActivationProhibition{Text: "Activated abilities of creatures can't be activated."}}))},
 		{name: "activation_prohibition_without_its_text", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.ActivationProhibition{}})), wantErr: true},
 		{name: "activation_prohibition_of_the_creatures_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.ActivationProhibition{Text: "Activated abilities can't be activated."}})), wantErr: true},
+		{name: "doesnt_untap_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.DoesntUntap{}}))},
+		{name: "doesnt_untap_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.DoesntUntap{}})), wantErr: true},
 		{name: "activation_cost_increase", card: artifact(ruling(model.ScopedRulesMod{Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: 2}}}))},
 		{name: "activation_cost_reduction_with_a_floor", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: -2, LeastMana: 1}}}))},
 		{name: "activation_cost_effect_that_changes_nothing", card: artifact(ruling(model.ScopedRulesMod{Mod: model.ActivationCostEffect{}})), wantErr: true},

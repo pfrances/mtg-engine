@@ -19,6 +19,12 @@ type ActivationProhibition struct {
 
 func (ActivationProhibition) isRulesMod() {} // 602.5, 605.3, 613.11
 
+// DoesntUntap is "[the permanents of the Scope] don't untap during their controller's untap step" (502.3); "your untap step" for a permanent's own (Grim Monolith) is the same.
+// It says nothing of another player's untap step, in which an effect may untap them (Seedborn Muse's ruling of 2004-10-04), nor of an effect that untaps them (701.26b).
+type DoesntUntap struct{}
+
+func (DoesntUntap) isRulesMod() {}
+
 // ActivationCostEffect is "Activated abilities of [the Scope] cost {N} more (or less) to activate" (602.2b, 601.2f). It changes no mana ability's cost:
 // none has mana in its cost until #158, which adds the filter of the activations it covers ("unless they're mana abilities").
 // A static ability's Scope says whose abilities, as the text indicates the permanents (611.3a); nil is every permanent's.
