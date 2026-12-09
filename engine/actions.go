@@ -79,15 +79,21 @@ func (g *Game) Actions(p PlayerID) []Action {
 	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
 	var buf [32]rulesEffect
 	shared := g.castingRulesIn(g.rulesEffectsInto(buf[:0])) // the rules in force, which the cards share: one walk for the call
+	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
+	ids := g.castable(p)
+	ctxs := make([]castCtx, len(ids))
+	for i, id := range ids {
+		ctxs[i] = castCtx{p: p, id: id, shared: shared}
+	}
 	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
-		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
-			for _, face := range g.landFaces(&castCtx{p: p, id: id, shared: shared}) {
+		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
+			for _, face := range g.landFaces(&ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
 			}
 		}
 	}
-	for _, id := range g.castable(p) {
-		cc := &castCtx{p: p, id: id, shared: shared}
+	for i, id := range ids {
+		cc := &ctxs[i]
 		cands, _ := g.canBegin(cc)
 		for _, cand := range cands {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
