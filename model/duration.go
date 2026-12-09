@@ -7,6 +7,10 @@ type Duration struct {
 	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
 	// and ends the moment it doesn't, for good. If it is false as the effect would begin, it does nothing. nil for none.
 	Condition func(v View) bool
+	// Next reports whether the effect is for the next occurrence only of what its rules are about, and ends once that occurrence has used it, if its point doesn't end it first:
+	// the next spell its cost effect applies to ("the next spell you cast this turn costs {1} less", 611.2f).
+	// A spell that its cost effect doesn't apply to doesn't use it. Its rules are the kinds the engine uses up, and it has no Mods or Replacements.
+	Next bool
 }
 
 // DurationPoint is the point of the game a [Duration] ends an effect at, if its condition doesn't end it first.
@@ -35,6 +39,12 @@ var (
 	// An effect whose objects have all ceased to exist is dropped, as it can no longer apply to anything (400.7).
 	UntilEndOfGame = Duration{Point: DurationPointEndOfGame} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 )
+
+// Next returns the duration of an effect for the next occurrence only of what it is about, within d: Next(UntilEndOfTurn) is "the next ... this turn".
+func Next(d Duration) Duration {
+	d.Next = true
+	return d
+}
 
 // ForAsLongAs is "for as long as [condition]" (611.2b): see [Duration].Condition.
 func ForAsLongAs(condition func(v View) bool) Duration {

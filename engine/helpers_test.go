@@ -41,6 +41,17 @@ func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
 	return mustStart(t, cfg, engine.NewGameWithoutOpeningHands)
 }
 
+// newThreePlayerGame starts a game of three players in turn order 0, 1, 2, each with a library to draw from for the turns a test plays, whose players choose with the chooser, nil being DefaultChooser.
+func newThreePlayerGame(t *testing.T, chooser engine.Chooser) *engine.Game {
+	t.Helper()
+
+	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3), Chooser: chooser}
+	for p := range cfg.Players {
+		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
+	}
+	return mustNewGameFrom(t, cfg)
+}
+
 // mustNewGameWithOpeningHands is [mustNewGameFrom] for a game whose players draw their opening hands and take mulligans (103.5).
 func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config) *engine.Game {
 	t.Helper()

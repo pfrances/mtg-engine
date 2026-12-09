@@ -889,6 +889,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hardened Berserker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Harmonious Grovestrider": {
 		"commander": "legal",
 		"legacy": "legal",

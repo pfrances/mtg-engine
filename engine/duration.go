@@ -31,11 +31,13 @@ type duration struct {
 	// asLongAs is the condition of "for as long as [condition]": the effect ends for good the moment it doesn't hold, as its source and you see the game ([Game.endAt]).
 	// nil for an effect with no condition.
 	asLongAs func(v model.View) bool
+	// next reports whether the effect ends once an occurrence it applies to has used it ([Game.endAt], momentUsedUp).
+	next bool
 }
 
 // durationOf returns how long an effect lasts that d describes, for the player you, whom a "your" in it names, created in the turn that has the number turn.
 func durationOf(you PlayerID, turn int, d model.Duration) duration {
-	out := duration{point: endOfGame, asLongAs: d.Condition}
+	out := duration{point: endOfGame, asLongAs: d.Condition, next: d.Next}
 	switch d.Point {
 	case model.DurationPointEndOfTurn:
 		out.point = endOfTurn
@@ -56,6 +58,8 @@ type moment struct {
 	player PlayerID
 	// turn is the number of the turn whose cleanup step it is, at momentCleanup.
 	turn int
+	// effect is the effect used, at momentUsedUp.
+	effect effectID
 }
 
 type momentKind int
@@ -71,6 +75,8 @@ const (
 	momentLeftGame
 	// momentBatchCloses is a batch of events closing (611.2b, checked as the game settles).
 	momentBatchCloses
+	// momentUsedUp is an effect applied to the occurrence it is for, which the code that applied it says: a spell cast (611.2f).
+	momentUsedUp
 )
 
 // cleanupOf is the cleanup step of the turn that has the number turn, whose active player is p (514.2).
@@ -90,6 +96,9 @@ func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p
 // batchCloses is a batch of events closing, as the game settles (611.2b).
 func batchCloses() moment { return moment{kind: momentBatchCloses} }
 
+// usedUp is the effect e having applied to the occurrence it is for (611.2f).
+func usedUp(e effectID) moment { return moment{kind: momentUsedUp, effect: e} }
+
 // at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([Game.endAt] decides what that does).
 func (d duration) at(m moment) bool {
 	switch d.point {
@@ -103,7 +112,7 @@ func (d duration) at(m moment) bool {
 			return m.player == d.player && m.turn > d.turn // 611.2a
 		case momentTurnWouldHaveBegun:
 			return m.player == d.player // 800.4m: "or until a specific point in that turn"
-		case momentTurnBegins, momentLeftGame, momentBatchCloses:
+		case momentTurnBegins, momentLeftGame, momentBatchCloses, momentUsedUp:
 		}
 	case endOfGame:
 	}
@@ -122,6 +131,7 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 
 // endAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
+// by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does),
 // and by its player leaving the game if it gives them control of objects (800.4a, momentLeftGame): what it gave goes back at once.
 // A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
 // The layers read no designation, so the end of one doesn't tell them.
@@ -167,6 +177,8 @@ func (g *Game) endAt(m moment) {
 		switch {
 		case e.until.at(m):
 			return true
+		case m.kind == momentUsedUp:
+			return e.id == m.effect && e.until.next // 611.2f: an effect for the next occurrence only ends once one has used it
 		case m.kind == momentLeftGame:
 			return e.parts.in(layerControl) && e.you == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:

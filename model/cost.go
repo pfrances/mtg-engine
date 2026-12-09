@@ -122,8 +122,9 @@ func (c Cost) Less(m ManaCost) Cost {
 // The two types are distinct so that a filter of one stage isn't taken for the other: only a CastFilter is checked blind to X ([OracleCard.Check]).
 type CostFilter func(v View, c Casting) bool
 
-// SpellCostEffect is a static ability of a permanent that changes what spells cost (601.2f, 611.3): "Noncreature spells cost {1} more to cast."
-// Spells says which castings, seen from the permanent's side: it reads the spell as it would be on the stack, in the form it is cast in (601.3e),
+// SpellCostEffect is the effect of a static ability that changes what spells cost (601.2f, 611.3): "Noncreature spells cost {1} more to cast."
+// A resolution creates one too: "The next spell you cast this turn costs {1} less to cast" (611.2f, with [Next]).
+// Spells says which castings, seen from the effect's source: it reads the spell as it would be on the stack, in the form it is cast in (601.3e),
 // the zone it is cast from, not the card where it sits, and what was chosen for it (X, modes, targets): "Spells your opponents cast that target
 // this creature cost {2} more to cast." What it does to the cost is its [CostChange].
 type SpellCostEffect struct {
