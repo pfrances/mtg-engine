@@ -24,23 +24,23 @@ func TestRule702_124m_DoctorsCompanionNeedsATimeLordDoctorWithNoOtherCreatureTyp
 	tests := []struct {
 		name  string
 		other model.CopiableValues
-		want  bool
+		want  string
 	}{
-		{name: "time_lord_doctor", other: legendaryCreature("The Ninth Doctor", "Time Lord", "Doctor"), want: true},
-		{name: "doctor_of_another_type", other: legendaryCreature("Doctor Jane Foster", "Human", "Doctor"), want: false},
-		{name: "time_lord_that_is_no_doctor", other: legendaryCreature("Romana II", "Time Lord", "Scientist"), want: false},
-		{name: "time_lord_doctor_with_another_type", other: legendaryCreature("The Doctor Who Was Human", "Time Lord", "Doctor", "Human"), want: false},
-		{name: "nonlegendary_time_lord_doctor", other: nonlegendary, want: false},
+		{name: "time_lord_doctor", other: legendaryCreature("The Ninth Doctor", "Time Lord", "Doctor"), want: ""},
+		{name: "doctor_of_another_type", other: legendaryCreature("Doctor Jane Foster", "Human", "Doctor"), want: "702.124a"},
+		{name: "time_lord_that_is_no_doctor", other: legendaryCreature("Romana II", "Time Lord", "Scientist"), want: "702.124a"},
+		{name: "time_lord_doctor_with_another_type", other: legendaryCreature("The Doctor Who Was Human", "Time Lord", "Doctor", "Human"), want: "702.124a"},
+		{name: "nonlegendary_time_lord_doctor", other: nonlegendary, want: "702.124a"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := model.CanBeCommandersTogether(susan, tc.other); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(Susan Foreman, %s) = %t, want %t", tc.other.Name, got, tc.want)
+			if got := model.PairRuleBroken(susan, tc.other); got != tc.want {
+				t.Errorf("PairRuleBroken(Susan Foreman, %s) = %q, want %q", tc.other.Name, got, tc.want)
 			}
-			if got := model.CanBeCommandersTogether(tc.other, susan); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, Susan Foreman) = %t, want %t", tc.other.Name, got, tc.want)
+			if got := model.PairRuleBroken(tc.other, susan); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, Susan Foreman) = %q, want %q", tc.other.Name, got, tc.want)
 			}
 		})
 	}
@@ -60,21 +60,21 @@ func TestRule702_124i_PartnerDashNeedsTheSameText(t *testing.T) {
 	tests := []struct {
 		name  string
 		other model.CopiableValues
-		want  bool
+		want  string
 	}{
-		{name: "the_same_text", other: legendaryCard("Another Friend", creature, model.PartnerDash("Friends forever")), want: true},
-		{name: "another_text", other: legendaryCard("A Character", creature, model.PartnerDash("Character select")), want: false},
-		{name: "plain_partner", other: legendaryCard("A Partner", creature, model.Partner()), want: false},
+		{name: "the_same_text", other: legendaryCard("Another Friend", creature, model.PartnerDash("Friends forever")), want: ""},
+		{name: "another_text", other: legendaryCard("A Character", creature, model.PartnerDash("Character select")), want: "702.124f"},
+		{name: "plain_partner", other: legendaryCard("A Partner", creature, model.Partner()), want: "702.124f"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := model.CanBeCommandersTogether(friends, tc.other); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, %s) = %t, want %t", friends.Name, tc.other.Name, got, tc.want)
+			if got := model.PairRuleBroken(friends, tc.other); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, %s) = %q, want %q", friends.Name, tc.other.Name, got, tc.want)
 			}
-			if got := model.CanBeCommandersTogether(tc.other, friends); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, %s) = %t, want %t", tc.other.Name, friends.Name, got, tc.want)
+			if got := model.PairRuleBroken(tc.other, friends); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, %s) = %q, want %q", tc.other.Name, friends.Name, got, tc.want)
 			}
 		})
 	}
@@ -88,23 +88,23 @@ func TestRule702_124j_PartnerWithNeedsEachToNameTheOther(t *testing.T) {
 	tests := []struct {
 		name string
 		a, b model.CopiableValues
-		want bool
+		want string
 	}{
-		{name: "each_names_the_other", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature, model.PartnerWith("A")), want: true},
-		{name: "a_names_b_and_b_names_another", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature, model.PartnerWith("C")), want: false},
-		{name: "a_names_b_and_b_has_partner", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature, model.Partner()), want: false},
-		{name: "a_names_b_and_b_has_no_partner_ability", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature), want: false},
-		{name: "a_wrong_name_on_both_sides", a: legendaryCard("A", creature, model.PartnerWith("X")), b: legendaryCard("B", creature, model.PartnerWith("Y")), want: false},
+		{name: "each_names_the_other", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature, model.PartnerWith("A")), want: ""},
+		{name: "a_names_b_and_b_names_another", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature, model.PartnerWith("C")), want: "702.124j"},
+		{name: "a_names_b_and_b_has_partner", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature, model.Partner()), want: "702.124f"},
+		{name: "a_names_b_and_b_has_no_partner_ability", a: legendaryCard("A", creature, model.PartnerWith("B")), b: legendaryCard("B", creature), want: "702.124a"},
+		{name: "a_wrong_name_on_both_sides", a: legendaryCard("A", creature, model.PartnerWith("X")), b: legendaryCard("B", creature, model.PartnerWith("Y")), want: "702.124j"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := model.CanBeCommandersTogether(tc.a, tc.b); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, %s) = %t, want %t", tc.a.Name, tc.b.Name, got, tc.want)
+			if got := model.PairRuleBroken(tc.a, tc.b); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, %s) = %q, want %q", tc.a.Name, tc.b.Name, got, tc.want)
 			}
-			if got := model.CanBeCommandersTogether(tc.b, tc.a); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, %s) = %t, want %t", tc.b.Name, tc.a.Name, got, tc.want)
+			if got := model.PairRuleBroken(tc.b, tc.a); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, %s) = %q, want %q", tc.b.Name, tc.a.Name, got, tc.want)
 			}
 		})
 	}
@@ -128,21 +128,21 @@ func TestRule702_124k_ChooseABackgroundNeedsALegendaryBackgroundEnchantment(t *t
 	tests := []struct {
 		name  string
 		other model.CopiableValues
-		want  bool
+		want  string
 	}{
-		{name: "legendary_background", other: legendaryBackground, want: true},
-		{name: "nonlegendary_background", other: nonlegendaryBackground, want: false},
-		{name: "legendary_enchantment_that_is_no_background", other: legendaryNonBackground, want: false},
+		{name: "legendary_background", other: legendaryBackground, want: ""},
+		{name: "nonlegendary_background", other: nonlegendaryBackground, want: "702.124k"},
+		{name: "legendary_enchantment_that_is_no_background", other: legendaryNonBackground, want: "702.124k"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := model.CanBeCommandersTogether(chooser, tc.other); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, %s) = %t, want %t", chooser.Name, tc.other.Name, got, tc.want)
+			if got := model.PairRuleBroken(chooser, tc.other); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, %s) = %q, want %q", chooser.Name, tc.other.Name, got, tc.want)
 			}
-			if got := model.CanBeCommandersTogether(tc.other, chooser); got != tc.want {
-				t.Errorf("CanBeCommandersTogether(%s, %s) = %t, want %t", tc.other.Name, chooser.Name, got, tc.want)
+			if got := model.PairRuleBroken(tc.other, chooser); got != tc.want {
+				t.Errorf("PairRuleBroken(%s, %s) = %q, want %q", tc.other.Name, chooser.Name, got, tc.want)
 			}
 		})
 	}

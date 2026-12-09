@@ -180,11 +180,11 @@ func TestRule903_3_ACommanderDeckIsLedByCommandersThatCanBeOnes(t *testing.T) {
 	}{
 		{name: "no_commander", commanders: nil, land: "Plains", want: []found{{Rule: "903.3"}}},
 		{name: "not_legendary", commanders: []string{"Grizzly Bears"}, land: "Forest", want: []found{{Rule: "903.3", Cards: []string{"Grizzly Bears"}}}},
-		{name: "not_a_creature", commanders: []string{"Swords to Plowshares"}, land: "Plains", want: []found{{Rule: "903.3", Cards: []string{"Swords to Plowshares"}}}},
 		{name: "a_pair", commanders: []string{elmar, sophina}, land: "Mountain", want: nil},
 		{name: "a_commander_and_a_background", commanders: []string{jaheira, raisedByGiants}, land: "Forest", want: nil},
-		{name: "a_background_alone", commanders: []string{raisedByGiants}, land: "Forest", want: []found{{Rule: "903.3", Cards: []string{raisedByGiants}}}},
+		{name: "a_background_alone", commanders: []string{raisedByGiants}, land: "Forest", want: []found{{Rule: "702.124k", Cards: []string{raisedByGiants}}}},
 		{name: "a_pair_that_cant_pair", commanders: []string{thalia, surfer}, land: "Plains", want: []found{{Rule: "702.124a", Cards: []string{thalia, surfer}}}},
+		{name: "an_unknown_commander_and_a_card_that_cant_be_one", commanders: []string{"Not A Card", "Grizzly Bears"}, land: "Forest", want: []found{{Rule: "", Cards: []string{"Not A Card"}}, {Rule: "903.3", Cards: []string{"Grizzly Bears"}}}},
 		{name: "three_commanders", commanders: []string{elmar, sophina, thalia}, land: "Mountain", want: []found{{Rule: "702.124g", Cards: []string{elmar, sophina, thalia}}}},
 	}
 	for _, tc := range tests {
@@ -274,24 +274,41 @@ func TestRule903_12_ABrawlDeckHasSixtyCardsAndOneBasicLandTypeForAColorlessComma
 	}
 }
 
-// TestRule903_12c_APlaneswalkerCardMayBeABrawlCommanderOnly checks 903.12c, 903.3: a Brawl deck may be led by a legendary planeswalker card, Teferi, Time Raveler, and a Commander deck may not.
-func TestRule903_12c_APlaneswalkerCardMayBeABrawlCommanderOnly(t *testing.T) {
+// TestRule903_12c_ABrawlDeckIsLedByACommanderOf903_12c checks 903.12c, 903.3: the rule a Brawl deck breaks without a commander that can be one is 903.12c, and a Commander deck's is 903.3;
+// a legendary planeswalker card, Teferi, Time Raveler, may lead a Brawl deck and may not lead a Commander deck.
+func TestRule903_12c_ABrawlDeckIsLedByACommanderOf903_12c(t *testing.T) {
 	t.Parallel()
 
 	const snapshot = `{
-		"Plains": {"standardbrawl": "legal"},
-		"Teferi, Time Raveler": {"standardbrawl": "legal"}
+		"Plains": {"standardbrawl": "legal", "commander": "legal"},
+		"Teferi, Time Raveler": {"standardbrawl": "legal", "commander": "legal"},
+		"Forest": {"standardbrawl": "legal", "commander": "legal"},
+		"Grizzly Bears": {"standardbrawl": "legal", "commander": "legal"}
 	}`
-	teferiDeck := func(plains int) legality.Deck {
-		return legality.Deck{Commanders: []string{"Teferi, Time Raveler"}, Main: copies("Plains", plains)}
+	tests := []struct {
+		name       string
+		format     legality.Format
+		size       int
+		land       string // a basic land of the commanders' color identity
+		commanders []string
+		want       []found
+	}{
+		{name: "no_commander_in_brawl", format: legality.Brawl, size: 60, land: "Plains", want: []found{{Rule: "903.12c"}}},
+		{name: "no_commander_in_commander", format: legality.Commander, size: 100, land: "Plains", want: []found{{Rule: "903.3"}}},
+		{name: "a_card_that_cant_be_a_commander", format: legality.Brawl, size: 60, land: "Forest", commanders: []string{"Grizzly Bears"}, want: []found{{Rule: "903.12c", Cards: []string{"Grizzly Bears"}}}},
+		{name: "a_planeswalker_in_brawl", format: legality.Brawl, size: 60, land: "Plains", commanders: []string{"Teferi, Time Raveler"}},
+		{name: "a_planeswalker_in_commander", format: legality.Commander, size: 100, land: "Plains", commanders: []string{"Teferi, Time Raveler"}, want: []found{{Rule: "903.3", Cards: []string{"Teferi, Time Raveler"}}}},
 	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	if diff := cmp.Diff([]found(nil), mustCheckWith(t, legality.Brawl, teferiDeck(59), snapshot)); diff != "" {
-		t.Errorf("Check(Brawl, a deck led by Teferi, Time Raveler) mismatch (-want +got):\n%s", diff)
-	}
-	want := []found{{Rule: "903.3", Cards: []string{"Teferi, Time Raveler"}}}
-	if diff := cmp.Diff(want, mustCheck(t, legality.Commander, teferiDeck(99))); diff != "" {
-		t.Errorf("Check(Commander, a deck led by Teferi, Time Raveler) mismatch (-want +got):\n%s", diff)
+			got := mustCheckWith(t, tc.format, legality.Deck{Commanders: tc.commanders, Main: copies(tc.land, tc.size-len(tc.commanders))}, snapshot)
+
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Check(%v, commanders %q) mismatch (-want +got):\n%s", tc.format, tc.commanders, diff)
+			}
+		})
 	}
 }
 

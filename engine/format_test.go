@@ -125,26 +125,24 @@ func TestRule103_8_TheDrawIsSkippedOnlyInATwoPlayerGame(t *testing.T) {
 	}
 }
 
-// TestNewGameChecksTheFormat checks what NewGame refuses: no format, a commander in a game without commanders, and in a Commander or Brawl game a player without one or two commanders (a pair is checked in partner_test.go).
+// TestNewGameChecksTheFormat checks that NewGame refuses what [engine.CheckCommanders] refuses, with the sentinel the check gives and the rule it names (its table has every case),
+// for the second player as for the first.
 // Issue 40 decided that the zero Format is an error rather than a default.
 func TestNewGameChecksTheFormat(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name    string
-		mutate  func(*engine.Config)
-		wantErr error
+		name     string
+		mutate   func(*engine.Config)
+		wantErr  error
+		wantRule string // "" if the refusal is no *CommanderError
 	}{
 		{name: "no_format", mutate: func(c *engine.Config) { c.Format = 0 }, wantErr: engine.ErrNoFormat},
 		{name: "unknown_format", mutate: func(c *engine.Config) { c.Format = 99 }, wantErr: engine.ErrNoFormat},
 		{name: "commander_in_a_game_without_commanders", mutate: func(c *engine.Config) { c.Format = engine.FormatNoCommander }, wantErr: engine.ErrCommandersNotAllowed},
-		{name: "commander_game_without_a_commander", mutate: func(c *engine.Config) { c.Players[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount},
-		{name: "commander_game_with_three_commanders", mutate: func(c *engine.Config) { c.Players[0].Commanders = []string{atraxa, atraxa, atraxa} }, wantErr: engine.ErrWrongCommanderCount},
-		{name: "brawl_game_without_a_commander", mutate: func(c *engine.Config) { c.Format = engine.FormatBrawl; c.Players[0].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount},
-		{name: "brawl_game_with_three_commanders", mutate: func(c *engine.Config) {
-			c.Format = engine.FormatBrawl
-			c.Players[0].Commanders = []string{atraxa, atraxa, atraxa}
-		}, wantErr: engine.ErrWrongCommanderCount},
+		{name: "commander_game_without_a_commander", mutate: func(c *engine.Config) { c.Players[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount, wantRule: "903.3"},
+		{name: "a_commander_that_cant_be_one", mutate: func(c *engine.Config) { c.Players[1].Commanders = []string{"Sol Ring"} }, wantErr: engine.ErrCantBeCommander, wantRule: "903.3"},
+		{name: "a_pair_that_cant_pair", mutate: func(c *engine.Config) { c.Players[1].Commanders = []string{thalia, karador} }, wantErr: engine.ErrCommandersCantPair, wantRule: "702.124a"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -153,8 +151,18 @@ func TestNewGameChecksTheFormat(t *testing.T) {
 			cfg := formatConfig(engine.FormatCommander, 2)
 			cfg.Catalog = mustCatalog(t)
 			tc.mutate(&cfg)
-			if _, err := engine.NewGame(cfg); !errors.Is(err, tc.wantErr) {
+
+			_, err := engine.NewGame(cfg)
+
+			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("NewGame() error = %v, want %v", err, tc.wantErr)
+			}
+			gotRule := ""
+			if ce, ok := errors.AsType[*engine.CommanderError](err); ok {
+				gotRule = ce.Rule
+			}
+			if gotRule != tc.wantRule {
+				t.Errorf("NewGame() error = %v, names the rule %q, want %q", err, gotRule, tc.wantRule)
 			}
 		})
 	}

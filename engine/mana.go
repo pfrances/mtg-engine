@@ -170,12 +170,12 @@ func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).
 func (g *Game) commanderIdentityColors(p PlayerID) colorSet {
-	var colors colorSet
+	var commanders []model.CopiableValues
 	for _, commander := range g.Commanders(p) {
-		identity := g.cards[commander].entry.ColorIdentity()
-		colors |= colorsWhere(identity.Has)
+		commanders = append(commanders, g.cards[commander].entry.CopiableValues)
 	}
-	return colors
+	identity := model.CommanderColorIdentity(commanders...)
+	return colorsWhere(identity.Has)
 }
 
 // checkManaSource returns why player p can't activate a mana ability of the permanent, if they can't.

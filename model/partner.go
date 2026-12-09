@@ -54,11 +54,22 @@ func ChooseABackground() PartnerAbility { return PartnerAbility{Kind: PartnerKin
 // DoctorsCompanion is "Doctor's companion" (702.124m).
 func DoctorsCompanion() PartnerAbility { return PartnerAbility{Kind: PartnerKindDoctorsCompanion} }
 
-// CanBeCommandersTogether reports whether two cards, as their copiable values print them, may be designated as the two commanders of a player (702.124a):
-// one of them has a partner ability whose requirements both meet. A card with several may use any one of them (702.124g).
-// It says nothing of whether each is a legendary card that may be a commander at all (903.3), which the caller checks.
-func CanBeCommandersTogether(a, b CopiableValues) bool {
-	return partnersWith(a, b) || partnersWith(b, a)
+// PairRuleBroken returns the rule two cards that each can be a commander break as the two commanders of a player, "" if a partner ability lets them be (702.124a):
+// one of them has a partner ability whose requirements both meet, and a card with several may use any one of them (702.124g).
+// It is 702.124k when either is a legendary Background enchantment card or has "choose a Background", which that rule restricts to each other;
+// 702.124j when both have "partner with" and don't name each other; 702.124f when both have partner abilities and not the same one, which can't be combined; 702.124a otherwise.
+func PairRuleBroken(a, b CopiableValues) string {
+	switch {
+	case partnersWith(a, b) || partnersWith(b, a):
+		return ""
+	case a.isLegendaryBackground() || b.isLegendaryBackground() || hasPartner(a, ChooseABackground()) || hasPartner(b, ChooseABackground()):
+		return "702.124k"
+	case hasKind(a, PartnerKindPartnerWith) && hasKind(b, PartnerKindPartnerWith):
+		return "702.124j"
+	case len(a.Partners) > 0 && len(b.Partners) > 0 && !slices.ContainsFunc(a.Partners, func(x PartnerAbility) bool { return hasPartner(b, x) }):
+		return "702.124f"
+	}
+	return "702.124a"
 }
 
 // partnersWith reports whether a has a partner ability that b meets as the other commander.
@@ -77,7 +88,7 @@ func partnersWith(a, b CopiableValues) bool {
 			}
 		case PartnerKindChooseABackground:
 			// 702.124k: the other is a legendary Background enchantment card.
-			if b.Supertypes.Has(SupertypeLegendary) && b.Types.Has(CardTypeEnchantment) && b.Subtypes.Has(SubtypeBackground) {
+			if b.isLegendaryBackground() {
 				return true
 			}
 		case PartnerKindDoctorsCompanion:
@@ -92,4 +103,8 @@ func partnersWith(a, b CopiableValues) bool {
 
 func hasPartner(v CopiableValues, ability PartnerAbility) bool {
 	return slices.Contains(v.Partners, ability)
+}
+
+func hasKind(v CopiableValues, kind PartnerKind) bool {
+	return slices.ContainsFunc(v.Partners, func(a PartnerAbility) bool { return a.Kind == kind })
 }

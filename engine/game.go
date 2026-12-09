@@ -125,8 +125,8 @@ type PlayerConfig struct {
 
 // NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
 // then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
-// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, [ErrCantBeCommander] for a commander that can't be one,
-// [ErrCommandersCantPair] for two commanders no partner ability allows, and [ErrNoFormat], [ErrCommandersNotAllowed] or [ErrWrongCommanderCount] for a configuration that isn't of its format.
+// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and for a player's commanders what [CheckCommanders] does:
+// [ErrNoFormat], [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for, though [ErrNoFormat] is no player's.
 func NewGame(cfg Config) (*Game, error) {
 	g, err := newGame(cfg)
 	if err != nil {
@@ -144,8 +144,10 @@ func newGame(cfg Config) (*Game, error) {
 	if len(cfg.Players) < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
 	}
-	if err := checkFormat(cfg); err != nil {
-		return nil, err
+	for p, pl := range cfg.Players {
+		if err := CheckCommanders(cfg.Format, pl.Commanders, cfg.Catalog); err != nil {
+			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
+		}
 	}
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
@@ -180,14 +182,7 @@ func newGame(cfg Config) (*Game, error) {
 func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
 	commanders := make([]*entry, len(cfg.Commanders))
 	for i, name := range cfg.Commanders {
-		def, ok := g.catalog.lookup(name)
-		if !ok {
-			return fmt.Errorf("commander %s: %w", name, ErrUnknownCard)
-		}
-		commanders[i] = def
-	}
-	if err := checkCommanders(commanders, g.format); err != nil {
-		return fmt.Errorf("commanders %q: %w", cfg.Commanders, err)
+		commanders[i], _ = g.catalog.lookup(name) // newGame has checked the commanders, which includes that the catalog holds them (ADR 0001)
 	}
 	for _, def := range commanders {
 		g.putCard(g.newCard(def, p, true), zoneCommand, p)
