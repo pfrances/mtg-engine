@@ -14,7 +14,7 @@ package model
 // A resolution's Objects is a [TheseObjects], or a Matching the engine turns into the objects it matches as the effect begins (611.2c), and its values are [Fixed] (611.2d).
 type Continuous struct {
 	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Continuous.checkStatic] enforces,
-	// and gives control to its permanent's controller with a [GainControl]; it has no Rules yet.
+	// and gives control to its permanent's controller with a [GainControl]. Its Rules are not read through Objects: each has the scope of its own.
 	Objects Scope
 	Mods    []Mod
 	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent has the ability, so an effect that removes the ability ends them (604.2).
@@ -46,24 +46,36 @@ type Matching struct {
 
 func (Matching) isScope() {}
 
-// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, or about blocking.
+// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about blocking, or about the size of a hand.
 //
 //sumtype:decl
 type RulesMod interface {
 	isRulesMod()
 }
 
-// ScopedRulesMod is a modification of the rules with the objects it is about (611.2c, last sentence): the spells it covers, the creature that can't be blocked.
-// A nil Scope says the rule doesn't restrict which objects it is about, as "Your opponents can't cast spells this turn" doesn't.
+// ScopedRulesMod is a modification of the rules with the objects it is about, the subject of its sentence (611.2c, last sentence): the creature that can't be blocked,
+// the creature that can't block. A nil Scope says the rule doesn't restrict which objects it is about, as "Your opponents can't cast spells this turn" doesn't.
 type ScopedRulesMod struct {
 	Scope Scope
 	Mod   RulesMod
 }
 
-// CantBeBlockedBy is "can't be blocked by creatures of [colors]" (509.1b): the creatures of the Scope can't be blocked by creatures of those colors.
-type CantBeBlockedBy struct{ Colors Colors }
+// CantBeBlocked is "[the creatures of the Scope] can't be blocked", "... can't be blocked by [creatures matching By]", or "... can't be blocked except by [creatures not matching By]"
+// (509.1b). A zero By is every creature. By is read as blockers are declared, from the source of the rule, for its "you" (109.5; 611.2c, 611.3a).
+type CantBeBlocked struct{ By ObjectFilter }
 
-func (CantBeBlockedBy) isRulesMod() {}
+func (CantBeBlocked) isRulesMod() {}
+
+// CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
+type CantBlock struct{ Attackers ObjectFilter }
+
+func (CantBlock) isRulesMod() {}
+
+// MinimumBlockers is "[the creatures of the Scope] can't be blocked except by N or more creatures" (702.111b): a restriction on the whole declaration of blockers, not on a pair
+// of creatures. Its siblings are variants of their own: "can't be blocked by more than N creatures", "can't block alone".
+type MinimumBlockers struct{ N int }
+
+func (MinimumBlockers) isRulesMod() {}
 
 // PT is a power and a toughness (208.1), or a change to them (613.4c).
 type PT struct {

@@ -61,7 +61,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement":      "Text Kind -Applies -Modify May This",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords restrictions -abilities power toughness colorIndicator enchant",
-	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Keywords ExcludedKeywords Token Nontoken This Another " +
+	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
 	"engine.combat":                  "declaring attacks blocks removed damageStep struckFirst",
 	"engine.Attack":                  "Attacker Defender Planeswalker",
@@ -131,7 +131,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CastProhibition":            "-Spells -ManaValue Text",
 	"model.AsThoughFlash":              "-Spells",
 	"model.LandPermission":             "From -Lands",
-	"model.CantBeBlockedBy":            "Colors",
+	"model.CantBeBlocked":              "By",
+	"model.CantBlock":                  "Attackers",
+	"model.MinimumBlockers":            "N",
 	"model.SpellCostEffect":            "-Spells Generic",
 	"model.TotalCostEffect":            "-Spells Minimum",
 	"model.NoMaximumHandSize":          "",
@@ -172,7 +174,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
-		reflect.TypeFor[model.CantBeBlockedBy](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](),
+		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](),
 	},
 }
 

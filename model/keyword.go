@@ -89,16 +89,12 @@ func (s KeywordSet) withBases() KeywordSet {
 	return s
 }
 
-// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), or whether a spell can be countered (113.6g), other than a keyword's; the catalog holds only the ones the engine applies.
+// Restriction is a static ability that restricts whether a spell can be countered (113.6g); the catalog holds only the ones the engine applies.
 type Restriction int
 
 const (
-	// RestrictionCantBeBlocked is "[this] can't be blocked".
-	RestrictionCantBeBlocked Restriction = iota + 1
-	// RestrictionCantBlock is "[this] can't block".
-	RestrictionCantBlock
 	// RestrictionCantBeCountered is "this spell can't be countered".
-	RestrictionCantBeCountered
+	RestrictionCantBeCountered Restriction = iota + 1
 )
 
 // RestrictionSet is a set of restrictions; its zero value is the empty set.

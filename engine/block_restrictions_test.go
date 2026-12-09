@@ -1,0 +1,218 @@
+package engine_test
+
+import (
+	"errors"
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+// TestRule509_1b_CantBeBlockedExceptByCreaturesWithFlying checks 509.1b, 604.2: Silhana Ledgewalker's static ability says it can't be blocked except by creatures with flying,
+// so Vampire Nighthawk can block it, and Giant Spider, with reach, and Grizzly Bears can't (reach isn't flying, Silhana Ledgewalker's ruling of 2007-05-01).
+func TestRule509_1b_CantBeBlockedExceptByCreaturesWithFlying(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		blocker string
+		wantErr error
+	}{
+		{name: "flying", blocker: "Vampire Nighthawk"},
+		{name: "reach", blocker: "Giant Spider", wantErr: engine.ErrCantBlock},
+		{name: "neither", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			silhana := engine.PutOntoBattlefield(g, 0, "Silhana Ledgewalker")
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: silhana, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: silhana}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking Silhana Ledgewalker) error = %v, want %v", tc.blocker, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule509_1b_AnotherPermanentsStaticAbilityRestrictsBlocking checks 509.1b, 604.2, 611.3a, 109.5: Champion of Lambholt's static ability keeps creatures with power less than its power
+// from blocking creatures its controller controls, whichever permanent has them and whoever is the defending player: "you" is its controller.
+func TestRule509_1b_AnotherPermanentsStaticAbilityRestrictsBlocking(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		// championOf is the player who controls Champion of Lambholt, with counters (+1/+1) put on it, so that its power is 1 plus them.
+		championOf engine.PlayerID
+		counters   int
+		// anthem puts Glorious Anthem on the battlefield under Champion of Lambholt's controller, so that its power, read through the layers, is 1 more.
+		anthem  bool
+		blocker string
+		wantErr error
+	}{
+		{name: "lesser_power", championOf: 0, counters: 2, blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{name: "power_from_the_layers", championOf: 0, counters: 1, anthem: true, blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{name: "greater_power", championOf: 0, counters: 2, blocker: "Serra Angel"},
+		{name: "equal_power", championOf: 0, counters: 1, blocker: "Grizzly Bears"},
+		{name: "defending_player_controls_it", championOf: 1, counters: 2, blocker: "Grizzly Bears"},
+		{name: "a_player_not_in_combat_controls_it", championOf: 2, counters: 2, blocker: "Grizzly Bears"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			champion := engine.PutOntoBattlefield(g, tc.championOf, "Champion of Lambholt")
+			engine.PutCounters(g, champion, engine.CounterKindPlusOnePlusOne, tc.counters)
+			if tc.anthem {
+				engine.PutOntoBattlefield(g, tc.championOf, "Glorious Anthem")
+			}
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			engine.PutOntoBattlefield(g, 1, "Serra Angel") // so player 1 has a declaration to make (509.1b), in every row
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: bears}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking Grizzly Bears) with Champion of Lambholt of %d counters (anthem: %t) controlled by player %d error = %v, want %v",
+					tc.blocker, tc.counters, tc.anthem, tc.championOf, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule509_1b_ChampionOfLambholtRestrictsBlockingOnItsControllersTurn checks 509.1b, 109.5: Champion of Lambholt, controlled by the active player in a game of four, keeps the creature
+// of power 2 of the player it attacks from blocking a creature of its controller, as it is its controller's turn and not player 0's.
+func TestRule509_1b_ChampionOfLambholtRestrictsBlockingOnItsControllersTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	champion := engine.PutOntoBattlefield(g, 1, "Champion of Lambholt")
+	engine.PutCounters(g, champion, engine.CounterKindPlusOnePlusOne, 2)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	blocker := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 2, "Serra Angel") // so player 2 has a declaration to make (509.1b)
+	mustPassUntil(t, g, 2, engine.StepDeclareAttackers)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+	passAll(g)
+
+	err := g.DeclareBlockers(2, []engine.Block{{Blocker: blocker, Attacker: bears}})
+	if !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(2, Grizzly Bears blocking player 1's Grizzly Bears) on player 1's turn with their Champion of Lambholt of power 3 error = %v, want ErrCantBlock", err)
+	}
+}
+
+// TestRule509_1b_YourOpponentsCantBlockWithCreaturesWithEvenManaValues checks 509.1b, 604.2, 109.5: Void Winnower's static ability keeps its controller's opponents from blocking with
+// creatures with even mana values, so Grizzly Bears (2) can't block and Vampire Nighthawk (3) can.
+func TestRule509_1b_YourOpponentsCantBlockWithCreaturesWithEvenManaValues(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		blocker string
+		wantErr error
+	}{
+		{name: "even", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{name: "odd", blocker: "Vampire Nighthawk"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Void Winnower")
+			attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			engine.PutOntoBattlefield(g, 1, "Vampire Nighthawk") // so player 1 has a declaration to make (509.1b), in every row
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacker}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking Grizzly Bears) with Void Winnower of player 0 error = %v, want %v", tc.blocker, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule509_1b_NobodyDeclaresBlockersWhoseCreaturesAllLackThePowerToBlock checks 509.1b, 802.4: a defending player none of whose creatures can block, as Champion of Lambholt
+// keeps them from blocking, doesn't declare blockers.
+func TestRule509_1b_NobodyDeclaresBlockersWhoseCreaturesAllLackThePowerToBlock(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	champion := engine.PutOntoBattlefield(g, 0, "Champion of Lambholt")
+	engine.PutCounters(g, champion, engine.CounterKindPlusOnePlusOne, 2)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+
+	if p, ok := g.DeclaringPlayer(); ok {
+		t.Errorf("DeclaringPlayer() with Champion of Lambholt of power 3 keeping player 1's only creature from blocking = %d, %t, want _, false", p, ok)
+	}
+}
+
+// TestRule613_1f_ACreatureThatLostAStaticRestrictionOnBlockingCanBeBlocked checks 613.1f, 604.2, 509.1b: Dress Down, which has creatures lose all abilities, takes from Silhana Ledgewalker
+// and Blighted Agent the static ability that says they can't be blocked (except by creatures with flying), so Grizzly Bears can block them.
+func TestRule613_1f_ACreatureThatLostAStaticRestrictionOnBlockingCanBeBlocked(t *testing.T) {
+	t.Parallel()
+
+	for _, attacker := range []string{"Silhana Ledgewalker", "Blighted Agent"} {
+		t.Run(attacker, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			attacking := engine.PutOntoBattlefield(g, 0, attacker)
+			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			engine.PutOntoBattlefield(g, 1, "Dress Down")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacking, Defender: 1})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacking}}); err != nil {
+				t.Errorf("DeclareBlockers(1, Grizzly Bears blocking %s) under Dress Down returned unexpected error: %v", attacker, err)
+			}
+		})
+	}
+}
+
+// TestRule603_2_ChampionOfLambholtGetsACounterAsAnotherCreatureYouControlEnters checks 603.2, 122.1: Champion of Lambholt gets a +1/+1 counter as a creature its controller controls enters,
+// and doesn't as one an opponent controls does.
+func TestRule603_2_ChampionOfLambholtGetsACounterAsAnotherCreatureYouControlEnters(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		enters       engine.PlayerID
+		wantCounters int
+	}{
+		{name: "creature_you_control", enters: 0, wantCounters: 1},
+		{name: "creature_an_opponent_controls", enters: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			champion := engine.PutOntoBattlefield(g, 0, "Champion of Lambholt")
+			mustPassUntil(t, g, int(tc.enters)+1, engine.StepPrecombatMain) // the turn of the player who casts Grizzly Bears
+			mustCastWith(t, g, tc.enters, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+			resolveStack(t, g)
+
+			if got := g.Power(champion); got != 1+tc.wantCounters {
+				t.Errorf("Power(Champion of Lambholt) after a Grizzly Bears entered under player %d = %d, want %d", tc.enters, got, 1+tc.wantCounters)
+			}
+		})
+	}
+}

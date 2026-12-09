@@ -63,7 +63,7 @@ type effect struct {
 	// parts are its modifications of the characteristics and control of those objects, with a part in each layer some are in (613.6): the one effect, with one timestamp.
 	parts parts
 	// rules are its modifications of the rules of the game (613.11), each with its own scope. They apply in no layer, so an effect that removes abilities doesn't end them:
-	// the pipeline reads those about casting (601.3), and [Game.unblockableBy] those about blocking (509.1b).
+	// the pipeline reads those about casting (601.3), and the declaration of blockers those about blocking (509.1b).
 	rules []model.ScopedRulesMod
 	until duration
 }
@@ -255,22 +255,6 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 	for _, id := range exiled {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}}) // 800.4c
 	}
-}
-
-// unblockableBy returns the colors whose creatures can't block the object because of effects that last (509.1b).
-func (g *Game) unblockableBy(id ObjectID) model.Colors {
-	var colors model.Colors
-	o := g.view(0, 0).Object(id)
-	for i := range g.effects {
-		e := &g.effects[i]
-		v := g.view(e.source, e.you)
-		for _, r := range e.rules {
-			if m, ok := r.Mod.(model.CantBeBlockedBy); ok && v.inScope(r.Scope, o) {
-				colors |= m.Colors
-			}
-		}
-	}
-	return colors
 }
 
 // endEffects ends, as the cleanup step begins, the continuous effects that last until end of turn (514.2), and those that last until the end of

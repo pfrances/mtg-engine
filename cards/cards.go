@@ -123,5 +123,6 @@ func All() []*model.OracleCard {
 		dryadArbor(), heroicIntervention(), necrogenRotpriest(), hopeCharm(),
 		rograkhSonOfRohgahh(), ishaiOjutaiDragonspeaker(), khorvathBrightflame(), sylviaBrightspear(), elmarUlvenwaldInformant(), sophinaSpearsageDeserter(),
 		jaheiraFriendOfTheForest(), raisedByGiants(), susanForeman(), theNinthDoctor(), silverSurferGalactussHerald(),
+		silhanaLedgewalker(), championOfLambholt(),
 	}
 }

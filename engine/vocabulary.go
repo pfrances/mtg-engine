@@ -86,8 +86,6 @@ const (
 	KeywordShroud               = model.KeywordShroud
 	KeywordIndestructible       = model.KeywordIndestructible
 	KeywordCompleated           = model.KeywordCompleated
-	RestrictionCantBeBlocked    = model.RestrictionCantBeBlocked
-	RestrictionCantBlock        = model.RestrictionCantBlock
 	CounterKindMinusOneMinusOne = model.CounterKindMinusOneMinusOne
 	CounterKindPoison           = model.CounterKindPoison
 	CounterKindPlusOnePlusOne   = model.CounterKindPlusOnePlusOne

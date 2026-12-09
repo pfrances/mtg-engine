@@ -439,6 +439,7 @@ func TestRule509_1b_OnlyPlayersWhoCanBlockDeclareBlockers(t *testing.T) {
 		{name: "menace_against_one_creature", attacker: "Boggart Brute", blockers: []string{"Grizzly Bears"}},
 		{name: "menace_against_two_creatures", attacker: "Boggart Brute", blockers: []string{"Grizzly Bears", "Grizzly Bears"}, wantBlock: true},
 		{name: "unblockable", attacker: "Blighted Agent", blockers: []string{"Giant Spider"}},
+		{name: "unblockable_except_by_flyers_against_reach", attacker: "Silhana Ledgewalker", blockers: []string{"Giant Spider"}},
 		{name: "creature_that_cant_block", attacker: "Grizzly Bears", blockers: []string{"Skrelv, Defector Mite"}},
 	}
 	for _, tc := range tests {

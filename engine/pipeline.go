@@ -325,7 +325,7 @@ func (g *Game) addRules(in *inForce, e rulesEffect, covers func(*view, model.Sco
 			if covered(r.Scope) {
 				in.totals = append(in.totals, rule[model.TotalCostEffect]{ref, v, m})
 			}
-		case model.CantBeBlockedBy, model.NoMaximumHandSize:
+		case model.CantBeBlocked, model.CantBlock, model.MinimumBlockers, model.NoMaximumHandSize:
 		}
 	}
 }
