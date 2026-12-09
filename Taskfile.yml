@@ -12,9 +12,9 @@ tasks:
       - golangci-lint fmt --diff
 
   lint:
-    summary: Runs the Go linter
+    summary: Runs the Go linter, beside any other run of it (worktrees share one lock)
     cmds:
-      - golangci-lint run
+      - golangci-lint run --allow-parallel-runners
 
   test:
     summary: Runs the tests, the check of each change
@@ -39,15 +39,24 @@ tasks:
       - git config core.hooksPath .githooks
 
   rules:
-    summary: Downloads the Comprehensive Rules text into docs/rules/ (not committed, Wizards of the Coast holds the copyright)
+    summary: Puts the Comprehensive Rules text in docs/rules/ (not committed, Wizards of the Coast holds the copyright), downloaded once per edition into the user's cache, which every clone and worktree shares; the post-checkout hook runs it in a new worktree
     vars:
-      URL: https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt
+      EDITION: "20261106"
+      URL: https://media.wizards.com/2026/downloads/MagicCompRules%20{{.EDITION}}.txt
     cmds:
-      - mkdir -p docs/rules
-      - curl -sSfL -A "mtg-deck-helper/1.0" -o docs/rules/MagicCompRules.txt "{{.URL}}"
+      - |
+        cache="${XDG_CACHE_HOME:-$HOME/.cache}/mtg-engine/rules"
+        file="$cache/MagicCompRules-{{.EDITION}}.txt"
+        if [ ! -s "$file" ]; then
+          mkdir -p "$cache"
+          curl -sSfL -A "mtg-deck-helper/1.0" -o "$file.part" "{{.URL}}"
+          mv "$file.part" "$file"
+        fi
+        mkdir -p docs/rules
+        cp "$file" docs/rules/MagicCompRules.txt
 
   cards-data:
-    summary: Writes cards/printed_gen.go, the printed data of the cards cards/names.txt names, from Scryfall's Oracle cards bulk data (downloaded once per Scryfall update into .cache/scryfall/)
+    summary: Writes cards/printed_gen.go, the printed data of the cards cards/names.txt names, from Scryfall's Oracle cards bulk data (downloaded once per Scryfall update into the user's cache, mtg-engine/scryfall, which every clone and worktree shares)
     cmds:
       - go run ./cmd/cards-data
 

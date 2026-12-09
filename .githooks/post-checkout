@@ -1,0 +1,9 @@
+#!/bin/sh
+# In a new worktree, put the Comprehensive Rules text in docs/rules/, which git doesn't hold: `task rules` copies it from the user's cache,
+# downloading it only the first time on this machine. A checkout never fails for it.
+# git passes the previous HEAD, the new one, and 1 for a branch checkout; a new worktree's previous HEAD is the null hash.
+[ "$3" = 1 ] && [ "$1" = 0000000000000000000000000000000000000000 ] || exit 0
+[ -s docs/rules/MagicCompRules.txt ] && exit 0
+command -v task >/dev/null 2>&1 || exit 0
+task rules >/dev/null 2>&1 || echo "post-checkout: task rules failed; run it by hand to get docs/rules/MagicCompRules.txt" >&2
+exit 0

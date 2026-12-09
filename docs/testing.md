@@ -2,7 +2,7 @@
 
 ## Comprehensive Rules
 
-`docs/rules/MagicCompRules.txt` is gitignored; in a fresh clone, run `task rules`. Cite a rule number after reading its text there with grep.
+`docs/rules/MagicCompRules.txt` is gitignored. The post-checkout hook (`task hooks`, once per clone) puts it in each new worktree; in a fresh clone, or if it is missing, run `task rules`, which downloads it once per machine into the user's cache. Cite a rule number after reading its text there with grep.
 
 ## Names
 
