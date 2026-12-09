@@ -18,9 +18,9 @@ import (
 // BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that they are played.
 // The harness is test-only for now: a simulator in a package of its own would take it over.
 //
-// Two engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
+// Three engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
 // #134: a cast that [engine.Action.Payable] allowed was refused by paying with priority; it is fixed, and the agent counts the casts the game still refuses (refusedCasts).
-// Most of those left are of a spell whose additional cost sacrifices or chooses an object, as Embrace Oblivion's and Close Encounter's, listed payable when there is none to name (#218).
+// #218: a spell whose additional cost sacrifices or chooses an object, as Embrace Oblivion's and Close Encounter's, was listed payable when there was none to name; it is fixed, and was most of refusedCasts.
 
 const (
 	commanderPlayers     = 4
