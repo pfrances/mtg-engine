@@ -2,8 +2,8 @@
 // each face's name, mana cost, types, power, toughness, loyalty, color indicator and Oracle text, and each card's layout, faces, mana value, color identity and keywords.
 // The cards take their printed data from that file, and their code writes only what they do.
 //
-// Run it from the repository root with `task cards-data`. It downloads the bulk data once per Scryfall update into .cache/scryfall/, which git ignores,
-// and sends nothing but the request for it.
+// Run it from the repository root with `task cards-data`. It downloads the bulk data once per Scryfall update into the user's cache directory
+// (mtg-engine/scryfall under [os.UserCacheDir], ~/.cache on Linux), which every clone and worktree shares, and sends nothing but the request for it.
 package main
 
 import (
@@ -32,7 +32,6 @@ import (
 const (
 	namesFile = "cards/names.txt"
 	output    = "cards/printed_gen.go"
-	cacheDir  = ".cache/scryfall"
 	bulkIndex = "https://api.scryfall.com/bulk-data"
 	bulkType  = "oracle_cards"
 	userAgent = "mtg-engine/1.0"
@@ -61,8 +60,12 @@ func run(ctx context.Context, logger *slog.Logger) error {
 			return fmt.Errorf("%q is approximated but %s doesn't name it", name, namesFile)
 		}
 	}
+	userCache, err := os.UserCacheDir()
+	if err != nil {
+		return fmt.Errorf("finding the cache directory: %v", err)
+	}
 	client := &http.Client{Timeout: timeout}
-	bulk, err := cachedBulk(ctx, client, logger)
+	bulk, err := cachedBulk(ctx, client, logger, filepath.Join(userCache, "mtg-engine", "scryfall"))
 	if err != nil {
 		return err
 	}
@@ -111,12 +114,12 @@ func readNames(file string) ([]string, error) {
 	return names, nil
 }
 
-// cachedBulk returns the path of the Oracle cards bulk data in the cache, downloading it if the cache doesn't hold Scryfall's latest,
+// cachedBulk returns the path of the Oracle cards bulk data in the cache directory, downloading it if the cache doesn't hold Scryfall's latest,
 // or the newest the cache holds if Scryfall's list of bulk data can't be had.
-func cachedBulk(ctx context.Context, client *http.Client, logger *slog.Logger) (string, error) {
+func cachedBulk(ctx context.Context, client *http.Client, logger *slog.Logger, cacheDir string) (string, error) {
 	uri, err := latestBulkURI(ctx, client)
 	if err != nil {
-		if newest := newestCached(); newest != "" {
+		if newest := newestCached(cacheDir); newest != "" {
 			logger.WarnContext(ctx, "using the newest bulk data of the cache", "file", newest, "error", err)
 			return newest, nil
 		}
@@ -130,7 +133,7 @@ func cachedBulk(ctx context.Context, client *http.Client, logger *slog.Logger) (
 	if err := download(ctx, client, uri, file); err != nil {
 		return "", err
 	}
-	removeCachedBut(file)
+	removeCachedBut(cacheDir, file)
 	return file, nil
 }
 
@@ -159,6 +162,7 @@ func latestBulkURI(ctx context.Context, client *http.Client) (string, error) {
 
 // download writes the body of Scryfall's answer to a GET of the URI to the file, which exists only once it is whole.
 func download(ctx context.Context, client *http.Client, uri, file string) (err error) {
+	cacheDir := filepath.Dir(file)
 	if err := os.MkdirAll(cacheDir, 0o750); err != nil {
 		return fmt.Errorf("making the cache: %v", err)
 	}
@@ -184,25 +188,25 @@ func download(ctx context.Context, client *http.Client, uri, file string) (err e
 	return nil
 }
 
-// cachedBulkFiles returns the bulk data files of the cache, the oldest update first.
-func cachedBulkFiles() []string {
+// cachedBulkFiles returns the bulk data files of the cache directory, the oldest update first.
+func cachedBulkFiles(cacheDir string) []string {
 	files, _ := filepath.Glob(filepath.Join(cacheDir, "*.jsonl.gz")) // the only error is a malformed pattern
 	slices.Sort(files)                                               // each name holds the time of its update
 	return files
 }
 
-// newestCached returns the newest bulk data file of the cache, "" if it holds none.
-func newestCached() string {
-	files := cachedBulkFiles()
+// newestCached returns the newest bulk data file of the cache directory, "" if it holds none.
+func newestCached(cacheDir string) string {
+	files := cachedBulkFiles(cacheDir)
 	if len(files) == 0 {
 		return ""
 	}
 	return files[len(files)-1]
 }
 
-// removeCachedBut removes the bulk data files of the cache other than the one given, which are older updates.
-func removeCachedBut(keep string) {
-	for _, f := range cachedBulkFiles() {
+// removeCachedBut removes the bulk data files of the cache directory other than the one given, which are older updates.
+func removeCachedBut(cacheDir, keep string) {
+	for _, f := range cachedBulkFiles(cacheDir) {
 		if f != keep {
 			_ = os.Remove(f) // an old file left is a few megabytes the next download tries again
 		}

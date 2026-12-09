@@ -11,7 +11,7 @@ What is printed on a card comes from Scryfall, generated into `cards/printed_gen
 To add a card:
 
 1. Add its name to `cards/names.txt`, in order: the front face's name, or `Left // Right` for a split card.
-2. Run `task cards-data`, which rewrites `cards/printed_gen.go` from Scryfall's Oracle cards (downloaded once per Scryfall update into `.cache/scryfall/`).
+2. Run `task cards-data`, which rewrites `cards/printed_gen.go` from Scryfall's Oracle cards (downloaded once per Scryfall update into the user's cache, `mtg-engine/scryfall` under `~/.cache` on Linux, which every clone and worktree shares).
 3. Write its behavior with `face`, and add it to `cards.All()`.
 
 The tests of `cards` fail if `names.txt` and the catalog differ, if `printed_gen.go` wasn't generated from `names.txt` as it is, if a card writes printed data by hand, or if a face's data differs from the generated one. Printed data the model can't hold (a hybrid mana symbol) is approximated in `cmd/cards-data`, by card name, and `cards.All()` makes that card partly wired for it.
