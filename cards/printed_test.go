@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -164,7 +165,43 @@ func compareKeywords(t *testing.T, faces []model.CopiableValues, printed []strin
 				t.Errorf("%s has the keyword %q, which its Oracle text hasn't (it has %q)", f.Name, keywordNames[k], printed)
 			}
 		}
+		for _, k := range keywordLines(f.Oracle) {
+			if !k.Listed() && !f.Keywords.Has(k) {
+				t.Errorf("%s hasn't the keyword %q, which a paragraph of its Oracle text is", f.Name, keywordNames[k])
+			}
+		}
 	}
+}
+
+// reminderText is the text of a paragraph in parentheses, which only explains what is before it.
+var reminderText = regexp.MustCompile(` ?\([^)]*\)`)
+
+// stationLine is a paragraph of a Spacecraft's Oracle text that a charge counter threshold gives, "12+ | Flying, lifelink" (722.2a), which the face has only at times.
+var stationLine = regexp.MustCompile(`(?m)^\d+\+ \|.*$`)
+
+// keywordLines returns the keywords of a [model.KeywordSet] that paragraphs of the Oracle text are made of, "Flying, vigilance" (702.1), reminder text apart:
+// what the text gives the face itself, where another paragraph may grant a keyword to other objects.
+// A paragraph that mixes them with words that aren't one, "Flying, ward {2}", gives the ones it has, which the face must have as well.
+func keywordLines(oracle string) []model.Keyword {
+	var found []model.Keyword
+	for paragraph := range strings.SplitSeq(stationLine.ReplaceAllString(reminderText.ReplaceAllString(oracle, ""), ""), "\n") {
+		for word := range strings.SplitSeq(paragraph, ", ") {
+			if k, ok := keywordNamed(word); ok {
+				found = append(found, k)
+			}
+		}
+	}
+	return found
+}
+
+// keywordNamed returns the keyword of [keywordNames] whose name the word is, whatever its first letter's case.
+func keywordNamed(word string) (model.Keyword, bool) {
+	for k, name := range keywordNames {
+		if strings.EqualFold(name, word) {
+			return k, true
+		}
+	}
+	return 0, false
 }
 
 // comparePrototype reports a prototype card whose prototype isn't the printed one, and a card built as a prototype that isn't one.

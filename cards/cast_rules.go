@@ -85,11 +85,12 @@ func omniscience() *model.OracleCard {
 	}))
 }
 
-// Trample (the engine has no trample)
+// Trample
 // Play with the top card of your library revealed.
 // You may cast creature spells from the top of your library.
 func garruksHorde() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Garruk's Horde", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordTrample),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From:   model.ZoneLibrary,
