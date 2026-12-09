@@ -18,7 +18,7 @@ import (
 )
 
 // This file plays whole Commander games, as a simulator that judges decks would: by a small agent whose random choices are those of the game's seed, with clones of the game played ahead.
-// BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that they are played.
+// BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that a game of decks of its own, the regression game, is played to its end.
 // The harness is test-only for now: a simulator in a package of its own would take it over.
 //
 // Three engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
@@ -333,32 +333,28 @@ var basicLands = [...]string{ //nolint:gochecknoglobals // a read-only lookup ta
 	model.ColorWhite: "Plains", model.ColorBlue: "Island", model.ColorBlack: "Swamp", model.ColorRed: "Mountain", model.ColorGreen: "Forest",
 }
 
-// library returns the deck's library of size cards: at most five eighths of them spells, taken one in so many through the whole list, then basic lands of the deck's colors in turn.
-// A Commander library holds every spell, in order; a smaller one, as TestSimulatedGameComesToItsEnd's, still draws from the whole alphabet rather than its first names.
-func (d simulatedDeck) library(size int) []string {
-	n := min(len(d.spells), maxSpells(size))
-	library := make([]string, 0, size)
-	for i := range n {
-		library = append(library, d.spells[i*len(d.spells)/n])
-	}
-	for i := 0; len(library) < size; i++ {
+// library returns the deck's Commander library: its spells, in order, then basic lands of the deck's colors in turn.
+func (d simulatedDeck) library() []string {
+	library := make([]string, 0, commanderLibrarySize)
+	library = append(library, d.spells...)
+	for i := 0; len(library) < commanderLibrarySize; i++ {
 		library = append(library, basicLands[d.colors[i%len(d.colors)]])
 	}
 	return library
 }
 
-// mustSimulatedLibraries returns the libraries of the first players decks of simulatedDecks, of size cards each, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
-func mustSimulatedLibraries(tb testing.TB, players, size int) [][]string {
+// mustSimulatedPlayers returns the players of the decks of simulatedDecks, each with their commander and a Commander library, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
+func mustSimulatedPlayers(tb testing.TB) []engine.PlayerConfig {
 	tb.Helper()
 
 	if faults := checkSimulatedDecks(tb, simulatedDecks[:]); len(faults) > 0 {
 		tb.Fatalf("simulatedDecks have %d faults, listed by TestSimulatedDecks: %q", len(faults), faults)
 	}
-	libraries := make([][]string, players)
-	for p, deck := range simulatedDecks[:players] {
-		libraries[p] = deck.library(size)
+	players := make([]engine.PlayerConfig, len(simulatedDecks))
+	for p, deck := range simulatedDecks {
+		players[p] = engine.PlayerConfig{Commanders: []string{deck.commander}, Library: deck.library()}
 	}
-	return libraries
+	return players
 }
 
 // checkSimulatedDecks returns every fault of the decks, one line each, whatever the games use:
@@ -377,7 +373,7 @@ func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 	}
 	var faults []string
 	for _, deck := range decks {
-		violations, err := legality.Check(legality.Commander, legality.Deck{Commanders: []string{deck.commander}, Main: deck.library(commanderLibrarySize)}, catalog)
+		violations, err := legality.Check(legality.Commander, legality.Deck{Commanders: []string{deck.commander}, Main: deck.library()}, catalog)
 		if err != nil {
 			tb.Fatalf("legality.Check(Commander, the deck of %s) returned unexpected error: %v", deck.commander, err)
 		}
@@ -415,7 +411,7 @@ func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 	return faults
 }
 
-// TestSimulatedDecks checks the decks BenchmarkGame and TestSimulatedGameComesToItsEnd play, in every run, as the benchmark doesn't run in CI (#198).
+// TestSimulatedDecks checks the decks BenchmarkGame plays, in every run, as the benchmark doesn't run in CI (#198).
 func TestSimulatedDecks(t *testing.T) {
 	t.Parallel()
 
@@ -470,16 +466,13 @@ func TestSimulatedDecksFaults(t *testing.T) {
 	}
 }
 
-// mustNewSimulatedGame starts the game of the seed with the libraries, whose chooser is the default one, or waits for every choice.
-func mustNewSimulatedGame(tb testing.TB, seed uint64, libraries [][]string, waits bool) *engine.Game {
+// mustNewSimulatedGame starts the Commander game of the seed between the players, whose chooser is the default one, or waits for every choice.
+func mustNewSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, waits bool) *engine.Game {
 	tb.Helper()
 
-	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Players: make([]engine.PlayerConfig, len(libraries))}
+	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Players: slices.Clone(players)}
 	if waits {
 		cfg.Chooser = deferring{}
-	}
-	for p, library := range libraries {
-		cfg.Players[p] = engine.PlayerConfig{Commanders: []string{simulatedDecks[p].commander}, Library: library}
 	}
 	g, err := engine.NewGame(cfg)
 	if err != nil {
@@ -644,12 +637,12 @@ type simulatedGame struct {
 	alone, withClones simulatedRun
 }
 
-// playSimulatedGame plays the game of the seed with the libraries, alone and then with clones; the game with clones isn't played if the game alone was stopped.
-func playSimulatedGame(tb testing.TB, seed uint64, libraries [][]string) simulatedGame {
+// playSimulatedGame plays the game of the seed between the players, alone and then with clones; the game with clones isn't played if the game alone was stopped.
+func playSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig) simulatedGame {
 	tb.Helper()
 
 	run := func(variant string, rolloutEvery int) simulatedRun {
-		g := mustNewSimulatedGame(tb, seed, libraries, true)
+		g := mustNewSimulatedGame(tb, seed, players, true)
 		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
 		stopped := played(variant, func() error { return s.play(g) })
 		return simulatedRun{game: g, stats: s.stats, stopped: stopped}
@@ -1100,11 +1093,51 @@ func (a *agent) mine(g *engine.Game, p engine.PlayerID, t engine.Target) bool {
 	return ok && c == p
 }
 
-// TestSimulatedGameComesToItsEnd plays a seeded game of two players with 40-card decks to its end, the same game with and without clones played ahead, in a game that waits for each choice (#106).
-// The game checks the layer cache on each read, which is slow, so it is a small one: its decks are the first two of BenchmarkGame's with 25 spells each,
-// taken one in so many through the whole list (see simulatedDeck.library), so that the game reaches cards from A to Z rather than the first names, as it is the one whole game whose clones are compared with it.
-// Of the cards BenchmarkGame's decks were chosen for, the game holds Lavinia's Teferi, Time Raveler, Stop Cold, Skrelv and Thrummingbird, and Karador's Thalia, Phyrexian Arena and Venerated Rotpriest.
-// Its seed is one whose game, without clones, casts, activates, attacks and blocks, and whose declarations of attackers the game accepts; what the agent chooses of the rest is checked by the tests of the agent,
+// regressionPlayers are the players of TestSimulatedGameComesToItsEnd, the regression game: two 40-card decks spelled out card by card, of their own, so that only a change to how cards are played or to the agent's policy changes the game,
+// not a deliberate edit of BenchmarkGame's decks (simulatedDecks). Their cards are plain ones the engine plays whole, and among them creatures to attack and block with,
+// abilities to activate (Myr Galvanizer's, the equip abilities, Drana's), removal, and a way to lose life other than combat damage (Exsanguinate).
+var regressionPlayers = [...]engine.PlayerConfig{ //nolint:gochecknoglobals // a read-only fixture of the regression game
+	{
+		Commanders: []string{"Thalia, Guardian of Thraben"},
+		Library: []string{
+			"Arcane Signet", "Colossus Hammer", "Darksteel Myr", "Darksteel Myr", "Fellwar Stone", "Glorious Anthem", "Myr Galvanizer", "Path to Exile",
+			"Path to Exile", "Porcelain Legionnaire", "Porcelain Legionnaire", "Serra Angel", "Serra Angel", "Serra Angel", "Sol Ring", "Swiftfoot Boots",
+			"Swords to Plowshares", "Swords to Plowshares", "Thought Vessel", "Vengeful Townsfolk", "Vengeful Townsfolk", "Youthful Knight", "Youthful Knight", "Youthful Knight",
+			"Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains",
+			"Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains", "Plains",
+		},
+	},
+	{
+		Commanders: []string{"Drana, Kalastria Bloodchief"},
+		Library: []string{
+			"Arcane Signet", "Colossus Hammer", "Darksteel Myr", "Darksteel Myr", "Dauthi Horror", "Dauthi Horror", "Demonic Tutor", "Diabolic Edict",
+			"Exsanguinate", "Fellwar Stone", "Heartless Act", "Heartless Act", "Lightning Greaves", "Myr Galvanizer", "Phyrexian Arena", "Sol Ring",
+			"Thought Vessel", "Typhoid Rats", "Typhoid Rats", "Vampire Nighthawk", "Vampire Nighthawk", "Vampire Nighthawk", "Zulaport Cutthroat", "Zulaport Cutthroat",
+			"Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp",
+			"Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp",
+		},
+	},
+}
+
+// TestRegressionPlayersArePlayedWhole checks that the engine plays every card of the regression game whole, so that the game doesn't lean on a card played only in part.
+func TestRegressionPlayersArePlayedWhole(t *testing.T) {
+	t.Parallel()
+
+	catalog := mustCatalog(t)
+	for _, player := range regressionPlayers {
+		for _, name := range slices.Concat(player.Commanders, player.Library) {
+			if missing := catalog.Missing(name); len(missing) > 0 {
+				t.Errorf("Missing(%q) = %q, want the card played whole", name, missing)
+			}
+		}
+	}
+}
+
+// TestSimulatedGameComesToItsEnd plays the regression game to its end: a seeded game between regressionPlayers, the same game with and without clones played ahead, in a game that waits for each choice (#106).
+// The game checks the layer cache on each read, which is slow, so it is a small one, of two players with 40-card decks, as it is the one whole game whose clones are compared with it in every run.
+// The game changes when how its cards are played or the agent's policy changes, which is what it is there to show, but not when BenchmarkGame's decks do.
+// Its seed is 23: of seeds 0 to 30, the game of 23 is one of the fastest (1.7 s on a developer's machine) whose game without clones casts, activates, attacks and blocks, several times each,
+// and is won by damage, and whose declarations of attackers the game accepts; what the agent chooses of the rest is checked by the tests of the agent,
 // from positions that fix it: responses, modes past the first, attacks on a planeswalker (#199).
 func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	t.Parallel()
@@ -1113,8 +1146,8 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 		t.Skip("plays whole games, which takes seconds")
 	}
 
-	const seed = 28 // a game that casts, activates, attacks and blocks and is won by damage
-	game := playSimulatedGame(t, seed, mustSimulatedLibraries(t, 2, 40))
+	const seed = 23 // a game that casts, activates, attacks and blocks and is won by damage
+	game := playSimulatedGame(t, seed, regressionPlayers[:])
 	logFirstRefusals(t, game)
 	faults := game.faults()
 	for _, f := range faults {

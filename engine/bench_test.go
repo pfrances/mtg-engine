@@ -310,7 +310,7 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 // In the variants with clones they include what the agent did in the clones, whose acts are counted apart in cloneActs/game (#199). The first refusal of each game is logged with its error.
 func BenchmarkGame(b *testing.B) {
 	engine.UncheckedLayerCache(b)
-	libraries := mustSimulatedLibraries(b, commanderPlayers, commanderLibrarySize)
+	players := mustSimulatedPlayers(b)
 	for _, test := range []struct {
 		name         string
 		waits        bool
@@ -326,7 +326,7 @@ func BenchmarkGame(b *testing.B) {
 			var turns, finished int
 			b.ReportAllocs()
 			for seed := uint64(0); b.Loop(); seed++ {
-				g := mustNewSimulatedGame(b, seed, libraries, test.waits)
+				g := mustNewSimulatedGame(b, seed, players, test.waits)
 				s := newSimulation(seed, simulationTurnCap, test.rolloutEvery)
 				if err := s.play(g); err != nil {
 					b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
