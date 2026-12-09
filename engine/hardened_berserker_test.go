@@ -38,11 +38,11 @@ func newBerserkerGame(t *testing.T, berserkers int) (*engine.Game, []engine.Obje
 func wantCastCost(t *testing.T, g *engine.Game, card engine.ObjectID, want engine.Cost) {
 	t.Helper()
 
-	got, err := g.CastCost(0, card, engine.CastChoices{})
+	total, err := g.CastCost(0, card, engine.CastChoices{})
 	if err != nil {
 		t.Fatalf("CastCost(0, %s) returned unexpected error: %v", g.Name(card), err)
 	}
-	if !reflect.DeepEqual(got, want) {
+	if got := total.Cost; !reflect.DeepEqual(got, want) {
 		t.Errorf("CastCost(0, %s) = %s, want %s", g.Name(card), formatCost(got), formatCost(want))
 	}
 }

@@ -337,11 +337,11 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 		{name: "Kopala", target: merfolk, want: manaCost(2, W)},
 		{name: "Grizzly Bears", target: bears, want: manaCost(0, W)},
 	} {
-		got, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(tc.target))})
+		total, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(tc.target))})
 		if err != nil {
 			t.Fatalf("CastCost(0, Swords to Plowshares at %s) returned unexpected error: %v", tc.name, err)
 		}
-		if !reflect.DeepEqual(got, tc.want) {
+		if got := total.Cost; !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("CastCost(0, Swords to Plowshares at %s) = %s, want %s", tc.name, formatCost(got), formatCost(tc.want))
 		}
 	}
@@ -356,6 +356,73 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 	}
 }
 
+// TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheTotalCost checks 601.2f, 601.2h (#222): with three lands, Diplomatic Relations is listed payable at {2}{G},
+// the cost before any target; targeting Charix, the Raging Isle makes it {4}{G}, which CastCost says the lands don't pay, as CastSpell then refuses it,
+// while targeting another creature of the opponent leaves it {2}{G}, which they pay.
+func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheTotalCost(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	charix := engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	for _, land := range []string{"Forest", "Mountain", "Mountain"} {
+		engine.PutOntoBattlefield(g, 0, land)
+	}
+	engine.PutInHand(g, 0, "Diplomatic Relations")
+	relations := inHand(t, g, 0, "Diplomatic Relations")
+
+	wantOffers(t, g, "Diplomatic Relations", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, G), Payable: true})
+	for _, tc := range []struct {
+		name string
+		at   engine.ObjectID
+		want engine.TotalCost
+	}{
+		{name: "Charix", at: charix, want: engine.TotalCost{Cost: manaCost(4, G)}},
+		{name: "Grizzly Bears", at: bears, want: engine.TotalCost{Cost: manaCost(2, G), Payable: true}},
+	} {
+		choices := engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(tc.at))}
+		got, err := g.CastCost(0, relations, choices)
+		if err != nil {
+			t.Fatalf("CastCost(0, Diplomatic Relations at %s) returned unexpected error: %v", tc.name, err)
+		}
+		if !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("CastCost(0, Diplomatic Relations at %s) = %s payable %t, want %s payable %t", tc.name, formatCost(got.Cost), got.Payable, formatCost(tc.want.Cost), tc.want.Payable)
+		}
+	}
+	err := g.CastSpell(0, relations, engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(charix))})
+	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
+	mustCastID(t, g, 0, relations, engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(bears))})
+}
+
+// TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheValueOfX checks 107.3a, 601.2f, 601.2h: with three Islands, Stroke of Genius, {X}{2}{U}, is payable at X = 0 and not at X = 1,
+// as CastCost says of each value announced.
+func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheValueOfX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for range 3 {
+		engine.PutOntoBattlefield(g, 0, "Island")
+	}
+	stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
+
+	for _, tc := range []struct {
+		x    int
+		want bool
+	}{
+		{x: 0, want: true},
+		{x: 1, want: false},
+	} {
+		total, err := g.CastCost(0, stroke, engine.CastChoices{X: tc.x, Targets: oneEach(engine.TargetPlayer(0))})
+		if err != nil {
+			t.Fatalf("CastCost(0, Stroke of Genius, X=%d) returned unexpected error: %v", tc.x, err)
+		}
+		if total.Payable != tc.want {
+			t.Errorf("CastCost(0, Stroke of Genius, X=%d).Payable = %t with three Islands, want %t", tc.x, total.Payable, tc.want)
+		}
+	}
+}
+
 // TestRule107_3_CastCostRefusesXForATotalCostWithoutX checks 107.3, 601.2f: a value of X for a spell whose total cost has no X is refused
 // by CastCost at the stage CastSpell refuses it, rather than priced.
 func TestRule107_3_CastCostRefusesXForATotalCostWithoutX(t *testing.T) {
@@ -364,8 +431,8 @@ func TestRule107_3_CastCostRefusesXForATotalCostWithoutX(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 
-	cost, err := g.CastCost(0, bears, engine.CastChoices{X: 2})
+	total, err := g.CastCost(0, bears, engine.CastChoices{X: 2})
 	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStageCost || !errors.Is(err, engine.ErrIllegalX) {
-		t.Errorf("CastCost(0, Grizzly Bears, X=2) = %s, %v; want a refusal at stage %v: %v", formatCost(cost), err, engine.CastStageCost, engine.ErrIllegalX)
+		t.Errorf("CastCost(0, Grizzly Bears, X=2) = %s, %v; want a refusal at stage %v: %v", formatCost(total.Cost), err, engine.CastStageCost, engine.ErrIllegalX)
 	}
 }

@@ -64,8 +64,8 @@ type Action struct {
 	// which includes there being something to name for what it has them tap, sacrifice or choose: Embrace Oblivion is not payable without an artifact or creature to sacrifice (118.3, 118.8, 601.2b).
 	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, or sacrifices its permanent, as a Treasure's, isn't counted: the game never activates it for them (see [Game.activateManaAbilities]).
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
-	// listed unpayable with {B}, though cast at the Scion it costs {B}. It doesn't look at whether there is a legal target either,
-	// nor at mana abilities with a cost of their own.
+	// listed unpayable with {B}, though cast at the Scion it costs {B}; [TotalCost.Payable], which [Game.CastCost] returns, is the same check of the exact cost.
+	// It doesn't look at whether there is a legal target either, nor at mana abilities with a cost of their own.
 	Payable bool
 }
 
@@ -102,7 +102,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost, _ := g.costToCast(cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAffordCast(p, cand, cost, sources),
 			})
 		}
 	}
@@ -128,6 +128,12 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 		ids = append(ids, pl.library[n-1])
 	}
 	return ids
+}
+
+// canAffordCast reports whether player p could pay the total cost of casting the candidate, with its value of X, as [Game.canAfford] says of the cost they would pay (609.4b):
+// the one check of [Action.Payable] and [TotalCost.Payable].
+func (g *Game) canAffordCast(p PlayerID, cand candidate, total Cost, sources []manaSource) bool {
+	return g.canAfford(p, cand.id, payable(total, cand), cand.x, sources)
 }
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that there is something to tap, sacrifice or choose for what the cost has them name (118.3, 118.8),
