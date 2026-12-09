@@ -313,7 +313,7 @@ func (g *Game) applyLayers(table []layeredRow) {
 	for l := layerControl; l <= layerPTSwitch; l++ {
 		// The effects of the static abilities granted in layer 6 stay where it appended them: their parts in layer 7c add up in any order,
 		// and [model.OracleCard.Check] rejects a granted static ability with a part in layer 7a, 7b or 7d.
-		// TODO(#121): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
+		// TODO(#186): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
 		g.applyLayer(l, table, &effects)
 		if l == layerPTModify {
 			g.applyCounters(table)

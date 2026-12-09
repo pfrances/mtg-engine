@@ -57,7 +57,7 @@ func (v *CopiableValues) check() error {
 			return errors.New("an alternative cost without a name or a cost") // 118.9
 		}
 		if slices.ContainsFunc(a.Becomes, isGainControl) {
-			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#121): 613.1b
+			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#188): 613.1b
 		}
 	}
 	costs := v.costNames()
@@ -219,7 +219,7 @@ func isGainControl(m Mod) bool {
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
 // modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),
 // but a rules modification with a scope isn't applied yet, nor one about blocking. What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
-// TODO(#121): the rules modifications of a static ability with a scope.
+// TODO(#127): the rules modifications of a static ability with a scope.
 func (c *Continuous) checkStatic() error {
 	m, ok := c.Objects.(Matching)
 	if !ok && (len(c.Mods) > 0 || c.Objects != nil) {
@@ -269,7 +269,7 @@ func (s Static) checkDefining() error {
 // checkZones returns why the static ability can't function in the zones it says, or in the usual ones if it says none (113.6), if it can't (113.6b-f):
 // off the battlefield, the engine applies what it does to its own object only: in the layers, as it computes that object's characteristics, and through its replacement effects
 // that watch for that object's zone changes ([Replacement].This). It doesn't compute another object's from it, nor read its rules or its other replacement effects there.
-// TODO(#121): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b).
+// TODO(#187): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b).
 func (s Static) checkZones(usual ZoneSet) error {
 	if s.Zones&^EveryZone != 0 {
 		return errors.New("a static ability that functions in a zone that isn't one")
@@ -377,7 +377,7 @@ func checkGrantedStatic(s Static) error {
 		case GrantAbility:
 			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5
 		case SetPT:
-			// TODO(#121): the layers generate a granted static ability's effect in layer 6 and append it, so its parts after layer 6 apply where it was appended;
+			// TODO(#186): the layers generate a granted static ability's effect in layer 6 and append it, so its parts after layer 6 apply where it was appended;
 			// lifting this needs the effects sorted again by timestamp once layer 6 has applied (613.7a), for its parts in layers 7a, 7b and 7d.
 			return errors.New("a grant of a static ability that sets power and toughness, which the layers don't put in its timestamp order yet") // 613.4b, 613.7a
 		case LoseAll, AddKeywords, LoseKeywords, AddEnchant, ModifyPT:
