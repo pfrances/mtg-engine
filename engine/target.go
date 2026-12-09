@@ -97,13 +97,14 @@ func (g *Game) isLegalTarget(instance model.TargetInstance, t Target, v *view, s
 }
 
 // fits reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
-// and isn't a permanent that can't be its target: one with shroud (702.18a), or with hexproof that an opponent of its controller controls (702.11b).
+// and isn't a permanent or a player that can't be its target: one with shroud (702.18a), or with hexproof, a permanent when an opponent of its controller controls the spell or ability (702.11b),
+// or a player when an opponent of theirs does (702.11c).
 func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
 		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.source, v.you)
 	case TargetKindPlayer:
-		return t.Object == 0 && g.inGame(t.Player) && spec.Player.Matches(v, t.Player)
+		return t.Object == 0 && g.inGame(t.Player) && spec.Player.Matches(v, t.Player) && g.playerCanBeTargetedBy(t.Player, v.you)
 	case TargetKindSpell:
 		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	case model.TargetKindAbility:
@@ -126,6 +127,13 @@ func (g *Game) canBeTargetedBy(id, source ObjectID, you PlayerID) bool {
 		return true
 	}
 	return !c.keywords.Has(KeywordHexproof) && !c.hexproofFrom(g.colorsOf(source))
+}
+
+// playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),
+// nor if they have hexproof and you is an opponent of theirs (702.11c). Their keyword abilities are those the rules in force give them ([Game.playerKeywords]).
+func (g *Game) playerCanBeTargetedBy(p, you PlayerID) bool {
+	k := g.playerKeywords(p)
+	return !k.Has(KeywordShroud) && (p == you || !k.Has(KeywordHexproof))
 }
 
 // ModeOption is a mode that can be chosen for a spell or ability (700.2a-b), one with a legal choice of targets. What isn't modal has one.

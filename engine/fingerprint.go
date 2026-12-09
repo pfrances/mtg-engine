@@ -822,6 +822,32 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.num(m.Minimum)
 	case model.NoMaximumHandSize:
 		w.text("noMaximumHandSize")
+		w.num(int(m.Players))
+	case model.SetMaximumHandSize:
+		w.text("setMaximumHandSize")
+		w.num(int(m.Players))
+		w.num(m.N)
+	case model.ModifyMaximumHandSize:
+		w.text("modifyMaximumHandSize")
+		w.num(int(m.Players))
+		w.num(m.By)
+	case model.CantGainLife:
+		w.text("cantGainLife")
+		w.num(int(m.Players))
+	case model.CantLoseLife:
+		w.text("cantLoseLife")
+		w.num(int(m.Players))
+	case model.CantGetCounters:
+		w.text("cantGetCounters")
+		w.num(int(m.Players))
+		w.num(int(m.Kind))
+	case model.CantHaveCountersPut:
+		w.text("cantHaveCountersPut")
+		w.num(int(m.Kind))
+	case model.PlayerKeywords:
+		w.text("playerKeywords")
+		w.num(int(m.Players))
+		w.bits(uint64(m.Keywords))
 	}
 }
 

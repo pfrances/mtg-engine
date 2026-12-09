@@ -13,31 +13,37 @@ import (
 type rulesEffect struct {
 	ref  ruleRef // who has it: the origin, the source, the effect or the static ability; casting adds the index and the form
 	you  PlayerID
+	at   int // its timestamp (613.7), which orders the rules other than those of costs, which 601.2f orders (613.11)
 	mods []model.ScopedRulesMod
 }
 
 // rulesEffects returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
 // then, for each permanent in the order it entered the battlefield, those of its static abilities in force and of its keyword abilities in force (one effect for each keyword that changes the rules,
 // [model.KeywordsWithRules], whose rules are [model.Keyword.Rules]). An effect without rules isn't one.
-// It is the one walk over what applies the rules, so that a question about them (casting, the size of a hand, blocking) reads them all the same way.
+// That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
+// a static ability's effect the later of its permanent's and the grant's (613.7a), and a keyword's its permanent's.
+// TODO(#128): a granted keyword's effect has the grant's timestamp if it is later.
+// It is the one walk over what applies the rules, so that a question about them (casting, activating, blocking, the players) reads them all the same way.
 func (g *Game) rulesEffects() iter.Seq[rulesEffect] {
 	return func(yield func(rulesEffect) bool) {
 		for i := range g.effects {
 			e := &g.effects[i]
-			if len(e.rules) > 0 && !yield(rulesEffect{ref: ruleRef{origin: originEffect, source: e.source, effect: e.id}, you: e.you, mods: e.rules}) {
+			if len(e.rules) > 0 && !yield(rulesEffect{ref: ruleRef{origin: originEffect, source: e.source, effect: e.id}, you: e.you, at: e.timestamp, mods: e.rules}) {
 				return
 			}
 		}
 		for p := range g.permanentsInForce() {
+			at := g.objects[p.id].timestamp
 			for i := range p.abilities {
 				h := &p.abilities[i]
-				if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) && len(s.rules) > 0 && !yield(rulesEffect{ref: ruleRef{origin: originStatic, source: p.id, key: h.key}, you: g.controller(p.id), mods: s.rules}) {
+				if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) && len(s.rules) > 0 &&
+					!yield(rulesEffect{ref: ruleRef{origin: originStatic, source: p.id, key: h.key}, you: g.controller(p.id), at: max(at, h.grantedAt), mods: s.rules}) {
 					return
 				}
 			}
 			for rest := p.keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
 				k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
-				if !yield(rulesEffect{ref: ruleRef{origin: originKeyword, source: p.id}, you: g.controller(p.id), mods: k.Rules()}) {
+				if !yield(rulesEffect{ref: ruleRef{origin: originKeyword, source: p.id}, you: g.controller(p.id), at: at, mods: k.Rules()}) {
 					return
 				}
 			}
@@ -63,6 +69,7 @@ func (g *Game) rulesEffectsInto(dst []rulesEffect) []rulesEffect {
 type rule[T any] struct {
 	ref   ruleRef
 	view  view
+	at    int // its effect's timestamp (613.7)
 	scope model.Scope
 	mod   T
 }
@@ -81,7 +88,7 @@ func rulesOf[T model.RulesMod](g *Game, effects []rulesEffect) []rule[T] {
 			}
 			ref := e.ref
 			ref.index, index = index, index+1
-			s = append(s, rule[T]{ref: ref, view: g.viewValue(e.ref.source, e.you), scope: r.Scope, mod: m})
+			s = append(s, rule[T]{ref: ref, view: g.viewValue(e.ref.source, e.you), at: e.at, scope: r.Scope, mod: m})
 		}
 	}
 	return s

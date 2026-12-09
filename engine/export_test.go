@@ -246,6 +246,17 @@ func GivePoisonCounters(g *Game, p PlayerID, n int) {
 	g.addPlayerCounters(p, CounterKindPoison, n)
 }
 
+// GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.
+func GetCounters(g *Game, p PlayerID, kind CounterKind, n int) {
+	setUp(g)
+	g.giveCounters(p, p, model.CountersOf(kind, n))
+}
+
+// PlayerCounters returns how many counters of the kind the player has.
+func PlayerCounters(g *Game, p PlayerID, kind CounterKind) int {
+	return g.players[p].counters.Of(kind)
+}
+
 // DealCommanderDamage records n combat damage dealt to player p by the commander, as if it had dealt it earlier in the game.
 // It changes no life total: only the count toward 21 (903.10a).
 func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {

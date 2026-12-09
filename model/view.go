@@ -88,15 +88,15 @@ type Ctx interface {
 	Mill(n int, players ...PlayerID) []LeftZone
 	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.
 	ExileTop(n int, players ...PlayerID) []LeftZone
-	// GainLife has the players gain n life each (119.3), and returns the life gained in all.
+	// GainLife has the players gain n life each (119.3), and returns the life gained in all: none by a player who can't gain life (119.7).
 	GainLife(n int, players ...PlayerID) int
 	// GetCounters has the players get n counters of the kind each (122.1).
 	GetCounters(kind CounterKind, n int, players ...PlayerID)
 	// Goad goads the creatures, until your next turn (701.15a).
 	Goad(ids ...ObjectID)
-	// LoseLife has the players lose n life each (119.3), and returns the life lost in all.
+	// LoseLife has the players lose n life each (119.3), and returns the life lost in all: none by a player who can't lose life (119.8).
 	LoseLife(n int, players ...PlayerID) int
-	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4).
+	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4), or can't lose life (119.8).
 	MayPayLife(p PlayerID, n int) bool
 	// MayPayMana has the player pay the mana cost if they choose to, "unless [that player] pays {3}" (118.12a), and reports whether they do, as [Ctx.MayPay] does.
 	// They pay it with the mana in their pool and any mana ability they can activate (117.1d, 605.3a), and they can't choose to if those can't pay it (608.2d).

@@ -19,7 +19,7 @@ func (ParameterizedKeyword) isAbility() {} // 702.1, 113.2c
 // Static is a static ability (113.3d, 604.1): the continuous effect it generates while it functions (604.2), which applies in the layers its Mods are in,
 // modifies the rules of the game with its Rules (613.11), or replaces events with its Replacements (614).
 // Its Objects is a [Matching], read as the layers apply it (611.3a). A rule of its Rules about blocking has a scope of its own, a [Matching] (or none for every creature), read as blockers are declared;
-// one about casting or the maximum hand size says itself what it covers, so has none ([checkStaticRule]).
+// one about casting or about players says itself what it covers, so has none ([checkStaticRule]).
 type Static struct {
 	Effect Continuous
 	// Zones are the zones it functions in when it says so (113.6b-f), or when a rule says so for what it does, as [ThisSpellHas] (113.6e); zero is the usual ones (113.6):
@@ -56,12 +56,6 @@ type SpellAbility struct {
 type GrantAbility struct{ Ability Ability }
 
 func (GrantAbility) isMod() {}
-
-// NoMaximumHandSize is "You have no maximum hand size" (402.2): a modification of the rules of the game (613.11) for the controller of its static ability,
-// or for the player a resolution's effect calls "you".
-type NoMaximumHandSize struct{}
-
-func (NoMaximumHandSize) isRulesMod() {}
 
 func (SpellCostEffect) isRulesMod() {} // 601.2f, 613.11
 func (TotalCostEffect) isRulesMod() {} // 601.2f, 613.11

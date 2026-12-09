@@ -59,6 +59,7 @@ func generatedNames() []string {
 		"Dauthi Horror",
 		"Demonic Tutor",
 		"Desert",
+		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
 		"Dismember",
@@ -74,6 +75,7 @@ func generatedNames() []string {
 		"Embrace Oblivion",
 		"Evolution Sage",
 		"Experimental Augury",
+		"Exsanguinate",
 		"Ezuri, Stalker of Spheres",
 		"Far // Away",
 		"Farseek",
@@ -95,6 +97,7 @@ func generatedNames() []string {
 		"Gladecover Scout",
 		"Glistener Elf",
 		"Glorious Anthem",
+		"Gnat Miser",
 		"Grand Abolisher",
 		"Gravity Sphere",
 		"Grenzo, Havoc Raiser",
@@ -117,6 +120,7 @@ func generatedNames() []string {
 		"Ishai, Ojutai Dragonspeaker",
 		"Island",
 		"Jaheira, Friend of the Forest",
+		"Jin-Gitaxias, Core Augur",
 		"Karador, Ghost Chieftain",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
@@ -127,6 +131,7 @@ func generatedNames() []string {
 		"Kudo, King Among Bears",
 		"Lashwhip Predator",
 		"Lavinia, Azorius Renegade",
+		"Leyline of Sanctity",
 		"Light Up the Stage",
 		"Lightning Greaves",
 		"Liliana, Death's Majesty",
@@ -138,6 +143,7 @@ func generatedNames() []string {
 		"Lurrus of the Dream-Den",
 		"Magnificent End",
 		"Mana Leak",
+		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
 		"Mountain",
@@ -148,6 +154,7 @@ func generatedNames() []string {
 		"Nightmare",
 		"Norn's Decree",
 		"Nova Hellkite",
+		"Null Profusion",
 		"Nyxborn Rollicker",
 		"Omniscience",
 		"Opalescence",
@@ -158,8 +165,10 @@ func generatedNames() []string {
 		"Phyrexian Arena",
 		"Phyrexian Fleshgorger",
 		"Plains",
+		"Platinum Emperion",
 		"Ponder",
 		"Porcelain Legionnaire",
+		"Praetor's Counsel",
 		"Preordain",
 		"Raised by Giants",
 		"Reject Imperfection",
@@ -211,6 +220,7 @@ func generatedNames() []string {
 		"Training Grounds",
 		"Treasure Nabber",
 		"Trinisphere",
+		"True Believer",
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
 		"Typhoid Rats",
@@ -629,6 +639,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Desert"),
 		}, Oracle: "{T}: Add {C}.\n{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step."}, true
+	case "Devoted Druid":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Devoted Druid",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elf", "Druid"),
+			Toughness: 2,
+		}, Oracle: "{T}: Add {G}.\nPut a -1/-1 counter on this creature: Untap this creature."}, true
 	case "Diabolic Edict":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Diabolic Edict",
@@ -743,6 +761,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Exsanguinate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Exsanguinate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each opponent loses X life. You gain life equal to the life lost this way."}, true
 	case "Ezuri, Stalker of Spheres":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ezuri, Stalker of Spheres",
@@ -922,6 +946,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures you control get +1/+1."}, true
+	case "Gnat Miser":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Gnat Miser",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Rat", "Shaman"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Each opponent's maximum hand size is reduced by one."}, true
 	case "Grand Abolisher":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Grand Abolisher",
@@ -1091,6 +1124,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  3,
 		}, Oracle: "Tokens you control have \"{T}: Add {G}.\"\nChoose a Background (You can have a Background as a second commander.)"}, true
+	case "Jin-Gitaxias, Core Augur":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jin-Gitaxias, Core Augur",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 8},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Phyrexian", "Praetor"),
+			Power:      5,
+			Toughness:  4,
+		}, Oracle: "Flash\nAt the beginning of your end step, draw seven cards.\nEach opponent's maximum hand size is reduced by seven."}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -1184,6 +1227,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Leyline of Sanctity":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Leyline of Sanctity",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "If this card is in your opening hand, you may begin the game with it on the battlefield.\nYou have hexproof. (You can't be the target of spells or abilities your opponents control.)"}, true
 	case "Light Up the Stage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Light Up the Stage",
@@ -1291,6 +1340,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell unless its controller pays {3}."}, true
+	case "Melira, Sylvok Outcast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Melira, Sylvok Outcast",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scout"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect."}, true
 	case "Merfolk of the Pearl Trident":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Merfolk of the Pearl Trident",
@@ -1368,6 +1427,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 5,
 		}, Oracle: "Flying, haste\nWhen this creature enters, it deals 1 damage to target creature an opponent controls.\nWarp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"}, true
+	case "Null Profusion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Null Profusion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Skip your draw step.\nWhenever you play a card, draw a card.\nYour maximum hand size is two."}, true
 	case "Nyxborn Rollicker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Nyxborn Rollicker",
@@ -1438,6 +1503,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Plains"),
 		}, Oracle: "({T}: Add {W}.)"}, true
+	case "Platinum Emperion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Platinum Emperion",
+			ManaCost:  model.ManaCost{Generic: 8},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Golem"),
+			Power:     8,
+			Toughness: 8,
+		}, Oracle: "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)"}, true
 	case "Ponder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Ponder",
@@ -1453,6 +1527,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "({W/P} can be paid with either {W} or 2 life.)\nFirst strike"}, true
+	case "Praetor's Counsel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Praetor's Counsel",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 3}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Return all cards from your graveyard to your hand. Exile Praetor's Counsel. You have no maximum hand size for the rest of the game."}, true
 	case "Preordain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Preordain",
@@ -1857,6 +1937,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "As long as this artifact is untapped, each spell that would cost less than three mana to cast costs three mana to cast. (Additional mana in the cost may be paid with any color of mana or colorless mana. For example, a spell that would cost {1}{B} to cast costs {2}{B} to cast instead.)"}, true
+	case "True Believer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "True Believer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "You have shroud. (You can't be the target of spells or abilities.)"}, true
 	case "Trumpeting Carnosaur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Trumpeting Carnosaur",
@@ -2369,6 +2458,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Desert", Layout: "normal",
 			Faces: []string{"Desert"},
 		}, true
+	case "Devoted Druid":
+		return printed{
+			Name: "Devoted Druid", Layout: "normal",
+			Faces:         []string{"Devoted Druid"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Diabolic Edict":
 		return printed{
 			Name: "Diabolic Edict", Layout: "normal",
@@ -2481,6 +2577,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Exsanguinate":
+		return printed{
+			Name: "Exsanguinate", Layout: "normal",
+			Faces:         []string{"Exsanguinate"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Ezuri, Stalker of Spheres":
 		return printed{
@@ -2638,6 +2741,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Glorious Anthem"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Gnat Miser":
+		return printed{
+			Name: "Gnat Miser", Layout: "normal",
+			Faces:         []string{"Gnat Miser"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Grand Abolisher":
 		return printed{
@@ -2799,6 +2909,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Choose a background"},
 		}, true
+	case "Jin-Gitaxias, Core Augur":
+		return printed{
+			Name: "Jin-Gitaxias, Core Augur", Layout: "normal",
+			Faces:         []string{"Jin-Gitaxias, Core Augur"},
+			ManaValue:     10,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flash"},
+		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{
 			Name: "Karador, Ghost Chieftain", Layout: "normal",
@@ -2873,6 +2991,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Lavinia, Azorius Renegade"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Leyline of Sanctity":
+		return printed{
+			Name: "Leyline of Sanctity", Layout: "normal",
+			Faces:         []string{"Leyline of Sanctity"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Light Up the Stage":
 		return printed{
@@ -2960,6 +3085,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Melira, Sylvok Outcast":
+		return printed{
+			Name: "Melira, Sylvok Outcast", Layout: "normal",
+			Faces:         []string{"Melira, Sylvok Outcast"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Merfolk of the Pearl Trident":
 		return printed{
 			Name: "Merfolk of the Pearl Trident", Layout: "normal",
@@ -3031,6 +3163,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Haste", "Warp"},
+		}, true
+	case "Null Profusion":
+		return printed{
+			Name: "Null Profusion", Layout: "normal",
+			Faces:         []string{"Null Profusion"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Nyxborn Rollicker":
 		return printed{
@@ -3106,6 +3245,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Plains"},
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Platinum Emperion":
+		return printed{
+			Name: "Platinum Emperion", Layout: "normal",
+			Faces:     []string{"Platinum Emperion"},
+			ManaValue: 8,
+		}, true
 	case "Ponder":
 		return printed{
 			Name: "Ponder", Layout: "normal",
@@ -3120,6 +3265,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "Praetor's Counsel":
+		return printed{
+			Name: "Praetor's Counsel", Layout: "normal",
+			Faces:         []string{"Praetor's Counsel"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Preordain":
 		return printed{
@@ -3493,6 +3645,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Trinisphere", Layout: "normal",
 			Faces:     []string{"Trinisphere"},
 			ManaValue: 3,
+		}, true
+	case "True Believer":
+		return printed{
+			Name: "True Believer", Layout: "normal",
+			Faces:         []string{"True Believer"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Trumpeting Carnosaur":
 		return printed{

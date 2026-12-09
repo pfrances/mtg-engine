@@ -45,7 +45,7 @@ func All() []*model.OracleCard {
 		sinkIntoStupor(),
 		swordsToPlowshares(),
 		thrummingbird(),
-		reliquaryTower(), thoughtVessel(), curiosityCrafter(),
+		reliquaryTower(), thoughtVessel(), curiosityCrafter(), gnatMiser(), jinGitaxiasCoreAugur(), nullProfusion(), praetorsCounsel(), platinumEmperion(), exsanguinate(), meliraSylvokOutcast(), devotedDruid(), leylineOfSanctity(), trueBeliever(),
 		veneratedRotpriest(),
 		voidwingHybrid(),
 		vraskasFall(), vraskaBetrayalsSting(), turnToFrog(), bedrockTortoise(), biotransference(), sludgeMonster(), adeptWatershaper(),

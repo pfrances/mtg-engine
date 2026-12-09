@@ -49,6 +49,7 @@ Darksteel Myr
 Dauthi Horror
 Demonic Tutor
 Desert
+Devoted Druid
 Diabolic Edict
 Diplomatic Relations
 Dismember
@@ -64,6 +65,7 @@ Elmar, Ulvenwald Informant
 Embrace Oblivion
 Evolution Sage
 Experimental Augury
+Exsanguinate
 Ezuri, Stalker of Spheres
 Far // Away
 Farseek
@@ -85,6 +87,7 @@ Gigastorm Titan
 Gladecover Scout
 Glistener Elf
 Glorious Anthem
+Gnat Miser
 Grand Abolisher
 Gravity Sphere
 Grenzo, Havoc Raiser
@@ -107,6 +110,7 @@ Infinity Formula
 Ishai, Ojutai Dragonspeaker
 Island
 Jaheira, Friend of the Forest
+Jin-Gitaxias, Core Augur
 Karador, Ghost Chieftain
 Kavaron, Memorial World
 Kellogg, Dangerous Mind
@@ -117,6 +121,7 @@ Krosan Drover
 Kudo, King Among Bears
 Lashwhip Predator
 Lavinia, Azorius Renegade
+Leyline of Sanctity
 Light Up the Stage
 Lightning Greaves
 Liliana, Death's Majesty
@@ -128,6 +133,7 @@ Lunarch Veteran
 Lurrus of the Dream-Den
 Magnificent End
 Mana Leak
+Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
 Mountain
@@ -138,6 +144,7 @@ Necrogen Rotpriest
 Nightmare
 Norn's Decree
 Nova Hellkite
+Null Profusion
 Nyxborn Rollicker
 Omniscience
 Opalescence
@@ -148,8 +155,10 @@ Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
 Plains
+Platinum Emperion
 Ponder
 Porcelain Legionnaire
+Praetor's Counsel
 Preordain
 Raised by Giants
 Reject Imperfection
@@ -201,6 +210,7 @@ Toxic Deluge
 Training Grounds
 Treasure Nabber
 Trinisphere
+True Believer
 Trumpeting Carnosaur
 Turn to Frog
 Typhoid Rats

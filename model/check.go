@@ -314,6 +314,11 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkPermanentScope(r.Scope)
 	case DoesntUntap:
 		return checkPermanentScope(r.Scope)
+	case CantHaveCountersPut:
+		if m.Kind == 0 {
+			return errors.New("a rule about counters put without their kind") // 122.6
+		}
+		return checkPermanentScope(r.Scope)
 	case ActivationProhibition:
 		if m.Text == "" {
 			return errors.New("a prohibition of activating abilities without its text") // 602.5
@@ -331,13 +336,23 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about blocking that needs fewer than two blockers, which is none") // 702.111b
 		}
 		return checkPermanentScope(r.Scope)
-	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize:
+	case PlayerKeywords:
+		if m.Keywords == 0 || m.Keywords&^keywordsAPlayerCanHave != 0 {
+			return errors.New("a rule that gives players no keyword, or one other than hexproof and shroud, which targeting is the one thing to read for a player") // 702.11c, 702.18a
+		}
+		return checkSaysWhatItCovers(r.Scope)
+	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife:
+		return checkSaysWhatItCovers(r.Scope)
+	case CantGetCounters:
+		if m.Kind == 0 {
+			return errors.New("a rule about counters a player can't get without their kind") // 122.1
+		}
 		return checkSaysWhatItCovers(r.Scope)
 	}
 	return nil
 }
 
-// checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs) can't have the scope, if it can't: it is the permanents the rule is about,
+// checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs, counters put on them) can't have the scope, if it can't: it is the permanents the rule is about,
 // as the text of the ability indicates them (611.3a), so none (the rule is about every permanent) or a [Matching], which is its source with no zones if it is This (113.6).
 // TODO(#175): an ability that functions in another zone (cycling, channel) is about an object there, which this rejects.
 func checkPermanentScope(scope Scope) error {
@@ -357,11 +372,11 @@ func checkPermanentScope(scope Scope) error {
 }
 
 // checkSaysWhatItCovers returns why a static ability's rule that says itself what it covers has a scope, if it does: a rule about casting says it with its filter of the spells, the cards
-// or the lands, and the maximum hand size with its controller (402.2). A static ability's scope is about the battlefield (611.3a), so it covers no card that is cast or played
-// (601.3, 601.2f, 305.1), and a card that wrote one would silently do nothing.
+// or the lands, and a rule about players with its players (613.10). A static ability's scope is about the battlefield (611.3a), so it covers no card that is cast or played
+// (601.3, 601.2f, 305.1) and no player, and a card that wrote one would silently do nothing.
 func checkSaysWhatItCovers(scope Scope) error {
 	if scope != nil {
-		return errors.New("a static ability's rule about casting or the maximum hand size with a scope: it says itself what it covers") // 611.3a, 601.3, 402.2
+		return errors.New("a static ability's rule about casting or about players with a scope: it says itself what it covers") // 611.3a, 601.3, 613.10
 	}
 	return nil
 }
