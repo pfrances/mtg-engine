@@ -21,6 +21,7 @@ import (
 // Three engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
 // #134: a cast that [engine.Action.Payable] allowed was refused by paying with priority; it is fixed, and the agent counts the casts the game still refuses (refusedCasts).
 // #218: a spell whose additional cost sacrifices or chooses an object, as Embrace Oblivion's and Close Encounter's, was listed payable when there was none to name; it is fixed, and was most of refusedCasts.
+// #222 was the agent's: it chose targets whose total cost it couldn't pay, as Charix, the Raging Isle, which a spell targeting costs {2} more, and the game rightly refused the cast; it now asks [engine.Game.CastCost] first.
 
 const (
 	commanderPlayers     = 4
@@ -496,7 +497,8 @@ type playStats struct {
 	cloneActs          int // acts of the agent in the clones
 	answers            int // choices answered, those the chooser waited for
 	casts              int
-	refusedCasts       int   // casts the game refused though the agent chose them (#134)
+	refusedCasts       int   // casts the game refused though the agent chose them, their total cost payable as [engine.Game.CastCost] said (#134, #222)
+	unpayableChoices   int   // choices of a spell the agent dropped before casting, as [engine.Game.CastCost] said it couldn't pay their total cost (#222)
 	refusedAttacks     int   // declarations of attackers the game refused, which the agent then declared again without one of them or with none
 	refusedBlocks      int   // declarations of blockers the game refused, as one that gives a creature with menace one blocker: the agent then blocks with none
 	refusedLargerX     int   // spells and abilities the game refused with X larger than the least value, which the agent then chose again at the least
@@ -518,6 +520,7 @@ func (s *playStats) add(o playStats) {
 	s.answers += o.answers
 	s.casts += o.casts
 	s.refusedCasts += o.refusedCasts
+	s.unpayableChoices += o.unpayableChoices
 	s.refusedAttacks += o.refusedAttacks
 	s.refusedBlocks += o.refusedBlocks
 	s.refusedLargerX += o.refusedLargerX
@@ -615,6 +618,9 @@ const (
 	attackWalkerChance = 35 // for an attacker, when an opponent controls a planeswalker: to attack one of them rather than a player
 	blockChance        = 50 // for each block the creature it would block with is still free for
 )
+
+// chooseTries is how many times the agent makes the choices of a spell before it gives it up, when it can't pay the total cost of what it chose (#222).
+const chooseTries = 3
 
 // agentStream is the stream of the agent's source of randomness: any fixed one will do, the seed alone picks the game.
 const agentStream = 199
@@ -826,7 +832,7 @@ func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) b
 		return engine.ActivationOptions(g, p, act.Object, act.Ability, choices)
 	}
 	activate := func(choices engine.CastChoices) error { return g.ActivateAbility(p, act.Object, act.Ability, choices) }
-	done, err := a.put(g, p, act, options, activate)
+	done, err := a.put(g, p, act, options, func(engine.CastChoices) bool { return true }, activate) // no activation cost reads the targets (#222)
 	if done {
 		a.activated[playable{act.Object, act.Ability}] = true
 		a.stats.activations++
@@ -844,7 +850,11 @@ func (a *agent) cast(g *engine.Game, p engine.PlayerID, act engine.Action) bool 
 		cast = g.CastCommander
 	}
 	options := func(choices engine.CastChoices) engine.Options { return g.CastOptions(p, act.Object, choices) }
-	done, err := a.put(g, p, act, options, func(choices engine.CastChoices) error { return cast(p, act.Object, choices) })
+	payable := func(choices engine.CastChoices) bool {
+		total, err := g.CastCost(p, act.Object, choices)
+		return err != nil || total.Payable // a refusal is the cast's to return, and is counted
+	}
+	done, err := a.put(g, p, act, options, payable, func(choices engine.CastChoices) error { return cast(p, act.Object, choices) })
 	if done {
 		a.stats.casts++
 	}
@@ -857,7 +867,9 @@ func (a *agent) cast(g *engine.Game, p engine.PlayerID, act engine.Action) bool 
 // put has the player put the spell or ability of the action on the stack by do, with the choices made among its options, and reports whether it was put there,
 // or else the error of the game's refusal, rather than there being no legal choice. Its X, if its cost has one, is chosen at random up to half the permanents the player controls
 // above its least value; an X the game refuses, as one the player can't pay, is tried again at its least value.
-func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, do func(engine.CastChoices) error) (done bool, refusal error) {
+// Choices whose total cost the player can't pay, as payable tells before do, are made again: at the least X, then avoiding their targets where there are others, chooseTries times in all,
+// after which the player gives the action up, which the game didn't refuse (#222).
+func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, payable func(engine.CastChoices) bool, do func(engine.CastChoices) error) (done bool, refusal error) {
 	key := playable{act.Object, -1}
 	paid := 1             // the object of a spell's additional cost, if it has one
 	var xs engine.XValues // every value: only a spell's X is limited by the rules about casting
@@ -876,7 +888,8 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 			x = larger
 		}
 	}
-	for {
+	avoid := map[engine.Target]bool{} // the targets of choices the player couldn't pay for
+	for tries := 0; ; {
 		choices := engine.CastChoices{X: x}
 		if act.Kind == engine.ActionKindCast {
 			choices.Proposal = act.Proposal
@@ -885,10 +898,27 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 		if act.Kind == engine.ActionKindCast {
 			paid = min(len(o.Paid), paid)
 		}
-		other, ok := a.choose(g, p, o, paid, &choices)
+		other, ok := a.choose(g, p, o, paid, avoid, &choices)
 		if !ok {
 			a.failed[key] = true
 			return false, nil
+		}
+		if !payable(choices) {
+			a.stats.unpayableChoices++
+			if tries++; tries == chooseTries {
+				a.failed[key] = true
+				return false, nil
+			}
+			if x != least {
+				x = least
+				continue
+			}
+			for _, ts := range choices.Targets {
+				for _, t := range ts {
+					avoid[t] = true
+				}
+			}
+			continue
 		}
 		if err := do(choices); err != nil {
 			if x != least {
@@ -908,8 +938,8 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 }
 
 // choose chooses among the options of a spell or ability: as many modes as it needs or more, at random, for each target candidates at random, those that aren't the player's where there are any,
-// and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
-func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options, paid int, choices *engine.CastChoices) (other int, ok bool) {
+// of those the ones not to avoid where there are any, and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
+func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options, paid int, avoid map[engine.Target]bool, choices *engine.CastChoices) (other int, ok bool) {
 	need := max(options.Least, 1)
 	if len(options.Modes) < need || len(options.Paid) < paid {
 		return 0, false
@@ -932,6 +962,15 @@ func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options
 		for _, t := range m.Targets {
 			candidates := slices.Clone(t.Candidates)
 			a.rng.Shuffle(len(candidates), func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] })
+			slices.SortStableFunc(candidates, func(x, y engine.Target) int { // the ones to avoid last
+				switch {
+				case avoid[x] == avoid[y]:
+					return 0
+				case avoid[x]:
+					return 1
+				}
+				return -1
+			})
 			var targets []engine.Target
 			for _, c := range candidates {
 				if len(targets) < min(max(t.Least, 1), t.Most) && !a.mine(g, p, c) {
@@ -1097,6 +1136,100 @@ func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 	}
 }
 
+// TestAgentChoosesTargetsItCanPayFor checks that player 0, who casts Diplomatic Relations with three lands, listed payable at {2}{G}, targets another creature of player 1
+// rather than Charix, the Raging Isle, at which it would cost {4}{G}, and gives the cast up, with no refusal of the game counted, when Charix is the only one (#222).
+func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name      string
+		bears     bool // whether player 1 controls a creature besides Charix
+		wantCasts int
+		// The choices dropped as unpayable: at Charix, at most one a seed when the next targets the other creature, and every try when Charix is alone.
+		leastUnpayable, mostUnpayable int
+	}{
+		{name: "another_creature", bears: true, wantCasts: agentSeeds, leastUnpayable: 1, mostUnpayable: agentSeeds},
+		{name: "Charix_alone", wantCasts: 0, leastUnpayable: agentSeeds * chooseTries, mostUnpayable: agentSeeds * chooseTries},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
+			if tc.bears {
+				engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			}
+			for _, land := range []string{"Forest", "Mountain", "Mountain"} {
+				engine.PutOntoBattlefield(g, 0, land)
+			}
+			relations := engine.PutInHand(g, 0, "Diplomatic Relations")[0]
+			var cast engine.Action
+			for _, act := range g.Actions(0) {
+				if act.Kind == engine.ActionKindCast && act.Object == relations {
+					cast = act
+				}
+			}
+			if !cast.Payable {
+				t.Fatalf("Actions(0) = %+v, want a cast of Diplomatic Relations that is payable", g.Actions(0))
+			}
+
+			var total playStats
+			for seed := range uint64(agentSeeds) {
+				var stats playStats
+				a, c := newAgent(seed, &stats), g.Clone()
+				a.beginTurn(c) // what the game refuses is noted for the turn
+				a.cast(c, 0, cast)
+				total.add(stats)
+			}
+			if total.casts != tc.wantCasts || total.refusedCasts != 0 {
+				t.Errorf("casts over %d seeds = %d with %d refused, want %d and none refused, refusing %v", agentSeeds, total.casts, total.refusedCasts, tc.wantCasts, total.firstRefusal)
+			}
+			if n := total.unpayableChoices; n < tc.leastUnpayable || n > tc.mostUnpayable {
+				t.Errorf("choices dropped as unpayable over %d seeds = %d, want %d to %d", agentSeeds, n, tc.leastUnpayable, tc.mostUnpayable)
+			}
+		})
+	}
+}
+
+// TestAgentMakesAsManyChoicesWhateverTheX checks that player 0, who casts Shatterskull Smashing, {X}{R}{R}, with two Mountains and six creatures at Charix, the Raging Isle, the only creature of player 1,
+// at which it costs {2} more whatever X, drops chooseTries choices in each game, the X it chose first counted among them, and casts nothing (#222).
+func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for range 6 {
+		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	}
+	for range 2 {
+		engine.PutOntoBattlefield(g, 0, "Mountain")
+	}
+	engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
+	smashing := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
+	var cast engine.Action
+	for _, act := range g.Actions(0) {
+		if act.Kind == engine.ActionKindCast && act.Object == smashing {
+			cast = act
+		}
+	}
+	if !cast.Payable {
+		t.Fatalf("Actions(0) = %+v, want a cast of Shatterskull Smashing that is payable", g.Actions(0))
+	}
+
+	var total playStats
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		a, c := newAgent(seed, &stats), g.Clone()
+		a.beginTurn(c)
+		a.cast(c, 0, cast)
+		total.add(stats)
+	}
+	if total.casts != 0 || total.refusedCasts != 0 || total.unpayableChoices != agentSeeds*chooseTries {
+		t.Errorf("over %d seeds: casts = %d, refused = %d, choices dropped as unpayable = %d; want none cast, none refused and %d dropped",
+			agentSeeds, total.casts, total.refusedCasts, total.unpayableChoices, agentSeeds*chooseTries)
+	}
+}
+
 // TestAgentChoosesALargerX checks that player 0, who has Toxic Deluge in hand with mana and six creatures, casts it with an X above 0 in some games, and that the game accepts it (#199).
 func TestAgentChoosesALargerX(t *testing.T) {
 	t.Parallel()
@@ -1129,6 +1262,43 @@ func TestAgentChoosesALargerX(t *testing.T) {
 	}
 	if total.largerX == 0 {
 		t.Errorf("casts with X above 0 over %d seeds = %d, want some", agentSeeds, total.largerX)
+	}
+}
+
+// TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor checks that player 0, who has Stroke of Genius in hand with three Islands and six creatures, casts it in every game,
+// at X = 0 where the X it chose first is more than the Islands pay, with no refusal of the game counted (#222).
+func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for range 6 {
+		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	}
+	for range 3 {
+		engine.PutOntoBattlefield(g, 0, "Island")
+	}
+	stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
+	var cast engine.Action
+	for _, act := range g.Actions(0) {
+		if act.Kind == engine.ActionKindCast && act.Object == stroke {
+			cast = act
+		}
+	}
+	if !cast.Payable {
+		t.Fatalf("Actions(0) = %+v, want a cast of Stroke of Genius that is payable", g.Actions(0))
+	}
+
+	var total playStats
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		a, c := newAgent(seed, &stats), g.Clone()
+		a.beginTurn(c)
+		a.cast(c, 0, cast)
+		total.add(stats)
+	}
+	if total.casts != agentSeeds || total.refusedCasts != 0 || total.refusedLargerX != 0 || total.largerX != 0 {
+		t.Errorf("over %d seeds: casts = %d, refused = %d, with X above 0 = %d, refused with X above 0 = %d; want all cast at X = 0 and none refused",
+			agentSeeds, total.casts, total.refusedCasts, total.largerX, total.refusedLargerX)
 	}
 }
 
