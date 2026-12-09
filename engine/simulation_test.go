@@ -2,10 +2,13 @@ package engine_test
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"math/rand/v2"
+	"runtime/debug"
 	"slices"
+	"strings"
 	"testing"
 
 	"mtg-engine/cards"
@@ -609,6 +612,103 @@ func alive(g *engine.Game) (n int) {
 	return n
 }
 
+// The kinds of what goes wrong in a simulated game, each the first word of its fault: the daily simulation's reporter (cmd/simulation-report) titles its issues with it.
+const (
+	faultPanic         = "panic"          // the play panicked, as the check of the layer cache does on a stale table; the fault holds the stack
+	faultError         = "error"          // play returned an error
+	faultUnfinished    = "unfinished"     // more than one player is still in the game at simulationTurnCap: a loop, or an engine limit
+	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
+	faultDiverged      = "diverged"       // the game with clones played ahead came to another game than without them
+)
+
+// simulationRolloutEvery is how often the simulated games of the tests are cloned and the clone played ahead, in turns, as BenchmarkGame's clones variants do.
+const simulationRolloutEvery = 3
+
+// simulationFault is what went wrong in a simulated game: its kind, and what the test reports of it after the kind.
+type simulationFault struct {
+	kind   string
+	detail string
+}
+
+func (f simulationFault) String() string { return f.kind + ": " + f.detail }
+
+// simulatedRun is a play of a simulated game: the game as the play left it, what was done in it, and the panic or error that stopped the play, nil if it went to its end.
+type simulatedRun struct {
+	game    *engine.Game
+	stats   playStats
+	stopped *simulationFault
+}
+
+// simulatedGame is the game of a seed played twice by the agent, in a game that waits for each choice: alone, and with a clone played ahead every simulationRolloutEvery turns.
+type simulatedGame struct {
+	alone, withClones simulatedRun
+}
+
+// playSimulatedGame plays the game of the seed with the libraries, alone and then with clones; the game with clones isn't played if the game alone was stopped.
+func playSimulatedGame(tb testing.TB, seed uint64, libraries [][]string) simulatedGame {
+	tb.Helper()
+
+	run := func(variant string, rolloutEvery int) simulatedRun {
+		g := mustNewSimulatedGame(tb, seed, libraries, true)
+		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
+		stopped := played(variant, func() error { return s.play(g) })
+		return simulatedRun{game: g, stats: s.stats, stopped: stopped}
+	}
+	game := simulatedGame{alone: run("alone", 0)}
+	if game.alone.stopped == nil {
+		game.withClones = run(fmt.Sprintf("with a clone every %d turns", simulationRolloutEvery), simulationRolloutEvery)
+	}
+	return game
+}
+
+// played runs the play of the game, and returns what stopped it: a panic, recovered and reported with its stack, or the error the play returned; nil if it went to its end.
+func played(variant string, play func() error) (stopped *simulationFault) {
+	defer func() {
+		if r := recover(); r != nil {
+			stopped = &simulationFault{kind: faultPanic, detail: fmt.Sprintf("playing the game %s: %v\n%s", variant, r, debug.Stack())}
+		}
+	}()
+	if err := play(); err != nil {
+		return &simulationFault{kind: faultError, detail: fmt.Sprintf("playing the game %s: %v", variant, err)}
+	}
+	return nil
+}
+
+// faults returns what went wrong in the game: what stopped a play, the game alone's first, the other then left unjudged;
+// otherwise a game alone that didn't come to its end, a declaration of attackers refused in either play, and a game with clones that came to another game than alone.
+// Menace refuses declarations of blockers, which the agent then makes with none: only a refused declaration of attackers is a fault.
+func (sg simulatedGame) faults() []simulationFault {
+	for _, run := range []simulatedRun{sg.alone, sg.withClones} {
+		if run.stopped != nil {
+			return []simulationFault{*run.stopped}
+		}
+	}
+	var faults []simulationFault
+	if g := sg.alone.game; alive(g) > 1 {
+		faults = append(faults, simulationFault{kind: faultUnfinished, detail: fmt.Sprintf("%d players are still in the game alone on turn %d, want it to have come to an end", alive(g), g.Turn())})
+	}
+	if alone, clones := sg.alone.stats, sg.withClones.stats; alone.refusedAttacks != 0 || clones.refusedAttacks != 0 {
+		faults = append(faults, simulationFault{kind: faultRefusedAttack, detail: fmt.Sprintf("declarations of attackers refused = %d alone and %d with clones, want none, the first refusal being %v",
+			alone.refusedAttacks, clones.refusedAttacks, cmp.Or(alone.firstRefusal, clones.firstRefusal))})
+	}
+	if got, want := engine.Fingerprint(sg.withClones.game), engine.Fingerprint(sg.alone.game); got != want {
+		faults = append(faults, simulationFault{kind: faultDiverged, detail: fmt.Sprintf("the game with clones played ahead came to another game than alone on turn %d\n%s\nwant\n%s", sg.withClones.game.Turn(), got, want)})
+	}
+	return faults
+}
+
+// logFirstRefusals logs the first of what the game refused of the agent's choices in each play, which isn't a fault (see playStats.refusedCasts) but a lead.
+func logFirstRefusals(tb testing.TB, game simulatedGame) {
+	tb.Helper()
+
+	if err := game.alone.stats.firstRefusal; err != nil {
+		tb.Logf("alone, the game refused: %v", err)
+	}
+	if err := game.withClones.stats.firstRefusal; err != nil {
+		tb.Logf("with clones, the game refused: %v", err)
+	}
+}
+
 // The agent's policy, in percent: how likely it is to act when it may, and to send a creature to combat (#199).
 const (
 	actAtSorcerySpeed  = 85 // in its main phase with the stack empty; it passes otherwise, keeping its mana for the other players' turns
@@ -1014,25 +1114,17 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	}
 
 	const seed = 28 // a game that casts, activates, attacks and blocks and is won by damage
-	libraries := mustSimulatedLibraries(t, 2, 40)
-	play := func(rolloutEvery int) (*engine.Game, playStats) {
-		g := mustNewSimulatedGame(t, seed, libraries, true)
-		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
-		if err := s.play(g); err != nil {
-			t.Fatalf("play() with a clone every %d turns returned unexpected error: %v", rolloutEvery, err)
-		}
-		if s.stats.firstRefusal != nil {
-			t.Logf("with a clone every %d turns, the game refused: %v", rolloutEvery, s.stats.firstRefusal)
-		}
-		return g, s.stats
+	game := playSimulatedGame(t, seed, mustSimulatedLibraries(t, 2, 40))
+	logFirstRefusals(t, game)
+	faults := game.faults()
+	for _, f := range faults {
+		t.Error(f)
+	}
+	if len(faults) > 0 {
+		t.FailNow() // what follows reads a game played to its end
 	}
 
-	alone, own := play(0)
-	g, stats := play(3)
-
-	if alive(g) > 1 {
-		t.Fatalf("%d players are still in the game on turn %d, want it to have come to an end", alive(g), g.Turn())
-	}
+	g, own, stats := game.withClones.game, game.alone.stats, game.withClones.stats
 	if _, won := g.Winner(); !won {
 		t.Errorf("the game ended in a draw, want a winner")
 	}
@@ -1053,18 +1145,11 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 			t.Errorf("the game without clones played no %s, want some", kind.name)
 		}
 	}
-	// Menace refuses declarations of blockers, which the agent then makes with none: only a refused declaration of attackers is a fault.
-	if own.refusedAttacks != 0 || stats.refusedAttacks != 0 {
-		t.Errorf("declarations of attackers refused = %d alone and %d with clones, want none, the first refusal being %v", own.refusedAttacks, stats.refusedAttacks, cmp.Or(own.firstRefusal, stats.firstRefusal))
-	}
 	if stats.clones == 0 || stats.cloneActs == 0 {
 		t.Errorf("played %d clones for %d acts, want some", stats.clones, stats.cloneActs)
 	}
 	if stats.answers == 0 {
 		t.Errorf("answered %d choices, want the game to have waited for some", stats.answers)
-	}
-	if got, want := engine.Fingerprint(g), engine.Fingerprint(alone); got != want {
-		t.Errorf("the game with clones played ahead came to\n%s, want what it comes to without them\n%s", got, want)
 	}
 }
 
@@ -1339,4 +1424,83 @@ func lostByDamage(g *engine.Game) bool {
 		}
 	}
 	return false
+}
+
+// TestSimulatedGameFaults gives the checks of a simulated game plays of every kind, and checks the kinds of the faults it reports,
+// the first word of each, which the daily simulation's reporter (cmd/simulation-report) titles its issues with.
+func TestSimulatedGameFaults(t *testing.T) {
+	t.Parallel()
+
+	// won is a game that player 0 has won, the other players having no life left; won again is the same game, and another one that player 0 has won with a creature more.
+	won := func(t *testing.T) *engine.Game {
+		t.Helper()
+
+		g := mustNewGameInMainPhase(t)
+		for p := engine.PlayerID(1); p < engine.PlayerID(g.PlayerCount()); p++ {
+			engine.SetLife(g, p, 0)
+		}
+		engine.PerformStateBasedActions(g)
+		return g
+	}
+	wonWithACreature := func(t *testing.T) *engine.Game {
+		t.Helper()
+
+		g := won(t)
+		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		return g
+	}
+	stopped := &simulationFault{kind: faultError, detail: "playing the game: refused"}
+
+	for _, test := range []struct {
+		name              string
+		alone, withClones func(*testing.T) *engine.Game
+		aloneStats        playStats
+		clonesStats       playStats
+		aloneStopped      *simulationFault
+		clonesStopped     *simulationFault
+		want              []string
+	}{
+		{name: "sound", alone: won, withClones: won},
+		{name: "unfinished", alone: mustNewGameInMainPhase, withClones: mustNewGameInMainPhase, want: []string{faultUnfinished}},
+		{name: "refused_attack_alone", alone: won, withClones: won, aloneStats: playStats{refusedAttacks: 1}, want: []string{faultRefusedAttack}},
+		{name: "refused_attack_with_clones", alone: won, withClones: won, clonesStats: playStats{refusedAttacks: 2}, want: []string{faultRefusedAttack}},
+		{name: "refused_blocks", alone: won, withClones: won, aloneStats: playStats{refusedBlocks: 1}},
+		{name: "diverged", alone: won, withClones: wonWithACreature, want: []string{faultDiverged}},
+		{name: "unfinished_and_diverged", alone: mustNewGameInMainPhase, withClones: won, want: []string{faultUnfinished, faultDiverged}},
+		{name: "stopped_alone", alone: mustNewGameInMainPhase, withClones: won, aloneStopped: stopped, want: []string{faultError}},
+		{name: "stopped_with_clones", alone: mustNewGameInMainPhase, withClones: won, clonesStopped: stopped, want: []string{faultError}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			game := simulatedGame{
+				alone:      simulatedRun{game: test.alone(t), stats: test.aloneStats, stopped: test.aloneStopped},
+				withClones: simulatedRun{game: test.withClones(t), stats: test.clonesStats, stopped: test.clonesStopped},
+			}
+			var got []string
+			for _, f := range game.faults() {
+				got = append(got, f.kind)
+			}
+			if !slices.Equal(got, test.want) {
+				t.Errorf("faults() of kinds %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+// TestPlayedStops checks what stops the play of a simulated game: a panic, recovered and reported with the stack of the function that panicked, or an error; and nothing for a game played to its end.
+func TestPlayedStops(t *testing.T) {
+	t.Parallel()
+
+	panicking := func() error { panic("a stale cache") } //nolint:forbidigo // the panic the test recovers
+	if got := played("alone", panicking); got == nil || got.kind != faultPanic || !strings.Contains(got.detail, "TestPlayedStops") {
+		t.Errorf("played(a panicking play) = %+v, want a fault of kind %q with the stack of TestPlayedStops", got, faultPanic)
+	}
+	failing := func() error { return errors.New("the game neither ended nor let a player act") }
+	if got := played("alone", failing); got == nil || got.kind != faultError {
+		t.Errorf("played(a play that returns an error) = %+v, want a fault of kind %q", got, faultError)
+	}
+	if got := played("alone", func() error { return nil }); got != nil {
+		t.Errorf("played(a play to the end) = %+v, want nil", got)
+	}
 }
