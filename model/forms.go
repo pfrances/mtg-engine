@@ -52,14 +52,11 @@ type CastForm struct {
 // Forms returns the forms the card may have besides its own characteristics.
 func (c *OracleCard) Forms() []CastForm { return slices.Clone(c.forms) }
 
-// CastAsItself reports whether the card may be cast with its own characteristics: a split card is cast as one half or both (709.3, 702.102a).
-func (c *OracleCard) CastAsItself() bool { return !c.split }
-
 // Adventurer returns the adventurer card (716.1): the card, and the Adventure, an instant or sorcery with the subtype Adventure,
 // which it may be cast as (716.3).
 func Adventurer(card, adventure *OracleCard) *OracleCard {
 	a := adventure.faces[0]
-	c := &OracleCard{faces: slices.Concat(card.faces, adventure.faces), forms: []CastForm{{Name: Form(a.Name), Values: a, Kind: FormKindAdventure}}}
+	c := &OracleCard{faces: slices.Concat(card.faces, adventure.faces), forms: []CastForm{{Name: Form(a.Name), Values: a, Kind: FormKindAdventure}}, layout: LayoutAdventurer}
 	if !a.Subtypes.Has(SubtypeAdventure) || !a.isSpell {
 		c.err = errors.New("an Adventure that isn't an instant or sorcery Adventure") // 716.2a
 	}
@@ -85,7 +82,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 			both.Abilities = []Ability{SpellAbility{Effect: Fuse(ls, rs)}}
 		}
 	}
-	c := &OracleCard{faces: []CopiableValues{both, l, r}, split: true, forms: []CastForm{{Name: Form(l.Name), Values: l, Kind: FormKindHalf}, {Name: Form(r.Name), Values: r, Kind: FormKindHalf}}}
+	c := &OracleCard{faces: []CopiableValues{both, l, r}, layout: LayoutSplit, forms: []CastForm{{Name: Form(l.Name), Values: l, Kind: FormKindHalf}, {Name: Form(r.Name), Values: r, Kind: FormKindHalf}}}
 	if fuse {
 		c.forms = append(c.forms, CastForm{Name: FormFused, Values: both, Kind: FormKindFused})
 	}
@@ -101,7 +98,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 // A face that is a land is a form that can't be cast, as the engine lists the forms (305.9); a front face that is a land can't be cast as the card itself either.
 func ModalDFC(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
-	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: Form(b.Name), Values: b, Kind: FormKindModalBack}}, err: cmp.Or(front.err, back.err)}
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: Form(b.Name), Values: b, Kind: FormKindModalBack}}, layout: LayoutModalDFC, err: cmp.Or(front.err, back.err)}
 }
 
 // NonmodalDFC returns the nonmodal double-faced card (712.2) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
@@ -110,7 +107,7 @@ func ModalDFC(front, back *OracleCard) *OracleCard {
 // but its front face's mana value (712.6b, 712.6d, 202.3b).
 func NonmodalDFC(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
-	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: Form(b.Name), Values: b, Kind: FormKindTransformedBack}}, err: cmp.Or(front.err, back.err)}
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: Form(b.Name), Values: b, Kind: FormKindTransformedBack}}, layout: LayoutNonmodalDFC, err: cmp.Or(front.err, back.err)}
 }
 
 // Disturb returns "Disturb [cost]" (702.146a): "You may cast this card transformed from your graveyard by paying [cost] rather than its mana cost",
@@ -124,7 +121,7 @@ func Disturb(cost Cost) CastPermission {
 func Prototype(card *OracleCard, cost ManaCost, power, toughness int) *OracleCard {
 	v := card.faces[0]
 	v.ManaCost, v.Power, v.Toughness = cost, power, toughness
-	return &OracleCard{faces: card.faces, forms: []CastForm{{Name: FormPrototype, Values: v, Kind: FormKindPrototype}}, err: card.err}
+	return &OracleCard{faces: card.faces, forms: []CastForm{{Name: FormPrototype, Values: v, Kind: FormKindPrototype}}, layout: LayoutPrototype, err: card.err}
 }
 
 // Fuse returns the effect of a fused split spell: the left half's instructions, then the right half's (702.102d), with the targets of both, in order.

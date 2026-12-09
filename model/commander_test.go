@@ -18,17 +18,24 @@ const (
 	teferi                  = "Teferi, Time Raveler"
 )
 
+// oracleCardNamed returns the card of the catalog whose front face has the name.
+func oracleCardNamed(t *testing.T, name string) *model.OracleCard {
+	t.Helper()
+
+	for _, c := range cards.All() {
+		if c.Front().Name == name {
+			return c
+		}
+	}
+	t.Fatalf("cards.All() holds no card named %s", name)
+	return nil
+}
+
 // cardNamed returns the copiable values of the front face of the named card.
 func cardNamed(t *testing.T, name string) model.CopiableValues {
 	t.Helper()
 
-	for _, c := range cards.All() {
-		if front := c.Front(); front.Name == name {
-			return front
-		}
-	}
-	t.Fatalf("cards.All() holds no card named %s", name)
-	return model.CopiableValues{}
+	return oracleCardNamed(t, name).Front()
 }
 
 // TestRule903_3_CommanderRuleBrokenNamesTheRuleACardBreaks checks 903.3, 903.12c and 702.124k: a card that can't be a commander breaks 903.3, or 903.12c in a Brawl game,

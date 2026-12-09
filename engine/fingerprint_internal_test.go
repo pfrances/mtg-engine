@@ -32,7 +32,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.counter":              "kind n",
 	"engine.counterStamp":        "kind at",
 	"engine.card":                "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
-	"engine.entry":               "face -forms -castAsItself",
+	"engine.entry":               "face -forms -layout",
 	"engine.face":                "CopiableValues -abilities -keywords watchesItself -additional -layeredIn -controls -grantsTriggers -becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
 	"model.ManaAbility":          "-Cost Kind Mana Damage",

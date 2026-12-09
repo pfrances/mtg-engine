@@ -41,10 +41,10 @@ type face struct {
 type entry struct {
 	face
 
-	// forms are the forms it may have besides its own characteristics (601.3e, 712.6), and castAsItself reports whether it may be cast as itself too,
+	// forms are the forms it may have besides its own characteristics (601.3e, 712.6), and layout is the kind of card it is, which says whether it may be cast as itself too,
 	// which a split card may not (709.3).
-	forms        []formFace
-	castAsItself bool
+	forms  []formFace
+	layout model.Layout
 }
 
 // faces returns the faces the card may have up, its own and those of its forms.

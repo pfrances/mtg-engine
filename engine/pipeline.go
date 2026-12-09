@@ -396,7 +396,7 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 func (g *Game) formsFrom(id ObjectID) []model.Form {
 	e := g.cards[g.objects[id].card].entry
 	var forms []model.Form
-	if e.castAsItself {
+	if e.layout.CastAsItself() {
 		forms = append(forms, "")
 	}
 	for _, f := range e.forms {
