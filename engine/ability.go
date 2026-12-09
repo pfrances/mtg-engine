@@ -126,7 +126,10 @@ func keywordsOf(def abilityDef) KeywordSet {
 // compileStaticAbility returns the static ability, which functions in the zones it says, or the usual ones (113.6), or everywhere if it is characteristic-defining (113.6a).
 func compileStaticAbility(a model.Static, usual model.ZoneSet) *staticDef {
 	c := a.Effect
-	s := &staticDef{rules: c.Rules, replacements: c.Replacements, zones: cmp.Or(a.Zones, usual), cda: a.CharacteristicDefining}
+	s := &staticDef{rules: c.Rules, zones: cmp.Or(a.Zones, usual), cda: a.CharacteristicDefining}
+	for _, r := range c.Replacements {
+		s.replacements = append(s.replacements, r.Effect)
+	}
 	if s.cda {
 		s.zones = model.EveryZone
 	}

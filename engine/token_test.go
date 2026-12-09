@@ -64,7 +64,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 	field := model.Permanent(model.CopiableValues{
 		Name: slowing, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ReplacementEffect{model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
 				Text: "Creatures enter tapped.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
@@ -73,7 +73,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 					m.Tapped = true
 					return m
 				},
-			}}}},
+			}}}}},
 		},
 	})
 	for _, tc := range []struct {

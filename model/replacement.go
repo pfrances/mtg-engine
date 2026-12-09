@@ -141,5 +141,5 @@ func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replace
 // functioning in the zones, or the usual ones for none (113.6).
 func itsOwn(zones ZoneSet, r Replacement) Static {
 	r.This = true
-	return Static{Zones: zones, Effect: Continuous{Replacements: []ReplacementEffect{r}}}
+	return Static{Zones: zones, Effect: Continuous{Replacements: []ScopedReplacement{{Effect: r}}}}
 }

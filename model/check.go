@@ -232,7 +232,10 @@ func (c *Continuous) checkStatic() error {
 		}
 	}
 	for _, r := range c.Replacements {
-		if err := checkReplacementEffect(r); err != nil {
+		if r.Affected != nil {
+			return errors.New("a static ability's replacement effect that names the objects it is about, which it says itself through what it applies to") // 604.2
+		}
+		if err := checkReplacementEffect(r.Effect); err != nil {
 			return err
 		}
 	}
@@ -273,7 +276,7 @@ func (s Static) checkZones(usual ZoneSet) error {
 	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) {
 		return errors.New("a static ability that functions off the battlefield and modifies other objects than its own") // 113.6b
 	}
-	if len(s.Effect.Rules) > 0 || slices.ContainsFunc(s.Effect.Replacements, watchesOthers) {
+	if len(s.Effect.Rules) > 0 || slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesOthers(r.Effect) }) {
 		return errors.New("a static ability that functions off the battlefield with rules modifications, or replacement effects that watch other objects than its own") // 113.6b
 	}
 	return nil
@@ -428,7 +431,7 @@ func checkGrantedStatic(s Static) error {
 		case LoseAll, AddKeywords, LoseKeywords, AddEnchant, ModifyPT:
 		}
 	}
-	if slices.ContainsFunc(s.Effect.Replacements, watchesItself) {
+	if slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesItself(r.Effect) }) {
 		// TODO(#154): the engine's summary of each generation would count a granted replacement that watches its own object, so that it finds one without reading the object's characteristics on every zone change.
 		return errors.New("a grant of a replacement effect that watches its own object's zone changes, which the engine looks for among its card's abilities only") // 113.6h, 614.12
 	}
