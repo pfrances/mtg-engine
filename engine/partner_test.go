@@ -279,8 +279,8 @@ func TestRule702_124c_TheColorIdentityOfAPairIsTheCombinedOfBoth(t *testing.T) {
 }
 
 // TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersItsOwnerOwns checks 903.8, 903.3: the Background that is the second commander of a player is cast
-// from the command zone like a commander that is a creature, and Raised by Giants, "Commander creatures you own have base power and toughness 10/10", makes the player's commander
-// creature 10/10, but not their other creatures nor the commander creature of another player.
+// from the command zone like a commander that is a creature, and Raised by Giants, "Commander creatures you own have base power and toughness 10/10 and are Giants in addition
+// to their other types", makes the player's commander creature a 10/10 Giant, but not their other creatures nor the commander creature of another player.
 func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersItsOwnerOwns(t *testing.T) {
 	t.Parallel()
 
@@ -288,8 +288,9 @@ func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersIts
 		name                     string
 		target                   func(commander, bears, othersCommander engine.ObjectID) engine.ObjectID
 		wantPower, wantToughness int
+		wantGiant                bool
 	}{
-		{name: "own_commander_creature", target: func(commander, _, _ engine.ObjectID) engine.ObjectID { return commander }, wantPower: 10, wantToughness: 10},
+		{name: "own_commander_creature", target: func(commander, _, _ engine.ObjectID) engine.ObjectID { return commander }, wantPower: 10, wantToughness: 10, wantGiant: true},
 		{name: "own_creature_that_is_no_commander", target: func(_, bears, _ engine.ObjectID) engine.ObjectID { return bears }, wantPower: 2, wantToughness: 2},
 		{name: "commander_creature_of_another_player", target: func(_, _, othersCommander engine.ObjectID) engine.ObjectID { return othersCommander }, wantPower: 4, wantToughness: 4},
 	}
@@ -306,6 +307,9 @@ func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersIts
 			id := tc.target(commander, bears, othersCommander)
 			if power, toughness := g.Power(id), g.Toughness(id); power != tc.wantPower || toughness != tc.wantToughness {
 				t.Errorf("power and toughness = %d/%d, want %d/%d", power, toughness, tc.wantPower, tc.wantToughness)
+			}
+			if got := engine.HasSubtype(g, id, "Giant"); got != tc.wantGiant {
+				t.Errorf("HasSubtype(Giant) = %t, want %t", got, tc.wantGiant)
 			}
 		})
 	}
