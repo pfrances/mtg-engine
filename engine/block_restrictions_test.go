@@ -240,3 +240,87 @@ func TestRule702_9b_ACreatureThatLostFlyingOrMenaceCanBeBlockedByASingleCreature
 		})
 	}
 }
+
+// TestRule702_28b_ShadowCanBeBlockedOnlyByCreaturesWithShadow checks 702.28b, 509.1b: a creature with shadow, as Dauthi Horror, can't be blocked by creatures without shadow,
+// and can be blocked by one with it.
+func TestRule702_28b_ShadowCanBeBlockedOnlyByCreaturesWithShadow(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		blocker string
+		wantErr error
+	}{
+		{name: "without_shadow", blocker: "Grizzly Bears", wantErr: engine.ErrCantBlock},
+		{name: "with_shadow", blocker: "Dauthi Horror"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			dauthi := engine.PutOntoBattlefield(g, 0, "Dauthi Horror")
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: dauthi, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: dauthi}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking Dauthi Horror) error = %v, want %v", tc.blocker, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// TestRule702_28b_ShadowCantBlockACreatureWithoutShadow checks 702.28b, 509.1b: a creature without shadow can't be blocked by creatures with shadow, so Dauthi Horror can't block Grizzly Bears.
+func TestRule702_28b_ShadowCantBlockACreatureWithoutShadow(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	dauthi := engine.PutOntoBattlefield(g, 1, "Dauthi Horror")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make (509.1b)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+
+	err := g.DeclareBlockers(1, []engine.Block{{Blocker: dauthi, Attacker: bears}})
+	if !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(1, Dauthi Horror blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
+	}
+}
+
+// TestRule509_1b_EvasionAbilitiesAreCumulative checks 509.1b, 702.28b: Dauthi Horror can't be blocked by creatures without shadow and can't be blocked by white creatures either,
+// so Soltari Foot Soldier, a white creature with shadow, can't block it, and Dauthi Horror, a black one, can (Dauthi Horror's ruling of 2021-03-19).
+func TestRule509_1b_EvasionAbilitiesAreCumulative(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		blocker string
+		wantErr error
+	}{
+		{name: "white_creature_with_shadow", blocker: "Soltari Foot Soldier", wantErr: engine.ErrCantBlock},
+		{name: "black_creature_with_shadow", blocker: "Dauthi Horror"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			dauthi := engine.PutOntoBattlefield(g, 0, "Dauthi Horror")
+			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
+			engine.PutOntoBattlefield(g, 1, "Dauthi Horror") // so player 1 has a declaration to make (509.1b), in every row
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: dauthi, Defender: 1})
+			passAll(g)
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: dauthi}})
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %s blocking Dauthi Horror) error = %v, want %v", tc.blocker, err, tc.wantErr)
+			}
+		})
+	}
+}

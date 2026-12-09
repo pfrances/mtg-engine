@@ -83,6 +83,7 @@ const (
 	KeywordHexproofFrom         = model.KeywordHexproofFrom
 	KeywordToxic                = model.KeywordToxic
 	KeywordWard                 = model.KeywordWard
+	KeywordShadow               = model.KeywordShadow
 	KeywordShroud               = model.KeywordShroud
 	KeywordIndestructible       = model.KeywordIndestructible
 	KeywordCompleated           = model.KeywordCompleated

@@ -469,6 +469,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dauthi Horror": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Demonic Tutor": {
 		"commander": "legal",
 		"legacy": "banned",
@@ -1628,6 +1638,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Soltari Foot Soldier": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Sophina, Spearsage Deserter": {
 		"commander": "legal",
