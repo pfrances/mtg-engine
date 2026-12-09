@@ -13,7 +13,7 @@ func shatterskullSmashing() *model.OracleCard {
 	smashing := model.Sorcery(model.CopiableValues{
 		Name: "Shatterskull Smashing", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, X: 1},
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(creatureOrPlaneswalker()),
 				func(ctx model.Ctx, targets []model.ObjectID) {
 					damage := ctx.X()
 					if damage >= 6 {

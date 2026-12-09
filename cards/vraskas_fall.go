@@ -9,7 +9,7 @@ func vraskasFall() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				opponents := ctx.Opponents()
-				ctx.SacrificeChosen(1, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}, opponents...)
+				ctx.SacrificeChosen(1, creatureOrPlaneswalker(), opponents...)
 				ctx.GetCounters(model.CounterKindPoison, 1, opponents...)
 			})},
 		},

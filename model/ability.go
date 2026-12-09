@@ -66,7 +66,7 @@ func (NoMaximumHandSize) isRulesMod() {}
 func (SpellCostEffect) isRulesMod() {} // 601.2f, 613.11
 func (TotalCostEffect) isRulesMod() {} // 601.2f, 613.11
 
-// ReplacementEffect is a replacement effect a static ability generates (614.1): [Replacement] for a zone change, [CounterReplacement] for counters put,
+// ReplacementEffect is a replacement effect (614.1), of a static ability or of a resolution ([ScopedReplacement]): [Replacement] for a zone change, [CounterReplacement] for counters put,
 // [ProliferateReplacement] for a player proliferating.
 //
 //sumtype:decl

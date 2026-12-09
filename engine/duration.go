@@ -131,13 +131,13 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
 //
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
-// every object of the effect has ceased to exist, and every rule it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
+// every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
 // It runs before anything else of [Game.settle] reads the table of the battlefield ([Game.battlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
-//   - An effect that has a rule with no scope, or a [model.Matching] one, is never dropped: it may apply to objects that don't exist yet.
+//   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
 //     That can't leave what [Game.summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
-//     a Matching included (611.2c), so only an effect that combines modifications with such a rule and lasts until the end of the game could. No catalog card does.
+//     a Matching included (611.2c), so only an effect that combines modifications with such a rule or replacement and lasts until the end of the game could. No catalog card does.
 //   - It drops an effect whole, never a part of one, which keeps the ids of the rules of an effect stable: a permission cast through and the number of spells cast through it name them ([ruleRef]).
 //     TODO(#123): ending a part by itself (611.2c, "determined independently") comes with the first card that has a live part beside a dead one,
 //     and then needs rule ids that stay stable as parts are pruned.
@@ -155,7 +155,7 @@ func (g *Game) endAt(m moment) {
 	defer g.endSimultaneous()
 	if m.kind == momentBatchCloses {
 		var dropped bool
-		g.effects, dropped = compact(g.effects, func(e *effect) bool { return g.noneLeft(e.objects, e.rules) })
+		g.effects, dropped = compact(g.effects, g.noneLeft)
 		if dropped {
 			g.layersChanged()
 		}
@@ -183,15 +183,21 @@ func (g *Game) endAt(m moment) {
 	g.designations, _ = compact(g.designations, func(d *designation) bool { return d.until.at(m) })
 }
 
-// noneLeft reports whether nothing is left of an effect with the objects and the rules: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, and every rule is about
-// objects that have, a [model.TheseObjects] of them. A rule that has no scope, or a [model.Matching] one, is about objects that may come to exist, so something is left.
-func (g *Game) noneLeft(objects []ObjectID, rules []model.ScopedRulesMod) bool {
-	if slices.ContainsFunc(objects, g.exists) {
+// noneLeft reports whether nothing is left of the effect: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, every rule is about objects that have,
+// a [model.TheseObjects] of them, and so is every replacement effect, whose Affected is. A rule that has no scope, or a [model.Matching] one, and a replacement effect with no Affected,
+// are about objects that may come to exist, so something is left. [Game.create] asks it of the effect it has built, and [Game.endAt] of those it stores, so that the two agree.
+func (g *Game) noneLeft(e *effect) bool {
+	if slices.ContainsFunc(e.objects, g.exists) {
 		return false
 	}
-	for _, r := range rules {
+	for _, r := range e.rules {
 		these, ok := r.Scope.(model.TheseObjects)
 		if !ok || slices.ContainsFunc(these, g.exists) {
+			return false
+		}
+	}
+	for _, r := range e.replacements {
+		if r.Affected == nil || slices.ContainsFunc(r.Affected, g.exists) {
 			return false
 		}
 	}
@@ -199,7 +205,7 @@ func (g *Game) noneLeft(objects []ObjectID, rules []model.ScopedRulesMod) bool {
 }
 
 // compact removes from the slice the elements that end says end, keeping the order of the others, and reports whether it removed any.
-// It differs from [slices.DeleteFunc] in that ends takes a pointer, so that no element, an effect of about fifteen words, is copied for each call, and in that it reports whether it removed any.
+// It differs from [slices.DeleteFunc] in that ends takes a pointer, so that no element, an effect of some twenty words, is copied for each call, and in that it reports whether it removed any.
 func compact[T any](s []T, ends func(*T) bool) ([]T, bool) {
 	n := 0
 	for i := range s {

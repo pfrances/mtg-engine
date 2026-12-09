@@ -66,15 +66,19 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.combat":                  "declaring attacks blocks removed damageStep struckFirst",
 	"engine.Attack":                  "Attacker Defender Planeswalker",
 	"engine.Block":                   "Blocker Attacker",
-	"engine.beforeEvent":             "statics own battlefield",
+	"engine.beforeEvent":             "statics own resolutions battlefield",
 	"engine.pendingTrigger":          "TriggeredAbility controller -ability",
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
 	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"engine.effect":                  "id timestamp source you objects parts rules until",
+	"engine.effect":                  "id timestamp source you objects parts rules replacements until",
 	"engine.duration":                "point player turn -asLongAs",
 	"engine.designation":             "kind holder by until",
 	"model.ScopedRulesMod":           "Scope Mod",
+	"model.ScopedReplacement":        "Affected Effect",
+	"engine.resolutionReplacement":   "affected r",
+	"model.CounterReplacement":       "Text -Applies -Modify",
+	"model.ProliferateReplacement":   "Text -Applies -Modify",
 	"engine.spellCast":               "player spell via",
 	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
 		"AttachedTo",
@@ -167,7 +171,8 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[loseAll](), reflect.TypeFor[addKeywords](), reflect.TypeFor[grant](),
 		reflect.TypeFor[addEnchant](), reflect.TypeFor[setPT](), reflect.TypeFor[modifyPT](),
 	},
-	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
+	reflect.TypeFor[model.Scope]():             {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
+	reflect.TypeFor[model.ReplacementEffect](): {reflect.TypeFor[model.Replacement](), reflect.TypeFor[model.CounterReplacement](), reflect.TypeFor[model.ProliferateReplacement]()},
 	reflect.TypeFor[model.Ability](): {
 		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
 		reflect.TypeFor[model.SpellAbility](), reflect.TypeFor[model.ParameterizedKeyword](),
@@ -243,12 +248,13 @@ func TestFingerprintKnowsEveryVariant(t *testing.T) {
 	t.Parallel()
 
 	sealed := map[reflect.Type]struct{ dir, method string }{
-		reflect.TypeFor[model.Event]():    {"../model", "kind"},
-		reflect.TypeFor[mod]():            {".", "layer"},
-		reflect.TypeFor[model.Scope]():    {"../model", "isScope"},
-		reflect.TypeFor[model.RulesMod](): {"../model", "isRulesMod"},
-		reflect.TypeFor[model.Ability]():  {"../model", "isAbility"},
-		reflect.TypeFor[model.Mod]():      {"../model", "isMod"},
+		reflect.TypeFor[model.Event]():             {"../model", "kind"},
+		reflect.TypeFor[mod]():                     {".", "layer"},
+		reflect.TypeFor[model.Scope]():             {"../model", "isScope"},
+		reflect.TypeFor[model.RulesMod]():          {"../model", "isRulesMod"},
+		reflect.TypeFor[model.ReplacementEffect](): {"../model", "isReplacementEffect"},
+		reflect.TypeFor[model.Ability]():           {"../model", "isAbility"},
+		reflect.TypeFor[model.Mod]():               {"../model", "isMod"},
 	}
 	for iface, by := range sealed {
 		want := mustImplementers(t, by.dir, by.method)

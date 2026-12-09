@@ -17,7 +17,7 @@ package model
 // that apply to the same event are applied in the order of 616.1, which the Kind decides first.
 //
 // Applies and Modify read the game from the source of the effect, for its controller (109.5): the card's own source is itself, a permanent's
-// static ability's is the permanent, a permission's is what has the permission. They are deterministic and keep no state, as a resolution's effect is.
+// static ability's is the permanent, a permission's is what has the permission, a resolution's is the spell or ability that resolved. They are deterministic and keep no state, as a resolution's effect is.
 type Replacement struct {
 	// Text is the text of the effect, which its controller, or the player who chooses the one to apply (616.1), is shown.
 	Text    string

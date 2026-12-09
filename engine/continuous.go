@@ -27,7 +27,9 @@ type effect struct {
 	// rules are its modifications of the rules of the game (613.11), each with its own scope. They apply in no layer, so an effect that removes abilities doesn't end them:
 	// the pipeline reads those about casting (601.3), and the declaration of blockers those about blocking (509.1b).
 	rules []model.ScopedRulesMod
-	until duration
+	// replacements are its replacement effects (614.1) of zone changes, each with the objects whose moves it watches: [Game.beforeEvent] collects them with the static abilities'.
+	replacements []model.ScopedReplacement
+	until        duration
 }
 
 // create is where a continuous effect begins, the one place a resolution's effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
@@ -35,14 +37,14 @@ type effect struct {
 //   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none;
-//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics.
+//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
+//   - a replacement effect of it watches the moves of the objects in its Affected, or of every object if it has none. Only a [model.Replacement], which watches a zone change, is collected
+//     today. An effect that is none, one that isn't a [model.Replacement], and a [model.Replacement] whose This is set, which belongs to a static ability, are mistakes in the card,
+//     which panic.
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained ([Game.applyLayer]), from then on (613.1f, 604.2).
 // TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
 func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
-	if len(c.Replacements) > 0 {
-		panic("a resolution's replacement effect, which the engine doesn't create yet (#123)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-	}
 	if len(c.Mods) > 0 && c.Objects == nil {
 		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
@@ -67,15 +69,28 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	if len(rules) > 0 && !g.checkCasting(source, rules) {
 		return
 	}
-	if g.noneLeft(objects, rules) {
+	replacements := make([]model.ScopedReplacement, len(c.Replacements))
+	for i, r := range c.Replacements {
+		rep, ok := r.Effect.(model.Replacement)
+		switch {
+		case r.Effect == nil:
+			panic("a resolution's replacement effect that is none") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+		case !ok:
+			panic("a resolution's replacement of an event other than a zone change, which the engine doesn't collect yet (#107)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+		case rep.This:
+			panic("a resolution's replacement with This, a static ability's own object: a resolution names its objects in Affected") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
+		}
+		replacements[i] = model.ScopedReplacement{Affected: slices.Clone(r.Affected), Effect: rep} // the card's slice isn't ours to share
+	}
+	e := effect{
+		source: source, you: you, objects: objects, parts: p, rules: rules, replacements: replacements, until: durationOf(you, g.turn, until),
+	}
+	if g.noneLeft(&e) {
 		return
 	}
 	g.effectsMade++
 	g.clock++
-	e := effect{
-		id: effectID(g.effectsMade), timestamp: g.clock, source: source, you: you,
-		objects: objects, parts: p, rules: rules, until: durationOf(you, g.turn, until),
-	}
+	e.id, e.timestamp = effectID(g.effectsMade), g.clock
 	defer g.changingLayers()()
 	g.effects = append(g.effects, e)
 }

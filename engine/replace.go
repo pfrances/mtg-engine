@@ -14,6 +14,12 @@ type replacementOf struct {
 	you    PlayerID
 }
 
+// resolutionReplacement is a resolution's replacement effect in force (611.2, 614.1), with the objects whose events it watches: nil for every object.
+type resolutionReplacement struct {
+	affected model.TheseObjects
+	r        replacementOf
+}
+
 // permissionReplacements returns the replacement effects that come with the permission a spell is cast through, which apply to the spell for as long as it is that object:
 // Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
 // Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
@@ -34,7 +40,8 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 
 // replacements returns the replacement effects that may apply to the move, in the order [DefaultChooser] would apply them, if it chooses (616.1e):
 // the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it, as a spell from its permission;
-// a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered.
+// a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered;
+// last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
 //
 // A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:
 // under Humility, Chameleon has no "enter as a copy" to apply. Its static abilities' replacement effects that watch other objects don't apply to its own entering.
@@ -66,7 +73,13 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 	if g.isCommander(id) {
 		rs = append(rs, replacementOf{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
 	}
-	return append(rs, before.statics...)
+	rs = append(rs, before.statics...)
+	for _, x := range before.resolutions {
+		if x.affected == nil || slices.Contains(x.affected, id) {
+			rs = append(rs, x.r)
+		}
+	}
+	return rs
 }
 
 // beforeEvent is the battlefield as the replacement effects of a batch of zone changes read it: as it was before the event (614.4), for each of its moves,
@@ -75,6 +88,9 @@ func (g *Game) replacements(m zoneMove) []replacementOf {
 type beforeEvent struct {
 	statics []replacementOf // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
 	own     []replacementOf // those that watch for their own permanent's zone changes only ([model.Replacement].This), of the permanents that had them (613.1f)
+	// resolutions are those of the effects a resolution created (611.2), in the order of the effects, which come after the static abilities'. They are the only group that
+	// [Game.replacements] filters by the moving object. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
+	resolutions []resolutionReplacement
 	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
 	battlefield []ObjectID
 }
@@ -95,6 +111,13 @@ func (g *Game) beforeEvent() *beforeEvent {
 					b.statics = append(b.statics, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
 				}
 			}
+		}
+	}
+	for i := range g.effects {
+		e := &g.effects[i]
+		for _, r := range e.replacements {
+			rep, _ := r.Effect.(model.Replacement) // [Game.create] makes an effect of these alone
+			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, r: replacementOf{r: rep, source: e.source, you: e.you}})
 		}
 	}
 	if g.simultaneousDepth > 0 {
