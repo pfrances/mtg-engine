@@ -26,7 +26,7 @@ func All() []*model.OracleCard {
 		archmagesCharm(),
 		actOfTreason(),
 		tezzeretsGambit(),
-		dismember(),
+		dismember(), spatialContortion(),
 		porcelainLegionnaire(),
 		treasureNabber(),
 		kelloggDangerousMind(),

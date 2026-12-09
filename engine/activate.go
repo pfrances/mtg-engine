@@ -41,8 +41,8 @@ type Cost struct {
 	removed []Option
 	// phyrexianLife is the life the cost has its controller pay for the Phyrexian mana symbols they announced paying with life (601.2b, 107.4f).
 	phyrexianLife int
-	// anyMana reports whether mana of any type can be spent to pay it (609.4b).
-	anyMana bool
+	// spend is how its controller may spend mana to pay it (609.4b), which [Cost.spentAsThough] sets.
+	spend model.SpendAsThough
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),

@@ -813,19 +813,9 @@ func totalCostEffects(in *castingRules, c model.Casting, cost model.Cost) model.
 	return cost
 }
 
-// payable returns the cost as the player's mana pays it (stage 5): if mana of any type can be spent to cast the spell, every symbol is paid as generic mana is,
-// though the cost doesn't change (609.4b).
+// payable returns the cost as the player pays it (601.2h): with the mana the permission the spell is cast through lets them spend to cast it (609.4b), Hostage Taker's.
 func payable(c Cost, cand candidate) Cost {
-	if cand.perm.mod.AnyMana {
-		paid := c.Mana.WithX(cand.x)
-		generic := paid.Generic
-		for _, n := range paid.Symbols {
-			generic += n
-		}
-		c.Mana = ManaCost{Phyrexian: c.Mana.Phyrexian, Generic: generic - c.Mana.X*cand.x, X: c.Mana.X} // a Phyrexian symbol can still be paid with life (107.4f)
-		c.anyMana = true                                                                                // and with mana of any type (609.4b)
-	}
-	return c
+	return c.spentAsThough(cand.perm.mod.Spend)
 }
 
 // spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.

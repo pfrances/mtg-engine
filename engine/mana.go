@@ -340,14 +340,32 @@ func canPayPhyrexian(pool Mana, c Cost, x, life int, sources []manaSource) bool 
 	return (due <= 0 || life >= due) && canPayWith(pool, c.Mana.WithX(x), sources)
 }
 
-// payingWithMana returns the cost with one of its Phyrexian mana symbols of the color paid with one mana of that color (107.4f), or of any type if the cost can be so paid (609.4b).
+// payingWithMana returns the cost with one of its Phyrexian mana symbols of the color paid with one mana of that color (107.4f), or with any mana if the cost can be so paid (609.4b).
 func (c Cost) payingWithMana(color Color) Cost {
 	c.Mana.Phyrexian[color]--
-	if c.anyMana {
+	if c.spend.AnyManaPays(color) {
 		c.Mana.Generic++
 	} else {
 		c.Mana.Symbols[color]++
 	}
+	return c
+}
+
+// spentAsThough returns the cost as its controller pays it when they may spend mana so (609.4b): each mana symbol any mana may then pay is paid as generic mana is,
+// and a Phyrexian one paid with mana will be too ([Cost.payingWithMana]). It is what the payment reads, from the check that the player can afford it to the mana they pay;
+// the cost itself doesn't change (609.4b), which [Action.Cost] and [Game.CastCost] show. Only the symbols [model.SpendAsThough.AnyManaPays] names are converted:
+// never {S} (107.4h), and a restriction on how mana may be spent would still apply to the generic mana (Mycosynth Lattice's ruling of 2004-12-01).
+func (c Cost) spentAsThough(s model.SpendAsThough) Cost {
+	if s == 0 {
+		return c
+	}
+	for color, n := range c.Mana.Symbols {
+		if n > 0 && s.AnyManaPays(Color(color)) {
+			c.Mana.Generic += n
+			c.Mana.Symbols[color] = 0
+		}
+	}
+	c.spend = s
 	return c
 }
 

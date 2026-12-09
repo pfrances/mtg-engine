@@ -194,6 +194,7 @@ func generatedNames() []string {
 		"Sol Ring",
 		"Soltari Foot Soldier",
 		"Sophina, Spearsage Deserter",
+		"Spatial Contortion",
 		"Spectacle Mage",
 		"Steady Progress",
 		"Stop Cold",
@@ -1728,6 +1729,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Soporific Springs",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}."}, true
+	case "Spatial Contortion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Spatial Contortion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorColorless: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "({C} represents colorless mana.)\nTarget creature gets +3/-3 until end of turn."}, true
 	case "Spectacle Mage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Spectacle Mage",
@@ -3454,6 +3461,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Investigate", "Partner", "Menace"},
+		}, true
+	case "Spatial Contortion":
+		return printed{
+			Name: "Spatial Contortion", Layout: "normal",
+			Faces:     []string{"Spatial Contortion"},
+			ManaValue: 2,
 		}, true
 	case "Spectacle Mage":
 		return printed{

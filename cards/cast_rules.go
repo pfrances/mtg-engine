@@ -111,7 +111,7 @@ func hostageTaker() *model.OracleCard {
 				exiled := model.Became(ctx.Exile(targets...))
 				ctx.Create(model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 					Scope: model.TheseObjects(exiled),
-					Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, AnyMana: true},
+					Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, Spend: model.SpendAsThoughAnyType},
 				}}})
 			})).Paragraph(1),
 		},

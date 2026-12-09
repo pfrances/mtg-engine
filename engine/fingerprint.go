@@ -782,7 +782,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.alternativeCost(&m.Instead)
 		w.num(m.PerTurn)
 		w.flag(m.OnYourTurn)
-		w.flag(m.AnyMana)
+		w.num(int(m.Spend))
 		w.flag(m.ExileInstead)
 		w.num(m.Tax)
 		w.num(m.AfterTurn)
