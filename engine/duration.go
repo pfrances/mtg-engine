@@ -75,7 +75,7 @@ const (
 	momentLeftGame
 	// momentBatchCloses is a batch of events closing (611.2b, checked as the game settles).
 	momentBatchCloses
-	// momentUsedUp is an effect applied to the occurrence it is for, which the code that applied it says: a spell cast (611.2f).
+	// momentUsedUp is an effect applied to the occurrence it is for, which the code that applied it says: a spell cast (611.2f), an untap step (502.3).
 	momentUsedUp
 )
 
@@ -96,7 +96,7 @@ func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p
 // batchCloses is a batch of events closing, as the game settles (611.2b).
 func batchCloses() moment { return moment{kind: momentBatchCloses} }
 
-// usedUp is the effect e having applied to the occurrence it is for (611.2f).
+// usedUp is the effect e having applied to the occurrence it is for (611.2f, 502.3).
 func usedUp(e effectID) moment { return moment{kind: momentUsedUp, effect: e} }
 
 // at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([Game.endAt] decides what that does).
@@ -178,7 +178,7 @@ func (g *Game) endAt(m moment) {
 		case e.until.at(m):
 			return true
 		case m.kind == momentUsedUp:
-			return e.id == m.effect && e.until.next // 611.2f: an effect for the next occurrence only ends once one has used it
+			return e.id == m.effect && e.until.next // 611.2f, 502.3: an effect for the next occurrence only ends once one has used it
 		case m.kind == momentLeftGame:
 			return e.parts.in(layerControl) && e.you == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:

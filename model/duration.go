@@ -8,8 +8,11 @@ type Duration struct {
 	// and ends the moment it doesn't, for good. If it is false as the effect would begin, it does nothing. nil for none.
 	Condition func(v View) bool
 	// Next reports whether the effect is for the next occurrence only of what its rules are about, and ends once that occurrence has used it, if its point doesn't end it first:
-	// the next spell its cost effect applies to ("the next spell you cast this turn costs {1} less", 611.2f).
-	// A spell that its cost effect doesn't apply to doesn't use it. Its rules are the kinds the engine uses up, and it has no Mods or Replacements.
+	//   - the next spell its cost effect applies to ("the next spell you cast this turn costs {1} less", 611.2f);
+	//   - the next untap step in which it keeps a permanent from untapping, for a [DoesntUntap] about [TheseObjects]. That step is the untap step of whoever controls the permanent then
+	//     ("its controller's next untap step"), which isn't "your next untap step" (exert, 701.43a) nor "that player's" (Sleep): those fix the player as the effect begins, which no Next effect can say yet.
+	//
+	// An occurrence that is skipped doesn't use it (614.10a). Its rules are the kinds the engine uses up, and it has no Mods or Replacements.
 	Next bool
 }
 

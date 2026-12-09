@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"math/rand/v2"
 	"slices"
 
@@ -560,39 +561,59 @@ func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 
 // untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
 // The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
+// The step then uses up the effects of resolutions that kept one of them from untapping ([Game.endAt], momentUsedUp).
 func (g *Game) untap(p PlayerID) {
 	var buf [32]rulesEffect
 	rules := rulesOf[model.DoesntUntap](g, g.rulesEffectsInto(buf[:0]))
 	var untapping []ObjectID
+	var used []effectID // the effects of resolutions that kept one of p's permanents from untapping, each once
 	for _, id := range g.permanentsControlledBy(p) {
-		if g.untaps(rules, id, p) {
+		untaps := true
+		for r := range g.keepingTapped(rules, id, p) {
+			untaps = false
+			if r.ref.origin == originEffect && !slices.Contains(used, r.ref.effect) {
+				used = append(used, r.ref.effect)
+			}
+		}
+		if untaps {
 			untapping = append(untapping, id)
 		}
 	}
-	g.beginSimultaneous() // they untap at once
+	g.beginSimultaneous() // they untap at once, and the step uses what kept the others tapped
 	defer g.endSimultaneous()
 	for _, id := range untapping {
 		g.setTapped(id, false)
+	}
+	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
+	// A skipped untap step doesn't call untap, so it uses nothing (614.10a).
+	// TODO(#123): an effect about permanents of several players is used up by the first of their untap steps. Frost Breath, "Those creatures don't untap during their controller's next untap step",
+	// needs the part about the others' permanents made a new effect when it is used up, which comes with that card.
+	for _, e := range used {
+		g.endAt(usedUp(e)) // every effect that kept one from untapping ends in this step, as those that keep an exerted permanent from untapping do (701.43b, by analogy)
 	}
 }
 
 // seatAfter returns the player after p in turn order, whether or not they have left the game.
 func (g *Game) seatAfter(p PlayerID) PlayerID { return (p + 1) % g.playerCount() }
 
-// untaps reports whether the permanent untaps during the untap step of player step (502.3): none of the rules in force has it in its scope and says it doesn't untap during
-// that step, which is its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of player step (502.3): every one whose scope covers it, in their order,
+// whether or not it is tapped, and none in a step that isn't its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
+// It allocates nothing only while it and its closure are inlined into [Game.untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game:
+// if a change makes it too large to inline, the allocs/game of BenchmarkGame go up.
 // TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
-func (g *Game) untaps(rules []rule[model.DoesntUntap], id ObjectID, step PlayerID) bool {
-	if step != g.controller(id) {
-		return true
-	}
-	obj := g.lazyObject(id)
-	for i := range rules {
-		if r := &rules[i]; obj.covers(&r.view, r.scope) {
-			return false
+func (g *Game) keepingTapped(rules []rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rule[model.DoesntUntap]] {
+	return func(yield func(*rule[model.DoesntUntap]) bool) {
+		if step != g.controller(id) {
+			return
+		}
+		obj := g.lazyObject(id)
+		for i := range rules {
+			if r := &rules[i]; obj.covers(&r.view, r.scope) && !yield(r) {
+				return
+			}
 		}
 	}
-	return true
 }
 
 // nextInGame returns the player after p in turn order who hasn't left the game.
