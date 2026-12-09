@@ -17,8 +17,8 @@ type replacementOf struct {
 // permissionReplacements returns the replacement effects that come with the permission a spell is cast through, which apply to the spell for as long as it is that object:
 // Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
 // Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
-func (g *Game) permissionReplacements(perm rule[model.CastPermission]) []replacementOf {
-	if !perm.r.ExileInstead {
+func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replacementOf {
+	if !perm.mod.ExileInstead {
 		return nil
 	}
 	exile := model.Replacement{

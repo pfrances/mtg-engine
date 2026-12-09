@@ -539,6 +539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Drana, Kalastria Bloodchief": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Drannith Magistrate": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -859,6 +869,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Grim Monolith": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Grizzly Bears": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1159,6 +1179,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Linvala, Keeper of Silence": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Llanowar Elves": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1255,6 +1285,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Myr Galvanizer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -1719,6 +1759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Suppression Field": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Susan Foreman": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1885,6 +1935,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Training Grounds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

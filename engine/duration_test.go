@@ -103,7 +103,7 @@ func TestRule611_2a_TeferiTimeRavelersPlusOneLastsUntilItsControllersNextTurn(t 
 	resolveStack(t, g)
 
 	mustPassUntil(t, g, 2, engine.StepUpkeep)
-	priorityToPlayer(t, g, 0)
+	mustPassToPlayer(t, g, 0)
 	mustCastWith(t, g, 0, "Light Up the Stage", engine.CastChoices{}, engine.ColorRed, engine.ColorColorless, engine.ColorColorless)
 	resolveStack(t, g)
 

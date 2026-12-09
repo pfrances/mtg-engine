@@ -36,8 +36,8 @@ func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) boo
 func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.CastPermission] {
 	return &rule[model.CastPermission]{
 		ref:  ruleRef{origin: originInstruction, source: r.object},
-		view: r.g.view(r.source, r.you),
-		r: model.CastPermission{
+		view: r.g.viewValue(r.source, r.you),
+		mod: model.CastPermission{
 			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
@@ -86,7 +86,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 // payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
 // they can't choose to pay an optional cost they can't pay (608.2d).
 func (g *Game) payableNow(cc *castCtx, cand candidate) bool {
-	return g.checkCost(cc.p, cc.id, payable(g.totalCost(cc, cand), cand), 0, g.manaAvailable(cc.p)) == nil
+	return g.checkCost(cc.p, cc.id, payable(g.costToCast(cc, cand), cand), 0, g.manaAvailable(cc.p)) == nil
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.

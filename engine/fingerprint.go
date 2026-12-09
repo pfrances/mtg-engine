@@ -768,6 +768,16 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.SpellCostEffect:
 		w.text("spellCostEffect")
 		w.num(m.Generic)
+		w.num(m.LeastMana)
+	case model.ActivationCostEffect:
+		w.text("activationCostEffect")
+		w.num(m.Generic)
+		w.num(m.LeastMana)
+	case model.DoesntUntap:
+		w.text("doesntUntap")
+	case model.ActivationProhibition:
+		w.text("activationProhibition")
+		w.text(m.Text)
 	case model.TotalCostEffect:
 		w.text("totalCostEffect")
 		w.num(m.Minimum)

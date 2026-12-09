@@ -135,7 +135,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CantBeBlocked":              "By",
 	"model.CantBlock":                  "Attackers",
 	"model.MinimumBlockers":            "N",
-	"model.SpellCostEffect":            "-Spells Generic",
+	"model.SpellCostEffect":            "CostChange -Spells",
+	"model.CostChange":                 "Generic LeastMana",
+	"model.ActivationCostEffect":       "CostChange",
+	"model.ActivationProhibition":      "-Activations Text",
+	"model.DoesntUntap":                "",
 	"model.TotalCostEffect":            "-Spells Minimum",
 	"model.NoMaximumHandSize":          "",
 }
@@ -176,6 +180,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
 		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](),
+		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](),
 	},
 }
 

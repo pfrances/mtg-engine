@@ -76,20 +76,30 @@ func (g *Game) Actions(p PlayerID) []Action {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
-	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
+	var buf [32]rulesEffect
+	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
+	shared := g.castingRulesIn(effects)    // the rules in force, which the cards share
+	rules := g.activationRules(effects, p)
+	sources := g.manaSourcesWith(p, false, &rules) // what each offer counts on to be paid (601.2g)
+	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
+	ids := g.castable(p)
+	ctxs := make([]castCtx, len(ids))
+	for i, id := range ids {
+		ctxs[i] = castCtx{p: p, id: id, shared: shared}
+	}
 	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
-		for _, id := range g.castable(p) { // a land is played from where it may be cast from, when a rule lets them (116.2a)
-			for _, face := range g.landFaces(newCastCtx(p, id)) {
+		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
+			for _, face := range g.landFaces(&ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
 			}
 		}
 	}
-	for _, id := range g.castable(p) {
-		cc := newCastCtx(p, id)
+	for i, id := range ids {
+		cc := &ctxs[i]
 		cands, _ := g.canBegin(cc)
 		for _, cand := range cands {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
-			cost := g.totalCost(cc, cand)
+			cost := g.costToCast(cc, cand)
 			actions = append(actions, Action{
 				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
 			})
@@ -98,10 +108,11 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, h := range g.characteristics(id).abilities {
 			a, ok := h.def.(*activatedDef)
-			if !ok || !g.canActivateNow(p, id, a) {
+			if !ok || !g.canActivateNow(p, id, a) || !rules.allows(id) {
 				continue
 			}
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.cost, Payable: g.canAfford(p, id, a.cost, 0, sources)})
+			cost := rules.cost(id, a, 0)
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, cost, 0, sources)})
 		}
 	}
 	return actions

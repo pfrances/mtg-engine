@@ -88,9 +88,12 @@ func (g *Game) landFaces(cc *castCtx) []model.Form {
 		c := model.Casting{
 			Player: cc.p, Spell: land, From: o.zone, Active: g.active, Turn: g.turn, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(cc.p),
 		}
-		return !slices.ContainsFunc(in.lands, func(perm rule[model.LandPermission]) bool {
-			return perm.r.From == o.zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.r.Lands(perm.view, c)
-		})
+		for i := range in.lands {
+			if perm := &in.lands[i]; perm.mod.From == o.zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.mod.Lands(&perm.view, c) {
+				return false
+			}
+		}
+		return true
 	})
 }
 

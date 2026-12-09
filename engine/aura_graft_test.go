@@ -216,7 +216,7 @@ func TestRule800_4c_TheCreatureHostageTakerCastIsExiledWhenControlMagicLeavesIt(
 		t.Fatalf("HasLost(0) = %v, Permanents(2) = %q, want player 0 gone and the Grizzly Bears with player 2, who control Control Magic", g.HasLost(0), permanentNames(g, 2))
 	}
 
-	priorityToPlayer(t, g, 1)
+	mustPassToPlayer(t, g, 1)
 	castAuraGraft(t, g, 1, controlMagic)
 	mustResolveStack(t, g)
 

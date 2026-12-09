@@ -76,9 +76,7 @@ func (g *Game) checkCasting(source ObjectID, mods []model.ScopedRulesMod) bool {
 	if g.check == nil {
 		return true
 	}
-	var in inForce
-	g.addRules(&in, rulesEffect{mods: mods}, everywhere)
-	rules := in.castRules()
+	rules := g.castingRulesIn([]rulesEffect{{mods: mods}}).castRules()
 	if err := rules.Check(); err != nil {
 		g.check(fmt.Errorf("a rule about casting %s creates: %w", g.Name(source), err))
 		return false

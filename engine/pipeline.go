@@ -7,7 +7,7 @@ package engine
 //  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a),
 //     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
 //  3. prohibitions ([forbiddingRules]): none applies (101.2, 601.3), for the values of X the permission allows too ([spellX], 601.3a);
-//  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
+//  4. cost ([Game.costToCast]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
 // The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
@@ -117,10 +117,10 @@ func (e *ProhibitedError) Error() string {
 // Is makes a ProhibitedError match [ErrProhibited].
 func (e *ProhibitedError) Is(target error) bool { return target == ErrProhibited }
 
-func prohibitedBy(rs []rule[model.CastProhibition]) error {
-	e := &ProhibitedError{By: make([]Prohibition, len(rs))}
-	for i, r := range rs {
-		e.By[i] = Prohibition{Source: r.ref.source, Text: r.r.Text}
+func prohibitedBy(fs []forbidding) error {
+	e := &ProhibitedError{By: make([]Prohibition, len(fs))}
+	for i, f := range fs {
+		e.By[i] = Prohibition{Source: f.r.ref.source, Text: f.r.mod.Text}
 	}
 	return e
 }
@@ -157,15 +157,10 @@ type Permission struct{ ref ruleRef }
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
 func (p Permission) Source() ObjectID { return p.ref.source }
 
-// rule is a rule in force, with the view its filter reads: from its source, for its controller.
-type rule[T any] struct {
-	ref  ruleRef
-	view *view
-	r    T
-}
-
-// inForce are the rules about casting a card that are in force, of each kind: those that permit or prohibit it (601.3), and those that change what the spell costs (601.2f).
-type inForce struct {
+// castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), and those that change what a spell costs (601.2f).
+// [Game.castingRulesIn] returns the rules of some effects, whichever card they cover: the one collection a call makes for every card it asks about.
+// [Game.castingRulesFor] returns those of one card: the game's, its own, and those of the first that cover it.
+type castingRules struct {
 	perms   []rule[model.CastPermission]
 	prohibs []rule[model.CastProhibition]
 	flash   []rule[model.AsThoughFlash]  // "you may cast ... as though they had flash" (601.3b)
@@ -181,9 +176,11 @@ type inForce struct {
 // per op: BenchmarkActionsUnderDressDown went from ~397 µs, 801,919 B and 1,404 allocs to ~222 µs, 426,636 B and 1,156 allocs;
 // BenchmarkCastSpellUnderDressDown from ~88 µs, 196,034 B and 282 allocs to ~49 µs, 119,265 B and 178 allocs.
 type castCtx struct {
-	p      PlayerID
-	id     ObjectID
-	in     *inForce // nil until read
+	p  PlayerID
+	id ObjectID
+	in *castingRules // for the card; nil until read
+	// shared is the rules of the effects in force, whichever card they cover: [Game.Actions] collects them once for every card it asks about; nil until read, for a call that asks about one.
+	shared *castingRules
 	spells []spellAs
 	// modes and targets are those the player chose (601.2b-c), which the legality check and the total cost read (601.2e-f);
 	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
@@ -215,14 +212,18 @@ func newCastCtxIn(p PlayerID, id ObjectID, mode castMode) *castCtx {
 	return &castCtx{p: p, id: id, mode: mode}
 }
 
-// rules returns the rules in force about casting the card ([Game.rulesInForce]), read once.
-func (g *Game) rules(cc *castCtx) *inForce {
+// rules returns the rules in force about casting the card ([Game.castingRulesFor]), read once, with the permission the instruction gives, if one does (608.2g).
+// A call that collected the rules of the effects in force already gave them to the context; otherwise it walks them now, which a context that never reads them doesn't.
+func (g *Game) rules(cc *castCtx) *castingRules {
 	if cc.in == nil {
-		in := g.rulesInForce(cc.id, cc.p)
-		if cc.mode.granted != nil {
-			in.perms = append(in.perms, *cc.mode.granted)
+		if cc.shared == nil {
+			var buf [32]rulesEffect
+			cc.shared = g.castingRulesIn(g.rulesEffectsInto(buf[:0]))
 		}
-		cc.in = &in
+		cc.in = g.castingRulesFor(cc)
+		if cc.mode.granted != nil {
+			cc.in.perms = append(cc.in.perms, *cc.mode.granted)
+		}
 	}
 	return cc.in
 }
@@ -251,96 +252,87 @@ func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 	return st
 }
 
-// rulesInForce returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
-// and those of the static abilities in force (604.2), which apply after the layers (613.11), granted ones too, whose "you" is the controller of the permanent that has them.
-func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
-	var in inForce
-	add := func(ref ruleRef, rs model.CastRules) {
-		g.addRules(&in, rulesEffect{ref: ref, you: p, mods: rs.Mods()}, everywhere)
+// castingRulesIn returns the rules about casting among the effects, which come from one walk ([Game.rulesEffectsInto]): the six kinds, each in the order of its effects (613.11).
+// They are those of the effects in force whichever card they cover, and the game's and a card's own aren't among them.
+func (g *Game) castingRulesIn(effects []rulesEffect) *castingRules {
+	return &castingRules{
+		perms:   rulesOf[model.CastPermission](g, effects),
+		prohibs: rulesOf[model.CastProhibition](g, effects),
+		flash:   rulesOf[model.AsThoughFlash](g, effects),
+		lands:   rulesOf[model.LandPermission](g, effects),
+		costs:   rulesOf[model.SpellCostEffect](g, effects),
+		totals:  rulesOf[model.TotalCostEffect](g, effects),
 	}
-	add(ruleRef{origin: originRules}, g.gameRules())
-	for _, form := range append([]model.Form{model.FormNormal}, g.formsOf(id)...) {
-		add(ruleRef{origin: originOwn, source: id, form: form}, g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
-	}
-	var card model.Object // the card as a scope reads it, built when a rule in force has to be told whether it covers it
-	cardBuilt := false
-	covers := func(v *view, scope model.Scope) bool {
-		if !cardBuilt {
-			card, cardBuilt = g.objectWith(id, g.characteristics(id)), true
-		}
-		return v.inScope(scope, card)
-	}
-	for e := range g.rulesEffects() {
-		g.addRules(&in, e, covers)
-	}
-	return in
 }
 
-// everywhere is the scope test of a rule that holds for every object.
-func everywhere(*view, model.Scope) bool { return true }
+// castingRulesFor returns the rules about casting the card that are in force: the rules of the game's, the card's own, those continuous effects hold,
+// and those of the static abilities in force (604.2), which apply after the layers (613.11), granted ones too, whose "you" is the controller of the permanent that has them.
+// The last two are those of cc.shared that cover the card, which the caller has set ([Game.rules]).
+func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
+	id, p := cc.id, cc.p
+	var in castingRules
+	game := g.gameRules()
+	addHeldRules(&in, g.viewValue(0, p), ruleRef{origin: originRules}, &game)
+	for _, form := range append([]model.Form{model.FormNormal}, g.formsOf(id)...) {
+		own := g.copiable(id, form).Own
+		addHeldRules(&in, g.viewValue(id, p), ruleRef{origin: originOwn, source: id, form: form}, &own) // its "you" is who would cast it (109.5)
+	}
+	card := g.lazyObject(id)
+	shared := cc.shared
+	in.perms = appendCovering(in.perms, shared.perms, &card)
+	in.prohibs = appendCovering(in.prohibs, shared.prohibs, &card)
+	in.flash = appendCovering(in.flash, shared.flash, &card)
+	in.lands = appendCovering(in.lands, shared.lands, &card)
+	in.costs = appendCovering(in.costs, shared.costs, &card)
+	in.totals = appendCovering(in.totals, shared.totals, &card)
+	return &in
+}
 
-// addRules adds to the rules in force those of the effect's modifications that cover the card: the one place the modifications are told apart by kind, whoever holds them (601.3, 611.2c).
-// Whether a modification covers the card, which it asks the view of the effect's source, is asked only of those the question keeps; and the view is built only for the first of them.
-// A rule is named by its place among the rules of its kind that its holder has, whichever cover the card, so that the permission a spell was cast through is the same one later.
-// A modification that isn't about casting is no rule in force here.
-func (g *Game) addRules(in *inForce, e rulesEffect, covers func(*view, model.Scope) bool) {
-	var v *view // the view of the effect's source, built when the first modification is asked
-	covered := func(scope model.Scope) bool {
-		if v == nil {
-			v = g.view(e.ref.source, e.you)
-		}
-		return covers(v, scope)
-	}
-	var perms, prohibs, flashes, lands int
-	for _, r := range e.mods {
-		ref := e.ref
-		switch m := r.Mod.(type) {
-		case model.CastPermission:
-			ref.index, perms = perms, perms+1
-			if m.Transformed && ref.origin == originOwn {
-				ref.form = model.FormBackFace // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
-			}
-			if covered(r.Scope) {
-				in.perms = append(in.perms, rule[model.CastPermission]{ref, v, m})
-			}
-		case model.CastProhibition:
-			ref.index, prohibs = prohibs, prohibs+1
-			if covered(r.Scope) {
-				in.prohibs = append(in.prohibs, rule[model.CastProhibition]{ref, v, m})
-			}
-		case model.AsThoughFlash:
-			ref.index, flashes = flashes, flashes+1
-			if covered(r.Scope) {
-				in.flash = append(in.flash, rule[model.AsThoughFlash]{ref, v, m})
-			}
-		case model.LandPermission:
-			ref.index, lands = lands, lands+1
-			if covered(r.Scope) {
-				in.lands = append(in.lands, rule[model.LandPermission]{ref, v, m})
-			}
-		case model.SpellCostEffect:
-			if covered(r.Scope) {
-				in.costs = append(in.costs, rule[model.SpellCostEffect]{ref, v, m})
-			}
-		case model.TotalCostEffect:
-			if covered(r.Scope) {
-				in.totals = append(in.totals, rule[model.TotalCostEffect]{ref, v, m})
-			}
-		case model.CantBeBlocked, model.CantBlock, model.MinimumBlockers, model.NoMaximumHandSize:
+// addHeldRules appends to the rules about casting the rules the game or a card holds itself, which cover whatever card they are asked about: each field by itself, with the place of each in it.
+func addHeldRules(in *castingRules, v view, ref ruleRef, rs *model.CastRules) {
+	first := len(in.perms)
+	in.perms = appendCastRules(in.perms, v, ref, rs.Permissions)
+	for i := first; i < len(in.perms); i++ {
+		if r := &in.perms[i]; r.mod.Transformed && ref.origin == originOwn {
+			r.ref.form = model.FormBackFace // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
 		}
 	}
+	in.prohibs = appendCastRules(in.prohibs, v, ref, rs.Prohibitions)
+	in.flash = appendCastRules(in.flash, v, ref, rs.AsThoughFlash)
+	in.lands = appendCastRules(in.lands, v, ref, rs.PlayLands)
+}
+
+// appendCastRules appends the rules, each of the holder with the view its filters read, named by its place among the rules of its kind the holder has.
+func appendCastRules[T any](dst []rule[T], v view, ref ruleRef, rs []T) []rule[T] {
+	for i, m := range rs {
+		r := ref
+		r.index = i
+		dst = append(dst, rule[T]{ref: r, view: v, mod: m})
+	}
+	return dst
+}
+
+// appendCovering appends to dst the rules whose scope covers the object, as the view of each rule's source reads it (611.2c).
+// The rules are copied, as a card's own and the game's are, so that a pointer into the result stays valid for the call.
+func appendCovering[T any](dst, rules []rule[T], obj *lazyObject) []rule[T] {
+	for i := range rules {
+		if r := &rules[i]; obj.covers(&r.view, r.scope) {
+			dst = append(dst, *r)
+		}
+	}
+	return dst
 }
 
 // castRules returns the rules in force as the rules about casting they are, without whom they hold for.
-func (in *inForce) castRules() model.CastRules {
+func (in *castingRules) castRules() model.CastRules {
 	return model.CastRules{Permissions: ruleValues(in.perms), Prohibitions: ruleValues(in.prohibs), AsThoughFlash: ruleValues(in.flash), PlayLands: ruleValues(in.lands)}
 }
 
 // ruleValues returns what the rules are.
 func ruleValues[T any](rules []rule[T]) []T {
 	values := make([]T, len(rules))
-	for i, r := range rules {
-		values[i] = r.r
+	for i := range rules {
+		values[i] = rules[i].mod
 	}
 	return values
 }
@@ -363,8 +355,8 @@ type candidate struct {
 	Proposal
 
 	id   ObjectID
-	perm rule[model.CastPermission] // Via is its ref
-	alt  model.AlternativeCost      // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
+	perm *rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([Game.castingRulesFor]), valid for the call that read them
+	alt  model.AlternativeCost       // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x    int
 	xs   XValues
 }
@@ -376,19 +368,20 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 	o := &g.objects[id]
 	forms, transformed := g.spellForms(cc), g.transformedForms(cc)
 	var cands []candidate
-	for _, perm := range in.perms {
-		if perm.r.From != o.zone || perm.view.you != p || !g.availableTo(id, p) {
+	for i := range in.perms {
+		perm := &in.perms[i]
+		if perm.mod.From != o.zone || perm.view.you != p || !g.availableTo(id, p) {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
 		faces := forms
-		if perm.r.Transformed {
+		if perm.mod.Transformed {
 			faces = transformed // 712.8a
 		}
 		for _, form := range faces {
 			if perm.ref.ofOtherFace(form) {
 				continue // 712.8c
 			}
-			for _, way := range g.waysThrough(id, form, perm.r) {
+			for _, way := range g.waysThrough(id, form, perm.mod) {
 				for _, opt := range subsets(len(g.copiable(id, form).OptionalCosts)) {
 					cands = append(cands, candidate{Way: way.CastWay, Via: Permission{perm.ref}, Optional: opt, id: id, perm: perm, alt: way.alt})
 				}
@@ -490,17 +483,17 @@ func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 
 // permits reports whether the permission allows the casting (stage 1, 601.3), but for the mana values it allows ([permissionLimit]):
 // whose turn it is, its filter, and how many spells were cast through it this turn.
-func (g *Game) permits(perm rule[model.CastPermission], c model.Casting) bool {
-	if perm.r.OnYourTurn && c.Active != perm.view.you {
+func (g *Game) permits(perm *rule[model.CastPermission], c model.Casting) bool {
+	if perm.mod.OnYourTurn && c.Active != perm.view.you {
 		return false
 	}
-	if perm.r.AfterTurn > 0 && c.Turn <= perm.r.AfterTurn {
+	if perm.mod.AfterTurn > 0 && c.Turn <= perm.mod.AfterTurn {
 		return false
 	}
-	if !perm.r.Spells(perm.view, c) {
+	if !perm.mod.Spells(&perm.view, c) {
 		return false
 	}
-	if perm.r.PerTurn == 0 {
+	if perm.mod.PerTurn == 0 {
 		return true
 	}
 	used := 0
@@ -509,15 +502,15 @@ func (g *Game) permits(perm rule[model.CastPermission], c model.Casting) bool {
 			used++
 		}
 	}
-	return used < perm.r.PerTurn
+	return used < perm.mod.PerTurn
 }
 
 // permissionLimit returns the mana values the permission allows, as Lurrus's "mana value 2 or less", or nil for every one.
-func permissionLimit(perm rule[model.CastPermission], c model.Casting) *model.Numbers {
-	if perm.r.ManaValue == nil {
+func permissionLimit(perm *rule[model.CastPermission], c model.Casting) *model.Numbers {
+	if perm.mod.ManaValue == nil {
 		return nil
 	}
-	n := perm.r.ManaValue(perm.view, c)
+	n := perm.mod.ManaValue(&perm.view, c)
 	return &n
 }
 
@@ -530,31 +523,36 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
 func asThoughFlash(p PlayerID, cand candidate, def *face, c model.Casting, flash []rule[model.AsThoughFlash]) bool {
-	flash = slices.DeleteFunc(slices.Clone(flash), func(r rule[model.AsThoughFlash]) bool { return r.ref.ofOtherFace(c.Spell.Form) })
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
 		}
 	}
-	return slices.ContainsFunc(flash, func(r rule[model.AsThoughFlash]) bool { return r.view.you == p && r.r.Spells(r.view, c) })
+	for i := range flash {
+		if r := &flash[i]; !r.ref.ofOtherFace(c.Spell.Form) && r.view.you == p && r.mod.Spells(&r.view, c) {
+			return true
+		}
+	}
+	return false
 }
 
 // forbidding is a prohibition in force whose filter covers the spell (stage 3), with the mana values it forbids: nil for every one.
 type forbidding struct {
-	r  rule[model.CastProhibition]
+	r  *rule[model.CastProhibition]
 	mv *model.Numbers
 }
 
 // forbiddingRules returns the prohibitions in force whose filter covers the casting, whatever its mana value.
 func forbiddingRules(prohibs []rule[model.CastProhibition], c model.Casting) []forbidding {
 	var fs []forbidding
-	for _, r := range prohibs {
-		if r.ref.ofOtherFace(c.Spell.Form) || !r.r.Spells(r.view, c) {
+	for i := range prohibs {
+		r := &prohibs[i]
+		if r.ref.ofOtherFace(c.Spell.Form) || !r.mod.Spells(&r.view, c) {
 			continue
 		}
 		f := forbidding{r: r}
-		if r.r.ManaValue != nil {
-			n := r.r.ManaValue(r.view, c)
+		if r.mod.ManaValue != nil {
+			n := r.mod.ManaValue(&r.view, c)
 			f.mv = &n
 		}
 		fs = append(fs, f)
@@ -573,11 +571,7 @@ func manaValuesOf(fs []forbidding) []*model.Numbers {
 
 // prohibited returns the refusal that names the rules of fs.
 func prohibited(fs []forbidding) error {
-	rs := make([]rule[model.CastProhibition], len(fs))
-	for i, f := range fs {
-		rs[i] = f.r
-	}
-	return refused(CastStageProhibition, prohibitedBy(rs))
+	return refused(CastStageProhibition, prohibitedBy(fs))
 }
 
 // checkBeginning returns why the player can't begin to cast the candidate (601.3), through stages 1 to 3, as a [CastError], or nil.
@@ -764,11 +758,11 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	}
 }
 
-// totalCost returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
+// costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
-// plus and minus what the rules in force add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
+// plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
-func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
+func (g *Game) costToCast(cc *castCtx, cand candidate) Cost {
 	id := cand.id
 	c := g.casting(cc, cand)
 	def := g.copiable(id, cand.Way.Form)
@@ -777,23 +771,25 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	if def.Cast != nil {
 		base = def.Cast(v, c, base) // 118.9d
 	}
-	// The value chosen for X is generic mana of the total cost, which the cost effects reduce and raise (107.3, 601.2f): they see it as such,
-	// and it is taken out again below, as the cost keeps its {X} for the payment, which counts it back.
-	xMana := base.Mana.X * cand.x
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
-	base.Mana.Generic += xMana
 	for _, i := range cand.Optional {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
-	if tax := cand.perm.r.Tax; tax > 0 {
+	if tax := cand.perm.mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.cards[g.objects[id].card].commandZoneCasts // 903.8
 	}
 	in := g.rules(cc)
-	base = costEffects(in, c, base)
-	base = base.Total() // 601.2f: never below {0}
+	var effects costEffects
+	for i := range in.costs {
+		if r := &in.costs[i]; r.mod.Spells(&r.view, c) {
+			effects.add(r.mod.CostChange)
+		}
+	}
+	base.Mana = countingX(base.Mana, cand.x)
+	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
 	base = totalCostEffects(in, c, base)
-	base.Mana.Generic -= xMana // may go below 0, which the payment's X makes up for
-	total := def.additional    // with its X life, if it has one, which the cost's life adds to
+	base.Mana = leavingX(base.Mana, cand.x)
+	total := def.additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
 		total.Life = Fixed(total.Life.n + base.Life)
@@ -801,23 +797,12 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	return total
 }
 
-// costEffects adds what the rules in force that change what spells cost add to the cost of the spell being cast (601.2f, 613.11):
-// Thalia's {1} more. Each reads the casting, as the other rules about casting do.
-func costEffects(in *inForce, c model.Casting, cost model.Cost) model.Cost {
-	for _, r := range in.costs {
-		if r.r.Spells(r.view, c) {
-			cost = cost.More(model.Generic(r.r.Generic))
-		}
-	}
-	return cost
-}
-
 // totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):
 // Trinisphere raises it to a mana value of three with generic mana.
-func totalCostEffects(in *inForce, c model.Casting, cost model.Cost) model.Cost {
-	for _, r := range in.totals {
-		if r.r.Spells(r.view, c) {
-			cost.Mana.Generic += max(r.r.Minimum-cost.Mana.ManaValue(), 0)
+func totalCostEffects(in *castingRules, c model.Casting, cost model.Cost) model.Cost {
+	for i := range in.totals {
+		if r := &in.totals[i]; r.mod.Spells(&r.view, c) {
+			cost.Mana.Generic += max(r.mod.Minimum-cost.Mana.ManaValue(), 0)
 		}
 	}
 	return cost
@@ -826,7 +811,7 @@ func totalCostEffects(in *inForce, c model.Casting, cost model.Cost) model.Cost 
 // payable returns the cost as the player's mana pays it (stage 5): if mana of any type can be spent to cast the spell, every symbol is paid as generic mana is,
 // though the cost doesn't change (609.4b).
 func payable(c Cost, cand candidate) Cost {
-	if cand.perm.r.AnyMana {
+	if cand.perm.mod.AnyMana {
 		paid := c.Mana.WithX(cand.x)
 		generic := paid.Generic
 		for _, n := range paid.Symbols {

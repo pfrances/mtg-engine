@@ -35,7 +35,20 @@ func sorcery(v model.CopiableValues, spell model.Effect) *model.OracleCard {
 
 // castRules returns the abilities that are the rules about casting spells, a static ability.
 func castRules(rs model.CastRules) []model.Ability {
-	return []model.Ability{model.Static{Effect: model.Continuous{Rules: rs.Mods()}}}
+	var mods []model.ScopedRulesMod
+	for _, m := range rs.Permissions {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	for _, m := range rs.Prohibitions {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	for _, m := range rs.AsThoughFlash {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	for _, m := range rs.PlayLands {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	return []model.Ability{model.Static{Effect: model.Continuous{Rules: mods}}}
 }
 
 // rulesMod returns the abilities that are the one static ability with the rules modification.
@@ -726,6 +739,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	trigger := model.Whenever(draw(), model.Do(nothing))
 	anyCost := model.SpellCostEffect{Spells: func(model.View, model.Casting) bool { return true }, Generic: 1}
 	graveyard := model.NewZoneSet(model.ZoneGraveyard)
+	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
 	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
 	setPT := []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
 	others := model.Replacement{
@@ -765,7 +779,20 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_ward", card: artifact(grants(model.Ward(model.ManaCost{Generic: 1})))},
 		{name: "grant_of_hexproof_from_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproofFrom)}}}}), wantErr: true},
 		{name: "cost_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: anyCost}))},
-		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Generic: 1}})), wantErr: true},
+		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{CostChange: model.CostChange{Generic: 1}}})), wantErr: true},
+		{name: "cost_rule_with_a_floor", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Spells: anyCost.Spells, CostChange: model.CostChange{Generic: -1, LeastMana: 1}}})), wantErr: true},
+		{name: "activation_prohibition", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.ActivationProhibition{Text: "Activated abilities of creatures can't be activated."}}))},
+		{name: "activation_prohibition_without_its_text", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.ActivationProhibition{}})), wantErr: true},
+		{name: "activation_prohibition_of_the_creatures_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.ActivationProhibition{Text: "Activated abilities can't be activated."}})), wantErr: true},
+		{name: "doesnt_untap_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.DoesntUntap{}}))},
+		{name: "doesnt_untap_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.DoesntUntap{}})), wantErr: true},
+		{name: "activation_cost_increase", card: artifact(ruling(model.ScopedRulesMod{Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: 2}}}))},
+		{name: "activation_cost_reduction_with_a_floor", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: -2, LeastMana: 1}}}))},
+		{name: "activation_cost_effect_that_changes_nothing", card: artifact(ruling(model.ScopedRulesMod{Mod: model.ActivationCostEffect{}})), wantErr: true},
+		{name: "activation_cost_increase_with_a_floor", card: artifact(ruling(model.ScopedRulesMod{Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: 2, LeastMana: 1}}})), wantErr: true},
+		{name: "activation_cost_reduction_with_a_negative_floor", card: artifact(ruling(model.ScopedRulesMod{Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: -2, LeastMana: -1}}})), wantErr: true},
+		{name: "activation_cost_effect_of_the_creatures_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: 2}}})), wantErr: true},
+		{name: "activation_cost_effect_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: 2}}})), wantErr: true},
 		{name: "cost_rule_with_a_scope_its_filter_says_instead", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},
 		{name: "hand_size_rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.NoMaximumHandSize{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},

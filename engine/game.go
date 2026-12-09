@@ -475,12 +475,9 @@ func (g *Game) turnBasedActions(s Step) {
 // discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
 // They are discarded as one action, the player choosing all of them first (514.1).
 func (g *Game) discardToMaximumHandSize(p PlayerID) {
-	if g.hasNoMaximumHandSize(p) {
-		return
-	}
 	excess := len(g.players[p].hand) - maximumHandSize
-	if excess <= 0 {
-		return
+	if excess <= 0 || g.hasNoMaximumHandSize(p) {
+		return // the rules in force are read only for a hand above the maximum
 	}
 	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: objectOptions(g.players[p].hand), Least: excess, Most: excess}
 	g.beginSimultaneous()
@@ -494,11 +491,10 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 // which one that has lost its abilities doesn't have (613.1f), or a resolution's effect for which they are "you".
 // TODO(#127): a rule about the hand size of other players than its "you" (Jin-Gitaxias, Core Augur), with the order of 613.11.
 func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
-	for e := range g.rulesEffects() {
-		if e.you == p && slices.ContainsFunc(e.mods, func(r model.ScopedRulesMod) bool {
-			_, ok := r.Mod.(model.NoMaximumHandSize)
-			return ok
-		}) {
+	var buf [32]rulesEffect
+	rules := rulesOf[model.NoMaximumHandSize](g, g.rulesEffectsInto(buf[:0]))
+	for i := range rules {
+		if rules[i].view.you == p {
 			return true
 		}
 	}
@@ -562,17 +558,42 @@ func (g *Game) isPlayer(p PlayerID) bool { return p >= 0 && p < g.playerCount() 
 // playerCount returns the number of players the game started with, as the PlayerID one past the last player's.
 func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 
-// untap untaps the permanents player p controls (502.3).
+// untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
+// The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
 func (g *Game) untap(p PlayerID) {
+	var buf [32]rulesEffect
+	rules := rulesOf[model.DoesntUntap](g, g.rulesEffectsInto(buf[:0]))
+	var untapping []ObjectID
+	for _, id := range g.permanentsControlledBy(p) {
+		if g.untaps(rules, id, p) {
+			untapping = append(untapping, id)
+		}
+	}
 	g.beginSimultaneous() // they untap at once
 	defer g.endSimultaneous()
-	for _, id := range g.permanentsControlledBy(p) {
+	for _, id := range untapping {
 		g.setTapped(id, false)
 	}
 }
 
 // seatAfter returns the player after p in turn order, whether or not they have left the game.
 func (g *Game) seatAfter(p PlayerID) PlayerID { return (p + 1) % g.playerCount() }
+
+// untaps reports whether the permanent untaps during the untap step of player step (502.3): none of the rules in force has it in its scope and says it doesn't untap during
+// that step, which is its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
+func (g *Game) untaps(rules []rule[model.DoesntUntap], id ObjectID, step PlayerID) bool {
+	if step != g.controller(id) {
+		return true
+	}
+	obj := g.lazyObject(id)
+	for i := range rules {
+		if r := &rules[i]; obj.covers(&r.view, r.scope) {
+			return false
+		}
+	}
+	return true
+}
 
 // nextInGame returns the player after p in turn order who hasn't left the game.
 func (g *Game) nextInGame(p PlayerID) PlayerID {

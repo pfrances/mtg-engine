@@ -440,3 +440,68 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkActions lists what player 0 can do, once a permanent has been tapped, on the board of [newBenchBoard], where no effect applies in a layer,
+// and player 0 holds the seven cards of [newDressDownBoard]'s hand with mana to cast some (601.3).
+func BenchmarkActions(b *testing.B) {
+	benchActions(b, newBenchBoard(b))
+}
+
+// BenchmarkActionsWithActivatedAbilities is [BenchmarkActions] with Necrogen Rotpriest, Castle Vantress and Skrelv, Defector Mite under player 0,
+// whose activated and mana abilities are listed too (602.2, 605.3).
+func BenchmarkActionsWithActivatedAbilities(b *testing.B) {
+	g := newBenchBoard(b)
+	putOntoBattlefield(g, 0, "Necrogen Rotpriest", "Castle Vantress", "Skrelv, Defector Mite")
+	benchActions(b, g)
+}
+
+// putOntoBattlefield puts the cards onto the battlefield under player p's control.
+func putOntoBattlefield(g *engine.Game, p engine.PlayerID, names ...string) {
+	for _, name := range names {
+		engine.PutOntoBattlefield(g, p, name)
+	}
+}
+
+// benchActions gives player 0 the hand of [BenchmarkActions] and mana to cast some, which the board of g has to leave them priority to use,
+// then lists what they can do, once a permanent has been tapped, for each iteration.
+func benchActions(b *testing.B, g *engine.Game) {
+	b.Helper()
+
+	engine.PutInHand(g, 0, "Grizzly Bears", "Serra Angel", "Swords to Plowshares", "Rout", "Island", "Hill Giant", "Llanowar Elves")
+	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, engine.ColorGreen)
+	land := g.Permanents(0)[0]
+	if len(g.Actions(0)) == 0 {
+		b.Fatal("Actions(0) is empty, want at least a pass")
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		engine.Tap(g, land)
+		g.Actions(0)
+	}
+}
+
+// BenchmarkActionsWithActivationRulesInForce is [BenchmarkActionsWithActivatedAbilities] with Grand Abolisher under player 1 and Training Grounds and Suppression Field under player 0,
+// asked on player 1's turn once the players before them have passed priority, where the rules about casting, the cost of activating and the prohibitions of activating are all in force (601.3, 602.2b, 602.5).
+func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
+	g := newBenchBoard(b)
+	putOntoBattlefield(g, 0, "Necrogen Rotpriest", "Castle Vantress", "Skrelv, Defector Mite", "Training Grounds", "Suppression Field")
+	putOntoBattlefield(g, 1, "Grand Abolisher")
+	for g.Turn() < 2 || g.Step() != engine.StepPrecombatMain {
+		if p, ok := g.DeclaringPlayer(); ok && g.Step() == engine.StepDeclareAttackers {
+			if err := g.DeclareAttackers(p, nil); err != nil {
+				b.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
+			}
+		} else if ok {
+			if err := g.DeclareBlockers(p, nil); err != nil {
+				b.Fatalf("DeclareBlockers(%d, nil) returned unexpected error: %v", p, err)
+			}
+		} else {
+			passRound(g)
+		}
+	}
+	for p, ok := g.PriorityPlayer(); ok && p != 0; p, ok = g.PriorityPlayer() {
+		g.PassPriority() // the players before player 0 in turn order pass priority
+	}
+	benchActions(b, g)
+}

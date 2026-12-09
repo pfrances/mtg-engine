@@ -73,7 +73,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (Cost, err
 	if err != nil {
 		return Cost{}, fmt.Errorf("costing %s: %w", g.label(id), err)
 	}
-	cost := g.totalCost(cc, cand) // 601.2f
+	cost := g.costToCast(cc, cand) // 601.2f
 	if !legalX(cost, choices.X) {
 		return Cost{}, fmt.Errorf("costing %s: %w", g.label(id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
@@ -103,7 +103,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	cost := payable(g.totalCost(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
+	cost := payable(g.costToCast(cc, cand), cand) // 601.2f, with the modes and targets chosen; 609.4b
 	if err = g.checkAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}

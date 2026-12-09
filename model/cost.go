@@ -1,5 +1,7 @@
 package model
 
+import "errors"
+
 // Cost is what a card says it costs besides, or instead of, its mana cost (118.8, 118.9): a mana cost, life to pay, and an object to sacrifice or choose.
 // It has no function of the game in it, so that the engine can read what a spell needs, and list what a player can cast, before a spell is on the stack.
 type Cost struct {
@@ -65,11 +67,11 @@ type CounterCost struct {
 //   - Whether it can be cast: from the hand by default (601.2a), from another zone if a permission says so (CastRules).
 //   - The cost it starts from: its mana cost, or an alternative cost a permission gives, such as Warp(cost), or the card has (118.9), which the caster picks (601.2b).
 //   - Cast: what the card does to that cost ("This spell costs {2} less to cast if ..."); nil leaves it as it is.
-//   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f, Cost.Total).
+//   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f).
 
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the casting, which holds what the caster chose (the form and the zone it is cast
 // from, X, the modes, the targets: "This spell costs {3} less to cast if it targets a tapped creature"), and the cost it starts from, its mana cost or an
-// alternative cost, it returns the cost. The generic mana may come out below 0: Cost.Total floors it, once everything is counted.
+// alternative cost, it returns the cost. The generic mana may come out below 0: the engine floors it at {0}, once everything is counted (601.2f).
 type CastFunc func(v View, c Casting, cost Cost) Cost
 
 // CostsLessIf is the [CastFunc] of "This spell costs {n} less to cast if [condition]": the cost less {n} when the condition holds (118.7).
@@ -103,7 +105,7 @@ func (c Cost) More(m ManaCost) Cost {
 
 // Less returns the cost reduced by the mana (601.2f, 118.7). Generic mana reduces only generic mana (118.7a). A colored or colorless symbol
 // reduces mana of its type, and what it can't reduces generic mana instead (118.7b-d): "{W}{B} less" on {1}{W} is {0}.
-// Generic mana may go below 0 until Total floors it, so that the order reductions and increases come in doesn't matter for generic mana.
+// Generic mana may go below 0: the engine floors the total at {0} once all the changes are applied (601.2f), so that the order reductions without a floor and increases come in doesn't matter for generic mana.
 func (c Cost) Less(m ManaCost) Cost {
 	c.Mana.Generic -= m.Generic
 	for color, n := range m.Symbols {
@@ -111,12 +113,6 @@ func (c Cost) Less(m ManaCost) Cost {
 		c.Mana.Symbols[color] -= reduced
 		c.Mana.Generic -= n - reduced
 	}
-	return c
-}
-
-// Total returns the cost as it is paid: generic mana below 0 counts as 0 (601.2f).
-func (c Cost) Total() Cost {
-	c.Mana.Generic = max(c.Mana.Generic, 0)
 	return c
 }
 
@@ -129,8 +125,30 @@ type CostFilter func(v View, c Casting) bool
 // SpellCostEffect is a static ability of a permanent that changes what spells cost (601.2f, 611.3): "Noncreature spells cost {1} more to cast."
 // Spells says which castings, seen from the permanent's side: it reads the spell as it would be on the stack, in the form it is cast in (601.3e),
 // the zone it is cast from, not the card where it sits, and what was chosen for it (X, modes, targets): "Spells your opponents cast that target
-// this creature cost {2} more to cast." Generic is what it adds (negative to reduce).
+// this creature cost {2} more to cast." What it does to the cost is its [CostChange].
 type SpellCostEffect struct {
-	Spells  CostFilter
-	Generic int
+	CostChange
+
+	Spells CostFilter
+}
+
+// CostChange is what a cost effect does to a cost (601.2f): Generic is the generic mana it adds, negative to reduce; a reduction reduces generic mana only (118.7a).
+// LeastMana is "This effect can't reduce the mana in that cost to less than [N] mana" (Training Grounds): the mana value of the cost, colored mana and X counted,
+// can't go below it through this reduction; 0 for none. Only a reduction has one.
+type CostChange struct {
+	Generic   int
+	LeastMana int
+}
+
+// check returns why the change can't change a cost, if it can't: it changes no generic mana, a least mana is a limit of a reduction only, and it can't be negative.
+func (c CostChange) check() error {
+	switch {
+	case c.Generic == 0:
+		return errors.New("a change to a cost that changes no generic mana") // 601.2f, 118.7a
+	case c.LeastMana < 0:
+		return errors.New("a change to a cost with a negative least mana") // 118.7
+	case c.LeastMana > 0 && c.Generic >= 0:
+		return errors.New("a change to a cost with a least mana that doesn't reduce it") // 118.7
+	}
+	return nil
 }
