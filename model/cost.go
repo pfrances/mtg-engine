@@ -67,36 +67,6 @@ type CounterCost struct {
 //   - Cast: what the card does to that cost ("This spell costs {2} less to cast if ..."); nil leaves it as it is.
 //   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f, Cost.Total).
 
-// WarpCost names the alternative cost of warp (702.185a).
-const WarpCost = "warp"
-
-// WithoutPayingManaCost names the alternative cost of casting a spell without paying its mana cost (118.9, 601.2f): {0}, to which additional costs
-// and cost increases still apply. Omniscience gives it, and a resolving spell or ability that has a card cast ([Ctx.MayCastWithoutPaying]): cascade, discover.
-const WithoutPayingManaCost = "without paying its mana cost"
-
-// AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9): one a card has, through any permission, as it names no zone
-// (evoke, dash, overload), or the one a permission gives ([CastPermission].Instead).
-// Name is what a caster chooses it by, never "", which is the mana cost; Of is the cost, which may depend on the spell as it would be on the stack:
-// Bolas's Citadel's life equal to its mana value. The zero AlternativeCost is none.
-type AlternativeCost struct {
-	Name string
-	Of   func(spell Object) Cost
-	// Becomes is what the spell cast for it becomes as it is put on the stack (601.2a, 611.2f): the modifications of an effect the rules apply to it alone, which lasts
-	// as long as the rule says, and the permanent the spell becomes keeps (400.7a), as bestow's Aura (702.103b); nil for none. Each has a [Fixed] value, if it has one.
-	Becomes []Mod
-}
-
-// Alternative returns the alternative cost of that name which is the same cost for every spell.
-func Alternative(name string, cost Cost) AlternativeCost {
-	return AlternativeCost{Name: name, Of: func(Object) Cost { return cost }}
-}
-
-// Warp returns "Warp [cost]" (702.185a): "You may cast this card from your hand by paying [cost] rather than its mana cost", a permission of the card's own,
-// whose cost another permission can name ("using its warp ability"); the engine exiles the permanent at the next end step.
-func Warp(cost Cost) CastPermission {
-	return CastPermission{From: ZoneHand, Spells: AnySpell, Instead: Alternative(WarpCost, cost)}
-}
-
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the casting, which holds what the caster chose (the form and the zone it is cast
 // from, X, the modes, the targets: "This spell costs {3} less to cast if it targets a tapped creature"), and the cost it starts from, its mana cost or an
 // alternative cost, it returns the cost. The generic mana may come out below 0: Cost.Total floors it, once everything is counted.

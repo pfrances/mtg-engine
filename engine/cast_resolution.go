@@ -38,7 +38,7 @@ func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.Cas
 		ref:  ruleRef{origin: originInstruction, source: r.object},
 		view: r.g.view(r.source, r.you),
 		r: model.CastPermission{
-			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}), ManaValue: model.Always(values),
+			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
 }
@@ -103,7 +103,7 @@ func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) Cas
 	}
 	options := make([]Option, len(ways))
 	for i, w := range ways {
-		options[i] = Option{Kind: OptionKindText, Number: i, Text: string(w.Form)}
+		options[i] = Option{Kind: OptionKindForm, Number: i, Form: w.Form, Text: g.copiable(begin[0].id, w.Form).Name}
 	}
 	chosen := g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]

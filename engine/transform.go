@@ -5,22 +5,23 @@ import (
 )
 
 // otherFace returns the form the permanent turns over to when it transforms (701.27a): the back face of its double-faced card if its front face is up,
-// the front one, "", if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d).
+// the front one, [model.FormNormal], if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d).
 func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 	o := &g.objects[id]
-	back, ok := g.cards[o.card].entry.backFace()
-	switch {
-	case !ok:
-		return "", false
-	case o.form == "":
-		return back.name, true
-	case o.form == back.name:
-		return "", true
+	if _, ok := g.cards[o.card].entry.form(model.FormBackFace); !ok {
+		return model.FormNormal, false
 	}
-	return "", false
+	switch o.form {
+	case model.FormNormal:
+		return model.FormBackFace, true
+	case model.FormBackFace:
+		return model.FormNormal, true
+	case model.FormLeftHalf, model.FormRightHalf, model.FormFused, model.FormAdventure, model.FormPrototyped:
+	}
+	return model.FormNormal, false
 }
 
-// setFace turns the permanent over to the face, "" for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
+// setFace turns the permanent over to the face, [model.FormNormal] for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do.
 func (g *Game) setFace(id ObjectID, face model.Form) {
 	defer g.changingLayers()()

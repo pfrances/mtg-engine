@@ -117,7 +117,7 @@ func (g *Game) objectIn(id ObjectID, c characteristics, st objectState) model.Ob
 		Keywords: c.keywords, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
 		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: st.zone,
 		Owner: g.owner(id), Controller: st.controller, Counters: o.counters, Tapped: o.tapped, X: o.x, Warped: o.warped,
-		AlternativeCost: o.altCost, AttachedTo: o.attachedTo, Form: st.form, Commander: g.cards[o.card].commander,
+		AlternativeCost: o.alternativeCost, AttachedTo: o.attachedTo, Form: st.form, Commander: g.cards[o.card].commander,
 	}
 	switch c.mv {
 	case mvFront:

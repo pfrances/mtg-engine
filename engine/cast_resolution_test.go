@@ -235,7 +235,7 @@ func TestRule601_2b_SpellCastDuringAResolutionIsCastInTheFormTheChooserChose(t *
 	stomp := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionCast {
 			for i, o := range c.Options {
-				if o.Text == "Stomp" {
+				if o.Form == model.FormAdventure {
 					return []int{i}
 				}
 			}
@@ -245,6 +245,28 @@ func TestRule601_2b_SpellCastDuringAResolutionIsCastInTheFormTheChooserChose(t *
 	g := cascadeFrom(t, stomp, nil, "Bonecrusher Giant")
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Stomp"}) {
 		t.Errorf("Stack() = %q, want Stomp above Bloodbraid Elf", got)
+	}
+}
+
+// TestRule601_2b_AFormOptionSaysItsFormAndName checks 601.2b, 601.3e, 716.2: the player choosing the form Bonecrusher Giant is cast in is offered the creature and Stomp,
+// each as the form it is, with the name it has in it.
+func TestRule601_2b_AFormOptionSaysItsFormAndName(t *testing.T) {
+	t.Parallel()
+
+	var got []engine.Option
+	recording := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCast {
+			got = c.Options
+		}
+		return nil
+	}}
+	cascadeFrom(t, recording, nil, "Bonecrusher Giant")
+	want := []engine.Option{
+		{Kind: engine.OptionKindForm, Number: 0, Form: model.FormNormal, Text: "Bonecrusher Giant"},
+		{Kind: engine.OptionKindForm, Number: 1, Form: model.FormAdventure, Text: "Stomp"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the options to cast Bonecrusher Giant in = %+v, want %+v", got, want)
 	}
 }
 

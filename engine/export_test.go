@@ -341,7 +341,7 @@ func CastDuring(ctx model.Ctx, id ObjectID) {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
 	mode := castMode{duringResolution: true, granted: r.freeCast(id, model.AtLeast(0))}
-	if err := r.g.castSpell(r.you, id, CastChoices{Way: CastWay{Cost: model.WithoutPayingManaCost}}, mode); err != nil {
+	if err := r.g.castSpell(r.you, id, CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, mode); err != nil {
 		panic("casting during a resolution: " + err.Error()) //nolint:forbidigo // a bug in the test
 	}
 }

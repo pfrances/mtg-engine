@@ -347,7 +347,7 @@ func TestRule601_2b_AnActionsProposalIsCastAsListed(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Omniscience")
 	rout := engine.PutInHand(g, 0, "Rout")[0]
-	free := engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}
+	free := engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}
 	var listed []engine.Action
 	for _, a := range g.Actions(0) {
 		if a.Kind == engine.ActionKindCast && a.Object == rout && a.Way == free && len(a.Optional) == 0 {

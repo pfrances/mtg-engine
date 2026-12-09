@@ -168,7 +168,7 @@ func TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow(t *testing.T) {
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
 	// Timeline Culler has its own permission for warp, and Lurrus allows its mana cost.
 	wantOffers(t, g, "Timeline Culler",
-		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: model.WarpCost}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)},
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindWarp}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)},
 		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(0, B, B)},
 	)
 	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{}, B, B) // Timeline Culler for its mana cost: through Lurrus
@@ -231,9 +231,9 @@ func TestRule118_9_PermissionGivesARequiredAlternativeCost(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	engine.PutOnTopOfLibrary(g, 0, "Lashwhip Predator")
-	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}, Via: "Bolas's Citadel", Cost: withLife(manaCost(0), 6), Payable: true})
+	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", Cost: withLife(manaCost(0), 6), Payable: true})
 	engine.PutOntoBattlefield(g, 1, "Trinisphere")
-	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}, Via: "Bolas's Citadel", Cost: withLife(manaCost(3), 6)})
+	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", Cost: withLife(manaCost(3), 6)})
 	engine.PutOntoBattlefield(g, 1, "Drannith Magistrate")
 	wantOffers(t, g, "Lashwhip Predator") // 101.2: "can't" wins
 }
@@ -248,22 +248,22 @@ func TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost(t *testing
 	wantOffers(t, g, "Rout",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(3, W, W)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(2)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(2)},
 	)
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	wantOffers(t, g, "Rout",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(4, W, W)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(6, W, W)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(1)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(3)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(1)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(3)},
 	)
 	engine.PutOntoBattlefield(g, 2, "Trinisphere")
 	wantOffers(t, g, "Rout",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(4, W, W)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(6, W, W)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(3)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(3)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(3)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Optional: []int{0}, Cost: manaCost(3)},
 	)
 }
 
@@ -600,8 +600,10 @@ func TestRule601_3a_FilterThatReadsXForItsOwnAlternativeCostIsACardWrittenWrong(
 	t.Parallel()
 
 	def := xSorceryWith(model.CopiableValues{
-		AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
-		Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(_ model.View, c model.Casting) bool { return c.Cost == "dash" && c.Spell.ManaValue() >= 500 }}}},
+		AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})},
+		Own: model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(_ model.View, c model.Casting) bool {
+			return c.AlternativeCost == model.AlternativeCostKindBestow && c.Spell.ManaValue() >= 500
+		}}}},
 	})
 	if err := def.Check(); err == nil {
 		t.Error("Check() of a card whose filter reads X for its own alternative cost = nil, want an error")
@@ -651,11 +653,11 @@ func TestRule716_3a_CardOrItsAdventure(t *testing.T) {
 	engine.PutInHand(g, 0, "Bonecrusher Giant")
 	wantOffers(t, g, "Bonecrusher Giant",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Stomp"}, Cost: manaCost(1, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(1, R)},
 	)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	priorityToPlayer0(t, g)
-	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Stomp"}, Cost: manaCost(1, R)}) // Stomp is an instant
+	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(1, R)}) // Stomp is an instant
 }
 
 // TestRule716_3a_PermissionForCreaturesAllowsTheCardNotTheAdventure checks 601.3, 716.3a: Bonecrusher Giant from a graveyard: a permission for creature spells allows the card, not Stomp.
@@ -675,7 +677,7 @@ func TestRule716_3d_AdventureExiledAndItsCardCastFromThere(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
 	life := g.Life(1)
-	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, R, R)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))}, R, R)
 	if stomp := lastIn(g.Stack()); g.Name(stomp) != "Stomp" || engine.ManaValue(g, stomp) != 2 {
 		t.Errorf("on the stack: %s with mana value %d, want Stomp with 2 (716.3b)", g.Name(stomp), engine.ManaValue(g, stomp))
 	}
@@ -699,24 +701,24 @@ func TestRule709_3a_HalfOrBothFusedEachWithItsManaValue(t *testing.T) {
 		t.Errorf("ManaValue(Far // Away in hand) = %d, want 5, its halves' combined (709.4b)", got)
 	}
 	wantOffers(t, g, "Far // Away",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Far"}, Cost: manaCost(1, U)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Away"}, Cost: manaCost(2, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormLeftHalf}, Cost: manaCost(1, U)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormRightHalf}, Cost: manaCost(2, B)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormFused}, Cost: manaCost(3, U, B)},
 	)
 	teeg := engine.PutOntoBattlefield(g, 1, "Gaddock Teeg") // noncreature, mana value 4 or greater: 2 and 3 get by, 5 doesn't
 	wantOffers(t, g, "Far // Away",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Far"}, Cost: manaCost(1, U)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Away"}, Cost: manaCost(2, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormLeftHalf}, Cost: manaCost(1, U)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormRightHalf}, Cost: manaCost(2, B)},
 	)
 	for _, c := range []engine.Color{U, U, B, B, B} {
 		engine.AddMana(g, 0, c)
 	}
-	err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{Form: "fused"}})
+	err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormFused}})
 	wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with mana value 4 or greater can't be cast.")
 	engine.ExilePermanent(g, teeg)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower") // even mana values: 2 doesn't get by, 3 and 5 do
 	wantOffers(t, g, "Far // Away",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Away"}, Cost: manaCost(2, B), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormRightHalf}, Cost: manaCost(2, B), Payable: true},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormFused}, Cost: manaCost(3, U, B), Payable: true},
 	)
 }
@@ -729,8 +731,8 @@ func TestRule702_102a_FuseOnlyFromTheHand(t *testing.T) {
 	engine.PutInGraveyard(g, 0, "Far // Away")
 	engine.AllowFromGraveyard(g, 0, model.AnySpell)
 	wantOffers(t, g, "Far // Away",
-		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Form: "Far"}, Cost: manaCost(1, U)},
-		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Form: "Away"}, Cost: manaCost(2, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Form: model.FormLeftHalf}, Cost: manaCost(1, U)},
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Form: model.FormRightHalf}, Cost: manaCost(2, B)},
 	)
 }
 
@@ -742,7 +744,7 @@ func TestRule702_102d_LeftHalfThenRightHalf(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	card := engine.PutInHand(g, 0, "Far // Away")[0]
-	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: "fused"}, Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormFused}, Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
 	mustResolveStack(t, g)
 	if got := names(g, g.Hand(1)); !slices.Contains(got, "Grizzly Bears") {
 		t.Errorf("Hand(1) = %q, want the Grizzly Bears Far returned", got)
@@ -763,9 +765,9 @@ func TestRule719_3_PrototypedSpellAndPermanent(t *testing.T) {
 	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
 	wantOffers(t, g, "Phyrexian Fleshgorger",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(7)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormPrototype}, Cost: manaCost(1, B, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormPrototyped}, Cost: manaCost(1, B, B)},
 	)
-	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: "prototype"}}, B, B, B)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototyped}}, B, B, B)
 	mustResolveStack(t, g)
 	perm := lastIn(g.Permanents(0))
 	if g.Name(perm) != "Phyrexian Fleshgorger" || g.Power(perm) != 3 || g.Toughness(perm) != 3 || engine.ManaValue(g, perm) != 3 {
@@ -776,9 +778,9 @@ func TestRule719_3_PrototypedSpellAndPermanent(t *testing.T) {
 	engine.PutInHand(g, 0, "Phyrexian Fleshgorger")
 	wantOffers(t, g, "Phyrexian Fleshgorger",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(7)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormPrototype}, Cost: manaCost(1, B, B)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WithoutPayingManaCost, Form: model.FormPrototype}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormPrototyped}, Cost: manaCost(1, B, B)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost, Form: model.FormPrototyped}, Via: "Omniscience", Cost: manaCost(0), Payable: true},
 	)
 }
 
@@ -792,7 +794,7 @@ func TestRule601_2f_TotalCostOnlyWhileUntapped(t *testing.T) {
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, W)})
 	wantOffers(t, g, "Timeline Culler",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, B, B)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost}, Via: "Timeline Culler", Cost: withLife(manaCost(2, B), 2)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: "Timeline Culler", Cost: withLife(manaCost(2, B), 2)},
 	)
 	engine.Tap(g, sphere)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})

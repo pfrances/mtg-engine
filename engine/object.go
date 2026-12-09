@@ -31,11 +31,11 @@ type card struct {
 type objectState struct {
 	zone zone // the zone it is in, or was last in once gone
 	// form is, for a spell or a permanent, the form it has the characteristics of: the alternative characteristics it was cast with (601.3e),
-	// or the face that is up (712.6); "" for the card itself.
+	// or the face that is up (712.6); [model.FormNormal] for the card's own.
 	form model.Form
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).
 	controller PlayerID
-	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost].Becomes), from the time it is put on the stack,
+	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost.Becomes]), from the time it is put on the stack,
 	// which the permanent it becomes keeps (400.7a), until the effect ends (702.103e-f); nil for none.
 	becomes *parts
 	// copiedFace is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
@@ -55,8 +55,8 @@ type castRecord struct {
 	modes   []int
 	targets [][]Target
 	x       int // the value announced for X (107.3a)
-	// altCost names the alternative cost paid to cast the spell (118.9a, 601.2b); "" for none.
-	altCost string
+	// alternativeCost is the alternative cost paid to cast the spell (118.9a, 601.2b); 0 for none.
+	alternativeCost model.AlternativeCostKind
 	// paid are the objects sacrificed or chosen as an additional cost (601.2b, 601.2h).
 	paid []ObjectID
 	// lifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
@@ -392,11 +392,11 @@ func (g *Game) copiable(id ObjectID, form model.Form) *face {
 	return g.faceOf(g.objects[id].card, form)
 }
 
-// faceUp returns the face of the object that is up, as it is, "" for the front one (712.6e). What reads the abilities of an object,
+// faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
 func (g *Game) faceUp(id ObjectID) *face { return g.copiable(id, g.objects[id].form) }
 
-// faceOf returns the face the card has in the form, "" for itself: its printed values then (601.3e, 712.6).
+// faceOf returns the face the card has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
 func (g *Game) faceOf(card CardID, form model.Form) *face {
 	e := g.cards[card].entry
 	if f, ok := e.form(form); ok {
@@ -418,11 +418,11 @@ const (
 	mvZero
 )
 
-// mvRuleOf returns how the mana value of the card is calculated in the form, "" for itself: its front face is the one a nonmodal double-faced card's back face
+// mvRuleOf returns how the mana value of the card is calculated in the form: its front face is the one a nonmodal double-faced card's back face
 // has the mana value of (202.3b).
 func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
-	if f, ok := g.cards[card].entry.form(form); ok && f.kind == model.FormKindTransformedBack {
-		return mvFront
+	if form == model.FormBackFace && g.cards[card].entry.layout.BackFaceTransformedOnly() {
+		return mvFront // 712.6b, 712.6d
 	}
 	return mvOwn
 }

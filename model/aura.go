@@ -24,14 +24,11 @@ func Equip(cost Cost) ActivatedAbility {
 	}
 }
 
-// BestowCost names the alternative cost of bestow (702.103a).
-const BestowCost = "bestow"
-
 // Bestow returns "Bestow [cost]" (702.103a): the card may be cast bestowed, for that cost rather than its mana cost. The spell cast so becomes an Aura
 // enchantment with enchant creature (702.103b), and the engine ends that effect once it is no longer bestowed (702.103e-f).
 func Bestow(cost Cost) AlternativeCost {
-	a := Alternative(BestowCost, cost)
-	a.Becomes = []Mod{SetTypes{TypeLine{Types: NewTypeSet(CardTypeEnchantment), Subtypes: ListOf(SubtypeAura)}}, AddEnchant{*EnchantCreature()}}
+	a := alternative(AlternativeCostKindBestow, cost)
+	a.becomes = []Mod{SetTypes{bestowedTypeLine()}, AddEnchant{*EnchantCreature()}}
 	return a
 }
 

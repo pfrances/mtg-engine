@@ -40,7 +40,7 @@ func TestRule712_6e_ATriggeredAbilityOfTheBackFaceTriggersOnceItIsUp(t *testing.
 	id := engine.PutInHand(g, 0, plainFront)[0]
 	engine.AddMana(g, 0, engine.ColorRed)
 	engine.AddMana(g, 0, engine.ColorRed)
-	if err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: pulseBack}}); err != nil {
+	if err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}}); err != nil {
 		t.Fatalf("CastSpell(as the back face) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -71,7 +71,7 @@ func TestRule118_8_TheAdditionalCostIsTheOneOfTheFaceCast(t *testing.T) {
 	g := mustNewMDFCGame(t, card)
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	id := engine.PutInHand(g, 0, front)[0]
-	asBack := engine.CastChoices{Way: engine.CastWay{Form: back}}
+	asBack := engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}}
 
 	if got := g.CastOptions(0, id, engine.CastChoices{}).Paid; len(got) != 0 {
 		t.Errorf("CastOptions(front face).Paid = %v, want none", got)

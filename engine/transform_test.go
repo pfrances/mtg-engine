@@ -125,7 +125,7 @@ func TestRule701_27e_AnInstantOrSorceryFaceIsNotTransformedInto(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	card := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
-	id, err := g.PlayLandAs(0, card, hammerPass)
+	id, err := g.PlayLandAs(0, card, model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s) returned unexpected error: %v", hammerPass, err)
 	}

@@ -91,9 +91,9 @@ func TestRule712_8b_TheCasterChoosesTheFaceAndTheSpellHasOnlyThatFace(t *testing
 	id := engine.PutInHand(g, 0, valentin)[0]
 	wantOffers(t, g, valentin,
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, B)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: lisette}, Cost: manaCost(2, G, G)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G, G)},
 	)
-	choice := engine.CastChoices{Way: engine.CastWay{Form: lisette}}
+	choice := engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}}
 	mustCastID(t, g, 0, id, choice, G, G, B, B)
 	spell := lastIn(g.Stack())
 	if got, want := g.Name(spell), lisette; got != want {
@@ -125,8 +125,8 @@ func TestRule712_8c_ThaliaTaxesTheFaceCastOnly(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, testSorceryFace)
 	wantOffers(t, g, testSorceryFace,
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},                         // {1}{R} and {1} more
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: testCreatureFace}, Cost: manaCost(2, G)}, // {2}{G}, a creature spell
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},                           // {1}{R} and {1} more
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)}, // {2}{G}, a creature spell
 	)
 }
 
@@ -138,13 +138,13 @@ func TestRule712_8c_VoidWinnowerReadsTheManaValueOfTheFaceCast(t *testing.T) {
 	g := mustNewMDFCGame(t)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
 	id := engine.PutInHand(g, 0, testSorceryFace)[0]
-	wantOffers(t, g, testSorceryFace, castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: testCreatureFace}, Cost: manaCost(2, G)})
+	wantOffers(t, g, testSorceryFace, castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)})
 	err := g.CastSpell(0, id, engine.CastChoices{})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 
 	v := engine.PutInHand(g, 0, valentin)[0] // 1 and 4
 	wantOffers(t, g, valentin, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, B)})
-	err = g.CastSpell(0, v, engine.CastChoices{Way: engine.CastWay{Form: lisette}})
+	err = g.CastSpell(0, v, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 }
 
@@ -156,7 +156,7 @@ func TestRule712_8c_ShatterskullSmashingIsCastForXAndTheLandFaceIsNotACard(t *te
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	id := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
 	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(0, R, R))})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: hammerPass}})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
 	if !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(as the land face) = %v, want %v (305.9)", err, engine.ErrCantCastLand)
 	}
@@ -174,11 +174,11 @@ func TestRule712_9_TheLandFaceIsPlayedAsALand(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
-	wantLandPlays(t, g, "Shatterskull Smashing", hammerPass) // the front face is no land
+	wantLandPlays(t, g, "Shatterskull Smashing", model.FormBackFace) // the front face is no land
 	if _, err := g.PlayLand(0, id); !errors.Is(err, engine.ErrNotALand) {
 		t.Errorf("PlayLand(Shatterskull Smashing) = %v, want %v", err, engine.ErrNotALand)
 	}
-	perm, err := g.PlayLandAs(0, id, hammerPass)
+	perm, err := g.PlayLandAs(0, id, model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s) returned unexpected error: %v", hammerPass, err)
 	}
@@ -212,7 +212,7 @@ func TestRule305_2_ALandPlayedFromAnotherFaceCountsAgainstTheLandDrop(t *testing
 
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
-	if _, err := g.PlayLandAs(0, id, hammerPass); err != nil {
+	if _, err := g.PlayLandAs(0, id, model.FormBackFace); err != nil {
 		t.Fatalf("PlayLandAs(%s) returned unexpected error: %v", hammerPass, err)
 	}
 	if _, err := g.PlayLand(0, inHand(t, g, 0, "Island")); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
@@ -228,9 +228,9 @@ func TestRule712_9_AnMDFCOnTopOfTheLibraryIsPlayedAsItsLandFace(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	engine.PutOnTopOfLibrary(g, 0, "Shatterskull Smashing")
-	wantLandPlays(t, g, "Shatterskull Smashing", hammerPass)
-	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}, Via: "Bolas's Citadel", X: "0", Cost: withLife(manaCost(0), 2), Payable: true}) // X is 0 for a cost without {X} (107.3b)
-	perm, err := g.PlayLandAs(0, lastIn(engine.Library(g, 0)), hammerPass)
+	wantLandPlays(t, g, "Shatterskull Smashing", model.FormBackFace)
+	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", X: "0", Cost: withLife(manaCost(0), 2), Payable: true}) // X is 0 for a cost without {X} (107.3b)
+	perm, err := g.PlayLandAs(0, lastIn(engine.Library(g, 0)), model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s from the library) returned unexpected error: %v", hammerPass, err)
 	}
@@ -247,15 +247,15 @@ func TestRule116_2a_ResolutionLetsYouPlayTheExiledCardsAsLands(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Mountain", "Shatterskull Smashing")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
 	mustResolveStack(t, g)
-	wantLandPlays(t, g, "Mountain", "")
-	wantLandPlays(t, g, "Shatterskull Smashing", hammerPass)
+	wantLandPlays(t, g, "Mountain", model.FormNormal)
+	wantLandPlays(t, g, "Shatterskull Smashing", model.FormBackFace)
 	exiled, _ := hasCardNamed(g, g.Exile(), "Mountain")
 	if _, err := g.PlayLand(0, exiled); err != nil {
 		t.Fatalf("PlayLand(Mountain from exile) returned unexpected error: %v", err)
 	}
 	wantLandPlays(t, g, "Shatterskull Smashing") // the land drop is used
 	other, _ := hasCardNamed(g, g.Exile(), "Shatterskull Smashing")
-	if _, err := g.PlayLandAs(0, other, hammerPass); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
+	if _, err := g.PlayLandAs(0, other, model.FormBackFace); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
 		t.Errorf("PlayLandAs(second land) = %v, want %v", err, engine.ErrLandAlreadyPlayed)
 	}
 	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: withX(manaCost(0, R, R))}) // "cast" still
@@ -307,8 +307,8 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 		wantPower  int
 		wantSwords engine.Cost
 	}{
-		{name: "front face", face: "", wantPower: 3, wantSwords: manaCost(0, W)},
-		{name: "back face", face: taxFace, wantPower: 2, wantSwords: manaCost(1, W)},
+		{name: "front face", face: model.FormNormal, wantPower: 3, wantSwords: manaCost(0, W)},
+		{name: "back face", face: model.FormBackFace, wantPower: 2, wantSwords: manaCost(1, W)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -333,7 +333,7 @@ func TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules(t *testing.T) {
 	g := mustNewMDFCGame(t, testStaticsCards()...)
 	id := engine.PutInHand(g, 0, ownFront)[0]
 	wantOffers(t, g, ownFront, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1)})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: ownBack}})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
 	if !errors.Is(err, engine.ErrProhibited) {
 		t.Errorf("CastSpell(as the back face) = %v, want %v", err, engine.ErrProhibited)
 	}
@@ -360,30 +360,8 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 
 	wantOffers(t, g, front,
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: back}, Cost: manaCost(3, engine.ColorGreen)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost}, Via: front, Cost: manaCost(0, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost, Form: back}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(3, engine.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: front, Cost: manaCost(0, engine.ColorRed)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp, Form: model.FormBackFace}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
 	)
-}
-
-// TestRule712_8c_APermissionUsingWarpNeedsTheWarpOfTheFaceCast checks 712.8c, 118.9, 702.185a: a back face that may be cast from the graveyard
-// "using its warp ability" has none of its own, and the front face's warp doesn't count for it: the back face can't be cast from the graveyard.
-func TestRule712_8c_APermissionUsingWarpNeedsTheWarpOfTheFaceCast(t *testing.T) {
-	t.Parallel()
-
-	const front, back = "Test Warp Front", "Test Graveyard Back"
-	card := model.ModalDFC(
-		model.Permanent(model.CopiableValues{
-			Name: front, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-			Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}})}},
-		}),
-		model.Permanent(model.CopiableValues{
-			Name: back, ManaCost: model.ManaCost{Generic: 3}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-			Own: model.CastRules{Permissions: []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.WarpCost}}},
-		}),
-	)
-	g := mustNewMDFCGame(t, card)
-	engine.PutInGraveyard(g, 0, front)
-
-	wantOffers(t, g, front)
 }

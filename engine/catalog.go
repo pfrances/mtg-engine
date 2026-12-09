@@ -39,10 +39,10 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 
 // newEntry returns the entry of the card, which has been checked.
 func newEntry(card *model.OracleCard) *entry {
-	e := &entry{castAsItself: card.CastAsItself()}
+	e := &entry{layout: card.Layout()}
 	e.face.build(card.Front()) // its abilities are keyed on the face in the entry
 	for _, f := range card.Forms() {
-		e.forms = append(e.forms, formFace{name: f.Name, face: newFace(f.Values), kind: f.Kind})
+		e.forms = append(e.forms, formFace{form: f.Form, face: newFace(f.Values)})
 	}
 	return e
 }
@@ -95,8 +95,8 @@ func (f *face) build(v model.CopiableValues) {
 	}
 	f.becomes = make([]*parts, len(v.AlternativeCosts))
 	for i, a := range v.AlternativeCosts {
-		if a.Becomes != nil {
-			p := compileAll(a.Becomes)
+		if mods := a.Becomes(); mods != nil {
+			p := compileAll(mods)
 			f.becomes[i] = &p
 		}
 	}

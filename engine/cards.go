@@ -32,7 +32,7 @@ type face struct {
 	controls bool
 	// grantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield grant can trigger on, which the [summary] counts.
 	grantsTriggers model.EventKinds
-	// becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost].Becomes), in the order of [model.CopiableValues].AlternativeCosts;
+	// becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost.Becomes]), in the order of [model.CopiableValues].AlternativeCosts;
 	// nil for one that makes it nothing. Each is the same effect in every table of the layers.
 	becomes []*parts
 }
@@ -41,10 +41,10 @@ type face struct {
 type entry struct {
 	face
 
-	// forms are the forms it may have besides its own characteristics (601.3e, 712.6), and castAsItself reports whether it may be cast as itself too,
+	// forms are the forms it may have besides its own characteristics (601.3e, 712.6), and layout is the kind of card it is, which says whether it may be cast as itself too,
 	// which a split card may not (709.3).
-	forms        []formFace
-	castAsItself bool
+	forms  []formFace
+	layout model.Layout
 }
 
 // faces returns the faces the card may have up, its own and those of its forms.
@@ -56,20 +56,10 @@ func (e *entry) faces() []*face {
 	return faces
 }
 
-// form returns the form of that name the card may have; ok is false for "", the card itself, and a name it has none of.
-func (e *entry) form(name model.Form) (f formFace, ok bool) {
+// form returns the face the card has in the form; ok is false for [model.FormNormal], the card's own, and a form it has none of.
+func (e *entry) form(form model.Form) (f formFace, ok bool) {
 	for _, f := range e.forms {
-		if f.name == name {
-			return f, true
-		}
-	}
-	return formFace{}, false
-}
-
-// backFace returns the back face of the double-faced card (712.1), the form a permanent turns over to when it transforms (701.27a); ok is false for another card.
-func (e *entry) backFace() (f formFace, ok bool) {
-	for _, f := range e.forms {
-		if f.kind.Back() {
+		if f.form == form {
 			return f, true
 		}
 	}
@@ -80,7 +70,6 @@ func (e *entry) backFace() (f formFace, ok bool) {
 // characteristics it may be cast with (601.3e, 716.2, 719.2), which the spell and the permanent it becomes then have (709.3b, 716.3b, 719.3b),
 // or the back face of a double-faced card (712.1), which it has up (712.6), cast or not.
 type formFace struct {
-	name model.Form
+	form model.Form
 	face *face
-	kind model.FormKind
 }

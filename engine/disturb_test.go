@@ -29,7 +29,7 @@ func TestRule712_8_ANonmodalDFCIsCastWithItsFrontFaceUpOnly(t *testing.T) {
 		t.Errorf("ManaValue = %d, want 1", got)
 	}
 	wantOffers(t, g, lunarchVeteran, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: luminousPhantom}})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
 	if !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(as Luminous Phantom from the hand) = %v, want %v: it is cast transformed only through disturb (712.8)", err, engine.ErrNoSuchWay)
 	}
@@ -42,7 +42,7 @@ func TestRule702_146a_DisturbCastsTheCardTransformedFromYourGraveyard(t *testing
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, lunarchVeteran)
-	disturb := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: model.DisturbCost, Form: luminousPhantom}, Via: lunarchVeteran, Cost: manaCost(1, W)}
+	disturb := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}, Via: lunarchVeteran, Cost: manaCost(1, W)}
 	wantOffers(t, g, lunarchVeteran, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 
 	engine.PutInGraveyard(g, 1, lunarchVeteran)
@@ -61,12 +61,27 @@ func TestRule702_146a_DisturbCastsTheCardTransformedFromYourGraveyard(t *testing
 	}
 }
 
+// TestRule702_146a_DisturbIsACostOfTheBackFaceCastOnly checks 702.146a, 712.8a: Lunarch Veteran in the graveyard is cast for its disturb cost as Luminous Phantom,
+// the back face, and never as itself.
+func TestRule702_146a_DisturbIsACostOfTheBackFaceCastOnly(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInGraveyard(g, 0, lunarchVeteran)
+	id := lastIn(g.Graveyard(0))
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb}})
+	if !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(as Lunarch Veteran from the graveyard for disturb) = %v, want %v", err, engine.ErrNoSuchWay)
+	}
+	wantOffers(t, g, lunarchVeteran, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}, Via: lunarchVeteran, Cost: manaCost(1, W)})
+}
+
 // mustDisturbVeteran puts Lunarch Veteran into player 0's graveyard and casts it for its disturb cost, and returns the spell.
 func mustDisturbVeteran(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()
 
 	engine.PutInGraveyard(g, 0, lunarchVeteran)
-	way := engine.CastWay{From: model.ZoneGraveyard, Cost: model.DisturbCost, Form: luminousPhantom}
+	way := engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}
 	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Way: way}, W, W)
 	return lastIn(g.Stack())
 }
@@ -148,7 +163,7 @@ func TestRule712_8d_OnlyTheBackFaceAndTheDisturbAbilityAreEvaluated(t *testing.T
 	wantOffers(t, g, testDisturbFront)
 	engine.PutInGraveyard(g, 0, testDisturbFront)
 	wantOffers(t, g, testDisturbFront,
-		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: model.DisturbCost, Form: testDisturbBack}, Via: testDisturbFront, Cost: manaCost(2)}) // {1} and Thalia's {1}
+		castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}, Via: testDisturbFront, Cost: manaCost(2)}) // {1} and Thalia's {1}
 }
 
 // TestRule712_6b_ATransformedSpellHasTheManaValueOfItsFrontFaceForProhibitions checks 712.6b, 202.3b, 601.3: Void Winnower: the opponent can't cast spells
@@ -161,7 +176,7 @@ func TestRule712_6b_ATransformedSpellHasTheManaValueOfItsFrontFaceForProhibition
 	engine.PutInGraveyard(g, 0, testDisturbFront)
 	id := lastIn(g.Graveyard(0))
 	wantOffers(t, g, testDisturbFront)
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Cost: model.DisturbCost, Form: testDisturbBack}})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}})
 	wantProhibitedBy(t, g, err, "Void Winnower", winnower)
 }
 

@@ -11,7 +11,7 @@ import (
 
 // bestowed is the choice to cast a card bestowed (702.103a), at the target.
 func bestowed(target engine.ObjectID) engine.CastChoices {
-	return engine.CastChoices{Way: engine.CastWay{Cost: model.BestowCost}, Targets: oneEach(engine.TargetObject(target))}
+	return engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: oneEach(engine.TargetObject(target))}
 }
 
 // wantBestowedForm checks that the object is an enchantment, and either a Satyr creature or, bestowed, an Aura (702.103b), as the layers make it.
@@ -42,7 +42,7 @@ func TestRule702_103a_BestowIsAnAlternativeCost(t *testing.T) {
 
 	wantOffers(t, g, "Nyxborn Rollicker",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.BestowCost}, Cost: manaCost(1, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindBestow}, Cost: manaCost(1, R)},
 	)
 }
 
@@ -56,7 +56,7 @@ func TestRule702_103b_ABestowedSpellIsAnAuraThatEntersAttached(t *testing.T) {
 	card := engine.PutInHand(g, 0, "Nyxborn Rollicker")[0]
 	engine.AddMana(g, 0, R)
 	engine.AddMana(g, 0, R)
-	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{Cost: model.BestowCost}}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
 		t.Errorf("CastSpell(0, Nyxborn Rollicker bestowed) without a target = %v, want %v", err, engine.ErrWrongNumberOfTargets)
 	}
 	if err := g.CastSpell(0, card, bestowed(bears)); err != nil {
@@ -86,7 +86,7 @@ func TestRule702_103d_OnlyTheBestowedSpellIsEvaluated(t *testing.T) {
 	engine.PutInHand(g, 0, "Nyxborn Rollicker")
 	wantOffers(t, g, "Nyxborn Rollicker",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.BestowCost}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindBestow}, Cost: manaCost(2, R)},
 	)
 
 	g = mustNewGameInMainPhase(t)
@@ -156,7 +156,7 @@ func TestRule702_103b_TheTargetsOfTheBestowedWayAreListed(t *testing.T) {
 	if got := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(got) != 1 || len(got[0].Targets) != 0 {
 		t.Errorf("CastOptions(0, Nyxborn Rollicker, as itself).Modes = %+v, want one mode without targets", got)
 	}
-	way := engine.CastWay{Cost: model.BestowCost}
+	way := engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}
 	modes := g.CastOptions(0, card, engine.CastChoices{Way: way}).Modes
 	if len(modes) != 1 || len(modes[0].Targets) != 1 || !slices.Equal(modes[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(bears)}) {
 		t.Fatalf("CastOptions(0, Nyxborn Rollicker, bestowed).Modes = %+v, want one target among the creatures only", modes)
@@ -180,11 +180,11 @@ func TestRule702_103f_AnUnbestowedPermanentStillHadItsBestowCostPaid(t *testing.
 	mustCastWith(t, g, 0, "Nyxborn Rollicker", bestowed(bears), R, R)
 	mustResolveStack(t, g)
 	aura := g.Permanents(0)[1]
-	wantAlternativeCost(t, g, aura, model.BestowCost)
+	wantAlternativeCost(t, g, aura, model.AlternativeCostKindBestow)
 	engine.ExilePermanent(g, bears)
 	engine.PerformStateBasedActions(g)
 	wantBestowedForm(t, g, aura, true)
-	wantAlternativeCost(t, g, aura, model.BestowCost)
+	wantAlternativeCost(t, g, aura, model.AlternativeCostKindBestow)
 
 	g = mustNewGameInMainPhase(t)
 	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -193,5 +193,5 @@ func TestRule702_103f_AnUnbestowedPermanentStillHadItsBestowCostPaid(t *testing.
 	mustResolveStack(t, g)
 	creature := g.Permanents(0)[0]
 	wantBestowedForm(t, g, creature, true)
-	wantAlternativeCost(t, g, creature, model.BestowCost)
+	wantAlternativeCost(t, g, creature, model.AlternativeCostKindBestow)
 }

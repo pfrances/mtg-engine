@@ -11,7 +11,7 @@ import (
 	"mtg-engine/model"
 )
 
-// landPlays returns the faces of the cards of that name that Actions offers player 0 to play as a land, in order: "" is the card itself.
+// landPlays returns the faces of the cards of that name that Actions offers player 0 to play as a land, in order: the normal form is the card itself.
 func landPlays(g *engine.Game, name string) []model.Form {
 	var faces []model.Form
 	for _, a := range g.Actions(0) {
@@ -25,7 +25,7 @@ func landPlays(g *engine.Game, name string) []model.Form {
 func wantLandPlays(t *testing.T, g *engine.Game, name string, want ...model.Form) {
 	t.Helper()
 	if got := landPlays(g, name); !slices.Equal(got, want) {
-		t.Errorf("Actions(0) to play %s as a land, by face = %q, want %q", name, got, want)
+		t.Errorf("Actions(0) to play %s as a land, by face = %v, want %v", name, got, want)
 	}
 }
 
@@ -41,7 +41,7 @@ func TestRule116_2a_BolasCitadelLetsYouPlayTheTopOfTheLibraryAsALand(t *testing.
 		t.Errorf("PlayLand(top of the library) = %v, want %v", err, engine.ErrNoPermissionToPlay)
 	}
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
-	wantLandPlays(t, g, "Mountain", "")
+	wantLandPlays(t, g, "Mountain", model.FormNormal)
 	wantLandPlays(t, g, "Forest") // not the top card
 	top := lastIn(engine.Library(g, 0))
 	perm, err := g.PlayLand(0, top)
@@ -68,7 +68,7 @@ func TestRule601_3_BolasCitadelPermitsOnlyTheTopCardOfTheLibrary(t *testing.T) {
 	if g.Name(bears) != "Grizzly Bears" {
 		t.Fatalf("second card of the library = %s, want Grizzly Bears", g.Name(bears))
 	}
-	err := g.CastSpell(0, bears, engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}})
+	err := g.CastSpell(0, bears, engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}})
 	if !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Grizzly Bears under the top card) = %v, want %v", err, engine.ErrNoPermission)
 	}
@@ -82,10 +82,10 @@ func TestRule611_2a_ExiledCardsMayBePlayedUntilTheEndOfYourNextTurn(t *testing.T
 	engine.PutOnTopOfLibrary(g, 0, "Mountain", "Forest")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
 	mustResolveStack(t, g)
-	wantLandPlays(t, g, "Mountain", "") // this turn
+	wantLandPlays(t, g, "Mountain", model.FormNormal) // this turn
 	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
-	wantLandPlays(t, g, "Mountain", "") // the next turn
-	wantLandPlays(t, g, "Forest", "")
+	wantLandPlays(t, g, "Mountain", model.FormNormal) // the next turn
+	wantLandPlays(t, g, "Forest", model.FormNormal)
 	mustPassUntil(t, g, 9, engine.StepPrecombatMain)
 	wantLandPlays(t, g, "Mountain") // the turn after: the effect has ended
 	wantLandPlays(t, g, "Forest")
@@ -104,7 +104,7 @@ func TestRule113_6_DressDownTakesAwayAPermissionToPlayLands(t *testing.T) {
 	g := mustNewMDFCGame(t, courser)
 	engine.PutOnTopOfLibrary(g, 0, "Mountain")
 	engine.PutOntoBattlefield(g, 0, "Test Courser")
-	wantLandPlays(t, g, "Mountain", "")
+	wantLandPlays(t, g, "Mountain", model.FormNormal)
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
 	wantLandPlays(t, g, "Mountain")
 }

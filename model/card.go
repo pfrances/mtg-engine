@@ -1,6 +1,9 @@
 package model
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+)
 
 // Characteristics are the characteristics of an object other than its abilities (109.3).
 type Characteristics struct {
@@ -33,7 +36,8 @@ type CopiableValues struct {
 	// Abilities are its abilities (113.1a), in the order printed: every kind of ability, which the engine reads from here.
 	Abilities []Ability
 
-	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): evoke, dash. Warp is a permission (Own).
+	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): bestow, whose cost [CopiableValues.CostsThrough] gives with the mana cost.
+	// Warp is a permission (Own).
 	AlternativeCosts []AlternativeCost
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".
@@ -72,11 +76,54 @@ func (v *CopiableValues) UsualZones() ZoneSet {
 // OracleCard is a card as the Oracle card reference has it (108.1), the same for every copy: the copiable values of each of its faces, the front one first.
 // A constructor builds it, [OracleCard.Check] says whether it is one the rules know, and nothing changes it afterward.
 type OracleCard struct {
-	faces []CopiableValues
-	forms []CastForm // the forms it may be cast in besides itself (601.3e)
-	split bool       // a split card, cast as one half or fused, never as itself (709.3)
-	err   error      // why it isn't a card the rules know, if a constructor found it isn't
+	faces  []CopiableValues
+	forms  []CastForm // the forms it may be cast in besides itself (601.3e)
+	layout Layout     // which kind of card it is, which a constructor sets
+	err    error      // why it isn't a card the rules know, if a constructor found it isn't
 }
+
+// Layout is what kind of card it is by how its faces and sets of characteristics are laid out, which says what it may be cast as.
+// The rules give each kind its own section and no word for all of them. Its constructor sets it; an import of card data (#117) chooses the constructor.
+type Layout int
+
+const (
+	LayoutNormal     Layout = iota + 1 // one face, with only its normal characteristics
+	LayoutSplit                        // a split card (709), never cast as itself (709.3)
+	LayoutAdventurer                   // an adventurer card (716)
+	LayoutPrototype                    // a prototype card (719)
+	LayoutModalDFC                     // a modal double-faced card (712.1, 712.3)
+	// LayoutNonmodalDFC is a nonmodal double-faced card (712.1, 712.2): its back face is cast only transformed (712.8a) and has its front face's mana value (712.6b, 712.6d).
+	LayoutNonmodalDFC
+)
+
+// String returns the name the rules give the kind of card.
+func (l Layout) String() string {
+	switch l {
+	case LayoutNormal:
+		return "normal"
+	case LayoutSplit:
+		return "split"
+	case LayoutAdventurer:
+		return "adventurer"
+	case LayoutPrototype:
+		return "prototype"
+	case LayoutModalDFC:
+		return "modal double-faced"
+	case LayoutNonmodalDFC:
+		return "nonmodal double-faced"
+	}
+	return fmt.Sprintf("Layout(%d)", l)
+}
+
+// CastAsItself reports whether a card of the layout may be cast as itself: a split card is never, only as one of its halves, or both fused (709.3).
+func (l Layout) CastAsItself() bool { return l != LayoutSplit }
+
+// BackFaceTransformedOnly reports whether the back face of a card of the layout is cast only transformed, with its front face's mana value:
+// that of a nonmodal double-faced card (712.8a, 712.6b).
+func (l Layout) BackFaceTransformedOnly() bool { return l == LayoutNonmodalDFC }
+
+// Layout returns which kind of card it is.
+func (c *OracleCard) Layout() Layout { return c.layout }
 
 // Permanent returns the card that becomes a permanent as it resolves (608.3a), which is the engine's to do: it has no spell ability (113.3a).
 // Its types are among the permanent types (110.4).
@@ -107,7 +154,7 @@ func newCard(v CopiableValues) *OracleCard {
 			v.Abilities[i] = t.printedIn(v.Oracle)
 		}
 	}
-	return &OracleCard{faces: []CopiableValues{v}}
+	return &OracleCard{faces: []CopiableValues{v}, layout: LayoutNormal}
 }
 
 // Front returns the copiable values of the front face, the only ones a single-faced card has.

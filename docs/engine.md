@@ -6,7 +6,7 @@ A mechanic lives in one of three slots; generic code (`object`, `zoneMove`, func
 
 - **The object state** (`objectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `object`, outside the state.
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
-- **The card's data**: carries the mechanic itself. For example, bestow is `AlternativeCost.Becomes`.
+- **The card's data**: carries the mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 
 ## Rules
 

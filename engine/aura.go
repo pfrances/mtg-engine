@@ -196,5 +196,5 @@ func (g *Game) unattachFromLeft() {
 // (400.7d), and its state still has the effect that made it an Aura, until it ceases to be bestowed (702.103e-f).
 func (g *Game) bestowed(id ObjectID) bool {
 	o := &g.objects[id]
-	return o.altCost == model.BestowCost && o.becomes != nil
+	return o.alternativeCost == model.AlternativeCostKindBestow && o.becomes != nil
 }

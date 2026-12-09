@@ -203,14 +203,19 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		return castRules(model.CastRules{Permissions: []model.CastPermission{p}})
 	}
 	disturb := model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{})}} // 702.146a, 712.8d: of the front face of a nonmodal DFC
+	ownRules := func(ps ...model.CastPermission) model.CopiableValues {
+		return model.CopiableValues{Own: model.CastRules{Permissions: ps}}
+	}
+	citadel := model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} })
+	withoutPaying := model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}
+	anotherEffects := model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: citadel}
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
 		wantErr bool
 	}{
-		{name: "alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})}})},
-		{name: "unnamed_alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Alternative("", model.Cost{})}}), wantErr: true},
-		{name: "alternative_cost_of_nothing", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{{Name: "dash"}}}), wantErr: true},
+		{name: "alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})}})},
+		{name: "alternative_cost_that_is_none", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{{}}}), wantErr: true},
 		{
 			name: "permission_of_no_spells", wantErr: true,
 			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneLibrary})}),
@@ -239,21 +244,53 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		{name: "as_though_flash", card: artifact(model.CopiableValues{Abilities: castRules(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: model.AnySpell}}})})},
 		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Abilities: castRules(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: nil}}})}), wantErr: true},
 		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
-		{
-			name: "granted_cost_of_nothing", wantErr: true,
-			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneHand, Instead: model.AlternativeCost{Name: "free"}})}),
-		},
-		{
-			name: "unnamed_granted_cost", wantErr: true,
-			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneHand, Instead: model.Alternative("", model.Cost{})})}),
-		},
 		{name: "disturb_on_a_single_faced_card", card: artifact(model.CopiableValues{Own: disturb}), wantErr: true},
 		{name: "disturb_on_the_front_face", card: model.NonmodalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{}))},
 		{name: "disturb_on_the_back_face", card: model.NonmodalDFC(artifact(model.CopiableValues{}), artifact(model.CopiableValues{Own: disturb})), wantErr: true},
 		{name: "disturb_on_a_modal_dfc", card: model.ModalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{})), wantErr: true},
 		{
 			name: "without_paying_its_mana_cost",
-			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{})})}),
+			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()})}),
+		},
+		// Each of these cards has one defect, and its face has the cost its Using names, so the face check accepts it (118.9).
+		{
+			name: "using_no_keyword", wantErr: true, // 702.185a, 702.146b: "using its [keyword] ability"
+			card: artifact(ownRules(withoutPaying, model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWithoutPayingManaCost))),
+		},
+		{
+			name: "using_another_effects_cost", wantErr: true,
+			card: artifact(ownRules(anotherEffects, model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindFromAnotherEffect))),
+		},
+		{
+			name: "using_disturb", wantErr: true, // engine limit: disturb's ability also casts the card transformed (702.146a, 712.8d)
+			card: model.NonmodalDFC(artifact(ownRules(model.Disturb(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindDisturb))), artifact(model.CopiableValues{})),
+		},
+		{
+			name: "transformed_using", wantErr: true, // engine limit: 712.8a, 712.8d
+			card: model.NonmodalDFC(artifact(ownRules(model.Warp(model.Cost{}), model.CastPermission{
+				From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.AlternativeCostKindWarp, Transformed: true,
+			})), artifact(model.CopiableValues{})),
+		},
+		{
+			name: "instead_bestow", wantErr: true, // 702.103b: only a card's own cost makes the spell become an Aura
+			card: artifact(ownRules(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Bestow(model.Cost{})})),
+		},
+		{
+			name: "another_effects_cost_that_is_nil", wantErr: true, // 118.9: it applies a cost, and a nil one would cast for nothing
+			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneLibrary, Spells: model.AnySpell, Instead: model.CostFromAnotherEffect(nil)})}),
+		},
+		{
+			name: "another_effects_cost_among_own", wantErr: true,
+			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{citadel}}),
+		},
+		{
+			// Engine limit: a way names its cost by kind, which castState reads for what the spell becomes among a face's costs, and "using its warp ability" names one of the two.
+			name: "two_warps", wantErr: true,
+			card: artifact(ownRules(model.Warp(model.Cost{}), model.Warp(model.Cost{Life: 1}))),
+		},
+		{
+			name: "warp_and_bestow",
+			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})}, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}}),
 		},
 	}
 	for _, tc := range tests {
@@ -286,12 +323,51 @@ func isLegendary(_ model.View, c model.Casting) bool {
 
 func isAdventure(_ model.View, c model.Casting) bool { return c.Spell.Subtypes.Has("Adventure") }
 
+// inForm returns the filter of the spells cast in the form (601.3e).
+func inForm(f model.Form) model.CastFilter {
+	return func(_ model.View, c model.Casting) bool { return c.Spell.Form == f }
+}
+
 func isGreen(_ model.View, c model.Casting) bool {
 	return c.Spell.ManaCost.Symbols[model.ColorGreen] > 0
 }
 
-func using(cost string) model.CastFilter {
-	return func(_ model.View, c model.Casting) bool { return c.Cost == cost }
+func isAura(_ model.View, c model.Casting) bool {
+	return c.Spell.Types.Has(model.CardTypeEnchantment) && c.Spell.Subtypes.Has(model.SubtypeAura)
+}
+
+func using(cost model.AlternativeCostKind) model.CastFilter {
+	return func(_ model.View, c model.Casting) bool { return c.AlternativeCost == cost }
+}
+
+// TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected checks 118.9, 712.8c: a card's own permission to cast it "using" an alternative cost needs the face
+// it is of to have that cost: only that face's costs count, never another face's.
+func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T) {
+	t.Parallel()
+
+	creature := func(name string, own ...model.CastPermission) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Own: model.CastRules{Permissions: own}})
+	}
+	warp := model.Warp(model.Cost{})
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "own", card: model.Permanent(cardNamed(t, "Timeline Culler"))},
+		// A misspelled cost is a compile error: the only way to name one the face lacks is to name another kind.
+		{name: "a_cost_the_face_lacks", card: creature("Test Culler", warp, model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindBestow)), wantErr: true},
+		{name: "other_face", card: model.ModalDFC(creature("Test Front", warp), creature("Test Back", model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWarp))), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
 }
 
 // TestRule601_3a_OnlyThePermissionFilterIsBlindToX checks 601.3a, 601.2f: the same filter, which reads the mana value with X chosen, is rejected as the filter
@@ -372,29 +448,43 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			Spells: func(_ model.View, c model.Casting) bool { return len(c.Targets) > 0 && len(c.Modes) > 0 },
 			Text:   "Spells that target can't be cast.",
 		}}})},
-		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, using(model.WarpCost))}}})},
+		{name: "warped_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, using(model.AlternativeCostKindWarp))}}})},
 		{name: "of_sorceries", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isSorcery, atLeast4)}}}), wantErr: true},
 		{name: "of_enchantments", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isEnchantment, atLeast4)}}}), wantErr: true},
 		{name: "of_legendary_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isLegendary, atLeast4)}}}), wantErr: true},
+		{name: "of_adventure_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormAdventure), atLeast4)}}}), wantErr: true},
+		{name: "of_left_halves", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormLeftHalf), atLeast4)}}}), wantErr: true},
+		{name: "of_right_halves", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormRightHalf), atLeast4)}}}), wantErr: true},
+		{name: "of_fused_split_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormFused), atLeast4)}}}), wantErr: true},
+		{name: "of_prototyped_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormPrototyped), atLeast4)}}}), wantErr: true},
+		{name: "of_back_faces", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormBackFace), atLeast4)}}}), wantErr: true},
 		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isAdventure, atLeast4)}}}), wantErr: true},
 		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isGreen, atLeast4)}}}), wantErr: true},
-		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.WarpCost), atLeast4)}}}), wantErr: true},
+		{
+			name: "of_bestowed_auras", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindBestow), isAura), atLeast4)}}}),
+		},
+		{
+			name: "of_disturbed_back_faces", wantErr: true, // 702.146a: a disturbed spell is a back face
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindDisturb), inForm(model.FormBackFace)), atLeast4)}}}),
+		},
+		{name: "using_warp", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindWarp), atLeast4)}}}), wantErr: true},
 		{
 			name: "without_paying", wantErr: true,
-			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.WithoutPayingManaCost), atLeast4)}}}),
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindWithoutPayingManaCost), atLeast4)}}}),
 		},
 		{
 			name: "using_its_own_alternative_cost", wantErr: true,
 			card: artifact(model.CopiableValues{
-				AlternativeCosts: []model.AlternativeCost{model.Alternative("dash", model.Cost{})},
-				Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using("dash"), atLeast4)}}},
+				AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})},
+				Own:              model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindBestow), atLeast4)}}},
 			}),
 		},
 		{
 			name: "using_the_cost_a_permission_gives", wantErr: true,
 			card: cast(model.CastRules{
-				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.Alternative("flashback", model.Cost{})}},
-				AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using("flashback"), atLeast4)}},
+				Permissions:   []model.CastPermission{{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.CostFromAnotherEffect(func(model.Object) model.Cost { return model.Cost{} })}},
+				AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(using(model.AlternativeCostKindFromAnotherEffect), atLeast4)}},
 			}),
 		},
 		{
@@ -573,7 +663,7 @@ func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhi
 }
 
 // TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet checks (issue 121) that a card is rejected when a static ability that modifies characteristics has a scope
-// that isn't a Matching (611.3a), a rule about blocking (509.1b), or a modification of control (613.1b), and so is an alternative cost whose Becomes gives control: the engine doesn't apply
+// that isn't a Matching (611.3a), a rule about blocking (509.1b), or a modification of control (613.1b): the engine doesn't apply
 // them yet, and a card that has one must not be played with it silently dropped.
 func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 	t.Parallel()
@@ -584,11 +674,6 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 	}
 	layered := func(c model.Continuous) *model.OracleCard {
 		return artifact(model.CopiableValues{Abilities: []model.Ability{model.Static{Effect: c}}})
-	}
-	becoming := func(mods ...model.Mod) *model.OracleCard {
-		alt := model.Alternative("dash", model.Cost{})
-		alt.Becomes = mods
-		return artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{alt}})
 	}
 	anthem := []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}
 	tests := []struct {
@@ -604,8 +689,6 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 			card: layered(model.Continuous{Objects: model.Matching{}, Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}}),
 		},
 		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}})},
-		{name: "alternative_cost_that_becomes", card: becoming(anthem...)},
-		{name: "alternative_cost_that_gains_control", card: becoming(model.GainControl{}), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -34,7 +34,8 @@ type Option struct {
 	Number  int         // a number; for a text, its index among those listed; for a triggered ability, its ID
 	Color   Color       // a color, or the type of a mana
 	Counter CounterKind // the kind of a counter
-	Text    string      // a mode, or another option a text lists; for a triggered ability, its condition
+	Form    model.Form  // the form a card may be cast in
+	Text    string      // a mode, or another option a text lists; for a form, the name it has in it; for a triggered ability, its condition
 }
 
 // OptionKind is what an option is, which decides which fields of it mean something.
@@ -50,6 +51,7 @@ const (
 	OptionKindMana      // one mana of a pool
 	OptionKindTriggered // a triggered ability that waits to be put on the stack
 	OptionKindDo        // doing what a player may do
+	OptionKindForm      // a form a card may be cast in: Form is which, Text the name it has in it
 )
 
 // legal reports whether the options of the indexes can be chosen.
