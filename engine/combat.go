@@ -226,21 +226,11 @@ func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 	in := g.combatRulesInForce()
 	for i, b := range blocks {
-		perm := g.permanentControlledBy(p, b.Blocker)
-		if perm == nil {
-			return fmt.Errorf("blocking with %d: %w", b.Blocker, ErrNoSuchPermanent)
-		}
-		if !g.isUntappedCreature(b.Blocker) {
-			return fmt.Errorf("blocking with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 506.3, 509.1a
+		if err := g.blockError(&in, p, b); err != nil {
+			return err
 		}
 		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
 			return fmt.Errorf("blocking twice with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 509.1a: one creature for it to block
-		}
-		if !slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Attacker == b.Attacker && a.Defender == p }) {
-			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, g.Name(b.Blocker), ErrCantBlock) // 802.4a
-		}
-		if !in.mayBlock(g.objectOf(b.Blocker), g.objectOf(b.Attacker)) {
-			return fmt.Errorf("blocking %s with %s: %w", g.Name(b.Attacker), g.Name(b.Blocker), ErrCantBlock) // 509.1b
 		}
 	}
 	for i, b := range blocks {
@@ -256,6 +246,24 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 		if n < in.minimumBlockers(g.objectOf(b.Attacker)) {
 			return fmt.Errorf("blocking %s with too few creatures: %w", g.Name(b.Attacker), ErrCantBlock) // 509.1b, 702.111b
 		}
+	}
+	return nil
+}
+
+// blockError returns why player p may not have the creature of the block block the attacking creature of it, whatever else they block with, if they may not:
+// the blocker is an untapped creature they control (506.3, 509.1a), the attacker attacks them (802.4a), and the rules in force let the one block the other (509.1b).
+func (g *Game) blockError(in *combatRules, p PlayerID, b Block) error {
+	if g.permanentControlledBy(p, b.Blocker) == nil {
+		return fmt.Errorf("blocking with %d: %w", b.Blocker, ErrNoSuchPermanent)
+	}
+	if !g.isUntappedCreature(b.Blocker) {
+		return fmt.Errorf("blocking with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 506.3, 509.1a
+	}
+	if !slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Attacker == b.Attacker && a.Defender == p }) {
+		return fmt.Errorf("blocking %d with %s: %w", b.Attacker, g.Name(b.Blocker), ErrCantBlock) // 802.4a
+	}
+	if !in.mayBlock(g.objectOf(b.Blocker), g.objectOf(b.Attacker)) {
+		return fmt.Errorf("blocking %s with %s: %w", g.Name(b.Attacker), g.Name(b.Blocker), ErrCantBlock) // 509.1b
 	}
 	return nil
 }
