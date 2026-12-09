@@ -30,12 +30,9 @@ func noncreatureSpell(_ model.View, c model.Casting) bool {
 // Companion — Each permanent card in your starting deck has mana value 2 or less. (left out)
 // Lifelink
 // Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.
-// PROTOTYPE: {W/B} is {W} and {B} here, the model having no hybrid mana; the mana value is the same.
 func lurrusOfTheDreamDen() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Lurrus of the Dream-Den", ManaCost: mana(1, model.ColorWhite, model.ColorBlack),
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf("Cat", "Nightmare"), Power: 3, Toughness: 2, Keywords: model.NewKeywordSet(model.KeywordLifelink),
+	return model.PartlyWired(model.Permanent(face("Lurrus of the Dream-Den", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordLifelink),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From: model.ZoneGraveyard, PerTurn: 1, OnYourTurn: true,
@@ -43,16 +40,14 @@ func lurrusOfTheDreamDen() *model.OracleCard {
 				ManaValue: model.Always(model.AtMost(2)),
 			}}}}},
 		},
-	})
+	})), "its companion ability (702.139a): the engine has no companion")
 }
 
 // Flying
 // Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.
 func kessDissidentMage() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Kess, Dissident Mage", ManaCost: mana(1, model.ColorBlue, model.ColorBlack, model.ColorRed),
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlying),
+	return model.Permanent(face("Kess, Dissident Mage", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From: model.ZoneGraveyard, PerTurn: 1, OnYourTurn: true, ExileInstead: true,
@@ -61,7 +56,7 @@ func kessDissidentMage() *model.OracleCard {
 				},
 			}}}}},
 		},
-	})
+	}))
 }
 
 // You may look at the top card of your library any time. (left out)
@@ -69,50 +64,45 @@ func kessDissidentMage() *model.OracleCard {
 // {T}, Sacrifice ten nonland permanents: Each opponent loses 10 life. (left out)
 // Playing a land from the top of the library is free: the life is for a spell's cost only, and the land counts as the turn's land drop (305.2).
 func bolassCitadel() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Bolas's Citadel", ManaCost: mana(3, model.ColorBlack, model.ColorBlack, model.ColorBlack),
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
+	return model.Permanent(face("Bolas's Citadel", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From: model.ZoneLibrary, Spells: model.AnySpell,
 				Instead: model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }),
 			}}, {Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
 		},
-	})
+	}))
 }
 
 // You may cast spells from your hand without paying their mana costs.
 func omniscience() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Omniscience", ManaCost: mana(7, model.ColorBlue, model.ColorBlue, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
+	return model.Permanent(face("Omniscience", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(),
 			}}}}},
 		},
-	})
+	}))
 }
 
 // Trample (the engine has no trample)
 // Play with the top card of your library revealed. (left out)
 // You may cast creature spells from the top of your library.
 func garruksHorde() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Garruk's Horde", ManaCost: mana(5, model.ColorGreen, model.ColorGreen),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Beast"), Power: 7, Toughness: 7,
+	return model.Permanent(face("Garruk's Horde", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From:   model.ZoneLibrary,
 				Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) },
 			}}}}},
 		},
-	})
+	}))
 }
 
 // Spectacle {R} (left out)
 // Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
 func lightUpTheStage() *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: "Light Up the Stage", ManaCost: mana(2, model.ColorRed),
+	return model.Sorcery(face("Light Up the Stage", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				exiled := model.Became(ctx.ExileTop(2, ctx.You()))
@@ -123,17 +113,14 @@ func lightUpTheStage() *model.OracleCard {
 				}})
 			})},
 		},
-	})
+	}))
 }
 
 // When this creature enters, exile another target creature or artifact until this creature leaves the battlefield.
 // You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.
 // PROTOTYPE: the card doesn't come back as Hostage Taker leaves; "for as long as it remains exiled" is the exiled object itself (400.7).
 func hostageTaker() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Hostage Taker", ManaCost: mana(2, model.ColorBlue, model.ColorBlack),
-		Oracle: "When this creature enters, exile another target creature or artifact until this creature leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.",
-		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Pirate"), Power: 2, Toughness: 3,
+	return model.Permanent(face("Hostage Taker", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				exiled := model.Became(ctx.Exile(targets...))
@@ -143,40 +130,37 @@ func hostageTaker() *model.OracleCard {
 				}}})
 			})).Paragraph(1),
 		},
-	})
+	}))
 }
 
 // You may cast spells as though they had flash.
 func vedalkenOrrery() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Vedalken Orrery", ManaCost: mana(4), Types: model.NewTypeSet(model.CardTypeArtifact),
+	return model.Permanent(face("Vedalken Orrery", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AsThoughFlash{Spells: model.AnySpell}}}}},
 		},
-	})
+	}))
 }
 
 // You may cast spells this turn as though they had flash.
 // Draw a card.
 func borneUponAWind() *model.OracleCard {
-	return model.Instant(model.CopiableValues{Name: "Borne Upon a Wind", ManaCost: mana(1, model.ColorBlue),
+	return model.Instant(face("Borne Upon a Wind", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AsThoughFlash{Spells: model.AnySpell}}}})
 				ctx.Draw(1, ctx.You())
 			})},
 		},
-	})
+	}))
 }
 
 // Flash
 // Creature cards you own that aren't on the battlefield have flash.
 // Each opponent can cast spells only any time they could cast a sorcery.
 func teferiMageOfZhalfir() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Teferi, Mage of Zhalfir", ManaCost: mana(2, model.ColorBlue, model.ColorBlue, model.ColorBlue),
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf(human, "Wizard"), Power: 3, Toughness: 4, Keywords: model.NewKeywordSet(model.KeywordFlash),
+	return model.Permanent(face("Teferi, Mage of Zhalfir", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{
@@ -190,32 +174,25 @@ func teferiMageOfZhalfir() *model.OracleCard {
 				Text:   "Each opponent can cast spells only any time they could cast a sorcery.",
 			}}}}},
 		},
-	})
+	}))
 }
 
 // You may cast this spell as though it had flash if you pay {2} more to cast it.
 // Destroy all creatures. They can't be regenerated.
 func rout() *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{
-		Name: "Rout", ManaCost: mana(3, model.ColorWhite, model.ColorWhite),
+	return model.Sorcery(face("Rout", model.CopiableValues{
 		OptionalCosts: []model.OptionalCost{{Extra: mana(2), AsThoughFlash: true}},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Destroy(ctx.Permanents(creature())...) })},
 		},
-	})
+	}))
 }
 
 // Each opponent can cast spells only any time they could cast a sorcery.
 // +1: Until your next turn, you may cast sorcery spells as though they had flash.
 // −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 func teferiTimeRaveler() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Teferi, Time Raveler", ManaCost: mana(1, model.ColorWhite, model.ColorBlue),
-		Oracle: "Each opponent can cast spells only any time they could cast a sorcery.\n" +
-			"+1: Until your next turn, you may cast sorcery spells as though they had flash.\n" +
-			"−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.",
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
-		Subtypes: model.ListOf("Teferi"), Loyalty: 4,
+	return model.Permanent(face("Teferi, Time Raveler", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
@@ -231,15 +208,14 @@ func teferiTimeRaveler() *model.OracleCard {
 				ctx.Draw(1, ctx.You())
 			})),
 		},
-	})
+	}))
 }
 
 // Cast this spell only before the combat damage step.
 // Target creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn.
 // PROTOTYPE: only the +X/+0, the engine having no trample.
 func berserk() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Berserk", ManaCost: mana(0, model.ColorGreen),
+	return model.Instant(face("Berserk", model.CopiableValues{
 		Own: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(_ model.View, c model.Casting) bool { return c.Step >= model.StepCombatDamage },
 			Text:   "Cast this spell only before the combat damage step.",
@@ -251,29 +227,25 @@ func berserk() *model.OracleCard {
 				}
 			})},
 		},
-	})
+	}))
 }
 
 // Your opponents can't cast spells from anywhere other than their hands.
 func drannithMagistrate() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Drannith Magistrate", ManaCost: mana(1, model.ColorWhite),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Wizard"), Power: 1, Toughness: 3,
+	return model.Permanent(face("Drannith Magistrate", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && c.From != model.ZoneHand },
 				Text:   "Your opponents can't cast spells from anywhere other than their hands.",
 			}}}}},
 		},
-	})
+	}))
 }
 
 // Your opponents can't cast spells with even mana values. (Zero is even.)
 // Your opponents can't block with creatures with even mana values.
 func voidWinnower() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Void Winnower", ManaCost: mana(9),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Eldrazi"), Power: 11, Toughness: 9,
+	return model.Permanent(face("Void Winnower", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells:    yourOpponentCasts,
@@ -288,16 +260,13 @@ func voidWinnower() *model.OracleCard {
 				Mod: model.CantBlock{},
 			}}}},
 		},
-	})
+	}))
 }
 
 // Noncreature spells with mana value 4 or greater can't be cast.
 // Noncreature spells with {X} in their mana costs can't be cast.
 func gaddockTeeg() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Gaddock Teeg", ManaCost: mana(0, model.ColorGreen, model.ColorWhite),
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf("Kithkin", "Advisor"), Power: 2, Toughness: 2,
+	return model.Permanent(face("Gaddock Teeg", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells:    noncreatureSpell,
@@ -309,16 +278,13 @@ func gaddockTeeg() *model.OracleCard {
 				Text:   "Noncreature spells with {X} in their mana costs can't be cast.",
 			}}}}},
 		},
-	})
+	}))
 }
 
 // Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.
 // Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell. (Left out.)
 func laviniaAzoriusRenegade() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Lavinia, Azorius Renegade", ManaCost: mana(0, model.ColorWhite, model.ColorBlue),
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf(human, "Soldier"), Power: 2, Toughness: 2,
+	return model.Permanent(face("Lavinia, Azorius Renegade", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && noncreatureSpell(v, c) },
@@ -334,25 +300,24 @@ func laviniaAzoriusRenegade() *model.OracleCard {
 				Text: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.",
 			}}}}},
 		},
-	})
+	}))
 }
 
 // Each player can't cast more than one spell each turn.
 func ruleOfLaw() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Rule of Law", ManaCost: mana(2, model.ColorWhite), Types: model.NewTypeSet(model.CardTypeEnchantment),
+	return model.Permanent(face("Rule of Law", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool { return v.SpellsCast(c.Player) >= 1 },
 				Text:   "Each player can't cast more than one spell each turn.",
 			}}}}},
 		},
-	})
+	}))
 }
 
 // Your opponents can't cast spells this turn.
 func silence() *model.OracleCard {
-	return model.Instant(model.CopiableValues{Name: "Silence", ManaCost: mana(0, model.ColorWhite),
+	return model.Instant(face("Silence", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{
@@ -360,15 +325,12 @@ func silence() *model.OracleCard {
 				}}})
 			})},
 		},
-	})
+	}))
 }
 
 // During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.
 func grandAbolisher() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Grand Abolisher", ManaCost: mana(0, model.ColorWhite, model.ColorWhite),
-		Oracle: "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.",
-		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Cleric"), Power: 2, Toughness: 2,
+	return model.Permanent(face("Grand Abolisher", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{
 				{Mod: model.CastProhibition{
@@ -386,18 +348,17 @@ func grandAbolisher() *model.OracleCard {
 				},
 			}}},
 		},
-	})
+	}))
 }
 
 // As long as this artifact is untapped, each spell that would cost less than three mana to cast costs three mana to cast.
 func trinisphere() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Trinisphere", ManaCost: mana(3), Types: model.NewTypeSet(model.CardTypeArtifact),
+	return model.Permanent(face("Trinisphere", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.TotalCostEffect{
 				Spells:  func(v model.View, _ model.Casting) bool { return !v.Object(v.Source()).Tapped },
 				Minimum: 3,
 			}}}}},
 		},
-	})
+	}))
 }

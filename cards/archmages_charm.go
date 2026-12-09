@@ -7,8 +7,7 @@ import "mtg-engine/model"
 // • Target player draws two cards.
 // • Gain control of target nonland permanent with mana value 1 or less.
 func archmagesCharm() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Archmage's Charm", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}},
+	return model.Instant(face("Archmage's Charm", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.ChooseOne(
 				model.NewMode("Counter target spell.",
@@ -22,5 +21,5 @@ func archmagesCharm() *model.OracleCard {
 						})),
 			)},
 		},
-	})
+	}))
 }

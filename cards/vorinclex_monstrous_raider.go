@@ -8,12 +8,8 @@ import (
 // If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.
 // If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.
 func vorinclexMonstrousRaider() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Vorinclex, Monstrous Raider", ManaCost: cost(4, green, green),
-		Oracle:     "Trample, haste\nIf you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.\nIf an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Praetor"),
-		Keywords: keywords(model.KeywordTrample, model.KeywordHaste), Power: 6, Toughness: 6,
+	return model.Permanent(face("Vorinclex, Monstrous Raider", model.CopiableValues{
+		Keywords: keywords(model.KeywordTrample, model.KeywordHaste),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.CounterReplacement{
 				Text:    "If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.",
@@ -32,7 +28,7 @@ func vorinclexMonstrousRaider() *model.OracleCard {
 				},
 			}}}}},
 		},
-	})
+	}))
 }
 
 // scaleCounters returns the counters put with the number of each kind that scale gives.

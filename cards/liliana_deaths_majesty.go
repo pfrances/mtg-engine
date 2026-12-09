@@ -8,13 +8,7 @@ import "mtg-engine/model"
 // −7: Destroy all non-Zombie creatures.
 func lilianaDeathsMajesty() *model.OracleCard {
 	zombie := model.ListOf("Zombie")
-	return model.Permanent(model.CopiableValues{
-		Name: "Liliana, Death's Majesty", ManaCost: cost(3, black, black),
-		Oracle: "+1: Create a 2/2 black Zombie creature token. Mill two cards.\n" +
-			"−3: Return target creature card from your graveyard to the battlefield. That creature is a black Zombie in addition to its other colors and types.\n" +
-			"−7: Destroy all non-Zombie creatures.",
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
-		Subtypes: model.ListOf("Liliana"), Loyalty: 5,
+	return model.Permanent(face("Liliana, Death's Majesty", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.LoyaltyAbility(1, model.Do(func(ctx model.Ctx) {
 				ctx.CreateTokens(zombieToken(), 1)
@@ -27,7 +21,7 @@ func lilianaDeathsMajesty() *model.OracleCard {
 				ctx.Destroy(ctx.Permanents(nonZombie(creature()))...)
 			})),
 		},
-	})
+	}))
 }
 
 // zombieToken is the Zombie token: a 2/2 black Zombie creature token.

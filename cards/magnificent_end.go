@@ -9,8 +9,7 @@ import (
 // This spell costs {3} less to cast if it targets a tapped creature.
 // Magnificent End deals 5 damage to target creature.
 func magnificentEnd() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Magnificent End", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+	return model.Instant(face("Magnificent End", model.CopiableValues{
 		Cast: model.CostsLessIf(3, func(v model.View, c model.Casting) bool {
 			return slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object != 0 && v.Object(t.Object).Tapped })
 		}),
@@ -19,5 +18,5 @@ func magnificentEnd() *model.OracleCard {
 				ctx.Damage(ctx.Source(), 5, model.RecipientObject(targets[0]))
 			})},
 		},
-	})
+	}))
 }

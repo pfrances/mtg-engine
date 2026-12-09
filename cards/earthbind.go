@@ -13,11 +13,7 @@ func earthbind() *model.OracleCard {
 		Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
 		Mods:    []model.Mod{model.LoseKeywords{Keywords: keywords(model.KeywordFlying)}},
 	}}
-	return model.Permanent(model.CopiableValues{
-		Name: "Earthbind", ManaCost: mana(0, model.ColorRed),
-		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura),
-		Oracle: "Enchant creature\nWhen this Aura enters, if enchanted creature has flying, this Aura deals 2 damage to that creature and " +
-			"this Aura gains \"Enchanted creature loses flying.\"",
+	return model.Permanent(face("Earthbind", model.CopiableValues{
 		Enchant: model.EnchantCreature(),
 		Abilities: []model.Ability{
 			model.Whenever(
@@ -27,5 +23,5 @@ func earthbind() *model.OracleCard {
 					ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.GrantAbility{Ability: losesFlying}}})
 				})).Paragraph(1),
 		},
-	})
+	}))
 }

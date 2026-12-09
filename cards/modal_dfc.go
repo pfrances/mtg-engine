@@ -10,8 +10,7 @@ import "mtg-engine/model"
 // PROTOTYPE: the engine has no damage divided among targets, so the spell has one target and deals all the damage to it;
 // and no "as this enters" choice for a land played, so Shatterskull enters untapped without the 3 life.
 func shatterskullSmashing() *model.OracleCard {
-	smashing := model.Sorcery(model.CopiableValues{
-		Name: "Shatterskull Smashing", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, X: 1},
+	smashing := model.Sorcery(face("Shatterskull Smashing", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creatureOrPlaneswalker()),
 				func(ctx model.Ctx, targets []model.ObjectID) {
@@ -24,24 +23,19 @@ func shatterskullSmashing() *model.OracleCard {
 					}
 				})},
 		},
-	})
+	}))
 	return model.ModalDFC(smashing, landFace("Shatterskull, the Hammer Pass", model.ColorRed))
 }
 
-// Valentin, Dean of the Vein {B} (Legendary Creature — Vampire Warlock, 1/1): Menace, lifelink. If a nontoken creature an opponent controls would die, exile it instead.
+// Valentin, Dean of the Vein: Menace, lifelink. If a nontoken creature an opponent controls would die, exile it instead.
 // When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life." (both left out: the exile replacement and the token).
-// Lisette, Dean of the Root {2}{G}{G} (Legendary Creature — Human Druid, 4/4): Whenever you gain life, you may pay {1}.
+// Lisette, Dean of the Root: Whenever you gain life, you may pay {1}.
 // If you do, put a +1/+1 counter on each creature you control and those creatures gain trample until end of turn. (left out).
 func valentinDeanOfTheVein() *model.OracleCard {
-	valentin := model.Permanent(model.CopiableValues{
-		Name: "Valentin, Dean of the Vein", ManaCost: mana(0, model.ColorBlack), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Vampire", "Warlock"), Power: 1, Toughness: 1,
+	valentin := model.Permanent(face("Valentin, Dean of the Vein", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordMenace, model.KeywordLifelink),
-	})
-	lisette := model.Permanent(model.CopiableValues{
-		Name: "Lisette, Dean of the Root", ManaCost: mana(2, model.ColorGreen, model.ColorGreen), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, druid), Power: 4, Toughness: 4,
-	})
+	}))
+	lisette := model.Permanent(face("Lisette, Dean of the Root", model.CopiableValues{}))
 	return model.ModalDFC(valentin, lisette)
 }
 
@@ -49,9 +43,9 @@ func valentinDeanOfTheVein() *model.OracleCard {
 func landFace(name string, color model.Color) *model.OracleCard {
 	var m model.Mana
 	m[color] = 1
-	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand),
+	return model.Permanent(face(name, model.CopiableValues{
 		Abilities: []model.Ability{
 			model.AddsMana(m),
 		},
-	})
+	}))
 }

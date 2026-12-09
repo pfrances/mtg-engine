@@ -6,8 +6,7 @@ import "mtg-engine/model"
 // • Destroy target creature with no counters on it.
 // • Remove up to three counters from target creature.
 func heartlessAct() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Heartless Act", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+	return model.Instant(face("Heartless Act", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.ChooseOne(
 				model.NewMode("Destroy target creature with no counters on it.",
@@ -20,5 +19,5 @@ func heartlessAct() *model.OracleCard {
 					})),
 			)},
 		},
-	})
+	}))
 }

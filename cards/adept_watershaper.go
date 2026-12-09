@@ -5,10 +5,7 @@ import "mtg-engine/model"
 // Other tapped creatures you control have indestructible.
 // (Lorwyn Eclipsed.)
 func adeptWatershaper() *model.OracleCard {
-	return creatureCard(model.CopiableValues{
-		Name: "Adept Watershaper", ManaCost: cost(2, white),
-		Oracle:   "Other tapped creatures you control have indestructible.",
-		Subtypes: model.ListOf("Merfolk", "Cleric"), Power: 3, Toughness: 4,
+	return creatureCard(face("Adept Watershaper", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{
@@ -18,5 +15,5 @@ func adeptWatershaper() *model.OracleCard {
 				Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordIndestructible)}},
 			}},
 		},
-	})
+	}))
 }

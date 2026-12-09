@@ -9,9 +9,7 @@ func supernaturalStamina() *model.OracleCard {
 			ctx.PutOntoBattlefieldUnder(ctx.Object(left.Became).Owner, true, left.Became)
 		}
 	}))
-	return model.Instant(model.CopiableValues{
-		Name: "Supernatural Stamina", ManaCost: mana(0, model.ColorBlack),
-		Oracle: "Until end of turn, target creature gets +2/+0 and gains \"When this creature dies, return it to the battlefield tapped under its owner's control.\"",
+	return model.Instant(face("Supernatural Stamina", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
@@ -19,5 +17,5 @@ func supernaturalStamina() *model.OracleCard {
 				}})
 			})},
 		},
-	})
+	}))
 }

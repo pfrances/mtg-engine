@@ -4,9 +4,21 @@
 
 Every card, in `cards/` and in tests, is a real printed card, from Edge of Eternities or another recent set when one has the mechanic. When a real card is only partly wired, a comment on it says what is missing.
 
+## Printed data
+
+What is printed on a card comes from Scryfall, generated into `cards/printed_gen.go`: name, mana cost, types, power, toughness, loyalty, color indicator and Oracle text of each face, and the card's mana value, color identity and keywords. A card of `cards/` writes only what it does, and takes the rest by name: `face("Sol Ring", model.CopiableValues{Abilities: …})`.
+
+To add a card:
+
+1. Add its name to `cards/names.txt`, in order: the front face's name, or `Left // Right` for a split card.
+2. Run `task cards-data`, which rewrites `cards/printed_gen.go` from Scryfall's Oracle cards (downloaded once per Scryfall update into `.cache/scryfall/`).
+3. Write its behavior with `face`, and add it to `cards.All()`.
+
+The tests of `cards` fail if `names.txt` and the catalog differ, if `printed_gen.go` wasn't generated from `names.txt` as it is, if a card writes printed data by hand, or if a face's data differs from the generated one. Printed data the model can't hold (a hybrid mana symbol) is approximated in `cmd/cards-data`, by card name, and `cards.All()` makes that card partly wired for it.
+
 ## Oracle text
 
-Copy it exactly from Scryfall (`https://api.scryfall.com/cards/named?exact=<name>`) into the card's `Oracle` field. Each ability points at its own paragraph with `.Paragraph(n)` (113.2c), so the text shown is always the Oracle text.
+Each ability points at its own paragraph of the Oracle text with `.Paragraph(n)` (113.2c), so the text shown is always the Oracle text.
 
 ## Composition
 

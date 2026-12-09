@@ -7,9 +7,7 @@ import "mtg-engine/model"
 // Creatures lose all abilities.
 // At the beginning of the end step, sacrifice this enchantment.
 func dressDown() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Dress Down", ManaCost: mana(1, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Oracle:   "Flash\nWhen this enchantment enters, draw a card.\nCreatures lose all abilities.\nAt the beginning of the end step, sacrifice this enchantment.",
+	return model.Permanent(face("Dress Down", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
@@ -19,5 +17,5 @@ func dressDown() *model.OracleCard {
 			}},
 			model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, this(), ctx.You()) })).Paragraph(4),
 		},
-	})
+	}))
 }

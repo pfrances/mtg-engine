@@ -46,6 +46,11 @@ tasks:
       - mkdir -p docs/rules
       - curl -sSfL -A "mtg-deck-helper/1.0" -o docs/rules/MagicCompRules.txt "{{.URL}}"
 
+  cards-data:
+    summary: Writes cards/printed_gen.go, the printed data of the cards cards/names.txt names, from Scryfall's Oracle cards bulk data (downloaded once per Scryfall update into .cache/scryfall/)
+    cmds:
+      - go run ./cmd/cards-data
+
   legality:
     summary: Refreshes legality/legalities.json, Scryfall's card legalities for the catalog (calls the Scryfall API, sends only card names)
     cmds:

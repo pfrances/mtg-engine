@@ -7,10 +7,7 @@ import "mtg-engine/model"
 // Station (Tap another creature you control: Put charge counters equal to its power on this Planet. Station only as a sorcery.)
 // 12+ | {1}{R}, {T}, Sacrifice a land: Create a 2/2 colorless Robot artifact creature token, then creatures you control get +1/+0 and gain haste until end of turn.
 func kavaronMemorialWorld() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Kavaron, Memorial World", Types: model.NewTypeSet(model.CardTypeLand), Subtypes: model.ListOf("Planet"),
-		Oracle: "This land enters tapped.\n{T}: Add {R}.\nStation (Tap another creature you control: Put charge counters equal to its power on this Planet. Station only as a sorcery.)\n" +
-			"12+ | {1}{R}, {T}, Sacrifice a land: Create a 2/2 colorless Robot artifact creature token, then creatures you control get +1/+0 and gain haste until end of turn.",
+	return model.Permanent(face("Kavaron, Memorial World", model.CopiableValues{
 		Abilities: append([]model.Ability{
 			model.EntersTapped(),
 			model.AddsMana(one(red)),
@@ -27,7 +24,7 @@ func kavaronMemorialWorld() *model.OracleCard {
 				}),
 			}}},
 		)...),
-	})
+	}))
 }
 
 // robotToken is the Robot token: a 2/2 colorless Robot artifact creature token.

@@ -2,16 +2,13 @@ package cards
 
 import "mtg-engine/model"
 
-// Docent of Perfection {3}{U}{U} (Creature — Insect Horror, 5/4): Flying. Whenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.
+// Docent of Perfection: Flying. Whenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.
 // Then if you control three or more Wizards, transform Docent of Perfection.
-// Final Iteration (blue; Creature — Eldrazi Insect, 6/5): Flying. Wizards you control get +2/+1 and have flying.
+// Final Iteration: Flying. Wizards you control get +2/+1 and have flying.
 // Whenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.
 func docentOfPerfection() *model.OracleCard {
 	castSpell := model.Cast(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeInstant, model.CardTypeSorcery)}))
-	docent := model.Permanent(model.CopiableValues{
-		Name: "Docent of Perfection", ManaCost: mana(3, model.ColorBlue, model.ColorBlue),
-		Oracle: "Flying\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token. Then if you control three or more Wizards, transform this creature.",
-		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Insect", "Horror"), Power: 5, Toughness: 4,
+	docent := model.Permanent(face("Docent of Perfection", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.Whenever(castSpell, model.Do(func(ctx model.Ctx) {
@@ -21,11 +18,9 @@ func docentOfPerfection() *model.OracleCard {
 				}
 			})).Paragraph(2),
 		},
-	})
-	iteration := model.Permanent(model.CopiableValues{
-		Name: "Final Iteration", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Eldrazi", "Insect"), Power: 6, Toughness: 5,
-		Oracle:         "Flying\nWizards you control get +2/+1 and have flying.\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.",
-		ColorIndicator: model.NewColors(model.ColorBlue), Keywords: model.NewKeywordSet(model.KeywordFlying),
+	}))
+	iteration := model.Permanent(face("Final Iteration", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.You()}},
@@ -33,7 +28,7 @@ func docentOfPerfection() *model.OracleCard {
 			}},
 			model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3),
 		},
-	})
+	}))
 	return model.NonmodalDFC(docent, iteration)
 }
 
