@@ -227,12 +227,14 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 			"Swiftfoot Boots",
 			"Thought Vessel",
 			"Timeline Culler",
+			"Toxic Deluge",
 			"Treasure Nabber",
 			"Trinisphere",
 			"Trumpeting Carnosaur",
 			"Typhoid Rats",
 			"Vampire Nighthawk",
 			"Vedalken Orrery",
+			"Void Winnower",
 			"Vraska's Fall",
 			"Vraska, Betrayal's Sting",
 			"Zulaport Cutthroat",
@@ -316,9 +318,11 @@ var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only f
 	"Silver Surfer, Galactus's Herald", "Suppression Field", "Trumpeting Carnosaur", "Turn to Frog",
 }
 
-// simulationExcluded are cards no deck may hold, left out as the decks were chosen (#198), when the agent gave no X, choice or response that what they do waits on.
+// simulationExcluded are cards no deck may hold: Walking Ballista, of which only the cost is modeled, so that it is a 0/0 whatever its X,
+// and Omniscience, Humility and Opalescence, which were simply left out in #198. Toxic Deluge and Void Winnower were left out then too, when the agent gave no X and blocked nothing;
+// Kellogg's deck holds them since the agent chooses X and blocks (#199).
 var simulationExcluded = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Walking Ballista", "Void Winnower", "Omniscience", "Humility", "Opalescence", "Toxic Deluge",
+	"Walking Ballista", "Omniscience", "Humility", "Opalescence",
 }
 
 var basicLands = [...]string{ //nolint:gochecknoglobals // a read-only lookup table
@@ -445,7 +449,7 @@ func TestSimulatedDecksFaults(t *testing.T) {
 		{"too many spells", tooMany, 1},
 		{"a land", kellogg("Ancient Tomb", "Demonic Tutor"), 1},
 		{"a card with forms", kellogg("Demonic Tutor", "Phyrexian Fleshgorger"), 1},
-		{"an excluded card", kellogg("Demonic Tutor", "Toxic Deluge"), 1},
+		{"an excluded card", simulatedDeck{commander: lavinia.commander, colors: lavinia.colors, spells: []string{"Brainstorm", "Humility"}}, 1},
 		{"an off-color card", kellogg("Brainstorm", "Demonic Tutor"), 1},
 		{"a duplicate", kellogg("Demonic Tutor", "Demonic Tutor"), 1},
 		{"a card missing from the catalog", kellogg("Black Lotus", "Demonic Tutor"), 1},
