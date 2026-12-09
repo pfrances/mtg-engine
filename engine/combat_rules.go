@@ -2,41 +2,23 @@ package engine
 
 import "mtg-engine/model"
 
-// combatRule is a restriction of combat in force (509.1b): what it says of the objects of its scope, read from the view of its effect, which is built for the declaration
-// it is collected for and dropped with it, as a view kept past the question would tie a clone to this game (#127). The view is the rule's own, not a pointer: a creature with flying
-// or menace is a rule of its own in force, so a board is many, and collecting them allocates a view for none.
-type combatRule[T any] struct {
-	view  view
-	scope model.Scope
-	mod   T
-}
-
-// combatRules are the rules of combat in force as a declaration is checked, collected once from [Game.rulesEffects]: the one place they are told apart by kind.
+// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([Game.rulesEffectsInto]).
 // A declaration of blockers reads those about blocking (509.1b); those about attacking (508.1c) are fields of their own to come (#170).
 type combatRules struct {
-	cantBeBlocked []combatRule[model.CantBeBlocked]
-	cantBlock     []combatRule[model.CantBlock]
-	minimums      []combatRule[model.MinimumBlockers]
+	cantBeBlocked []rule[model.CantBeBlocked]
+	cantBlock     []rule[model.CantBlock]
+	minimums      []rule[model.MinimumBlockers]
 }
 
 // combatRulesInForce returns the rules of combat in force, which nothing changes while the declaration they are collected for is checked: no player receives priority in between.
 func (g *Game) combatRulesInForce() combatRules {
-	var in combatRules
-	for e := range g.rulesEffects() {
-		v := g.viewValue(e.ref.source, e.you)
-		for _, r := range e.mods {
-			switch m := r.Mod.(type) {
-			case model.CantBeBlocked:
-				in.cantBeBlocked = append(in.cantBeBlocked, combatRule[model.CantBeBlocked]{v, r.Scope, m})
-			case model.CantBlock:
-				in.cantBlock = append(in.cantBlock, combatRule[model.CantBlock]{v, r.Scope, m})
-			case model.MinimumBlockers:
-				in.minimums = append(in.minimums, combatRule[model.MinimumBlockers]{v, r.Scope, m})
-			case model.CastPermission, model.CastProhibition, model.AsThoughFlash, model.LandPermission, model.SpellCostEffect, model.TotalCostEffect, model.NoMaximumHandSize:
-			}
-		}
+	var buf [32]rulesEffect
+	effects := g.rulesEffectsInto(buf[:0])
+	return combatRules{
+		cantBeBlocked: rulesOf[model.CantBeBlocked](g, effects),
+		cantBlock:     rulesOf[model.CantBlock](g, effects),
+		minimums:      rulesOf[model.MinimumBlockers](g, effects),
 	}
-	return in
 }
 
 // mayBlock reports whether the restrictions in force let the blocker block the attacker (509.1b): none says the attacker can't be blocked by it, and none says it can't block the attacker.

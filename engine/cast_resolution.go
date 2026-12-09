@@ -36,8 +36,8 @@ func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) boo
 func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.CastPermission] {
 	return &rule[model.CastPermission]{
 		ref:  ruleRef{origin: originInstruction, source: r.object},
-		view: r.g.view(r.source, r.you),
-		r: model.CastPermission{
+		view: r.g.viewValue(r.source, r.you),
+		mod: model.CastPermission{
 			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}

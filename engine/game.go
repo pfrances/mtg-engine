@@ -475,12 +475,9 @@ func (g *Game) turnBasedActions(s Step) {
 // discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
 // They are discarded as one action, the player choosing all of them first (514.1).
 func (g *Game) discardToMaximumHandSize(p PlayerID) {
-	if g.hasNoMaximumHandSize(p) {
-		return
-	}
 	excess := len(g.players[p].hand) - maximumHandSize
-	if excess <= 0 {
-		return
+	if excess <= 0 || g.hasNoMaximumHandSize(p) {
+		return // the rules in force are read only for a hand above the maximum
 	}
 	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: objectOptions(g.players[p].hand), Least: excess, Most: excess}
 	g.beginSimultaneous()
@@ -494,11 +491,10 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 // which one that has lost its abilities doesn't have (613.1f), or a resolution's effect for which they are "you".
 // TODO(#127): a rule about the hand size of other players than its "you" (Jin-Gitaxias, Core Augur), with the order of 613.11.
 func (g *Game) hasNoMaximumHandSize(p PlayerID) bool {
-	for e := range g.rulesEffects() {
-		if e.you == p && slices.ContainsFunc(e.mods, func(r model.ScopedRulesMod) bool {
-			_, ok := r.Mod.(model.NoMaximumHandSize)
-			return ok
-		}) {
+	var buf [32]rulesEffect
+	rules := rulesOf[model.NoMaximumHandSize](g, g.rulesEffectsInto(buf[:0]))
+	for i := range rules {
+		if rules[i].view.you == p {
 			return true
 		}
 	}

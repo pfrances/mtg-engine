@@ -35,7 +35,20 @@ func sorcery(v model.CopiableValues, spell model.Effect) *model.OracleCard {
 
 // castRules returns the abilities that are the rules about casting spells, a static ability.
 func castRules(rs model.CastRules) []model.Ability {
-	return []model.Ability{model.Static{Effect: model.Continuous{Rules: rs.Mods()}}}
+	var mods []model.ScopedRulesMod
+	for _, m := range rs.Permissions {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	for _, m := range rs.Prohibitions {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	for _, m := range rs.AsThoughFlash {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	for _, m := range rs.PlayLands {
+		mods = append(mods, model.ScopedRulesMod{Mod: m})
+	}
+	return []model.Ability{model.Static{Effect: model.Continuous{Rules: mods}}}
 }
 
 // rulesMod returns the abilities that are the one static ability with the rules modification.

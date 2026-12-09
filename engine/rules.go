@@ -44,3 +44,64 @@ func (g *Game) rulesEffects() iter.Seq[rulesEffect] {
 		}
 	}
 }
+
+// rulesEffectsInto appends to dst the continuous effects in force that affect the rules of the game ([Game.rulesEffects]): the one walk a call that asks about the rules in force makes.
+// The caller gives a buffer on its stack, which the list doesn't outlive: var buf [32]rulesEffect; effects := g.rulesEffectsInto(buf[:0]).
+// A board with more than 32 such effects spills to the heap.
+func (g *Game) rulesEffectsInto(dst []rulesEffect) []rulesEffect {
+	for e := range g.rulesEffects() {
+		dst = append(dst, e)
+	}
+	return dst
+}
+
+// rule is a modification of the rules in force (613.11) of one kind: who has it, the objects it is about (611.2c), and what it says, with the view its filters read:
+// from its source, for its "you" (109.5). A rule is read only through a pointer into the slice [rulesOf] grew, &s[i]: a filter takes the view as a [model.View],
+// which escapes, and a pointer into a slice already on the heap costs nothing more, where a rule copied to a local would be moved to the heap for each read.
+// ref.index is its place among the rules of its kind its holder has, which only casting reads: the permission a spell was cast through is the same one later.
+// A rule is read within the call that collected it: its view would tie a clone of the game to this one if it were kept (#127).
+type rule[T any] struct {
+	ref   ruleRef
+	view  view
+	scope model.Scope
+	mod   T
+}
+
+// rulesOf returns the rules of the kind T among the effects, in their order: the one way a question gets the rules in force, which needs no list of the other kinds.
+// It allocates nothing when no rule of the kind is in force.
+func rulesOf[T model.RulesMod](g *Game, effects []rulesEffect) []rule[T] {
+	var s []rule[T]
+	for i := range effects {
+		e := &effects[i]
+		index := 0
+		for _, r := range e.mods {
+			m, ok := r.Mod.(T)
+			if !ok {
+				continue
+			}
+			ref := e.ref
+			ref.index, index = index, index+1
+			s = append(s, rule[T]{ref: ref, view: g.viewValue(e.ref.source, e.you), scope: r.Scope, mod: m})
+		}
+	}
+	return s
+}
+
+// lazyObject is an object as a scope reads it (611.2c), built when a rule in force first has to be told whether the scope covers it: a call that finds no such rule builds nothing.
+type lazyObject struct {
+	g     *Game
+	id    ObjectID
+	obj   model.Object
+	built bool
+}
+
+// lazyObject returns the object, to be built when a rule asks.
+func (g *Game) lazyObject(id ObjectID) lazyObject { return lazyObject{g: g, id: id} }
+
+// covers reports whether the scope, as the view of the rule's source reads it, covers the object.
+func (l *lazyObject) covers(v *view, scope model.Scope) bool {
+	if !l.built {
+		l.obj, l.built = l.g.objectWith(l.id, l.g.characteristics(l.id)), true
+	}
+	return v.inScope(scope, l.obj)
+}

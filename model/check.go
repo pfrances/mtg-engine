@@ -183,27 +183,25 @@ func (a ManaAbility) check() error {
 
 // checkCasting returns why the static ability's rules about casting can't be applied, if they can't: see [CastRules.Check].
 func (s Static) checkCasting() error {
-	rules := castRulesOf(s.Effect.Rules)
+	mods := s.Effect.Rules
+	rules := CastRules{
+		Permissions:   rulesOfKind[CastPermission](mods),
+		Prohibitions:  rulesOfKind[CastProhibition](mods),
+		AsThoughFlash: rulesOfKind[AsThoughFlash](mods),
+		PlayLands:     rulesOfKind[LandPermission](mods),
+	}
 	if err := rules.Check(); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
 	}
 	return nil
 }
 
-// castRulesOf returns the rules about casting among the modifications of the rules, by kind.
-func castRulesOf(mods []ScopedRulesMod) CastRules {
-	var rs CastRules
+// rulesOfKind returns the modifications of the rules that are of the kind T, in their order: one kind, with no list of the others.
+func rulesOfKind[T RulesMod](mods []ScopedRulesMod) []T {
+	var rs []T
 	for _, m := range mods {
-		switch m := m.Mod.(type) {
-		case CastPermission:
-			rs.Permissions = append(rs.Permissions, m)
-		case CastProhibition:
-			rs.Prohibitions = append(rs.Prohibitions, m)
-		case AsThoughFlash:
-			rs.AsThoughFlash = append(rs.AsThoughFlash, m)
-		case LandPermission:
-			rs.PlayLands = append(rs.PlayLands, m)
-		case CantBeBlocked, CantBlock, MinimumBlockers, SpellCostEffect, TotalCostEffect, NoMaximumHandSize:
+		if r, ok := m.Mod.(T); ok {
+			rs = append(rs, r)
 		}
 	}
 	return rs

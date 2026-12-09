@@ -24,7 +24,7 @@ func (g *Game) view(source ObjectID, you PlayerID) *view {
 	return &v
 }
 
-// viewValue is [Game.view] as a value, for what keeps many of them and allocates none (the rules of combat in force, [combatRule]).
+// viewValue is [Game.view] as a value, for what keeps many of them and allocates none (the rules in force, [rule]).
 func (g *Game) viewValue(source ObjectID, you PlayerID) view {
 	return view{g: g, source: source, you: you}
 }
