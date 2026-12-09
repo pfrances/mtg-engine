@@ -31,7 +31,7 @@ type effect struct {
 }
 
 // create is where a continuous effect begins, the one place a resolution's effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
-// the continuous effect c, lasting as long as until says. It returns nothing, and makes nothing if nothing is left of the effect:
+// the continuous effect c, lasting as long as until says. It returns nothing, and makes nothing if nothing is left of the effect ([noneLeft]):
 //   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none;
@@ -67,7 +67,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	if len(rules) > 0 && !g.checkCasting(source, rules) {
 		return
 	}
-	if len(objects) == 0 && len(rules) == 0 {
+	if g.noneLeft(objects, rules) {
 		return
 	}
 	g.effectsMade++
@@ -121,7 +121,7 @@ type controlled struct {
 }
 
 // settle applies the consequences the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes ([Game.closeBatch]):
-//   - the effects whose condition no longer holds end (611.2b, [Game.endAt]);
+//   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), both by [Game.endAt];
 //   - what changed controllers is noted ([Game.noteControlChanges]): 302.6 and 506.4;
 //   - what a player who left the game is left controlling is exiled ([Game.exileWhatLeftPlayersControl]): 800.4c.
 //

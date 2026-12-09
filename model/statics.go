@@ -32,7 +32,8 @@ type Scope interface {
 }
 
 // TheseObjects is the set of objects a resolving spell or ability names or finds as it resolves, which an effect it creates is about for good (611.2c):
-// an object that changes zones becomes a new object (400.7), which isn't in the set, so what it says of objects that have left ends of itself.
+// an object that changes zones becomes a new object (400.7), which isn't in the set, so what it says of objects that have left applies to nothing,
+// and an effect whose objects have all left is dropped, as it can no longer apply to anything.
 type TheseObjects []ObjectID
 
 func (TheseObjects) isScope() {}

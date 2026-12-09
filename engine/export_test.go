@@ -450,6 +450,24 @@ func Create(g *Game, source ObjectID, you PlayerID, until model.Duration, c mode
 	g.create(source, you, until, c)
 }
 
+// EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, or in the scope of one of their rules (611.2c):
+// the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
+func EffectsAbout(g *Game, id ObjectID) int {
+	n := 0
+	for _, e := range g.effects {
+		about := slices.Contains(e.objects, id)
+		for _, r := range e.rules {
+			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
+				about = true
+			}
+		}
+		if about {
+			n++
+		}
+	}
+	return n
+}
+
 // ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (abilityKey) they are (113.2c, 607.5).
 func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
 	keys := map[abilityKey]bool{}
