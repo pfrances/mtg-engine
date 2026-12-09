@@ -11,7 +11,7 @@ on:
       seeds:
         description: How many games to play
         type: number
-        default: 15
+        default: 60
       first_seed:
         description: The seed of the first game (empty for one derived from the run)
         default: ""
@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      SEEDS: ${{ inputs.seeds || '15' }}
+      SEEDS: ${{ inputs.seeds || '60' }}
       FIRST_SEED: ${{ inputs.first_seed || github.run_id }} # the run's id: each run plays games no earlier run played
     steps:
       - uses: actions/checkout@v7

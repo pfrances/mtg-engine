@@ -621,6 +621,13 @@ const (
 // simulationRolloutEvery is how often the simulated games of the tests are cloned and the clone played ahead, in turns, as BenchmarkGame's clones variants do.
 const simulationRolloutEvery = 3
 
+// simulationCheckEvery is how many reads from each cache of what the layers read TestSimulatedGames's games make for each one they check ([engine.CheckLayerCacheEvery]).
+// A game of four players reads the cached table some 500 times for each time it computes it, so that checking each read made its games tens of times slower.
+// Measured on seeds 1000 to 1015 at GOMAXPROCS=2, checking one read in 64 has them take about twice the time they take checking none (94 s against 44 s), one in 256 1.3 to 1.5 times;
+// and with the cache left stale, by dropping the call that tells it of a change where counters are put, a permanent leaves the battlefield or effects end,
+// one in 16, 64 and 256 failed the same seeds: a stale table stays so read after read, until the next change the cache is told of.
+const simulationCheckEvery = 64
+
 // simulationFault is what went wrong in a simulated game: its kind, and what the test reports of it after the kind.
 type simulationFault struct {
 	kind   string
@@ -641,12 +648,14 @@ type simulatedGame struct {
 	alone, withClones simulatedRun
 }
 
-// playSimulatedGame plays the game of the seed between the players, alone and then with clones; the game with clones isn't played if the game alone was stopped.
-func playSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig) simulatedGame {
+// playSimulatedGame plays the game of the seed between the players, alone and then with clones, checking one read in checkEvery from the layer cache
+// ([engine.CheckLayerCacheEvery]); the game with clones isn't played if the game alone was stopped.
+func playSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, checkEvery int) simulatedGame {
 	tb.Helper()
 
 	run := func(variant string, rolloutEvery int) simulatedRun {
 		g := mustNewSimulatedGame(tb, seed, players, true)
+		engine.CheckLayerCacheEvery(g, checkEvery)
 		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
 		stopped := played(variant, func() error { return s.play(g) })
 		return simulatedRun{game: g, stats: s.stats, stopped: stopped}
@@ -1162,7 +1171,7 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	}
 
 	const seed = 23 // a game that casts, activates, attacks and blocks and is won by damage
-	game := playSimulatedGame(t, seed, regressionPlayers[:])
+	game := playSimulatedGame(t, seed, regressionPlayers[:], 1)
 	logFirstRefusals(t, game)
 	faults := game.faults()
 	for _, f := range faults {
@@ -1202,7 +1211,8 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 }
 
 // TestSimulatedGames plays BenchmarkGame's games of other seeds, as many as MTG_SIMULATION_SEEDS says from the seed MTG_SIMULATION_FIRST_SEED (0 if unset), each in a subtest named after its seed,
-// and fails a seed whose game has a fault: four players with simulatedDecks, the game played alone and with clones, checked as the regression game is (see simulatedGame.faults).
+// and fails a seed whose game has a fault: four players with simulatedDecks, the game played alone and with clones, checked as the regression game is (see simulatedGame.faults),
+// but for the layer cache, of which it checks one read in simulationCheckEvery.
 // It is skipped unless MTG_SIMULATION_SEEDS is set: random seeds find faults that have nothing to do with the change at hand, so they are played by the daily simulation
 // (.github/workflows/simulation.yml), whose reporter (cmd/simulation-report) opens an issue per fault, titled by its kind. What the games did over all seeds is logged.
 // docs/testing.md says how to play the game of a seed again, and the reporter's issues say it of the seeds they name.
@@ -1229,7 +1239,7 @@ func TestSimulatedGames(t *testing.T) {
 			t.Parallel()
 
 			faults := recovered(func() []simulationFault {
-				game := playSimulatedGame(t, seed, players)
+				game := playSimulatedGame(t, seed, players, simulationCheckEvery)
 				logFirstRefusals(t, game)
 				mu.Lock()
 				total.add(game.alone.stats)

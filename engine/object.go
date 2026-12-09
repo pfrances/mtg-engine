@@ -225,6 +225,16 @@ type derived struct {
 	// summaryAt is the generation plus one at which summary was deduced ([Game.summary]); 0 before the first.
 	summaryAt int
 	summary   summary
+	// checks is the tests' own, which the engine never reads: which reads from the caches above they check ([testHookLayerCache], [testHookSummary]).
+	// A clone copies it, so that it checks the reads its original would.
+	checks cacheChecks
+}
+
+// cacheChecks is which reads from a game's caches the tests check against what is deduced again: one in every from each cache, the reads of which
+// tables and summaries count from the first; each read if every is 0 or 1.
+type cacheChecks struct {
+	every             int
+	tables, summaries int
 }
 
 // summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
@@ -284,12 +294,12 @@ func (g *Game) summarize() summary {
 	return s
 }
 
-// testHookSummary, if set, is given each summary [Game.summary] reads from its cache rather than deduce: a test checks it against the summary deduced again,
+// testHookSummary, if set, is given each summary [Game.summary] reads from its cache rather than deduce: a test checks it, or one in the game's [cacheChecks], against the summary deduced again,
 // so that a change to the game that [Game.layersChanged] isn't told of fails on every path that reads the summary, not only where a cached table is read.
 // Set and unset together with testHookLayerCache.
 var testHookSummary func(g *Game, s summary) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
-// testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it against
+// testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it, or one in the game's [cacheChecks], against
 // the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
 // The tests set it before any game; UncheckedLayerCache unsets it, and testHookSummary, while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
 var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks

@@ -9,8 +9,39 @@ import (
 )
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
-	testHookLayerCache = checkLayerCache
-	testHookSummary = checkSummary
+	testHookLayerCache, testHookSummary = sampledLayerCache, sampledSummary
+}
+
+// CheckLayerCacheEvery has one read in every from each of the game's caches of what the layers read, its table and its summary, checked rather than each one,
+// in the game and in the clones made of it from then on ([cacheChecks]). A cache left stale stays so, read after read, until the next change it is told of,
+// so a sample of the reads finds most stale caches at a fraction of the cost: the daily simulation, whose games of four players would spend most of their time
+// computing tables again, calls it; the regression game and the other tests don't. The game it was last kept as is told too, as a choice waited for
+// has the game be that one again and do its acts again from there ([Game.Answer]).
+func CheckLayerCacheEvery(g *Game, every int) {
+	g.derived.checks = cacheChecks{every: every}
+	if k := g.journal.kept; k != nil {
+		k.game.derived.checks = g.derived.checks
+	}
+}
+
+// sampledLayerCache checks the table read from the cache if the game's [cacheChecks] sample the read.
+func sampledLayerCache(g *Game, cached []layeredRow) {
+	if c := &g.derived.checks; c.sampled(&c.tables) {
+		checkLayerCache(g, cached)
+	}
+}
+
+// sampledSummary checks the summary read from the cache if the game's [cacheChecks] sample the read.
+func sampledSummary(g *Game, cached summary) {
+	if c := &g.derived.checks; c.sampled(&c.summaries) {
+		checkSummary(g, cached)
+	}
+}
+
+// sampled counts a read from a cache in reads, the count of that cache's, and reports whether it is checked.
+func (c *cacheChecks) sampled(reads *int) bool {
+	*reads++
+	return c.every <= 1 || *reads%c.every == 0
 }
 
 // checkLayerCache checks the table of the battlefield read from the cache against the table computed again: a change to the game that the cache
@@ -71,7 +102,7 @@ func sameCharacteristics(a, b characteristics) bool {
 func UncheckedLayerCache(b *testing.B) {
 	b.Helper()
 	testHookLayerCache, testHookSummary = nil, nil
-	b.Cleanup(func() { testHookLayerCache, testHookSummary = checkLayerCache, checkSummary })
+	b.Cleanup(func() { testHookLayerCache, testHookSummary = sampledLayerCache, sampledSummary })
 }
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
