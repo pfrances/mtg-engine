@@ -16,9 +16,13 @@ func TestRule118_9_ThePermissionAndTheFaceGiveTheCosts(t *testing.T) {
 	generic := func(n int) model.Cost { return model.Cost{Mana: model.ManaCost{Generic: n}} }
 	green := model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 3}}}
 	bestowRed := model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}}
+	var spell model.Object
+	spell.ManaCost = model.ManaCost{Generic: 4}
+	spellCost := model.Cost{Mana: spell.ManaCost} // the mana cost is the cost of none
 	type given struct {
-		name string
-		cost model.Cost
+		kind    model.AlternativeCostKind
+		cost    model.Cost
+		becomes bool // the spell becomes something
 	}
 	tests := []struct {
 		name       string
@@ -29,31 +33,31 @@ func TestRule118_9_ThePermissionAndTheFaceGiveTheCosts(t *testing.T) {
 		{
 			name:       "instead",
 			face:       model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(generic(1))}},
-			permission: model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{})},
-			want:       []given{{model.WithoutPayingManaCost, model.Cost{}}},
+			permission: model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()},
+			want:       []given{{model.AlternativeCostKindWithoutPayingManaCost, model.Cost{}, false}},
 		},
 		{
 			name:       "using_warp_the_face_has",
 			face:       model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(green)}}},
-			permission: model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.WarpCost},
-			want:       []given{{model.WarpCost, green}},
+			permission: model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWarp),
+			want:       []given{{model.AlternativeCostKindWarp, green, false}},
 		},
 		{
 			name:       "using_warp_the_face_lacks",
 			face:       model.CopiableValues{},
-			permission: model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.WarpCost},
+			permission: model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWarp),
 		},
 		{
 			name:       "using_bestow",
 			face:       model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(bestowRed)}},
-			permission: model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.BestowCost},
-			want:       []given{{model.BestowCost, bestowRed}},
+			permission: model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindBestow),
+			want:       []given{{model.AlternativeCostKindBestow, bestowRed, true}},
 		},
 		{
 			name:       "mana_cost_and_own",
 			face:       model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(bestowRed)}},
 			permission: model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell},
-			want:       []given{{"", model.Cost{}}, {model.BestowCost, bestowRed}},
+			want:       []given{{0, spellCost, false}, {model.AlternativeCostKindBestow, bestowRed, true}},
 		},
 	}
 	for _, tc := range tests {
@@ -62,11 +66,7 @@ func TestRule118_9_ThePermissionAndTheFaceGiveTheCosts(t *testing.T) {
 
 			var got []given
 			for _, a := range tc.face.CostsThrough(tc.permission) {
-				cost := model.Cost{}
-				if a.Of != nil {
-					cost = a.Of(model.Object{})
-				}
-				got = append(got, given{a.Name, cost})
+				got = append(got, given{a.Kind(), a.Cost(spell), a.Becomes() != nil})
 			}
 			if !slices.Equal(got, tc.want) {
 				t.Errorf("CostsThrough(%+v) = %v, want %v", tc.permission, got, tc.want)

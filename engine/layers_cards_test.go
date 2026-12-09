@@ -72,7 +72,7 @@ func TestRule613_11_DressDownStopsDrannithMagistrate(t *testing.T) {
 	engine.PutInGraveyard(g, 0, "Timeline Culler")
 	wantOffers(t, g, "Timeline Culler")
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	wantOffers(t, g, "Timeline Culler", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, Cost: model.WarpCost}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)})
+	wantOffers(t, g, "Timeline Culler", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindWarp}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)})
 }
 
 // TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash checks 613.11, 601.3b: once Vedalken Orrery loses its abilities,

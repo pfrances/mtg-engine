@@ -3,7 +3,6 @@ package model
 import (
 	"errors"
 	"iter"
-	"slices"
 )
 
 // errReadsX is a rule about casting whose filter, or the mana values it names, reads X.
@@ -12,13 +11,12 @@ var errReadsX = errors.New("it reads X, which isn't chosen when it applies: it s
 // blindToX returns [errReadsX] if f says of some sample casting other things for other values of X: a rule about casting applies before X is chosen,
 // and says the mana values it covers with a [ManaValues], which the engine solves for X (601.3a). It may read whether the spell has X in its mana cost.
 // The values are 0 and 1, for a parity, and two past any threshold a card prints or counts to, 1<<30 and the next (an XX spell's mana value is then
-// still an int). costs are the names of the alternative costs the card that has f has, which f may name besides warp and without paying its mana cost.
-// A nil f reads nothing.
-func blindToX[T comparable, F ~func(View, Casting) T](f F, costs []string) error {
+// still an int). A nil f reads nothing.
+func blindToX[T comparable, F ~func(View, Casting) T](f F) error {
 	if f == nil {
 		return nil
 	}
-	for v, c := range sampleCastings(costs) {
+	for v, c := range sampleCastings() {
 		want := f(v, c)
 		for _, x := range []int{1, 1 << 30, 1<<30 + 1} {
 			c.Spell.X = x
@@ -30,34 +28,53 @@ func blindToX[T comparable, F ~func(View, Casting) T](f F, costs []string) error
 	return nil
 }
 
-// sampleCastings returns castings of spells with X in their mana cost, X being 0, each with the view it is seen from, enough that a filter's other clauses
-// let it read X for some. The whole product of what a filter may read would be too many to try for each card of a catalog, so it is a covering design:
-//
-//   - each situation: by each of two players, on either's turn, from each zone a spell is cast from, at a time a sorcery can be cast or not,
-//     in a game where nothing has happened and in one that holds one of everything ([sampleView]);
-//   - of each base spell, {X}{1} of each card type, cast for its mana cost, warp, without paying its mana cost, or each of costs;
-//   - and of each base spell cast for its mana cost and varied in one way at a time: {X}{X}{1}, {X}{G}, {X}{W}{U}, legendary, an Adventure.
-//
-// That is 2×2×5×3×2 situations of 8×(3+len(costs)+5) spells: 7680 castings for a card without alternative costs of its own,
-// which keeps a catalog's checks to a few milliseconds.
-func sampleCastings(costs []string) iter.Seq2[View, Casting] {
-	costs = append([]string{"", WarpCost, WithoutPayingManaCost}, costs...)
-	slices.Sort(costs)
-	costs = slices.Compact(costs)
-	type spell struct {
-		Object
-
-		cost string
+// sampleTypes returns the type lines of the spells cast for the alternative cost (601.3a): every card type, but for bestow, which makes the spell an Aura (702.103b).
+func (k AlternativeCostKind) sampleTypes() []TypeLine {
+	switch k {
+	case AlternativeCostKindBestow:
+		return []TypeLine{bestowedTypeLine()}
+	case AlternativeCostKindWarp, AlternativeCostKindDisturb, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
-	var spells []spell
+	return cardTypeLines()
+}
+
+// cardTypeLines returns the type lines of a spell of each card type.
+func cardTypeLines() []TypeLine {
+	var lines []TypeLine
 	for _, t := range []CardType{
 		CardTypeArtifact, CardTypeBattle, CardTypeCreature, CardTypeEnchantment, CardTypeInstant, CardTypeLand, CardTypePlaneswalker, CardTypeSorcery,
 	} {
-		base := Object{Kind: ObjectKindSpell, Zone: ZoneStack}
-		base.Name, base.Types, base.ManaCost = "Sample Spell", NewTypeSet(t), ManaCost{Generic: 1, X: 1}
-		for _, cost := range costs {
-			spells = append(spells, spell{base, cost})
-		}
+		lines = append(lines, TypeLine{Types: NewTypeSet(t)})
+	}
+	return lines
+}
+
+// sampleCastings returns castings of spells with X in their mana cost, X being 0, each with the view it is seen from, enough that a filter's other clauses
+// let it read X for some. The whole product of what a filter may read would be too many to try for each card of a catalog, so it is a covering design,
+// one variation at a time, which doesn't cover a filter that reads X only for a spell with two of them:
+//
+//   - each situation: by each of two players, on either's turn, from each zone a spell is cast from, at a time a sorcery can be cast or not,
+//     in a game where nothing has happened and in one that holds one of everything ([sampleView]);
+//   - of each base spell, {X}{1} of each card type, cast for its mana cost, and for each alternative cost, which it is sampled for only as the types the rules give it:
+//     a bestowed spell is an Aura enchantment, once ([AlternativeCostKind.sampleTypes]);
+//   - and of each base spell cast for its mana cost and varied in one way at a time: {X}{X}{1}, {X}{G}, {X}{W}{U}, legendary, an Adventure.
+//
+// That is 2×2×5×3×2 situations of 8×(1+4+5)+1 spells: 9720 castings, which keeps a catalog's checks to a few milliseconds.
+func sampleCastings() iter.Seq2[View, Casting] {
+	type spell struct {
+		Object
+
+		cost AlternativeCostKind
+	}
+	var spells []spell
+	sample := func(line TypeLine) Object {
+		o := Object{Kind: ObjectKindSpell, Zone: ZoneStack}
+		o.Name, o.Types, o.Subtypes, o.ManaCost = "Sample Spell", line.Types, line.Subtypes, ManaCost{Generic: 1, X: 1}
+		return o
+	}
+	for _, line := range cardTypeLines() {
+		base := sample(line)
+		spells = append(spells, spell{base, 0})
 		xx, green, whiteBlue, legendary, adventure := base, base, base, base, base
 		xx.ManaCost.X = 2
 		green.ManaCost = ManaCost{Symbols: Mana{ColorGreen: 1}, X: 1}
@@ -65,7 +82,12 @@ func sampleCastings(costs []string) iter.Seq2[View, Casting] {
 		legendary.Supertypes = NewSupertypeSet(SupertypeLegendary)
 		adventure.Subtypes = ListOf("Adventure")
 		for _, o := range []Object{xx, green, whiteBlue, legendary, adventure} {
-			spells = append(spells, spell{o, ""})
+			spells = append(spells, spell{o, 0})
+		}
+	}
+	for k := range alternativeCostKinds() {
+		for _, line := range k.sampleTypes() {
+			spells = append(spells, spell{sample(line), k})
 		}
 	}
 	return func(yield func(View, Casting) bool) {
@@ -77,7 +99,7 @@ func sampleCastings(costs []string) iter.Seq2[View, Casting] {
 							sorcery := step.IsMain() && p == active
 							for _, s := range spells {
 								s.Owner, s.Controller = p, p
-								if !yield(v, Casting{Player: p, Spell: s.Object, From: from, Cost: s.cost, Active: active, Step: step, SorceryTiming: sorcery}) {
+								if !yield(v, Casting{Player: p, Spell: s.Object, From: from, AlternativeCost: s.cost, Active: active, Step: step, SorceryTiming: sorcery}) {
 									return
 								}
 							}

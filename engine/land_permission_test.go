@@ -68,7 +68,7 @@ func TestRule601_3_BolasCitadelPermitsOnlyTheTopCardOfTheLibrary(t *testing.T) {
 	if g.Name(bears) != "Grizzly Bears" {
 		t.Fatalf("second card of the library = %s, want Grizzly Bears", g.Name(bears))
 	}
-	err := g.CastSpell(0, bears, engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}})
+	err := g.CastSpell(0, bears, engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}})
 	if !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Grizzly Bears under the top card) = %v, want %v", err, engine.ErrNoPermission)
 	}

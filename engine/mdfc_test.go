@@ -229,7 +229,7 @@ func TestRule712_9_AnMDFCOnTopOfTheLibraryIsPlayedAsItsLandFace(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	engine.PutOnTopOfLibrary(g, 0, "Shatterskull Smashing")
 	wantLandPlays(t, g, "Shatterskull Smashing", hammerPass)
-	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, Cost: "life"}, Via: "Bolas's Citadel", X: "0", Cost: withLife(manaCost(0), 2), Payable: true}) // X is 0 for a cost without {X} (107.3b)
+	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", X: "0", Cost: withLife(manaCost(0), 2), Payable: true}) // X is 0 for a cost without {X} (107.3b)
 	perm, err := g.PlayLandAs(0, lastIn(engine.Library(g, 0)), hammerPass)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s from the library) returned unexpected error: %v", hammerPass, err)
@@ -361,7 +361,7 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 	wantOffers(t, g, front,
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorRed)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: back}, Cost: manaCost(3, engine.ColorGreen)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost}, Via: front, Cost: manaCost(0, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Cost: model.WarpCost, Form: back}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: front, Cost: manaCost(0, engine.ColorRed)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp, Form: back}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
 	)
 }

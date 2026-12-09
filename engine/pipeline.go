@@ -242,7 +242,7 @@ func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
 func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 	st := objectState{zone: zoneStack, form: way.Form, controller: p}
 	def := g.copiable(id, way.Form)
-	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Name == way.Cost }); way.Cost != "" && i >= 0 {
+	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Kind() == way.AlternativeCost }); way.AlternativeCost != 0 && i >= 0 {
 		st.becomes = def.becomes[i]
 	}
 	return st
@@ -355,7 +355,7 @@ type candidate struct {
 
 	id   ObjectID
 	perm rule[model.CastPermission] // Via is its ref
-	alt  model.AlternativeCost      // the one Way.Cost names, resolved as the candidate is built (118.9); zero for the mana cost
+	alt  model.AlternativeCost      // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x    int
 	xs   XValues
 }
@@ -462,7 +462,7 @@ type costedWay struct {
 func (g *Game) waysThrough(id ObjectID, form model.Form, perm model.CastPermission) []costedWay {
 	var ways []costedWay
 	for _, alt := range g.copiable(id, form).CostsThrough(perm) {
-		ways = append(ways, costedWay{CastWay{From: perm.From, Cost: alt.Name, Form: form}, alt})
+		ways = append(ways, costedWay{CastWay{From: perm.From, AlternativeCost: alt.Kind(), Form: form}, alt})
 	}
 	return ways
 }
@@ -475,7 +475,7 @@ func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	spell := g.objectIn(cand.id, g.castAs(cc, cand.Way), g.castState(cand.id, p, cand.Way))
 	spell.X = cand.x
 	return model.Casting{
-		Player: p, Spell: spell, From: cand.Way.From, Cost: cand.Way.Cost, Modes: cc.modes, Targets: cc.targets,
+		Player: p, Spell: spell, From: cand.Way.From, AlternativeCost: cand.Way.AlternativeCost, Modes: cc.modes, Targets: cc.targets,
 		Active: g.active, Turn: g.turn, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
 	}
 }
@@ -659,7 +659,7 @@ func manaValueWithX(spell model.Object) func(x int) int {
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func xIsZero(cand candidate, c model.Casting) bool {
-	return c.Spell.ManaCost.X > 0 && cand.alt.Of != nil && cand.alt.Of(c.Spell).Mana.X == 0
+	return c.Spell.ManaCost.X > 0 && cand.alt.Cost(c.Spell).Mana.X == 0
 }
 
 // canBegin returns what the player may begin to cast the card as (601.3): every candidate that passes stages 1 to 3 for some value of X, with those values;
@@ -765,10 +765,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	c := g.casting(cc, cand)
 	def := g.copiable(id, cand.Way.Form)
 	v := g.view(id, cc.p)
-	base := model.Cost{Mana: c.Spell.ManaCost}
-	if cand.alt.Of != nil {
-		base = cand.alt.Of(c.Spell) // 118.9
-	}
+	base := cand.alt.Cost(c.Spell) // 118.9: the mana cost, or the alternative cost
 	if def.Cast != nil {
 		base = def.Cast(v, c, base) // 118.9d
 	}

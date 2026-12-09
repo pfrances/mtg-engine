@@ -33,7 +33,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			// Grizzly Bears has no warp cost, and no permission gives it one (601.2b, 118.9).
 			name: "for_a_cost_it_has_not",
 			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
-				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}
+				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}
 			},
 			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoSuchWay,
 		},
@@ -93,7 +93,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				t.Helper()
 				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
-				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{Cost: model.WithoutPayingManaCost}, X: 2}
+				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
 		},
@@ -309,20 +309,20 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 			engine.PutIntoGraveyard(g, engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 				Name: "X Bear", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: tc.green}, X: 1},
 				Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 2, Toughness: 2,
-				AlternativeCosts: []model.AlternativeCost{model.Alternative("trim", model.Cost{})},
+				AlternativeCosts: []model.AlternativeCost{model.WithoutPayingManaCost()},
 			})))
 			if tc.onASpell {
 				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
 			}
 			id := g.Graveyard(0)[0]
 
-			err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Cost: "trim"}, X: 2})
+			err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2})
 			ce, ok := errors.AsType[*engine.CastError](err)
 			if !ok {
-				t.Fatalf("CastSpell(X Bear for trim, X=2) = %v, want a *CastError", err)
+				t.Fatalf("CastSpell(X Bear without paying its mana cost, X=2) = %v, want a *CastError", err)
 			}
 			if ce.Stage != tc.wantStage || !errors.Is(err, tc.wantErr) {
-				t.Errorf("CastSpell(X Bear for trim, X=2) = %v at stage %v, want %v at stage %v", err, ce.Stage, tc.wantErr, tc.wantStage)
+				t.Errorf("CastSpell(X Bear without paying its mana cost, X=2) = %v at stage %v, want %v at stage %v", err, ce.Stage, tc.wantErr, tc.wantStage)
 			}
 		})
 	}

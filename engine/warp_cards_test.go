@@ -35,7 +35,7 @@ func TestRule702_185a_WarpedCardGoesToExileThenCastsLater(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Thrummingbird")
 
-	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
 	mustResolveStack(t, g) // the spell, then its enters trigger, which targets the only creature an opponent controls
 	if !onBattlefield(g, 0, "Nova Hellkite") {
 		t.Fatalf("Permanents(0) = %v, want Nova Hellkite", names(g, g.Permanents(0)))
@@ -56,7 +56,7 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)
@@ -97,7 +97,7 @@ func TestRule702_185a_OnlyTheOwnerMayCastTheWarpedCard(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)
@@ -125,7 +125,7 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 	}
 	life := g.Life(0)
 
-	if err := g.CastSpell(0, culler, engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}); err != nil {
+	if err := g.CastSpell(0, culler, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}); err != nil {
 		t.Fatalf("CastSpell(0, Timeline Culler, Warp) returned unexpected error: %v", err)
 	}
 
@@ -133,7 +133,7 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 		t.Errorf("life paid = %d, want 2", got)
 	}
 	mustResolveStack(t, g)
-	if got := engine.PutInHand(g, 0, "Grizzly Bears")[0]; !errors.Is(g.CastSpell(0, got, engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}), engine.ErrNoSuchWay) {
+	if got := engine.PutInHand(g, 0, "Grizzly Bears")[0]; !errors.Is(g.CastSpell(0, got, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}), engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(0, Grizzly Bears, Warp) wasn't refused with %v", engine.ErrNoSuchWay)
 	}
 	mustPassUntil(t, g, 1, engine.StepEnd)
@@ -212,7 +212,7 @@ func TestRule702_185b_CloseEncounterChoosesAWarpedCardInExile(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)
@@ -296,11 +296,11 @@ func TestDiplomaticRelations(t *testing.T) {
 }
 
 // wantAlternativeCost checks the alternative cost a card sees was paid to cast the object (118.9).
-func wantAlternativeCost(t *testing.T, g *engine.Game, id engine.ObjectID, want string) {
+func wantAlternativeCost(t *testing.T, g *engine.Game, id engine.ObjectID, want model.AlternativeCostKind) {
 	t.Helper()
 
 	if got := engine.ObjectAsSeen(g, id).AlternativeCost; got != want {
-		t.Errorf("Object(%s).AlternativeCost = %q, want %q", g.Name(id), got, want)
+		t.Errorf("Object(%s).AlternativeCost = %v, want %v", g.Name(id), got, want)
 	}
 }
 
@@ -310,12 +310,12 @@ func TestRule118_9_ASpellRecordsTheAlternativeCostPaid(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	warped := mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
-	wantAlternativeCost(t, g, warped, model.WarpCost)
+	warped := mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	wantAlternativeCost(t, g, warped, model.AlternativeCostKindWarp)
 
 	g = mustNewGameInMainPhase(t)
 	cast := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, mana(engine.ColorGreen, engine.ColorColorless)...)
-	wantAlternativeCost(t, g, cast, "")
+	wantAlternativeCost(t, g, cast, 0)
 }
 
 // TestRule400_7d_ThePermanentRemembersTheWarpCostPaid checks 400.7d, 702.185a: the permanent a warped spell became knows its warp cost was paid,
@@ -324,17 +324,17 @@ func TestRule400_7d_ThePermanentRemembersTheWarpCostPaid(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	perm := g.Permanents(0)[0]
-	wantAlternativeCost(t, g, perm, model.WarpCost)
+	wantAlternativeCost(t, g, perm, model.AlternativeCostKindWarp)
 
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Knight Luminary"}) {
 		t.Fatalf("Exile() = %v, want Knight Luminary", got)
 	}
-	wantAlternativeCost(t, g, g.Exile()[0], "")
+	wantAlternativeCost(t, g, g.Exile()[0], 0)
 }
 
 // TestRule603_7c_TheDelayedTriggeredAbilityOfWarpDoesNothingToAPermanentThatLeftAndCameBack checks 603.7c, 400.7, 702.185a: the warp exile refers to the permanent the spell became;
@@ -343,7 +343,7 @@ func TestRule603_7c_TheDelayedTriggeredAbilityOfWarpDoesNothingToAPermanentThatL
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	engine.ReturnToHand(g, lastIn(g.Permanents(0)))
 	engine.PutOntoBattlefield(g, 0, "Knight Luminary")
@@ -368,7 +368,7 @@ func TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNext
 	g := mustNewGameFrom(t, testConfig(t, warper))
 	mustPassUntil(t, g, 1, engine.StepEnd)
 
-	mustCastWith(t, g, 0, name, engine.CastChoices{Way: engine.CastWay{Cost: model.WarpCost}}, mana(engine.ColorColorless)...)
+	mustCastWith(t, g, 0, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorColorless)...)
 	mustResolveStack(t, g)
 	if got := g.Step(); got != engine.StepEnd {
 		t.Fatalf("Step() = %v, want %v", got, engine.StepEnd)

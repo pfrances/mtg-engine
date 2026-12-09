@@ -33,7 +33,8 @@ type CopiableValues struct {
 	// Abilities are its abilities (113.1a), in the order printed: every kind of ability, which the engine reads from here.
 	Abilities []Ability
 
-	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): evoke, dash. Warp is a permission (Own).
+	// AlternativeCosts are the costs it may be cast for rather than its mana cost through any permission (118.9): bestow, whose cost [CopiableValues.CostsThrough] gives with the mana cost.
+	// Warp is a permission (Own).
 	AlternativeCosts []AlternativeCost
 	// Own are its abilities that say how it itself may or may not be cast (601.3), which function in every zone it could be cast from (113.6e-f):
 	// "You may cast this card from your graveyard", "Cast this spell only before ...".

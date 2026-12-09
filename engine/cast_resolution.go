@@ -38,7 +38,7 @@ func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.Cas
 		ref:  ruleRef{origin: originInstruction, source: r.object},
 		view: r.g.view(r.source, r.you),
 		r: model.CastPermission{
-			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}), ManaValue: model.Always(values),
+			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
 }

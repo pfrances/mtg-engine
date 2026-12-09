@@ -140,7 +140,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++
 	}
-	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, altCost: cand.Way.Cost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: g.permissionReplacements(cand.perm)}
+	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, alternativeCost: cand.Way.AlternativeCost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: g.permissionReplacements(cand.perm)}
 	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.recordTargeted(spell)                                                                      // 601.2c
 	g.payCost(p, spell, cost, choices.X)
@@ -209,7 +209,7 @@ func (g *Game) resolveTop() {
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
 		perm := g.move(g.asPermanent(top)).Became // 608.3a
-		if g.objects[perm].altCost == model.WarpCost {
+		if g.objects[perm].alternativeCost == model.AlternativeCostKindWarp {
 			g.createDelayed(perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
 	default:
@@ -237,7 +237,7 @@ func (g *Game) asPermanent(id ObjectID) zoneMove {
 	o := &g.objects[id]
 	st := o.objectState
 	st.zone = zoneBattlefield
-	return zoneMove{id: id, enters: st, cast: castRecord{altCost: o.altCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
+	return zoneMove{id: id, enters: st, cast: castRecord{alternativeCost: o.alternativeCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);

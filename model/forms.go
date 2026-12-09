@@ -113,13 +113,10 @@ func NonmodalDFC(front, back *OracleCard) *OracleCard {
 	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Name: Form(b.Name), Values: b, Kind: FormKindTransformedBack}}, err: cmp.Or(front.err, back.err)}
 }
 
-// DisturbCost names the alternative cost of disturb (702.146a).
-const DisturbCost = "disturb"
-
 // Disturb returns "Disturb [cost]" (702.146a): "You may cast this card transformed from your graveyard by paying [cost] rather than its mana cost",
 // a permission of the front face of a nonmodal double-faced card. The spell, back face up, becomes a permanent with that face up (702.146b, 712.10).
 func Disturb(cost Cost) CastPermission {
-	return CastPermission{From: ZoneGraveyard, Spells: AnySpell, Instead: Alternative(DisturbCost, cost), Transformed: true}
+	return CastPermission{From: ZoneGraveyard, Spells: AnySpell, Instead: alternative(AlternativeCostKindDisturb, cost), Transformed: true}
 }
 
 // Prototype returns the prototype card (719.1): the card, which may be cast prototyped, with that mana cost, power and toughness,

@@ -69,7 +69,7 @@ func bolassCitadel() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From: model.ZoneLibrary, Spells: model.AnySpell,
-				Instead: model.AlternativeCost{Name: "life", Of: func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }},
+				Instead: model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }),
 			}}, {Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
 		},
 	})
@@ -81,7 +81,7 @@ func omniscience() *model.OracleCard {
 		Name: "Omniscience", ManaCost: mana(7, model.ColorBlue, model.ColorBlue, model.ColorBlue), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
-				From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Alternative(model.WithoutPayingManaCost, model.Cost{}),
+				From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(),
 			}}}}},
 		},
 	})

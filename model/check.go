@@ -53,45 +53,29 @@ func (v *CopiableValues) check() error {
 		return err
 	}
 	for _, a := range v.AlternativeCosts {
-		if a.Name == "" || a.Of == nil {
-			return errors.New("an alternative cost without a name or a cost") // 118.9
-		}
-		if slices.ContainsFunc(a.Becomes, isGainControl) {
-			return errors.New("an alternative cost that makes the spell gain control, which the layers don't apply to it yet") // TODO(#188): 613.1b
+		if a.Kind() == 0 {
+			return errors.New("an alternative cost that is none") // 118.9
 		}
 	}
 	for _, p := range v.Own.Permissions {
 		// Only this face's costs count, on purpose: a cost another object applies is never "its" ability (118.9, 712.8c).
-		if _, ok := v.costUsing(p.Using); p.Using != "" && !ok {
+		if p.Using == 0 {
+			continue
+		}
+		if _, ok := v.costUsing(p.Using); !ok {
 			return errors.New("a permission using an alternative cost its face doesn't have") // 118.9, 712.8c
 		}
 	}
-	costs := v.costNames()
-	if err := v.Own.Check(costs...); err != nil {
+	if err := v.Own.Check(); err != nil {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
-	return v.checkAbilities(costs)
-}
-
-// costNames returns the names of the alternative costs the card has, or one of its rules about casting gives (118.9).
-func (v *CopiableValues) costNames() []string {
-	names := v.Own.CostNames()
-	for _, a := range v.AlternativeCosts {
-		names = append(names, a.Name)
-	}
-	for _, a := range v.Abilities {
-		if s, ok := a.(Static); ok {
-			rules := castRulesOf(s.Effect.Rules)
-			names = append(names, rules.CostNames()...)
-		}
-	}
-	return names
+	return v.checkAbilities()
 }
 
 // checkAbilities returns why the abilities of the face aren't some the engine can play, if they aren't: an instant or sorcery has exactly one spell ability
 // and another card none (113.3a), the triggered abilities say their paragraphs in order (113.2c), and a keyword each instance of which is an ability ([Keyword.Listed]) is
-// one of them, not a bit of a [KeywordSet] (702.1). costs are the names of the alternative costs the card has (118.9), which a static ability's rules about casting may name.
-func (v *CopiableValues) checkAbilities(costs []string) error {
+// one of them, not a bit of a [KeywordSet] (702.1).
+func (v *CopiableValues) checkAbilities() error {
 	spells := 0
 	paragraph := 0
 	for i, a := range v.Abilities {
@@ -107,7 +91,7 @@ func (v *CopiableValues) checkAbilities(costs []string) error {
 			}
 			paragraph = a.paragraph
 		case Static:
-			if err := a.checkCasting(costs); err != nil {
+			if err := a.checkCasting(); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}
 		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
@@ -126,7 +110,7 @@ func (v *CopiableValues) checkAbilities(costs []string) error {
 }
 
 // checkAbility returns why the ability isn't one the engine can play, if it isn't, an ability of an object whose abilities usually function in the zones (113.6).
-// A static ability's rules about casting are checked with the card's cost names ([Static.checkCasting]).
+// A static ability's rules about casting are checked as [Static.checkCasting] says.
 func checkAbility(a Ability, usual ZoneSet) error {
 	switch a := a.(type) {
 	case nil:
@@ -174,10 +158,9 @@ func (a ManaAbility) check() error {
 }
 
 // checkCasting returns why the static ability's rules about casting can't be applied, if they can't: see [CastRules.Check].
-// costs are the names of the alternative costs the card that has it has (118.9).
-func (s Static) checkCasting(costs []string) error {
+func (s Static) checkCasting() error {
 	rules := castRulesOf(s.Effect.Rules)
-	if err := rules.Check(costs...); err != nil {
+	if err := rules.Check(); err != nil {
 		return fmt.Errorf("a static ability about casting spells: %w", err)
 	}
 	return nil
@@ -204,23 +187,6 @@ func castRulesOf(mods []ScopedRulesMod) CastRules {
 
 // listed reports whether the set holds a keyword each instance of which is an ability of its own ([Keyword.Listed]).
 func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
-
-// CostNames returns the names of the alternative costs the permissions give (118.9), which a filter may name: "using its warp ability".
-func (rs *CastRules) CostNames() []string {
-	var names []string
-	for _, p := range rs.Permissions {
-		if p.Instead.Name != "" {
-			names = append(names, p.Instead.Name)
-		}
-	}
-	return names
-}
-
-// isGainControl reports whether the modification is a [GainControl].
-func isGainControl(m Mod) bool {
-	_, ok := m.(GainControl)
-	return ok
-}
 
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
 // modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),
@@ -393,7 +359,7 @@ func checkGrantedStatic(s Static) error {
 		// TODO(#154): the engine's summary of each generation would count a granted replacement that watches its own object, so that it finds one without reading the object's characteristics on every zone change.
 		return errors.New("a grant of a replacement effect that watches its own object's zone changes, which the engine looks for among its card's abilities only") // 113.6h, 614.12
 	}
-	return s.checkCasting(nil)
+	return s.checkCasting()
 }
 
 // checkReplacement returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
@@ -410,17 +376,12 @@ func checkReplacement(r Replacement) error {
 
 // Check returns why the rules can't be applied, if they can't (601.3): a part lacks, or a filter reads X ([CastFilter]).
 // A catalog checks the rules its cards hold; the engine checks, if the game verifies, those a resolving spell or ability creates.
-// costs are the names of the alternative costs the card that has them has (118.9), which a filter may name besides those the permissions give.
-func (rs *CastRules) Check(costs ...string) error {
-	costs = append(rs.CostNames(), costs...)
+func (rs *CastRules) Check() error {
 	for _, p := range rs.Permissions {
 		if p.Spells == nil {
 			return errors.New("a permission without the spells it covers")
 		}
-		if (p.Instead.Name == "") != (p.Instead.Of == nil) {
-			return errors.New("a permission whose cost lacks its name or the cost itself") // 118.9
-		}
-		if err := blindToRules(p.Spells, p.ManaValue, costs); err != nil {
+		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
 			return fmt.Errorf("a permission: %w", err)
 		}
 	}
@@ -428,7 +389,7 @@ func (rs *CastRules) Check(costs ...string) error {
 		if p.Lands == nil {
 			return errors.New("a permission to play lands without the cards it covers") // 116.2a
 		}
-		if err := blindToRules(p.Lands, nil, costs); err != nil {
+		if err := blindToRules(p.Lands, nil); err != nil {
 			return fmt.Errorf("a permission to play lands: %w", err)
 		}
 	}
@@ -436,7 +397,7 @@ func (rs *CastRules) Check(costs ...string) error {
 		if p.Spells == nil || p.Text == "" {
 			return errors.New("a prohibition without the spells it covers or its text")
 		}
-		if err := blindToRules(p.Spells, p.ManaValue, costs); err != nil {
+		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
 			return fmt.Errorf("prohibition %q: %w", p.Text, err)
 		}
 	}
@@ -445,7 +406,7 @@ func (rs *CastRules) Check(costs ...string) error {
 		if f == nil {
 			return errors.New("an \"as though it had flash\" without the spells it covers") // 601.3b
 		}
-		if err := blindToX(f, costs); err != nil {
+		if err := blindToX(f); err != nil {
 			return fmt.Errorf("an \"as though it had flash\": %w", err)
 		}
 	}
@@ -453,11 +414,11 @@ func (rs *CastRules) Check(costs ...string) error {
 }
 
 // blindToRules returns why the filter of a rule about casting, or the mana values it names, reads X.
-func blindToRules(spells CastFilter, mv ManaValues, costs []string) error {
-	if err := blindToX(spells, costs); err != nil {
+func blindToRules(spells CastFilter, mv ManaValues) error {
+	if err := blindToX(spells); err != nil {
 		return err
 	}
-	return blindToX(mv, costs)
+	return blindToX(mv)
 }
 
 func (c *Characteristics) check() error {

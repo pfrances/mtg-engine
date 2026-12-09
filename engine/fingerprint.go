@@ -237,7 +237,7 @@ func (w *writer) object(id ObjectID, o *object) {
 	}
 	w.close()
 	w.num(o.x)
-	w.text(o.altCost)
+	w.num(int(o.alternativeCost))
 	ints(w, o.paid)
 	w.num(o.lifeSymbols)
 	w.replacements(o.replacements)
@@ -371,10 +371,10 @@ func (w *writer) announcement(a model.Announcement) {
 	w.close()
 }
 
-// alternativeCost writes the alternative cost as its name and what it makes the spell become, but not the cost, which is code.
+// alternativeCost writes the alternative cost as its kind and what it makes the spell become, but not the cost, which is code.
 func (w *writer) alternativeCost(a *model.AlternativeCost) {
-	w.text(a.Name)
-	w.modelMods(a.Becomes)
+	w.num(int(a.Kind()))
+	w.modelMods(a.Becomes())
 }
 
 // printed writes characteristics as a card or its copiable values have them.
@@ -702,13 +702,13 @@ func (w *writer) scope(s model.Scope) {
 	}
 }
 
-// rulesMod writes the modification of the rules but for what its code decides, and a permission's alternative cost as its name: see [Game.fingerprint].
+// rulesMod writes the modification of the rules but for what its code decides, and a permission's alternative cost as its kind: see [Game.fingerprint].
 func (w *writer) rulesMod(m model.RulesMod) {
 	switch m := m.(type) {
 	case model.CastPermission:
 		w.text("castPermission")
 		w.num(int(m.From))
-		w.text(m.Using)
+		w.num(int(m.Using))
 		w.alternativeCost(&m.Instead)
 		w.num(m.PerTurn)
 		w.flag(m.OnYourTurn)
@@ -803,7 +803,7 @@ func (w *writer) spellCast(s *spellCast) {
 	w.flag(o.Tapped)
 	w.flag(o.Commander)
 	w.flag(o.Warped)
-	w.text(o.AlternativeCost)
+	w.num(int(o.AlternativeCost))
 	w.num(o.X)
 	w.text(string(o.Form))
 	w.flag(o.Transformed)
