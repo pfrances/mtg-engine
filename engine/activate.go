@@ -84,6 +84,8 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if !legalX(a.cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
+	var buf [32]rulesEffect
+	rules := g.activationRules(g.rulesEffectsInto(buf[:0])) // the one walk of the rules in force the call makes
 	choices, err := g.announce(id, a, choices, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
@@ -91,18 +93,59 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err := g.checkNamed(p, id, a.cost, choices.Paid); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
-	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost; no effect changes it yet.
+	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
-	if err := g.checkAffordable(p, id, a.cost, choices.X); err != nil {
+	cost := rules.cost(id, a, choices.X)
+	if err := g.checkAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
-	cost := g.announceCounters(p, id, a.cost) // the counters it removes are named as the ability is activated (602.2b)
+	cost = g.announceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
 	cost, err = g.payWithManaAbilities(p, id, cost, choices.X, false)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
 	g.activate(p, id, a, cost, choices)
 	return nil
+}
+
+// activationRules is what the rules in force say of activating abilities, which a call that asks about activating collects once, from its one walk of the rules ([Game.rulesEffectsInto]),
+// and then asks of each permanent: what it costs to activate its abilities. It lives on the caller's stack, and the call doesn't outlive the game's state it read.
+type activationRules struct {
+	g     *Game
+	costs []rule[model.ActivationCostEffect]
+	asked lazyObject // the permanent last asked about, as a scope reads it, which every question about it shares
+}
+
+// activationRules returns the rules about activating abilities among the effects.
+func (g *Game) activationRules(effects []rulesEffect) activationRules {
+	return activationRules{g: g, costs: rulesOf[model.ActivationCostEffect](g, effects)}
+}
+
+// about returns the source as a scope reads it, built once for as long as the questions are about it.
+func (r *activationRules) about(source ObjectID) *lazyObject {
+	if r.asked.g == nil || r.asked.id != source {
+		r.asked = r.g.lazyObject(source)
+	}
+	return &r.asked
+}
+
+// cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
+// cover the source add and take (Suppression Field, Training Grounds), in the order [costEffects] says, X being generic mana while they apply.
+// TODO(#158): a mana ability's cost has no mana until then, so no effect changes it, and this is asked for an [activatedDef] only.
+func (r *activationRules) cost(source ObjectID, a *activatedDef, x int) Cost {
+	var effects costEffects
+	obj := r.about(source)
+	for i := range r.costs {
+		if c := &r.costs[i]; obj.covers(&c.view, c.scope) {
+			effects.add(c.mod.CostChange)
+		}
+	}
+	if effects.none() {
+		return a.cost
+	}
+	cost := a.cost
+	cost.Mana = leavingX(effects.apply(countingX(cost.Mana, x)), x)
+	return cost
 }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);

@@ -7,7 +7,7 @@ package engine
 //  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a),
 //     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
 //  3. prohibitions ([forbiddingRules]): none applies (101.2, 601.3), for the values of X the permission allows too ([spellX], 601.3a);
-//  4. cost ([Game.totalCost]): 601.2f in its order, then what applies to the total cost;
+//  4. cost ([Game.costToCast]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([payable]): what mana can pay it (609.4b).
 //
 // The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
@@ -758,11 +758,11 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	}
 }
 
-// totalCost returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
+// costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
-// plus and minus what the rules in force add and take (Thalia); floored at {0}; then what applies to the total cost (Trinisphere).
+// plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
-func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
+func (g *Game) costToCast(cc *castCtx, cand candidate) Cost {
 	id := cand.id
 	c := g.casting(cc, cand)
 	def := g.copiable(id, cand.Way.Form)
@@ -771,11 +771,7 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 	if def.Cast != nil {
 		base = def.Cast(v, c, base) // 118.9d
 	}
-	// The value chosen for X is generic mana of the total cost, which the cost effects reduce and raise (107.3, 601.2f): they see it as such,
-	// and it is taken out again below, as the cost keeps its {X} for the payment, which counts it back.
-	xMana := base.Mana.X * cand.x
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
-	base.Mana.Generic += xMana
 	for _, i := range cand.Optional {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
@@ -783,27 +779,22 @@ func (g *Game) totalCost(cc *castCtx, cand candidate) Cost {
 		base.Mana.Generic += tax * g.cards[g.objects[id].card].commandZoneCasts // 903.8
 	}
 	in := g.rules(cc)
-	base = costEffects(in, c, base)
-	base = base.Total() // 601.2f: never below {0}
+	var effects costEffects
+	for i := range in.costs {
+		if r := &in.costs[i]; r.mod.Spells(&r.view, c) {
+			effects.add(r.mod.CostChange)
+		}
+	}
+	base.Mana = countingX(base.Mana, cand.x)
+	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
 	base = totalCostEffects(in, c, base)
-	base.Mana.Generic -= xMana // may go below 0, which the payment's X makes up for
-	total := def.additional    // with its X life, if it has one, which the cost's life adds to
+	base.Mana = leavingX(base.Mana, cand.x)
+	total := def.additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
 		total.Life = Fixed(total.Life.n + base.Life)
 	}
 	return total
-}
-
-// costEffects adds what the rules in force that change what spells cost add to the cost of the spell being cast (601.2f, 613.11):
-// Thalia's {1} more. Each reads the casting, as the other rules about casting do.
-func costEffects(in *castingRules, c model.Casting, cost model.Cost) model.Cost {
-	for i := range in.costs {
-		if r := &in.costs[i]; r.mod.Spells(&r.view, c) {
-			cost = cost.More(model.Generic(r.mod.Generic))
-		}
-	}
-	return cost
 }
 
 // totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):

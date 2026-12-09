@@ -480,3 +480,28 @@ func benchActions(b *testing.B, g *engine.Game) {
 		g.Actions(0)
 	}
 }
+
+// BenchmarkActionsWithActivationRulesInForce is [BenchmarkActionsWithActivatedAbilities] with Grand Abolisher under player 1 and Training Grounds and Suppression Field under player 0,
+// asked on player 1's turn once the players before them have passed priority, where the rules about casting and the cost of activating are in force (601.3, 602.2b).
+func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
+	g := newBenchBoard(b)
+	putOntoBattlefield(g, 0, "Necrogen Rotpriest", "Castle Vantress", "Skrelv, Defector Mite", "Training Grounds", "Suppression Field")
+	putOntoBattlefield(g, 1, "Grand Abolisher")
+	for g.Turn() < 2 || g.Step() != engine.StepPrecombatMain {
+		if p, ok := g.DeclaringPlayer(); ok && g.Step() == engine.StepDeclareAttackers {
+			if err := g.DeclareAttackers(p, nil); err != nil {
+				b.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
+			}
+		} else if ok {
+			if err := g.DeclareBlockers(p, nil); err != nil {
+				b.Fatalf("DeclareBlockers(%d, nil) returned unexpected error: %v", p, err)
+			}
+		} else {
+			passRound(g)
+		}
+	}
+	for p, ok := g.PriorityPlayer(); ok && p != 0; p, ok = g.PriorityPlayer() {
+		g.PassPriority() // the players before player 0 in turn order pass priority
+	}
+	benchActions(b, g)
+}

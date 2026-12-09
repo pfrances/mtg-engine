@@ -78,7 +78,9 @@ func (g *Game) Actions(p PlayerID) []Action {
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	sources := g.manaAvailable(p) // what each offer counts on to be paid (601.2g)
 	var buf [32]rulesEffect
-	shared := g.castingRulesIn(g.rulesEffectsInto(buf[:0])) // the rules in force, which the cards share: one walk for the call
+	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
+	shared := g.castingRulesIn(effects)    // the rules in force, which the cards share
+	rules := g.activationRules(effects)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castable(p)
 	ctxs := make([]castCtx, len(ids))
@@ -97,7 +99,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		cands, _ := g.canBegin(cc)
 		for _, cand := range cands {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
-			cost := g.totalCost(cc, cand)
+			cost := g.costToCast(cc, cand)
 			actions = append(actions, Action{
 				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAfford(p, id, payable(cost, cand), cand.xs.Min(), sources),
 			})
@@ -109,7 +111,8 @@ func (g *Game) Actions(p PlayerID) []Action {
 			if !ok || !g.canActivateNow(p, id, a) {
 				continue
 			}
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: a.cost, Payable: g.canAfford(p, id, a.cost, 0, sources)})
+			cost := rules.cost(id, a, 0)
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, cost, 0, sources)})
 		}
 	}
 	return actions

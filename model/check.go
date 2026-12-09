@@ -212,7 +212,7 @@ func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
 
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
 // modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),
-// and a rule about blocking has the scope its text indicates ([checkStaticRule]). What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
+// and a rule about permanents has the scope its text indicates ([checkStaticRule]). What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
 func (c *Continuous) checkStatic() error {
 	m, ok := c.Objects.(Matching)
 	if !ok && (len(c.Mods) > 0 || c.Objects != nil) {
@@ -297,39 +297,51 @@ func checkStaticRule(r ScopedRulesMod) error {
 		if m.Spells == nil {
 			return errors.New("a static ability that changes what spells cost without the spells it covers") // 601.2f
 		}
+		if err := m.check(); err != nil {
+			return err
+		}
+		if m.LeastMana != 0 {
+			return errors.New("a static ability that changes what spells cost with a least mana, which no spell card has yet") // 601.2f
+		}
 		return checkSaysWhatItCovers(r.Scope)
+	case ActivationCostEffect:
+		if err := m.check(); err != nil {
+			return err
+		}
+		return checkPermanentScope(r.Scope)
 	case TotalCostEffect:
 		if m.Spells == nil {
 			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
 		}
 		return checkSaysWhatItCovers(r.Scope)
 	case CantBeBlocked, CantBlock:
-		return checkBlockingScope(r.Scope)
+		return checkPermanentScope(r.Scope)
 	case MinimumBlockers:
 		if m.N < 2 {
 			return errors.New("a rule about blocking that needs fewer than two blockers, which is none") // 702.111b
 		}
-		return checkBlockingScope(r.Scope)
+		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize:
 		return checkSaysWhatItCovers(r.Scope)
 	}
 	return nil
 }
 
-// checkBlockingScope returns why a static ability's rule about blocking can't have the scope, if it can't: it is the creatures the rule is about, as the text of the ability indicates them
-// (611.3a), so none (the rule is about every creature) or a [Matching], which is its source with no zones if it is This (113.6).
-func checkBlockingScope(scope Scope) error {
+// checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs) can't have the scope, if it can't: it is the permanents the rule is about,
+// as the text of the ability indicates them (611.3a), so none (the rule is about every permanent) or a [Matching], which is its source with no zones if it is This (113.6).
+// TODO(#175): an ability that functions in another zone (cycling, channel) is about an object there, which this rejects.
+func checkPermanentScope(scope Scope) error {
 	switch s := scope.(type) {
 	case nil:
 	case Matching:
 		if s.Filter.This && s.Zones != 0 {
-			return errors.New("a rule about blocking whose scope is its source with zones, which it is in whatever zone the ability functions") // 113.6
+			return errors.New("a rule about permanents whose scope is its source with zones, which it is in whatever zone the ability functions") // 113.6
 		}
 		if s.Zones != 0 && s.Zones != NewZoneSet(ZoneBattlefield) {
-			return errors.New("a rule about blocking whose scope is in a zone other than the battlefield, where only creatures block or are blocked") // 509.1
+			return errors.New("a rule about permanents whose scope is in a zone other than the battlefield, which a static ability's scope is about") // 611.3a, 113.6
 		}
 	case TheseObjects:
-		return errors.New("a static ability's rule about blocking with a set of objects, which only a resolution names (611.2c, 611.3a)")
+		return errors.New("a static ability's rule about permanents with a set of objects, which only a resolution names (611.2c, 611.3a)")
 	}
 	return nil
 }
