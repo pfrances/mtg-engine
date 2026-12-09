@@ -102,7 +102,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost, _ := g.costToCast(cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAffordCast(p, cand, cost, sources),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAffordCast(cc, cand, cost, sources),
 			})
 		}
 	}
@@ -113,7 +113,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 				continue
 			}
 			cost := rules.cost(id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, cost, 0, sources)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, rules.payable(cost), 0, sources)})
 		}
 	}
 	return actions
@@ -130,10 +130,10 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 	return ids
 }
 
-// canAffordCast reports whether player p could pay the total cost of casting the candidate, with its value of X, as [Game.canAfford] says of the cost they would pay (609.4b):
+// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as [Game.canAfford] says of the cost they would pay (609.4b):
 // the one check of [Action.Payable] and [TotalCost.Payable].
-func (g *Game) canAffordCast(p PlayerID, cand candidate, total Cost, sources []manaSource) bool {
-	return g.canAfford(p, cand.id, payable(total, cand), cand.x, sources)
+func (g *Game) canAffordCast(cc *castCtx, cand candidate, total Cost, sources []manaSource) bool {
+	return g.canAfford(cc.p, cand.id, g.payable(cc, total, cand), cand.x, sources)
 }
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that there is something to tap, sacrifice or choose for what the cost has them name (118.3, 118.8),

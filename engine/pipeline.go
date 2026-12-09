@@ -8,7 +8,7 @@ package engine
 //     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
 //  3. prohibitions ([forbiddingRules]): none applies (101.2, 601.3), for the values of X the permission allows too ([spellX], 601.3a);
 //  4. cost ([Game.costToCast]): 601.2f in its order, then what applies to the total cost;
-//  5. payment ([payable]): what mana can pay it (609.4b).
+//  5. payment ([Game.payable]): what mana can pay it (609.4b).
 //
 // The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
 // and no player receives priority after it; the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
@@ -157,7 +157,8 @@ type Permission struct{ ref ruleRef }
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
 func (p Permission) Source() ObjectID { return p.ref.source }
 
-// castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), and those that change what a spell costs (601.2f).
+// castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), those that change what a spell costs (601.2f),
+// and those about how its caster may spend mana to pay it (609.4b).
 // [Game.castingRulesIn] returns the rules of some effects, whichever card they cover: the one collection a call makes for every card it asks about.
 // [Game.castingRulesFor] returns those of one card: the game's, its own, and those of the first that cover it.
 type castingRules struct {
@@ -167,6 +168,9 @@ type castingRules struct {
 	lands   []rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [Game.landFaces]
 	costs   []rule[model.SpellCostEffect]
 	totals  []rule[model.TotalCostEffect]
+	// spends is the rules about how players spend mana (609.4b), which are about players and cover every card: [Game.payable] reads them for the one who casts.
+	// It holds the rules rather than how the player may spend mana, as the collection ([Game.castingRulesIn]) is for no player.
+	spends []rule[model.SpendMana]
 }
 
 // castCtx is what a call that casts a card, or lists how it may be cast, reads of the game once for the card and the player who would cast it,
@@ -252,7 +256,7 @@ func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 	return st
 }
 
-// castingRulesIn returns the rules about casting among the effects, which come from one walk ([Game.rulesEffectsInto]): the six kinds, each in the order of its effects (613.11).
+// castingRulesIn returns the rules about casting among the effects, which come from one walk ([Game.rulesEffectsInto]): the seven kinds, each in the order of its effects (613.11).
 // They are those of the effects in force whichever card they cover, and the game's and a card's own aren't among them.
 func (g *Game) castingRulesIn(effects []rulesEffect) *castingRules {
 	return &castingRules{
@@ -262,6 +266,7 @@ func (g *Game) castingRulesIn(effects []rulesEffect) *castingRules {
 		lands:   rulesOf[model.LandPermission](g, effects),
 		costs:   rulesOf[model.SpellCostEffect](g, effects),
 		totals:  rulesOf[model.TotalCostEffect](g, effects),
+		spends:  rulesOf[model.SpendMana](g, effects),
 	}
 }
 
@@ -285,6 +290,7 @@ func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 	in.lands = appendCovering(in.lands, shared.lands, &card)
 	in.costs = appendCovering(in.costs, shared.costs, &card)
 	in.totals = appendCovering(in.totals, shared.totals, &card)
+	in.spends = shared.spends
 	return &in
 }
 
@@ -813,9 +819,11 @@ func totalCostEffects(in *castingRules, c model.Casting, cost model.Cost) model.
 	return cost
 }
 
-// payable returns the cost as the player pays it (601.2h): with the mana the permission the spell is cast through lets them spend to cast it (609.4b), Hostage Taker's.
-func payable(c Cost, cand candidate) Cost {
-	return c.spentAsThough(cand.perm.mod.Spend)
+// payable returns the cost as the player who casts the spell pays it (601.2h): with the mana the permission it is cast through lets them spend to cast it, Hostage Taker's,
+// and the mana the rules in force about them let them spend, Chromatic Orrery's (609.4b); each applies (609.4a), so the broader says how they may spend it.
+// [Game.Actions] and [Game.CastSpell] both read it, so a spell listed as payable is one the player can pay.
+func (g *Game) payable(cc *castCtx, c Cost, cand candidate) Cost {
+	return c.spentAsThough(cand.perm.mod.Spend.Or(spending(g.rules(cc).spends, cc.p)))
 }
 
 // spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.

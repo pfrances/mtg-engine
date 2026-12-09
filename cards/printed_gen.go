@@ -40,6 +40,7 @@ func generatedNames() []string {
 		"Champion of the Perished",
 		"Charix, the Raging Isle",
 		"Chromatic Lantern",
+		"Chromatic Orrery",
 		"Close Encounter",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
@@ -143,6 +144,7 @@ func generatedNames() []string {
 		"Lurrus of the Dream-Den",
 		"Magnificent End",
 		"Mana Leak",
+		"Matter Reshaper",
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
@@ -503,6 +505,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color."}, true
+	case "Chromatic Orrery":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Chromatic Orrery",
+			ManaCost:   model.ManaCost{Generic: 7},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.\n{5}, {T}: Draw a card for each color among permanents you control."}, true
 	case "Close Encounter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Close Encounter",
@@ -1341,6 +1350,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell unless its controller pays {3}."}, true
+	case "Matter Reshaper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Matter Reshaper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorColorless: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Eldrazi"),
+			Power:     3,
+			Toughness: 2,
+		}, Oracle: "({C} represents colorless mana.)\nWhen this creature dies, reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand."}, true
 	case "Melira, Sylvok Outcast":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Melira, Sylvok Outcast",
@@ -2326,6 +2344,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Chromatic Lantern"},
 			ManaValue: 3,
 		}, true
+	case "Chromatic Orrery":
+		return printed{
+			Name: "Chromatic Orrery", Layout: "normal",
+			Faces:     []string{"Chromatic Orrery"},
+			ManaValue: 7,
+		}, true
 	case "Close Encounter":
 		return printed{
 			Name: "Close Encounter", Layout: "normal",
@@ -3091,6 +3115,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Mana Leak"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Matter Reshaper":
+		return printed{
+			Name: "Matter Reshaper", Layout: "normal",
+			Faces:     []string{"Matter Reshaper"},
+			ManaValue: 3,
 		}, true
 	case "Melira, Sylvok Outcast":
 		return printed{

@@ -86,7 +86,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	if !legalX(cost, choices.X) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
-	return TotalCost{Cost: cost, Payable: g.canAffordCast(p, cand, cost, g.manaAvailable(p))}, nil
+	return TotalCost{Cost: cost, Payable: g.canAffordCast(cc, cand, cost, g.manaAvailable(p))}, nil
 }
 
 // castSpell is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g):
@@ -113,7 +113,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
 	total, applied := g.costToCast(cc, cand) // 601.2f, with the modes and targets chosen
-	cost := payable(total, cand)             // 609.4b
+	cost := g.payable(cc, total, cand)       // 609.4b
 	if err = g.checkAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}

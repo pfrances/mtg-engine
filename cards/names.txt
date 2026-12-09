@@ -30,6 +30,7 @@ Champion of Lambholt
 Champion of the Perished
 Charix, the Raging Isle
 Chromatic Lantern
+Chromatic Orrery
 Close Encounter
 Collective Unconscious
 Colossal Dreadmaw
@@ -133,6 +134,7 @@ Lunarch Veteran
 Lurrus of the Dream-Den
 Magnificent End
 Mana Leak
+Matter Reshaper
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel

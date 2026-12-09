@@ -343,6 +343,11 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkSaysWhatItCovers(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife:
 		return checkSaysWhatItCovers(r.Scope)
+	case SpendMana:
+		if m.AsThough != SpendAsThoughAnyColor && m.AsThough != SpendAsThoughAnyType {
+			return errors.New("a rule about spending mana that says neither any color nor any type") // 609.4b
+		}
+		return checkSaysWhatItCovers(r.Scope)
 	case CantGetCounters:
 		if m.Kind == 0 {
 			return errors.New("a rule about counters a player can't get without their kind") // 122.1

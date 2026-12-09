@@ -53,3 +53,22 @@ func (g *Game) playerKeywords(p PlayerID) model.KeywordSet {
 	}
 	return k
 }
+
+// spending returns how player p may spend mana to pay a cost, by the rules about spending mana among those in force (609.4b): Chromatic Orrery's.
+// Each rule about them applies (609.4a), so the broader says how they may spend it ([model.SpendAsThough.Or]).
+// It is the one reader of those rules, for a spell ([Game.payable]), an activated ability ([activationRules.payable]) and a payment as a spell or ability resolves alike.
+func spending(rules []rule[model.SpendMana], p PlayerID) model.SpendAsThough {
+	var s model.SpendAsThough
+	for i := range rules {
+		if r := &rules[i]; r.mod.About(&r.view, p) {
+			s = s.Or(r.mod.AsThough)
+		}
+	}
+	return s
+}
+
+// spendingNow is [spending] for a call that has walked no rules in force: a payment as a spell or ability resolves (608.2d). It allocates nothing when no such rule is in force.
+func (g *Game) spendingNow(p PlayerID) model.SpendAsThough {
+	var buf [32]rulesEffect
+	return spending(rulesOf[model.SpendMana](g, g.rulesEffectsInto(buf[:0])), p)
+}

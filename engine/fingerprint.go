@@ -848,6 +848,10 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("playerKeywords")
 		w.num(int(m.Players))
 		w.bits(uint64(m.Keywords))
+	case model.SpendMana:
+		w.text("spendMana")
+		w.num(int(m.Players))
+		w.num(int(m.AsThough))
 	}
 }
 

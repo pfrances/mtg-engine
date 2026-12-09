@@ -114,6 +114,17 @@ func (s SpendAsThough) AnyManaPays(symbol Color) bool {
 	return false
 }
 
+// Or returns the broader of the two (609.4a): when two effects let a player spend mana as though, both apply, and any type allows all any color does.
+func (s SpendAsThough) Or(t SpendAsThough) SpendAsThough {
+	switch {
+	case s == SpendAsThoughAnyType || t == SpendAsThoughAnyType:
+		return SpendAsThoughAnyType
+	case s == SpendAsThoughAnyColor || t == SpendAsThoughAnyColor:
+		return SpendAsThoughAnyColor
+	}
+	return 0
+}
+
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
 type ManaAbilityKind int
 

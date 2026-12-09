@@ -486,10 +486,10 @@ func putWalker(g *engine.Game, p engine.PlayerID, name string, loyalty int) engi
 	return id
 }
 
-// offered returns the activations of the permanent that the actions of player 1 list, by the index of the ability.
-func offered(g *engine.Game, id engine.ObjectID) map[int]engine.Action {
+// offered returns the activations of the permanent that the actions of player p list, by the index of the ability.
+func offered(g *engine.Game, p engine.PlayerID, id engine.ObjectID) map[int]engine.Action {
 	actions := map[int]engine.Action{}
-	for _, a := range g.Actions(1) {
+	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
 			actions[a.Ability] = a
 		}
