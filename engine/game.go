@@ -241,6 +241,7 @@ func (g *Game) copyTo(c *Game) {
 	c.stack = refill(old.stack, g.stack)
 	c.exile = refill(old.exile, g.exile)
 	c.events = refill(old.events, g.events)
+	c.leftHosts = refill(old.leftHosts, g.leftHosts)
 	c.pending = refill(old.pending, g.pending)
 	c.delayed = refill(old.delayed, g.delayed)
 	c.effects = refill(old.effects, g.effects) // their slices are shared, as nothing changes an effect once it is created
