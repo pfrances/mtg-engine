@@ -19,7 +19,7 @@ func earthbind() *model.OracleCard {
 				model.Do(func(ctx model.Ctx) {
 					ctx.Damage(ctx.Source(), 2, model.RecipientObject(ctx.Object(ctx.Source()).AttachedTo))
 					ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.GrantAbility{Ability: losesFlying}}})
-				})).Paragraph(1),
+				})).Paragraph(2),
 		},
 	}))
 }

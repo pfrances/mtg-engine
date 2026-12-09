@@ -288,3 +288,32 @@ func TestCardsWriteNoPrintedData(t *testing.T) {
 		})
 	}
 }
+
+// abilityWord is an ability word and its dash (207.2c), which begins a paragraph and has no rules meaning.
+var abilityWord = regexp.MustCompile(`^[A-Z][^—.,]{0,40} — `)
+
+// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.85a, 702.124j).
+var triggeredKeywords = []string{"Ward", "Cascade", "Partner with"} //nolint:gochecknoglobals // a read-only table of the test
+
+// TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs checks that the paragraph of the Oracle text that a triggered ability says is its own is a triggered one (113.2c):
+// it begins "When", "Whenever" or "At", after an ability word and its dash if it has one, or it is a keyword that is a triggered ability.
+func TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs(t *testing.T) {
+	t.Parallel()
+
+	for _, card := range cards.All() {
+		for _, f := range printedFaces(card) {
+			for _, a := range f.Abilities {
+				triggered, ok := a.(model.TriggeredAbility)
+				if !ok || triggered.String() == "" {
+					continue
+				}
+				text := abilityWord.ReplaceAllString(triggered.String(), "")
+				isTriggered := strings.HasPrefix(text, "When ") || strings.HasPrefix(text, "Whenever ") || strings.HasPrefix(text, "At ") ||
+					slices.ContainsFunc(triggeredKeywords, func(k string) bool { return strings.HasPrefix(text, k) })
+				if !isTriggered {
+					t.Errorf("%s has a triggered ability whose paragraph isn't a triggered one: %q", f.Name, triggered.String())
+				}
+			}
+		}
+	}
+}
