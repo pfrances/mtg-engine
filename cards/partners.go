@@ -89,23 +89,19 @@ func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
 // Haste
 // Whenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with "{2}, Sacrifice this artifact: Draw a card.")
 // Partner—Friends forever (You can have two commanders if both have this ability.)
-//
-// TODO(#91): the triggered ability, which needs a count of the spells cast this turn and the Clue token (701.16), neither of which the engine has.
 func elmarUlvenwaldInformant() *model.OracleCard {
-	return creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
+	return model.PartlyWired(creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
-	}))
+	})), "its triggered ability: the engine counts no spells cast this turn and has no Clue token (701.16, #91)")
 }
 
 // Menace
 // Whenever Sophina, Spearsage Deserter attacks, investigate once for each nontoken attacking creature. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this artifact: Draw a card.")
 // Partner—Friends forever (You can have two commanders if both have this ability.)
-//
-// TODO(#91): the triggered ability, which needs the Clue token (701.16), which the engine doesn't have.
 func sophinaSpearsageDeserter() *model.OracleCard {
-	return creatureCard(face("Sophina, Spearsage Deserter", model.CopiableValues{
+	return model.PartlyWired(creatureCard(face("Sophina, Spearsage Deserter", model.CopiableValues{
 		Keywords: keywords(model.KeywordMenace),
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
-	}))
+	})), "its triggered ability: the engine has no Clue token (701.16, #91)")
 }

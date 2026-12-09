@@ -6,10 +6,8 @@ import "mtg-engine/model"
 // • Proliferate.
 // • Target creature phases out.
 // • Counter target activated or triggered ability.
-//
-// TODO: phase the creature out (702.26), which the engine can't.
 func brokersConfluence() *model.OracleCard {
-	return model.Instant(face("Brokers Confluence", model.CopiableValues{
+	return model.PartlyWired(model.Instant(face("Brokers Confluence", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Choose(3, 3,
 				model.NewMode("Proliferate.", model.Do(model.Ctx.Proliferate)),
@@ -19,5 +17,5 @@ func brokersConfluence() *model.OracleCard {
 					model.On(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Counter(targets...) })),
 			).MoreThanOnce()},
 		},
-	}))
+	})), "the mode \"Target creature phases out\", which targets and does nothing: the engine can't phase a permanent out (702.26)")
 }

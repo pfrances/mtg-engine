@@ -6,7 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// Left out: the enters trigger, creatures you control gain indestructible until end of turn, as the engine has no until-end-of-turn grant to creatures.
 func archangelAvacyn() *model.OracleCard {
 	archangel := model.Permanent(face("Archangel Avacyn", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlash, model.KeywordFlying, model.KeywordVigilance),
@@ -25,5 +24,5 @@ func archangelAvacyn() *model.OracleCard {
 			})).Paragraph(2),
 		},
 	}))
-	return model.NonmodalDFC(archangel, purifier)
+	return model.PartlyWired(model.NonmodalDFC(archangel, purifier), "its enters ability, \"creatures you control gain indestructible until end of turn\": the engine has no grant to creatures until end of turn")
 }

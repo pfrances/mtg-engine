@@ -38,12 +38,12 @@ func mutualDestruction() *model.OracleCard {
 
 // Colossal Rattlewurm has flash as long as you control a Desert.
 // Trample
-// {1}{G}, Exile this card from your graveyard: Search your library for a Desert card, put it onto the battlefield tapped, then shuffle. (left out).
+// {1}{G}, Exile this card from your graveyard: Search your library for a Desert card, put it onto the battlefield tapped, then shuffle.
 func colossalRattlewurm() *model.OracleCard {
-	return model.Permanent(face("Colossal Rattlewurm", model.CopiableValues{
+	return model.PartlyWired(model.Permanent(face("Colossal Rattlewurm", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordTrample),
 		Abilities: []model.Ability{
 			model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), youControlA(model.ObjectFilter{Subtypes: model.ListOf("Desert")})),
 		},
-	}))
+	})), "its ability activated from the graveyard, which searches for a Desert card")
 }

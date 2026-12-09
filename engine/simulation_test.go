@@ -304,6 +304,15 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 	},
 }
 
+// simulationPartlyWired are the cards the engine plays only in part (model.PartlyWired) that the decks hold on purpose (#178): the decks measure the engine,
+// and were frozen with these cards (#200), so their games stay comparable; a game plays each without what catalog.Missing says it misses.
+// A deck that gets another partly wired card, or a card of a deck that becomes one, is a fault until it is named here.
+var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
+	"Berserk", "Bolas's Citadel", "Chameleon, Master of Disguise", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
+	"Garruk's Horde", "Gravity Sphere", "Grenzo, Havoc Raiser", "Knight Luminary", "Lavinia, Azorius Renegade", "Light Up the Stage", "Liliana, the Last Hope",
+	"Raised by Giants", "Silver Surfer, Galactus's Herald", "Suppression Field", "Trumpeting Carnosaur", "Turn to Frog",
+}
+
 // simulationExcluded are cards no deck may hold: what they do waits on an X, a choice or a response that the agent never gives (#199).
 // Toxic Deluge is one: the agent casts it with X = 0, so its -X/-X and its life payment never happen.
 // Skrelv, Defector Mite isn't: the color it has a player choose is in an activated ability, which the agent never activates (#199), so it never meets that choice, and its other abilities run.
@@ -347,6 +356,7 @@ func mustSimulatedLibraries(tb testing.TB, players, size int) [][]string {
 // a break of the deck construction rules of Commander as package legality checks them, on the deck of 99 cards and its commander
 // (903.3 the commander, 903.5a the size, 903.5b singleton, 903.5c the color identity, 903.5d the basic lands, and the Commander card list);
 // a card the agent doesn't play, which is a land (the decks have basic ones), a card with another way to cast it (split, Adventure, modal double-faced: the agent casts the front only), or one of simulationExcluded;
+// a card the engine plays only in part, commander included, that isn't one of simulationPartlyWired;
 // and more spells than maxSpells allows, or spells out of order, which would change the libraries without a word.
 func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 	tb.Helper()
@@ -387,6 +397,11 @@ func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, one of simulationExcluded", deck.commander, name))
 			}
 		}
+		for _, name := range append([]string{deck.commander}, deck.spells...) {
+			if missing := catalog.Missing(name); len(missing) > 0 && !slices.Contains(simulationPartlyWired, name) {
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, which the engine plays only in part, not one of simulationPartlyWired: it misses %q", deck.commander, name, missing))
+			}
+		}
 	}
 	return faults
 }
@@ -407,6 +422,9 @@ func TestSimulatedDecksFaults(t *testing.T) {
 	kellogg := func(spells ...string) simulatedDeck {
 		return simulatedDeck{commander: "Kellogg, Dangerous Mind", colors: []model.Color{model.ColorBlack, model.ColorRed}, spells: spells}
 	}
+	elmar := func(spells ...string) simulatedDeck {
+		return simulatedDeck{commander: "Elmar, Ulvenwald Informant", colors: []model.Color{model.ColorRed, model.ColorGreen}, spells: spells}
+	}
 	// Lavinia's deck at its fullest, and a card that fits it and isn't in it, so that one more makes more spells than a deck holds.
 	lavinia := simulatedDecks[0]
 	extra := slices.DeleteFunc([]string{"Sol Ring", "Thought Vessel", "Swiftfoot Boots"}, func(name string) bool { return slices.Contains(lavinia.spells, name) })
@@ -425,11 +443,13 @@ func TestSimulatedDecksFaults(t *testing.T) {
 		{"unsorted", kellogg("Sol Ring", "Demonic Tutor"), 1},
 		{"too many spells", tooMany, 1},
 		{"a land", kellogg("Ancient Tomb", "Demonic Tutor"), 1},
-		{"a card with forms", kellogg("Bonecrusher Giant", "Demonic Tutor"), 1},
-		{"an excluded card", kellogg("Demonic Tutor", "Walking Ballista"), 1},
+		{"a card with forms", kellogg("Demonic Tutor", "Phyrexian Fleshgorger"), 1},
+		{"an excluded card", kellogg("Demonic Tutor", "Toxic Deluge"), 1},
 		{"an off-color card", kellogg("Brainstorm", "Demonic Tutor"), 1},
 		{"a duplicate", kellogg("Demonic Tutor", "Demonic Tutor"), 1},
 		{"a card missing from the catalog", kellogg("Black Lotus", "Demonic Tutor"), 1},
+		{"a partly wired card", elmar("Bedrock Tortoise", "Sol Ring"), 1},
+		{"a partly wired card of simulationPartlyWired", kellogg("Demonic Tutor", "Liliana, the Last Hope"), 0},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

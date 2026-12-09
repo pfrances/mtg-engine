@@ -1,7 +1,7 @@
 package cards
 
 // PROTOTYPE (explore/cast-pipeline): the cards that permit or prohibit casting, one for each kind of rule the pipeline has to hold, in one file to be thrown away.
-// Each has the Oracle text, and only what casting needs of it: what else it does is left out where the engine has nothing for it, and said so.
+// Each has only what casting needs of its Oracle text: what else it does is left out where the engine has nothing for it, which model.PartlyWired says.
 
 import (
 	"mtg-engine/model"
@@ -27,7 +27,7 @@ func noncreatureSpell(_ model.View, c model.Casting) bool {
 	return !c.Spell.Types.Has(model.CardTypeCreature)
 }
 
-// Companion — Each permanent card in your starting deck has mana value 2 or less. (left out)
+// Companion — Each permanent card in your starting deck has mana value 2 or less.
 // Lifelink
 // Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.
 func lurrusOfTheDreamDen() *model.OracleCard {
@@ -59,19 +59,19 @@ func kessDissidentMage() *model.OracleCard {
 	}))
 }
 
-// You may look at the top card of your library any time. (left out)
+// You may look at the top card of your library any time.
 // You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.
-// {T}, Sacrifice ten nonland permanents: Each opponent loses 10 life. (left out)
+// {T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.
 // Playing a land from the top of the library is free: the life is for a spell's cost only, and the land counts as the turn's land drop (305.2).
 func bolassCitadel() *model.OracleCard {
-	return model.Permanent(face("Bolas's Citadel", model.CopiableValues{
+	return model.PartlyWired(model.Permanent(face("Bolas's Citadel", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From: model.ZoneLibrary, Spells: model.AnySpell,
 				Instead: model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }),
 			}}, {Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
 		},
-	}))
+	})), "looking at the top card of your library any time", "its activated ability \"{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life\"")
 }
 
 // You may cast spells from your hand without paying their mana costs.
@@ -86,23 +86,23 @@ func omniscience() *model.OracleCard {
 }
 
 // Trample (the engine has no trample)
-// Play with the top card of your library revealed. (left out)
+// Play with the top card of your library revealed.
 // You may cast creature spells from the top of your library.
 func garruksHorde() *model.OracleCard {
-	return model.Permanent(face("Garruk's Horde", model.CopiableValues{
+	return model.PartlyWired(model.Permanent(face("Garruk's Horde", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
 				From:   model.ZoneLibrary,
 				Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) },
 			}}}}},
 		},
-	}))
+	})), "\"Play with the top card of your library revealed\"")
 }
 
-// Spectacle {R} (left out)
+// Spectacle {R}
 // Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
 func lightUpTheStage() *model.OracleCard {
-	return model.Sorcery(face("Light Up the Stage", model.CopiableValues{
+	return model.PartlyWired(model.Sorcery(face("Light Up the Stage", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				exiled := model.Became(ctx.ExileTop(2, ctx.You()))
@@ -113,14 +113,14 @@ func lightUpTheStage() *model.OracleCard {
 				}})
 			})},
 		},
-	}))
+	})), "spectacle {R} (702.137): the engine casts it only for its mana cost")
 }
 
 // When this creature enters, exile another target creature or artifact until this creature leaves the battlefield.
 // You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell.
-// PROTOTYPE: the card doesn't come back as Hostage Taker leaves; "for as long as it remains exiled" is the exiled object itself (400.7).
+// "For as long as it remains exiled" is the exiled object itself (400.7).
 func hostageTaker() *model.OracleCard {
-	return model.Permanent(face("Hostage Taker", model.CopiableValues{
+	return model.PartlyWired(model.Permanent(face("Hostage Taker", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(another(artifactOrCreature())), func(ctx model.Ctx, targets []model.ObjectID) {
 				exiled := model.Became(ctx.Exile(targets...))
@@ -130,7 +130,7 @@ func hostageTaker() *model.OracleCard {
 				}}})
 			})).Paragraph(1),
 		},
-	}))
+	})), "the return of the exiled card when Hostage Taker leaves the battlefield: it stays exiled")
 }
 
 // You may cast spells as though they had flash.
@@ -213,9 +213,8 @@ func teferiTimeRaveler() *model.OracleCard {
 
 // Cast this spell only before the combat damage step.
 // Target creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn.
-// PROTOTYPE: only the +X/+0, the engine having no trample.
 func berserk() *model.OracleCard {
-	return model.Instant(face("Berserk", model.CopiableValues{
+	return model.PartlyWired(model.Instant(face("Berserk", model.CopiableValues{
 		Own: model.CastRules{Prohibitions: []model.CastProhibition{{
 			Spells: func(_ model.View, c model.Casting) bool { return c.Step >= model.StepCombatDamage },
 			Text:   "Cast this spell only before the combat damage step.",
@@ -227,7 +226,7 @@ func berserk() *model.OracleCard {
 				}
 			})},
 		},
-	}))
+	})), "the trample it grants", "the delayed trigger that destroys the creature at the beginning of the next end step if it attacked this turn")
 }
 
 // Your opponents can't cast spells from anywhere other than their hands.
@@ -282,9 +281,9 @@ func gaddockTeeg() *model.OracleCard {
 }
 
 // Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.
-// Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell. (Left out.)
+// Whenever an opponent casts a spell, if no mana was spent to cast it, counter that spell.
 func laviniaAzoriusRenegade() *model.OracleCard {
-	return model.Permanent(face("Lavinia, Azorius Renegade", model.CopiableValues{
+	return model.PartlyWired(model.Permanent(face("Lavinia, Azorius Renegade", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && noncreatureSpell(v, c) },
@@ -300,7 +299,7 @@ func laviniaAzoriusRenegade() *model.OracleCard {
 				Text: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.",
 			}}}}},
 		},
-	}))
+	})), "its triggered ability that counters an opponent's spell if no mana was spent to cast it")
 }
 
 // Each player can't cast more than one spell each turn.

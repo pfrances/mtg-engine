@@ -18,10 +18,8 @@ func susanForeman() *model.OracleCard {
 
 // Haste
 // Into the TARDIS — Whenever The Ninth Doctor becomes untapped during your untap step, you get an additional upkeep step after this step.
-//
-// TODO(#92): the triggered ability, which the engine can't do: nothing triggers on a permanent becoming untapped, and no step is added.
 func theNinthDoctor() *model.OracleCard {
-	return creatureCard(face("The Ninth Doctor", model.CopiableValues{
+	return model.PartlyWired(creatureCard(face("The Ninth Doctor", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
-	}))
+	})), "Into the TARDIS: nothing triggers on a permanent becoming untapped, and the engine adds no step (#92)")
 }

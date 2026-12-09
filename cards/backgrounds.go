@@ -17,10 +17,8 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 }
 
 // Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.
-//
-// TODO(#93): the Giant type, which no layered effect adds a subtype with.
 func raisedByGiants() *model.OracleCard {
-	return model.Permanent(face("Raised by Giants", model.CopiableValues{
+	return model.PartlyWired(model.Permanent(face("Raised by Giants", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{
@@ -30,5 +28,5 @@ func raisedByGiants() *model.OracleCard {
 				Mods: []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}},
 			}},
 		},
-	}))
+	})), "the Giant type it gives commander creatures: no layered effect adds a subtype (#93)")
 }

@@ -4,7 +4,6 @@ import "mtg-engine/model"
 
 // Bonecrusher Giant: Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller.
 // Stomp (Instant — Adventure): Damage can't be prevented this turn. Stomp deals 2 damage to any target.
-// TODO: the engine prevents no damage yet, so "Damage can't be prevented this turn" does nothing.
 func bonecrusherGiant() *model.OracleCard {
 	giant := model.Permanent(face("Bonecrusher Giant", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -19,5 +18,5 @@ func bonecrusherGiant() *model.OracleCard {
 			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) })},
 		},
 	}))
-	return model.Adventurer(giant, stomp)
+	return model.PartlyWired(model.Adventurer(giant, stomp), "Stomp's \"Damage can't be prevented this turn\": the engine prevents no damage yet")
 }
