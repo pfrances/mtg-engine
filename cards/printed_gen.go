@@ -131,6 +131,7 @@ func generatedNames() []string {
 		"Kudo, King Among Bears",
 		"Lashwhip Predator",
 		"Lavinia, Azorius Renegade",
+		"Leyline of Sanctity",
 		"Light Up the Stage",
 		"Lightning Greaves",
 		"Liliana, Death's Majesty",
@@ -219,6 +220,7 @@ func generatedNames() []string {
 		"Training Grounds",
 		"Treasure Nabber",
 		"Trinisphere",
+		"True Believer",
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
 		"Typhoid Rats",
@@ -1225,6 +1227,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Leyline of Sanctity":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Leyline of Sanctity",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "If this card is in your opening hand, you may begin the game with it on the battlefield.\nYou have hexproof. (You can't be the target of spells or abilities your opponents control.)"}, true
 	case "Light Up the Stage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Light Up the Stage",
@@ -1929,6 +1937,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "As long as this artifact is untapped, each spell that would cost less than three mana to cast costs three mana to cast. (Additional mana in the cost may be paid with any color of mana or colorless mana. For example, a spell that would cost {1}{B} to cast costs {2}{B} to cast instead.)"}, true
+	case "True Believer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "True Believer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "You have shroud. (You can't be the target of spells or abilities.)"}, true
 	case "Trumpeting Carnosaur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Trumpeting Carnosaur",
@@ -2975,6 +2992,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Leyline of Sanctity":
+		return printed{
+			Name: "Leyline of Sanctity", Layout: "normal",
+			Faces:         []string{"Leyline of Sanctity"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Light Up the Stage":
 		return printed{
 			Name: "Light Up the Stage", Layout: "normal",
@@ -3621,6 +3645,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Trinisphere", Layout: "normal",
 			Faces:     []string{"Trinisphere"},
 			ManaValue: 3,
+		}, true
+	case "True Believer":
+		return printed{
+			Name: "True Believer", Layout: "normal",
+			Faces:         []string{"True Believer"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Trumpeting Carnosaur":
 		return printed{

@@ -714,7 +714,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 
 // TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword each instance of which is an ability as a bit (702.1), or a keyword with a parameter without it or with none; a mana ability whose cost
-// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or the hand size with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
+// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or about players with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
 // doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
 // a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
 // and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
@@ -806,6 +806,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "counters_rule_about_players_without_a_kind", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantGetCounters{Players: model.You()}})), wantErr: true},
 		{name: "counters_rule_about_permanents_without_a_kind", card: artifact(ruling(model.ScopedRulesMod{Scope: creatures, Mod: model.CantHaveCountersPut{}})), wantErr: true},
 		{name: "counters_rule_about_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantHaveCountersPut{Kind: model.CounterKindMinusOneMinusOne}})), wantErr: true},
+		{name: "player_hexproof", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordHexproof)}}))},
+		{name: "player_flying", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordFlying)}})), wantErr: true},
+		{name: "player_keywords_that_are_none", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerKeywords{Players: model.You()}})), wantErr: true},
+		{name: "player_shroud_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordShroud)}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},
 		{name: "blocking_rule_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBeBlocked{}}))},
 		{name: "blocking_rule_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}}}))},

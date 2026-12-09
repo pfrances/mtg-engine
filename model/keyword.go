@@ -98,6 +98,9 @@ var (
 // KeywordsWithRules are the keywords whose [Keyword.Rules] aren't nil: the cheap filter of the walk over the keywords in force; a test checks that the two agree.
 const KeywordsWithRules KeywordSet = 1<<KeywordFlying | 1<<KeywordMenace | 1<<KeywordShadow
 
+// keywordsAPlayerCanHave are the keyword abilities a player can have (702.11c, 702.18a).
+const keywordsAPlayerCanHave KeywordSet = 1<<KeywordHexproof | 1<<KeywordShroud
+
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64
 

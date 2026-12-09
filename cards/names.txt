@@ -121,6 +121,7 @@ Krosan Drover
 Kudo, King Among Bears
 Lashwhip Predator
 Lavinia, Azorius Renegade
+Leyline of Sanctity
 Light Up the Stage
 Lightning Greaves
 Liliana, Death's Majesty
@@ -209,6 +210,7 @@ Toxic Deluge
 Training Grounds
 Treasure Nabber
 Trinisphere
+True Believer
 Trumpeting Carnosaur
 Turn to Frog
 Typhoid Rats

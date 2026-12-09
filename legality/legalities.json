@@ -1229,6 +1229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Leyline of Sanctity": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Light Up the Stage": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2108,6 +2118,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"True Believer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Trumpeting Carnosaur": {
 		"commander": "legal",

@@ -336,6 +336,11 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about blocking that needs fewer than two blockers, which is none") // 702.111b
 		}
 		return checkPermanentScope(r.Scope)
+	case PlayerKeywords:
+		if m.Keywords == 0 || m.Keywords&^keywordsAPlayerCanHave != 0 {
+			return errors.New("a rule that gives players no keyword, or one other than hexproof and shroud, which targeting is the one thing to read for a player") // 702.11c, 702.18a
+		}
+		return checkSaysWhatItCovers(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife:
 		return checkSaysWhatItCovers(r.Scope)
 	case CantGetCounters:

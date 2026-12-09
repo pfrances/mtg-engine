@@ -39,3 +39,17 @@ func (g *Game) maximumHandSize(p PlayerID) model.HandSize {
 	size.Cards = max(size.Cards, 0)
 	return size
 }
+
+// playerKeywords returns the keyword abilities the player has: those every rule in force about them gives them (613.10), Leyline of Sanctity's hexproof.
+// No rule takes one away, so their order doesn't matter. It allocates nothing when no such rule is in force.
+func (g *Game) playerKeywords(p PlayerID) model.KeywordSet {
+	var buf [32]rulesEffect
+	rules := rulesOf[model.PlayerKeywords](g, g.rulesEffectsInto(buf[:0]))
+	var k model.KeywordSet
+	for i := range rules {
+		if r := &rules[i]; r.mod.About(&r.view, p) {
+			k |= r.mod.Keywords
+		}
+	}
+	return k
+}
