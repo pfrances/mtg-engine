@@ -28,7 +28,7 @@ func kopala() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
 				Spells: func(v model.View, c model.Casting) bool {
-					return model.IsOpponent(v, c.Player) && targetsAny(v, c, merfolkYouControl)
+					return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c, merfolkYouControl)
 				},
 				Generic: 2,
 			}}}}},
@@ -51,7 +51,7 @@ func elderwoodScion() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.Casting) bool { return c.Player == v.You() && targetsAny(v, c, this) }, Generic: -2}}}}},
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{Spells: func(v model.View, c model.Casting) bool {
-				return model.IsOpponent(v, c.Player) && targetsAny(v, c, this)
+				return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c, this)
 			}, Generic: 2}}}}},
 		},
 	})
@@ -70,7 +70,7 @@ func shieldOfTheFlock() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool {
-					return model.IsOpponent(v, c.Player) && targetsAny(v, c, creatureYouControl)
+					return model.AnOpponent().Matches(v, c.Player) && targetsAny(v, c, creatureYouControl)
 				},
 				Text: shieldOfTheFlockText,
 			}}}}},
@@ -273,7 +273,7 @@ func sanctuaryWard() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 				Spells: func(v model.View, c model.Casting) bool {
-					return model.IsOpponent(v, c.Player) && slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object == 0 && t.Player == v.You() })
+					return model.AnOpponent().Matches(v, c.Player) && slices.ContainsFunc(c.Targets, func(t model.Target) bool { return t.Object == 0 && t.Player == v.You() })
 				},
 				Text: sanctuaryWardText,
 			}}}}},

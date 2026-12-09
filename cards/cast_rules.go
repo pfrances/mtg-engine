@@ -15,7 +15,9 @@ func mana(generic int, colors ...model.Color) model.ManaCost {
 	return m
 }
 
-func yourOpponentCasts(v model.View, c model.Casting) bool { return model.IsOpponent(v, c.Player) }
+func yourOpponentCasts(v model.View, c model.Casting) bool {
+	return model.AnOpponent().Matches(v, c.Player)
+}
 
 func sorcerySpell(_ model.View, c model.Casting) bool {
 	return c.Spell.Types.Has(model.CardTypeSorcery)
@@ -380,7 +382,7 @@ func grandAbolisher() *model.OracleCard {
 					Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypeEnchantment)}},
 					Mod: model.ActivationProhibition{
 						Activations: func(v model.View, a model.Activation) bool {
-							return a.Active == v.You() && model.IsOpponent(v, a.Player)
+							return a.Active == v.You() && model.AnOpponent().Matches(v, a.Player)
 						},
 						Text: "During your turn, your opponents can't activate abilities of artifacts, creatures, or enchantments.",
 					},

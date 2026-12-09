@@ -441,7 +441,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			name: "opponents_prohibition", wantErr: true,
 			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
 				Spells: func(v model.View, c model.Casting) bool {
-					return model.IsOpponent(v, c.Player) && c.Spell.X%2 == 0
+					return model.AnOpponent().Matches(v, c.Player) && c.Spell.X%2 == 0
 				},
 				Text: "Your opponents can't cast spells with even values of X.",
 			}}}),

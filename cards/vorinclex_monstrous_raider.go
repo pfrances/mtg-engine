@@ -1,8 +1,6 @@
 package cards
 
 import (
-	"slices"
-
 	"mtg-engine/model"
 )
 
@@ -27,7 +25,7 @@ func vorinclexMonstrousRaider() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.CounterReplacement{
 				Text: "If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
 				Applies: func(v model.View, e model.ProposedCounters) bool {
-					return slices.Contains(v.Opponents(), e.Putter) && putsCounters(e)
+					return model.AnOpponent().Matches(v, e.Putter) && putsCounters(e)
 				},
 				Modify: func(_ model.View, e model.ProposedCounters) model.ProposedCounters {
 					return scaleCounters(e, func(n int) int { return n / 2 })
