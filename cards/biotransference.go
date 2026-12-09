@@ -2,14 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.
-// Whenever you cast an artifact spell, you lose 1 life and create a 2/2 black Necron Warrior artifact creature token.
-// (Warhammer 40,000 Commander.)
 func biotransference() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Biotransference", ManaCost: cost(2, black, black), Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Oracle: "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.\n" +
-			"Whenever you cast an artifact spell, you lose 1 life and create a 2/2 black Necron Warrior artifact creature token.",
+	return model.Permanent(face("Biotransference", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{
@@ -31,10 +25,9 @@ func biotransference() *model.OracleCard {
 				ctx.CreateTokens(necronWarriorToken(), 1)
 			})).Paragraph(2),
 		},
-	})
+	}))
 }
 
-// necronWarriorToken is the Necron Warrior token: a 2/2 black Necron Warrior artifact creature token.
 func necronWarriorToken() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Necron Warrior Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Necron", "Warrior"),

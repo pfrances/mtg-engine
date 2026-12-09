@@ -6,16 +6,9 @@ import (
 	"mtg-engine/model"
 )
 
-// Flying.
-// Whenever a player attacks one of your opponents, if that opponent has more life than another of your opponents,
-// that attacking player draws a card and you put two +1/+1 counters on a creature you control.
 func breenaTheDemagogue() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Breena, the Demagogue", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
-		Oracle:     "Flying\nWhenever a player attacks one of your opponents, if that opponent has more life than another of your opponents, that attacking player draws a card and you put two +1/+1 counters on a creature you control.",
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird", "Warlock"),
-		Keywords: model.NewKeywordSet(model.KeywordFlying), Power: 1, Toughness: 3,
+	return model.Permanent(face("Breena, the Demagogue", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.WheneverThat(
 				model.PlayerAttacks(model.APlayer(), model.AnOpponent()).If(func(v model.View, attacks model.List[model.AttackerDeclared]) bool {
@@ -31,5 +24,5 @@ func breenaTheDemagogue() *model.OracleCard {
 					}
 				})).Paragraph(2),
 		},
-	})
+	}))
 }

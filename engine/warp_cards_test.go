@@ -23,6 +23,12 @@ func mustResolveStack(t *testing.T, g *engine.Game) {
 
 func mana(colors ...engine.Color) []engine.Color { return colors }
 
+// permanentNamed returns the permanent with the name that the player controls.
+func permanentNamed(g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+	mine := g.Permanents(p)
+	return mine[slices.IndexFunc(mine, func(id engine.ObjectID) bool { return g.Name(id) == name })]
+}
+
 func onBattlefield(g *engine.Game, p engine.PlayerID, name string) bool {
 	return slices.Contains(names(g, g.Permanents(p)), name)
 }
@@ -326,7 +332,7 @@ func TestRule400_7d_ThePermanentRemembersTheWarpCostPaid(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
-	perm := g.Permanents(0)[0]
+	perm := permanentNamed(g, 0, "Knight Luminary")
 	wantAlternativeCost(t, g, perm, model.AlternativeCostKindWarp)
 
 	mustPassUntil(t, g, 1, engine.StepEnd)
@@ -345,7 +351,7 @@ func TestRule603_7c_TheDelayedTriggeredAbilityOfWarpDoesNothingToAPermanentThatL
 	g := mustNewGameInMainPhase(t)
 	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
 	mustResolveStack(t, g)
-	engine.ReturnToHand(g, lastIn(g.Permanents(0)))
+	engine.ReturnToHand(g, permanentNamed(g, 0, "Knight Luminary"))
 	engine.PutOntoBattlefield(g, 0, "Knight Luminary")
 	mustPassUntil(t, g, 1, engine.StepEnd)
 	mustResolveStack(t, g)

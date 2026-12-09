@@ -2,11 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.
 func scorchingDragonfire() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Scorching Dragonfire", ManaCost: cost(1, red),
-		Oracle: "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.",
+	return model.Instant(face("Scorching Dragonfire", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creatureOrPlaneswalker()), func(ctx model.Ctx, targets []model.ObjectID) {
 				for _, t := range targets {
@@ -22,5 +19,5 @@ func scorchingDragonfire() *model.OracleCard {
 				}}}})
 			})},
 		},
-	})
+	}))
 }

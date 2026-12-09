@@ -2,13 +2,9 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying
-// {X}{B}{B}: Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn.
 func dranaKalastriaBloodchief() *model.OracleCard {
-	return creatureCard(model.CopiableValues{
-		Name: "Drana, Kalastria Bloodchief", ManaCost: cost(3, black, black), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Oracle:   "Flying\n{X}{B}{B}: Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn.",
-		Subtypes: model.ListOf("Vampire", "Shaman"), Keywords: keywords(model.KeywordFlying), Power: 4, Toughness: 4,
+	return creatureCard(face("Drana, Kalastria Bloodchief", model.CopiableValues{
+		Keywords: keywords(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.ManaCost{X: 1, Symbols: model.Mana{black: 2}}},
@@ -19,5 +15,5 @@ func dranaKalastriaBloodchief() *model.OracleCard {
 				}),
 			},
 		},
-	})
+	}))
 }

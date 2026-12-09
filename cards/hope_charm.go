@@ -2,13 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// Choose one —
-// • Target creature gains first strike until end of turn.
-// • Target player gains 2 life.
-// • Destroy target Aura.
 func hopeCharm() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Hope Charm", ManaCost: cost(0, white),
+	return model.Instant(face("Hope Charm", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.ChooseOne(
 				model.NewMode("Target creature gains first strike until end of turn.",
@@ -23,5 +18,5 @@ func hopeCharm() *model.OracleCard {
 					})),
 			)},
 		},
-	})
+	}))
 }

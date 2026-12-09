@@ -6,15 +6,9 @@ import (
 	"mtg-engine/model"
 )
 
-// Trample, toxic 1.
-// Whenever one or more creatures you control deal combat damage to one or more players, proliferate.
-// Corrupted — At the beginning of your end step, if an opponent has three or more poison counters, draw a card, then you may put a land card from your hand onto the battlefield.
 func contaminantGrafter() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Contaminant Grafter", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 4},
-		Oracle: "Trample, toxic 1\nWhenever one or more creatures you control deal combat damage to one or more players, proliferate.\nCorrupted — At the beginning of your end step, if an opponent has three or more poison counters, draw a card, then you may put a land card from your hand onto the battlefield.",
-		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, druid),
-		Keywords: model.NewKeywordSet(model.KeywordTrample), Power: 5, Toughness: 5,
+	return model.Permanent(face("Contaminant Grafter", model.CopiableValues{
+		Keywords: model.NewKeywordSet(model.KeywordTrample),
 		Abilities: []model.Ability{
 			model.Toxic(1),
 			model.Whenever(model.DealCombatDamage(model.OneOrMore(creature()).ControlledBy(model.You()), model.OneOrMorePlayers()), model.Do(model.Ctx.Proliferate)).Paragraph(2),
@@ -29,5 +23,5 @@ func contaminantGrafter() *model.OracleCard {
 					}
 				})).Paragraph(3),
 		},
-	})
+	}))
 }

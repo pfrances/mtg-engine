@@ -80,6 +80,8 @@ type OracleCard struct {
 	forms  []CastForm // the forms it may be cast in besides itself (601.3e)
 	layout Layout     // which kind of card it is, which a constructor sets
 	err    error      // why it isn't a card the rules know, if a constructor found it isn't
+	// missing says what of its Oracle text the engine doesn't play, which [PartlyWired] gives; nil for a card it plays whole.
+	missing []string
 }
 
 // Layout is what kind of card it is by how its faces and sets of characteristics are laid out, which says what it may be cast as.
@@ -156,6 +158,17 @@ func newCard(v CopiableValues) *OracleCard {
 	}
 	return &OracleCard{faces: []CopiableValues{v}, layout: LayoutNormal}
 }
+
+// PartlyWired returns the card, which the engine plays only in part: each of missing says what of its Oracle text the engine doesn't play, and why,
+// with the issue that tracks it if one does. A game plays the card as the rest of its text says, so a simulation of a deck that holds it is not one of the printed card.
+func PartlyWired(card *OracleCard, missing ...string) *OracleCard {
+	c := *card
+	c.missing = slices.Concat(card.missing, missing)
+	return &c
+}
+
+// Missing returns what of its Oracle text the engine doesn't play ([PartlyWired]); nil for a card it plays whole.
+func (c *OracleCard) Missing() []string { return slices.Clone(c.missing) }
 
 // Front returns the copiable values of the front face, the only ones a single-faced card has.
 func (c *OracleCard) Front() CopiableValues {

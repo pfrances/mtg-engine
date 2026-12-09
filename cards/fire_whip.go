@@ -2,16 +2,10 @@ package cards
 
 import "mtg-engine/model"
 
-// Enchant creature you control
-// Enchanted creature has "{T}: This creature deals 1 damage to any target."
-// Sacrifice this Aura: It deals 1 damage to any target.
 func fireWhip() *model.OracleCard {
 	oneDamage := model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 1, targets...) })
 	enchant := creatureYouControl()
-	return model.Permanent(model.CopiableValues{
-		Name: "Fire Whip", ManaCost: mana(1, model.ColorRed),
-		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf(model.SubtypeAura),
-		Oracle:  "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target.",
+	return model.Permanent(face("Fire Whip", model.CopiableValues{
 		Enchant: &enchant,
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
@@ -20,5 +14,5 @@ func fireWhip() *model.OracleCard {
 			}},
 			model.ActivatedAbility{Cost: model.Cost{SacrificeSelf: true}, Effect: oneDamage},
 		},
-	})
+	}))
 }

@@ -2,17 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever a creature you control deals combat damage to a player, choose one —
-// • Goad target creature that player controls.
-// • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.
-//
-// TODO: let the card exiled be cast, which the engine can't.
 func grenzoHavocRaiser() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Grenzo, Havoc Raiser", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}},
-		Oracle:     "Whenever a creature you control deals combat damage to a player, choose one —\n• Goad target creature that player controls.\n• Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.",
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Goblin", "Rogue"), Power: 2, Toughness: 2,
+	return model.PartlyWired(model.Permanent(face("Grenzo, Havoc Raiser", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.WheneverThat(model.DealCombatDamage(model.A(creatureYouControl()), model.APlayer()), func(dealt model.List[model.CombatDamage]) model.Effect {
 				damage, _ := dealt.First()
@@ -25,5 +16,5 @@ func grenzoHavocRaiser() *model.OracleCard {
 				)
 			}).Paragraph(1),
 		},
-	})
+	})), "the permission to cast the card its second mode exiles, which stays exiled")
 }

@@ -2,10 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// Counter target spell. If that spell's mana value was 3 or less, proliferate.
 func rejectImperfection() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Reject Imperfection", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 1},
+	return model.Instant(face("Reject Imperfection", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetSpell(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Counter(targets...)
@@ -16,5 +14,5 @@ func rejectImperfection() *model.OracleCard {
 				}
 			})},
 		},
-	})
+	}))
 }

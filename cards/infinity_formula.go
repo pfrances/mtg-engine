@@ -2,16 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// When this Equipment enters, attach it to target creature you control.
-// Equipped creature gets +1/+2 and has "Whenever this creature attacks, you gain 2 life."
-// Equip {2}.
 func infinityFormula() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Infinity Formula", ManaCost: mana(2, model.ColorWhite),
-		Oracle: "When this Equipment enters, attach it to target creature you control.\n" +
-			"Equipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\n" +
-			"Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
-		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(model.SubtypeEquipment),
+	return model.Permanent(face("Infinity Formula", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(creatureYouControl()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Attach(ctx.Source(), targets[0])
@@ -25,5 +17,5 @@ func infinityFormula() *model.OracleCard {
 			}},
 			model.Equip(model.Cost{Mana: mana(2)}),
 		},
-	})
+	}))
 }

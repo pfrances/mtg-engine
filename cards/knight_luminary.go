@@ -2,14 +2,16 @@ package cards
 
 import "mtg-engine/model"
 
-// When this creature enters, create a 1/1 white Human Soldier creature token.
-// Warp {1}{W}
-//
-// TODO: the token, which the engine can't create yet (701.7).
 func knightLuminary() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Knight Luminary", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
-		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Knight"), Power: 3, Toughness: 2,
+	return model.Permanent(face("Knight Luminary", model.CopiableValues{
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				ctx.CreateTokens(model.Permanent(model.CopiableValues{
+					Name: "Human Soldier Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(human, "Soldier"), Power: 1, Toughness: 1,
+					ColorIndicator: model.NewColors(model.ColorWhite),
+				}), 1)
+			})).Paragraph(1),
+		},
 		Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1}})}},
-	})
+	}))
 }

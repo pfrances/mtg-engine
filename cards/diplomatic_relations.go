@@ -2,10 +2,8 @@ package cards
 
 import "mtg-engine/model"
 
-// Target creature you control gets +1/+0 and gains vigilance until end of turn. It deals damage equal to its power to target creature an opponent controls.
 func diplomaticRelations() *model.OracleCard {
-	return model.Instant(model.CopiableValues{
-		Name: "Diplomatic Relations", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+	return model.Instant(face("Diplomatic Relations", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.OnTwo(model.TargetPermanent(creatureYouControl()), model.TargetPermanent(anOpponentControls(creature())),
 				func(ctx model.Ctx, mine, theirs []model.ObjectID) {
@@ -18,5 +16,5 @@ func diplomaticRelations() *model.OracleCard {
 					ctx.Damage(mine[0], ctx.Object(mine[0]).Power, model.RecipientObjects(theirs...)...)
 				})},
 		},
-	})
+	}))
 }

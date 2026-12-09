@@ -2,16 +2,9 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying.
-// If you would proliferate, proliferate twice instead.
-// {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal.
 func tekuthalInquiryDominus() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Tekuthal, Inquiry Dominus", ManaCost: cost(2, blue, blue),
-		Oracle:     "Flying\nIf you would proliferate, proliferate twice instead.\n{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)",
-		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
-		Types:      model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf(phyrexian, "Horror"),
-		Keywords: keywords(model.KeywordFlying), Power: 3, Toughness: 5,
+	return model.Permanent(face("Tekuthal, Inquiry Dominus", model.CopiableValues{
+		Keywords: keywords(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.ProliferateReplacement{
 				Text:    "If you would proliferate, proliferate twice instead.",
@@ -31,5 +24,5 @@ func tekuthalInquiryDominus() *model.OracleCard {
 				Effect: model.Do(func(ctx model.Ctx) { ctx.PutCounters(model.CounterKindIndestructible, 1, ctx.Source()) }),
 			},
 		},
-	})
+	}))
 }
