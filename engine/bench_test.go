@@ -303,7 +303,11 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 // BenchmarkGame plays whole Commander games to their end, one per iteration, each of the next seed, by the agent of simulation_test.go, the way a simulator that judges decks does (#106):
 // with the game cloned as every third turn begins and the clone played to the end of that turn, with the choices made at once or waited for and answered.
 // An iteration is a game, from the opening hands to the last player left or the turn cap; the metrics are per game. Only the game is timed, not the decks.
-// The games are those of seeds 0 to N-1 with the decks of simulatedDecks: compare two runs at the same -benchtime=Nx, where equal acts/game and turns/game show the same games were played.
+// The games are those of seeds 0 to N-1 with the decks of simulatedDecks, the seed of a game also being that of the agent's choices: compare two runs at the same -benchtime=Nx,
+// where equal acts/game and turns/game show the same games were played. The metrics after refusedCasts/game are, per game, the abilities activated and those the game refused (activations, refusedActivations), the acts made with a spell or ability on the stack (responses),
+// the modes chosen past the first ones needed (otherModes), the spells and abilities cast with an X above its least value (largerX), the attackers, those of them on a planeswalker, and the blockers
+// (attackers, attackersOnWalkers, blockers), and the declarations of attackers and blockers and the X the game refused (refusedAttacks, refusedBlocks, refusedLargerX).
+// In the variants with clones they include what the agent did in the clones, whose acts are counted apart in cloneActs/game (#199). The first refusal of each game is logged with its error.
 func BenchmarkGame(b *testing.B) {
 	engine.UncheckedLayerCache(b)
 	libraries := mustSimulatedLibraries(b, commanderPlayers, commanderLibrarySize)
@@ -323,7 +327,7 @@ func BenchmarkGame(b *testing.B) {
 			b.ReportAllocs()
 			for seed := uint64(0); b.Loop(); seed++ {
 				g := mustNewSimulatedGame(b, seed, libraries, test.waits)
-				s := newSimulation(simulationTurnCap, test.rolloutEvery)
+				s := newSimulation(seed, simulationTurnCap, test.rolloutEvery)
 				if err := s.play(g); err != nil {
 					b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
 				}
@@ -332,6 +336,9 @@ func BenchmarkGame(b *testing.B) {
 					finished++
 				}
 				total.add(s.stats)
+				if s.stats.firstRefusal != nil {
+					b.Logf("seed %d: the game refused: %v", seed, s.stats.firstRefusal)
+				}
 			}
 			games := float64(b.N)
 			b.ReportMetric(float64(turns)/games, "turns/game")
@@ -341,6 +348,17 @@ func BenchmarkGame(b *testing.B) {
 			b.ReportMetric(float64(total.cloneActs)/games, "cloneActs/game")
 			b.ReportMetric(float64(total.answers)/games, "answers/game")
 			b.ReportMetric(float64(total.refusedCasts)/games, "refusedCasts/game")
+			b.ReportMetric(float64(total.activations)/games, "activations/game")
+			b.ReportMetric(float64(total.refusedActivations)/games, "refusedActivations/game")
+			b.ReportMetric(float64(total.responses)/games, "responses/game")
+			b.ReportMetric(float64(total.otherModes)/games, "otherModes/game")
+			b.ReportMetric(float64(total.largerX)/games, "largerX/game")
+			b.ReportMetric(float64(total.attackers)/games, "attackers/game")
+			b.ReportMetric(float64(total.attackersOnWalkers)/games, "attackersOnWalkers/game")
+			b.ReportMetric(float64(total.blockers)/games, "blockers/game")
+			b.ReportMetric(float64(total.refusedAttacks)/games, "refusedAttacks/game")
+			b.ReportMetric(float64(total.refusedBlocks)/games, "refusedBlocks/game")
+			b.ReportMetric(float64(total.refusedLargerX)/games, "refusedLargerX/game")
 		})
 	}
 }

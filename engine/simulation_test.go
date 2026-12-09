@@ -1,8 +1,10 @@
 package engine_test
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
+	"math/rand/v2"
 	"slices"
 	"testing"
 
@@ -12,12 +14,13 @@ import (
 	"mtg-engine/model"
 )
 
-// This file plays whole Commander games, as a simulator that judges decks would: by a small deterministic agent, with clones of the game played ahead.
+// This file plays whole Commander games, as a simulator that judges decks would: by a small agent whose random choices are those of the game's seed, with clones of the game played ahead.
 // BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that they are played.
 // The harness is test-only for now: a simulator in a package of its own would take it over.
 //
 // Two engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
 // #134: a cast that [engine.Action.Payable] allowed was refused by paying with priority; it is fixed, and the agent counts the casts the game still refuses (refusedCasts).
+// Most of those left are of a spell whose additional cost sacrifices or chooses an object, as Embrace Oblivion's and Close Encounter's, listed payable when there is none to name (#218).
 
 const (
 	commanderPlayers     = 4
@@ -224,12 +227,14 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 			"Swiftfoot Boots",
 			"Thought Vessel",
 			"Timeline Culler",
+			"Toxic Deluge",
 			"Treasure Nabber",
 			"Trinisphere",
 			"Trumpeting Carnosaur",
 			"Typhoid Rats",
 			"Vampire Nighthawk",
 			"Vedalken Orrery",
+			"Void Winnower",
 			"Vraska's Fall",
 			"Vraska, Betrayal's Sting",
 			"Zulaport Cutthroat",
@@ -313,11 +318,11 @@ var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only f
 	"Silver Surfer, Galactus's Herald", "Suppression Field", "Trumpeting Carnosaur", "Turn to Frog",
 }
 
-// simulationExcluded are cards no deck may hold: what they do waits on an X, a choice or a response that the agent never gives (#199).
-// Toxic Deluge is one: the agent casts it with X = 0, so its -X/-X and its life payment never happen.
-// Skrelv, Defector Mite isn't: the color it has a player choose is in an activated ability, which the agent never activates (#199), so it never meets that choice, and its other abilities run.
+// simulationExcluded are cards no deck may hold: Walking Ballista, of which only the cost is modeled, so that it is a 0/0 whatever its X,
+// and Omniscience, Humility and Opalescence, which were simply left out in #198. Toxic Deluge and Void Winnower were left out then too, when the agent gave no X and blocked nothing;
+// Kellogg's deck holds them since the agent chooses X and blocks (#199).
 var simulationExcluded = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Walking Ballista", "Void Winnower", "Omniscience", "Humility", "Opalescence", "Toxic Deluge",
+	"Walking Ballista", "Omniscience", "Humility", "Opalescence",
 }
 
 var basicLands = [...]string{ //nolint:gochecknoglobals // a read-only lookup table
@@ -444,7 +449,7 @@ func TestSimulatedDecksFaults(t *testing.T) {
 		{"too many spells", tooMany, 1},
 		{"a land", kellogg("Ancient Tomb", "Demonic Tutor"), 1},
 		{"a card with forms", kellogg("Demonic Tutor", "Phyrexian Fleshgorger"), 1},
-		{"an excluded card", kellogg("Demonic Tutor", "Toxic Deluge"), 1},
+		{"an excluded card", simulatedDeck{commander: lavinia.commander, colors: lavinia.colors, spells: []string{"Brainstorm", "Humility"}}, 1},
 		{"an off-color card", kellogg("Brainstorm", "Demonic Tutor"), 1},
 		{"a duplicate", kellogg("Demonic Tutor", "Demonic Tutor"), 1},
 		{"a card missing from the catalog", kellogg("Black Lotus", "Demonic Tutor"), 1},
@@ -486,13 +491,24 @@ func (deferring) Choose(*engine.Game, engine.Choice) (chosen []int, now bool) { 
 
 // playStats counts what a played game did.
 type playStats struct {
-	acts         int // acts of the agent in the game
-	clones       int
-	cloneActs    int // acts of the agent in the clones
-	answers      int // choices answered, those the chooser waited for
-	casts        int
-	refusedCasts int // casts the game refused though the agent chose them (#134)
-	attackers    int // creatures declared as attackers
+	acts               int // acts of the agent in the game
+	clones             int
+	cloneActs          int // acts of the agent in the clones
+	answers            int // choices answered, those the chooser waited for
+	casts              int
+	refusedCasts       int   // casts the game refused though the agent chose them (#134)
+	refusedAttacks     int   // declarations of attackers the game refused, which the agent then declared again without one of them or with none
+	refusedBlocks      int   // declarations of blockers the game refused, as one that gives a creature with menace one blocker: the agent then blocks with none
+	refusedLargerX     int   // spells and abilities the game refused with X larger than the least value, which the agent then chose again at the least
+	activations        int   // abilities activated
+	refusedActivations int   // activations the game refused though [engine.Action.Payable] allowed them and the agent chose them
+	responses          int   // spells cast and abilities activated while the stack wasn't empty
+	otherModes         int   // modes chosen past the first ones the spell or ability needs, which were the only ones chosen before #199
+	largerX            int   // spells cast and abilities activated with X larger than the least value it may have
+	attackers          int   // creatures declared as attackers
+	attackersOnWalkers int   // of them, those attacking a planeswalker
+	blockers           int   // creatures declared as blockers
+	firstRefusal       error // the first of what the game refused of the agent's choices, for the report of the game; nil if it refused none
 }
 
 func (s *playStats) add(o playStats) {
@@ -502,7 +518,20 @@ func (s *playStats) add(o playStats) {
 	s.answers += o.answers
 	s.casts += o.casts
 	s.refusedCasts += o.refusedCasts
+	s.refusedAttacks += o.refusedAttacks
+	s.refusedBlocks += o.refusedBlocks
+	s.refusedLargerX += o.refusedLargerX
+	s.activations += o.activations
+	s.refusedActivations += o.refusedActivations
+	s.responses += o.responses
+	s.otherModes += o.otherModes
+	s.largerX += o.largerX
 	s.attackers += o.attackers
+	s.attackersOnWalkers += o.attackersOnWalkers
+	s.blockers += o.blockers
+	if s.firstRefusal == nil {
+		s.firstRefusal = o.firstRefusal
+	}
 }
 
 // simulation plays a game by its agent, and counts what was done in stats.
@@ -513,9 +542,10 @@ type simulation struct {
 	stats        playStats
 }
 
-func newSimulation(stopAfter, rolloutEvery int) *simulation {
+// newSimulation returns a simulation whose agent's choices are those of the seed.
+func newSimulation(seed uint64, stopAfter, rolloutEvery int) *simulation {
 	s := &simulation{stopAfter: stopAfter, rolloutEvery: rolloutEvery}
-	s.agent = &agent{stats: &s.stats}
+	s.agent = newAgent(seed, &s.stats)
 	return s
 }
 
@@ -554,8 +584,9 @@ func (s *simulation) answerAll(g *engine.Game) error {
 }
 
 // rollout plays a clone of the game to the end of the turn, as a simulator that looks ahead does, before the game goes on.
+// The clone's agent starts as a copy of the game's, its source of randomness included, so the game goes on as it would have without the rollout.
 func (s *simulation) rollout(g *engine.Game) error {
-	ahead := newSimulation(g.Turn(), 0)
+	ahead := newSimulation(0, g.Turn(), 0)
 	ahead.agent.copyFrom(s.agent)
 	if err := ahead.play(g.Clone()); err != nil {
 		return fmt.Errorf("playing a clone: %w", err)
@@ -575,19 +606,51 @@ func alive(g *engine.Game) (n int) {
 	return n
 }
 
-// agent plays a player's turn simply: it plays a land, casts what it can pay, most expensive first, with every creature that has been under its control since the turn began attacking the opponent
-// with the least life, and blocks nothing. It has no randomness, so that a game is the same each time; it keeps what it saw of the turn, so a clone of the game needs a copy of it.
+// The agent's policy, in percent: how likely it is to act when it may, and to send a creature to combat (#199).
+const (
+	actAtSorcerySpeed  = 85 // in its main phase with the stack empty; it passes otherwise, keeping its mana for the other players' turns
+	actInResponse      = 50 // when the top of the stack is another player's spell or ability
+	actAtInstantSpeed  = 15 // at any other time it has priority
+	attackChance       = 80 // for each creature that can attack; one that doesn't stays back to block
+	attackWalkerChance = 35 // for an attacker, when an opponent controls a planeswalker: to attack one of them rather than a player
+	blockChance        = 50 // for each block the creature it would block with is still free for
+)
+
+// agentStream is the stream of the agent's source of randomness: any fixed one will do, the seed alone picks the game.
+const agentStream = 199
+
+// agent plays every player's turns by a seeded policy, so that the game of a seed is the same each time: it plays a land, then, as likely as the policy says, casts a spell or activates an ability
+// it can pay for, chosen at random, at sorcery or at instant speed, with modes, X and targets chosen at random, targeting what isn't the player's where it can, each ability at most once a turn;
+// it attacks with most of its creatures that have been under its control since the turn began, at the opponent with the least life or at a planeswalker, and blocks with some of its creatures.
+// It keeps what it saw of the turn and its source of randomness, so a clone of the game needs a copy of it.
 type agent struct {
-	turn   int
-	before map[engine.ObjectID]bool // the permanents there were as the turn began, which aren't summoning sick (302.6)
-	failed map[engine.ObjectID]bool // the cards a cast was refused for since the step began
-	step   engine.Step
-	stats  *playStats
+	turn      int
+	before    map[engine.ObjectID]bool // the permanents there were as the turn began, which aren't summoning sick (302.6)
+	failed    map[playable]bool        // what the game refused since the step began, or that had no legal choice
+	activated map[playable]bool        // the abilities activated this turn, each once at most, so that the turn comes to its end
+	step      engine.Step
+	src       rand.PCG
+	rng       *rand.Rand // reads src
+	stats     *playStats
+}
+
+// playable is a card to play or cast, whose ability is -1, or an ability of a permanent to activate.
+type playable struct {
+	object  engine.ObjectID
+	ability int
+}
+
+// newAgent returns an agent whose choices are those of the seed, which counts what it does in stats.
+func newAgent(seed uint64, stats *playStats) *agent {
+	a := &agent{src: *rand.NewPCG(seed, agentStream), stats: stats}
+	a.rng = rand.New(&a.src)
+	return a
 }
 
 // copyFrom has the agent be as the other is, for the clone of the game the other plays.
 func (a *agent) copyFrom(o *agent) {
-	a.turn, a.before, a.failed, a.step = o.turn, o.before, maps.Clone(o.failed), o.step
+	a.turn, a.before, a.failed, a.activated, a.step = o.turn, o.before, maps.Clone(o.failed), maps.Clone(o.activated), o.step
+	a.src = o.src
 }
 
 // beginTurn notes the permanents of a turn that has just begun, and reports whether it has.
@@ -595,7 +658,7 @@ func (a *agent) beginTurn(g *engine.Game) bool {
 	if g.Turn() == a.turn {
 		return false
 	}
-	a.turn, a.before, a.failed = g.Turn(), map[engine.ObjectID]bool{}, map[engine.ObjectID]bool{}
+	a.turn, a.before, a.failed, a.activated = g.Turn(), map[engine.ObjectID]bool{}, map[playable]bool{}, map[playable]bool{}
 	for p := range engine.PlayerID(g.PlayerCount()) {
 		for _, id := range g.Permanents(p) {
 			a.before[id] = true
@@ -604,119 +667,278 @@ func (a *agent) beginTurn(g *engine.Game) bool {
 	return true
 }
 
+// refused counts in n what the game refused of the agent's choices, and keeps the error of the first refusal of all.
+func (a *agent) refused(n *int, err error) {
+	*n++
+	if a.stats.firstRefusal == nil {
+		a.stats.firstRefusal = err
+	}
+}
+
 // act does what the player the game waits for does next, and reports whether there was one.
 func (a *agent) act(g *engine.Game) bool {
 	if p, ok := g.DeclaringPlayer(); ok {
-		var attacks []engine.Attack
 		if g.Step() == engine.StepDeclareAttackers {
-			attacks = a.attacks(g, p)
+			return a.declareAttackers(g, p)
 		}
-		declare := func(attacks []engine.Attack) error {
-			if g.Step() != engine.StepDeclareAttackers {
-				return g.DeclareBlockers(p, nil)
-			}
-			return g.DeclareAttackers(p, attacks)
-		}
-		if declare(attacks) != nil { // a creature that can't attack, as one that came under control with haste or changed control
-			return declare(nil) == nil
-		}
-		a.stats.attackers += len(attacks)
-		return true
+		return a.declareBlockers(g, p)
 	}
 	p, ok := g.PriorityPlayer()
 	if !ok {
 		return false
 	}
 	if a.step != g.Step() {
-		a.step, a.failed = g.Step(), map[engine.ObjectID]bool{}
+		a.step, a.failed = g.Step(), map[playable]bool{}
 	}
-	main := g.Step() == engine.StepPrecombatMain || g.Step() == engine.StepPostcombatMain
-	if main && g.ActivePlayer() == p && len(g.Stack()) == 0 && a.playOrCast(g, p) {
+	if a.rng.IntN(100) < a.eagerness(g, p) && a.playOrCastOrActivate(g, p) {
 		return true
 	}
 	g.PassPriority()
 	return true
 }
 
-// attacks sends every creature the player controls that was under their control as the turn began, and untapped, at the opponent with the least life.
-// There is one: the game is over otherwise.
-func (a *agent) attacks(g *engine.Game, p engine.PlayerID) []engine.Attack {
+// declareAttackers declares attacks with most creatures the player controls that were under their control as the turn began, untapped and with power,
+// each at the opponent with the least life or at one of their opponents' planeswalkers, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
+// A declaration the game refuses, as one with a creature that can't attack, is made again without each of the attackers in turn, and without any if none will do.
+func (a *agent) declareAttackers(g *engine.Game, p engine.PlayerID) bool {
 	var opponents []engine.PlayerID
+	var walkers []engine.Attack // the opponents' planeswalkers, as attacks on them
 	for q := range engine.PlayerID(g.PlayerCount()) {
-		if q != p && !g.HasLost(q) {
-			opponents = append(opponents, q)
+		if q == p || g.HasLost(q) {
+			continue
+		}
+		opponents = append(opponents, q)
+		for _, id := range g.Permanents(q) {
+			if engine.HasType(g, id, engine.CardTypePlaneswalker) {
+				walkers = append(walkers, engine.Attack{Defender: q, Planeswalker: id})
+			}
 		}
 	}
 	target := slices.MinFunc(opponents, func(x, y engine.PlayerID) int { return g.Life(x) - g.Life(y) })
 	var attacks []engine.Attack
 	for _, id := range g.Permanents(p) {
-		if tapped, _ := g.IsTapped(id); a.before[id] && !tapped && g.Power(id) > 0 {
-			attacks = append(attacks, engine.Attack{Attacker: id, Defender: target})
+		if tapped, _ := g.IsTapped(id); !a.before[id] || tapped || !engine.HasType(g, id, engine.CardTypeCreature) || g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
+			continue
+		}
+		attack := engine.Attack{Defender: target}
+		if len(walkers) > 0 && a.rng.IntN(100) < attackWalkerChance {
+			attack = walkers[a.rng.IntN(len(walkers))]
+		}
+		attack.Attacker = id
+		attacks = append(attacks, attack)
+	}
+	err := g.DeclareAttackers(p, attacks)
+	if err == nil {
+		a.attacked(attacks)
+		return true
+	}
+	a.refused(&a.stats.refusedAttacks, err)
+	for i := range attacks {
+		without := slices.Delete(slices.Clone(attacks), i, i+1)
+		if g.DeclareAttackers(p, without) == nil {
+			a.attacked(without)
+			return true
 		}
 	}
-	return attacks
+	return g.DeclareAttackers(p, nil) == nil
 }
 
-// playOrCast has the player play a land, or else cast the most expensive card they can pay for, and reports whether one was.
-func (a *agent) playOrCast(g *engine.Game, p engine.PlayerID) bool {
+// attacked counts the attackers declared, and those of them that attack a planeswalker.
+func (a *agent) attacked(attacks []engine.Attack) {
+	a.stats.attackers += len(attacks)
+	a.stats.attackersOnWalkers += len(slices.DeleteFunc(slices.Clone(attacks), func(at engine.Attack) bool { return at.Planeswalker == 0 }))
+}
+
+// declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
+// A declaration that gives an attacker too few blockers, as one with menace, is refused, and the player blocks nothing.
+func (a *agent) declareBlockers(g *engine.Game, p engine.PlayerID) bool {
+	possible := engine.Blocks(g, p)
+	var blocks []engine.Block
+	for _, i := range a.rng.Perm(len(possible)) {
+		b := possible[i]
+		if a.rng.IntN(100) < blockChance && !slices.ContainsFunc(blocks, func(o engine.Block) bool { return o.Blocker == b.Blocker }) {
+			blocks = append(blocks, b)
+		}
+	}
+	if err := g.DeclareBlockers(p, blocks); err != nil {
+		a.refused(&a.stats.refusedBlocks, err)
+		return g.DeclareBlockers(p, nil) == nil
+	}
+	a.stats.blockers += len(blocks)
+	return true
+}
+
+// eagerness returns how likely player p is to act now, in percent.
+func (a *agent) eagerness(g *engine.Game, p engine.PlayerID) int {
+	stack := g.Stack()
+	main := g.Step() == engine.StepPrecombatMain || g.Step() == engine.StepPostcombatMain
+	switch {
+	case main && g.ActivePlayer() == p && len(stack) == 0:
+		return actAtSorcerySpeed
+	case len(stack) > 0:
+		if c, ok := g.Controller(stack[len(stack)-1]); ok && c != p {
+			return actInResponse
+		}
+	}
+	return actAtInstantSpeed
+}
+
+// playOrCastOrActivate has the player play a land, or else cast a spell or activate an ability they can pay for, chosen at random, and reports whether one was.
+func (a *agent) playOrCastOrActivate(g *engine.Game, p engine.PlayerID) bool {
 	actions := g.Actions(p)
 	for _, act := range actions {
-		if act.Kind == engine.ActionKindPlayLand && !a.failed[act.Object] {
+		if key := (playable{act.Object, -1}); act.Kind == engine.ActionKindPlayLand && !a.failed[key] {
 			if _, err := g.PlayLandAs(p, act.Object, act.Way.Form); err == nil {
 				return true
 			}
-			a.failed[act.Object] = true
+			a.failed[key] = true
 		}
 	}
-	casts := slices.DeleteFunc(actions, func(act engine.Action) bool {
-		return act.Kind != engine.ActionKindCast || !act.Payable || a.failed[act.Object]
+	actions = slices.DeleteFunc(actions, func(act engine.Action) bool {
+		key := playable{act.Object, -1}
+		if act.Kind == engine.ActionKindActivate {
+			key.ability = act.Ability
+		}
+		return act.Kind == engine.ActionKindPass || act.Kind == engine.ActionKindPlayLand || !act.Payable || a.failed[key] || a.activated[key]
 	})
-	slices.SortStableFunc(casts, func(x, y engine.Action) int { return y.Cost.Mana.ManaValue() - x.Cost.Mana.ManaValue() })
-	for _, act := range casts {
-		choices := engine.CastChoices{Proposal: act.Proposal, X: act.X.Min()}
-		if !a.choose(g, p, act.Object, &choices) {
-			a.failed[act.Object] = true
-			continue
+	responding := len(g.Stack()) > 0
+	for _, i := range a.rng.Perm(len(actions)) {
+		act := actions[i]
+		var done bool
+		if act.Kind == engine.ActionKindActivate {
+			done = a.activate(g, p, act)
+		} else {
+			done = a.cast(g, p, act)
 		}
-		cast := g.CastSpell
-		if slices.Contains(g.CommandZone(p), act.Object) {
-			cast = g.CastCommander
+		if done {
+			if responding {
+				a.stats.responses++
+			}
+			return true
 		}
-		err := cast(p, act.Object, choices)
-		if err != nil {
-			a.failed[act.Object] = true
-			a.stats.refusedCasts++
-			continue
-		}
-		a.stats.casts++
-		return true
 	}
 	return false
 }
 
-// choose chooses the modes and targets of the spell: the first modes it must have, and for each target the candidates that aren't the player's, if there are any. It reports whether there is a legal choice.
-func (a *agent) choose(g *engine.Game, p engine.PlayerID, id engine.ObjectID, choices *engine.CastChoices) bool {
-	options := g.CastOptions(p, id, *choices)
-	need := max(options.Least, 1)
-	if len(options.Modes) < need {
-		return false
+// activate has the player activate the ability as the action says, at most once a turn, and reports whether it was activated.
+func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) bool {
+	options := func(choices engine.CastChoices) engine.Options {
+		return engine.ActivationOptions(g, p, act.Object, act.Ability, choices)
 	}
-	if len(options.Modes) == 1 && options.Modes[0].Text == "" {
-		need = 1
+	activate := func(choices engine.CastChoices) error { return g.ActivateAbility(p, act.Object, act.Ability, choices) }
+	done, err := a.put(g, p, act, options, activate)
+	if done {
+		a.activated[playable{act.Object, act.Ability}] = true
+		a.stats.activations++
+	}
+	if err != nil {
+		a.refused(&a.stats.refusedActivations, err)
+	}
+	return done
+}
+
+// cast has the player cast the card as the action says, and reports whether it was cast.
+func (a *agent) cast(g *engine.Game, p engine.PlayerID, act engine.Action) bool {
+	cast := g.CastSpell
+	if slices.Contains(g.CommandZone(p), act.Object) {
+		cast = g.CastCommander
+	}
+	options := func(choices engine.CastChoices) engine.Options { return g.CastOptions(p, act.Object, choices) }
+	done, err := a.put(g, p, act, options, func(choices engine.CastChoices) error { return cast(p, act.Object, choices) })
+	if done {
+		a.stats.casts++
+	}
+	if err != nil {
+		a.refused(&a.stats.refusedCasts, err)
+	}
+	return done
+}
+
+// put has the player put the spell or ability of the action on the stack by do, with the choices made among its options, and reports whether it was put there,
+// or else the error of the game's refusal, rather than there being no legal choice. Its X, if its cost has one, is chosen at random up to half the permanents the player controls
+// above its least value; an X the game refuses, as one the player can't pay, is tried again at its least value.
+func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, do func(engine.CastChoices) error) (done bool, refusal error) {
+	key := playable{act.Object, -1}
+	paid := 1             // the object of a spell's additional cost, if it has one
+	var xs engine.XValues // every value: only a spell's X is limited by the rules about casting
+	if act.Kind == engine.ActionKindActivate {
+		key.ability, paid = act.Ability, act.Cost.SacrificeN.N
+		if act.Cost.TapUntapped != nil {
+			paid = 1
+		}
 	} else {
-		for _, m := range options.Modes[:need] {
-			choices.Modes = append(choices.Modes, m.Mode)
+		xs = act.X
+	}
+	least := xs.Min()
+	x := least
+	if engine.CostHasX(act.Cost) {
+		if larger := least + a.rng.IntN(len(g.Permanents(p))/2+1); xs.Has(larger) {
+			x = larger
 		}
 	}
-	for _, m := range options.Modes[:need] {
+	for {
+		choices := engine.CastChoices{X: x}
+		if act.Kind == engine.ActionKindCast {
+			choices.Proposal = act.Proposal
+		}
+		o := options(choices)
+		if act.Kind == engine.ActionKindCast {
+			paid = min(len(o.Paid), paid)
+		}
+		other, ok := a.choose(g, p, o, paid, &choices)
+		if !ok {
+			a.failed[key] = true
+			return false, nil
+		}
+		if err := do(choices); err != nil {
+			if x != least {
+				a.stats.refusedLargerX++
+				x = least
+				continue
+			}
+			a.failed[key] = true
+			return false, err
+		}
+		a.stats.otherModes += other
+		if x != least {
+			a.stats.largerX++
+		}
+		return true, nil
+	}
+}
+
+// choose chooses among the options of a spell or ability: as many modes as it needs or more, at random, for each target candidates at random, those that aren't the player's where there are any,
+// and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
+func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options, paid int, choices *engine.CastChoices) (other int, ok bool) {
+	need := max(options.Least, 1)
+	if len(options.Modes) < need || len(options.Paid) < paid {
+		return 0, false
+	}
+	modes := options.Modes[:1]
+	if len(options.Modes) > 1 || options.Modes[0].Text != "" {
+		most := min(max(options.Most, need), len(options.Modes))
+		picked := a.rng.Perm(len(options.Modes))[:need+a.rng.IntN(most-need+1)]
+		slices.Sort(picked) // in the order printed
+		modes = make([]engine.ModeOption, len(picked))
+		for i, j := range picked {
+			modes[i] = options.Modes[j]
+			choices.Modes = append(choices.Modes, options.Modes[j].Mode)
+			if j >= need {
+				other++
+			}
+		}
+	}
+	for _, m := range modes {
 		for _, t := range m.Targets {
+			candidates := slices.Clone(t.Candidates)
+			a.rng.Shuffle(len(candidates), func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] })
 			var targets []engine.Target
-			for _, c := range t.Candidates {
-				if len(targets) < max(t.Least, 1) && !a.mine(g, p, c) {
+			for _, c := range candidates {
+				if len(targets) < min(max(t.Least, 1), t.Most) && !a.mine(g, p, c) {
 					targets = append(targets, c)
 				}
 			}
-			for _, c := range t.Candidates {
+			for _, c := range candidates {
 				if len(targets) < t.Least && !slices.Contains(targets, c) {
 					targets = append(targets, c)
 				}
@@ -724,7 +946,10 @@ func (a *agent) choose(g *engine.Game, p engine.PlayerID, id engine.ObjectID, ch
 			choices.Targets = append(choices.Targets, targets)
 		}
 	}
-	return true
+	for _, i := range a.rng.Perm(len(options.Paid))[:paid] {
+		choices.Paid = append(choices.Paid, options.Paid[i])
+	}
+	return other, true
 }
 
 // mine reports whether the target is the player or what they control.
@@ -740,6 +965,8 @@ func (a *agent) mine(g *engine.Game, p engine.PlayerID, t engine.Target) bool {
 // The game checks the layer cache on each read, which is slow, so it is a small one: its decks are the first two of BenchmarkGame's with 25 spells each,
 // taken one in so many through the whole list (see simulatedDeck.library), so that the game reaches cards from A to Z rather than the first names, as it is the one whole game whose clones are compared with it.
 // Of the cards BenchmarkGame's decks were chosen for, the game holds Lavinia's Teferi, Time Raveler, Stop Cold, Skrelv and Thrummingbird, and Karador's Thalia, Phyrexian Arena and Venerated Rotpriest.
+// Its seed is one whose game, without clones, casts, activates, attacks and blocks, and whose declarations of attackers the game accepts; what the agent chooses of the rest is checked by the tests of the agent,
+// from positions that fix it: responses, modes past the first, attacks on a planeswalker (#199).
 func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	t.Parallel()
 
@@ -747,17 +974,21 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 		t.Skip("plays whole games, which takes seconds")
 	}
 
+	const seed = 28 // a game that casts, activates, attacks and blocks and is won by damage
 	libraries := mustSimulatedLibraries(t, 2, 40)
 	play := func(rolloutEvery int) (*engine.Game, playStats) {
-		g := mustNewSimulatedGame(t, 0, libraries, true)
-		s := newSimulation(simulationTurnCap, rolloutEvery)
+		g := mustNewSimulatedGame(t, seed, libraries, true)
+		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
 		if err := s.play(g); err != nil {
 			t.Fatalf("play() with a clone every %d turns returned unexpected error: %v", rolloutEvery, err)
+		}
+		if s.stats.firstRefusal != nil {
+			t.Logf("with a clone every %d turns, the game refused: %v", rolloutEvery, s.stats.firstRefusal)
 		}
 		return g, s.stats
 	}
 
-	alone, _ := play(0)
+	alone, own := play(0)
 	g, stats := play(3)
 
 	if alive(g) > 1 {
@@ -769,8 +1000,23 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	if !lostByDamage(g) {
 		t.Errorf("no player has lost with no life left, want the game to be won by damage, not by decking")
 	}
-	if stats.casts == 0 || stats.attackers == 0 {
-		t.Errorf("played %d casts and %d attackers, want some", stats.casts, stats.attackers)
+	// The game itself, without its clones, casts, activates, attacks and blocks (#199).
+	for _, kind := range []struct {
+		name string
+		n    int
+	}{
+		{"casts", own.casts},
+		{"activations", own.activations},
+		{"attackers", own.attackers},
+		{"blockers", own.blockers},
+	} {
+		if kind.n == 0 {
+			t.Errorf("the game without clones played no %s, want some", kind.name)
+		}
+	}
+	// Menace refuses declarations of blockers, which the agent then makes with none: only a refused declaration of attackers is a fault.
+	if own.refusedAttacks != 0 || stats.refusedAttacks != 0 {
+		t.Errorf("declarations of attackers refused = %d alone and %d with clones, want none, the first refusal being %v", own.refusedAttacks, stats.refusedAttacks, cmp.Or(own.firstRefusal, stats.firstRefusal))
 	}
 	if stats.clones == 0 || stats.cloneActs == 0 {
 		t.Errorf("played %d clones for %d acts, want some", stats.clones, stats.cloneActs)
@@ -780,6 +1026,138 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	}
 	if got, want := engine.Fingerprint(g), engine.Fingerprint(alone); got != want {
 		t.Errorf("the game with clones played ahead came to\n%s, want what it comes to without them\n%s", got, want)
+	}
+}
+
+// agentSeeds is how many seeds the tests of the agent's chances play a position under: each from a clone of the position, so that only the agent's choices differ.
+const agentSeeds = 40
+
+// TestAgentRespondsToAnotherPlayersSpell checks that player 1, who has priority with another player's Grizzly Bears on the stack and holds a Counterspell they can pay for, responds
+// far more often than the one in so many times they would act at any other time they have priority (actAtInstantSpeed), as the policy has it (#199).
+func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	g.PassPriority()
+	engine.PutInHand(g, 1, "Counterspell")
+	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.AddMana(g, 1, engine.ColorBlue)
+	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
+		t.Fatalf("PriorityPlayer() = %d, %t, want player 1 with priority", p, ok)
+	}
+
+	responded := 0
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		if !newAgent(seed, &stats).act(g.Clone()) {
+			t.Fatalf("act() with seed %d = false, want the agent to have acted", seed)
+		}
+		responded += stats.responses
+	}
+	if responded <= agentSeeds/4 {
+		t.Errorf("responses of the agent over %d seeds = %d, want more than a quarter of them", agentSeeds, responded)
+	}
+}
+
+// TestAgentChoosesModesPastTheFirst checks that player 0, who casts Archmage's Charm with no spell to counter on the stack, chooses its second mode, Target player draws two cards, in some games,
+// and its third, to gain control of a permanent with mana value 1 or less, in others, and that the game accepts what it chooses (#199).
+func TestAgentChoosesModesPastTheFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
+	charm := engine.PutInHand(g, 0, "Archmage's Charm")[0]
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorBlue)
+	}
+	var cast engine.Action
+	for _, act := range g.Actions(0) {
+		if act.Kind == engine.ActionKindCast && act.Object == charm {
+			cast = act
+		}
+	}
+	if !cast.Payable {
+		t.Fatalf("Actions(0) = %+v, want a cast of Archmage's Charm that is payable", g.Actions(0))
+	}
+
+	var total playStats
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		if !newAgent(seed, &stats).cast(g.Clone(), 0, cast) {
+			t.Fatalf("cast() with seed %d = false, want Archmage's Charm cast, refusing %v", seed, stats.firstRefusal)
+		}
+		total.add(stats)
+	}
+	if total.casts != agentSeeds || total.refusedCasts != 0 {
+		t.Errorf("casts over %d seeds = %d with %d refused, want all cast and none refused", agentSeeds, total.casts, total.refusedCasts)
+	}
+	if total.otherModes == 0 {
+		t.Errorf("modes past the first over %d seeds = %d, want some", agentSeeds, total.otherModes)
+	}
+}
+
+// TestAgentChoosesALargerX checks that player 0, who has Toxic Deluge in hand with mana and six creatures, casts it with an X above 0 in some games, and that the game accepts it (#199).
+func TestAgentChoosesALargerX(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for range 6 {
+		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	}
+	deluge := engine.PutInHand(g, 0, "Toxic Deluge")[0]
+	for range 3 {
+		engine.AddMana(g, 0, engine.ColorBlack)
+	}
+	var cast engine.Action
+	for _, act := range g.Actions(0) {
+		if act.Kind == engine.ActionKindCast && act.Object == deluge {
+			cast = act
+		}
+	}
+	if !cast.Payable {
+		t.Fatalf("Actions(0) = %+v, want a cast of Toxic Deluge that is payable", g.Actions(0))
+	}
+
+	var total playStats
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		if !newAgent(seed, &stats).cast(g.Clone(), 0, cast) {
+			t.Fatalf("cast() with seed %d = false, want Toxic Deluge cast, refusing %v", seed, stats.firstRefusal)
+		}
+		total.add(stats)
+	}
+	if total.largerX == 0 {
+		t.Errorf("casts with X above 0 over %d seeds = %d, want some", agentSeeds, total.largerX)
+	}
+}
+
+// TestAgentAttacksAPlaneswalker checks that player 0, whose Grizzly Bears has been under their control since the turn began, attacks the Liliana, the Last Hope that player 1 controls
+// in some games and player 1 in others, and that the game accepts what it declares (#199).
+func TestAgentAttacksAPlaneswalker(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	putWalker(g, 1, "Liliana, the Last Hope", 3)
+	mustReachDeclareAttackers(t, g)
+
+	var total playStats
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		a := newAgent(seed, &stats)
+		c := g.Clone()
+		a.beginTurn(c)
+		if !a.act(c) {
+			t.Fatalf("act() with seed %d = false, want the agent to have declared", seed)
+		}
+		total.add(stats)
+	}
+	if total.refusedAttacks != 0 {
+		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.refusedAttacks, total.firstRefusal)
+	}
+	if total.attackersOnWalkers == 0 || total.attackersOnWalkers >= total.attackers {
+		t.Errorf("attackers on the planeswalker over %d seeds = %d of %d attackers, want some of them but not all", agentSeeds, total.attackersOnWalkers, total.attackers)
 	}
 }
 
