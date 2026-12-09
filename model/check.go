@@ -52,10 +52,8 @@ func (v *CopiableValues) check() error {
 	if err := v.checkAura(); err != nil {
 		return err
 	}
-	for _, a := range v.AlternativeCosts {
-		if a.Kind() == 0 {
-			return errors.New("an alternative cost that is none") // 118.9
-		}
+	if err := v.checkAlternativeCosts(); err != nil {
+		return err
 	}
 	for _, p := range v.Own.Permissions {
 		// Only this face's costs count, on purpose: a cost another object applies is never "its" ability (118.9, 712.8c).
@@ -70,6 +68,33 @@ func (v *CopiableValues) check() error {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
 	return v.checkAbilities()
+}
+
+// checkAlternativeCosts returns why the alternative costs the face has aren't ones the engine can tell apart, if they aren't: each is a cost of its card's own text,
+// and the engine names a cost by its kind, so no kind comes twice among them and its own permissions' costs.
+func (v *CopiableValues) checkAlternativeCosts() error {
+	var kinds []AlternativeCostKind
+	for _, p := range v.Own.Permissions {
+		if p.Instead.kind != 0 {
+			kinds = append(kinds, p.Instead.kind)
+		}
+	}
+	for _, a := range v.AlternativeCosts {
+		switch a.kind {
+		case 0:
+			return errors.New("an alternative cost that is none") // 118.9
+		case AlternativeCostKindFromAnotherEffect:
+			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
+		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindWithoutPayingManaCost:
+			kinds = append(kinds, a.kind)
+		}
+	}
+	slices.Sort(kinds)
+	if len(slices.Compact(kinds)) != len(kinds) {
+		// TODO(#185): castState finds what the spell becomes by the kind of the cost its way names; lifting this limit means naming the cost by more than its kind.
+		return errors.New("two alternative costs of one kind on a face, which the engine tells apart by kind")
+	}
+	return nil
 }
 
 // checkAbilities returns why the abilities of the face aren't some the engine can play, if they aren't: an instant or sorcery has exactly one spell ability
@@ -381,6 +406,9 @@ func (rs *CastRules) Check() error {
 		if p.Spells == nil {
 			return errors.New("a permission without the spells it covers")
 		}
+		if err := p.checkCost(); err != nil {
+			return err
+		}
 		if err := blindToRules(p.Spells, p.ManaValue); err != nil {
 			return fmt.Errorf("a permission: %w", err)
 		}
@@ -409,6 +437,31 @@ func (rs *CastRules) Check() error {
 		if err := blindToX(f); err != nil {
 			return fmt.Errorf("an \"as though it had flash\": %w", err)
 		}
+	}
+	return nil
+}
+
+// checkCost returns why the cost the permission names or applies can't be used, if it can't (118.9): it names a cost by "using its [keyword] ability",
+// which only the keywords the engine can use apart from the rest of their ability give, and applies none that makes the spell become something.
+func (p CastPermission) checkCost() error {
+	if p.Instead.kind != 0 && p.Instead.of == nil {
+		return errors.New("a permission applying a cost without its amount") // 118.9: it would cast the spell for nothing
+	}
+	if p.Instead.becomes != nil {
+		return errors.New("a permission whose cost makes the spell become something, which only a card's own cost does") // 702.103b
+	}
+	if p.Using == 0 {
+		return nil
+	}
+	switch {
+	case !p.Using.keyword():
+		return errors.New("a permission using an alternative cost no keyword names") // 702.185a, 702.146b
+	case !p.Using.usable():
+		// TODO(#185): casting a card using the cost of its disturb ability, which also casts it transformed.
+		return errors.New("a permission using disturb, whose ability also casts the card transformed, which the engine can't use apart from it") // 702.146a, 712.8d
+	case p.Transformed:
+		// TODO(#185): casting a card transformed using an alternative cost it names.
+		return errors.New("a permission to cast the card transformed using an alternative cost, which the engine can't") // 712.8a, 712.8d
 	}
 	return nil
 }

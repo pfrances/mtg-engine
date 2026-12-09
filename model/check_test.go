@@ -203,6 +203,12 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		return castRules(model.CastRules{Permissions: []model.CastPermission{p}})
 	}
 	disturb := model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{})}} // 702.146a, 712.8d: of the front face of a nonmodal DFC
+	ownRules := func(ps ...model.CastPermission) model.CopiableValues {
+		return model.CopiableValues{Own: model.CastRules{Permissions: ps}}
+	}
+	citadel := model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} })
+	withoutPaying := model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}
+	anotherEffects := model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: citadel}
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -245,6 +251,46 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		{
 			name: "without_paying_its_mana_cost",
 			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()})}),
+		},
+		// Each of these cards has one defect, and its face has the cost its Using names, so the face check accepts it (118.9).
+		{
+			name: "using_no_keyword", wantErr: true, // 702.185a, 702.146b: "using its [keyword] ability"
+			card: artifact(ownRules(withoutPaying, model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWithoutPayingManaCost))),
+		},
+		{
+			name: "using_another_effects_cost", wantErr: true,
+			card: artifact(ownRules(anotherEffects, model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindFromAnotherEffect))),
+		},
+		{
+			name: "using_disturb", wantErr: true, // engine limit: disturb's ability also casts the card transformed (702.146a, 712.8d)
+			card: model.NonmodalDFC(artifact(ownRules(model.Disturb(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindDisturb))), artifact(model.CopiableValues{})),
+		},
+		{
+			name: "transformed_using", wantErr: true, // engine limit: 712.8a, 712.8d
+			card: model.NonmodalDFC(artifact(ownRules(model.Warp(model.Cost{}), model.CastPermission{
+				From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.AlternativeCostKindWarp, Transformed: true,
+			})), artifact(model.CopiableValues{})),
+		},
+		{
+			name: "instead_bestow", wantErr: true, // 702.103b: only a card's own cost makes the spell become an Aura
+			card: artifact(ownRules(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.Bestow(model.Cost{})})),
+		},
+		{
+			name: "another_effects_cost_that_is_nil", wantErr: true, // 118.9: it applies a cost, and a nil one would cast for nothing
+			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneLibrary, Spells: model.AnySpell, Instead: model.CostFromAnotherEffect(nil)})}),
+		},
+		{
+			name: "another_effects_cost_among_own", wantErr: true,
+			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{citadel}}),
+		},
+		{
+			// Engine limit: a way names its cost by kind, which castState reads for what the spell becomes among a face's costs, and "using its warp ability" names one of the two.
+			name: "two_warps", wantErr: true,
+			card: artifact(ownRules(model.Warp(model.Cost{}), model.Warp(model.Cost{Life: 1}))),
+		},
+		{
+			name: "warp_and_bestow",
+			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})}, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}}),
 		},
 	}
 	for _, tc := range tests {

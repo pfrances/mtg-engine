@@ -61,6 +61,21 @@ func TestRule702_146a_DisturbCastsTheCardTransformedFromYourGraveyard(t *testing
 	}
 }
 
+// TestRule702_146a_DisturbIsACostOfTheBackFaceCastOnly checks 702.146a, 712.8a: Lunarch Veteran in the graveyard is cast for its disturb cost as Luminous Phantom,
+// the back face, and never as itself.
+func TestRule702_146a_DisturbIsACostOfTheBackFaceCastOnly(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInGraveyard(g, 0, lunarchVeteran)
+	id := lastIn(g.Graveyard(0))
+	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb}})
+	if !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(as Lunarch Veteran from the graveyard for disturb) = %v, want %v", err, engine.ErrNoSuchWay)
+	}
+	wantOffers(t, g, lunarchVeteran, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: luminousPhantom}, Via: lunarchVeteran, Cost: manaCost(1, W)})
+}
+
 // mustDisturbVeteran puts Lunarch Veteran into player 0's graveyard and casts it for its disturb cost, and returns the spell.
 func mustDisturbVeteran(t *testing.T, g *engine.Game) engine.ObjectID {
 	t.Helper()

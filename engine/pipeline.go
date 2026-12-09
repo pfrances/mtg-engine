@@ -242,6 +242,8 @@ func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
 func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 	st := objectState{zone: zoneStack, form: way.Form, controller: p}
 	def := g.copiable(id, way.Form)
+	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
+	// (the check of [model.OracleCard]); lifting that limit must make the way name the cost by more than its kind.
 	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Kind() == way.AlternativeCost }); way.AlternativeCost != 0 && i >= 0 {
 		st.becomes = def.becomes[i]
 	}

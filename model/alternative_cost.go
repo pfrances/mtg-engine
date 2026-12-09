@@ -20,6 +20,7 @@ const (
 	// AlternativeCostKindFromAnotherEffect is a cost another effect applies to the spell rather than its mana cost, other than casting it without paying its mana cost,
 	// which no keyword names (118.9: "applied to it from another effect"). The rules tell it apart only by the effect that applies it, as the engine does by the
 	// permission ([CastPermission]): Bolas's Citadel's life. A cost listed in a card's own text that no keyword names (Force of Will) is another kind, which comes with its card.
+	// Until then the catalog refuses one among a card's [CopiableValues].AlternativeCosts, but not as the Instead of a permission of its own, which it can't tell from an effect's.
 	AlternativeCostKindFromAnotherEffect
 
 	alternativeCostKindLast = AlternativeCostKindFromAnotherEffect // the last member: [alternativeCostKinds] walks up to it
@@ -42,6 +43,27 @@ func (k AlternativeCostKind) String() string {
 		return "from another effect"
 	}
 	return fmt.Sprintf("AlternativeCostKind(%d)", k)
+}
+
+// keyword reports whether a keyword gives the cost (702), which is what "using its [keyword] ability" can name in the rules' words.
+func (k AlternativeCostKind) keyword() bool {
+	switch k {
+	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb:
+		return true
+	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	}
+	return false
+}
+
+// usable reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
+// Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
+func (k AlternativeCostKind) usable() bool {
+	switch k {
+	case AlternativeCostKindWarp, AlternativeCostKindBestow:
+		return true
+	case AlternativeCostKindDisturb, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	}
+	return false
 }
 
 // alternativeCostKinds returns every kind of alternative cost, from the first to the last.
