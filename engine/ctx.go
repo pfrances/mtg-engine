@@ -318,7 +318,7 @@ func (r *resolution) Untap(ids ...ObjectID) {
 	}
 }
 
-func (r *resolution) Create(until model.Until, c model.Continuous) {
+func (r *resolution) Create(until model.Duration, c model.Continuous) {
 	r.g.create(r.source, r.you, until, c)
 }
 
@@ -380,7 +380,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 func (r *resolution) Goad(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
 		if r.g.permanent(id) != nil && r.g.isCreature(id) {
-			r.g.objects[id].goadedBy |= 1 << r.you
+			r.g.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn, model.UntilYourNextTurn)})
 		}
 	})
 }

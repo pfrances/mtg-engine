@@ -92,9 +92,6 @@ type object struct {
 	// keywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),
 	// as the order of the counters that modify power and toughness changes nothing (613.4c).
 	keywordStamps []counterStamp
-	// goadedBy is the set of the players who goaded it, until their next turn (701.15a), by bit.
-	// TODO: have a goaded creature attack, and another player, if able (701.15b, 508.1d).
-	goadedBy uint32
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
@@ -241,8 +238,6 @@ type summary struct {
 	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
 	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
 	control bool
-	// conditional reports whether a resolution's effect lasts for as long as a condition holds (611.2b), which [Game.endLapsed] reads.
-	conditional bool
 	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
 	// while neither does nor layered holds, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
 	abilities bool
@@ -273,7 +268,6 @@ func (g *Game) summarize() summary {
 		p := &g.effects[i].parts
 		s.layered = s.layered || p.grantsStatics
 		s.control = s.control || p.in(layerControl)
-		s.conditional = s.conditional || g.effects[i].until.asLongAs != nil
 		s.abilities = s.abilities || p.loses || p.grants
 		s.grantedTriggers |= p.grantsTriggers
 	}
@@ -327,11 +321,11 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
-// whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginStep]).
+// whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginTurn]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 // What follows from the change that the rules make at once is applied as the batch closes ([Game.settle]), which [Game.unsettled] says is left to do.
 // A mutator that has no event to record calls it through [Game.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
-// [Game.beginStep] call it themselves, as they are inside the batch of the event they record, and [Game.endLapsed] and [Game.leave] are called as a batch closes.
+// [Game.beginTurn] call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
 func (g *Game) layersChanged() {
 	g.derived.generation++
 	g.unsettled = true
@@ -491,8 +485,19 @@ func (g *Game) kind(id ObjectID) model.ObjectKind {
 	}
 }
 
-// IsGoaded reports whether the object is goaded (701.15a); false for an ID no object has had.
-func (g *Game) IsGoaded(id ObjectID) bool { return g.exists(id) && g.objects[id].goadedBy != 0 }
+// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
+// The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
+func (g *Game) IsGoaded(id ObjectID) bool {
+	if !g.exists(id) {
+		return false
+	}
+	for _, d := range g.designations {
+		if d.kind == designationGoaded && d.holder == id {
+			return true
+		}
+	}
+	return false
+}
 
 // isCommander reports whether the object is its owner's commander (903.3).
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }

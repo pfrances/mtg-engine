@@ -137,6 +137,76 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	}
 }
 
+// TestRule701_15a_AGoadOfAPlayerWhoLeftEndsWhenTheirTurnWouldHaveBegun checks 701.15a, 800.4k, 800.4m: in a game of three players, player 0's Grenzo, Havoc Raiser goads player 1's Hill Giant on turn 1.
+// Player 0 leaves the game on turn 2. A goad lasts until the next turn of the player who goaded, which doesn't begin once they have left (800.4k), so, as 800.4m says of the durations that
+// name that turn, by analogy, it lasts until that turn would have begun: the Giant is still goaded on turn 3, which is player 2's, and no longer on turn 4, which is player 1's.
+func TestRule701_15a_AGoadOfAPlayerWhoLeftEndsWhenTheirTurnWouldHaveBegun(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	grenzo := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser")
+	attackWithGrenzo(t, g, grenzo, 1)
+	if !g.IsGoaded(giant) {
+		t.Fatalf("IsGoaded(Hill Giant) = false after Grenzo's trigger resolved, want true")
+	}
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+
+	engine.SetLife(g, 0, 0)
+	g.PassPriority() // player 0 loses and leaves
+
+	if !g.HasLost(0) {
+		t.Fatal("HasLost(0) = false, want true")
+	}
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	if !g.IsGoaded(giant) {
+		t.Errorf("IsGoaded(Hill Giant) on turn 3 = false, want true: the turn of player 0, who goaded it, hasn't been where it would have begun")
+	}
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	if g.IsGoaded(giant) {
+		t.Errorf("IsGoaded(Hill Giant) on turn 4 = true, want false: player 0's turn would have begun")
+	}
+}
+
+// TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoEntry checks 701.15d, #123: a creature goaded by the same player again isn't goaded again, no effect. Grenzo, Havoc Raiser and a Grizzly Bears of player 0
+// both deal combat damage to player 1, so Grenzo triggers twice (603.2c) and both triggers goad the same Hill Giant. The game stores one entry: a second one would end together with the first,
+// so no answer of the game tells it from the first, and the store is the only vantage point on the claim.
+func TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoEntry(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustDealCombatDamage(t, g)
+	resolveStack(t, g)
+
+	if got, want := engine.Goads(g, giant), []engine.PlayerID{0}; !slices.Equal(got, want) {
+		t.Errorf("players who goaded the Hill Giant, one for each entry = %v, want %v", got, want)
+	}
+}
+
+// TestADesignationWhoseHolderCeasedToExistIsDropped checks 400.7, #123: a goaded creature that changes zones is a new object, which isn't goaded, and the game keeps no designation of the one
+// that ceased to exist. The store is the only vantage point on that claim: the old object is never asked about again. Player 0's Grenzo, Havoc Raiser goads player 1's Hill Giant, which returns
+// to its owner's hand.
+func TestADesignationWhoseHolderCeasedToExistIsDropped(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	attackWithGrenzo(t, g, engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), 1)
+	if got := engine.Goads(g, giant); !slices.Equal(got, []engine.PlayerID{0}) {
+		t.Fatalf("players who goaded the Hill Giant = %v, want [0]", got)
+	}
+
+	engine.ReturnToHand(g, giant)
+
+	if got := engine.Goads(g, giant); len(got) != 0 {
+		t.Errorf("players who goaded the Hill Giant that left the battlefield = %v, want none: it has ceased to exist", got)
+	}
+}
+
 // TestHullbreakerHorror checks Hullbreaker Horror, 702.8a, 113.6g, 603.3c: it has flash, can't be countered, and whenever its controller casts a spell
 // returns a spell they don't control or a nonland permanent, or neither.
 func TestHullbreakerHorror(t *testing.T) {

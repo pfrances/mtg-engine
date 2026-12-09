@@ -277,3 +277,37 @@ func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
 		t.Errorf("len(Stack()) = %d, want 5: Vengeful Townsfolk once, Zulaport Cutthroat once for each of the four creatures", got)
 	}
 }
+
+// TestLilianaTheLastHopeMinusTwoMillsTwoCardsAndMayReturnACreatureCardToHand checks Liliana, the Last Hope's −2 and 701.17a, 606.4: it mills two cards, and its controller may return a creature card
+// of their graveyard to their hand, the Grizzly Bears it milled.
+func TestLilianaTheLastHopeMinusTwoMillsTwoCardsAndMayReturnACreatureCardToHand(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionReturnToHand {
+			return nil
+		}
+		return indexes(c, g.Graveyard(0)...)[:1]
+	}})
+	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Grizzly Bears")
+	walker := putWalker(g, 0, "Liliana, the Last Hope", 3)
+	library := g.LibrarySize(0)
+
+	if err := g.ActivateAbility(0, walker, 1, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, Liliana, -2) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	if got := library - g.LibrarySize(0); got != 2 {
+		t.Errorf("cards milled from player 0's library = %d, want 2", got)
+	}
+	if got, want := names(g, g.Graveyard(0)), []string{"Sol Ring"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q: the Grizzly Bears went back to hand", got, want)
+	}
+	if !slices.Contains(names(g, g.Hand(0)), "Grizzly Bears") {
+		t.Errorf("Hand(0) = %q, want the Grizzly Bears that was milled", names(g, g.Hand(0)))
+	}
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+		t.Errorf("loyalty counters on Liliana = %d, want 1", got)
+	}
+}

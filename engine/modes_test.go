@@ -914,31 +914,36 @@ func TestRule603_3b_ReflexiveAbilitiesAreOrdered(t *testing.T) {
 	}
 }
 
-// TestRule701_15a_GoadedByTwoPlayers checks 701.15a: a creature two players goaded is goaded until the next turn of the last of them.
+// attackWithGrenzo has the Grenzo, Havoc Raiser of the active player attack the defender, who doesn't block, and its trigger resolve once the combat damage is dealt: it goads a creature the defender controls,
+// the first the game offers.
+func attackWithGrenzo(t *testing.T, g *engine.Game, grenzo engine.ObjectID, defender engine.PlayerID) {
+	t.Helper()
+
+	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: defender})
+	mustDealCombatDamage(t, g)
+	resolveStack(t, g)
+}
+
+// TestRule701_15a_GoadedByTwoPlayers checks 701.15a, 701.15c, 109.5: in a game of three players, player 1's Grenzo, Havoc Raiser goads player 0's Hill Giant on turn 2, and player 2's goads it again
+// on turn 3. It is goaded on turn 4 and on turn 5, where player 1's next turn has ended the goad of player 1 and not that of player 2, and no longer on turn 6, the next turn of player 2.
 func TestRule701_15a_GoadedByTwoPlayers(t *testing.T) {
 	t.Parallel()
 
-	goad := instant("Goad", model.On(anyPermanent(), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) }))
-	cfg := testConfig(t, goad)
-	cfg.Players = append(cfg.Players, cfg.Players[0])
-	g := mustNewGameFrom(t, cfg)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	g := mustNewGameOfThreePlayersInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-	g.PassPriority()
-	for p := engine.PlayerID(1); p <= 2; p++ {
-		mustCastWith(t, g, p, "Goad", engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))})
-		if p == 1 {
-			g.PassPriority()
-		}
-	}
-	passAll(g)
-	passAll(g)
+	first, second := engine.PutOntoBattlefield(g, 1, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 2, "Grenzo, Havoc Raiser")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	attackWithGrenzo(t, g, first, 0)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	attackWithGrenzo(t, g, second, 0)
 
-	for turn, want := range map[int]bool{2: true, 3: false} {
-		clone := g.Clone()
-		mustPassUntil(t, clone, turn, engine.StepUpkeep)
-		if got := clone.IsGoaded(giant); got != want {
-			t.Errorf("IsGoaded() on turn %d = %t, want %t", turn, got, want)
+	for _, test := range []struct {
+		turn int
+		want bool
+	}{{4, true}, {5, true}, {6, false}} {
+		mustPassUntil(t, g, test.turn, engine.StepUpkeep)
+		if got := g.IsGoaded(giant); got != test.want {
+			t.Errorf("IsGoaded() on turn %d = %t, want %t", test.turn, got, test.want)
 		}
 	}
 }

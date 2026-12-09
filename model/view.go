@@ -173,7 +173,7 @@ type Ctx interface {
 	// in the card, and Create panics at it. The effect's "you" is the controller of what resolves.
 	// A closure in c captures nothing that varies between resolutions: what the resolution works out goes in [Fixed] values and [TheseObjects] scopes, which the engine tells apart.
 	// Nothing is created if nothing is left of the effect. Modifications need Objects, which Create panics without.
-	Create(until Until, c Continuous)
+	Create(until Duration, c Continuous)
 
 	// Trigger has the reflexive triggered ability trigger; what [Reflexive] gives the instructions does it.
 	Trigger(r ReflexiveTriggering)

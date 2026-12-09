@@ -8,6 +8,8 @@ A mechanic lives in one of three slots; generic code (`object`, `zoneMove`, func
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
 - **The card's data**: carries the mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 
+A designation (goad 701.15; monarch 726 and initiative 727 are to come, #110) is none of these: it lives in `Game.designations`, one entry for the holder, who gave it and how long it lasts, and `Game.endAt` ends it, like an effect.
+
 ## Rules
 
 - **Each part says what it means.** A constructor uses the parts it receives as they are; a part that needs different behavior carries it itself.

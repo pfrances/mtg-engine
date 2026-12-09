@@ -164,42 +164,6 @@ type CastProhibition struct {
 
 func (CastProhibition) isRulesMod() {}
 
-// Until is how long an effect a resolving spell or ability creates lasts (611.2a): until a point, and for as long as a condition holds if it has one (611.2b).
-// "Your" in a point is the controller of what resolves.
-type Until struct {
-	Point UntilPoint
-	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
-	// and ends the moment it doesn't, for good. If it is false as the effect would begin, it does nothing. nil for none.
-	Condition func(v View) bool
-}
-
-// UntilPoint is the moment an [Until] ends an effect at, if its condition doesn't end it first.
-type UntilPoint int
-
-const (
-	// UntilPointEndOfTurn is "this turn": the cleanup step (514.2).
-	UntilPointEndOfTurn UntilPoint = iota + 1
-	// UntilPointEndOfYourNextTurn is "Until the end of your next turn".
-	UntilPointEndOfYourNextTurn
-	// UntilPointEndOfGame is no point at all: an effect about given objects ends of itself once they change zones (400.7), which is "for as long as it remains exiled",
-	// and one with a condition ends when it doesn't hold.
-	UntilPointEndOfGame
-)
-
-var (
-	// UntilEndOfTurn is "this turn".
-	UntilEndOfTurn = Until{Point: UntilPointEndOfTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
-	// UntilEndOfYourNextTurn is "Until the end of your next turn".
-	UntilEndOfYourNextTurn = Until{Point: UntilPointEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
-	// UntilEndOfGame is the duration of an effect that is about [TheseObjects], which ends once they change zones: "for as long as it remains exiled".
-	UntilEndOfGame = Until{Point: UntilPointEndOfGame} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
-)
-
-// AsLongAs is "for as long as [condition]" (611.2b): see [Until].Condition.
-func AsLongAs(condition func(v View) bool) Until {
-	return Until{Point: UntilPointEndOfGame, Condition: condition}
-}
-
 // TotalCostEffect applies to the total cost of a spell once it is determined (601.2f): "each spell that would cost less than three mana to cast costs three mana".
 // Spells says which castings, as for a [SpellCostEffect]; Minimum is the mana value the total cost is raised to with generic mana.
 type TotalCostEffect struct {

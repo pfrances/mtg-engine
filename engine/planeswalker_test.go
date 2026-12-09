@@ -22,8 +22,11 @@ func TestRule306_5b_PlaneswalkerEntersWithLoyaltyCountersEqualToItsPrintedLoyalt
 	}
 }
 
-// teferiMinusThree is the index of the −3 of Teferi, Time Raveler, after the static ability printed before it.
-const teferiMinusThree = 1
+// teferiPlusOne and teferiMinusThree are the indexes of the +1 and the −3 of Teferi, Time Raveler, after the static ability printed before them.
+const (
+	teferiPlusOne    = 1
+	teferiMinusThree = 2
+)
 
 // activateTeferiMinusThree has player 1 activate the −3 of Teferi, Time Raveler with the choices and lets it resolve.
 func activateTeferiMinusThree(t *testing.T, g *engine.Game, walker engine.ObjectID, choices engine.CastChoices) {

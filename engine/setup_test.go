@@ -111,3 +111,32 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 		t.Errorf("Life(1) in the clone made in combat = %d, want 38: first strike deals damage once", got)
 	}
 }
+
+// TestCloneKeepsTheDesignationsOfItsOwn checks #103, #123: what ends a designation in a game doesn't end it in its clones. The list of designations is copied by hand, as every zone is, and it ends
+// by closing up over the entries that end, so a clone that shared it with its original would see them move. In a game of three players, player 1's Grenzo, Havoc Raiser goads player 0's Hill Giant
+// and player 2's goads player 1's, with player 1's Grenzo after it: the game is cloned, then the original reaches turn 5, where the goad of player 1 ends and that of player 2 moves up.
+func TestCloneKeepsTheDesignationsOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	x := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	y := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	first, second := engine.PutOntoBattlefield(g, 1, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 2, "Grenzo, Havoc Raiser")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	attackWithGrenzo(t, g, first, 0)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	attackWithGrenzo(t, g, second, 1)
+	if !g.IsGoaded(x) || !g.IsGoaded(y) {
+		t.Fatalf("IsGoaded() = %t, %t after the two goads, want true, true", g.IsGoaded(x), g.IsGoaded(y))
+	}
+	clone := g.Clone()
+
+	mustPassUntil(t, g, 5, engine.StepUpkeep)
+
+	if g.IsGoaded(x) || !g.IsGoaded(y) {
+		t.Fatalf("IsGoaded() of the original on turn 5 = %t, %t, want false, true: the goad of player 1 ended as their turn began", g.IsGoaded(x), g.IsGoaded(y))
+	}
+	if !clone.IsGoaded(x) || !clone.IsGoaded(y) {
+		t.Errorf("IsGoaded() of the clone = %t, %t, want true, true: it was made before turn 5", clone.IsGoaded(x), clone.IsGoaded(y))
+	}
+}

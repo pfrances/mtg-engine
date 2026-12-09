@@ -1,0 +1,42 @@
+package model
+
+// Duration is how long a continuous effect created by a resolving spell or ability lasts (611.2a): until a point, and for as long as a condition holds if it has one (611.2b).
+// "Your" in a point is the controller of what resolves.
+type Duration struct {
+	Point DurationPoint
+	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
+	// and ends the moment it doesn't, for good. If it is false as the effect would begin, it does nothing. nil for none.
+	Condition func(v View) bool
+}
+
+// DurationPoint is the point of the game a [Duration] ends an effect at, if its condition doesn't end it first.
+type DurationPoint int
+
+const (
+	// DurationPointEndOfTurn is "this turn": the cleanup step (514.2).
+	DurationPointEndOfTurn DurationPoint = iota + 1
+	// DurationPointYourNextTurn is "Until your next turn": as that turn begins, or when it would have begun if you have left the game (800.4m).
+	DurationPointYourNextTurn
+	// DurationPointEndOfYourNextTurn is "Until the end of your next turn".
+	DurationPointEndOfYourNextTurn
+	// DurationPointEndOfGame is no point at all: an effect about given objects lasts, and applies to nothing once they have all ceased to exist (400.7), which is
+	// "for as long as it remains exiled"; it is dropped then. One with a condition ends when it doesn't hold.
+	DurationPointEndOfGame
+)
+
+var (
+	// UntilEndOfTurn is "this turn".
+	UntilEndOfTurn = Duration{Point: DurationPointEndOfTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilYourNextTurn is "Until your next turn".
+	UntilYourNextTurn = Duration{Point: DurationPointYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilEndOfYourNextTurn is "Until the end of your next turn".
+	UntilEndOfYourNextTurn = Duration{Point: DurationPointEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilEndOfGame is the duration of an effect that is about [TheseObjects], which no longer applies to anything once they have all changed zones: "for as long as it remains exiled".
+	// An effect whose objects have all ceased to exist is dropped, as it can no longer apply to anything (400.7).
+	UntilEndOfGame = Duration{Point: DurationPointEndOfGame} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+)
+
+// ForAsLongAs is "for as long as [condition]" (611.2b): see [Duration].Condition.
+func ForAsLongAs(condition func(v View) bool) Duration {
+	return Duration{Point: DurationPointEndOfGame, Condition: condition}
+}

@@ -1149,6 +1149,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Liliana, the Last Hope": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Llanowar Elves": {
 		"commander": "legal",
 		"legacy": "legal",

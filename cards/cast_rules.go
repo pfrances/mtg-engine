@@ -17,6 +17,10 @@ func mana(generic int, colors ...model.Color) model.ManaCost {
 
 func yourOpponentCasts(v model.View, c model.Casting) bool { return model.IsOpponent(v, c.Player) }
 
+func sorcerySpell(_ model.View, c model.Casting) bool {
+	return c.Spell.Types.Has(model.CardTypeSorcery)
+}
+
 func noncreatureSpell(_ model.View, c model.Casting) bool {
 	return !c.Spell.Types.Has(model.CardTypeCreature)
 }
@@ -203,11 +207,14 @@ func rout() *model.OracleCard {
 }
 
 // Each opponent can cast spells only any time they could cast a sorcery.
-// +1: Until your next turn, you may cast sorcery spells as though they had flash. (left out: the engine has no "until your next turn" duration; TODO(#100))
+// +1: Until your next turn, you may cast sorcery spells as though they had flash.
 // −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 func teferiTimeRaveler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Teferi, Time Raveler", ManaCost: mana(1, model.ColorWhite, model.ColorBlue),
+		Oracle: "Each opponent can cast spells only any time they could cast a sorcery.\n" +
+			"+1: Until your next turn, you may cast sorcery spells as though they had flash.\n" +
+			"−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.",
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker),
 		Subtypes: model.ListOf("Teferi"), Loyalty: 4,
 		Abilities: []model.Ability{
@@ -215,6 +222,9 @@ func teferiTimeRaveler() *model.OracleCard {
 				Spells: func(v model.View, c model.Casting) bool { return yourOpponentCasts(v, c) && !c.SorceryTiming },
 				Text:   "Each opponent can cast spells only any time they could cast a sorcery.",
 			}}}}},
+			model.LoyaltyAbility(1, model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilYourNextTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AsThoughFlash{Spells: sorcerySpell}}}})
+			})),
 			model.LoyaltyAbility(-3, model.On(model.UpTo(1, model.TargetPermanent(model.ObjectFilter{
 				Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypeEnchantment),
 			})), func(ctx model.Ctx, targets []model.ObjectID) {
