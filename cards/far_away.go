@@ -14,7 +14,7 @@ func farAway() *model.OracleCard {
 	away := model.Instant(model.CopiableValues{
 		Name: "Away", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, targets []model.PlayerID) { ctx.SacrificeChosen(1, creature(), targets...) })},
+			model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, targets []model.PlayerID) { ctx.SacrificeChosen(1, creature(), targets...) })},
 		},
 	})
 	return model.Split(far, away, true)

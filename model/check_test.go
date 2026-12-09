@@ -151,7 +151,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "zero_trigger_condition", card: creature(model.Whenever(model.TriggerCondition[int]{}, model.Do(nothing))), wantErr: true},
 		{
 			name:    "one_or_more_controlled_in_the_filter", // the controller of "one or more" objects is a part of the event: ControlledBy
-			card:    creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{Controller: model.ControllerOpponent})), model.Do(nothing))),
+			card:    creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{Controller: model.AnOpponent()})), model.Do(nothing))),
 			wantErr: true,
 		},
 		{name: "one_or_more_this", card: creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{This: true})), model.Do(nothing))), wantErr: true},
@@ -440,8 +440,10 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{
 			name: "opponents_prohibition", wantErr: true,
 			card: cast(model.CastRules{Prohibitions: []model.CastProhibition{{
-				Spells: func(v model.View, c model.Casting) bool { return model.IsOpponent(v, c.Player) && c.Spell.X%2 == 0 },
-				Text:   "Your opponents can't cast spells with even values of X.",
+				Spells: func(v model.View, c model.Casting) bool {
+					return model.IsOpponent(v, c.Player) && c.Spell.X%2 == 0
+				},
+				Text: "Your opponents can't cast spells with even values of X.",
 			}}}),
 		},
 		{
@@ -503,7 +505,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{
 			name: "against_the_lands_you_control", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}))
+				return c.Spell.ManaValue() <= len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.You()}))
 			}}}}),
 		},
 		{

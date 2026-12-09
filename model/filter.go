@@ -20,8 +20,8 @@ type ObjectFilter struct {
 	This, Another bool
 	// AttachedToSource is the object the source is attached to (301.5a, 303.4m): "enchanted creature", "equipped creature".
 	AttachedToSource bool
-	// Controller is whom an object must be controlled by, relative to the controller of the spell or ability; the zero value allows anyone.
-	Controller ControllerFilter
+	// Controller is who must control an object: "you control" is [You]. The zero value is any player.
+	Controller PlayerFilter
 	// Where is what the rest of the filter can't say, which an object must fulfill too; nil for nothing. It keeps no state of its own and is deterministic.
 	Where func(v View, o Object) bool
 }
@@ -29,7 +29,7 @@ type ObjectFilter struct {
 // IsZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) IsZero() bool {
 	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
-		f.Colors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && f.Controller == ControllerAny && f.Where == nil
+		f.Colors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && f.Controller == playerFilterAny && f.Where == nil
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
@@ -44,35 +44,52 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
-		!f.Controller.Allows(o.Controller, v.You()):
+		!f.Controller.Matches(v, o.Controller):
 		return false
 	default:
 		return f.Where == nil || f.Where(v, o)
 	}
 }
 
-// ControllerFilter restricts the player controlling an object, relative to the player the spell or ability's text calls "you" (109.5).
-type ControllerFilter int
+// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent] or [APlayer].
+// It says whose an object is, "you control" ([ObjectFilter.Controller]), who a player target is, "target opponent" ([TargetOpponent]),
+// and, in a trigger event, for which players the ability triggers, each one it matches (603.2c). Its zero value is "a player", which matches every player.
+type PlayerFilter int
 
 const (
-	// ControllerAny allows any controller; it is the zero value, so a filter allows any controller unless it says otherwise.
-	ControllerAny ControllerFilter = iota
-	// ControllerYou is "you control".
-	ControllerYou
-	// ControllerOpponent is "an opponent controls", the same as "you don't control" in a game where every other player is an opponent (102.3).
-	ControllerOpponent
+	playerFilterAny PlayerFilter = iota // "a player", the zero value: a filter matches any player unless it says otherwise
+	playerFilterYou
+	playerFilterOpponent
 )
 
-// Allows reports whether the filter allows player p, for a spell or ability player you controls.
-func (f ControllerFilter) Allows(p, you PlayerID) bool {
+// You is "you": the controller of the spell or ability (109.5).
+func You() PlayerFilter { return playerFilterYou }
+
+// AnOpponent is "an opponent" (102.2, 102.3): a player in the game other than you, as every other player is an opponent.
+func AnOpponent() PlayerFilter { return playerFilterOpponent }
+
+// APlayer is "a player", any of them.
+func APlayer() PlayerFilter { return playerFilterAny }
+
+// Matches reports whether the player is one the filter says, for the player the view sees the game from.
+// "A player" and "you" match whoever they say, in the game or not; "an opponent" is a player in the game (102.1) other than you (102.2, 102.3), so not one who has left it (800.4g).
+func (f PlayerFilter) Matches(v View, p PlayerID) bool {
 	switch f {
-	case ControllerAny:
+	case playerFilterAny:
 		return true
-	case ControllerYou:
-		return p == you
-	case ControllerOpponent:
-		return p != you
-	default:
-		return false
+	case playerFilterYou:
+		return p == v.You()
+	case playerFilterOpponent: // the return below
 	}
+	return p != v.You() && v.InGame(p)
+}
+
+func (f PlayerFilter) player(v View, p PlayerID) (Recipient, bool) {
+	return RecipientPlayer(p), f.Matches(v, p)
+}
+
+func (PlayerFilter) check() error { return nil }
+
+func (f PlayerFilter) recipient(v View, r Recipient) (Recipient, bool) {
+	return playerRecipient(f, v, r)
 }

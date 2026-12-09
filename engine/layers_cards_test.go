@@ -116,7 +116,7 @@ func TestRule611_3a_GrantReadsAnotherPermanent(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	wizard := model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.ControllerYou}
+	wizard := model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.You()}
 	engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Test Academy", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{

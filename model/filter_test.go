@@ -9,8 +9,9 @@ import (
 // watching is a view from object 1, of player 0.
 type watching struct{ model.View }
 
-func (watching) You() model.PlayerID    { return 0 }
-func (watching) Source() model.ObjectID { return 1 }
+func (watching) You() model.PlayerID        { return 0 }
+func (watching) Source() model.ObjectID     { return 1 }
+func (watching) InGame(model.PlayerID) bool { return true }
 
 // TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs checks 109.2, 109.3, 111.1, 109.5: each part of a filter, and its negation, on a creature, on a creature spell
 // (which a "noncreature" filter doesn't match), and on what isn't an object, which none matches.
@@ -44,8 +45,8 @@ func TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs(t *testing.T) {
 		{name: "nontoken", filter: model.ObjectFilter{Nontoken: true}, spell: true},
 		{name: "this", filter: model.ObjectFilter{This: true}, bird: true},
 		{name: "another", filter: model.ObjectFilter{Another: true}, spell: true},
-		{name: "you_control", filter: model.ObjectFilter{Controller: model.ControllerYou}, bird: true},
-		{name: "an_opponent_controls", filter: model.ObjectFilter{Controller: model.ControllerOpponent}, spell: true},
+		{name: "you_control", filter: model.ObjectFilter{Controller: model.You()}, bird: true},
+		{name: "an_opponent_controls", filter: model.ObjectFilter{Controller: model.AnOpponent()}, spell: true},
 		{name: "where", filter: model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.ID == 2 }}, spell: true},
 		{
 			name:   "where_and_creature",
@@ -96,6 +97,38 @@ func TestRule702_11e_AFilterForHexproofFindsHexproofFrom(t *testing.T) {
 			o := model.Object{ID: 2, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature), Keywords: tc.keywords}
 			if got := tc.filter.Matches(watching{}, o); got != tc.want {
 				t.Errorf("Matches(creature with keywords %b) = %t, want %t", tc.keywords, got, tc.want)
+			}
+		})
+	}
+}
+
+// afterPlayer2Left is a view from player 0 of a game player 2 has left.
+type afterPlayer2Left struct{ watching }
+
+func (afterPlayer2Left) InGame(p model.PlayerID) bool { return p != 2 }
+
+// TestRule102_3_AnOpponentIsAPlayerInTheGameOtherThanYou checks 102.1, 102.3, 800.4g: "an opponent" is a player in the game other than you, so it isn't one who has left it,
+// while "a player" and "you" say nothing of who is in the game.
+func TestRule102_3_AnOpponentIsAPlayerInTheGameOtherThanYou(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		filter model.PlayerFilter
+		want   [3]bool // for players 0 (you), 1 and 2 (who has left)
+	}{
+		{"a_player", model.APlayer(), [3]bool{true, true, true}},
+		{"you", model.You(), [3]bool{true, false, false}},
+		{"an_opponent", model.AnOpponent(), [3]bool{false, true, false}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for p := range model.PlayerID(3) {
+				if got := tc.filter.Matches(afterPlayer2Left{}, p); got != tc.want[p] {
+					t.Errorf("Matches(player %d) = %t, want %t", p, got, tc.want[p])
+				}
 			}
 		})
 	}

@@ -80,7 +80,7 @@ func chromaticLantern() *model.OracleCard {
 		Oracle: "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color.",
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.You()}},
 				Mods:    []model.Mod{model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor}}},
 			}},
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},

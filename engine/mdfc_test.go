@@ -274,7 +274,7 @@ func testStaticsCards() []*model.OracleCard {
 		Name: anthemFace, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
 			}},
 		},

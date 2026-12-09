@@ -11,7 +11,7 @@ func lumenClassFrigate() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Spacecraft"),
 		Abilities: append([]model.Ability{model.Station()}, model.Stations(
 			model.StationSymbol{N: 2, Abilities: []model.Ability{model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
 			}}}},
 			model.StationSymbol{N: 12, Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordLifelink), PT: &model.PT{Power: 3, Toughness: 5}},

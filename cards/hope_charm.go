@@ -16,7 +16,7 @@ func hopeCharm() *model.OracleCard {
 						ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFirstStrike)}}})
 					})),
 				model.NewMode("Target player gains 2 life.",
-					model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.GainLife(2, players...) })),
+					model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.GainLife(2, players...) })),
 				model.NewMode("Destroy target Aura.",
 					model.On(model.TargetPermanent(model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeAura)}), func(ctx model.Ctx, targets []model.ObjectID) {
 						ctx.Destroy(targets...)

@@ -49,7 +49,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Zones: model.NewZoneSet(model.ZoneHand), Filter: model.ObjectFilter{Where: func(v model.View, o model.Object) bool {
 					return o.Owner == v.You() && len(v.Permanents(model.ObjectFilter{
-						Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.ControllerYou,
+						Types: flyers.Types, Keywords: flyers.Keywords, Controller: model.You(),
 					})) > 0
 				}}},
 				Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlash)}},
@@ -184,7 +184,7 @@ func citanulHierophantsCard() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Druid"), Power: 3, Toughness: 2,
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
 				Mods:    []model.Mod{model.GrantAbility{Ability: model.AddsMana(model.Mana{model.ColorGreen: 1})}},
 			}},
 		},
@@ -199,7 +199,7 @@ func cryptolithRiteCard() *model.OracleCard {
 		Types:  model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
 				Mods:    []model.Mod{model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor}}},
 			}},
 		},

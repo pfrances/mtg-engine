@@ -80,7 +80,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 			Abilities: []model.Ability{
 				model.Static{Effect: model.Continuous{
 					Objects: model.Matching{Filter: model.ObjectFilter{
-						Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou,
+						Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(),
 						Where: func(v model.View, _ model.Object) bool { return len(v.Opponents()) >= 3 },
 					}},
 					Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(engine.KeywordFlying)}},

@@ -150,7 +150,7 @@ func infectiousBite() *model.OracleCard {
 func strokeOfGenius() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Stroke of Genius", ManaCost: model.ManaCost{Symbols: model.Mana{blue: 1}, Generic: 2, X: 1},
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(ctx.X(), players...) })},
+			model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(ctx.X(), players...) })},
 		},
 	})
 }

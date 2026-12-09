@@ -103,8 +103,7 @@ func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	case TargetKindPermanent:
 		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.source, v.you)
 	case TargetKindPlayer:
-		return t.Object == 0 && g.inGame(t.Player) && spec.Filter.Controller.Allows(t.Player, v.you) &&
-			(spec.Player == nil || spec.Player(v, t.Player))
+		return t.Object == 0 && g.inGame(t.Player) && spec.Player.Matches(v, t.Player)
 	case TargetKindSpell:
 		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	case model.TargetKindAbility:

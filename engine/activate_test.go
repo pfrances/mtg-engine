@@ -537,7 +537,7 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 		Name: "Test Martyr", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: model.Cost{SacrificeSelf: true}, Effect: drawACard()},
-			model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.ControllerYou})), gainLife(2)),
+			model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.You()})), gainLife(2)),
 		},
 	})
 	g := mustNewGameInMainPhase(t)

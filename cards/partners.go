@@ -69,7 +69,7 @@ func sylviaBrightspear() *model.OracleCard {
 // teamControls is "[subtype]s your team controls have [keywords]". The engine has no teams (Two-Headed Giant is out of scope), so a player's team is the player.
 func teamControls(subtype string, granted model.KeywordSet) model.Continuous {
 	return model.Continuous{
-		Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf(subtype), Controller: model.ControllerYou}},
+		Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf(subtype), Controller: model.You()}},
 		Mods:    []model.Mod{model.AddKeywords{Keywords: granted}},
 	}
 }
@@ -77,7 +77,7 @@ func teamControls(subtype string, granted model.KeywordSet) model.Continuous {
 // partnerWithSearch is the triggered ability "partner with [name]" also represents (702.124j): "When this permanent enters, target player may search their library
 // for a card named [name], reveal it, put it into their hand, then shuffle." Nothing is revealed, as the engine has no hidden information to show.
 func partnerWithSearch(name string) model.TriggeredAbility {
-	return model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
+	return model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
 		for _, p := range players {
 			searchForNamedCard(ctx, p, name)
 		}

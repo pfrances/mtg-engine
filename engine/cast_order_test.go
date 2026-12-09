@@ -20,7 +20,7 @@ import (
 //	Spells your opponents cast that target a Merfolk you control cost {2} more to cast.
 //	Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.
 func kopala() *model.OracleCard {
-	merfolkYouControl := model.ObjectFilter{Subtypes: model.ListOf("Merfolk"), Controller: model.ControllerYou}
+	merfolkYouControl := model.ObjectFilter{Subtypes: model.ListOf("Merfolk"), Controller: model.You()}
 	return model.Permanent(model.CopiableValues{
 		Name: "Kopala, Warden of Waves", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
@@ -64,7 +64,7 @@ func elderwoodScion() *model.OracleCard {
 const shieldOfTheFlockText = "Your opponents can't cast spells that target a creature you control."
 
 func shieldOfTheFlock() *model.OracleCard {
-	creatureYouControl := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}
+	creatureYouControl := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
 	return model.Permanent(model.CopiableValues{
 		Name: "Shield of the Flock", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{

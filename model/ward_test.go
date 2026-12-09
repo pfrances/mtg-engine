@@ -45,6 +45,8 @@ type warding struct {
 func (*warding) You() model.PlayerID    { return 0 }
 func (*warding) Source() model.ObjectID { return 1 }
 
+func (*warding) InGame(model.PlayerID) bool { return true }
+
 func (*warding) Object(id model.ObjectID) model.Object {
 	if id == 2 {
 		return model.Object{ID: id, Kind: model.ObjectKindSpell, Controller: 1}

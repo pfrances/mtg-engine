@@ -5,7 +5,7 @@ package model
 // The creature's power is read as the ability resolves, as it is then or as it last was (608.2h): [View.Paid] is the creature tapped.
 func Station() ActivatedAbility {
 	return ActivatedAbility{
-		Cost:         Cost{TapUntapped: &ObjectFilter{Types: NewTypeSet(CardTypeCreature), Another: true, Controller: ControllerYou}},
+		Cost:         Cost{TapUntapped: &ObjectFilter{Types: NewTypeSet(CardTypeCreature), Another: true, Controller: You()}},
 		SorcerySpeed: true,
 		Keyword:      KeywordStation,
 		Effect: Do(func(ctx Ctx) {

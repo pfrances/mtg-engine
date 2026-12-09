@@ -158,6 +158,8 @@ func (v *view) Opponents() []PlayerID {
 
 func (v *view) Players() []PlayerID { return v.g.inAPNAPOrder() }
 
+func (v *view) InGame(p PlayerID) bool { return v.g.inGame(p) }
+
 // resolution is a spell or ability of a card of a [Catalog] resolving: every action goes through the engine's own path for it.
 type resolution struct {
 	view

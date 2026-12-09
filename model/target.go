@@ -28,7 +28,7 @@ const (
 	TargetKindPermanent TargetKind = iota + 1
 	// TargetKindSpell is "target [spell]": a spell on the stack matching the spec's filter, which isn't an ability (113.1c).
 	TargetKindSpell
-	// TargetKindPlayer is "target player", a player still in the game (800.4a); its filter's controller restricts who, such as "target opponent".
+	// TargetKindPlayer is "target player", a player still in the game (102.1, 800.4), whom the spec's Player says: "target opponent".
 	TargetKindPlayer
 	// TargetKindAbility is "target [activated or triggered ability]": an ability on the stack (113.1c).
 	TargetKindAbility
@@ -39,12 +39,12 @@ const (
 // TargetSpec describes a "target [something]" (115.1).
 type TargetSpec struct {
 	Kind TargetKind
-	// Filter is what the target must be, such as a creature: "target creature".
+	// Filter is what a target that is an object must be, such as a creature: "target creature".
 	Filter ObjectFilter
 	// Zone is the zone a target that is a card is in.
 	Zone Zone
-	// Player is what a target that is a player must be too; nil for anyone.
-	Player func(v View, p PlayerID) bool
+	// Player is who a target that is a player must be: "target opponent" is [AnOpponent]. The zero value is any player.
+	Player PlayerFilter
 }
 
 // TargetInstance is one instance of the word "target" in a text (115.1, 115.3): what its targets can be, any of the specs, and how many are chosen (601.2c).
@@ -96,14 +96,12 @@ func TargetCardIn(z Zone, f ObjectFilter) Targets[ObjectID] {
 	return targetAnObject(TargetSpec{Kind: TargetKindCard, Zone: z, Filter: f})
 }
 
-// TargetAPlayer is "target player", who fulfills the condition if it isn't nil.
-func TargetAPlayer(condition func(v View, p PlayerID) bool) Targets[PlayerID] {
-	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Player: condition})
-}
+// TargetAPlayer is "target player".
+func TargetAPlayer() Targets[PlayerID] { return targetThePlayer(TargetSpec{Kind: TargetKindPlayer}) }
 
 // TargetOpponent is "target opponent".
 func TargetOpponent() Targets[PlayerID] {
-	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Filter: ObjectFilter{Controller: ControllerOpponent}})
+	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Player: AnOpponent()})
 }
 
 // Or is "target [spell] or [permanent]": one instance of the word "target", of either.
@@ -159,7 +157,11 @@ func (t TargetInstance) check() error {
 	}
 	for _, s := range t.AnyOf {
 		switch s.Kind {
-		case TargetKindPermanent, TargetKindSpell, TargetKindPlayer, TargetKindAbility:
+		case TargetKindPermanent, TargetKindSpell, TargetKindAbility:
+		case TargetKindPlayer:
+			if !s.Filter.IsZero() {
+				return errors.New("a target player with a filter of objects") // the player is said by Player
+			}
 		case TargetKindCard:
 			if s.Zone != ZoneGraveyard && s.Zone != ZoneExile {
 				return fmt.Errorf("a target card in zone %d", s.Zone) // the others have no cards all players can see to target, or hold spells and permanents
@@ -167,11 +169,14 @@ func (t TargetInstance) check() error {
 		default:
 			return errors.New("no kind of target")
 		}
+		if s.Kind != TargetKindPlayer && s.Player != APlayer() {
+			return errors.New("a target that isn't a player, of whom the spec says") // 115.1; only a target player is said by Player
+		}
 	}
 	return nil
 }
 
 // AnyTarget is "any target": a creature, a player, a planeswalker or a battle (115.4).
 func AnyTarget() Targets[Recipient] {
-	return PlayerOr(TargetAPlayer(nil), TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker, CardTypeBattle)}))
+	return PlayerOr(TargetAPlayer(), TargetPermanent(ObjectFilter{Types: NewTypeSet(CardTypeCreature, CardTypePlaneswalker, CardTypeBattle)}))
 }

@@ -22,7 +22,7 @@ func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
 // youControl is what the filter says, "you control".
 func youControl(f model.ObjectFilter) model.ObjectFilter {
-	f.Controller = model.ControllerYou
+	f.Controller = model.You()
 	return f
 }
 
@@ -34,7 +34,7 @@ func another(f model.ObjectFilter) model.ObjectFilter {
 
 // anOpponentControls is what the filter says, "an opponent controls".
 func anOpponentControls(f model.ObjectFilter) model.ObjectFilter {
-	f.Controller = model.ControllerOpponent
+	f.Controller = model.AnOpponent()
 	return f
 }
 

@@ -28,7 +28,7 @@ func vraskaBetrayalsSting() *model.OracleCard {
 					model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor}},
 				}})
 			})),
-			model.LoyaltyAbility(-9, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
+			model.LoyaltyAbility(-9, model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
 				for _, p := range players {
 					if poison := ctx.PoisonCounters(p); poison < 9 {
 						ctx.GetCounters(model.CounterKindPoison, 9-poison, p)
