@@ -119,7 +119,7 @@ func TestAssassinsTrophyCantTargetYourOwnPermanent(t *testing.T) {
 	}
 }
 
-// TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife checks Anguished Unmaking: it exiles its target, a nonland permanent, then its caster loses 3 life;
+// TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife checks Anguished Unmaking: cast for {1}{W}{B}, it exiles its target, a nonland permanent, then its caster loses 3 life;
 // a land can't be its target (115.1).
 func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
 	t.Parallel()
@@ -128,7 +128,7 @@ func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	island := engine.PutOntoBattlefield(g, 1, "Island")
 	id := engine.PutInHand(g, 0, "Anguished Unmaking")[0]
-	for _, c := range []engine.Color{engine.ColorWhite, engine.ColorBlack, engine.ColorBlack} {
+	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorWhite, engine.ColorBlack} {
 		engine.AddMana(g, 0, c)
 	}
 
@@ -137,6 +137,9 @@ func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
 	}
 	if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(ring))}); err != nil {
 		t.Fatalf("CastSpell(0, Anguished Unmaking, Sol Ring) returned unexpected error: %v", err)
+	}
+	if got := manaInPool(g); got != (engine.Mana{}) {
+		t.Errorf("manaInPool(g) after casting with {C}{W}{B} = %v, want it empty: the cost is {1}{W}{B}", got)
 	}
 	passAll(g)
 
@@ -149,7 +152,7 @@ func TestAnguishedUnmakingExilesANonlandPermanentAndCostsLife(t *testing.T) {
 }
 
 // TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell checks Corrupted Resolve, whose effect is custom: it counters its target spell only if that spell's controller
-// is poisoned, having one or more poison counters (122.1f), then its caster proliferates either way.
+// is poisoned, having one or more poison counters (122.1f), and does nothing else.
 func TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +179,8 @@ func TestCorruptedResolveCountersOnlyAPoisonedPlayersSpell(t *testing.T) {
 			if got := slices.Contains(names(g, g.Graveyard(0)), "Sol Ring"); got != tc.countered {
 				t.Errorf("Sol Ring in Graveyard(0) = %t, want %t", got, tc.countered)
 			}
-			if got, want := g.PoisonCounters(0), 2*tc.poison; got != want {
-				t.Errorf("PoisonCounters(0) = %d, want %d: player 1 proliferates", got, want)
+			if got, want := g.PoisonCounters(0), tc.poison; got != want {
+				t.Errorf("PoisonCounters(0) = %d, want %d: Corrupted Resolve doesn't proliferate", got, want)
 			}
 		})
 	}
@@ -288,11 +291,43 @@ func TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl(t *testing.T) 
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	hand := len(g.Hand(0))
 
-	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorGreen, engine.ColorGreen)
 	passAll(g)
 
 	if got, want := len(g.Hand(0)), hand+2; got != want {
 		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+}
+
+// TestCollectiveUnconsciousCostsFourAndTwoGreen checks Collective Unconscious' cost, {4}{G}{G} (601.2h): five mana don't pay for it, nor do six with one green, and {C}{C}{C}{C}{G}{G} pay for all of it.
+func TestCollectiveUnconsciousCostsFourAndTwoGreen(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name string
+		mana []engine.Color
+	}{
+		{"one mana short", []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorGreen}},
+		{"one green", []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorGreen}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			id := engine.PutInHand(g, 0, "Collective Unconscious")[0]
+			for _, c := range test.mana {
+				engine.AddMana(g, 0, c)
+			}
+			if err := g.CastSpell(0, id, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+				t.Errorf("CastSpell(0, Collective Unconscious) with %v error = %v, want %v", test.mana, err, engine.ErrNotEnoughMana)
+			}
+		})
+	}
+
+	g := mustNewGameInMainPhase(t)
+	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorGreen, engine.ColorGreen)
+	if got := manaInPool(g); got != (engine.Mana{}) {
+		t.Errorf("manaInPool(g) after casting with {C}{C}{C}{C}{G}{G} = %v, want it empty", got)
 	}
 }
 

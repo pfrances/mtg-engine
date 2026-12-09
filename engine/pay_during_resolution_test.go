@@ -35,11 +35,11 @@ func mustManaLeakOnBearsIn(t *testing.T, g *engine.Game, lands ...string) []engi
 	return ids
 }
 
-// manaInPool returns the mana in player p's mana pool.
-func manaInPool(g *engine.Game, p engine.PlayerID) engine.Mana {
+// manaInPool returns the mana in player 0's mana pool.
+func manaInPool(g *engine.Game) engine.Mana {
 	var mana engine.Mana
 	for c := range mana {
-		mana[c] = g.ManaInPool(p, engine.Color(c))
+		mana[c] = g.ManaInPool(0, engine.Color(c))
 	}
 	return mana
 }
@@ -90,7 +90,7 @@ func TestRule117_1d_ManaLeaksCostIsPaidWithManaAbilitiesAsItResolves(t *testing.
 			t.Errorf("IsTapped(Forest %d) = false, want true: two paid for Grizzly Bears, three for Mana Leak", id)
 		}
 	}
-	if got := manaInPool(g, 0); got != (engine.Mana{}) {
+	if got := manaInPool(g); got != (engine.Mana{}) {
 		t.Errorf("player 0's mana pool = %v, want empty: the {3} the Forests added paid Mana Leak (118.3a)", got)
 	}
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
@@ -155,7 +155,7 @@ func TestRule106_4_ManaLeftAfterPayingManaLeaksCostStaysInThePool(t *testing.T) 
 
 	g, _ := mustManaLeakOnBears(t, nil, "Forest", "Forest", "Ancient Tomb", "Ancient Tomb")
 
-	if got, want := manaInPool(g, 0), (engine.Mana{engine.ColorColorless: 1}); got != want {
+	if got, want := manaInPool(g), (engine.Mana{engine.ColorColorless: 1}); got != want {
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
@@ -214,7 +214,7 @@ func TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying(t *testing
 	if tapped != 3 {
 		t.Errorf("%d Forests tapped, want 3: two for Grizzly Bears, one for Mana Leak", tapped)
 	}
-	if got, want := manaInPool(g, 0), (engine.Mana{engine.ColorGreen: 1}); got != want {
+	if got, want := manaInPool(g), (engine.Mana{engine.ColorGreen: 1}); got != want {
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 }

@@ -77,7 +77,8 @@ func assassinsTrophy() *model.OracleCard {
 
 // Exile target nonland permanent. You lose 3 life.
 func anguishedUnmaking() *model.OracleCard {
-	return model.Instant(model.CopiableValues{Name: "Anguished Unmaking", ManaCost: cost(0, white, black, black),
+	return model.Instant(model.CopiableValues{Name: "Anguished Unmaking", ManaCost: cost(1, white, black),
+		Oracle: "Exile target nonland permanent. You lose 3 life.",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(nonland()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Exile(targets...)
@@ -154,9 +155,10 @@ func strokeOfGenius() *model.OracleCard {
 	})
 }
 
-// Counter target spell if its controller is poisoned, having a poison counter (122.1f). Proliferate.
+// Counter target spell if its controller is poisoned, having a poison counter (122.1f).
 func corruptedResolve() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Corrupted Resolve", ManaCost: cost(1, blue),
+		Oracle: "Counter target spell if its controller is poisoned.",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetSpell(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
 				for _, target := range targets {
@@ -164,7 +166,6 @@ func corruptedResolve() *model.OracleCard {
 						ctx.Counter(target)
 					}
 				}
-				ctx.Proliferate()
 			})},
 		},
 	})
@@ -172,7 +173,8 @@ func corruptedResolve() *model.OracleCard {
 
 // Draw a card for each creature you control.
 func collectiveUnconscious() *model.OracleCard {
-	return model.Sorcery(model.CopiableValues{Name: "Collective Unconscious", ManaCost: cost(4, green),
+	return model.Sorcery(model.CopiableValues{Name: "Collective Unconscious", ManaCost: cost(4, green, green),
+		Oracle: "Draw a card for each creature you control.",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Draw(len(ctx.Permanents(creatureYouControl())), ctx.You())

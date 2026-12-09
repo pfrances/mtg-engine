@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"testing"
 
-	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
@@ -304,9 +303,10 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 // BenchmarkGame plays whole Commander games to their end, one per iteration, each of the next seed, by the agent of simulation_test.go, the way a simulator that judges decks does (#106):
 // with the game cloned as every third turn begins and the clone played to the end of that turn, with the choices made at once or waited for and answered.
 // An iteration is a game, from the opening hands to the last player left or the turn cap; the metrics are per game. Only the game is timed, not the decks.
+// The games are those of seeds 0 to N-1 with the decks of simulatedDecks: compare two runs at the same -benchtime=Nx, where equal acts/game and turns/game show the same games were played.
 func BenchmarkGame(b *testing.B) {
 	engine.UncheckedLayerCache(b)
-	libraries := simulatedLibraries(cards.All(), commanderPlayers, commanderLibrarySize)
+	libraries := mustSimulatedLibraries(b, commanderPlayers, commanderLibrarySize)
 	for _, test := range []struct {
 		name         string
 		waits        bool
