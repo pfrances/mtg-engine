@@ -103,7 +103,7 @@ func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) Cas
 	}
 	options := make([]Option, len(ways))
 	for i, w := range ways {
-		options[i] = Option{Kind: OptionKindText, Number: i, Text: string(w.Form)}
+		options[i] = Option{Kind: OptionKindForm, Number: i, Form: w.Form, Text: g.copiable(begin[0].id, w.Form).Name}
 	}
 	chosen := g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]

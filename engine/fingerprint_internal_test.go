@@ -82,7 +82,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"rand.PCG":                         "hi lo",
 	"engine.Choice":                    "Player Object Purpose Text Options Least Most MoreThanOnce Ordered",
 	"model.Purpose":                    "Action Counter",
-	"engine.Option":                    "Kind Object Player Number Color Counter Text",
+	"engine.Option":                    "Kind Object Player Number Color Counter Form Text",
 	"model.StepBegan":                  "Step Active",
 	"model.LeftZone":                   "Object Became From To",
 	"model.EnteredZone":                "Object Was From To",

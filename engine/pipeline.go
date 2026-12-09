@@ -143,7 +143,7 @@ type ruleRef struct {
 	effect effectID   // the id of the continuous effect it is in
 	key    abilityKey // the static ability it is of, which its permanent has (113.2c): two of them that hold the same rule hold two
 	index  int        // its place among the rules of its kind its source has, in the static ability for a permanent
-	form   model.Form // for the card's own, the form it counts for, "" for the card itself: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
+	form   model.Form // for the card's own, the form it counts for: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
 
 // ofOtherFace reports whether the rule is a card's own, of a face other than the form as the card is cast in (712.8c).
@@ -258,7 +258,7 @@ func (g *Game) rulesInForce(id ObjectID, p PlayerID) inForce {
 		g.addRules(&in, ref, v, rs.Mods(), everywhere)
 	}
 	add(ruleRef{origin: originRules}, g.view(0, p), g.gameRules())
-	for _, form := range append([]model.Form{""}, g.formNames(id)...) {
+	for _, form := range append([]model.Form{model.FormNormal}, g.formsOf(id)...) {
 		add(ruleRef{origin: originOwn, source: id, form: form}, g.view(id, p), g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
 	}
 	for i := range g.effects {
@@ -290,8 +290,7 @@ func (g *Game) addRules(in *inForce, ref ruleRef, v *view, mods []model.ScopedRu
 		case model.CastPermission:
 			ref.index, perms = perms, perms+1
 			if m.Transformed && ref.origin == originOwn {
-				back, _ := g.cards[g.objects[ref.source].card].entry.backFace()
-				ref.form = back.name // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
+				ref.form = model.FormBackFace // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
 			}
 			if ok {
 				in.perms = append(in.perms, rule[model.CastPermission]{ref, v, m})
@@ -391,17 +390,18 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 	return cands
 }
 
-// formsFrom returns the forms the card may be cast in from the zone it is in, "" for itself (601.3e): itself, unless it is a split card (709.3),
+// formsFrom returns the forms the card may be cast in from the zone it is in (601.3e): its normal one, unless it is a split card (709.3),
 // then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
 func (g *Game) formsFrom(id ObjectID) []model.Form {
 	e := g.cards[g.objects[id].card].entry
 	var forms []model.Form
 	if e.layout.CastAsItself() {
-		forms = append(forms, "")
+		forms = append(forms, model.FormNormal)
 	}
 	for _, f := range e.forms {
-		if f.kind != model.FormKindTransformedBack && (f.kind != model.FormKindFused || g.objects[id].zone == zoneHand) {
-			forms = append(forms, f.name)
+		castTransformedOnly := f.form == model.FormBackFace && e.layout.BackFaceTransformedOnly() // 712.8a
+		if !castTransformedOnly && (f.form != model.FormFused || g.objects[id].zone == zoneHand) {
+			forms = append(forms, f.form)
 		}
 	}
 	return forms
@@ -415,22 +415,20 @@ func (g *Game) spellForms(cc *castCtx) []model.Form {
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (g *Game) transformedForms(cc *castCtx) []model.Form {
-	var forms []model.Form
-	for _, f := range g.cards[g.objects[cc.id].card].entry.forms {
-		if f.kind == model.FormKindTransformedBack && !g.castAs(cc, CastWay{Form: f.name}).types.Has(CardTypeLand) {
-			forms = append(forms, f.name)
-		}
+	e := g.cards[g.objects[cc.id].card].entry
+	if !e.layout.BackFaceTransformedOnly() || g.castAs(cc, CastWay{Form: model.FormBackFace}).types.Has(CardTypeLand) {
+		return nil
 	}
-	return forms
+	return []model.Form{model.FormBackFace}
 }
 
-// formNames returns the names of the forms the card may be cast in besides itself.
-func (g *Game) formNames(id ObjectID) []model.Form {
-	var names []model.Form
+// formsOf returns the forms the card has besides its normal one.
+func (g *Game) formsOf(id ObjectID) []model.Form {
+	var forms []model.Form
 	for _, f := range g.cards[g.objects[id].card].entry.forms {
-		names = append(names, f.name)
+		forms = append(forms, f.form)
 	}
-	return names
+	return forms
 }
 
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one

@@ -42,7 +42,7 @@ func newEntry(card *model.OracleCard) *entry {
 	e := &entry{layout: card.Layout()}
 	e.face.build(card.Front()) // its abilities are keyed on the face in the entry
 	for _, f := range card.Forms() {
-		e.forms = append(e.forms, formFace{name: f.Name, face: newFace(f.Values), kind: f.Kind})
+		e.forms = append(e.forms, formFace{form: f.Form, face: newFace(f.Values)})
 	}
 	return e
 }

@@ -50,12 +50,12 @@ func TestRule601_2f_ThaliaTaxesStompAsAnInstant(t *testing.T) {
 	// Stomp, an instant spell: {1}{R} + {1} = {2}{R}.
 	wantOffers(t, g, "Bonecrusher Giant",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Stomp"}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(2, R)},
 	)
 
 	engine.AddMana(g, 0, engine.ColorRed)
 	engine.AddMana(g, 0, engine.ColorRed)
-	err := g.CastSpell(0, giant, engine.CastChoices{Way: engine.CastWay{Form: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))})
+	err := g.CastSpell(0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Stomp) with {R}{R} error = %v, want %v: it costs {2}{R}", err, engine.ErrNotEnoughMana)
 	}
@@ -74,7 +74,7 @@ func TestRule601_2f_CostEffectReadsTheFormCast(t *testing.T) {
 	// Bonecrusher Giant, a Giant: {2}{R}, not taxed. Stomp, an Adventure: {1}{R} + {1} = {2}{R}.
 	wantOffers(t, g, "Bonecrusher Giant",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Stomp"}, Cost: manaCost(2, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(2, R)},
 	)
 }
 
@@ -93,9 +93,9 @@ func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
 	// From the hand, not taxed: Bonecrusher Giant {2}{R}, Stomp {1}{R}.
 	wantOffers(t, g, "Bonecrusher Giant",
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Stomp"}, Cost: manaCost(1, R)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(1, R)},
 	)
-	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: "Stomp"}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
 	mustResolveStack(t, g)
 	// From exile, after Stomp resolved (716.3d): {2}{R} + {1} = {3}{R}.
 	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(3, R)})
@@ -120,12 +120,12 @@ func TestRule305_9_ALandIsCastOnlyAsANonlandForm(t *testing.T) {
 	card := engine.PutInHand(g, 0, "Storied Lodge")[0]
 	prototype := engine.PutInHand(g, 0, "Prototype Arbor")[0]
 
-	wantOffers(t, g, "Storied Lodge", castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: "Tall Tale"}, Cost: manaCost(0, G)})
+	wantOffers(t, g, "Storied Lodge", castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(0, G)})
 	if err := g.CastSpell(0, card, engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(Storied Lodge) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 	wantOffers(t, g, "Prototype Arbor")
-	if err := g.CastSpell(0, prototype, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototype}}); !errors.Is(err, engine.ErrCantCastLand) {
+	if err := g.CastSpell(0, prototype, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototyped}}); !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(Prototype Arbor prototyped) error = %v, want %v", err, engine.ErrCantCastLand)
 	}
 }

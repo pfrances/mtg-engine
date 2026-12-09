@@ -24,7 +24,7 @@ const (
 )
 
 // CastWay is one way a card can be cast now: from the zone it is in, for its mana cost (0) or the alternative cost of that kind (601.2a-b, 118.9),
-// as itself ("") or in the form of that name (601.3e): a half of a split card or [model.FormFused], its Adventure, [model.FormPrototype], the back face of a modal double-faced card (712.8b).
+// in the form that says which of its sets of characteristics the spell has (601.3e): its normal ones, a half of a split card, [model.FormFused], its Adventure, [model.FormPrototyped], the back face of a modal double-faced card (712.8b).
 type CastWay struct {
 	From            model.Zone
 	AlternativeCost model.AlternativeCostKind

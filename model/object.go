@@ -23,8 +23,8 @@ type Object struct {
 	// 0 for one cast for its mana cost, one not cast, and a card it became in another zone (400.7).
 	AlternativeCost AlternativeCostKind
 	X               int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)
-	// Form is, for a spell or a permanent, the form it has the characteristics of: the alternative characteristics it was cast with (601.3e), a half,
-	// its Adventure, [FormPrototype], or the face of its double-faced card that is up (712.6); "" for the card itself.
+	// Form is, for a spell or a permanent, which of its card's sets of characteristics it has (601.3e): a half, its Adventure, prototyped, or the face of its
+	// double-faced card that is up (712.6); [FormNormal] for the card's normal ones.
 	Form Form
 	// Transformed reports whether it is a nonmodal double-faced spell or permanent with its back face up (701.27h, 712.6b, 712.6d),
 	// and FrontCost is then the mana cost of its front face, which its mana value is calculated from (202.3b).

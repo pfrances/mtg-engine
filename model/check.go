@@ -18,7 +18,7 @@ func (c *OracleCard) Check() error {
 	}
 	for i := range c.forms {
 		if err := c.forms[i].Values.check(); err != nil {
-			return fmt.Errorf("card %q, cast as %s: %w", c.faces[0].Name, c.forms[i].Name, err)
+			return fmt.Errorf("card %q, cast as %s: %w", c.faces[0].Name, c.forms[i].Form, err)
 		}
 	}
 	for i := range c.faces {

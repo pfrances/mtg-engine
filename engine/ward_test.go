@@ -68,7 +68,7 @@ func TestRule608_2h_PrototypedFleshgorgersWardAsksForItsPowerAsItResolves(t *tes
 
 	g := mustNewGameInMainPhase(t)
 	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
-	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: "prototype"}}, B, B, B)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototyped}}, B, B, B)
 	resolveStack(t, g)
 	fleshgorger := lastIn(g.Permanents(0))
 	engine.SetLife(g, 1, 20)

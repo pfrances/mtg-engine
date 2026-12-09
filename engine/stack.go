@@ -256,7 +256,7 @@ func spellAbilityIn(c characteristics) *spellDef {
 
 // isAdventure reports whether the spell was cast as an Adventure (716.3).
 func (g *Game) isAdventure(id ObjectID) bool {
-	return g.objects[id].form != "" && g.copiable(id, g.objects[id].form).Subtypes.Has(model.SubtypeAdventure)
+	return g.objects[id].form == model.FormAdventure
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
@@ -276,4 +276,4 @@ func (g *Game) Source(id ObjectID) ObjectID {
 }
 
 // notAsAdventure covers a spell that isn't cast as its Adventure: a card exiled on an adventure is cast as the creature, not as the Adventure again (716.3d).
-func notAsAdventure(_ model.View, c model.Casting) bool { return c.Spell.Form == "" }
+func notAsAdventure(_ model.View, c model.Casting) bool { return c.Spell.Form != model.FormAdventure }

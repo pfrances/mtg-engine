@@ -226,7 +226,7 @@ func (w *writer) card(c *card) {
 func (w *writer) object(id ObjectID, o *object) {
 	w.seenBy(id, o.controller)
 	w.num(int(o.zone))
-	w.text(string(o.form))
+	w.num(int(o.form))
 	w.num(int(o.controller))
 	w.parts(o.becomes)
 	w.face(o.copiedFace)
@@ -805,7 +805,7 @@ func (w *writer) spellCast(s *spellCast) {
 	w.flag(o.Warped)
 	w.num(int(o.AlternativeCost))
 	w.num(o.X)
-	w.text(string(o.Form))
+	w.num(int(o.Form))
 	w.flag(o.Transformed)
 	w.manaCost(&o.FrontCost)
 	w.num(int(o.AttachedTo))
@@ -819,7 +819,7 @@ func (w *writer) spellCast(s *spellCast) {
 	w.num(r.key.part)
 	w.num(r.key.mod)
 	w.num(r.index)
-	w.text(string(r.form))
+	w.num(int(r.form))
 }
 
 func (w *writer) choice(c *Choice) {
@@ -839,6 +839,7 @@ func (w *writer) choice(c *Choice) {
 		w.num(o.Number)
 		w.num(int(o.Color))
 		w.num(int(o.Counter))
+		w.num(int(o.Form))
 		w.text(o.Text)
 	}
 	w.close()

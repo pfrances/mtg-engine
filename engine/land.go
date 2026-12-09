@@ -23,9 +23,11 @@ var ErrLandAlreadyPlayed = errors.New("already played a land this turn")
 
 // PlayLand has the player play a land card, which the rules let them play from the zone it is in, as the card itself (305.1, 116.2a)
 // and returns the permanent it becomes. It is [Game.PlayLandAs] with the front face.
-func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) { return g.PlayLandAs(p, id, "") }
+func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
+	return g.PlayLandAs(p, id, model.FormNormal)
+}
 
-// PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), by its name, "" for the front face: the card enters the battlefield with that face up.
+// PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), as the form it has it in ([model.FormNormal] for the front face): the card enters the battlefield with that face up.
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
 	perm := ObjectID(len(g.objects)) // the first object that the act makes
@@ -58,7 +60,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	return nil
 }
 
-// isLandFace reports whether the card has a face of that name, "" for the front, which is a land; the object's own zone and owner aside.
+// isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
 func (g *Game) isLandFace(id ObjectID, face model.Form) bool {
 	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, objectState{zone: g.objects[id].zone, form: face, controller: g.controller(id)}).types.Has(CardTypeLand)
 }

@@ -31,7 +31,7 @@ type card struct {
 type objectState struct {
 	zone zone // the zone it is in, or was last in once gone
 	// form is, for a spell or a permanent, the form it has the characteristics of: the alternative characteristics it was cast with (601.3e),
-	// or the face that is up (712.6); "" for the card itself.
+	// or the face that is up (712.6); [model.FormNormal] for the card's own.
 	form model.Form
 	// controller is the player who controls it (108.4); for a permanent, the player whose permanent it is (110.2).
 	controller PlayerID
@@ -392,11 +392,11 @@ func (g *Game) copiable(id ObjectID, form model.Form) *face {
 	return g.faceOf(g.objects[id].card, form)
 }
 
-// faceUp returns the face of the object that is up, as it is, "" for the front one (712.6e). What reads the abilities of an object,
+// faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
 func (g *Game) faceUp(id ObjectID) *face { return g.copiable(id, g.objects[id].form) }
 
-// faceOf returns the face the card has in the form, "" for itself: its printed values then (601.3e, 712.6).
+// faceOf returns the face the card has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
 func (g *Game) faceOf(card CardID, form model.Form) *face {
 	e := g.cards[card].entry
 	if f, ok := e.form(form); ok {
@@ -418,11 +418,11 @@ const (
 	mvZero
 )
 
-// mvRuleOf returns how the mana value of the card is calculated in the form, "" for itself: its front face is the one a nonmodal double-faced card's back face
+// mvRuleOf returns how the mana value of the card is calculated in the form: its front face is the one a nonmodal double-faced card's back face
 // has the mana value of (202.3b).
 func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
-	if f, ok := g.cards[card].entry.form(form); ok && f.kind == model.FormKindTransformedBack {
-		return mvFront
+	if form == model.FormBackFace && g.cards[card].entry.layout.BackFaceTransformedOnly() {
+		return mvFront // 712.6b, 712.6d
 	}
 	return mvOwn
 }
