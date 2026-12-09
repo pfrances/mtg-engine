@@ -79,7 +79,7 @@ func elmarUlvenwaldInformant() *model.OracleCard {
 	return model.PartlyWired(creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
-	})), "its triggered ability: the engine counts no spells cast this turn and has no Clue token (701.16, #91)")
+	})), "its triggered ability, whose Clue token the engine can't create yet (701.16, #91): the spells a player has cast this turn are counted (View.SpellsCast)")
 }
 
 func sophinaSpearsageDeserter() *model.OracleCard {
