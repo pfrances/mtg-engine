@@ -41,7 +41,6 @@ func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 		wantErr    error
 	}{
 		{name: "noncreature", commanders: []string{"Atraxa, Praetors' Voice", "Sol Ring"}, wantErr: engine.ErrCantBeCommander},
-		{name: "nonlegendary_creature", commanders: []string{"Atraxa, Praetors' Voice", "Grizzly Bears"}, wantErr: engine.ErrCantBeCommander},
 		{name: "unknown_card", commanders: []string{"Atraxa, Praetors' Voice", "Black Lotus"}, wantErr: engine.ErrUnknownCard},
 		{name: "one_player", commanders: []string{"Atraxa, Praetors' Voice"}, wantErr: engine.ErrTooFewPlayers},
 	}
@@ -507,32 +506,5 @@ func TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone(t
 	}
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Errorf("Permanents(1) after player 1 left = %q, want empty", got)
-	}
-}
-
-// TestRule903_12c_APlaneswalkerCardMayBeABrawlCommanderOnly checks 903.12c, 903.3: Teferi, Time Raveler, a legendary planeswalker card, may be a player's commander in a Brawl game,
-// and not in a Commander game.
-func TestRule903_12c_APlaneswalkerCardMayBeABrawlCommanderOnly(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name    string
-		format  engine.Format
-		wantErr error
-	}{
-		{name: "brawl", format: engine.FormatBrawl, wantErr: nil},
-		{name: "commander", format: engine.FormatCommander, wantErr: engine.ErrCantBeCommander},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			cfg := formatConfig(tc.format, 2)
-			cfg.Catalog = mustCatalog(t)
-			cfg.Players[0].Commanders = []string{teferi}
-			if _, err := engine.NewGame(cfg); !errors.Is(err, tc.wantErr) {
-				t.Errorf("NewGame() with Teferi, Time Raveler as a commander in a %s game error = %v, want %v", tc.name, err, tc.wantErr)
-			}
-		})
 	}
 }

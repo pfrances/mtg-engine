@@ -4,26 +4,114 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"mtg-engine/model"
 )
 
-// ErrCantBeCommander is returned by NewGame for a commander that isn't a legendary creature card (903.3), a legendary planeswalker card in a Brawl game (903.12c), or a legendary
-// Background enchantment card, which can be a commander only beside a commander with "choose a Background" (702.124k).
+// ErrCantBeCommander is the [CommanderError.Err] of a card that can't be a commander (903.3, 903.12c, 702.124k).
 var ErrCantBeCommander = errors.New("card can't be a commander")
 
-// checkCommanders returns why the cards can't be a player's commanders in a game of the format: one is a legendary creature card (903.3) or, in Brawl, planeswalker card (903.12c), and two are, or one is a legendary Background enchantment card,
-// that a partner ability of either lets a player designate together (702.124a). A pair is the most a player has (702.124g), which checkFormat has seen to.
-func checkCommanders(commanders []*entry, format Format) error {
-	for _, def := range commanders {
-		if !def.CanBeCommander(len(commanders) == 2, format == FormatBrawl) { // 903.3, 903.12c, 702.124k
-			return fmt.Errorf("%s: %w", def.Name, ErrCantBeCommander)
+// ErrCommanderNotYetSupported is wrapped with [ErrCantBeCommander] for a card the rules let be a commander and the engine doesn't yet: a legendary Vehicle or Spacecraft (#157).
+var ErrCommanderNotYetSupported = errors.New("the engine doesn't support this commander yet, see #157")
+
+// ErrNoFormat is returned by NewGame and [CheckCommanders] for a [Format] that isn't one of the constants.
+var ErrNoFormat = errors.New("a game needs a format")
+
+// ErrCommandersNotAllowed is returned by NewGame and [CheckCommanders] for a commander in a game without commanders.
+var ErrCommandersNotAllowed = errors.New("a game of this format has no commanders")
+
+// ErrWrongCommanderCount is the [CommanderError.Err] of a player of a Commander or Brawl game who has no commander (903.3, 903.12c), or more than two (702.124g).
+var ErrWrongCommanderCount = errors.New("a player of this format has one or two commanders")
+
+// ErrCommandersCantPair is the [CommanderError.Err] of two commanders that no partner ability allows a player to designate together (702.124a, 702.124f, 702.124j, 702.124k).
+var ErrCommandersCantPair = errors.New("no partner ability lets these cards be commanders together")
+
+// CommanderError is the rule that cards break as a player's commanders (903.3, 903.12c, 702.124a, 702.124f, 702.124g, 702.124j, 702.124k).
+type CommanderError struct {
+	// Rule is the Comprehensive Rules number of the rule they break.
+	Rule string
+	// Cards are the names of the cards concerned, each once, in the order they first appear; none for a player who has no commander.
+	Cards []string
+	// Err is the reason: [ErrWrongCommanderCount], [ErrCantBeCommander] or [ErrCommandersCantPair], which [errors.Is] reaches.
+	Err error
+}
+
+func (e *CommanderError) Error() string {
+	if len(e.Cards) == 0 {
+		return e.Err.Error()
+	}
+	return fmt.Sprintf("%s: %v", strings.Join(e.Cards, ", "), e.Err)
+}
+
+// Unwrap returns the reason.
+func (e *CommanderError) Unwrap() error { return e.Err }
+
+// CheckCommanders returns why the named cards can't be a player's commanders in a game of the format, nil if they can:
+// a game without commanders has none ([ErrCommandersNotAllowed]); a Commander or Brawl game has one commander, or two (903.3, 903.12c, 702.124g);
+// each can be a commander (903.3, 903.12c, 702.124k) and, of two, a partner ability lets them be commanders together (702.124a, 702.124f, 702.124j, 702.124k): each failure is a [*CommanderError].
+// A card that can't be a commander is reported without the pair, which is checked only when both cards can be commanders.
+// A format that isn't one of the constants is [ErrNoFormat], which has no player in it.
+// With one commander or two, a card the catalog doesn't hold is [ErrUnknownCard], joined with the [*CommanderError] the known cards break;
+// the pair isn't checked when one is unknown. A count over two is reported as it is, the cards unchecked.
+func CheckCommanders(f Format, commanders []string, catalog *Catalog) error {
+	switch f {
+	case FormatNoCommander:
+		if len(commanders) > 0 {
+			return fmt.Errorf("checking commanders %q: %w", commanders, ErrCommandersNotAllowed)
+		}
+		return nil
+	case FormatCommander, FormatBrawl:
+	default:
+		return fmt.Errorf("checking commanders for format %d: %w", f, ErrNoFormat)
+	}
+	brawl := f == FormatBrawl
+	switch {
+	case len(commanders) == 0:
+		return &CommanderError{Rule: model.DesignationRule(brawl), Err: ErrWrongCommanderCount}
+	case len(commanders) > 2:
+		return &CommanderError{Rule: "702.124g", Cards: distinct(commanders), Err: ErrWrongCommanderCount}
+	}
+
+	var errs []error
+	var known []*entry
+	var broken []string
+	var rule string // every card that can't be a commander breaks the same rule ([model.CopiableValues.CommanderRuleBroken])
+	reason := ErrCantBeCommander
+	for _, name := range commanders {
+		def, ok := catalog.lookup(name)
+		if !ok {
+			errs = append(errs, fmt.Errorf("commander %s: %w", name, ErrUnknownCard))
+			continue
+		}
+		known = append(known, def)
+		if r := def.CommanderRuleBroken(len(commanders) == 2, brawl); r != "" {
+			broken, rule = append(broken, name), r
+			if def.CommanderNotYetSupported() {
+				reason = fmt.Errorf("%w: %w", ErrCantBeCommander, ErrCommanderNotYetSupported)
+			}
 		}
 	}
-	if len(commanders) == 2 && !model.CanBeCommandersTogether(commanders[0].CopiableValues, commanders[1].CopiableValues) {
-		return fmt.Errorf("%s and %s: %w", commanders[0].Name, commanders[1].Name, ErrCommandersCantPair)
+	switch {
+	case len(broken) > 0:
+		errs = append(errs, &CommanderError{Rule: rule, Cards: distinct(broken), Err: reason})
+	case len(known) == 2:
+		if r := model.PairRuleBroken(known[0].CopiableValues, known[1].CopiableValues); r != "" {
+			errs = append(errs, &CommanderError{Rule: r, Cards: distinct(commanders), Err: ErrCommandersCantPair})
+		}
 	}
-	return nil
+	return errors.Join(errs...)
+}
+
+// distinct returns the names, each once, in the order they first appear.
+func distinct(names []string) []string {
+	var out []string
+	for _, name := range names {
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.
