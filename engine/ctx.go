@@ -310,10 +310,18 @@ func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	r.g.dealDamage(dealt)
 }
 
-func (r *resolution) Untap(ids ...ObjectID) {
+func (r *resolution) Tap(ids ...ObjectID) { r.tapOrUntap(ids, true) } // 701.26a
+
+func (r *resolution) Untap(ids ...ObjectID) { r.tapOrUntap(ids, false) } // 701.26b
+
+// tapOrUntap taps or untaps the permanents among the objects, all at once (608.2f): only an untapped permanent can be tapped, and only a tapped one untapped (701.26a-b),
+// so one that is already as wanted is left as it is, with no change to start a generation.
+func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
+	r.g.beginSimultaneous()
+	defer r.g.endSimultaneous()
 	for _, id := range ids {
-		if r.g.permanent(id) != nil {
-			r.g.setTapped(id, false) // 701.26b
+		if p := r.g.permanent(id); p != nil && p.tapped != tapped {
+			r.g.setTapped(id, tapped)
 		}
 	}
 }

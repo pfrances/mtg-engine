@@ -84,3 +84,22 @@ func TestRule502_3_StopColdKeepsTheEnchantedPermanentTapped(t *testing.T) {
 		t.Error("Llanowar Elves is tapped at the untap step after Stop Cold is destroyed, want untapped")
 	}
 }
+
+// TestRule701_26a_StopColdTapsTheEnchantedPermanent checks 701.26a, 603.2: as Stop Cold enters, enchanting an untapped Grizzly Bears, its trigger taps it, so it can't attack.
+func TestRule701_26a_StopColdTapsTheEnchantedPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+	passAll(g) // Stop Cold resolves and its trigger goes on the stack
+	passAll(g) // the trigger resolves
+
+	if !isTapped(g, bears) {
+		t.Error("Grizzly Bears enchanted by Stop Cold is untapped once its trigger resolved, want tapped")
+	}
+	mustReachDeclareAttackers(t, g)
+	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err == nil {
+		t.Errorf("DeclareAttackers(0, Grizzly Bears) enchanted by Stop Cold returned no error, want one: it is tapped")
+	}
+}
