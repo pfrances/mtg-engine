@@ -444,10 +444,12 @@ func (g *Game) turnBasedActions(s Step) {
 	case StepCleanup:
 		g.discardToMaximumHandSize(g.active) // 514.1
 		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
+		g.beginSimultaneous()
 		for _, id := range g.battlefield {
 			g.objects[id].damage = 0
 		}
-		g.endEffects()
+		g.endAt(cleanupOf(g.active, g.turn))
+		g.endSimultaneous()
 	case StepUpkeep, StepPrecombatMain, StepBeginningOfCombat, StepEndOfCombat, StepPostcombatMain, StepEnd:
 		// none the engine performs
 	}

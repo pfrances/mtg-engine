@@ -32,7 +32,7 @@ func (g *Game) endSimultaneous() {
 // Checking first, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10),
 // and the battlefield immediately before a leaves-the-battlefield event is what an ability that looks back sees (603.10a): an effect that lapses because of the event
 // (611.2b) comes after it, so a look-back sees the controllers as they were. The cost is that an ability that doesn't look back and triggers in the batch of a lapse sees
-// the controllers from before it, where 603.2 reads them after. TODO(#123): no catalog card reaches it.
+// the controllers from before it, where 603.2 reads them after. TODO(#155): no catalog card reaches it.
 // The battlefield as the batch's replacement effects read it ([Game.beforeEvent]) is the batch's own: a later event reads the battlefield as it is then (614.4).
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
 func (g *Game) closeBatch() {

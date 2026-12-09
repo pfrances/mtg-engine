@@ -672,12 +672,12 @@ func (w *writer) effect(e *effect) {
 	w.num(e.timestamp)
 	w.num(int(e.source))
 	w.num(int(e.you))
-	w.num(e.turn)
 	ints(w, e.objects)
 	w.parts(&e.parts)
 	w.rules(e.rules)
 	w.num(int(e.until.point))
 	w.num(int(e.until.player))
+	w.num(e.until.turn)
 }
 
 func (w *writer) rules(rs []model.ScopedRulesMod) {

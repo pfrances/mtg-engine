@@ -13,9 +13,7 @@ func (g *Game) leave(p PlayerID) {
 	defer g.changingLayers()() // all of it is one batch: the game settles once every object is gone, not between the effects ending and the objects leaving (800.4a, "then")
 	pl := &g.players[p]
 	pl.left = true
-	g.effects = slices.DeleteFunc(g.effects, func(e effect) bool {
-		return e.parts.in(layerControl) && e.you == p
-	})
+	g.endAt(leftGame(p))
 	g.layersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
 
 	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.Stack(), g.exile) {

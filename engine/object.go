@@ -241,8 +241,6 @@ type summary struct {
 	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
 	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
 	control bool
-	// conditional reports whether a resolution's effect lasts for as long as a condition holds (611.2b), which [Game.endLapsed] reads.
-	conditional bool
 	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
 	// while neither does nor layered holds, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
 	abilities bool
@@ -273,7 +271,6 @@ func (g *Game) summarize() summary {
 		p := &g.effects[i].parts
 		s.layered = s.layered || p.grantsStatics
 		s.control = s.control || p.in(layerControl)
-		s.conditional = s.conditional || g.effects[i].until.asLongAs != nil
 		s.abilities = s.abilities || p.loses || p.grants
 		s.grantedTriggers |= p.grantsTriggers
 	}
@@ -331,7 +328,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 // What follows from the change that the rules make at once is applied as the batch closes ([Game.settle]), which [Game.unsettled] says is left to do.
 // A mutator that has no event to record calls it through [Game.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
-// [Game.beginStep] call it themselves, as they are inside the batch of the event they record, and [Game.endLapsed] and [Game.leave] are called as a batch closes.
+// [Game.beginStep] call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
 func (g *Game) layersChanged() {
 	g.derived.generation++
 	g.unsettled = true
