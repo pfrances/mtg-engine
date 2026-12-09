@@ -1,7 +1,5 @@
 package model
 
-import "slices"
-
 // PROTOTYPE (explore/cast-pipeline): whether a player can cast a spell is a pipeline, one stage for each question, in this order:
 //
 //  1. permissions: some rule or effect lets them cast it, from the zone it is in, for some cost (601.3);
@@ -133,7 +131,7 @@ type OptionalCost struct {
 }
 
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.
-// The filter says who can't, as the rule names its players: "your opponents" is one of v.Opponents() casting.
+// The filter says who can't, as the rule names its players: "your opponents" is a caster [AnOpponent] matches.
 type CastProhibition struct {
 	// Spells is which spells: [AnySpell] for every spell.
 	Spells CastFilter
@@ -152,6 +150,3 @@ type TotalCostEffect struct {
 	Spells  CostFilter
 	Minimum int
 }
-
-// IsOpponent reports whether the player is one of your opponents.
-func IsOpponent(v View, p PlayerID) bool { return slices.Contains(v.Opponents(), p) }

@@ -16,7 +16,7 @@ func frostTitan() *model.OracleCard {
 			"Whenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step.",
 		Subtypes: model.ListOf("Giant"), Power: 6, Toughness: 6,
 		Abilities: []model.Ability{
-			model.WheneverThat(model.BecomesTheTargetOfSpellOrAbility(model.This(), model.A(model.ObjectFilter{Controller: model.ControllerOpponent})), model.CounterThatUnlessItsControllerPays(cost(2))).Paragraph(1),
+			model.WheneverThat(model.BecomesTheTargetOfSpellOrAbility(model.This(), model.A(model.ObjectFilter{Controller: model.AnOpponent()})), model.CounterThatUnlessItsControllerPays(cost(2))).Paragraph(1),
 			model.Whenever(model.Enters(model.This()), freeze).Paragraph(2),
 			model.Whenever(model.Attacks(model.This()), freeze).Paragraph(2),
 		},

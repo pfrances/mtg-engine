@@ -32,7 +32,7 @@ func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *te
 			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{target}, Mod: model.CantBeBlocked{}}}}
 		}},
 		{"doesn't untap, of the objects a filter matches", func(engine.ObjectID) model.Continuous {
-			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{Controller: model.ControllerOpponent}}, Mod: model.DoesntUntap{}}}}
+			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{Controller: model.AnOpponent()}}, Mod: model.DoesntUntap{}}}}
 		}},
 		{"doesn't untap, of every object", func(engine.ObjectID) model.Continuous {
 			return model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.DoesntUntap{}}}}

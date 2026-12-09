@@ -833,7 +833,7 @@ func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) 
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				resolving = ctx
-				ctx.Exile(ctx.Permanents(model.ObjectFilter{Another: true, Controller: model.ControllerOpponent})...)
+				ctx.Exile(ctx.Permanents(model.ObjectFilter{Another: true, Controller: model.AnOpponent()})...)
 			})},
 		},
 	})
@@ -854,7 +854,7 @@ func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) 
 func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
 	t.Parallel()
 
-	permanent, player := model.TargetPermanent(model.ObjectFilter{}), model.TargetAPlayer(nil)
+	permanent, player := model.TargetPermanent(model.ObjectFilter{}), model.TargetAPlayer()
 	twice := model.Instant(model.CopiableValues{Name: "Twice",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Choose(2, 2,

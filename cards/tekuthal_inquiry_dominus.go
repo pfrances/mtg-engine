@@ -25,7 +25,7 @@ func tekuthalInquiryDominus() *model.OracleCard {
 				Cost: model.Cost{
 					Mana: model.ManaCost{Generic: 1, Phyrexian: model.Mana{model.ColorBlue: 2}},
 					RemoveCountersAmong: model.CountersAmongCost{N: 3, Filter: &model.ObjectFilter{
-						Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypePlaneswalker), Another: true, Controller: model.ControllerYou,
+						Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature, model.CardTypePlaneswalker), Another: true, Controller: model.You(),
 					}},
 				},
 				Effect: model.Do(func(ctx model.Ctx) { ctx.PutCounters(model.CounterKindIndestructible, 1, ctx.Source()) }),

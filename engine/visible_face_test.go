@@ -21,7 +21,7 @@ func testPulseDFC() *model.OracleCard {
 	front := model.Permanent(model.CopiableValues{
 		Name: plainFront, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 	})
-	another := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou, Another: true}
+	another := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(), Another: true}
 	back := model.Permanent(model.CopiableValues{
 		Name: pulseBack, ManaCost: model.ManaCost{Generic: 2}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
@@ -60,7 +60,7 @@ func TestRule118_8_TheAdditionalCostIsTheOneOfTheFaceCast(t *testing.T) {
 	t.Parallel()
 
 	const front, back = "Test Free Front", "Test Sacrifice Back"
-	sacrifice := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.ControllerYou}
+	sacrifice := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
 	card := model.ModalDFC(
 		model.Permanent(model.CopiableValues{Name: front, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1}),
 		model.Permanent(model.CopiableValues{

@@ -97,7 +97,7 @@ func (SomeObjects) triggeringFrom(Zone) []Zone { return nil }
 
 func (o SomeObjects) check() error {
 	switch {
-	case o.filter.Controller != ControllerAny:
+	case o.filter.Controller != playerFilterAny:
 		return errors.New("one or more objects whose controller the filter says: it is a part of the event, ControlledBy")
 	case o.filter.This:
 		return errors.New("\"one or more\" of \"this\" object")
@@ -118,26 +118,6 @@ func objectRecipient(o Objects, v View, r Recipient) (Recipient, bool) {
 	}
 	return Recipient{}, false
 }
-
-// Player is "you", "an opponent" or "a player", relative to the controller of the ability (109.5): the ability triggers for each player the event happens to.
-type Player struct{ relation ControllerFilter }
-
-// You is "you": the controller of the ability (109.5).
-func You() Player { return Player{ControllerYou} }
-
-// AnOpponent is "an opponent" (102.3).
-func AnOpponent() Player { return Player{ControllerOpponent} }
-
-// APlayer is "a player", any of them.
-func APlayer() Player { return Player{ControllerAny} }
-
-func (s Player) player(v View, p PlayerID) (Recipient, bool) {
-	return RecipientPlayer(p), s.relation.Allows(p, v.You())
-}
-
-func (Player) check() error { return nil }
-
-func (s Player) recipient(v View, r Recipient) (Recipient, bool) { return playerRecipient(s, v, r) }
 
 // SomePlayers is "one or more players": the ability triggers once for all the players the event happens to at once (603.2c).
 type SomePlayers struct{}
@@ -308,8 +288,8 @@ func Surveil(who Players) TriggerCondition[List[Surveilled]] {
 }
 
 // BeginningOf is "at the beginning of [whose] [step]" (603.2b): "your end step", "each opponent's upkeep", or "the end step" of every turn for [APlayer].
-func BeginningOf(whose Player, step Step) TriggerCondition[StepBegan] {
-	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.relation.Allows(e.Active, v.You()) })
+func BeginningOf(whose PlayerFilter, step Step) TriggerCondition[StepBegan] {
+	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.Matches(v, e.Active) })
 }
 
 // key tells apart the occurrences of a trigger event (603.2c): what the parts of the event that name each of their objects or players name, in order.

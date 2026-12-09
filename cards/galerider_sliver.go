@@ -9,7 +9,7 @@ func galeriderSliver() *model.OracleCard {
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Sliver"), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Sliver"), Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Sliver"), Controller: model.You()}},
 				Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}},
 			}},
 		},

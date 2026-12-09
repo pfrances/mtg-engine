@@ -412,8 +412,8 @@ func jaceBeleren() *model.OracleCard {
 		Subtypes: model.ListOf("Jace"), Loyalty: 3,
 		Abilities: []model.Ability{
 			model.LoyaltyAbility(2, model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.Players()...) })),
-			model.LoyaltyAbility(-1, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(1, players...) })),
-			model.LoyaltyAbility(-10, model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) { ctx.Mill(20, players...) })),
+			model.LoyaltyAbility(-1, model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(1, players...) })),
+			model.LoyaltyAbility(-10, model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.Mill(20, players...) })),
 		},
 	})
 }

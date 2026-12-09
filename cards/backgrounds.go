@@ -12,7 +12,7 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 		Partners: []model.PartnerAbility{model.ChooseABackground()},
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{Token: true, Controller: model.ControllerYou}},
+				Objects: model.Matching{Filter: model.ObjectFilter{Token: true, Controller: model.You()}},
 				Mods:    []model.Mod{model.GrantAbility{Ability: model.AddsMana(one(green))}},
 			}},
 		},

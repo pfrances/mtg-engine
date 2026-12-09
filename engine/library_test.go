@@ -259,24 +259,26 @@ func TestRule701_22b_ScryingZeroIsNoEventAndTheRestIsOne(t *testing.T) {
 func TestRule701_22a_ScryAndSurveilTriggerForThePlayersTheWordingSays(t *testing.T) {
 	t.Parallel()
 
-	scry := func(who model.Player) model.TriggerCondition[model.List[model.Scried]] { return model.Scry(who) }
-	surveil := func(who model.Player) model.TriggerCondition[model.List[model.Surveilled]] { return model.Surveil(who) }
+	scry := func(who model.PlayerFilter) model.TriggerCondition[model.List[model.Scried]] { return model.Scry(who) }
+	surveil := func(who model.PlayerFilter) model.TriggerCondition[model.List[model.Surveilled]] {
+		return model.Surveil(who)
+	}
 	gainLife := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
 	for _, test := range []struct {
 		name    string
 		look    func(ctx model.Ctx)
-		watcher func(name string, who model.Player) *model.OracleCard
+		watcher func(name string, who model.PlayerFilter) *model.OracleCard
 	}{
-		{"scry", func(ctx model.Ctx) { ctx.Scry(ctx.You(), 1) }, func(name string, who model.Player) *model.OracleCard {
+		{"scry", func(ctx model.Ctx) { ctx.Scry(ctx.You(), 1) }, func(name string, who model.PlayerFilter) *model.OracleCard {
 			return testCreature(name, model.Whenever(scry(who), gainLife))
 		}},
-		{"surveil", func(ctx model.Ctx) { ctx.Surveil(ctx.You(), 1) }, func(name string, who model.Player) *model.OracleCard {
+		{"surveil", func(ctx model.Ctx) { ctx.Surveil(ctx.You(), 1) }, func(name string, who model.PlayerFilter) *model.OracleCard {
 			return testCreature(name, model.Whenever(surveil(who), gainLife))
 		}},
 	} {
 		for _, scope := range []struct {
 			name string
-			who  model.Player
+			who  model.PlayerFilter
 			you  bool
 		}{{"you", model.You(), true}, {"an_opponent", model.AnOpponent(), false}} {
 			for _, controller := range []engine.PlayerID{0, caster} {

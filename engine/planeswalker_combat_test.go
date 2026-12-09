@@ -178,7 +178,7 @@ func oathOfKayaCard() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
 			model.WheneverThat(
-				model.PlayerAttacks(model.AnOpponent(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypePlaneswalker), Controller: model.ControllerYou})),
+				model.PlayerAttacks(model.AnOpponent(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypePlaneswalker), Controller: model.You()})),
 				model.DoThat(func(ctx model.Ctx, attacks model.List[model.AttackerDeclared]) {
 					a, _ := attacks.First()
 					ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(a.Player))

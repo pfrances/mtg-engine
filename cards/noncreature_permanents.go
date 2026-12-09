@@ -34,7 +34,7 @@ func contagionEngine() *model.OracleCard {
 		Name: "Contagion Engine", ManaCost: cost(6), Types: model.NewTypeSet(model.CardTypeArtifact),
 		Oracle: "When this artifact enters, put a -1/-1 counter on each creature target player controls.\n{4}, {T}: Proliferate twice. (Choose any number of permanents and/or players, then give each another counter of each kind already there. Then do it again.)",
 		Abilities: []model.Ability{
-			model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(nil), func(ctx model.Ctx, players []model.PlayerID) {
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
 				for _, p := range players {
 					ctx.PutCounters(model.CounterKindMinusOneMinusOne, 1, ctx.Permanents(controlledBy(p, creature()))...)
 				}

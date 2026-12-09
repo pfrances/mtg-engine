@@ -368,6 +368,7 @@ func (w *writer) announcement(a model.Announcement) {
 				w.num(int(s.Kind))
 				w.filter(&s.Filter)
 				w.num(int(s.Zone))
+				w.num(int(s.Player))
 			}
 			w.close()
 		}

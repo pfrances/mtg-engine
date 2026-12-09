@@ -12,6 +12,8 @@ type View interface {
 	Opponents() []PlayerID
 	// Players returns the players still in the game, in APNAP order (101.4).
 	Players() []PlayerID
+	// InGame reports whether the player is in the game: one of its people (102.1) who has not left it (800.4). It builds nothing, unlike [View.Players].
+	InGame(p PlayerID) bool
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".

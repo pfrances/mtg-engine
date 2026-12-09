@@ -52,7 +52,7 @@ func leylineOfTheVoid() *model.OracleCard {
 				Text: "If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					o := v.Object(m.Object)
-					return m.To == model.ZoneGraveyard && !o.Token && model.IsOpponent(v, o.Owner)
+					return m.To == model.ZoneGraveyard && !o.Token && model.AnOpponent().Matches(v, o.Owner)
 				},
 				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
 					m.To = model.ZoneExile
@@ -76,7 +76,7 @@ func dauthiVoidwalker() *model.OracleCard {
 				Text: "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					o := v.Object(m.Object)
-					return m.To == model.ZoneGraveyard && !o.Token && model.IsOpponent(v, o.Owner)
+					return m.To == model.ZoneGraveyard && !o.Token && model.AnOpponent().Matches(v, o.Owner)
 				},
 				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
 					m.To = model.ZoneExile
@@ -132,7 +132,7 @@ func gatekeeper() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
 				Text: "Creatures your opponents would control enter tapped.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
-					return m.To == model.ZoneBattlefield && m.Controller != v.You() && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
+					return m.To == model.ZoneBattlefield && model.AnOpponent().Matches(v, m.Controller) && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
 				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
 					m.Tapped = true

@@ -46,7 +46,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.count":                "fixed -of", // as Number: see writtenWhen
 	"model.AnnouncedMode":        "Text Targets",
 	"model.TargetInstance":       "AnyOf least most",
-	"model.TargetSpec":           "Kind Filter Zone -Player",
+	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Generic X",
 	"model.List[string]":         "elems",

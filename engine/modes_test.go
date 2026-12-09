@@ -270,13 +270,13 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	t.Parallel()
 
 	var hit []model.Recipient
-	bolt := instant("Bolt", model.On(model.PlayerOr(model.TargetAPlayer(nil), anyPermanent()), func(_ model.Ctx, legal []model.Recipient) { hit = legal }))
-	poisoned := instant("Taunt", model.On(model.TargetAPlayer(func(v model.View, p model.PlayerID) bool { return v.PoisonCounters(p) > 0 }), func(model.Ctx, []model.PlayerID) {}))
+	bolt := instant("Bolt", model.On(model.PlayerOr(model.TargetAPlayer(), anyPermanent()), func(_ model.Ctx, legal []model.Recipient) { hit = legal }))
+	taunt := instant("Taunt", model.On(model.TargetOpponent(), func(model.Ctx, []model.PlayerID) {}))
 	raise := instant("Raise", model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(ids...) }))
 	stifler := testCreature("Stifler", model.Whenever(model.Proliferate(model.You()), model.On(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	proliferate := instant("Progress", model.Do(model.Ctx.Proliferate))
-	g := mustNewMainPhaseWith(t, nil, bolt, poisoned, raise, stifler, proliferate)
+	g := mustNewMainPhaseWith(t, nil, bolt, taunt, raise, stifler, proliferate)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutInGraveyard(g, 1, "Hill Giant")
 	engine.PutInGraveyard(g, 1, "Sol Ring")
@@ -292,8 +292,8 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(ring)}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Raise, Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	if err := castError(g, "Taunt", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrIllegalTarget) {
-		t.Errorf("CastSpell(Taunt, player without poison counters) error = %v, want %v", err, engine.ErrIllegalTarget)
+	if err := castError(g, "Taunt", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0))}); !errors.Is(err, engine.ErrIllegalTarget) {
+		t.Errorf("CastSpell(Taunt, its caster as the target opponent) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	inExile := engine.TargetObject(exiled(g, 1, "Hill Giant"))
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(inExile)}); !errors.Is(err, engine.ErrIllegalTarget) {
@@ -852,7 +852,7 @@ func TestRule700_2_NumberOfModesDependsOnTheGame(t *testing.T) {
 	t.Parallel()
 
 	both := func(v model.View) int {
-		if len(v.Permanents(model.ObjectFilter{Controller: model.ControllerYou})) > 0 {
+		if len(v.Permanents(model.ObjectFilter{Controller: model.You()})) > 0 {
 			return 2
 		}
 		return 1
