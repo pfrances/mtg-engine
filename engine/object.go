@@ -92,9 +92,6 @@ type object struct {
 	// keywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),
 	// as the order of the counters that modify power and toughness changes nothing (613.4c).
 	keywordStamps []counterStamp
-	// goadedBy is the set of the players who goaded it, until their next turn (701.15a), by bit.
-	// TODO: have a goaded creature attack, and another player, if able (701.15b, 508.1d).
-	goadedBy uint32
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
@@ -488,8 +485,19 @@ func (g *Game) kind(id ObjectID) model.ObjectKind {
 	}
 }
 
-// IsGoaded reports whether the object is goaded (701.15a); false for an ID no object has had.
-func (g *Game) IsGoaded(id ObjectID) bool { return g.exists(id) && g.objects[id].goadedBy != 0 }
+// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
+// The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
+func (g *Game) IsGoaded(id ObjectID) bool {
+	if !g.exists(id) {
+		return false
+	}
+	for _, d := range g.designations {
+		if d.kind == designationGoaded && d.holder == id {
+			return true
+		}
+	}
+	return false
+}
 
 // isCommander reports whether the object is its owner's commander (903.3).
 func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }

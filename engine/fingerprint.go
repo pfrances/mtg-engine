@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"cmp"
 	"encoding/hex"
+	"slices"
 	"strconv"
 
 	"mtg-engine/model"
@@ -86,6 +88,10 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for i := range g.effects {
 		w.lineOf("effects", i)
 		w.effect(&g.effects[i])
+	}
+	w.line("designations")
+	for _, d := range sortedDesignations(g.designations) {
+		w.designation(&d)
 	}
 	w.line("controlledByEffects")
 	for _, c := range g.controlledByEffects {
@@ -257,7 +263,6 @@ func (w *writer) object(id ObjectID, o *object) {
 		w.num(s.at)
 	}
 	w.close()
-	w.bits(uint64(o.goadedBy))
 	w.flag(o.stayedOutOfCommandZone)
 	w.num(o.enteredTurn)
 	w.num(o.timestamp)
@@ -675,9 +680,34 @@ func (w *writer) effect(e *effect) {
 	ints(w, e.objects)
 	w.parts(&e.parts)
 	w.rules(e.rules)
-	w.num(int(e.until.point))
-	w.num(int(e.until.player))
-	w.num(e.until.turn)
+	w.duration(&e.until)
+}
+
+// sortedDesignations returns the designations by holder, who gave them, then kind: the order they were given in is no part of the game,
+// so that two histories that come to the same game have the same fingerprint.
+func sortedDesignations(ds []designation) []designation {
+	if len(ds) < 2 {
+		return ds
+	}
+	sorted := slices.Clone(ds)
+	slices.SortFunc(sorted, func(a, b designation) int {
+		return cmp.Or(cmp.Compare(a.holder, b.holder), cmp.Compare(a.by, b.by), cmp.Compare(a.kind, b.kind))
+	})
+	return sorted
+}
+
+func (w *writer) designation(d *designation) {
+	w.num(int(d.kind))
+	w.num(int(d.holder))
+	w.num(int(d.by))
+	w.duration(&d.until)
+}
+
+// duration writes the point of a duration, and whose turn and which turn it is about: not its condition, which is code.
+func (w *writer) duration(d *duration) {
+	w.num(int(d.point))
+	w.num(int(d.player))
+	w.num(d.turn)
 }
 
 func (w *writer) rules(rs []model.ScopedRulesMod) {

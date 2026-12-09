@@ -120,16 +120,18 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 	return e.until.asLongAs(v)
 }
 
-// endAt ends the continuous effects created by resolutions (611.2) that end at the moment, and is the only place they end.
+// endAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
 // and by its player leaving the game if it gives them control of objects (800.4a, momentLeftGame): what it gave goes back at once.
+// A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
+// The layers read no designation, so the end of one doesn't tell them.
 // It removes an effect whole and never changes one, so every effect it ends starts a new generation, like every effect created ([Game.layersChanged]).
 // It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (closeBatch, leave's bracket,
 // the cleanup step's) makes the bracket join that batch.
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
 //
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
-// every object of the effect has ceased to exist, and every rule it has is about objects that have ([noneLeft]).
+// every object of the effect has ceased to exist, and every rule it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
 // It runs before anything else of [Game.settle] reads the table of the battlefield ([Game.battlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
@@ -146,7 +148,7 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 //     no batch may close between the two, or this drops the permission before the cost is paid.
 //   - TODO(#123): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
 func (g *Game) endAt(m moment) {
-	if len(g.effects) == 0 {
+	if len(g.effects) == 0 && len(g.designations) == 0 {
 		return
 	}
 	g.beginSimultaneous()
@@ -157,6 +159,7 @@ func (g *Game) endAt(m moment) {
 		if dropped {
 			g.layersChanged()
 		}
+		g.designations, _ = compact(g.designations, func(d *designation) bool { return !g.exists(d.holder) })
 	}
 	var table []layeredRow // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
 	var ended bool
@@ -177,6 +180,7 @@ func (g *Game) endAt(m moment) {
 	if ended {
 		g.layersChanged()
 	}
+	g.designations, _ = compact(g.designations, func(d *designation) bool { return d.until.at(m) })
 }
 
 // noneLeft reports whether nothing is left of an effect with the objects and the rules: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, and every rule is about
