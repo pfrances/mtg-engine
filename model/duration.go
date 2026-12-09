@@ -15,6 +15,8 @@ type DurationPoint int
 const (
 	// DurationPointEndOfTurn is "this turn": the cleanup step (514.2).
 	DurationPointEndOfTurn DurationPoint = iota + 1
+	// DurationPointYourNextTurn is "Until your next turn": as that turn begins, or when it would have begun if you have left the game (800.4m).
+	DurationPointYourNextTurn
 	// DurationPointEndOfYourNextTurn is "Until the end of your next turn".
 	DurationPointEndOfYourNextTurn
 	// DurationPointEndOfGame is no point at all: an effect about given objects lasts, and applies to nothing once they have all ceased to exist (400.7), which is
@@ -25,6 +27,8 @@ const (
 var (
 	// UntilEndOfTurn is "this turn".
 	UntilEndOfTurn = Duration{Point: DurationPointEndOfTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilYourNextTurn is "Until your next turn".
+	UntilYourNextTurn = Duration{Point: DurationPointYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 	// UntilEndOfYourNextTurn is "Until the end of your next turn".
 	UntilEndOfYourNextTurn = Duration{Point: DurationPointEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 	// UntilEndOfGame is the duration of an effect that is about [TheseObjects], which no longer applies to anything once they have all changed zones: "for as long as it remains exiled".

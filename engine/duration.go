@@ -12,6 +12,8 @@ type durationPoint int
 const (
 	// endOfTurn lasts until end of turn: it ends in the cleanup step, as damage is removed (514.2).
 	endOfTurn durationPoint = iota + 1
+	// nextTurnOf lasts "until your next turn": it ends as the next turn of the player it is for begins (611.2a).
+	nextTurnOf
 	// endOfNextTurnOf lasts "until the end of your next turn": it ends in the cleanup step of the next turn of the player it is for.
 	endOfNextTurnOf
 	// endOfGame is no point at all: an effect about given objects is dropped once they have all ceased to exist (400.7), which is "for as long as it remains exiled".
@@ -22,7 +24,7 @@ const (
 // "Your" is resolved to the player it is for as the effect is created.
 type duration struct {
 	point durationPoint
-	// player is whose turn it is that endOfNextTurnOf says.
+	// player is whose turn it is that nextTurnOf and endOfNextTurnOf say.
 	player PlayerID
 	// turn is the number of the turn an endOfNextTurnOf effect was created in, which isn't "your next turn" even if it is yours.
 	turn int
@@ -37,6 +39,8 @@ func durationOf(you PlayerID, turn int, d model.Duration) duration {
 	switch d.Point {
 	case model.DurationPointEndOfTurn:
 		out.point = endOfTurn
+	case model.DurationPointYourNextTurn:
+		out.point, out.player = nextTurnOf, you
 	case model.DurationPointEndOfYourNextTurn:
 		out.point, out.player, out.turn = endOfNextTurnOf, you, turn
 	case model.DurationPointEndOfGame:
@@ -48,7 +52,7 @@ func durationOf(you PlayerID, turn int, d model.Duration) duration {
 // Rule 800.4m says "a specific point in that turn", and 514.2 and 800.4a say when each of their endings happens.
 type moment struct {
 	kind momentKind
-	// player is the active player at the cleanup step, and the player who left the game at momentLeftGame.
+	// player is the active player at the cleanup step and as a turn begins, and the player who left the game at momentLeftGame.
 	player PlayerID
 	// turn is the number of the turn whose cleanup step it is, at momentCleanup.
 	turn int
@@ -59,6 +63,8 @@ type momentKind int
 const (
 	// momentCleanup is the cleanup step, as damage is removed (514.2).
 	momentCleanup momentKind = iota + 1
+	// momentTurnBegins is the turn of the player beginning (611.2a): the untap step is about to begin.
+	momentTurnBegins
 	// momentLeftGame is a player leaving the game (800.4a).
 	momentLeftGame
 	// momentBatchCloses is a batch of events closing (611.2b, checked as the game settles).
@@ -69,6 +75,9 @@ const (
 func cleanupOf(p PlayerID, turn int) moment {
 	return moment{kind: momentCleanup, player: p, turn: turn}
 }
+
+// turnBegins is the turn of player p beginning (611.2a).
+func turnBegins(p PlayerID) moment { return moment{kind: momentTurnBegins, player: p} }
 
 // leftGame is player p leaving the game (800.4a).
 func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p} }
@@ -81,6 +90,8 @@ func (d duration) at(m moment) bool {
 	switch d.point {
 	case endOfTurn:
 		return m.kind == momentCleanup // 514.2
+	case nextTurnOf:
+		return m.kind == momentTurnBegins && m.player == d.player // 611.2a
 	case endOfNextTurnOf:
 		return m.kind == momentCleanup && m.player == d.player && m.turn > d.turn // 611.2a
 	case endOfGame:

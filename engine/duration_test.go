@@ -88,3 +88,48 @@ func TestRule611_2c_HeroicInterventionStillProtectsWhatRemainsOnceOneOfItsPerman
 		t.Errorf("Permanents(0) = %q after Rout, want the Hill Giant, indestructible, still there", permanentNames(g, 0))
 	}
 }
+
+// TestRule611_2a_TeferiTimeRavelersPlusOneLastsUntilItsControllersNextTurn checks 611.2a, 601.3b, 117.3d: in a game of three players, player 0 activates Teferi's +1 on turn 1.
+// In the upkeep of player 1's turn 2, after player 1 and player 2 have passed priority, player 0 casts Light Up the Stage, a sorcery, as though it had flash.
+// In the upkeep of player 0's turn 4, the effect has ended as the turn began, so they can't begin to cast one.
+func TestRule611_2a_TeferiTimeRavelersPlusOneLastsUntilItsControllersNextTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	walker := putWalker(g, 0, teferi, 4)
+	if err := g.ActivateAbility(0, walker, teferiPlusOne, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, Teferi, +1) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	priorityToPlayer(t, g, 0)
+	mustCastWith(t, g, 0, "Light Up the Stage", engine.CastChoices{}, engine.ColorRed, engine.ColorColorless, engine.ColorColorless)
+	resolveStack(t, g)
+
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	sorcery := engine.PutInHand(g, 0, "Light Up the Stage")[0]
+	if err := engine.CanBegin(g, 0, sorcery); err == nil {
+		t.Errorf("CanBegin(0, Light Up the Stage) = nil in the upkeep of player 0's next turn, want an error: Teferi's +1 lasts until that turn begins")
+	}
+}
+
+// TestRule611_2a_LilianaTheLastHopesPlusOneLastsUntilItsControllersNextTurn checks 611.2a, 613.4c: in a game of three players, player 0's Liliana, the Last Hope gives player 1's Hill Giant
+// -2/-1 on turn 1. It is still 1/2 on player 2's turn 3, and 3/3 as player 0's turn 4 begins.
+func TestRule611_2a_LilianaTheLastHopesPlusOneLastsUntilItsControllersNextTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	walker := putWalker(g, 0, "Liliana, the Last Hope", 3)
+
+	if err := g.ActivateAbility(0, walker, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Liliana, +1) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	wantPower(t, g, giant, 1, 2, "the Hill Giant after Liliana's +1")
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	wantPower(t, g, giant, 1, 2, "the Hill Giant on turn 3, the turn of player 2")
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	wantPower(t, g, giant, 3, 3, "the Hill Giant as player 0's next turn began")
+}

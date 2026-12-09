@@ -375,16 +375,23 @@ func (g *Game) playersInGame() int {
 	return n
 }
 
+// beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects that last until it begins end (611.2a).
+func (g *Game) beginTurn() {
+	g.active = g.nextInGame(g.active) // 800.4k
+	g.layersChanged()                 // a view lists the players from the active one
+	g.turn++
+	g.players[g.active].landsPlayed = 0
+	g.castThisTurn = g.castThisTurn[:0]
+	for _, id := range g.battlefield {
+		g.objects[id].goadedBy &^= 1 << g.active // 701.15a
+	}
+	// After the turn number changes, and not before: the batch this closes settles the game, which notes what changed controllers as of the turn it is then ([Game.noteControlChanges]).
+	g.endAt(turnBegins(g.active))
+}
+
 func (g *Game) beginStep(s Step) {
 	if s > StepCleanup {
-		g.active = g.nextInGame(g.active) // 800.4k
-		g.layersChanged()                 // a view lists the players from the active one
-		g.turn++
-		g.players[g.active].landsPlayed = 0
-		g.castThisTurn = g.castThisTurn[:0]
-		for _, id := range g.battlefield {
-			g.objects[id].goadedBy &^= 1 << g.active // 701.15a
-		}
+		g.beginTurn()
 		s = StepUntap
 	}
 	if s == StepDeclareBlockers && len(g.combat.attacks) == 0 {
