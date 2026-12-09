@@ -25,7 +25,7 @@ var basicLandTypes = []struct { //nolint:gochecknoglobals // a read-only table o
 
 // checkCommander checks the deck against the rules of a Commander deck (903.5), or, if it is a Brawl deck, those of a Commander deck as 903.12 modifies them (903.12a).
 func (r *run) checkCommander(brawl bool) {
-	identity := r.checkCommanders(brawl)
+	identity := r.checkCommanders()
 	r.checkCommanderSize(brawl)
 	if over := r.over(1, r.deck.Commanders, r.deck.Main); len(over) > 0 {
 		r.reportf("903.5b", over, "more than one card of a name")
@@ -38,35 +38,19 @@ func (r *run) checkCommander(brawl bool) {
 	}
 }
 
-// checkCommanders checks the commanders against 903.3 (903.12c in a Brawl deck), 702.124a and 702.124g, which is what the engine checks of them as a game starts, and returns their color identity (903.4),
-// the identities of two commanders together (702.124c).
-func (r *run) checkCommanders(brawl bool) model.Colors {
-	commanders := r.deck.Commanders
-	switch {
-	case len(commanders) == 0:
-		r.reportf("903.3", nil, "a Commander deck has a commander")
-	case len(commanders) > 2:
-		r.reportf("702.124g", distinct(commanders), "no more than two commanders")
+// checkCommanders reports the rule the commanders break (903.3, 903.12c, 702.124a, 702.124f, 702.124g, 702.124j, 702.124k), which the engine's check of them as a game starts has found,
+// and returns their color identity (903.4, 702.124c).
+func (r *run) checkCommanders() model.Colors {
+	if r.commanders != nil {
+		r.reportf(r.commanders.Rule, r.commanders.Cards, "%s", r.commanders.Err)
 	}
-	var identity model.Colors
-	for _, name := range distinct(commanders) {
-		v, ok := r.catalog.Card(name)
-		if !ok {
-			continue
-		}
-		identity |= v.ColorIdentity()
-		if len(commanders) <= 2 && !v.CanBeCommander(len(commanders) == 2, brawl) {
-			r.reportf("903.3", []string{name}, "%s can't be a commander", name)
+	var commanders []model.CopiableValues
+	for _, name := range distinct(r.deck.Commanders) {
+		if v, ok := r.catalog.Card(name); ok {
+			commanders = append(commanders, v)
 		}
 	}
-	if len(commanders) == 2 {
-		a, aOK := r.catalog.Card(commanders[0])
-		b, bOK := r.catalog.Card(commanders[1])
-		if aOK && bOK && !model.CanBeCommandersTogether(a, b) {
-			r.reportf("702.124a", distinct(commanders), "no partner ability lets %s and %s be commanders together", commanders[0], commanders[1])
-		}
-	}
-	return identity
+	return model.CommanderColorIdentity(commanders...)
 }
 
 // checkCommanderSize checks that the deck has exactly as many cards as its format's decks have, its commanders included (903.5a, 702.124b, 903.12d).

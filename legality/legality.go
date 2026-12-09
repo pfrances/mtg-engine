@@ -1,7 +1,7 @@
 // Package legality checks a deck against the deck construction rules of a format before a game starts (100.2, 100.4, 903.5, 903.12).
 // It sits outside the engine, which plays any decks it is given: the engine imports nothing of it.
 //
-// A commander that is a planeswalker (903.12c), a Vehicle or a Spacecraft is not handled yet, nor is hybrid mana in a color identity (the model has no hybrid mana in a mana cost),
+// A commander that is a Vehicle or a Spacecraft is not handled yet (#157), nor is hybrid mana in a color identity (the model has no hybrid mana in a mana cost),
 // nor are the interchangeable names of a card that has them (201.3).
 //
 // The card list of a format with one (banned, restricted, not legal) is not in the Comprehensive Rules: it is the format's own, and comes from a snapshot of Scryfall's card legalities checked in as legalities.json, which `task legality` refreshes (see [Format.Key]).
@@ -10,6 +10,7 @@
 package legality
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -123,10 +124,12 @@ func check(f Format, d Deck, catalog *engine.Catalog, l legalities) ([]Violation
 	if game == 0 {
 		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrNoFormat)
 	}
-	if game == engine.FormatNoCommander && len(d.Commanders) > 0 {
+	commanders := engine.CheckCommanders(game, d.Commanders, catalog)
+	if errors.Is(commanders, engine.ErrCommandersNotAllowed) {
 		return nil, fmt.Errorf("checking a deck of format %d: %w", f, engine.ErrCommandersNotAllowed)
 	}
 	r := &run{deck: d, catalog: catalog}
+	r.commanders, _ = errors.AsType[*engine.CommanderError](commanders) // its other errors are the unknown cards, which reportUnknown reports
 	r.reportUnknown()
 	switch f {
 	case Constructed, Standard, Pioneer, Modern, Legacy, Vintage, Pauper:
@@ -144,8 +147,10 @@ func check(f Format, d Deck, catalog *engine.Catalog, l legalities) ([]Violation
 
 // run is a check of a deck.
 type run struct {
-	deck       Deck
-	catalog    *engine.Catalog
+	deck    Deck
+	catalog *engine.Catalog
+	// commanders is the rule the engine's check of the deck's commanders found them to break; nil if none.
+	commanders *engine.CommanderError
 	violations []Violation
 }
 

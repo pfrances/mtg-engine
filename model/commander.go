@@ -42,11 +42,6 @@ func (v *CopiableValues) CommanderRuleBroken(paired, brawl bool) string {
 	return DesignationRule(brawl)
 }
 
-// CanBeCommander reports whether the card may be a player's commander; see [CopiableValues.CommanderRuleBroken].
-func (v *CopiableValues) CanBeCommander(paired, brawl bool) bool {
-	return v.CommanderRuleBroken(paired, brawl) == ""
-}
-
 // isLegendaryBackground reports whether the card is a legendary Background enchantment card (702.124k).
 func (v *CopiableValues) isLegendaryBackground() bool {
 	return v.Supertypes.Has(SupertypeLegendary) && v.Types.Has(CardTypeEnchantment) && v.Subtypes.Has(SubtypeBackground)
