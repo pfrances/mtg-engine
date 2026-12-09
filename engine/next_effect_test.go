@@ -9,7 +9,7 @@ import (
 
 // TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp checks that a resolution whose effect is for the next occurrence only (model.Next), and has modifications, no rules,
 // or a rule that nothing ends it by, is a bug in the card, which Create panics at: no code would ever end it before its point does. That includes a [model.DoesntUntap] about
-// permanents that no list names (611.2c): the first untap step of any of their controllers would use it up for all of them (#123, Frost Breath). The style guide forbids a panic
+// permanents that no list names: they are read as the rule applies, so no untap step has permanents of its own to use it up for (#123, Frost Breath). The style guide forbids a panic
 // but for a bug nothing could have prevented (#121, ADR 0001), and no card of the catalog is wrong this way, so only a direct call reaches it.
 func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *testing.T) {
 	t.Parallel()

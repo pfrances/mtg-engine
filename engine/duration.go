@@ -60,6 +60,9 @@ type moment struct {
 	turn int
 	// effect is the effect used, at momentUsedUp.
 	effect effectID
+	// objects are, at momentUsedUp, the objects the occurrence used the effect for, of the [model.TheseObjects] of its rules: an untap step uses it for the permanents of its active player (502.3).
+	// nil is the whole effect, as a spell uses it (611.2f).
+	objects []ObjectID
 }
 
 type momentKind int
@@ -96,8 +99,13 @@ func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p
 // batchCloses is a batch of events closing, as the game settles (611.2b).
 func batchCloses() moment { return moment{kind: momentBatchCloses} }
 
-// usedUp is the effect e having applied to the occurrence it is for (611.2f, 502.3).
+// usedUp is the effect e having applied to the occurrence it is for, which uses all of it (611.2f).
 func usedUp(e effectID) moment { return moment{kind: momentUsedUp, effect: e} }
+
+// usedUpFor is the effect e having applied to the occurrence it is for, which uses it for the objects alone (502.3).
+func usedUpFor(e effectID, objects []ObjectID) moment {
+	return moment{kind: momentUsedUp, effect: e, objects: objects}
+}
 
 // at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([Game.endAt] decides what that does).
 func (d duration) at(m moment) bool {
@@ -131,11 +139,13 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 
 // endAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
-// by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does),
+// by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does;
+// one used for some of its objects alone ends for those, and goes on for the others, [effect.restOf]),
 // and by its player leaving the game if it gives them control of objects (800.4a, momentLeftGame): what it gave goes back at once.
 // A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
 // The layers read no designation, so the end of one doesn't tell them.
-// It removes an effect whole and never changes one, so every effect it ends starts a new generation, like every effect created ([Game.layersChanged]).
+// It removes an effect whole and never changes one: what is left of an effect used up for some of its objects is a new effect, which takes its place.
+// Every effect it ends starts a new generation, like every effect created ([Game.layersChanged]).
 // It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (closeBatch, leave's bracket,
 // the cleanup step's) makes the bracket join that batch.
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
@@ -148,9 +158,9 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 //   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
 //     That can't leave what [Game.summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
 //     a Matching included (611.2c), so only an effect that combines modifications with such a rule or replacement and lasts until the end of the game could. No catalog card does.
-//   - It drops an effect whole, never a part of one, which keeps the ids of the rules of an effect stable: a permission cast through and the number of spells cast through it name them ([ruleRef]).
-//     TODO(#123): ending a part by itself (611.2c, "determined independently") comes with the first card that has a live part beside a dead one,
-//     and then needs rule ids that stay stable as parts are pruned.
+//   - It drops an effect whole, never a part of one: a part whose objects have all ceased to exist applies to nothing, so it may stay with the parts that still apply (611.2c).
+//     Only being used up ends a part by itself, and what is left of the effect is then a new effect with an id of its own, whose rules may have other places among its rules:
+//     a [ruleRef], which names a rule by its effect and its place (a permission cast through, and the number of spells cast through it), never names one of the new effect's by an old ref.
 //   - It assumes that every object a resolution modifies is a permanent, whose last known information is a snapshot taken as it leaves ([Game.takeOut]):
 //     a gone object of another zone has its characteristics computed from the effects each time they are read. A resolution's effect on cards of a graveyard, a hand or exile
 //     would change their last known information after the fact (608.2h), so it must snapshot first. Nothing in the catalog does.
@@ -163,6 +173,9 @@ func (g *Game) endAt(m moment) {
 	}
 	g.beginSimultaneous()
 	defer g.endSimultaneous()
+	if m.kind == momentUsedUp && m.objects != nil && g.useUpFor(m.effect, m.objects) {
+		return
+	}
 	if m.kind == momentBatchCloses {
 		var dropped bool
 		g.effects, dropped = compact(g.effects, g.noneLeft)
@@ -193,6 +206,47 @@ func (g *Game) endAt(m moment) {
 		g.layersChanged()
 	}
 	g.designations, _ = compact(g.designations, func(d *designation) bool { return d.until.at(m) })
+}
+
+// useUpFor ends the effect for the next occurrence only that has the id, for the objects an occurrence used it for, and reports whether something is left of it:
+// it then puts what is left of it ([effect.restOf]) in its place, as a new effect with an id of its own, and the layers are told. It reports false, and changes nothing, if nothing is left, which [Game.endAt] then ends whole.
+func (g *Game) useUpFor(id effectID, used []ObjectID) bool {
+	for i := range g.effects {
+		if e := &g.effects[i]; e.id == id && e.until.next {
+			rest, ok := e.restOf(used)
+			if ok {
+				g.effectsMade++
+				rest.id = effectID(g.effectsMade)
+				g.effects[i] = rest
+				g.layersChanged()
+			}
+			return ok
+		}
+	}
+	return false
+}
+
+// restOf returns what is left of the effect once an occurrence has used it up for the objects (611.2c: the objects each part applies to are determined independently):
+// an effect with the timestamp of the effect (613.7b) and no id yet, whose rules are about the objects of their [model.TheseObjects]
+// that weren't used: those that have ceased to exist go with the effect, which the 400.7 sweep of [Game.endAt] drops once none is left. A rule about other objects, which the occurrence didn't use, is left as it is. ok is false if no rule is left.
+// An effect for the next occurrence only has rules alone ([Game.create]), so the rest has nothing else.
+// Its slices are its own: the effect's are shared with the clones of the game ([Game.Clone]).
+func (e *effect) restOf(used []ObjectID) (rest effect, ok bool) {
+	var rules []model.ScopedRulesMod
+	for _, r := range e.rules {
+		if these, isThese := r.Scope.(model.TheseObjects); isThese {
+			left := slices.DeleteFunc(slices.Clone(these), func(id ObjectID) bool { return slices.Contains(used, id) })
+			if len(left) == 0 {
+				continue
+			}
+			r.Scope = left
+		}
+		rules = append(rules, r)
+	}
+	if len(rules) == 0 {
+		return effect{}, false
+	}
+	return effect{timestamp: e.timestamp, source: e.source, you: e.you, rules: rules, until: e.until}, true
 }
 
 // noneLeft reports whether nothing is left of the effect: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, every rule is about objects that have,

@@ -567,13 +567,13 @@ func (g *Game) untap(p PlayerID) {
 	var buf [32]rulesEffect
 	rules := rulesOf[model.DoesntUntap](g, g.rulesEffectsInto(buf[:0]))
 	var untapping []ObjectID
-	var used []effectID // the effects of resolutions that kept one of p's permanents from untapping, each once
+	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
 	for _, id := range g.permanentsControlledBy(p) {
 		untaps := true
 		for r := range g.keepingTapped(rules, id, p) {
 			untaps = false
-			if r.ref.origin == originEffect && !slices.Contains(used, r.ref.effect) {
-				used = append(used, r.ref.effect)
+			if r.ref.origin == originEffect {
+				used = usedOn(used, r.ref.effect, id)
 			}
 		}
 		if untaps {
@@ -586,11 +586,10 @@ func (g *Game) untap(p PlayerID) {
 		g.setTapped(id, false)
 	}
 	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
-	// A skipped untap step doesn't call untap, so it uses nothing (614.10a).
-	// TODO(#123): an effect about permanents of several players is used up by the first of their untap steps. Frost Breath, "Those creatures don't untap during their controller's next untap step",
-	// needs the part about the others' permanents made a new effect when it is used up, which comes with that card.
-	for _, e := range used {
-		g.endAt(usedUp(e)) // every effect that kept one from untapping ends in this step, as those that keep an exerted permanent from untapping do (701.43b, by analogy)
+	// An effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
+	// and goes on for the others until their controllers' next untap steps. A skipped untap step doesn't call untap, so it uses nothing (614.10a).
+	for _, u := range used {
+		g.endAt(usedUpFor(u.effect, u.objects)) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
 	}
 }
 
@@ -724,4 +723,22 @@ func (g *Game) inAPNAPOrder() []PlayerID {
 		}
 	}
 	return players
+}
+
+// effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.
+type effectUse struct {
+	effect  effectID
+	objects []ObjectID
+}
+
+// usedOn returns the uses with the effect used for the permanent too.
+func usedOn(used []effectUse, e effectID, id ObjectID) []effectUse {
+	i := slices.IndexFunc(used, func(u effectUse) bool { return u.effect == e })
+	if i < 0 {
+		return append(used, effectUse{effect: e, objects: []ObjectID{id}})
+	}
+	if !slices.Contains(used[i].objects, id) {
+		used[i].objects = append(used[i].objects, id)
+	}
+	return used
 }
