@@ -79,10 +79,10 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 		{
 			name: "rule_of_an_effect",
 			a: func(_ *testing.T, b *board) {
-				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creature(b.bears), Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorWhite)}}}})
+				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creature(b.bears), Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}}}}})
 			},
 			b: func(_ *testing.T, b *board) {
-				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creature(b.bears), Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorBlue)}}}})
+				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creature(b.bears), Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorBlue)}}}}})
 			},
 		},
 		{

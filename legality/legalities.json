@@ -279,6 +279,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Champion of Lambholt": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Charix, the Raging Isle": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -454,6 +464,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dauthi Horror": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -1539,6 +1559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Silhana Ledgewalker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Silver Surfer, Galactus's Herald": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1608,6 +1638,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Soltari Foot Soldier": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Sophina, Spearsage Deserter": {
 		"commander": "legal",

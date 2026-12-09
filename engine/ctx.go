@@ -20,7 +20,13 @@ type view struct {
 var _ model.View = (*view)(nil)
 
 func (g *Game) view(source ObjectID, you PlayerID) *view {
-	return &view{g: g, source: source, you: you}
+	v := g.viewValue(source, you)
+	return &v
+}
+
+// viewValue is [Game.view] as a value, for what keeps many of them and allocates none (the rules of combat in force, [combatRule]).
+func (g *Game) viewValue(source ObjectID, you PlayerID) view {
+	return view{g: g, source: source, you: you}
 }
 
 // viewOf returns the game as the spell or ability on the stack sees it.
@@ -98,7 +104,24 @@ func (v *view) Object(id ObjectID) model.Object {
 	if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
 		return v.g.objectIn(id, *v.table[i].c, v.table[i].st) // the row in the state it is computed in
 	}
-	return v.g.objectWith(id, v.g.characteristics(id))
+	return v.g.objectOf(id)
+}
+
+// objectOf returns the object as a card sees it, with the characteristics it has.
+func (g *Game) objectOf(id ObjectID) model.Object { return g.objectWith(id, g.characteristics(id)) }
+
+// inScope reports whether the object is one the scope of a rule is about, read from the view (611.2c, third sentence; 611.3a): every object for a nil scope, the objects of a [model.TheseObjects],
+// and for a [model.Matching] the objects in its zones ([zonesOf]) that match its filter, seen from the source of the view, for its "you".
+func (v *view) inScope(s model.Scope, o model.Object) bool {
+	switch s := s.(type) {
+	case nil:
+		return true
+	case model.TheseObjects:
+		return slices.Contains(s, o.ID)
+	case model.Matching:
+		return zonesOf(s).Has(o.Zone) && s.Filter.Matches(v, o)
+	}
+	return false
 }
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).

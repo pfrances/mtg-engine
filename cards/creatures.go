@@ -98,11 +98,15 @@ func boggartBrute() *model.OracleCard {
 	})
 }
 
-// Infect. Blighted Agent can't be blocked.
+// Infect. This creature can't be blocked.
 func blightedAgent() *model.OracleCard {
 	return creatureCard(model.CopiableValues{
 		Name: "Blighted Agent", ManaCost: cost(1, blue), Subtypes: model.ListOf(phyrexian, human, rogue),
-		Keywords: keywords(model.KeywordInfect), Restrictions: model.NewRestrictionSet(model.RestrictionCantBeBlocked), Power: 1, Toughness: 1,
+		Oracle:   "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nThis creature can't be blocked.",
+		Keywords: keywords(model.KeywordInfect), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: this()}, Mod: model.CantBeBlocked{}}}}},
+		},
 	})
 }
 
@@ -114,9 +118,10 @@ func skrelvDefectorMite() *model.OracleCard {
 		Name: "Skrelv, Defector Mite", ManaCost: cost(0, white), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 		Oracle: "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nSkrelv can't block.\n{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn. ({W/P} can be paid with either {W} or 2 life.)",
 		Types:  model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(phyrexian, "Mite"),
-		Restrictions: model.NewRestrictionSet(model.RestrictionCantBlock), Power: 1, Toughness: 1,
+		Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
 			model.Toxic(1),
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: this()}, Mod: model.CantBlock{}}}}},
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.ManaCost{Phyrexian: model.Mana{white: 1}}, Tap: true},
 				Effect: model.On(model.TargetPermanent(another(creatureYouControl())), func(ctx model.Ctx, targets []model.ObjectID) {
@@ -124,7 +129,7 @@ func skrelvDefectorMite() *model.OracleCard {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{
 						Objects: model.TheseObjects(targets),
 						Mods:    []model.Mod{model.GrantAbility{Ability: model.Toxic(1)}, model.GrantAbility{Ability: model.HexproofFrom(color)}},
-						Rules:   []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlockedBy{Colors: model.NewColors(color)}}},
+						Rules:   []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(color)}}}},
 					})
 				}),
 			},

@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"fmt"
 	"testing"
 
 	"mtg-engine/cards"
@@ -340,6 +341,102 @@ func BenchmarkGame(b *testing.B) {
 			b.ReportMetric(float64(total.cloneActs)/games, "cloneActs/game")
 			b.ReportMetric(float64(total.answers)/games, "answers/game")
 			b.ReportMetric(float64(total.refusedCasts)/games, "refusedCasts/game")
+		})
+	}
+}
+
+// BenchmarkActionsWithAnthemAndEvasion lists what player 0 can do, once a permanent has been tapped, on the board of [BenchmarkCharacteristics]
+// where player 1 also controls Glorious Anthem (a static ability that applies in a layer), a second Serra Angel, Boggart Brute, Blighted Agent and Skrelv, Defector Mite,
+// and player 0 holds seven cards with mana to cast some: every card in hand meets every keyword and static ability that says something about blocking.
+func BenchmarkActionsWithAnthemAndEvasion(b *testing.B) {
+	g := newBenchBoard(b)
+	for _, name := range []string{"Glorious Anthem", "Serra Angel", "Boggart Brute", "Blighted Agent", "Skrelv, Defector Mite"} {
+		engine.PutOntoBattlefield(g, 1, name)
+	}
+	engine.PutInHand(g, 0, "Grizzly Bears", "Serra Angel", "Swords to Plowshares", "Rout", "Island", "Hill Giant", "Llanowar Elves")
+	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, engine.ColorGreen)
+	land := g.Permanents(0)[0]
+	if len(g.Actions(0)) == 0 {
+		b.Fatal("Actions(0) is empty, want at least a pass")
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		engine.Tap(g, land)
+		g.Actions(0)
+	}
+}
+
+// BenchmarkDeclareBlockers has player 1 declare blockers against player 0's attackers, in a two-player game with Glorious Anthem under player 0:
+// a clone of the game at the declare attackers step declares the attack (which has the game find who can block, 509.1), and player 1 declares four blocks of eight possible,
+// or two of four. Its sizes are the number of attackers and of creatures that can block: 8 against 8, and 4 against 4 (BenchmarkClone measures what cloning costs).
+func BenchmarkDeclareBlockers(b *testing.B) {
+	for _, test := range []struct {
+		size      int
+		attackers []string
+		blockers  []string
+		// blocks are the declared blocks, each the index of a blocker and of the attacker it blocks.
+		blocks [][2]int
+	}{
+		{
+			8,
+			[]string{"Serra Angel", "Serra Angel", "Boggart Brute", "Boggart Brute", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Blighted Agent"},
+			[]string{"Giant Spider", "Giant Spider", "Vampire Nighthawk", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Skrelv, Defector Mite"},
+			// A Vampire Nighthawk on a Serra Angel, two Grizzly Bears on a Boggart Brute, a Giant Spider on a Grizzly Bears.
+			[][2]int{{2, 0}, {3, 2}, {4, 2}, {0, 4}},
+		},
+		{
+			4,
+			[]string{"Serra Angel", "Boggart Brute", "Grizzly Bears", "Blighted Agent"},
+			[]string{"Vampire Nighthawk", "Giant Spider", "Grizzly Bears", "Skrelv, Defector Mite"},
+			[][2]int{{0, 0}, {1, 2}},
+		},
+	} {
+		b.Run(fmt.Sprintf("%dx%d", test.size, test.size), func(b *testing.B) {
+			engine.UncheckedLayerCache(b)
+			cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Catalog: mustCatalog(b)}
+			for p := range cfg.Players {
+				cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+			}
+			g, err := startGame(b, cfg, engine.NewGameWithoutOpeningHands)
+			if err != nil {
+				b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
+			}
+			engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
+			var attacks []engine.Attack
+			for _, name := range test.attackers {
+				attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, name), Defender: 1})
+			}
+			var blocking []engine.ObjectID
+			for _, name := range test.blockers {
+				blocking = append(blocking, engine.PutOntoBattlefield(g, 1, name))
+			}
+			passAll(g) // upkeep
+			passAll(g) // draw
+			passAll(g) // precombat main
+			passAll(g) // beginning of combat
+			if got := g.Step(); got != engine.StepDeclareAttackers {
+				b.Fatalf("Step() = %v, want %v", got, engine.StepDeclareAttackers)
+			}
+			var blocks []engine.Block
+			for _, bl := range test.blocks {
+				blocks = append(blocks, engine.Block{Blocker: blocking[bl[0]], Attacker: attacks[bl[1]].Attacker})
+			}
+			declare := func() error {
+				c := g.Clone()
+				if err := c.DeclareAttackers(0, attacks); err != nil {
+					return err
+				}
+				passAll(c)
+				return c.DeclareBlockers(1, blocks)
+			}
+			if err := declare(); err != nil {
+				b.Fatalf("declaring %d attackers and the blocks %+v returned unexpected error: %v", len(attacks), blocks, err)
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = declare()
+			}
 		})
 	}
 }

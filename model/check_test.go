@@ -663,7 +663,7 @@ func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhi
 }
 
 // TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet checks (issue 121) that a card is rejected when a static ability that modifies characteristics has a scope
-// that isn't a Matching (611.3a), a rule about blocking (509.1b), or a modification of control (613.1b): the engine doesn't apply
+// that isn't a Matching (611.3a), or a modification of control (613.1b): the engine doesn't apply
 // them yet, and a card that has one must not be played with it silently dropped.
 func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 	t.Parallel()
@@ -684,10 +684,6 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 		{name: "matching", card: layered(model.Continuous{Objects: model.Matching{}, Mods: anthem})},
 		{name: "these_objects", card: layered(model.Continuous{Objects: model.TheseObjects{1}, Mods: anthem}), wantErr: true},
 		{name: "no_objects", card: layered(model.Continuous{Mods: anthem}), wantErr: true},
-		{
-			name: "rule_about_blocking", wantErr: true,
-			card: layered(model.Continuous{Objects: model.Matching{}, Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}}),
-		},
 		{name: "gain_control", card: layered(model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GainControl{}}})},
 	}
 	for _, tc := range tests {
@@ -703,7 +699,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 
 // TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword each instance of which is an ability as a bit (702.1), or a keyword with a parameter without it or with none; a mana ability whose cost
-// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule with a scope; a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
+// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or the hand size with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
 // doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
 // a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
 // and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
@@ -770,7 +766,16 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_hexproof_from_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHexproofFrom)}}}}), wantErr: true},
 		{name: "cost_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: anyCost}))},
 		{name: "cost_rule_without_spells", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpellCostEffect{Generic: 1}})), wantErr: true},
-		{name: "rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},
+		{name: "cost_rule_with_a_scope_its_filter_says_instead", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: anyCost})), wantErr: true},
+		{name: "hand_size_rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.NoMaximumHandSize{}})), wantErr: true},
+		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},
+		{name: "blocking_rule_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBeBlocked{}}))},
+		{name: "blocking_rule_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}}}))},
+		{name: "blocking_rule_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantBlock{}})), wantErr: true},
+		{name: "blocking_rule_of_its_source_with_zones", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneBattlefield), Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}})), wantErr: true},
+		{name: "blocking_rule_of_the_creatures_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneGraveyard), Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBlock{}})), wantErr: true},
+		{name: "minimum_of_one_blocker", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MinimumBlockers{N: 1}})), wantErr: true},
+		{name: "minimum_of_two_blockers", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MinimumBlockers{N: 2}}))},
 		{name: "grant_of_an_activated_ability", card: artifact(grants(activated))},
 		{name: "grant_of_a_mana_ability", card: artifact(grants(mana))},
 		{name: "grant_of_a_rule", card: artifact(grants(ruling(model.ScopedRulesMod{Mod: anyCost})))},

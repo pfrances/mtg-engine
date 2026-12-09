@@ -86,7 +86,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 		return g.before
 	}
 	b := &beforeEvent{battlefield: slices.Clone(g.battlefield)}
-	for _, s := range g.staticsInForce() {
+	for s := range g.staticsInForce() {
 		for _, r := range s.s.replacements {
 			if r, ok := r.(model.Replacement); ok {
 				if r.This {
@@ -172,7 +172,7 @@ type eventReplacement[E any] struct {
 // in the order the permanents that have them entered. A permanent that has lost its abilities has none (613.1f).
 func staticEventReplacements[E any](g *Game, of func(model.ReplacementEffect) (model.EventReplacement[E], bool)) []eventReplacement[E] {
 	var rs []eventReplacement[E]
-	for _, s := range g.staticsInForce() {
+	for s := range g.staticsInForce() {
 		for _, r := range s.s.replacements {
 			if r, ok := of(r); ok {
 				rs = append(rs, eventReplacement[E]{r: r, source: s.holder, you: g.controller(s.holder)})

@@ -438,6 +438,7 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.bits(uint64(f.ExcludedSupertypes))
 	w.list(f.Subtypes)
 	w.list(f.ExcludedSubtypes)
+	w.bits(uint64(f.Colors))
 	w.bits(uint64(f.Keywords))
 	w.bits(uint64(f.ExcludedKeywords))
 	w.flag(f.Token)
@@ -725,9 +726,15 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.LandPermission:
 		w.text("landPermission")
 		w.num(int(m.From))
-	case model.CantBeBlockedBy:
-		w.text("cantBeBlockedBy")
-		w.bits(uint64(m.Colors))
+	case model.CantBeBlocked:
+		w.text("cantBeBlocked")
+		w.filter(&m.By)
+	case model.CantBlock:
+		w.text("cantBlock")
+		w.filter(&m.Attackers)
+	case model.MinimumBlockers:
+		w.text("minimumBlockers")
+		w.num(m.N)
 	case model.SpellCostEffect:
 		w.text("spellCostEffect")
 		w.num(m.Generic)

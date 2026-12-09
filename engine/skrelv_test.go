@@ -282,7 +282,7 @@ func TestRule509_1b_TwoEffectsThatMakeACreatureUnblockableByColorsStopBothColors
 			t.Parallel()
 
 			g, target := mustResolveSkrelv(t, G, "Grizzly Bears")
-			engine.Create(g, target, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{target}, Mod: model.CantBeBlockedBy{Colors: model.NewColors(model.ColorRed)}}}})
+			engine.Create(g, target, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{target}, Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorRed)}}}}})
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)

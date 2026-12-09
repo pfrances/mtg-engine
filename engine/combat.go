@@ -18,8 +18,8 @@ var ErrCantAttack = errors.New("permanent can't attack")
 var ErrNotDefending = errors.New("not a defending player")
 
 // ErrCantBlock is returned when a declaration of blockers names a permanent that can't block: one that isn't an untapped creature, or that's declared twice,
-// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a) or that a restriction keeps it from blocking, such as flying (509.1b),
-// or alone when the creature has menace (702.111b).
+// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a) or that a restriction in force keeps it from blocking (509.1b), such as flying (702.9b),
+// or too few creatures block an attacker with a minimum, such as menace (702.111b).
 var ErrCantBlock = errors.New("permanent can't block that")
 
 // DamageStep tells the combat damage steps apart: when an attacking or blocking creature has first strike or double strike as the combat damage step begins,
@@ -224,12 +224,13 @@ func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
 func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
+	in := g.combatRulesInForce()
 	for i, b := range blocks {
 		perm := g.permanentControlledBy(p, b.Blocker)
 		if perm == nil {
 			return fmt.Errorf("blocking with %d: %w", b.Blocker, ErrNoSuchPermanent)
 		}
-		if !g.canBlock(b.Blocker) {
+		if !g.isUntappedCreature(b.Blocker) {
 			return fmt.Errorf("blocking with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 506.3, 509.1a
 		}
 		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
@@ -238,79 +239,72 @@ func (g *Game) checkBlocks(p PlayerID, blocks []Block) error {
 		if !slices.ContainsFunc(g.combat.attacks, func(a Attack) bool { return a.Attacker == b.Attacker && a.Defender == p }) {
 			return fmt.Errorf("blocking %d with %s: %w", b.Attacker, g.Name(b.Blocker), ErrCantBlock) // 802.4a
 		}
-		if !g.canBlockAttacker(b.Blocker, b.Attacker) {
+		if !in.mayBlock(g.objectOf(b.Blocker), g.objectOf(b.Attacker)) {
 			return fmt.Errorf("blocking %s with %s: %w", g.Name(b.Attacker), g.Name(b.Blocker), ErrCantBlock) // 509.1b
 		}
 	}
-	for _, b := range blocks {
+	for i, b := range blocks {
+		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Attacker == b.Attacker }) {
+			continue // counted with the first creature that blocks it
+		}
 		n := 0
 		for _, o := range blocks {
 			if o.Attacker == b.Attacker {
 				n++
 			}
 		}
-		if n < g.minBlockers(b.Attacker) {
-			return fmt.Errorf("blocking %s with too few creatures: %w", g.Name(b.Attacker), ErrCantBlock) // 702.111b
+		if n < in.minimumBlockers(g.objectOf(b.Attacker)) {
+			return fmt.Errorf("blocking %s with too few creatures: %w", g.Name(b.Attacker), ErrCantBlock) // 509.1b, 702.111b
 		}
 	}
 	return nil
 }
 
 // blockingPlayers returns the players attacked this combat who can block one of the creatures attacking them, so have a declaration of blockers to choose,
-// in APNAP order (101.4, 802.4).
+// in APNAP order (101.4, 802.4). The rules of combat in force are collected once for all of them.
 func (g *Game) blockingPlayers() []PlayerID {
 	var players []PlayerID
+	in := g.combatRulesInForce()
 	for i := PlayerID(1); i < g.playerCount(); i++ {
 		p := (g.active + i) % g.playerCount()
-		if g.inGame(p) && g.canDeclareBlockers(p) {
+		if g.inGame(p) && g.canDeclareBlockers(&in, p) {
 			players = append(players, p)
 		}
 	}
 	return players
 }
 
-// canDeclareBlockers reports whether player p controls enough creatures able to block a creature attacking them to block it legally (509.1a, 509.1b, 702.111b).
-func (g *Game) canDeclareBlockers(p PlayerID) bool {
+// canDeclareBlockers reports whether player p controls enough creatures able to block a creature attacking them to block it legally (509.1a, 509.1b).
+// Each attacking creature and each creature that could block is read once.
+func (g *Game) canDeclareBlockers(in *combatRules, p PlayerID) bool {
+	permanents := g.permanentsControlledBy(p)
+	blockers := make([]model.Object, 0, len(permanents))
+	for _, id := range permanents {
+		if g.isUntappedCreature(id) {
+			blockers = append(blockers, g.objectOf(id))
+		}
+	}
 	for _, a := range g.combat.attacks {
 		if a.Defender != p {
 			continue
 		}
+		attacker := g.objectOf(a.Attacker)
 		n := 0
-		for _, id := range g.permanentsControlledBy(p) {
-			if g.canBlock(id) && g.canBlockAttacker(id, a.Attacker) {
+		for _, blocker := range blockers {
+			if in.mayBlock(blocker, attacker) {
 				n++
 			}
 		}
-		if n >= g.minBlockers(a.Attacker) {
+		if n >= in.minimumBlockers(attacker) {
 			return true
 		}
 	}
 	return false
 }
 
-// minBlockers returns the fewest creatures that can block the attacker: two for a creature with menace (702.111b), one otherwise.
-func (g *Game) minBlockers(attacker ObjectID) int {
-	if g.hasKeyword(attacker, KeywordMenace) {
-		return 2
-	}
-	return 1
-}
-
-// canBlockAttacker reports whether the restrictions on blocking let the creature block the attacker (509.1b):
-// a creature that can't be blocked can't be, nor can one by creatures of a color an effect names, and a creature with flying can be blocked only by creatures with flying or reach (702.9b, 702.17b).
-func (g *Game) canBlockAttacker(blocker, attacker ObjectID) bool {
-	if g.characteristics(attacker).restrictions.Has(RestrictionCantBeBlocked) {
-		return false
-	}
-	if g.unblockableBy(attacker)&g.colorsOf(blocker) != 0 {
-		return false // "can't be blocked by creatures of [color]"
-	}
-	return !g.hasKeyword(attacker, KeywordFlying) || g.hasKeyword(blocker, KeywordFlying) || g.hasKeyword(blocker, KeywordReach)
-}
-
-// canBlock reports whether the permanent is a creature able to block: an untapped one (509.1a) without a static ability saying it can't block (509.1b).
-func (g *Game) canBlock(id ObjectID) bool {
-	return g.isCreature(id) && !g.objects[id].tapped && !g.characteristics(id).restrictions.Has(RestrictionCantBlock)
+// isUntappedCreature reports whether the permanent is a creature that is untapped, as the creatures of the defending player that block are (509.1a).
+func (g *Game) isUntappedCreature(id ObjectID) bool {
+	return g.isCreature(id) && !g.objects[id].tapped
 }
 
 // beginDamageStep sets which combat damage step begins (510.4): the regular one after a first one, a first one if an attacking or blocking creature

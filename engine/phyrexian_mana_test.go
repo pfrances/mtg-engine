@@ -461,8 +461,8 @@ func TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates(t *testing.T) 
 
 const skrelv = "Skrelv, Defector Mite"
 
-// skrelvsAbility is the index of Skrelv's activated ability, after its toxic 1.
-const skrelvsAbility = 1
+// skrelvsAbility is the index of Skrelv's activated ability, after its toxic 1 and its static ability.
+const skrelvsAbility = 2
 
 // skrelvWithBears puts Skrelv, Defector Mite and Grizzly Bears under player 0's control, and returns Skrelv and the choices to activate its ability, targeting the Bears.
 func skrelvWithBears(g *engine.Game, life int) (engine.ObjectID, engine.CastChoices) {

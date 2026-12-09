@@ -1,5 +1,10 @@
 package model
 
+import (
+	"iter"
+	"math/bits"
+)
+
 // Keyword is a keyword ability (702); the catalog holds only the ones the engine applies.
 type Keyword int
 
@@ -46,6 +51,8 @@ const (
 	KeywordHexproofFrom
 	// KeywordWard is "Ward [cost]" (702.21a), a triggered ability: a [TriggeredAbility] says it is one, never a [KeywordSet].
 	KeywordWard
+	// KeywordShadow has the creature blocked only by creatures with shadow, and block only creatures with shadow (702.28).
+	KeywordShadow
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -55,6 +62,41 @@ func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
 const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard
+
+// Rules returns the rules of the game the keyword ability changes, a keyword being a static ability (113.3d, 604.1), each about the object that has it (a Scope of This):
+// flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b) and shadow's two restrictions (702.28b). It is nil for a keyword that changes none.
+// One instance is all it takes (702.9c, 702.28c, 702.111c), which a bit of a [KeywordSet] is. The slice is shared: the caller must not modify it.
+// A walk over every keyword in force asks for these once for each permanent that has one, on each question about the rules; building them anew costs 3 allocations a call,
+// for each keyword in force and each card a player could cast.
+func (k Keyword) Rules() []ScopedRulesMod {
+	switch k {
+	case KeywordFlying:
+		return flyingRules
+	case KeywordMenace:
+		return menaceRules
+	case KeywordShadow:
+		return shadowRules
+	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard:
+	}
+	return nil
+}
+
+// The rules of the keywords that change some, each about the creature that has it.
+var (
+	flyingRules = []ScopedRulesMod{{Scope: itself, Mod: CantBeBlocked{By: ObjectFilter{ExcludedKeywords: NewKeywordSet(KeywordFlying, KeywordReach)}}}} //nolint:gochecknoglobals // read-only, shared by every question
+	menaceRules = []ScopedRulesMod{{Scope: itself, Mod: MinimumBlockers{N: 2}}}                                                                         //nolint:gochecknoglobals // read-only, shared by every question
+	// shadowRules are 702.28b's two halves, each from the side of the creature with shadow, as a Scope of This needs: it can't be blocked by creatures without shadow,
+	// and a creature without shadow can't be blocked by it.
+	shadowRules = []ScopedRulesMod{ //nolint:gochecknoglobals // read-only, shared by every question
+		{Scope: itself, Mod: CantBeBlocked{By: ObjectFilter{ExcludedKeywords: NewKeywordSet(KeywordShadow)}}},
+		{Scope: itself, Mod: CantBlock{Attackers: ObjectFilter{ExcludedKeywords: NewKeywordSet(KeywordShadow)}}},
+	}
+	itself = Matching{Filter: ObjectFilter{This: true}} //nolint:gochecknoglobals // read-only, shared by every question
+)
+
+// KeywordsWithRules are the keywords whose [Keyword.Rules] aren't nil: the cheap filter of the walk over the keywords in force; a test checks that the two agree.
+const KeywordsWithRules KeywordSet = 1<<KeywordFlying | 1<<KeywordMenace | 1<<KeywordShadow
 
 // KeywordSet is a set of keyword abilities; its zero value is the empty set.
 type KeywordSet uint64
@@ -66,6 +108,17 @@ func NewKeywordSet(keywords ...Keyword) KeywordSet {
 		s |= 1 << k
 	}
 	return s
+}
+
+// All returns the keywords of the set, in the order of their values.
+func (s KeywordSet) All() iter.Seq[Keyword] {
+	return func(yield func(Keyword) bool) {
+		for ; s != 0; s &= s - 1 {
+			if !yield(Keyword(bits.TrailingZeros64(uint64(s)))) {
+				return
+			}
+		}
+	}
 }
 
 // Has reports whether the set holds the keyword, its bit alone: an object with hexproof from has hexproof for a filter ([ObjectFilter.Matches]), not for Has (702.11e).
@@ -89,16 +142,12 @@ func (s KeywordSet) withBases() KeywordSet {
 	return s
 }
 
-// Restriction is a static ability that restricts how a creature blocks or is blocked (509.1b), or whether a spell can be countered (113.6g), other than a keyword's; the catalog holds only the ones the engine applies.
+// Restriction is a static ability that restricts whether a spell can be countered (113.6g); the catalog holds only the ones the engine applies.
 type Restriction int
 
 const (
-	// RestrictionCantBeBlocked is "[this] can't be blocked".
-	RestrictionCantBeBlocked Restriction = iota + 1
-	// RestrictionCantBlock is "[this] can't block".
-	RestrictionCantBlock
 	// RestrictionCantBeCountered is "this spell can't be countered".
-	RestrictionCantBeCountered
+	RestrictionCantBeCountered Restriction = iota + 1
 )
 
 // RestrictionSet is a set of restrictions; its zero value is the empty set.

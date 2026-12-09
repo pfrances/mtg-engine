@@ -260,7 +260,7 @@ func drannithMagistrate() *model.OracleCard {
 }
 
 // Your opponents can't cast spells with even mana values. (Zero is even.)
-// Your opponents can't block with creatures with even mana values. (Left out.)
+// Your opponents can't block with creatures with even mana values.
 func voidWinnower() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Void Winnower", ManaCost: mana(9),
@@ -271,6 +271,13 @@ func voidWinnower() *model.OracleCard {
 				ManaValue: model.Always(model.Even()),
 				Text:      "Your opponents can't cast spells with even mana values.",
 			}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.Matching{Filter: anOpponentControls(model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeCreature),
+					Where: func(_ model.View, o model.Object) bool { return o.ManaValue()%2 == 0 },
+				})},
+				Mod: model.CantBlock{},
+			}}}},
 		},
 	})
 }
