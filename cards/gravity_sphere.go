@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// All creatures lose flying.
 func gravitySphere() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Gravity Sphere", model.CopiableValues{
 		Abilities: []model.Ability{

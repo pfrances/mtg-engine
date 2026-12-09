@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Hexproof
-// This creature can't be blocked except by creatures with flying.
 func silhanaLedgewalker() *model.OracleCard {
 	return creatureCard(face("Silhana Ledgewalker", model.CopiableValues{
 		Keywords: keywords(model.KeywordHexproof),

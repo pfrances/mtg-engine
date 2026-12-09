@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter.
-// Whenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card.
 func nornsDecree() *model.OracleCard {
 	return model.Permanent(face("Norn's Decree", model.CopiableValues{
 		Abilities: []model.Ability{

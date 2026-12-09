@@ -2,11 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flash
-// This spell can't be countered.
-// Whenever you cast a spell, choose up to one —
-// • Return target spell you don't control to its owner's hand.
-// • Return target nonland permanent to its owner's hand.
 func hullbreakerHorror() *model.OracleCard {
 	bounce := func(ctx model.Ctx, targets []model.ObjectID) { ctx.ReturnToHand(targets...) }
 	return model.Permanent(face("Hullbreaker Horror", model.CopiableValues{

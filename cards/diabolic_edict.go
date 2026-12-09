@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Target player sacrifices a creature.
 func diabolicEdict() *model.OracleCard {
 	return model.Instant(face("Diabolic Edict", model.CopiableValues{
 		Abilities: []model.Ability{

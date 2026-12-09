@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Toxic 1.
-// Whenever a creature you control becomes the target of a spell, target opponent gets a poison counter.
 func veneratedRotpriest() *model.OracleCard {
 	return model.Permanent(face("Venerated Rotpriest", model.CopiableValues{
 		Abilities: []model.Ability{

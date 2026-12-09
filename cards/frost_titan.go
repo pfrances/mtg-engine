@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever this creature becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.
-// Whenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step.
-// (Commander 2014.)
 func frostTitan() *model.OracleCard {
 	freeze := model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
 		ctx.Tap(targets...)

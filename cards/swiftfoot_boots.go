@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Equipped creature has hexproof and haste.
-// Equip {1}.
 func swiftfootBoots() *model.OracleCard {
 	return model.Permanent(face("Swiftfoot Boots", model.CopiableValues{
 		Abilities: []model.Ability{

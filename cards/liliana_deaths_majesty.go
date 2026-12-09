@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// +1: Create a 2/2 black Zombie creature token. Mill two cards.
-// −3: Return target creature card from your graveyard to the battlefield. That creature is a black Zombie in addition to its other colors and types.
-// −7: Destroy all non-Zombie creatures.
 func lilianaDeathsMajesty() *model.OracleCard {
 	zombie := model.ListOf("Zombie")
 	return model.PartlyWired(model.Permanent(face("Liliana, Death's Majesty", model.CopiableValues{
@@ -23,7 +20,6 @@ func lilianaDeathsMajesty() *model.OracleCard {
 	})), "the creature its −3 returns being black in addition to its other colors: the engine has no color-changing effect (#136)")
 }
 
-// zombieToken is the Zombie token: a 2/2 black Zombie creature token.
 func zombieToken() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Zombie Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie"),

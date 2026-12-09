@@ -4,8 +4,6 @@ import "mtg-engine/model"
 
 const friendsForever = "Friends forever" // the [text] of the "partner—[text]" abilities (702.124i) of the pair of Friends forever cards
 
-// First strike, menace, trample
-// Partner (You can have two commanders if both have partner.)
 func rograkhSonOfRohgahh() *model.OracleCard {
 	return creatureCard(face("Rograkh, Son of Rohgahh", model.CopiableValues{
 		Keywords: keywords(model.KeywordFirstStrike, model.KeywordMenace, model.KeywordTrample),
@@ -13,9 +11,6 @@ func rograkhSonOfRohgahh() *model.OracleCard {
 	}))
 }
 
-// Flying
-// Whenever an opponent casts a spell, put a +1/+1 counter on Ishai.
-// Partner (You can have two commanders if both have partner.)
 func ishaiOjutaiDragonspeaker() *model.OracleCard {
 	return creatureCard(face("Ishai, Ojutai Dragonspeaker", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),
@@ -28,9 +23,6 @@ func ishaiOjutaiDragonspeaker() *model.OracleCard {
 	}))
 }
 
-// Partner with Sylvia Brightspear (When this creature enters, target player may put Sylvia into their hand from their library, then shuffle.)
-// Flying, haste
-// Knights your team controls have flying and haste.
 func khorvathBrightflame() *model.OracleCard {
 	return creatureCard(face("Khorvath Brightflame", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying, model.KeywordHaste),
@@ -42,9 +34,6 @@ func khorvathBrightflame() *model.OracleCard {
 	}))
 }
 
-// Partner with Khorvath Brightflame (When this creature enters, target player may put Khorvath into their hand from their library, then shuffle.)
-// Double strike
-// Dragons your team controls have double strike.
 func sylviaBrightspear() *model.OracleCard {
 	return creatureCard(face("Sylvia Brightspear", model.CopiableValues{
 		Keywords: keywords(model.KeywordDoubleStrike),
@@ -86,9 +75,6 @@ func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
 	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
 }
 
-// Haste
-// Whenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with "{2}, Sacrifice this artifact: Draw a card.")
-// Partner—Friends forever (You can have two commanders if both have this ability.)
 func elmarUlvenwaldInformant() *model.OracleCard {
 	return model.PartlyWired(creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
@@ -96,9 +82,6 @@ func elmarUlvenwaldInformant() *model.OracleCard {
 	})), "its triggered ability: the engine counts no spells cast this turn and has no Clue token (701.16, #91)")
 }
 
-// Menace
-// Whenever Sophina, Spearsage Deserter attacks, investigate once for each nontoken attacking creature. (To investigate, create a Clue token. It's an artifact with "{2}, Sacrifice this artifact: Draw a card.")
-// Partner—Friends forever (You can have two commanders if both have this ability.)
 func sophinaSpearsageDeserter() *model.OracleCard {
 	return model.PartlyWired(creatureCard(face("Sophina, Spearsage Deserter", model.CopiableValues{
 		Keywords: keywords(model.KeywordMenace),

@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying.
-// If you would proliferate, proliferate twice instead.
-// {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal.
 func tekuthalInquiryDominus() *model.OracleCard {
 	return model.Permanent(face("Tekuthal, Inquiry Dominus", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),

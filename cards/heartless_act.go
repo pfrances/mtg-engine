@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Choose one —
-// • Destroy target creature with no counters on it.
-// • Remove up to three counters from target creature.
 func heartlessAct() *model.OracleCard {
 	return model.Instant(face("Heartless Act", model.CopiableValues{
 		Abilities: []model.Ability{

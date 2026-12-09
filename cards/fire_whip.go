@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Enchant creature you control
-// Enchanted creature has "{T}: This creature deals 1 damage to any target."
-// Sacrifice this Aura: It deals 1 damage to any target.
 func fireWhip() *model.OracleCard {
 	oneDamage := model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 1, targets...) })
 	enchant := creatureYouControl()

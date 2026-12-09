@@ -2,10 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Choose three. You may choose the same mode more than once.
-// • Proliferate.
-// • Target creature phases out.
-// • Counter target activated or triggered ability.
 func brokersConfluence() *model.OracleCard {
 	return model.PartlyWired(model.Instant(face("Brokers Confluence", model.CopiableValues{
 		Abilities: []model.Ability{

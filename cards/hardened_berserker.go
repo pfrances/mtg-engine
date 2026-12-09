@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever this creature attacks, the next spell you cast this turn costs {1} less to cast.
-// (Dragons of Tarkir.)
 func hardenedBerserker() *model.OracleCard {
 	return creatureCard(face("Hardened Berserker", model.CopiableValues{
 		Abilities: []model.Ability{

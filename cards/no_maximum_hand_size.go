@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// You have no maximum hand size.
-// {T}: Add {C}.
 func reliquaryTower() *model.OracleCard {
 	return model.Permanent(face("Reliquary Tower", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -13,8 +11,6 @@ func reliquaryTower() *model.OracleCard {
 	}))
 }
 
-// You have no maximum hand size.
-// {T}: Add {C}.
 func thoughtVessel() *model.OracleCard {
 	return model.Permanent(face("Thought Vessel", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -24,9 +20,6 @@ func thoughtVessel() *model.OracleCard {
 	}))
 }
 
-// Flying
-// You have no maximum hand size.
-// Whenever a creature token you control deals combat damage to a player, draw a card.
 func curiosityCrafter() *model.OracleCard {
 	return model.Permanent(face("Curiosity Crafter", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),

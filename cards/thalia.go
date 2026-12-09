@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// First strike
-// Noncreature spells cost {1} more to cast.
 func thaliaGuardianOfThraben() *model.OracleCard {
 	return model.Permanent(face("Thalia, Guardian of Thraben", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFirstStrike),

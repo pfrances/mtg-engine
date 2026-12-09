@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// All creatures lose all abilities and have base power and toughness 1/1.
 func humility() *model.OracleCard {
 	return model.Permanent(face("Humility", model.CopiableValues{
 		Abilities: []model.Ability{

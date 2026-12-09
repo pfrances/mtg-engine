@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Other Myr creatures you control get +1/+1.
-// {1}, {T}: Untap each other Myr you control.
 func myrGalvanizer() *model.OracleCard {
 	myr := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Myr")}
 	return model.Permanent(face("Myr Galvanizer", model.CopiableValues{

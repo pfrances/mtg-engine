@@ -26,7 +26,6 @@ func glistenerElf() *model.OracleCard {
 	}))
 }
 
-// {T}: Add {G}.
 func llanowarElves() *model.OracleCard {
 	return creatureCard(face("Llanowar Elves", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -90,7 +89,6 @@ func boggartBrute() *model.OracleCard {
 	}))
 }
 
-// Infect. This creature can't be blocked.
 func blightedAgent() *model.OracleCard {
 	return creatureCard(face("Blighted Agent", model.CopiableValues{
 		Keywords: keywords(model.KeywordInfect),
@@ -100,9 +98,6 @@ func blightedAgent() *model.OracleCard {
 	}))
 }
 
-// Toxic 1. Skrelv, Defector Mite can't block.
-// {W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn.
-// It can't be blocked by creatures of that color this turn.
 func skrelvDefectorMite() *model.OracleCard {
 	return creatureCard(face("Skrelv, Defector Mite", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -141,7 +136,6 @@ func darksteelMyr() *model.OracleCard {
 	}))
 }
 
-// Trample. Toxic 1. Whenever Bloated Contaminator deals combat damage to a player, proliferate.
 func bloatedContaminator() *model.OracleCard {
 	return creatureCard(face("Bloated Contaminator", model.CopiableValues{
 		Keywords: keywords(model.KeywordTrample),
@@ -152,7 +146,6 @@ func bloatedContaminator() *model.OracleCard {
 	}))
 }
 
-// Flying. {T}: Add one mana of any color.
 func birdsOfParadise() *model.OracleCard {
 	return creatureCard(face("Birds of Paradise", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),
@@ -166,7 +159,6 @@ func hillGiant() *model.OracleCard {
 	return creatureCard(face("Hill Giant", model.CopiableValues{}))
 }
 
-// When Ezuri enters, you may pay {3}. If you do, proliferate twice. Whenever you proliferate, draw a card.
 func ezuriStalkerOfSpheres() *model.OracleCard {
 	return creatureCard(face("Ezuri, Stalker of Spheres", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -185,7 +177,6 @@ func tobiasAndrion() *model.OracleCard {
 	return creatureCard(face("Tobias Andrion", model.CopiableValues{}))
 }
 
-// Infect. When Ichor Rats enters, each player gets a poison counter.
 func ichorRats() *model.OracleCard {
 	return creatureCard(face("Ichor Rats", model.CopiableValues{
 		Keywords: keywords(model.KeywordInfect),
@@ -195,7 +186,6 @@ func ichorRats() *model.OracleCard {
 	}))
 }
 
-// Landfall — Whenever a land you control enters, proliferate.
 func evolutionSage() *model.OracleCard {
 	return creatureCard(face("Evolution Sage", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -204,7 +194,6 @@ func evolutionSage() *model.OracleCard {
 	}))
 }
 
-// Whenever you cast a noncreature spell, proliferate.
 func fluxChanneler() *model.OracleCard {
 	return creatureCard(face("Flux Channeler", model.CopiableValues{
 		Abilities: []model.Ability{

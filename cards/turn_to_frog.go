@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1.
-// (Ravnica: Clue Edition.)
 func turnToFrog() *model.OracleCard {
 	return model.PartlyWired(model.Instant(face("Turn to Frog", model.CopiableValues{
 		Abilities: []model.Ability{

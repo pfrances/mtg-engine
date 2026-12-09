@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Deathtouch. Whenever a creature you control with deathtouch deals combat damage to a player, that player gets two poison counters.
 func fynnTheFangbearer() *model.OracleCard {
 	return model.Permanent(face("Fynn, the Fangbearer", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordDeathtouch),

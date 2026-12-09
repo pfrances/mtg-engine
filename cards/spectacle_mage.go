@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying
-// Instant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast.
 func spectacleMage() *model.OracleCard {
 	return model.Permanent(face("Spectacle Mage", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),

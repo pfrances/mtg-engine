@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.
 func scorchingDragonfire() *model.OracleCard {
 	return model.Instant(face("Scorching Dragonfire", model.CopiableValues{
 		Abilities: []model.Ability{

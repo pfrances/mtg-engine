@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Return target spell or nonland permanent an opponent controls to its owner's hand.
 func sinkIntoStupor() *model.OracleCard {
 	return model.PartlyWired(model.Instant(face("Sink into Stupor", model.CopiableValues{
 		Abilities: []model.Ability{

@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Each other non-Aura enchantment is a creature in addition to its other types and has base power and toughness each equal to its mana value.
 func opalescence() *model.OracleCard {
 	return model.Permanent(face("Opalescence", model.CopiableValues{
 		Abilities: []model.Ability{

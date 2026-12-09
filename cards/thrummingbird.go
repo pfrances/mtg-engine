@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying. Whenever Thrummingbird deals combat damage to a player, proliferate.
 func thrummingbird() *model.OracleCard {
 	return model.Permanent(face("Thrummingbird", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),

@@ -6,8 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// This spell costs {3} less to cast if it targets a tapped creature.
-// Magnificent End deals 5 damage to target creature.
 func magnificentEnd() *model.OracleCard {
 	return model.Instant(face("Magnificent End", model.CopiableValues{
 		Cast: model.CostsLessIf(3, func(v model.View, c model.Casting) bool {

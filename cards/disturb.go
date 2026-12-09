@@ -4,9 +4,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Lunarch Veteran: Whenever another creature you control enters, you gain 1 life. Disturb {1}{W}.
-// Luminous Phantom: Flying. Whenever another creature you control leaves the battlefield, you gain 1 life.
-// If Luminous Phantom would be put into a graveyard from anywhere, exile it instead.
 func lunarchVeteran() *model.OracleCard {
 	veteran := model.Permanent(face("Lunarch Veteran", model.CopiableValues{
 		Own: model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: mana(1, model.ColorWhite)})}},

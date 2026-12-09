@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Enchant permanent
-// You control enchanted permanent.
 func confiscate() *model.OracleCard {
 	return model.Permanent(face("Confiscate", model.CopiableValues{
 		Enchant: &model.ObjectFilter{}, // any permanent: what an Aura is attached to is on the battlefield (702.5a)

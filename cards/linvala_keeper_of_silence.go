@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying
-// Activated abilities of creatures your opponents control can't be activated.
 func linvalaKeeperOfSilence() *model.OracleCard {
 	return creatureCard(face("Linvala, Keeper of Silence", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),

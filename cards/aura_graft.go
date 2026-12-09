@@ -6,7 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// Gain control of target Aura that's attached to a permanent. Attach it to another permanent it can enchant.
 func auraGraft() *model.OracleCard {
 	attachedAura := model.ObjectFilter{
 		Subtypes: model.ListOf(model.SubtypeAura),

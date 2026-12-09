@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Creatures you control get +1/+1.
 func gloriousAnthem() *model.OracleCard {
 	return model.Permanent(face("Glorious Anthem", model.CopiableValues{
 		Abilities: []model.Ability{

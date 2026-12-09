@@ -2,10 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Choose one —
-// • Counter target spell.
-// • Target player draws two cards.
-// • Gain control of target nonland permanent with mana value 1 or less.
 func archmagesCharm() *model.OracleCard {
 	return model.Instant(face("Archmage's Charm", model.CopiableValues{
 		Abilities: []model.Ability{

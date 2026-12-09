@@ -32,7 +32,6 @@ func swamp() *model.OracleCard    { return basicLandCard("Swamp", model.ColorBla
 func mountain() *model.OracleCard { return basicLandCard("Mountain", model.ColorRed) }
 func forest() *model.OracleCard   { return basicLandCard("Forest", model.ColorGreen) }
 
-// {T}: Add {C}{C}. Ancient Tomb deals 2 damage to you.
 func ancientTomb() *model.OracleCard {
 	return model.Permanent(face("Ancient Tomb", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -49,7 +48,6 @@ func manaRock(name string, ability model.ManaAbility) *model.OracleCard {
 	}))
 }
 
-// {T}: Add {U}.
 func seatOfTheSynod() *model.OracleCard {
 	return model.Permanent(face("Seat of the Synod", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -58,18 +56,14 @@ func seatOfTheSynod() *model.OracleCard {
 	}))
 }
 
-// {T}: Add {C}{C}.
 func solRing() *model.OracleCard {
 	return manaRock("Sol Ring", model.AddsMana(model.Mana{model.ColorColorless: 2}))
 }
 
-// {T}: Add one mana of any color in your commander's color identity.
 func arcaneSignet() *model.OracleCard {
 	return manaRock("Arcane Signet", model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity})
 }
 
-// Lands you control have "{T}: Add one mana of any color."
-// {T}: Add one mana of any color.
 func chromaticLantern() *model.OracleCard {
 	return model.Permanent(face("Chromatic Lantern", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -82,8 +76,6 @@ func chromaticLantern() *model.OracleCard {
 	}))
 }
 
-// {T}: Add {C}.
-// {T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step.
 func desert() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Desert", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -92,14 +84,10 @@ func desert() *model.OracleCard {
 	})), "its damage ability: the engine has no restriction of an activation to the end of combat step")
 }
 
-// {T}: Add one mana of any color that a land an opponent controls could produce.
 func fellwarStone() *model.OracleCard {
 	return manaRock("Fellwar Stone", model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor})
 }
 
-// This land enters tapped unless you control an Island.
-// {T}: Add {U}.
-// {2}{U}{U}, {T}: Scry 2.
 func castleVantress() *model.OracleCard {
 	return model.Permanent(face("Castle Vantress", model.CopiableValues{
 		Abilities: []model.Ability{

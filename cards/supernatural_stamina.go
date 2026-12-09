@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Until end of turn, target creature gets +2/+0 and gains "When this creature dies, return it to the battlefield tapped under its owner's control.".
 func supernaturalStamina() *model.OracleCard {
 	returns := model.WheneverThat(model.Dies(model.This()), model.DoThat(func(ctx model.Ctx, died model.List[model.LeftZone]) {
 		if left, ok := died.First(); ok {

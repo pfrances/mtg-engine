@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// This artifact doesn't untap during your untap step.
-// {T}: Add {C}{C}{C}.
-// {4}: Untap this artifact.
 func grimMonolith() *model.OracleCard {
 	return model.Permanent(face("Grim Monolith", model.CopiableValues{
 		Abilities: []model.Ability{

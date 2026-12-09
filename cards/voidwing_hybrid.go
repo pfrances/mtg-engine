@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying. Toxic 1. When you proliferate, return Voidwing Hybrid from your graveyard to your hand.
 func voidwingHybrid() *model.OracleCard {
 	return model.Permanent(face("Voidwing Hybrid", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),

@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Far: Return target creature to its owner's hand. Fuse.
-// Away: Target player sacrifices a creature of their choice. Fuse.
 func farAway() *model.OracleCard {
 	far := model.Instant(face("Far", model.CopiableValues{
 		Abilities: []model.Ability{

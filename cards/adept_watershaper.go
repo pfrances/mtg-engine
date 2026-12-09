@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Other tapped creatures you control have indestructible.
-// (Lorwyn Eclipsed.)
 func adeptWatershaper() *model.OracleCard {
 	return creatureCard(face("Adept Watershaper", model.CopiableValues{
 		Abilities: []model.Ability{

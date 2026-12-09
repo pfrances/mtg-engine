@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Toxic 2.
-// Whenever a creature you control with toxic deals combat damage to a player, that player gets an additional poison counter.
-// {1}{B}{G}: Target creature you control with toxic gains deathtouch until end of turn.
 func necrogenRotpriest() *model.OracleCard {
 	return model.Permanent(face("Necrogen Rotpriest", model.CopiableValues{
 		Abilities: []model.Ability{

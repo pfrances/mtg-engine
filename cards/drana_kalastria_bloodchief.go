@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying
-// {X}{B}{B}: Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn.
 func dranaKalastriaBloodchief() *model.OracleCard {
 	return creatureCard(face("Drana, Kalastria Bloodchief", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),

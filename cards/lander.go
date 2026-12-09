@@ -3,7 +3,6 @@ package cards
 import "mtg-engine/model"
 
 // landerToken is the Lander token (111.10u): a colorless Lander artifact token with
-// "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."
 // A card that creates one passes it to ctx.CreateTokens.
 func landerToken() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{

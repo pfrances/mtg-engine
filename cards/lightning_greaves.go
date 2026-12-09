@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Equipped creature has haste and shroud.
-// Equip {0}.
 func lightningGreaves() *model.OracleCard {
 	return model.Permanent(face("Lightning Greaves", model.CopiableValues{
 		Abilities: []model.Ability{

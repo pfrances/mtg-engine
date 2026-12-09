@@ -6,9 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// Trample, toxic 1.
-// Whenever one or more creatures you control deal combat damage to one or more players, proliferate.
-// Corrupted — At the beginning of your end step, if an opponent has three or more poison counters, draw a card, then you may put a land card from your hand onto the battlefield.
 func contaminantGrafter() *model.OracleCard {
 	return model.Permanent(face("Contaminant Grafter", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordTrample),

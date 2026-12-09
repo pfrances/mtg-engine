@@ -6,8 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// Spells your opponents cast that target Charix, the Raging Isle cost {2} more to cast.
-// {3}: Charix gets +X/-X until end of turn, where X is the number of Islands you control.
 func charixTheRagingIsle() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Charix, the Raging Isle", model.CopiableValues{
 		Abilities: []model.Ability{

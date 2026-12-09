@@ -2,10 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flash
-// When this enchantment enters, draw a card.
-// Creatures lose all abilities.
-// At the beginning of the end step, sacrifice this enchantment.
 func dressDown() *model.OracleCard {
 	return model.Permanent(face("Dress Down", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlash),

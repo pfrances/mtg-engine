@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Each opponent sacrifices a creature or planeswalker of their choice and gets a poison counter.
 func vraskasFall() *model.OracleCard {
 	return model.Instant(face("Vraska's Fall", model.CopiableValues{
 		Abilities: []model.Ability{

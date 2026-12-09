@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever this creature enters or attacks, put a slime counter on up to one other target creature.
-// Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2.
-// (Commander Legends: Battle for Baldur's Gate.)
 func sludgeMonster() *model.OracleCard {
 	slime := model.On(model.UpTo(1, model.TargetPermanent(another(creature()))), func(ctx model.Ctx, ids []model.ObjectID) {
 		ctx.PutCounters(model.CounterKindSlime, 1, ids...)

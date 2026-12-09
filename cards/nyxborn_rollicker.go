@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Bestow {1}{R}
-// Enchanted creature gets +1/+1.
 func nyxbornRollicker() *model.OracleCard {
 	return model.Permanent(face("Nyxborn Rollicker", model.CopiableValues{
 		AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{Mana: mana(1, model.ColorRed)})},

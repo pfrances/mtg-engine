@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever an opponent taps an artifact for mana, gain control of that artifact until the end of your next turn.
 func treasureNabber() *model.OracleCard {
 	return model.Permanent(face("Treasure Nabber", model.CopiableValues{
 		Abilities: []model.Ability{

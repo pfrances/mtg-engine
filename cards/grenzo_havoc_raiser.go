@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever a creature you control deals combat damage to a player, choose one —
-// • Goad target creature that player controls.
-// • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.
 func grenzoHavocRaiser() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Grenzo, Havoc Raiser", model.CopiableValues{
 		Abilities: []model.Ability{

@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Creature spells you cast with mana value 6 or greater cost {2} less to cast.
 func krosanDrover() *model.OracleCard {
 	return creatureCard(face("Krosan Drover", model.CopiableValues{
 		Abilities: []model.Ability{

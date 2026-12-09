@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile.
-// Close Encounter deals damage equal to the power of the chosen creature or card to target creature.
 func closeEncounter() *model.OracleCard {
 	chosen := aCreatureYouControlOrAWarpedCardYouOwn()
 	return model.Instant(face("Close Encounter", model.CopiableValues{

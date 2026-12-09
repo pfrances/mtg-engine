@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Sliver creatures you control have flying.
 func galeriderSliver() *model.OracleCard {
 	return model.Permanent(face("Galerider Sliver", model.CopiableValues{
 		Abilities: []model.Ability{

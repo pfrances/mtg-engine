@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Tokens you control have "{T}: Add {G}."
-// Choose a Background (You can have a Background as a second commander.)
 func jaheiraFriendOfTheForest() *model.OracleCard {
 	return creatureCard(face("Jaheira, Friend of the Forest", model.CopiableValues{
 		Partners: []model.PartnerAbility{model.ChooseABackground()},
@@ -16,7 +14,6 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 	}))
 }
 
-// Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.
 func raisedByGiants() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Raised by Giants", model.CopiableValues{
 		Abilities: []model.Ability{

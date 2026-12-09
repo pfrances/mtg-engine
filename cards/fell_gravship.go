@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// When this Spacecraft enters, mill three cards, then return a creature or Spacecraft card from your graveyard to your hand.
-// Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)
-// 8+ | Flying, lifelink [3/2].
 func fellGravship() *model.OracleCard {
 	return model.Permanent(face("Fell Gravship", model.CopiableValues{
 		Abilities: append([]model.Ability{

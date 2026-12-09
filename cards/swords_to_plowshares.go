@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Exile target creature. Its controller gains life equal to its power.
 func swordsToPlowshares() *model.OracleCard {
 	return model.Instant(face("Swords to Plowshares", model.CopiableValues{
 		Abilities: []model.Ability{

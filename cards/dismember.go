@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// ({B/P} can be paid with either {B} or 2 life.)
-// Target creature gets -5/-5 until end of turn.
 func dismember() *model.OracleCard {
 	return model.Instant(face("Dismember", model.CopiableValues{
 		Abilities: []model.Ability{

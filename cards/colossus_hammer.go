@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Equipped creature gets +10/+10 and loses flying.
-// Equip {8}.
 func colossusHammer() *model.OracleCard {
 	return model.Permanent(face("Colossus Hammer", model.CopiableValues{
 		Abilities: []model.Ability{

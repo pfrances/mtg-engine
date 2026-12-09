@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flying, haste
-// When this creature enters, it deals 1 damage to target creature an opponent controls.
-// Warp {2}{R}.
 func novaHellkite() *model.OracleCard {
 	return model.Permanent(face("Nova Hellkite", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordHaste),

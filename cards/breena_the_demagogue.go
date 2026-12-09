@@ -6,9 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// Flying.
-// Whenever a player attacks one of your opponents, if that opponent has more life than another of your opponents,
-// that attacking player draws a card and you put two +1/+1 counters on a creature you control.
 func breenaTheDemagogue() *model.OracleCard {
 	return model.Permanent(face("Breena, the Demagogue", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),

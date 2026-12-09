@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// At the beginning of your upkeep, you draw a card and you lose 1 life.
 func phyrexianArena() *model.OracleCard {
 	return model.Permanent(face("Phyrexian Arena", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -14,7 +13,6 @@ func phyrexianArena() *model.OracleCard {
 	}))
 }
 
-// Whenever you cast a spell, proliferate.
 func inexorableTide() *model.OracleCard {
 	return model.Permanent(face("Inexorable Tide", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -23,8 +21,6 @@ func inexorableTide() *model.OracleCard {
 	}))
 }
 
-// When Contagion Engine enters, put a -1/-1 counter on each creature target player controls.
-// {4}, {T}: Proliferate twice.
 func contagionEngine() *model.OracleCard {
 	return model.Permanent(face("Contagion Engine", model.CopiableValues{
 		Abilities: []model.Ability{

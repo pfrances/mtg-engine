@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Target creature you control gets +1/+0 and gains vigilance until end of turn. It deals damage equal to its power to target creature an opponent controls.
 func diplomaticRelations() *model.OracleCard {
 	return model.Instant(face("Diplomatic Relations", model.CopiableValues{
 		Abilities: []model.Ability{

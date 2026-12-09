@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// When this Equipment enters, attach it to target creature you control.
-// Equipped creature gets +1/+2 and has "Whenever this creature attacks, you gain 2 life."
-// Equip {2}.
 func infinityFormula() *model.OracleCard {
 	return model.Permanent(face("Infinity Formula", model.CopiableValues{
 		Abilities: []model.Ability{

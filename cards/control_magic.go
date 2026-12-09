@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Enchant creature
-// You control enchanted creature.
 func controlMagic() *model.OracleCard {
 	return model.Permanent(face("Control Magic", model.CopiableValues{
 		Enchant: model.EnchantCreature(),

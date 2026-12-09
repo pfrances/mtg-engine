@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Counter target spell unless its controller pays {3}.
 func manaLeak() *model.OracleCard {
 	return model.Instant(face("Mana Leak", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -17,7 +16,6 @@ func manaLeak() *model.OracleCard {
 	}))
 }
 
-// Proliferate. Draw a card.
 func steadyProgress() *model.OracleCard {
 	return model.Instant(face("Steady Progress", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -29,7 +27,6 @@ func steadyProgress() *model.OracleCard {
 	}))
 }
 
-// Counter target spell.
 func counterspell() *model.OracleCard {
 	return model.Instant(face("Counterspell", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -46,7 +43,6 @@ func searchesForABasicLand(ctx model.Ctx, p model.PlayerID, tapped bool) {
 	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
 }
 
-// Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.
 func pathToExile() *model.OracleCard {
 	return model.Instant(face("Path to Exile", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -60,7 +56,6 @@ func pathToExile() *model.OracleCard {
 	}))
 }
 
-// Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.
 func assassinsTrophy() *model.OracleCard {
 	return model.Instant(face("Assassin's Trophy", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -74,7 +69,6 @@ func assassinsTrophy() *model.OracleCard {
 	}))
 }
 
-// Exile target nonland permanent. You lose 3 life.
 func anguishedUnmaking() *model.OracleCard {
 	return model.Instant(face("Anguished Unmaking", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -100,22 +94,18 @@ func searchToBattlefield(name string, f model.ObjectFilter, tapped bool) *model.
 	}))
 }
 
-// Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.
 func farseek() *model.OracleCard {
 	return searchToBattlefield("Farseek", model.ObjectFilter{Subtypes: model.ListOf("Plains", "Island", "Swamp", "Mountain")}, true)
 }
 
-// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
 func naturesLore() *model.OracleCard {
 	return searchToBattlefield("Nature's Lore", model.ObjectFilter{Subtypes: model.ListOf("Forest")}, false)
 }
 
-// Search your library for a Forest card, put that card onto the battlefield, then shuffle.
 func threeVisits() *model.OracleCard {
 	return searchToBattlefield("Three Visits", model.ObjectFilter{Subtypes: model.ListOf("Forest")}, false)
 }
 
-// Search your library for a card, put that card into your hand, then shuffle.
 func demonicTutor() *model.OracleCard {
 	return model.Sorcery(face("Demonic Tutor", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -129,7 +119,6 @@ func demonicTutor() *model.OracleCard {
 	}))
 }
 
-// Target creature you control deals damage equal to its power to target creature you don't control. Each opponent gets a poison counter.
 func infectiousBite() *model.OracleCard {
 	return model.Instant(face("Infectious Bite", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -144,7 +133,6 @@ func infectiousBite() *model.OracleCard {
 	}))
 }
 
-// Target player draws X cards.
 func strokeOfGenius() *model.OracleCard {
 	return model.Instant(face("Stroke of Genius", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -168,7 +156,6 @@ func corruptedResolve() *model.OracleCard {
 	}))
 }
 
-// Draw a card for each creature you control.
 func collectiveUnconscious() *model.OracleCard {
 	return model.Sorcery(face("Collective Unconscious", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -179,7 +166,6 @@ func collectiveUnconscious() *model.OracleCard {
 	}))
 }
 
-// Target creature gets -4/-4 until end of turn. Proliferate.
 func drownInIchor() *model.OracleCard {
 	return model.Sorcery(face("Drown in Ichor", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -191,7 +177,6 @@ func drownInIchor() *model.OracleCard {
 	}))
 }
 
-// As an additional cost to cast this spell, pay X life. All creatures get -X/-X until end of turn.
 func toxicDeluge() *model.OracleCard {
 	return model.Sorcery(face("Toxic Deluge", model.CopiableValues{
 		AdditionalCost: model.Cost{XLife: true},
@@ -204,7 +189,6 @@ func toxicDeluge() *model.OracleCard {
 	}))
 }
 
-// Each opponent gets a poison counter. Then each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has.
 func phyresisOutbreak() *model.OracleCard {
 	return model.Sorcery(face("Phyresis Outbreak", model.CopiableValues{
 		Abilities: []model.Ability{

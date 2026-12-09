@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. (It can attack and {T} this turn.)
 func actOfTreason() *model.OracleCard {
 	return model.Sorcery(face("Act of Treason", model.CopiableValues{
 		Abilities: []model.Ability{

@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// As an additional cost to cast this spell, sacrifice an artifact or creature.
-// Destroy target creature or Spacecraft.
 func embraceOblivion() *model.OracleCard {
 	sacrifice := artifactOrCreature()
 	return model.Sorcery(face("Embrace Oblivion", model.CopiableValues{

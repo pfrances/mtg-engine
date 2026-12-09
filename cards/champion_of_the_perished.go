@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Whenever another Zombie you control enters, put a +1/+1 counter on this creature.
 func championOfThePerished() *model.OracleCard {
 	return creatureCard(face("Champion of the Perished", model.CopiableValues{
 		Abilities: []model.Ability{

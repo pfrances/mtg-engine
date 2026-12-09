@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Permanents you control gain hexproof and indestructible until end of turn.
 func heroicIntervention() *model.OracleCard {
 	return model.Instant(face("Heroic Intervention", model.CopiableValues{
 		Abilities: []model.Ability{

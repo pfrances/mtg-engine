@@ -2,8 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Creatures with power less than this creature's power can't block creatures you control.
-// Whenever another creature you control enters, put a +1/+1 counter on this creature.
 func championOfLambholt() *model.OracleCard {
 	lesserPower := func(v model.View, o model.Object) bool { return o.Power < v.Object(v.Source()).Power }
 	return creatureCard(face("Champion of Lambholt", model.CopiableValues{

@@ -6,7 +6,6 @@ import (
 	"mtg-engine/model"
 )
 
-// Scry 1. Draw a card.
 func opt() *model.OracleCard {
 	return model.Instant(face("Opt", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -18,8 +17,6 @@ func opt() *model.OracleCard {
 	}))
 }
 
-// Look at the top three cards of your library, then put them back in any order. You may shuffle.
-// Draw a card.
 func ponder() *model.OracleCard {
 	return model.Sorcery(face("Ponder", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -34,7 +31,6 @@ func ponder() *model.OracleCard {
 	}))
 }
 
-// Scry 2, then draw a card.
 func preordain() *model.OracleCard {
 	return model.Sorcery(face("Preordain", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -46,7 +42,6 @@ func preordain() *model.OracleCard {
 	}))
 }
 
-// Draw a card. Scry 2.
 func serumVisions() *model.OracleCard {
 	return model.Sorcery(face("Serum Visions", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -58,7 +53,6 @@ func serumVisions() *model.OracleCard {
 	}))
 }
 
-// Surveil 1. Draw a card.
 func consider() *model.OracleCard {
 	return model.Instant(face("Consider", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -81,7 +75,6 @@ func putsOneIntoHandAndTheRestOnTheBottom(ctx model.Ctx, n int) {
 	ctx.PutOnBottomInAnyOrder(slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return id == chosen })...)
 }
 
-// Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate.
 func experimentalAugury() *model.OracleCard {
 	return model.Instant(face("Experimental Augury", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -93,7 +86,6 @@ func experimentalAugury() *model.OracleCard {
 	}))
 }
 
-// Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
 func impulse() *model.OracleCard {
 	return model.Instant(face("Impulse", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -102,7 +94,6 @@ func impulse() *model.OracleCard {
 	}))
 }
 
-// Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.
 func anticipate() *model.OracleCard {
 	return model.Instant(face("Anticipate", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -111,7 +102,6 @@ func anticipate() *model.OracleCard {
 	}))
 }
 
-// Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.
 func sleightOfHand() *model.OracleCard {
 	return model.Sorcery(face("Sleight of Hand", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -120,7 +110,6 @@ func sleightOfHand() *model.OracleCard {
 	}))
 }
 
-// Draw three cards, then put two cards from your hand on top of your library in any order.
 func brainstorm() *model.OracleCard {
 	return model.Instant(face("Brainstorm", model.CopiableValues{
 		Abilities: []model.Ability{

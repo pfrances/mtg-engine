@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Other creatures have base power and toughness 2/2 and are Bears in addition to their other types.
 func kudoKingAmongBears() *model.OracleCard {
 	return creatureCard(face("Kudo, King Among Bears", model.CopiableValues{
 		Abilities: []model.Ability{

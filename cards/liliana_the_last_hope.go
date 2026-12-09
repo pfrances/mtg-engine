@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// +1: Up to one target creature gets -2/-1 until your next turn.
-// −2: Mill two cards, then you may return a creature card from your graveyard to your hand.
-// −7: You get an emblem with "At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control.".
 func lilianaTheLastHope() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Liliana, the Last Hope", model.CopiableValues{
 		Abilities: []model.Ability{

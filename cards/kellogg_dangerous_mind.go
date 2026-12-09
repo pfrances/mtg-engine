@@ -2,9 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// First strike, haste
-// Whenever Kellogg attacks, create a Treasure token.
-// Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.
 func kelloggDangerousMind() *model.OracleCard {
 	return model.Permanent(face("Kellogg, Dangerous Mind", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFirstStrike, model.KeywordHaste),

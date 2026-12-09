@@ -2,11 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Flash
-// Enchant artifact or creature
-// When this Aura enters, tap enchanted permanent.
-// Enchanted permanent loses all abilities and doesn't untap during its controller's untap step.
-// (Outlaws of Thunder Junction.)
 func stopCold() *model.OracleCard {
 	return model.Permanent(face("Stop Cold", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlash),

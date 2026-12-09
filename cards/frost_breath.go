@@ -2,7 +2,6 @@ package cards
 
 import "mtg-engine/model"
 
-// Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.
 func frostBreath() *model.OracleCard {
 	return model.Instant(face("Frost Breath", model.CopiableValues{
 		Abilities: []model.Ability{
