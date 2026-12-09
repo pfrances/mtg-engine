@@ -115,3 +115,16 @@ func (PlayerKeywords) isRulesMod() {} // 613.10
 
 // About reports whether the rule is about the player.
 func (r PlayerKeywords) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// SpendMana is "[Players] may spend mana as though it were mana of [any color or type]" (609.4b): Chromatic Orrery's "You may spend mana as though it were mana of any color"
+// is [You] with [SpendAsThoughAnyColor]. It is about every cost they pay with mana: a spell's, an activated ability's, one a resolution asks for.
+// A rule that says it only of some costs, "to cast creature spells", isn't one: a permission to cast says it of the spells it allows ([CastPermission].Spend).
+type SpendMana struct {
+	Players  PlayerFilter
+	AsThough SpendAsThough
+}
+
+func (SpendMana) isRulesMod() {} // 609.4b, 613.11
+
+// About reports whether the rule is about the player.
+func (r SpendMana) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }

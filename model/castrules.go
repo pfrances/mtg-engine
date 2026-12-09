@@ -107,8 +107,9 @@ type CastPermission struct {
 	// OnYourTurn limits it to its "you"'s turns: "During each of your turns", "Once during each of your turns".
 	// A prohibition has no such field: its filter says "during your turn" (Grand Abolisher).
 	OnYourTurn bool
-	// AnyMana is "mana of any type can be spent to cast that spell" (609.4b): a rule for paying, stage 5, which comes with the permission.
-	AnyMana bool
+	// Spend is how mana may be spent to cast that spell (609.4b): Hostage Taker's "mana of any type can be spent to cast that spell" is [SpendAsThoughAnyType],
+	// Grenzo, Havoc Raiser's "... of any color ..." [SpendAsThoughAnyColor]. A rule for paying (601.2h), which comes with the permission; 0 changes nothing.
+	Spend SpendAsThough
 	// ExileInstead is "If a spell cast this way would be put into a graveyard, exile it instead": a replacement that comes with the permission (614.1a).
 	ExileInstead bool
 	// Tax is generic mana added to the cost each time, as the commander tax is (903.8): the engine counts the times.

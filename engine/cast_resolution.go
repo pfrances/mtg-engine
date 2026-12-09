@@ -87,7 +87,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 // they can't choose to pay an optional cost they can't pay (608.2d).
 func (g *Game) payableNow(cc *castCtx, cand candidate) bool {
 	total, _ := g.costToCast(cc, cand)
-	return g.checkCost(cc.p, cc.id, payable(total, cand), 0, g.manaAvailable(cc.p)) == nil
+	return g.checkCost(cc.p, cc.id, g.payable(cc, total, cand), 0, g.manaAvailable(cc.p)) == nil
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.

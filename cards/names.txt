@@ -30,6 +30,7 @@ Champion of Lambholt
 Champion of the Perished
 Charix, the Raging Isle
 Chromatic Lantern
+Chromatic Orrery
 Close Encounter
 Collective Unconscious
 Colossal Dreadmaw
@@ -49,6 +50,7 @@ Darksteel Myr
 Dauthi Horror
 Demonic Tutor
 Desert
+Destiny Spinner
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
@@ -133,6 +135,7 @@ Lunarch Veteran
 Lurrus of the Dream-Den
 Magnificent End
 Mana Leak
+Matter Reshaper
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
@@ -184,6 +187,7 @@ Sludge Monster
 Sol Ring
 Soltari Foot Soldier
 Sophina, Spearsage Deserter
+Spatial Contortion
 Spectacle Mage
 Steady Progress
 Stop Cold

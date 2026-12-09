@@ -25,10 +25,10 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent(t 
 			t.Errorf("ActivateAbility(1, Jace Beleren, %d) a second time this turn error = %v, want %v", ability, err, engine.ErrCantActivateNow)
 		}
 	}
-	if got := offered(g, walker); len(got) != 0 {
+	if got := offered(g, 1, walker); len(got) != 0 {
 		t.Errorf("Actions(1) offers %d abilities of Jace Beleren after one was activated, want none", len(got))
 	}
-	if got := offered(g, other); len(got) == 0 {
+	if got := offered(g, 1, other); len(got) == 0 {
 		t.Errorf("Actions(1) offers no ability of Vraska, want its loyalty abilities: Jace's activation doesn't count for another permanent")
 	}
 	if err := g.ActivateAbility(1, other, vraskaZero, engine.CastChoices{}); err != nil {
@@ -57,7 +57,7 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyAsASorcery(t *testing.T) {
 	if err := g.ActivateAbility(1, walker, jacePlusTwo, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(1, Jace Beleren, +2) with a spell on the stack error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
-	if got := offered(g, walker); len(got) != 0 {
+	if got := offered(g, 1, walker); len(got) != 0 {
 		t.Errorf("Actions(1) offers %d abilities of Jace Beleren with a spell on the stack, want none", len(got))
 	}
 	resolveStack(t, g)
@@ -124,7 +124,7 @@ func TestRule606_6_ALoyaltyAbilityWithANegativeCostNeedsThatManyLoyaltyCounters(
 	if got := g.Counters(walker, engine.CounterKindLoyalty); got != jaceLoyalty {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want %d: a refused activation pays nothing", got, jaceLoyalty)
 	}
-	actions := offered(g, walker)
+	actions := offered(g, 1, walker)
 	for ability, want := range map[int]bool{jacePlusTwo: true, jaceMinusOne: true, jaceMinusTen: false} {
 		if got, ok := actions[ability]; !ok || got.Payable != want {
 			t.Errorf("Actions(1) for ability %d of Jace Beleren = %+v, listed %t, want it listed, Payable %t", ability, got, ok, want)

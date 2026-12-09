@@ -431,7 +431,7 @@ func (r *resolution) MayPayLife(p PlayerID, n int) bool {
 }
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
-	c := Cost{Mana: cost}
+	c := Cost{Mana: cost}.spentAsThough(r.g.spendingNow(p)) // 609.4b
 	if !r.g.inGame(p) || r.g.checkCost(p, r.object, c, 0, r.g.manaSources(p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
 		return false // 608.2d: a player can't choose to pay what they can't
 	}

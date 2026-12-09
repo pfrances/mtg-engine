@@ -40,6 +40,7 @@ func generatedNames() []string {
 		"Champion of the Perished",
 		"Charix, the Raging Isle",
 		"Chromatic Lantern",
+		"Chromatic Orrery",
 		"Close Encounter",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
@@ -59,6 +60,7 @@ func generatedNames() []string {
 		"Dauthi Horror",
 		"Demonic Tutor",
 		"Desert",
+		"Destiny Spinner",
 		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
@@ -143,6 +145,7 @@ func generatedNames() []string {
 		"Lurrus of the Dream-Den",
 		"Magnificent End",
 		"Mana Leak",
+		"Matter Reshaper",
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
@@ -194,6 +197,7 @@ func generatedNames() []string {
 		"Sol Ring",
 		"Soltari Foot Soldier",
 		"Sophina, Spearsage Deserter",
+		"Spatial Contortion",
 		"Spectacle Mage",
 		"Steady Progress",
 		"Stop Cold",
@@ -502,6 +506,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color."}, true
+	case "Chromatic Orrery":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Chromatic Orrery",
+			ManaCost:   model.ManaCost{Generic: 7},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.\n{5}, {T}: Draw a card for each color among permanents you control."}, true
 	case "Close Encounter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Close Encounter",
@@ -639,6 +650,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Desert"),
 		}, Oracle: "{T}: Add {C}.\n{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step."}, true
+	case "Destiny Spinner":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Destiny Spinner",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Creature and enchantment spells you control can't be countered.\n{3}{G}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land."}, true
 	case "Devoted Druid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Devoted Druid",
@@ -1340,6 +1360,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell unless its controller pays {3}."}, true
+	case "Matter Reshaper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Matter Reshaper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorColorless: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Eldrazi"),
+			Power:     3,
+			Toughness: 2,
+		}, Oracle: "({C} represents colorless mana.)\nWhen this creature dies, reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand."}, true
 	case "Melira, Sylvok Outcast":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Melira, Sylvok Outcast",
@@ -1728,6 +1757,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Soporific Springs",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}."}, true
+	case "Spatial Contortion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Spatial Contortion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorColorless: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "({C} represents colorless mana.)\nTarget creature gets +3/-3 until end of turn."}, true
 	case "Spectacle Mage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Spectacle Mage",
@@ -2319,6 +2354,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Chromatic Lantern"},
 			ManaValue: 3,
 		}, true
+	case "Chromatic Orrery":
+		return printed{
+			Name: "Chromatic Orrery", Layout: "normal",
+			Faces:     []string{"Chromatic Orrery"},
+			ManaValue: 7,
+		}, true
 	case "Close Encounter":
 		return printed{
 			Name: "Close Encounter", Layout: "normal",
@@ -2457,6 +2498,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Desert", Layout: "normal",
 			Faces: []string{"Desert"},
+		}, true
+	case "Destiny Spinner":
+		return printed{
+			Name: "Destiny Spinner", Layout: "normal",
+			Faces:         []string{"Destiny Spinner"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Devoted Druid":
 		return printed{
@@ -3085,6 +3133,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Matter Reshaper":
+		return printed{
+			Name: "Matter Reshaper", Layout: "normal",
+			Faces:     []string{"Matter Reshaper"},
+			ManaValue: 3,
+		}, true
 	case "Melira, Sylvok Outcast":
 		return printed{
 			Name: "Melira, Sylvok Outcast", Layout: "normal",
@@ -3454,6 +3508,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Investigate", "Partner", "Menace"},
+		}, true
+	case "Spatial Contortion":
+		return printed{
+			Name: "Spatial Contortion", Layout: "normal",
+			Faces:     []string{"Spatial Contortion"},
+			ManaValue: 2,
 		}, true
 	case "Spectacle Mage":
 		return printed{

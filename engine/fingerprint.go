@@ -782,7 +782,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.alternativeCost(&m.Instead)
 		w.num(m.PerTurn)
 		w.flag(m.OnYourTurn)
-		w.flag(m.AnyMana)
+		w.num(int(m.Spend))
 		w.flag(m.ExileInstead)
 		w.num(m.Tax)
 		w.num(m.AfterTurn)
@@ -848,6 +848,12 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("playerKeywords")
 		w.num(int(m.Players))
 		w.bits(uint64(m.Keywords))
+	case model.CantBeCountered:
+		w.text("cantBeCountered")
+	case model.SpendMana:
+		w.text("spendMana")
+		w.num(int(m.Players))
+		w.num(int(m.AsThough))
 	}
 }
 

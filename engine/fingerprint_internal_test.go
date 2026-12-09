@@ -119,7 +119,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.PT":                         "Power Toughness",
 	"engine.modifyPT":                  "pt",
 	"model.Matching":                   "Zones Filter",
-	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn AnyMana ExileInstead Tax AfterTurn Transformed",
+	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn Spend ExileInstead Tax AfterTurn Transformed",
 	"model.AlternativeCost":            "kind -of becomes",
 	"model.SetTypes":                   "Types",
 	"model.SetCreatureTypes":           "Types",
@@ -153,6 +153,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CantGetCounters":            "Players Kind",
 	"model.CantHaveCountersPut":        "Kind",
 	"model.PlayerKeywords":             "Players Keywords",
+	"model.SpendMana":                  "Players AsThough",
+	"model.CantBeCountered":            "",
 }
 
 // writtenWhen tells, for the fields the fingerprint writes only in some states of the struct they are of, whether it writes them in this one.
@@ -191,7 +193,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
-		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](),
+		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](),
 		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](),
 	},
 }

@@ -88,6 +88,43 @@ func (c ManaCost) ManaValue() int {
 	return value
 }
 
+// SpendAsThough is how an effect lets a player spend mana to pay a cost (609.4b): as though it were mana of any color, or of any type. It changes neither the cost
+// nor what mana was spent, only which mana may pay which mana symbol. Its zero value is none: each symbol is paid with mana of its own type (107.4).
+type SpendAsThough int
+
+const (
+	// SpendAsThoughAnyColor is "as though it were mana of any color": a colored mana symbol, a Phyrexian one included, may be paid with any mana, colorless mana too;
+	// a colorless one, {C}, only with colorless mana, which colored mana spent as though it were of another color isn't (107.4c).
+	SpendAsThoughAnyColor SpendAsThough = iota + 1
+	// SpendAsThoughAnyType is "as though it were mana of any type", or "mana of any type can be spent": every mana symbol may be paid with any mana.
+	// It allows all [SpendAsThoughAnyColor] does, and more.
+	SpendAsThoughAnyType
+)
+
+// AnyManaPays reports whether any mana may pay a mana symbol of the color, spent so (609.4b); [ColorColorless] is {C}.
+// What isn't a color nor a type of mana isn't changed: {S}, which mana from a snow source pays (107.4h), when the model has it, and a restriction on how mana
+// may be spent, which still applies (Mycosynth Lattice's ruling of 2004-12-01). A hybrid symbol, which the model can't hold, would be one of its colors.
+func (s SpendAsThough) AnyManaPays(symbol Color) bool {
+	switch s {
+	case SpendAsThoughAnyColor:
+		return symbol != ColorColorless
+	case SpendAsThoughAnyType:
+		return true
+	}
+	return false
+}
+
+// Or returns the broader of the two (609.4a): when two effects let a player spend mana as though, both apply, and any type allows all any color does.
+func (s SpendAsThough) Or(t SpendAsThough) SpendAsThough {
+	switch {
+	case s == SpendAsThoughAnyType || t == SpendAsThoughAnyType:
+		return SpendAsThoughAnyType
+	case s == SpendAsThoughAnyColor || t == SpendAsThoughAnyColor:
+		return SpendAsThoughAnyColor
+	}
+	return 0
+}
+
 // ManaAbilityKind is what a "{T}: Add ..." mana ability adds (106.3, 605.1a).
 type ManaAbilityKind int
 

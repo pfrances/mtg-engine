@@ -41,8 +41,8 @@ type Cost struct {
 	removed []Option
 	// phyrexianLife is the life the cost has its controller pay for the Phyrexian mana symbols they announced paying with life (601.2b, 107.4f).
 	phyrexianLife int
-	// anyMana reports whether mana of any type can be spent to pay it (609.4b).
-	anyMana bool
+	// spend is how its controller may spend mana to pay it (609.4b), which [Cost.spentAsThough] sets.
+	spend model.SpendAsThough
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
@@ -110,7 +110,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
-	cost := rules.cost(id, a, choices.X)
+	cost := rules.payable(rules.cost(id, a, choices.X)) // 609.4b: how they may spend mana to pay it
 	if err := g.checkAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
@@ -124,13 +124,14 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 }
 
 // activationRules is what the rules in force say of the activations of one player now, which a call that asks about activating collects once, from its one walk of the rules
-// ([Game.rulesEffectsInto]), and then asks of each permanent: whether the player may activate its abilities (602.5), and what it costs them (602.2b).
+// ([Game.rulesEffectsInto]), and then asks of each permanent: whether the player may activate its abilities (602.5), what it costs them (602.2b), and how they may pay it (609.4b).
 // It lives on the caller's stack, and the call doesn't outlive the game's state it read.
 type activationRules struct {
 	g       *Game
 	prohibs []rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
 	costs   []rule[model.ActivationCostEffect]
-	asked   lazyObject // the permanent last asked about, as a scope reads it, which every question about it shares
+	spend   model.SpendAsThough // how the player may spend mana to pay for an activation (609.4b)
+	asked   lazyObject          // the permanent last asked about, as a scope reads it, which every question about it shares
 }
 
 // activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
@@ -143,7 +144,7 @@ func (g *Game) activationRules(effects []rulesEffect, p PlayerID) activationRule
 			kept = append(kept, *r)
 		}
 	}
-	return activationRules{g: g, prohibs: kept, costs: rulesOf[model.ActivationCostEffect](g, effects)}
+	return activationRules{g: g, prohibs: kept, costs: rulesOf[model.ActivationCostEffect](g, effects), spend: spending(rulesOf[model.SpendMana](g, effects), p)}
 }
 
 // activationRulesNow is [Game.activationRules] for a caller that has no walk of the rules in force of its own: it makes the one.
@@ -190,6 +191,10 @@ func (r *activationRules) cost(source ObjectID, a *activatedDef, x int) Cost {
 	cost.Mana = leavingX(effects.apply(countingX(cost.Mana, x)), x)
 	return cost
 }
+
+// payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
+// [Game.Actions] and [Game.ActivateAbility] both read it, so an activation listed as payable is one the player can pay.
+func (r *activationRules) payable(c Cost) Cost { return c.spentAsThough(r.spend) }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
 // nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.

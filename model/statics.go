@@ -60,8 +60,8 @@ type Matching struct {
 
 func (Matching) isScope() {}
 
-// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping, blocking or counters put on permanents,
-// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]), the counters they get ([CantGetCounters]), their keyword abilities ([PlayerKeywords]).
+// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping, blocking or counters put on permanents, about countering spells,
+// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]), the counters they get ([CantGetCounters]), their keyword abilities ([PlayerKeywords]), the mana they may spend ([SpendMana]).
 //
 //sumtype:decl
 type RulesMod interface {
@@ -98,6 +98,15 @@ func (MinimumBlockers) isRulesMod() {}
 type CantHaveCountersPut struct{ Kind CounterKind }
 
 func (CantHaveCountersPut) isRulesMod() {} // 122.6, 613.11
+
+// CantBeCountered is "[the spells of the Scope] can't be countered" (701.6a, 101.2): Destiny Spinner's "Creature and enchantment spells you control can't be countered".
+// A spell or ability that would counter one still can target it, and does what else it does (Destiny Spinner's ruling of 2020-01-24).
+// It is about spells only: an ability on the stack its Scope matches can still be countered.
+// A static ability's Scope says which spells, as the text indicates them: a [Matching] on the stack (611.3a). A spell's own "This spell can't be countered" is its
+// [RestrictionCantBeCountered] instead, which functions on the stack (113.6g).
+type CantBeCountered struct{}
+
+func (CantBeCountered) isRulesMod() {} // 701.6a, 101.2, 613.11
 
 // PT is a power and a toughness (208.1), or a change to them (613.4c).
 type PT struct {

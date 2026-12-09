@@ -1,5 +1,7 @@
 package model
 
+import "math/bits"
+
 // Colors is a set of the five colors (105.1): what an object is (105.2), or what a color indicator denotes (204.1). Its zero value is no color, colorless (105.2c).
 type Colors uint8
 
@@ -13,6 +15,9 @@ func NewColors(colors ...Color) Colors {
 	}
 	return s
 }
+
+// Count returns how many colors are in the set: "for each color among ..." (Chromatic Orrery).
+func (s Colors) Count() int { return bits.OnesCount8(uint8(s)) }
 
 // Has reports whether the color is in the set.
 func (s Colors) Has(c Color) bool { return c != ColorColorless && s&(1<<c) != 0 }
