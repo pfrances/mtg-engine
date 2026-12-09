@@ -133,3 +133,34 @@ func TestRule611_2a_LilianaTheLastHopesPlusOneLastsUntilItsControllersNextTurn(t
 	mustPassUntil(t, g, 4, engine.StepUpkeep)
 	wantPower(t, g, giant, 3, 3, "the Hill Giant as player 0's next turn began")
 }
+
+// TestRule800_4m_LilianaTheLastHopesEffectOfAPlayerWhoLeftEndsWhenTheirTurnWouldHaveBegun checks 800.4m, 800.4k, 611.2a: in a game of three players, player 0's Liliana, the Last Hope gives
+// player 1's Hill Giant -2/-1 until player 0's next turn. Player 0 leaves the game in turn 2, so the effect doesn't end at once, nor on turn 3, player 2's, but as turn 4, which would have
+// been player 0's, passes to player 1: the Giant is 3/3 again.
+func TestRule800_4m_LilianaTheLastHopesEffectOfAPlayerWhoLeftEndsWhenTheirTurnWouldHaveBegun(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	walker := putWalker(g, 0, "Liliana, the Last Hope", 3)
+	if err := g.ActivateAbility(0, walker, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Liliana, +1) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+
+	engine.SetLife(g, 0, 0)
+	g.PassPriority() // player 0 loses and leaves
+
+	if !g.HasLost(0) {
+		t.Fatal("HasLost(0) = false, want true")
+	}
+	wantPower(t, g, giant, 1, 2, "the Hill Giant once player 0 left")
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	wantPower(t, g, giant, 1, 2, "the Hill Giant on turn 3, the turn of player 2")
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	if got := g.ActivePlayer(); got != 1 {
+		t.Fatalf("ActivePlayer() on turn 4 = %d, want 1: player 0 has left the game, so their turn doesn't begin", got)
+	}
+	wantPower(t, g, giant, 3, 3, "the Hill Giant on turn 4, where player 0's turn would have begun")
+}

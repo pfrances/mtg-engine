@@ -376,16 +376,26 @@ func (g *Game) playersInGame() int {
 }
 
 // beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects that last until it begins end (611.2a).
+// The turns of the players who have left the game between the two don't begin, and the effects that last until them end where they would have (800.4m).
 func (g *Game) beginTurn() {
-	g.active = g.nextInGame(g.active) // 800.4k
-	g.layersChanged()                 // a view lists the players from the active one
+	next := g.nextInGame(g.active)
+	from := g.active
+	g.active = next   // 800.4k
+	g.layersChanged() // a view lists the players from the active one
 	g.turn++
 	g.players[g.active].landsPlayed = 0
 	g.castThisTurn = g.castThisTurn[:0]
 	for _, id := range g.battlefield {
 		g.objects[id].goadedBy &^= 1 << g.active // 701.15a
 	}
-	// After the turn number changes, and not before: the batch this closes settles the game, which notes what changed controllers as of the turn it is then ([Game.noteControlChanges]).
+	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then
+	// ([Game.noteControlChanges]).
+	// Every seat strictly between the two has left the game, as [Game.nextInGame] skips those alone, and the turn of each would have begun there (800.4m).
+	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
+	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
+	for q := g.seatAfter(from); q != next; q = g.seatAfter(q) {
+		g.endAt(turnWouldHaveBegun(q))
+	}
 	g.endAt(turnBegins(g.active))
 }
 
@@ -560,6 +570,9 @@ func (g *Game) untap(p PlayerID) {
 		g.setTapped(id, false)
 	}
 }
+
+// seatAfter returns the player after p in turn order, whether or not they have left the game.
+func (g *Game) seatAfter(p PlayerID) PlayerID { return (p + 1) % g.playerCount() }
 
 // nextInGame returns the player after p in turn order who hasn't left the game.
 func (g *Game) nextInGame(p PlayerID) PlayerID {

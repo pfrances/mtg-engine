@@ -2,7 +2,7 @@ package engine
 
 import "testing"
 
-// TestDurationAt checks, for every point a duration has and every moment, whether the duration ends at it (#123): at the cleanup step (514.2, 611.2a), or as a turn begins (611.2a),
+// TestDurationAt checks, for every point a duration has and every moment, whether the duration ends at it (#123): at the cleanup step (514.2, 611.2a), as a turn begins (611.2a), or where the turn of a player who has left the game would have begun (800.4m),
 // and at no other moment of the game. [duration.at] is a pure function with a clean contract, which the whole table of its answers states at once, as no card reaches all of them.
 func TestDurationAt(t *testing.T) {
 	t.Parallel()
@@ -18,9 +18,12 @@ func TestDurationAt(t *testing.T) {
 		{"until end of turn doesn't end as a player leaves", duration{point: endOfTurn}, leftGame(0), false},
 		{"until end of turn doesn't end as a batch closes", duration{point: endOfTurn}, batchCloses(), false},
 		{"until end of turn doesn't end as the turn of player 0 begins, though its zero player is player 0", duration{point: endOfTurn}, turnBegins(0), false},
+		{"until end of turn doesn't end where a turn would have begun", duration{point: endOfTurn}, turnWouldHaveBegun(0), false},
 
 		{"until your next turn ends as your turn begins", duration{point: nextTurnOf, player: 1}, turnBegins(1), true},
 		{"until your next turn doesn't end as another player's turn begins", duration{point: nextTurnOf, player: 1}, turnBegins(2), false},
+		{"until your next turn ends where your turn would have begun, if you have left the game", duration{point: nextTurnOf, player: 1}, turnWouldHaveBegun(1), true},
+		{"until your next turn doesn't end where another player's turn would have begun", duration{point: nextTurnOf, player: 1}, turnWouldHaveBegun(2), false},
 		{"until your next turn doesn't end at the cleanup step of your turn", duration{point: nextTurnOf, player: 1}, cleanupOf(1, 4), false},
 		{"until your next turn doesn't end as you leave the game: what it gave a player, it didn't", duration{point: nextTurnOf, player: 1}, leftGame(1), false},
 		{"until your next turn doesn't end as a batch closes", duration{point: nextTurnOf, player: 1}, batchCloses(), false},
@@ -31,11 +34,15 @@ func TestDurationAt(t *testing.T) {
 		{"until the end of your next turn doesn't end as you leave: the control it gave ends instead (800.4a)", duration{point: endOfNextTurnOf, player: 1, turn: 2}, leftGame(1), false},
 		{"until the end of your next turn doesn't end as a batch closes", duration{point: endOfNextTurnOf, player: 1, turn: 2}, batchCloses(), false},
 		{"until the end of your next turn doesn't end as your turn begins", duration{point: endOfNextTurnOf, player: 1, turn: 2}, turnBegins(1), false},
+		// No catalog card reaches this one: Light Up the Stage's cards leave the game with their owner, and Treasure Nabber's control ends as its player leaves (800.4a).
+		{"until the end of your next turn ends where your turn would have begun, if you have left the game", duration{point: endOfNextTurnOf, player: 1, turn: 2}, turnWouldHaveBegun(1), true},
+		{"until the end of your next turn doesn't end where another player's turn would have begun", duration{point: endOfNextTurnOf, player: 1, turn: 2}, turnWouldHaveBegun(2), false},
 
 		{"until the end of the game doesn't end at the cleanup step", duration{point: endOfGame}, cleanupOf(0, 1), false},
 		{"until the end of the game doesn't end as a player leaves", duration{point: endOfGame}, leftGame(0), false},
 		{"until the end of the game doesn't end as a batch closes", duration{point: endOfGame}, batchCloses(), false},
 		{"until the end of the game doesn't end as a turn begins", duration{point: endOfGame}, turnBegins(0), false},
+		{"until the end of the game doesn't end where a turn would have begun", duration{point: endOfGame}, turnWouldHaveBegun(0), false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -52,7 +52,7 @@ func durationOf(you PlayerID, turn int, d model.Duration) duration {
 // Rule 800.4m says "a specific point in that turn", and 514.2 and 800.4a say when each of their endings happens.
 type moment struct {
 	kind momentKind
-	// player is the active player at the cleanup step and as a turn begins, and the player who left the game at momentLeftGame.
+	// player is the active player at the cleanup step and as a turn begins, and the player who left the game at momentTurnWouldHaveBegun and momentLeftGame.
 	player PlayerID
 	// turn is the number of the turn whose cleanup step it is, at momentCleanup.
 	turn int
@@ -65,6 +65,8 @@ const (
 	momentCleanup momentKind = iota + 1
 	// momentTurnBegins is the turn of the player beginning (611.2a): the untap step is about to begin.
 	momentTurnBegins
+	// momentTurnWouldHaveBegun is the turn of a player who has left the game, which doesn't begin (800.4k), where it would have (800.4m).
+	momentTurnWouldHaveBegun
 	// momentLeftGame is a player leaving the game (800.4a).
 	momentLeftGame
 	// momentBatchCloses is a batch of events closing (611.2b, checked as the game settles).
@@ -79,6 +81,9 @@ func cleanupOf(p PlayerID, turn int) moment {
 // turnBegins is the turn of player p beginning (611.2a).
 func turnBegins(p PlayerID) moment { return moment{kind: momentTurnBegins, player: p} }
 
+// turnWouldHaveBegun is the turn of player p, who has left the game, where it would have begun (800.4m, 800.4k).
+func turnWouldHaveBegun(p PlayerID) moment { return moment{kind: momentTurnWouldHaveBegun, player: p} }
+
 // leftGame is player p leaving the game (800.4a).
 func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p} }
 
@@ -91,9 +96,15 @@ func (d duration) at(m moment) bool {
 	case endOfTurn:
 		return m.kind == momentCleanup // 514.2
 	case nextTurnOf:
-		return m.kind == momentTurnBegins && m.player == d.player // 611.2a
+		return (m.kind == momentTurnBegins || m.kind == momentTurnWouldHaveBegun) && m.player == d.player // 611.2a, 800.4m
 	case endOfNextTurnOf:
-		return m.kind == momentCleanup && m.player == d.player && m.turn > d.turn // 611.2a
+		switch m.kind {
+		case momentCleanup:
+			return m.player == d.player && m.turn > d.turn // 611.2a
+		case momentTurnWouldHaveBegun:
+			return m.player == d.player // 800.4m: "or until a specific point in that turn"
+		case momentTurnBegins, momentLeftGame, momentBatchCloses:
+		}
 	case endOfGame:
 	}
 	return false
