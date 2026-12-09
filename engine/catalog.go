@@ -10,13 +10,14 @@ import (
 // Catalog is the cards that decks can name.
 // Nothing changes it once it is built, so any number of games share one, concurrently too.
 type Catalog struct {
-	cards map[string]*entry // by name
+	cards   map[string]*entry   // by name
+	missing map[string][]string // what of each partly wired card's Oracle text the engine doesn't play ([model.PartlyWired]), by name
 }
 
 // NewCatalog returns the catalog of the cards. It returns an error for a card that isn't one the rules know ([model.OracleCard.Check]), two cards with the same name,
 // or a card with a triggered ability that functions in a hand or library, which the engine doesn't look through (603.2f).
 func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
-	c := &Catalog{cards: make(map[string]*entry, len(cards))}
+	c := &Catalog{cards: make(map[string]*entry, len(cards)), missing: map[string][]string{}}
 	for _, card := range cards {
 		if err := card.Check(); err != nil {
 			return nil, fmt.Errorf("building a catalog: %w", err)
@@ -33,6 +34,9 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 			}
 		}
 		c.cards[e.Name] = e
+		if missing := card.Missing(); len(missing) > 0 {
+			c.missing[e.Name] = missing
+		}
 	}
 	return c, nil
 }
@@ -63,6 +67,15 @@ func (c *Catalog) Card(name string) (v model.CopiableValues, ok bool) {
 		return model.CopiableValues{}, false
 	}
 	return e.CopiableValues, true
+}
+
+// Missing returns what of the named card's Oracle text the engine doesn't play, which a game plays the card without ([model.PartlyWired]):
+// nil for a card it plays whole, or one the catalog doesn't hold.
+func (c *Catalog) Missing(name string) []string {
+	if c == nil {
+		return nil
+	}
+	return slices.Clone(c.missing[name])
 }
 
 // newFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.

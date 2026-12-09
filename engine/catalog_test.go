@@ -644,3 +644,20 @@ func TestRule611_2c_ToxicDelugeDoesntShrinkACreatureThatEntersAfterward(t *testi
 		t.Errorf("Power, Toughness of the Hill Giant that entered afterward = %v, want %v", got, want)
 	}
 }
+
+// TestCatalogSaysWhatAPartlyWiredCardMisses checks (issue 178) that the catalog says what of a card's Oracle text the engine doesn't play, as the card says it:
+// a card marked partly wired says it, a card that isn't misses nothing, and neither does a card the catalog doesn't hold.
+func TestCatalogSaysWhatAPartlyWiredCardMisses(t *testing.T) {
+	t.Parallel()
+
+	partly := model.PartlyWired(model.Permanent(model.CopiableValues{Name: "Partly Wired Bears", Types: model.NewTypeSet(model.CardTypeCreature)}), "its second ability")
+	catalog := mustCatalog(t, partly)
+	if got := catalog.Missing("Partly Wired Bears"); !slices.Equal(got, []string{"its second ability"}) {
+		t.Errorf("Missing(Partly Wired Bears) = %q, want its second ability", got)
+	}
+	for _, name := range []string{"Grizzly Bears", "Not a Card"} {
+		if got := catalog.Missing(name); got != nil {
+			t.Errorf("Missing(%s) = %q, want nil", name, got)
+		}
+	}
+}
