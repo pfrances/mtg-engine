@@ -3,3 +3,5 @@
 *.out
 /docs/rules/
 /.cache/
+/.claude/worktrees/
+/.claude/settings.local.json
