@@ -331,7 +331,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about blocking that needs fewer than two blockers, which is none") // 702.111b
 		}
 		return checkPermanentScope(r.Scope)
-	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize:
+	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize:
 		return checkSaysWhatItCovers(r.Scope)
 	}
 	return nil
@@ -357,11 +357,11 @@ func checkPermanentScope(scope Scope) error {
 }
 
 // checkSaysWhatItCovers returns why a static ability's rule that says itself what it covers has a scope, if it does: a rule about casting says it with its filter of the spells, the cards
-// or the lands, and the maximum hand size with its controller (402.2). A static ability's scope is about the battlefield (611.3a), so it covers no card that is cast or played
-// (601.3, 601.2f, 305.1), and a card that wrote one would silently do nothing.
+// or the lands, and a rule about players with its players (613.10). A static ability's scope is about the battlefield (611.3a), so it covers no card that is cast or played
+// (601.3, 601.2f, 305.1) and no player, and a card that wrote one would silently do nothing.
 func checkSaysWhatItCovers(scope Scope) error {
 	if scope != nil {
-		return errors.New("a static ability's rule about casting or the maximum hand size with a scope: it says itself what it covers") // 611.3a, 601.3, 402.2
+		return errors.New("a static ability's rule about casting or about players with a scope: it says itself what it covers") // 611.3a, 601.3, 613.10
 	}
 	return nil
 }

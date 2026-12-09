@@ -85,6 +85,7 @@ Gigastorm Titan
 Gladecover Scout
 Glistener Elf
 Glorious Anthem
+Gnat Miser
 Grand Abolisher
 Gravity Sphere
 Grenzo, Havoc Raiser
@@ -107,6 +108,7 @@ Infinity Formula
 Ishai, Ojutai Dragonspeaker
 Island
 Jaheira, Friend of the Forest
+Jin-Gitaxias, Core Augur
 Karador, Ghost Chieftain
 Kavaron, Memorial World
 Kellogg, Dangerous Mind
@@ -138,6 +140,7 @@ Necrogen Rotpriest
 Nightmare
 Norn's Decree
 Nova Hellkite
+Null Profusion
 Nyxborn Rollicker
 Omniscience
 Opalescence
@@ -150,6 +153,7 @@ Phyrexian Fleshgorger
 Plains
 Ponder
 Porcelain Legionnaire
+Praetor's Counsel
 Preordain
 Raised by Giants
 Reject Imperfection

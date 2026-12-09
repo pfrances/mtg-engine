@@ -1,0 +1,69 @@
+package model
+
+// PlayerRule is a kind of rule in force about players (613.10, 613.11), which says itself which players it is about.
+type PlayerRule interface {
+	RulesMod
+	// About reports whether the rule is about the player, as the view sees it: for the rule's "you" (109.5).
+	About(v View, p PlayerID) bool
+}
+
+// HandSize is a player's maximum hand size (402.2): a number of cards, or no maximum.
+type HandSize struct {
+	Cards     int
+	NoMaximum bool
+}
+
+// HandSizeRule is a rule in force about the maximum hand size of players (402.2, 613.11): [NoMaximumHandSize], [SetMaximumHandSize] or [ModifyMaximumHandSize].
+// A player's maximum hand size is seven, changed by each rule about them in timestamp order (613.11), each applying to what the earlier ones made it:
+// Reliquary Tower then Null Profusion give a maximum of two cards, Null Profusion then Reliquary Tower no maximum (Null Profusion's ruling of 2009-10-01).
+type HandSizeRule interface {
+	PlayerRule
+	// Apply returns the maximum hand size the rule makes of the one the earlier rules made.
+	Apply(s HandSize) HandSize
+}
+
+// NoMaximumHandSize is "[Players] have no maximum hand size" (402.2): Reliquary Tower's "You have no maximum hand size" is [You].
+// A later rule that increases or reduces the maximum gives none back, and one that says what it is does (Praetor's Counsel's ruling of 2011-06-01).
+type NoMaximumHandSize struct{ Players PlayerFilter }
+
+func (NoMaximumHandSize) isRulesMod() {} // 402.2, 613.11
+
+// About reports whether the rule is about the player.
+func (r NoMaximumHandSize) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// Apply returns no maximum.
+func (NoMaximumHandSize) Apply(HandSize) HandSize { return HandSize{NoMaximum: true} }
+
+// SetMaximumHandSize is "[Players'] maximum hand size is N" (402.2): Null Profusion's "Your maximum hand size is two" is [You] with N 2.
+type SetMaximumHandSize struct {
+	Players PlayerFilter
+	N       int
+}
+
+func (SetMaximumHandSize) isRulesMod() {} // 402.2, 613.11
+
+// About reports whether the rule is about the player.
+func (r SetMaximumHandSize) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// Apply returns a maximum of N cards.
+func (r SetMaximumHandSize) Apply(HandSize) HandSize { return HandSize{Cards: r.N} }
+
+// ModifyMaximumHandSize is "[Players'] maximum hand size is increased by By", or reduced by -By (402.2):
+// Gnat Miser's "Each opponent's maximum hand size is reduced by one" is [AnOpponent] with By -1.
+type ModifyMaximumHandSize struct {
+	Players PlayerFilter
+	By      int
+}
+
+func (ModifyMaximumHandSize) isRulesMod() {} // 402.2, 613.11
+
+// About reports whether the rule is about the player.
+func (r ModifyMaximumHandSize) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// Apply returns the maximum increased by By cards, or no maximum if there is none.
+func (r ModifyMaximumHandSize) Apply(s HandSize) HandSize {
+	if !s.NoMaximum {
+		s.Cards += r.By
+	}
+	return s
+}

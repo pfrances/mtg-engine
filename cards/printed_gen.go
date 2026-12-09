@@ -95,6 +95,7 @@ func generatedNames() []string {
 		"Gladecover Scout",
 		"Glistener Elf",
 		"Glorious Anthem",
+		"Gnat Miser",
 		"Grand Abolisher",
 		"Gravity Sphere",
 		"Grenzo, Havoc Raiser",
@@ -117,6 +118,7 @@ func generatedNames() []string {
 		"Ishai, Ojutai Dragonspeaker",
 		"Island",
 		"Jaheira, Friend of the Forest",
+		"Jin-Gitaxias, Core Augur",
 		"Karador, Ghost Chieftain",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
@@ -148,6 +150,7 @@ func generatedNames() []string {
 		"Nightmare",
 		"Norn's Decree",
 		"Nova Hellkite",
+		"Null Profusion",
 		"Nyxborn Rollicker",
 		"Omniscience",
 		"Opalescence",
@@ -160,6 +163,7 @@ func generatedNames() []string {
 		"Plains",
 		"Ponder",
 		"Porcelain Legionnaire",
+		"Praetor's Counsel",
 		"Preordain",
 		"Raised by Giants",
 		"Reject Imperfection",
@@ -922,6 +926,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures you control get +1/+1."}, true
+	case "Gnat Miser":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Gnat Miser",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Rat", "Shaman"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Each opponent's maximum hand size is reduced by one."}, true
 	case "Grand Abolisher":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Grand Abolisher",
@@ -1091,6 +1104,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  3,
 		}, Oracle: "Tokens you control have \"{T}: Add {G}.\"\nChoose a Background (You can have a Background as a second commander.)"}, true
+	case "Jin-Gitaxias, Core Augur":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jin-Gitaxias, Core Augur",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 8},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Phyrexian", "Praetor"),
+			Power:      5,
+			Toughness:  4,
+		}, Oracle: "Flash\nAt the beginning of your end step, draw seven cards.\nEach opponent's maximum hand size is reduced by seven."}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -1368,6 +1391,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 5,
 		}, Oracle: "Flying, haste\nWhen this creature enters, it deals 1 damage to target creature an opponent controls.\nWarp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"}, true
+	case "Null Profusion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Null Profusion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Skip your draw step.\nWhenever you play a card, draw a card.\nYour maximum hand size is two."}, true
 	case "Nyxborn Rollicker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Nyxborn Rollicker",
@@ -1453,6 +1482,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "({W/P} can be paid with either {W} or 2 life.)\nFirst strike"}, true
+	case "Praetor's Counsel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Praetor's Counsel",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 3}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Return all cards from your graveyard to your hand. Exile Praetor's Counsel. You have no maximum hand size for the rest of the game."}, true
 	case "Preordain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Preordain",
@@ -2639,6 +2674,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Gnat Miser":
+		return printed{
+			Name: "Gnat Miser", Layout: "normal",
+			Faces:         []string{"Gnat Miser"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Grand Abolisher":
 		return printed{
 			Name: "Grand Abolisher", Layout: "normal",
@@ -2798,6 +2840,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Choose a background"},
+		}, true
+	case "Jin-Gitaxias, Core Augur":
+		return printed{
+			Name: "Jin-Gitaxias, Core Augur", Layout: "normal",
+			Faces:         []string{"Jin-Gitaxias, Core Augur"},
+			ManaValue:     10,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flash"},
 		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{
@@ -3032,6 +3082,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Haste", "Warp"},
 		}, true
+	case "Null Profusion":
+		return printed{
+			Name: "Null Profusion", Layout: "normal",
+			Faces:         []string{"Null Profusion"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Nyxborn Rollicker":
 		return printed{
 			Name: "Nyxborn Rollicker", Layout: "normal",
@@ -3120,6 +3177,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "Praetor's Counsel":
+		return printed{
+			Name: "Praetor's Counsel", Layout: "normal",
+			Faces:         []string{"Praetor's Counsel"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Preordain":
 		return printed{

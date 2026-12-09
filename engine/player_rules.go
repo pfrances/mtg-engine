@@ -1,0 +1,28 @@
+package engine
+
+import (
+	"cmp"
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// normalMaximumHandSize is a player's maximum hand size when no rule in force changes it (402.2).
+const normalMaximumHandSize = 7
+
+// maximumHandSize returns the player's maximum hand size (402.2): seven cards, changed by each rule in force about their maximum hand size, in timestamp order (613.11),
+// a static ability's that its permanent has (613.1f) and a resolution's alike. A maximum below 0 is 0 (107.1b): under Jin-Gitaxias, Core Augur the whole hand is discarded.
+// None of the rules about it depend on one another (613.8): what each is about and what it does read nothing another changes.
+func (g *Game) maximumHandSize(p PlayerID) model.HandSize {
+	var buf [32]rulesEffect
+	rules := rulesOf[model.HandSizeRule](g, g.rulesEffectsInto(buf[:0]))
+	slices.SortStableFunc(rules, func(a, b rule[model.HandSizeRule]) int { return cmp.Compare(a.at, b.at) }) // the walk has the resolutions' first
+	size := model.HandSize{Cards: normalMaximumHandSize}
+	for i := range rules {
+		if r := &rules[i]; r.mod.About(&r.view, p) {
+			size = r.mod.Apply(size)
+		}
+	}
+	size.Cards = max(size.Cards, 0)
+	return size
+}
