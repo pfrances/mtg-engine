@@ -1,0 +1,77 @@
+name: Simulation
+
+# Plays simulated Commander games of new seeds every day (TestSimulatedGames in engine/simulation_test.go), and opens an issue per fault found, or comments on the open one (cmd/simulation-report).
+# Random seeds find faults that have nothing to do with the change at hand, so they are played here rather than in the CI of each pull request.
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: How many games to play
+        type: number
+        default: 15
+      first_seed:
+        description: The seed of the first game (empty for one derived from the run)
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: # a run waits for the one before it, so that both don't open an issue for the same fault
+  group: simulation
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SEEDS: ${{ inputs.seeds || '15' }}
+      FIRST_SEED: ${{ inputs.first_seed || github.run_id }} # the run's id: each run plays games no earlier run played
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Play the games
+        id: play
+        continue-on-error: true # the steps below report the games and then fail the job
+        run: |
+          echo "Playing $SEEDS games from seed $FIRST_SEED"
+          MTG_SIMULATION_SEEDS="$SEEDS" MTG_SIMULATION_FIRST_SEED="$FIRST_SEED" \
+            go test -json -timeout 45m -run '^TestSimulatedGames$' ./engine > simulation.json
+      - name: Print the games' output
+        if: always()
+        run: jq -j 'select(.Output) | .Output' simulation.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: simulation-${{ env.FIRST_SEED }}
+          path: simulation.json
+      - name: Report the failed seeds as issues
+        if: steps.play.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create simulation --description "A fault found by the daily simulation" --color FBCA04 --force </dev/null
+          gh issue list --label simulation --state open --limit 500 --json number,title > open-issues.json </dev/null
+          go run ./cmd/simulation-report -events simulation.json -issues open-issues.json -run-url "$RUN_URL" > actions.json
+          jq -c '.[]' actions.json | while read -r action; do
+            issue=$(jq -r '.issue // empty' <<< "$action")
+            jq -r .body <<< "$action" > body.md
+            if [ -n "$issue" ]; then
+              gh issue comment "$issue" --body-file body.md </dev/null
+            else
+              gh issue create --title "$(jq -r .title <<< "$action")" --label simulation --body-file body.md </dev/null
+            fi
+          done
+      - name: Fail if games failed
+        if: steps.play.outcome == 'failure'
+        run: |
+          echo "::error::Simulated games failed or didn't run; see the issues of label simulation and the artifact"
+          exit 1

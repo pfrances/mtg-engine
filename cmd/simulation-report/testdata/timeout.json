@@ -1,0 +1,72 @@
+{"Time":"2026-12-09T18:33:34.78555437+09:00","Action":"start","Package":"mtg-engine/engine"}
+{"Time":"2026-12-09T18:33:34.788272211+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames"}
+{"Time":"2026-12-09T18:33:34.788339379+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"=== RUN   TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788362566+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"=== PAUSE TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788364387+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames"}
+{"Time":"2026-12-09T18:33:34.788366513+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames"}
+{"Time":"2026-12-09T18:33:34.788367951+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"=== CONT  TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788369813+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1"}
+{"Time":"2026-12-09T18:33:34.788371717+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1","Output":"=== RUN   TestSimulatedGames/seed=1\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788374333+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1","Output":"=== PAUSE TestSimulatedGames/seed=1\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788375823+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1"}
+{"Time":"2026-12-09T18:33:34.788377546+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=2"}
+{"Time":"2026-12-09T18:33:34.788378899+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=2","Output":"=== RUN   TestSimulatedGames/seed=2\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788380798+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=2","Output":"=== PAUSE TestSimulatedGames/seed=2\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788382264+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=2"}
+{"Time":"2026-12-09T18:33:34.788383985+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3"}
+{"Time":"2026-12-09T18:33:34.788385306+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"=== RUN   TestSimulatedGames/seed=3\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788387279+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"=== PAUSE TestSimulatedGames/seed=3\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788388698+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3"}
+{"Time":"2026-12-09T18:33:34.788390311+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1"}
+{"Time":"2026-12-09T18:33:34.788391664+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1","Output":"=== CONT  TestSimulatedGames/seed=1\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788393642+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1","Output":"    simulation_test.go:18: error: playing the game alone: object 12 refused `$(touch /tmp/pwn)` \"q\"\n","OutputType":"error"}
+{"Time":"2026-12-09T18:33:34.788398328+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1","Output":"--- FAIL: TestSimulatedGames/seed=1 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788403948+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=1","Elapsed":0}
+{"Time":"2026-12-09T18:33:34.788408755+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=2"}
+{"Time":"2026-12-09T18:33:34.788410201+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=2","Output":"=== CONT  TestSimulatedGames/seed=2\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788414352+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3"}
+{"Time":"2026-12-09T18:33:34.788415688+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"=== CONT  TestSimulatedGames/seed=3\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:34.788429688+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"    simulation_test.go:26: no kind word here 42\n","OutputType":"error"}
+{"Time":"2026-12-09T18:33:34.78843219+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"--- FAIL: TestSimulatedGames/seed=3 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:37.791863218+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"panic: test timed out after 3s\n"}
+{"Time":"2026-12-09T18:33:37.791930996+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\trunning tests:\n"}
+{"Time":"2026-12-09T18:33:37.791935221+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t\tTestSimulatedGames/seed=2 (3s)\n"}
+{"Time":"2026-12-09T18:33:37.791937577+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\n"}
+{"Time":"2026-12-09T18:33:37.791940326+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"goroutine 17 [running]:\n"}
+{"Time":"2026-12-09T18:33:37.791942407+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.(*M).startAlarm.func1()\n"}
+{"Time":"2026-12-09T18:33:37.791944549+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2961 +0x34a\n"}
+{"Time":"2026-12-09T18:33:37.79194775+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"created by time.goFunc\n"}
+{"Time":"2026-12-09T18:33:37.791951948+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/time/sleep.go:182 +0x2d\n"}
+{"Time":"2026-12-09T18:33:37.791953837+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\n"}
+{"Time":"2026-12-09T18:33:37.791955645+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"goroutine 1 [chan receive]:\n"}
+{"Time":"2026-12-09T18:33:37.79195751+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.tRunner.func1()\n"}
+{"Time":"2026-12-09T18:33:37.791959565+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2144 +0x425\n"}
+{"Time":"2026-12-09T18:33:37.791961602+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.tRunner(0x48017c66248, 0x48017c57bc8)\n"}
+{"Time":"2026-12-09T18:33:37.791964879+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2201 +0x123\n"}
+{"Time":"2026-12-09T18:33:37.791967074+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.runTests({0x55534a, 0x5}, {0x55534a, 0x5}, 0x48017b880c0, {0x6f56f8, 0x1, 0x1}, {0xc2be65fc6ef91cca, 0xb2d47b73, ...})\n"}
+{"Time":"2026-12-09T18:33:37.791979546+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2742 +0x510\n"}
+{"Time":"2026-12-09T18:33:37.791981542+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.(*M).Run(0x48017c24140)\n"}
+{"Time":"2026-12-09T18:33:37.791984547+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2602 +0x6af\n"}
+{"Time":"2026-12-09T18:33:37.791987058+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"main.main()\n"}
+{"Time":"2026-12-09T18:33:37.791989072+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t_testmain.go:46 +0x9b\n"}
+{"Time":"2026-12-09T18:33:37.791996999+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\n"}
+{"Time":"2026-12-09T18:33:37.791999807+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"goroutine 7 [chan receive]:\n"}
+{"Time":"2026-12-09T18:33:37.792001696+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.tRunner.func1()\n"}
+{"Time":"2026-12-09T18:33:37.79200369+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2144 +0x425\n"}
+{"Time":"2026-12-09T18:33:37.792005647+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.tRunner(0x48017c66488, 0x6da978)\n"}
+{"Time":"2026-12-09T18:33:37.792007767+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2201 +0x123\n"}
+{"Time":"2026-12-09T18:33:37.792009665+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-09T18:33:37.792011769+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2260 +0x4d4\n"}
+{"Time":"2026-12-09T18:33:37.792013498+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\n"}
+{"Time":"2026-12-09T18:33:37.792015234+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"goroutine 9 [sleep]:\n"}
+{"Time":"2026-12-09T18:33:37.792021962+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"time.Sleep(0x34630b8a000)\n"}
+{"Time":"2026-12-09T18:33:37.792024187+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/runtime/time.go:368 +0x165\n"}
+{"Time":"2026-12-09T18:33:37.79202615+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"mtg-engine/engine_test.TestSimulatedGames.func1(0x48017c66908)\n"}
+{"Time":"2026-12-09T18:33:37.792028238+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/home/runner/work/mtg-engine/mtg-engine/engine/simulation_test.go:20 +0x7d\n"}
+{"Time":"2026-12-09T18:33:37.792031351+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"testing.tRunner(0x48017c66908, 0x48017c10280)\n"}
+{"Time":"2026-12-09T18:33:37.792033607+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2195 +0xea\n"}
+{"Time":"2026-12-09T18:33:37.792035473+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"created by testing.(*T).Run in goroutine 7\n"}
+{"Time":"2026-12-09T18:33:37.792037566+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"\t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2260 +0x4d4\n"}
+{"Time":"2026-12-09T18:33:37.792542094+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Elapsed":0}
+{"Time":"2026-12-09T18:33:37.792571243+09:00","Action":"output","Package":"mtg-engine/engine","Output":"FAIL\tmtg-engine/engine\t3.006s\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:33:37.792585616+09:00","Action":"fail","Package":"mtg-engine/engine","Elapsed":3.007}

@@ -1,0 +1,156 @@
+{"Time":"2026-12-09T18:01:05.12110405+09:00","Action":"start","Package":"mtg-engine/engine"}
+{"Time":"2026-12-09T18:01:05.123930067+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames"}
+{"Time":"2026-12-09T18:01:05.130131806+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"=== RUN   TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130161274+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"=== PAUSE TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130163701+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames"}
+{"Time":"2026-12-09T18:01:05.130168787+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames"}
+{"Time":"2026-12-09T18:01:05.130170671+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"=== CONT  TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130181083+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3"}
+{"Time":"2026-12-09T18:01:05.130182952+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"=== RUN   TestSimulatedGames/seed=3\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.13018956+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"=== PAUSE TestSimulatedGames/seed=3\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130191456+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3"}
+{"Time":"2026-12-09T18:01:05.130193426+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4"}
+{"Time":"2026-12-09T18:01:05.130195077+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4","Output":"=== RUN   TestSimulatedGames/seed=4\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.13019725+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4","Output":"=== PAUSE TestSimulatedGames/seed=4\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130198955+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4"}
+{"Time":"2026-12-09T18:01:05.13020147+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5"}
+{"Time":"2026-12-09T18:01:05.130203035+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"=== RUN   TestSimulatedGames/seed=5\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130205146+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"=== PAUSE TestSimulatedGames/seed=5\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130206771+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5"}
+{"Time":"2026-12-09T18:01:05.130208633+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6"}
+{"Time":"2026-12-09T18:01:05.130210774+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6","Output":"=== RUN   TestSimulatedGames/seed=6\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130212868+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6","Output":"=== PAUSE TestSimulatedGames/seed=6\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130214478+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6"}
+{"Time":"2026-12-09T18:01:05.130217155+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7"}
+{"Time":"2026-12-09T18:01:05.130218713+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"=== RUN   TestSimulatedGames/seed=7\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130220787+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"=== PAUSE TestSimulatedGames/seed=7\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.13022243+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7"}
+{"Time":"2026-12-09T18:01:05.130225115+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8"}
+{"Time":"2026-12-09T18:01:05.130236897+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8","Output":"=== RUN   TestSimulatedGames/seed=8\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130239687+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8","Output":"=== PAUSE TestSimulatedGames/seed=8\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130241304+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8"}
+{"Time":"2026-12-09T18:01:05.13024329+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9"}
+{"Time":"2026-12-09T18:01:05.130244865+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Output":"=== RUN   TestSimulatedGames/seed=9\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130246917+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Output":"=== PAUSE TestSimulatedGames/seed=9\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130248531+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9"}
+{"Time":"2026-12-09T18:01:05.130250961+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10"}
+{"Time":"2026-12-09T18:01:05.130252585+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10","Output":"=== RUN   TestSimulatedGames/seed=10\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130254994+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10","Output":"=== PAUSE TestSimulatedGames/seed=10\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130256711+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10"}
+{"Time":"2026-12-09T18:01:05.1302586+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11"}
+{"Time":"2026-12-09T18:01:05.130260206+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11","Output":"=== RUN   TestSimulatedGames/seed=11\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130262388+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11","Output":"=== PAUSE TestSimulatedGames/seed=11\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130264125+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11"}
+{"Time":"2026-12-09T18:01:05.130265877+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12"}
+{"Time":"2026-12-09T18:01:05.130267424+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Output":"=== RUN   TestSimulatedGames/seed=12\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130269525+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Output":"=== PAUSE TestSimulatedGames/seed=12\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130271295+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12"}
+{"Time":"2026-12-09T18:01:05.130273123+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13"}
+{"Time":"2026-12-09T18:01:05.130274679+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"=== RUN   TestSimulatedGames/seed=13\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130276733+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"=== PAUSE TestSimulatedGames/seed=13\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130278442+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13"}
+{"Time":"2026-12-09T18:01:05.130281037+09:00","Action":"run","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14"}
+{"Time":"2026-12-09T18:01:05.130282618+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14","Output":"=== RUN   TestSimulatedGames/seed=14\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130284743+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14","Output":"=== PAUSE TestSimulatedGames/seed=14\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130286434+09:00","Action":"pause","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14"}
+{"Time":"2026-12-09T18:01:05.130303179+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3"}
+{"Time":"2026-12-09T18:01:05.130304954+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"=== CONT  TestSimulatedGames/seed=3\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130307373+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130311524+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"    simulation_test.go:27: panic: playing the game alone: the cached characteristics of object 412 (Serra Angel) are {power:4}, want {power:5}\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130317048+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        goroutine 7 [running]:\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130320263+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        runtime/debug.Stack()\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130322572+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        \t/opt/hostedtoolcache/go/1.27.3/x64/src/runtime/debug/stack.go:26 +0x5e\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130325502+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        mtg-engine/engine_test.TestSimulatedGames(0x39f61026c248)\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130327697+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        \t/home/runner/work/mtg-engine/mtg-engine/engine/simulation_test.go:13 +0x2f\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130332271+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        testing.tRunner(0x39f61026c248, 0x6dc3b0)\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130334462+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        \t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2195 +0xea\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130336453+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        created by testing.(*T).Run in goroutine 1\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130339403+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        \t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2260 +0x4d4\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130341496+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"        \n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130374721+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Output":"--- FAIL: TestSimulatedGames/seed=3 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130379491+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=3","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130408469+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8"}
+{"Time":"2026-12-09T18:01:05.130410626+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8","Output":"=== CONT  TestSimulatedGames/seed=8\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130413185+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130416012+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8","Output":"--- PASS: TestSimulatedGames/seed=8 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130421255+09:00","Action":"pass","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=8","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.13042331+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7"}
+{"Time":"2026-12-09T18:01:05.13042501+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"=== CONT  TestSimulatedGames/seed=7\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130427263+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130429651+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"    simulation_test.go:27: panic: playing the game alone: the cached characteristics of object 97 (Serra Angel) are {power:2}, want {power:3}\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130431832+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        goroutine 7 [running]:\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130433984+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        runtime/debug.Stack()\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130436233+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        \t/opt/hostedtoolcache/go/1.27.3/x64/src/runtime/debug/stack.go:26 +0x5e\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130438473+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        mtg-engine/engine_test.TestSimulatedGames(0x39f61026c248)\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130440545+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        \t/home/runner/work/mtg-engine/mtg-engine/engine/simulation_test.go:15 +0x185\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130443748+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        testing.tRunner(0x39f61026c248, 0x6dc3b0)\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130445807+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9"}
+{"Time":"2026-12-09T18:01:05.130447358+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Output":"=== CONT  TestSimulatedGames/seed=9\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130449445+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130451769+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Output":"    simulation_test.go:27: unfinished: 3 players are still in the game alone on turn 81, want it to have come to an end\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130454275+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Output":"--- FAIL: TestSimulatedGames/seed=9 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130456248+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=9","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130458262+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        \t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2195 +0xea\n"}
+{"Time":"2026-12-09T18:01:05.130460216+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-09T18:01:05.130462361+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        \t/opt/hostedtoolcache/go/1.27.3/x64/src/testing/testing.go:2260 +0x4d4\n"}
+{"Time":"2026-12-09T18:01:05.130466352+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"        \n"}
+{"Time":"2026-12-09T18:01:05.130469276+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Output":"--- FAIL: TestSimulatedGames/seed=7 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130471244+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=7","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130472792+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6"}
+{"Time":"2026-12-09T18:01:05.130474341+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6","Output":"=== CONT  TestSimulatedGames/seed=6\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130476411+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130478707+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6","Output":"--- PASS: TestSimulatedGames/seed=6 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130480685+09:00","Action":"pass","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=6","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130482208+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5"}
+{"Time":"2026-12-09T18:01:05.130483751+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"=== CONT  TestSimulatedGames/seed=5\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130485846+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130488032+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"    simulation_test.go:27: diverged: the game with clones played ahead came to another game than alone on turn 17\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130490075+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"        turn 17 step 3\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130491988+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"        life 40 12\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130493847+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"        want\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130495764+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"        turn 17 step 3\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.13049767+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"        life 40 13\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130499924+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Output":"--- FAIL: TestSimulatedGames/seed=5 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130502246+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=5","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130503756+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4"}
+{"Time":"2026-12-09T18:01:05.130505276+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4","Output":"=== CONT  TestSimulatedGames/seed=4\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130507374+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130509695+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4","Output":"--- PASS: TestSimulatedGames/seed=4 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130511765+09:00","Action":"pass","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=4","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.13051506+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12"}
+{"Time":"2026-12-09T18:01:05.130516763+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Output":"=== CONT  TestSimulatedGames/seed=12\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.13051892+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130521208+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Output":"    simulation_test.go:24: NewGame() returned unexpected error: card \"Black Lotus\" not in catalog\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130523777+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Output":"--- FAIL: TestSimulatedGames/seed=12 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130525837+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=12","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130527327+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14"}
+{"Time":"2026-12-09T18:01:05.130528881+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14","Output":"=== CONT  TestSimulatedGames/seed=14\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130531004+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130533354+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14","Output":"--- PASS: TestSimulatedGames/seed=14 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130535322+09:00","Action":"pass","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=14","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130536803+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13"}
+{"Time":"2026-12-09T18:01:05.130538344+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"=== CONT  TestSimulatedGames/seed=13\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130541798+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130544891+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"    simulation_test.go:27: unfinished: 2 players are still in the game alone on turn 81, want it to have come to an end\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130547233+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"    simulation_test.go:27: diverged: the game with clones played ahead came to another game than alone on turn 81\n","OutputType":"error"}
+{"Time":"2026-12-09T18:01:05.130549123+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"        a\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130550989+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"        want\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.13055285+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"        b\n","OutputType":"error-continue"}
+{"Time":"2026-12-09T18:01:05.130555124+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Output":"--- FAIL: TestSimulatedGames/seed=13 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130557142+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=13","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130558665+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11"}
+{"Time":"2026-12-09T18:01:05.130562025+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11","Output":"=== CONT  TestSimulatedGames/seed=11\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130564241+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130566538+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11","Output":"--- PASS: TestSimulatedGames/seed=11 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130568492+09:00","Action":"pass","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=11","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130570004+09:00","Action":"cont","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10"}
+{"Time":"2026-12-09T18:01:05.130571522+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10","Output":"=== CONT  TestSimulatedGames/seed=10\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130573626+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10","Output":"    simulation_test.go:22: alone, the game refused: casting Grizzly Bears: not enough mana\n"}
+{"Time":"2026-12-09T18:01:05.130576045+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10","Output":"--- PASS: TestSimulatedGames/seed=10 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130578027+09:00","Action":"pass","Package":"mtg-engine/engine","Test":"TestSimulatedGames/seed=10","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.13057999+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"    simulation_test.go:31: over 12 games: 340 casts, 51 activations, 210 attackers, 77 blockers\n"}
+{"Time":"2026-12-09T18:01:05.13058231+09:00","Action":"output","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Output":"--- FAIL: TestSimulatedGames (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130584225+09:00","Action":"fail","Package":"mtg-engine/engine","Test":"TestSimulatedGames","Elapsed":0}
+{"Time":"2026-12-09T18:01:05.130585923+09:00","Action":"output","Package":"mtg-engine/engine","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130658598+09:00","Action":"output","Package":"mtg-engine/engine","Output":"FAIL\tmtg-engine/engine\t0.009s\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.130667072+09:00","Action":"fail","Package":"mtg-engine/engine","Elapsed":0.01}
