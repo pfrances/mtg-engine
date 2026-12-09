@@ -60,6 +60,7 @@ func generatedNames() []string {
 		"Dauthi Horror",
 		"Demonic Tutor",
 		"Desert",
+		"Destiny Spinner",
 		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
@@ -649,6 +650,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Desert"),
 		}, Oracle: "{T}: Add {C}.\n{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step."}, true
+	case "Destiny Spinner":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Destiny Spinner",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Creature and enchantment spells you control can't be countered.\n{3}{G}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land."}, true
 	case "Devoted Druid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Devoted Druid",
@@ -2488,6 +2498,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Desert", Layout: "normal",
 			Faces: []string{"Desert"},
+		}, true
+	case "Destiny Spinner":
+		return printed{
+			Name: "Destiny Spinner", Layout: "normal",
+			Faces:         []string{"Destiny Spinner"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Devoted Druid":
 		return printed{

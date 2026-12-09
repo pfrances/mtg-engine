@@ -319,6 +319,8 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about counters put without their kind") // 122.6
 		}
 		return checkPermanentScope(r.Scope)
+	case CantBeCountered:
+		return checkSpellScope(r.Scope)
 	case ActivationProhibition:
 		if m.Text == "" {
 			return errors.New("a prohibition of activating abilities without its text") // 602.5
@@ -376,9 +378,19 @@ func checkPermanentScope(scope Scope) error {
 	return nil
 }
 
+// checkSpellScope returns why a static ability's rule about spells (whether they can be countered) can't have the scope, if it can't: it is the spells the rule is about,
+// as the text of the ability indicates them (611.3a), so a [Matching] in the stack alone, which isn't its source: a static ability of a permanent functions on the battlefield (113.6),
+// and one that says it of its own spell is that spell's restriction ([RestrictionCantBeCountered], 113.6g).
+func checkSpellScope(scope Scope) error {
+	if s, ok := scope.(Matching); !ok || s.Zones != NewZoneSet(ZoneStack) || s.Filter.This {
+		return errors.New("a static ability's rule about spells whose scope isn't the spells on the stack its filter matches") // 611.3a, 113.6
+	}
+	return nil
+}
+
 // checkSaysWhatItCovers returns why a static ability's rule that says itself what it covers has a scope, if it does: a rule about casting says it with its filter of the spells, the cards
-// or the lands, and a rule about players with its players (613.10). A static ability's scope is about the battlefield (611.3a), so it covers no card that is cast or played
-// (601.3, 601.2f, 305.1) and no player, and a card that wrote one would silently do nothing.
+// or the lands, and a rule about players with its players (613.10). A static ability's scope is about the objects of its zones (611.3a), the battlefield's if it names none, so it covers no card as it is
+// cast or played (601.3, 601.2f, 305.1) and no player, and a card that wrote one would silently do nothing.
 func checkSaysWhatItCovers(scope Scope) error {
 	if scope != nil {
 		return errors.New("a static ability's rule about casting or about players with a scope: it says itself what it covers") // 611.3a, 601.3, 613.10

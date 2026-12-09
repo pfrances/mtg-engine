@@ -69,9 +69,25 @@ func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Ta
 	return legal, chosen == 0 || left > 0
 }
 
-// canBeCountered reports whether the object is a spell or ability (701.6a) without "can't be countered" (113.6g).
+// canBeCountered reports whether the object is a spell or ability (701.6a) that can be countered: it doesn't have "This spell can't be countered" (113.6g),
+// and, for a spell, no rule in force has it in its scope, Destiny Spinner's "Creature and enchantment spells you control can't be countered" (101.2: the "can't" wins).
+// Such a rule is about spells (701.6a), which an ability on the stack isn't, whatever its scope's filter matches, so it reads the rules in force only for a spell without the restriction.
 func (g *Game) canBeCountered(id ObjectID) bool {
-	return g.objects[id].zone == zoneStack && !g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered)
+	if g.objects[id].zone != zoneStack || g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered) {
+		return false
+	}
+	if g.isAbility(id) {
+		return true
+	}
+	var buf [32]rulesEffect
+	rules := rulesOf[model.CantBeCountered](g, g.rulesEffectsInto(buf[:0]))
+	obj := g.lazyObject(id)
+	for i := range rules {
+		if r := &rules[i]; obj.covers(&r.view, r.scope) {
+			return false
+		}
+	}
+	return true
 }
 
 // search has player p search their library for a card matching the filter (701.23a) and returns the one they find; 0 if they find none.
