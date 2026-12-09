@@ -64,6 +64,7 @@ Elmar, Ulvenwald Informant
 Embrace Oblivion
 Evolution Sage
 Experimental Augury
+Exsanguinate
 Ezuri, Stalker of Spheres
 Far // Away
 Farseek
@@ -151,6 +152,7 @@ Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
 Plains
+Platinum Emperion
 Ponder
 Porcelain Legionnaire
 Praetor's Counsel

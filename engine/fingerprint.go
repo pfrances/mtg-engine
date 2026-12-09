@@ -831,6 +831,12 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("modifyMaximumHandSize")
 		w.num(int(m.Players))
 		w.num(m.By)
+	case model.CantGainLife:
+		w.text("cantGainLife")
+		w.num(int(m.Players))
+	case model.CantLoseLife:
+		w.text("cantLoseLife")
+		w.num(int(m.Players))
 	}
 }
 

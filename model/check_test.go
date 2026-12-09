@@ -799,6 +799,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "hand_size_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SetMaximumHandSize{Players: model.You(), N: 2}}))},
 		{name: "hand_size_rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.NoMaximumHandSize{Players: model.You()}})), wantErr: true},
 		{name: "hand_size_change_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.ModifyMaximumHandSize{Players: model.AnOpponent(), By: -1}})), wantErr: true},
+		{name: "life_rule", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantGainLife{Players: model.APlayer()}}))},
+		{name: "life_rule_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantLoseLife{Players: model.You()}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},
 		{name: "blocking_rule_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBeBlocked{}}))},
 		{name: "blocking_rule_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}}}))},

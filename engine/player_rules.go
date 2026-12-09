@@ -7,6 +7,19 @@ import (
 	"mtg-engine/model"
 )
 
+// isRuledFor reports whether a rule of the kind T in force is about the player: "You can't lose life" of a permanent they control, or "Players can't gain life".
+// It allocates nothing when no rule of the kind is in force.
+func isRuledFor[T model.PlayerRule](g *Game, p PlayerID) bool {
+	var buf [32]rulesEffect
+	rules := rulesOf[T](g, g.rulesEffectsInto(buf[:0]))
+	for i := range rules {
+		if r := &rules[i]; r.mod.About(&r.view, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // normalMaximumHandSize is a player's maximum hand size when no rule in force changes it (402.2).
 const normalMaximumHandSize = 7
 

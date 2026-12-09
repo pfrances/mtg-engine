@@ -49,7 +49,8 @@ type Cost struct {
 // or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
 var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
 
-// ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4).
+// ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4),
+// or any life when a rule in force says they can't lose life (119.8).
 var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
 
 // ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has,
@@ -283,6 +284,9 @@ func (c Cost) hasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 // legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.hasX()) }
 
+// paysLife reports whether the cost may have its controller pay life, with the value x announced for X (119.4): life to pay, or a Phyrexian mana symbol, which 2 life may pay (107.4f).
+func (c Cost) paysLife(x int) bool { return c.life(x) > 0 || c.Mana.Phyrexian != (Mana{}) }
+
 // life returns the life the cost has its controller pay, with the value x announced for X (119.4).
 func (c Cost) life(x int) int {
 	if c.Life.kind == amountX {
@@ -307,8 +311,8 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 	if !canPayPhyrexian(pool, c, x, math.MaxInt, sources) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if !canPayPhyrexian(pool, c, x, g.players[p].life, sources) {
-		return ErrNotEnoughLife // 119.4, 107.4f
+	if c.paysLife(x) && !canPayPhyrexian(pool, c, x, g.payableLife(p), sources) {
+		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters.Of(rc.Kind) < rc.N {
 		return ErrNotEnoughCounters // 118.3

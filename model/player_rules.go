@@ -67,3 +67,26 @@ func (r ModifyMaximumHandSize) Apply(s HandSize) HandSize {
 	}
 	return s
 }
+
+// CantGainLife is "[Players] can't gain life" (119.7): a gain of life they would have doesn't happen, so a replacement effect that would replace it does nothing,
+// and a cost that has them gain life can't be paid.
+type CantGainLife struct{ Players PlayerFilter }
+
+func (CantGainLife) isRulesMod() {} // 119.7, 613.11
+
+// About reports whether the rule is about the player.
+func (r CantGainLife) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// CantLoseLife is "[Players] can't lose life" (119.8): a loss of life they would have doesn't happen, and a cost that has them pay life can't be paid,
+// paying life being losing it (119.4), but for 0 life, which can always be paid (118.3b).
+type CantLoseLife struct{ Players PlayerFilter }
+
+func (CantLoseLife) isRulesMod() {} // 119.8, 613.11
+
+// About reports whether the rule is about the player.
+func (r CantLoseLife) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// LifeTotalCantChange returns "[Players'] life total can't change": they can't gain or lose life, as Platinum Emperion's reminder text says.
+func LifeTotalCantChange(players PlayerFilter) []ScopedRulesMod {
+	return []ScopedRulesMod{{Mod: CantGainLife{Players: players}}, {Mod: CantLoseLife{Players: players}}}
+}

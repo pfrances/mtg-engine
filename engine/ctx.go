@@ -377,7 +377,9 @@ func (r *resolution) Mill(n int, players ...PlayerID) []model.LeftZone {
 }
 
 func (r *resolution) GainLife(n int, players ...PlayerID) int {
-	return r.each(players, func(p PlayerID) { r.g.gainLife(p, max(n, 0)) }) * max(n, 0)
+	gained := 0
+	r.each(players, func(p PlayerID) { gained += r.g.gainLife(p, n) })
+	return gained
 }
 
 func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
@@ -415,11 +417,13 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 }
 
 func (r *resolution) LoseLife(n int, players ...PlayerID) int {
-	return r.each(players, func(p PlayerID) { r.g.loseLife(p, max(n, 0)) }) * max(n, 0)
+	lost := 0
+	r.each(players, func(p PlayerID) { lost += r.g.loseLife(p, n) })
+	return lost
 }
 
 func (r *resolution) MayPayLife(p PlayerID, n int) bool {
-	if n < 0 || !r.g.inGame(p) || r.g.players[p].life < n || !r.MayPay(p, model.Purpose{Action: model.ActionPayLife}) {
+	if n < 0 || !r.g.inGame(p) || r.g.payableLife(p) < n || !r.MayPay(p, model.Purpose{Action: model.ActionPayLife}) {
 		return false
 	}
 	r.LoseLife(n, p) // 119.4
@@ -569,16 +573,13 @@ func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
 	r.g.endSimultaneous()
 }
 
-// each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player, and returns how many times it did.
-func (r *resolution) each(players []PlayerID, act func(PlayerID)) int {
-	n := 0
+// each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.
+func (r *resolution) each(players []PlayerID, act func(PlayerID)) {
 	r.g.beginSimultaneous()
 	for _, p := range players {
 		if r.g.inGame(p) {
 			act(p)
-			n++
 		}
 	}
 	r.g.endSimultaneous()
-	return n
 }

@@ -74,6 +74,7 @@ func generatedNames() []string {
 		"Embrace Oblivion",
 		"Evolution Sage",
 		"Experimental Augury",
+		"Exsanguinate",
 		"Ezuri, Stalker of Spheres",
 		"Far // Away",
 		"Farseek",
@@ -161,6 +162,7 @@ func generatedNames() []string {
 		"Phyrexian Arena",
 		"Phyrexian Fleshgorger",
 		"Plains",
+		"Platinum Emperion",
 		"Ponder",
 		"Porcelain Legionnaire",
 		"Praetor's Counsel",
@@ -747,6 +749,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Exsanguinate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Exsanguinate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each opponent loses X life. You gain life equal to the life lost this way."}, true
 	case "Ezuri, Stalker of Spheres":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ezuri, Stalker of Spheres",
@@ -1467,6 +1475,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Plains"),
 		}, Oracle: "({T}: Add {W}.)"}, true
+	case "Platinum Emperion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Platinum Emperion",
+			ManaCost:  model.ManaCost{Generic: 8},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Golem"),
+			Power:     8,
+			Toughness: 8,
+		}, Oracle: "Your life total can't change. (You can't gain or lose life. You can't pay any amount of life except 0.)"}, true
 	case "Ponder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Ponder",
@@ -2517,6 +2534,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
 		}, true
+	case "Exsanguinate":
+		return printed{
+			Name: "Exsanguinate", Layout: "normal",
+			Faces:         []string{"Exsanguinate"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Ezuri, Stalker of Spheres":
 		return printed{
 			Name: "Ezuri, Stalker of Spheres", Layout: "normal",
@@ -3162,6 +3186,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Plains", Layout: "normal",
 			Faces:         []string{"Plains"},
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Platinum Emperion":
+		return printed{
+			Name: "Platinum Emperion", Layout: "normal",
+			Faces:     []string{"Platinum Emperion"},
+			ManaValue: 8,
 		}, true
 	case "Ponder":
 		return printed{

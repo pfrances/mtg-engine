@@ -327,8 +327,8 @@ func canPayWith(pool Mana, cost ManaCost, sources []manaSource) bool {
 	return pays(0, need)
 }
 
-// canPayPhyrexian reports whether a player with that life total can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
-// the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most their life total (119.4).
+// canPayPhyrexian reports whether a player who can pay that much life can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
+// the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
 func canPayPhyrexian(pool Mana, c Cost, x, life int, sources []manaSource) bool {
 	for color, n := range c.Mana.Phyrexian {
@@ -364,7 +364,10 @@ func (c Cost) payingWithLife(color Color) Cost {
 // Mana comes first when the player can pay the cost that way, and life first otherwise, so that the [DefaultChooser] announces the legal way if there is one.
 // The sources are the mana abilities the player may still activate to pay (601.2g).
 func (g *Game) announcePhyrexian(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) Cost {
-	pool, life := g.players[p].pool, g.players[p].life
+	if c.Mana.Phyrexian == (Mana{}) {
+		return c
+	}
+	pool, life := g.players[p].pool, g.payableLife(p)
 	for color := ColorWhite; color <= ColorGreen; color++ {
 		for c.Mana.Phyrexian[color] > 0 {
 			withMana, withLife := c.payingWithMana(color), c.payingWithLife(color)

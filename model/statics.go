@@ -61,7 +61,7 @@ type Matching struct {
 func (Matching) isScope() {}
 
 // RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping or blocking,
-// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]).
+// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]).
 //
 //sumtype:decl
 type RulesMod interface {
