@@ -17,19 +17,19 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 - **Each part says what it means.** A constructor uses the parts it receives as they are; a part that needs different behavior carries it itself.
 - **Rule effects are effects.** A permission created by a resolution, such as warp (702.185b) or an Adventure (716.3d), is an effect that the resolution creates, like any other effect.
 - **One path per rule.** Whether a cost can be paid, whether a permanent is destroyed: each such decision has one code path, because two paths drift apart.
-- **Speed is measured on whole games.** The engine will simulate thousands of games: judge a cost by what it adds to a game, cloning and replay included, with a benchmark before a cache. A cache or fast path is added only on a hot path (below), and only when `scripts/bench.sh` shows it gains more than the gate's 1%; under that, the simpler code wins. Every cache or fast path ships with a test hook that compares it to the full computation, as `engine.CheckLayerCacheEvery` does for the layers.
+- **Speed is measured on whole games.** The engine will simulate thousands of games: judge a cost by what it adds to a game, cloning and replay included, with a benchmark before a cache. A cache or fast path is added only on a hot path (below), and only when `scripts/bench.sh` shows it gains more than the gate's 1%; under that, the simpler code wins. Every cache or fast path ships with its comparison to the full computation, which `Checks.RecomputeEvery` samples (`engine/checks.go`).
 
 ## Hot paths
 
 `BenchmarkGame` (`engine/bench_test.go`) plays whole simulated games; nearly all it spends goes through these paths, run at every act or more often:
 
-- **The layers and their caches**: `Game.characteristics` and `characteristicsIn`, `battlefieldLayers`, `summary` and `layersChanged` (`object.go`); `applyLayers`, `settle` and what they call (`continuous.go`, `mod.go`).
+- **The layers and their caches**: `Game.characteristics` and `characteristicsIn`, `battlefieldLayers`, `summary` and `layersChanged` (`object.go`); `recomputes` (`checks.go`), which every cached read calls; `applyLayers`, `settle` and what they call (`continuous.go`, `mod.go`).
 - **State-based actions and triggers**: `beforePriority` (`sba.go`) with `commandersToReturn` (`commander.go`); `triggered`, `possibleSources` and `putTriggersOnStack` (`trigger.go`).
 - **Zone changes and replacement effects**: `move`, `moveAll`, `proposeMove` and `performMove` (`object.go`); `replacements`, `replace` and `replaceAll` (`replace.go`); the batch closing, `endSimultaneous` (`event.go`).
 - **The priority loop and the turn**: `passPriority`, `beginStep`, `turnBasedActions` and `untap` (`game.go`); `declareAttackers` (`combat.go`).
 - **What a player can do**: `Actions`, `castable` and `canAfford` (`actions.go`); the casting rules, `canBegin`, `castCandidates` and `castingRulesFor` (`pipeline.go`); the mana sources (`mana.go`); `activateAbility` (`activate.go`).
 - **Casting and resolving**: `castSpell` and `resolveTop` (`stack.go`).
-- **Cloning and replay**: `Clone` and `copyTo` (`game.go`), the journal of acts (`replay.go`).
+- **Cloning and replay**: `Clone` and `copyTo` (`game.go`), the journal of acts (`replay.go`); `checkAct` (`checks.go`), which ends every act.
 - **The benchmark's agent**: `simulation_test.go` and `bench_test.go`, whose changes change the games played.
 
 A diff touches a hot path when `git diff --name-only origin/main...HEAD` lists one of these files of `engine/`, or the diff adds a field to `Game`, `object` or `player`, which every clone copies. Allocations within the gate of `scripts/bench.sh` are no finding. When the games differ, its numbers are information for the main agent, not a gate.

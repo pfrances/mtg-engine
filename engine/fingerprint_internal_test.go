@@ -25,7 +25,7 @@ import (
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield phasedOut stack exile combat events simultaneousDepth before leftHosts " +
 		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -lastKnownFree -derived unsettled controlledByEffects " +
-		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
+		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -checks waiting -acting -stopping -diverged resolving",
 	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",
 	"model.Counters":             "s",
@@ -402,15 +402,25 @@ func TestFingerprintChangesWithEveryField(t *testing.T) {
 }
 
 // mustFingerprintedGame returns a two-player game of its own catalog, which the test may change, in which player 0 controls a Grizzly Bears and a Hill Giant token
-// that got +1/+1 until end of turn, and player 1's Grizzly Bears died.
+// that got +1/+1 until end of turn, and player 1's Grizzly Bears died. Its caches and fast paths are checked at each read, and what the checks tell fails the test.
 func mustFingerprintedGame(t *testing.T) *Game {
+	t.Helper()
+
+	return mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }})
+}
+
+// mustFingerprintedGameChecked is [mustFingerprintedGame]'s game, checked as given.
+func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 	t.Helper()
 
 	catalog, err := NewCatalog(cards.All()...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
-	cfg := Config{Format: FormatNoCommander, Catalog: catalog, Players: []PlayerConfig{{Library: []string{"Forest", "Island"}}, {Library: []string{"Swamp", "Grizzly Bears"}}}}
+	cfg := Config{
+		Format: FormatNoCommander, Catalog: catalog, Players: []PlayerConfig{{Library: []string{"Forest", "Island"}}, {Library: []string{"Swamp", "Grizzly Bears"}}},
+		Checks: checks,
+	}
 	g, err := NewGameWithoutOpeningHands(cfg)
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)

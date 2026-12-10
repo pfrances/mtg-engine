@@ -7,58 +7,97 @@ import (
 	"mtg-engine/model"
 )
 
-// TestSampledCacheCheckFindsAStaleTable checks the check of the layer cache the daily simulation samples ([CheckLayerCacheEvery]): a table left stale,
-// by a change the cache isn't told of, is found at the first read the sample checks, and not before, in the game and in a clone of it alike,
-// so that a simulated game fails at the same read each time it is played. The white-box test leaves the table stale, which no act of a game does.
-func TestSampledCacheCheckFindsAStaleTable(t *testing.T) {
+// TestChecksAreEachGamesOwn checks that the checks of a game are its own (#248): of two games played side by side with the same table of the battlefield left stale,
+// the one whose checks recompute each read is told of it, and goes on reading the stale table, while the one with no checks is told nothing.
+// The white-box test leaves the table stale, which no act of a game does.
+func TestChecksAreEachGamesOwn(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name      string
+		recompute int
+		want      bool
+	}{
+		{name: "checked", recompute: 1, want: true},
+		{name: "unchecked", recompute: 0, want: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var told reports
+			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.recompute, Report: told.add})
+			bears := g.Permanents(0)[0]
+			g.battlefieldLayers()
+			g.objects[bears].counters = g.objects[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+
+			power := rowOf(g.battlefieldLayers(), bears).c.power
+			if got := told.count(errRecomputed) > 0; got != tt.want {
+				t.Errorf("with RecomputeEvery %d, told of the stale table: %t (%v), want %t", tt.recompute, got, told.all(), tt.want)
+			}
+			if power != 3 { // the Bears' 2, and the +1/+1 until end of turn, without the counter the cache wasn't told of
+				t.Errorf("the power read from the stale table = %d, want 3: a check doesn't change what the game reads", power)
+			}
+		})
+	}
+}
+
+// TestChecksSampleOneReadInEvery checks that the checks of a game recompute one read in RecomputeEvery from each cache, as the daily simulation samples them (#232, #248):
+// a table left stale, by a change the cache isn't told of, is told at the first read the sample checks, and not before, in the game and in a clone of it alike,
+// whose count goes on from the game's, so that a simulated game fails at the same read every time it is played.
+func TestChecksSampleOneReadInEvery(t *testing.T) {
 	t.Parallel()
 
 	for _, tt := range []struct {
 		name  string
 		every int
-		want  int // the read that panics
+		want  int // the read after the clone that is told
 	}{
 		{name: "every_read", every: 1, want: 1},
-		{name: "one_read_in_4", every: 4, want: 4},
+		{name: "one_read_in_4", every: 4, want: 3}, // the clone's count goes on from its original's, which read once before
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustFingerprintedGame(t)
+			var told reports
+			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.every, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.battlefieldLayers()
-			CheckLayerCacheEvery(g, tt.every)
+			g.derived.reads = reads{}                                                                      // the sample counts from here
+			g.battlefieldLayers()                                                                          // a read of the cache as it is right: the first of the sample
 			g.objects[bears].counters = g.objects[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 			clone := g.Clone()
 
 			for name, game := range map[string]*Game{"the game": g, "its clone": clone} {
-				if got := staleRead(game); got != tt.want {
-					t.Errorf("in %s, one cached read in %d checked: read %d of the stale table panicked, want read %d", name, tt.every, got, tt.want)
+				if got := staleRead(game, &told); got != tt.want {
+					t.Errorf("in %s, one cached read in %d checked: read %d of the stale table told, want read %d", name, tt.every, got, tt.want)
 				}
 			}
 		})
 	}
 }
 
-// TestSampledCacheCheckOutlivesAChoiceWaitedFor checks that a game that waited for a choice, and did its acts again from the game as it was kept
-// before the sample was set ([Game.Answer]), still checks one read in every from its caches, not each one, as the simulated games wait for each of their choices:
+// TestChecksSampleAcrossAChoiceWaitedFor checks that a game that waited for a choice, and did its acts again from the game as it was kept ([Game.Answer]),
+// still checks one read in RecomputeEvery from its caches, not each one, as the simulated games wait for each of their choices (#248):
 // in one read in 1000, none of the first reads of a stale table is checked.
-func TestSampledCacheCheckOutlivesAChoiceWaitedFor(t *testing.T) {
+func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	t.Parallel()
 
 	catalog, err := NewCatalog(cards.All()...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
+	var told reports
 	library := []string{"Forest", "Island", "Swamp", "Mountain", "Plains", "Forest", "Island", "Swamp"}
-	g, err := NewGame(Config{Format: FormatNoCommander, Catalog: catalog, Chooser: waitingChooser{}, Players: []PlayerConfig{{Library: library}, {Library: library}}})
+	g, err := NewGame(Config{
+		Format: FormatNoCommander, Catalog: catalog, Chooser: unanswering{}, Players: []PlayerConfig{{Library: library}, {Library: library}},
+		Checks: Checks{RecomputeEvery: 1000, Report: told.add},
+	})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
 	if _, ok := g.Waiting(); !ok {
 		t.Fatalf("Waiting() = false, want the mulligan the game waits for")
 	}
-	CheckLayerCacheEvery(g, 1000)
 	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
 		chosen, _ := DefaultChooser{}.Choose(g, c)
 		if err := g.Answer(chosen); err != nil {
@@ -67,30 +106,59 @@ func TestSampledCacheCheckOutlivesAChoiceWaitedFor(t *testing.T) {
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	g.battlefieldLayers()
+	g.derived.reads = reads{}
 	g.objects[bears].counters = g.objects[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
-	if got := staleRead(g); got != 0 {
-		t.Errorf("one cached read in 1000 checked: read %d of the stale table panicked, want none of the first 10", got)
+	if got := staleRead(g, &told); got != 0 {
+		t.Errorf("one cached read in 1000 checked: read %d of the stale table told, want none of the first 10", got)
 	}
 }
 
-// waitingChooser has the game wait for every choice.
-type waitingChooser struct{}
-
-func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
-
-// staleRead reads the table of the battlefield from the cache until a read panics, and returns that read's number, from 1; 0 if none of the first 10 does.
-func staleRead(g *Game) int {
+// staleRead reads the table of the battlefield from the cache until a read is told of, and returns that read's number, from 1; 0 if none of the first 10 is.
+func staleRead(g *Game, told *reports) int {
+	before := told.count(errRecomputed)
 	for n := 1; n <= 10; n++ {
-		if panicked(func() { g.battlefieldLayers() }) {
+		g.battlefieldLayers()
+		if told.count(errRecomputed) > before {
 			return n
 		}
 	}
 	return 0
 }
 
-func panicked(f func()) (did bool) {
-	defer func() { did = recover() != nil }()
-	f()
-	return false
+// TestChecksCompareTheCachedSummary checks that the checks compare the summary read from its cache with the one deduced again (#248): a summary left stale,
+// by a change it isn't told of, is told as it is read. The white-box test changes the cached summary, which no act of a game does.
+func TestChecksCompareTheCachedSummary(t *testing.T) {
+	t.Parallel()
+
+	var told reports
+	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
+	g.summary()
+	g.derived.summary.control = !g.derived.summary.control
+	told.reset()
+
+	g.summary()
+	if !told.recomputed() {
+		t.Errorf("reading a stale summary told %v, want it told as recomputed, and nothing else", told.all())
+	}
+}
+
+// TestChecksCompareCharacteristicsComputedAlone checks that the checks compare the characteristics of an object computed alone with its row of the table of the whole battlefield
+// (613.1, 611.3a) (#248): Teferi, Mage of Zhalfir's face, told by hand that its static ability reaches no zone off the battlefield, as a catalog that missed it would,
+// has a Grizzly Bears in its owner's hand computed alone, without the flash Teferi gives it, which the read is told of.
+func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
+	t.Parallel()
+
+	var told reports
+	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
+	teferi := PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
+	g.faceUp(teferi).layeredReach = model.NewZoneSet(zoneBattlefield)
+	g.derived.generation++ // the summary is deduced again with the face as it is now
+	bears := PutInHand(g, 0, "Grizzly Bears")[0]
+	told.reset()
+
+	g.characteristics(bears)
+	if !told.recomputed() {
+		t.Errorf("reading the Bears in hand under Teferi, as its reach isn't counted, told %v, want the characteristics computed alone told, and nothing else", told.all())
+	}
 }

@@ -13,7 +13,7 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - Test-driven development: one rule per red → green cycle, with real cards in a real game (see `docs/cards.md`).
 - A rule test is named after its rule: `TestRule704_5c_…`. A test of API behavior with no rule behind it gets a plain name and a comment citing the ADR, PR or issue that decided the behavior.
 - How to reach the code under test: `docs/go-style-guide/tests.md`.
-- Test games verify each act as it ends: the acts since the game was last kept are done again and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`).
+- Test games run every check of `engine.Checks` (`testChecks`): each act, as it ends, is done again from the game last kept and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`); the cards' data is checked as their abilities create it; every cache and fast path is computed again at each read; and an act must end with the game settled.
 - Targeted and mutation runs use `go test -short`, which skips the whole-game simulation (`task check` runs it), on the packages whose tests reach the changed code: `scripts/mutate.sh t.tsv -short ./engine` for an engine change, `./cards ./engine` for a card, `./model ./engine` for a model change. A package's tests reach a changed package when `go list -deps -test ./<package>` lists it.
 
 ## Mutation runs
@@ -33,5 +33,5 @@ A survivor that puts back origin/main's code shows a behavior change no test ask
 ## Simulated games
 
 - `TestSimulatedGameComesToItsEnd` plays the regression game, one seeded game between two decks of its own, in every run.
-- `TestSimulatedGames` plays four-player games of random seeds and is skipped unless `MTG_SIMULATION_SEEDS` is set. The daily simulation (`.github/workflows/simulation.yml`) runs it and opens an issue labeled `simulation` per fault, or comments on the open one. Its games check one read in 64 from the layer cache (`engine.CheckLayerCacheEvery`), the other tests every read.
+- `TestSimulatedGames` plays four-player games of random seeds and is skipped unless `MTG_SIMULATION_SEEDS` is set. The daily simulation (`.github/workflows/simulation.yml`) runs it and opens an issue labeled `simulation` per fault, or comments on the open one. Its games check one read in 64 from each cache and fast path (`engine.Checks.RecomputeEvery`), where the other tests check every read, and the cards' data (`engine.Checks.Cards`), of which an unchecked game leaves out what can't be created without a word.
 - To play the game of seed N again, with a timeout past go test's 10 minutes as a game of four players may take minutes: `MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=N go test -timeout 30m -run 'TestSimulatedGames/seed=N$' ./engine -v`.

@@ -203,8 +203,8 @@ func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
-		if testHookAlone != nil {
-			testHookAlone(g, id, st, c)
+		if g.recomputes(&g.derived.reads.alone) {
+			g.recomputeAlone(id, st, c)
 		}
 		return c
 	}
@@ -238,17 +238,9 @@ type derived struct {
 	// summaryAt is the generation plus one at which summary was deduced ([Game.summary]); 0 before the first.
 	summaryAt int
 	summary   summary
-	// checks is the tests' own, which the engine never reads: which reads from the caches above they check ([testHookLayerCache], [testHookSummary]),
-	// and which characteristics computed alone ([testHookAlone]) or together ([testHookTogether]).
+	// reads counts the reads from the caches above, and of the fast paths, that [Checks.RecomputeEvery] samples.
 	// A clone copies it, so that it checks the reads its original would.
-	checks cacheChecks
-}
-
-// cacheChecks is which reads from a game's caches, and of characteristics computed alone or together, the tests check against what is deduced again: one in every from each,
-// the reads of which tables, summaries, alone and together count from the first; each read if every is 0 or 1.
-type cacheChecks struct {
-	every                              int
-	tables, summaries, alone, together int
+	reads reads
 }
 
 // summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
@@ -258,7 +250,7 @@ type summary struct {
 	// layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield may affect,
 	// as the faces they have up give them after layer 1 (613.2) ([face].layeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
 	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Game.characteristicsIn]): only what applies to an object
-	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; [testHookAlone] checks it against the table.
+	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; [Checks.RecomputeEvery] compares it with the table.
 	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
 	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
 	layered model.ZoneSet
@@ -274,12 +266,12 @@ type summary struct {
 }
 
 // summary returns the summary of the game's generation ([summary]), deduced once for each generation ([Game.layersChanged]).
-// What it reads changes only where the table of [Game.battlefieldLayers] does ([Game.layersChanged]); the tests check each summary read from the cache ([testHookSummary]).
+// What it reads changes only where the table of [Game.battlefieldLayers] does ([Game.layersChanged]); [Checks.RecomputeEvery] compares each summary read from the cache with the one deduced again.
 func (g *Game) summary() summary {
 	d := &g.derived
 	if d.summaryAt == d.generation+1 {
-		if testHookSummary != nil {
-			testHookSummary(g, d.summary)
+		if g.recomputes(&d.reads.summaries) {
+			g.recomputeSummary(d.summary)
 		}
 		return d.summary
 	}
@@ -313,26 +305,6 @@ func (g *Game) summarize() summary {
 	return s
 }
 
-// testHookSummary, if set, is given each summary [Game.summary] reads from its cache rather than deduce: a test checks it, or one in the game's [cacheChecks], against the summary deduced again,
-// so that a change to the game that [Game.layersChanged] isn't told of fails on every path that reads the summary, not only where a cached table is read.
-// Set and unset together with testHookLayerCache.
-var testHookSummary func(g *Game, s summary) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
-
-// testHookLayerCache, if set, is given each table [Game.battlefieldLayers] reads from its cache rather than compute: a test checks it, or one in the game's [cacheChecks], against
-// the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
-// The tests set it before any game; UncheckedLayerCache unsets it, and testHookSummary, while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
-var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
-
-// testHookAlone, if set, is given the characteristics [Game.characteristicsIn] computed for the object alone, in the state: a test checks them, or one in the game's [cacheChecks],
-// against its row of the table computed with the whole battlefield, so that a static ability whose effect reaches a zone the [summary] doesn't count ([face].layeredReach)
-// fails, and no new mechanic has to remember to join the conditions of computing alone. Set and unset together with testHookLayerCache.
-var testHookAlone func(g *Game, id ObjectID, st objectState, c characteristics) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
-
-// testHookTogether, if set, is given the characteristics [Game.knowTogether] read for an object off the battlefield from the table it shares with the others leaving:
-// a test checks them, or one in the game's [cacheChecks], against its row of the table computed for it alone ([Game.tableIn]), as [Game.takeOut] would read it.
-// Set and unset together with testHookLayerCache.
-var testHookTogether func(g *Game, id ObjectID, c characteristics) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
-
 // battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
 // (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
 //
@@ -346,8 +318,8 @@ var testHookTogether func(g *Game, id ObjectID, c characteristics) //nolint:goch
 func (g *Game) battlefieldLayers() []layeredRow {
 	d := &g.derived
 	if d.layersAt == d.generation+1 {
-		if testHookLayerCache != nil {
-			testHookLayerCache(g, d.layers)
+		if g.recomputes(&d.reads.tables) {
+			g.recomputeTable(d.layers)
 		}
 		return d.layers
 	}
@@ -958,7 +930,7 @@ func (g *Game) knowAs(id ObjectID, c characteristics) {
 
 // knowTogether keeps the last known information of objects that leave together, as each was with all of them still there (608.2h, 603.10a): before the first leaves,
 // as [Game.takeOut] would one by one. The permanents read the table of the battlefield, which stays as it is until the first leaves; the objects of other zones
-// whose characteristics read it share one table, computed once rather than as each leaves, which [testHookTogether] checks against the table of each.
+// whose characteristics read it share one table, computed once rather than as each leaves, which [Checks.RecomputeEvery] compares with the table of each.
 // A single object is known here too, before what happens between this and its leaving, as the end of the effects that leave the game with its owner (800.4a).
 func (g *Game) knowTogether(ids []ObjectID) {
 	var eachRoom, tabledRoom [4]ObjectID // most batches are a few objects: no allocation for them
@@ -981,8 +953,8 @@ func (g *Game) knowTogether(ids []ObjectID) {
 	}
 	for _, id := range tabled {
 		c := *rowOf(table, id).c
-		if testHookTogether != nil {
-			testHookTogether(g, id, c)
+		if g.recomputes(&g.derived.reads.together) {
+			g.recomputeTogether(id, c)
 		}
 		g.knowAs(id, c)
 	}

@@ -470,11 +470,11 @@ func TestSimulatedDecksFaults(t *testing.T) {
 	}
 }
 
-// mustNewSimulatedGame starts the Commander game of the seed between the players, whose chooser is the default one, or waits for every choice.
-func mustNewSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, waits bool) *engine.Game {
+// mustNewSimulatedGame starts the Commander game of the seed between the players, checked as given, whose chooser is the default one, or waits for every choice.
+func mustNewSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, waits bool, checks engine.Checks) *engine.Game {
 	tb.Helper()
 
-	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Players: slices.Clone(players)}
+	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Players: slices.Clone(players), Checks: checks}
 	if waits {
 		cfg.Chooser = deferring{}
 	}
@@ -611,7 +611,7 @@ func alive(g *engine.Game) (n int) {
 
 // The kinds of what goes wrong in a simulated game, each the first word of its fault: the daily simulation's reporter (cmd/simulation-report) titles its issues with it.
 const (
-	faultPanic         = "panic"          // the play panicked, as the check of the layer cache does on a stale table; the fault holds the stack
+	faultPanic         = "panic"          // the play panicked, as the game's report does on what a check tells (playSimulatedGame); the fault holds the stack
 	faultError         = "error"          // play returned an error
 	faultUnfinished    = "unfinished"     // more than one player is still in the game at simulationTurnCap: a loop, or an engine limit
 	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
@@ -621,9 +621,10 @@ const (
 // simulationRolloutEvery is how often the simulated games of the tests are cloned and the clone played ahead, in turns, as BenchmarkGame's clones variants do.
 const simulationRolloutEvery = 3
 
-// simulationCheckEvery is how many reads from each cache of what the layers read TestSimulatedGames's games make for each one they check ([engine.CheckLayerCacheEvery]).
+// simulationCheckEvery is how many reads from each cache and fast path TestSimulatedGames's games make for each one they check ([engine.Checks.RecomputeEvery]).
+// The count begins as the game does, the reads of its opening hands included.
 // A game of four players reads the cached table some 500 times for each time it computes it, so that checking each read made its games tens of times slower.
-// Measured on seeds 1000 to 1015 at GOMAXPROCS=2, checking one read in 64 has them take about twice the time they take checking none (94 s against 44 s), one in 256 1.3 to 1.5 times;
+// Measured before #248, with the layer cache the one cache checked, on seeds 1000 to 1015 at GOMAXPROCS=2, checking one read in 64 had them take about twice the time they took checking none (94 s against 44 s), one in 256 1.3 to 1.5 times;
 // and with the cache left stale, by dropping the call that tells it of a change where counters are put, a permanent leaves the battlefield or effects end,
 // one in 16, 64 and 256 failed the same seeds: a stale table stays so read after read, until the next change the cache is told of.
 const simulationCheckEvery = 64
@@ -648,14 +649,16 @@ type simulatedGame struct {
 	alone, withClones simulatedRun
 }
 
-// playSimulatedGame plays the game of the seed between the players, alone and then with clones, checking one read in checkEvery from the layer cache
-// ([engine.CheckLayerCacheEvery]); the game with clones isn't played if the game alone was stopped.
+// playSimulatedGame plays the game of the seed between the players, alone and then with clones, checking one read in checkEvery from each cache and fast path
+// ([engine.Checks.RecomputeEvery]), and the cards' data as their abilities create it, of which a game that doesn't check it leaves out what can't be created without a word ([engine.Checks.Cards]);
+// the game with clones isn't played if the game alone was stopped.
+// What a check tells stops the play as a panic, with its stack: the fault is a panic, as when the checks were the tests' own (#248).
 func playSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, checkEvery int) simulatedGame {
 	tb.Helper()
 
 	run := func(variant string, rolloutEvery int) simulatedRun {
-		g := mustNewSimulatedGame(tb, seed, players, true)
-		engine.CheckLayerCacheEvery(g, checkEvery)
+		// TODO(#248): PR 4 replaces the panic as the harness moves into sim/.
+		g := mustNewSimulatedGame(tb, seed, players, true, engine.Checks{Cards: true, RecomputeEvery: checkEvery, Report: func(err error) { panic(err) }}) //nolint:forbidigo // the play stops on what a check tells, as a fault of kind panic with its stack
 		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
 		stopped := played(variant, func() error { return s.play(g) })
 		return simulatedRun{game: g, stats: s.stats, stopped: stopped}
@@ -1206,7 +1209,7 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 
 // TestSimulatedGames plays BenchmarkGame's games of other seeds, as many as MTG_SIMULATION_SEEDS says from the seed MTG_SIMULATION_FIRST_SEED (0 if unset), each in a subtest named after its seed,
 // and fails a seed whose game has a fault: four players with simulatedDecks, the game played alone and with clones, checked as the regression game is (see simulatedGame.faults),
-// but for the layer cache, of which it checks one read in simulationCheckEvery.
+// but for its caches and fast paths, of which it checks one read in simulationCheckEvery.
 // It is skipped unless MTG_SIMULATION_SEEDS is set: random seeds find faults that have nothing to do with the change at hand, so they are played by the daily simulation
 // (.github/workflows/simulation.yml), whose reporter (cmd/simulation-report) opens an issue per fault, titled by its kind. What the games did over all seeds is logged.
 // docs/testing.md says how to play the game of a seed again, and the reporter's issues say it of the seeds they name.

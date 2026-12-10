@@ -1,140 +1,24 @@
 package engine
 
 import (
-	"fmt"
+	"errors"
 	"slices"
-	"testing"
 
 	"mtg-engine/model"
 )
 
-func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
-	testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = sampledLayerCache, sampledSummary, sampledAlone, sampledTogether
-}
-
-// CheckLayerCacheEvery has one read in every from each of the game's caches of what the layers read, its table and its summary, checked rather than each one,
-// in the game and in the clones made of it from then on ([cacheChecks]). A cache left stale stays so, read after read, until the next change it is told of,
-// so a sample of the reads finds most stale caches at a fraction of the cost: the daily simulation, whose games of four players would spend most of their time
-// computing tables again, calls it; the regression game and the other tests don't. The game it was last kept as is told too, as a choice waited for
-// has the game be that one again and do its acts again from there ([Game.Answer]).
-func CheckLayerCacheEvery(g *Game, every int) {
-	g.derived.checks = cacheChecks{every: every}
-	if k := g.journal.kept; k != nil {
-		k.game.derived.checks = g.derived.checks
+// CheckKind returns the kind of what a game's checks told ([Checks.Report]), for the tests' own report, which tells the first of each kind and counts the others.
+func CheckKind(err error) string {
+	switch {
+	case errors.Is(err, errRecomputed):
+		return "recomputed"
+	case errors.Is(err, errUnsettled):
+		return "unsettled"
+	case errors.Is(err, ErrNotDeterministic):
+		return "not deterministic"
+	default:
+		return "card data"
 	}
-}
-
-// sampledLayerCache checks the table read from the cache if the game's [cacheChecks] sample the read.
-func sampledLayerCache(g *Game, cached []layeredRow) {
-	if c := &g.derived.checks; c.sampled(&c.tables) {
-		checkLayerCache(g, cached)
-	}
-}
-
-// sampledSummary checks the summary read from the cache if the game's [cacheChecks] sample the read.
-func sampledSummary(g *Game, cached summary) {
-	if c := &g.derived.checks; c.sampled(&c.summaries) {
-		checkSummary(g, cached)
-	}
-}
-
-// sampledAlone checks the characteristics computed alone if the game's [cacheChecks] sample the read.
-func sampledAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
-	if c := &g.derived.checks; c.sampled(&c.alone) {
-		checkAlone(g, id, st, alone)
-	}
-}
-
-// sampledTogether checks the characteristics read together if the game's [cacheChecks] sample the read.
-func sampledTogether(g *Game, id ObjectID, together characteristics) {
-	if c := &g.derived.checks; c.sampled(&c.together) {
-		checkTogether(g, id, together)
-	}
-}
-
-// sampled counts a read from a cache in reads, the count of that cache's, and reports whether it is checked.
-func (c *cacheChecks) sampled(reads *int) bool {
-	*reads++
-	return c.every <= 1 || *reads%c.every == 0
-}
-
-// checkLayerCache checks the table of the battlefield read from the cache against the table computed again: a change to the game that the cache
-// isn't told of ([Game.layersChanged]), or a static ability's filter that reads what the cache doesn't follow, leaves them different.
-func checkLayerCache(g *Game, cached []layeredRow) {
-	fresh := g.table(nil, g.ownState)
-	if len(fresh) != len(cached) {
-		panic(fmt.Sprintf("the cached battlefield has %d rows, want %d", len(cached), len(fresh))) //nolint:forbidigo // a stale cache is a bug the tests must stop on
-	}
-	for i, r := range fresh {
-		if c := cached[i]; c.id != r.id || c.st.controller != r.st.controller || !sameCharacteristics(*c.c, *r.c) {
-			panic(fmt.Sprintf("the cached characteristics of object %d (%s) are %+v, want %+v", r.id, r.c.name, *c.c, *r.c)) //nolint:forbidigo // as above
-		}
-		if listed, want := r.c.keywords&listedKeywords, abilitiesKeywords(r.c); listed != want {
-			panic(fmt.Sprintf("the keywords of object %d (%s) index %b of its abilities' keywords, want %b", r.id, r.c.name, listed, want)) //nolint:forbidigo // as above
-		}
-	}
-}
-
-// checkSummary checks the summary of the generation, read from its cache, against the summary deduced again: the same changes that would leave the table stale leave it stale too.
-func checkSummary(g *Game, cached summary) {
-	if fresh := g.summarize(); cached != fresh {
-		panic(fmt.Sprintf("the summary is %+v, want %+v", cached, fresh)) //nolint:forbidigo // a stale summary is a bug the tests must stop on
-	}
-}
-
-// checkAlone checks the characteristics of the object computed alone in the state against its row of the table computed with the whole battlefield (613.1):
-// a static ability of a permanent that reaches the object's zone, which the summary doesn't count ([face].layeredReach), leaves them different.
-func checkAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
-	if r := rowOf(g.tableIn(id, st), id); !sameCharacteristics(alone, *r.c) {
-		panic(fmt.Sprintf("the characteristics of object %d (%s) computed alone in zone %v are %+v, want %+v", id, r.c.name, st.zone, alone, *r.c)) //nolint:forbidigo // a wrong fast path is a bug the tests must stop on
-	}
-}
-
-// checkTogether checks the characteristics of the object read from the table it shares with the others leaving together against its row of the table computed for it alone:
-// a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
-func checkTogether(g *Game, id ObjectID, together characteristics) {
-	if r := rowOf(g.tableIn(id, g.ownState(id)), id); !sameCharacteristics(together, *r.c) {
-		panic(fmt.Sprintf("the characteristics of object %d (%s) read together are %+v, want %+v", id, r.c.name, together, *r.c)) //nolint:forbidigo // a wrong shared table is a bug the tests must stop on
-	}
-}
-
-// listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]). The tests rebuild the set from Listed, as model's own is unexported.
-var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests, built once
-	var s KeywordSet
-	for k := range Keyword(64) {
-		if k.Listed() {
-			s |= model.NewKeywordSet(k)
-		}
-	}
-	return s
-}()
-
-// abilitiesKeywords returns the keywords the object's abilities are: those its index of keywords holds a listed keyword for, and only those.
-func abilitiesKeywords(c *characteristics) KeywordSet {
-	var s KeywordSet
-	for _, h := range c.abilities {
-		s |= keywordsOf(h.def)
-	}
-	return s
-}
-
-// sameCharacteristics reports whether two objects have the same characteristics: the same abilities, by what they do and which instance each is, which a layer that grants one
-// gives the same in every table, and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
-func sameCharacteristics(a, b characteristics) bool {
-	return slices.Equal(a.abilities, b.abilities) && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
-		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords &&
-		a.restrictions == b.restrictions && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
-		a.enchant == b.enchant
-}
-
-// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches, and the characteristics computed alone or together, not be checked against those computed again, until the benchmark ends:
-// it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
-func UncheckedLayerCache(b *testing.B) {
-	b.Helper()
-	testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = nil, nil, nil, nil
-	b.Cleanup(func() {
-		testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = sampledLayerCache, sampledSummary, sampledAlone, sampledTogether
-	})
 }
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
@@ -507,7 +391,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	setUp(g)
 	var transformed []ObjectID
 	_ = g.act(func(g *Game) error {
-		transformed = nil // an act may be done again to be checked (Config.Verify)
+		transformed = nil // an act may be done again to be checked (Checks.Replay)
 		if g.transform(id) {
 			transformed = []ObjectID{id}
 		}

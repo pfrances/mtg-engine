@@ -492,7 +492,7 @@ func (r Replacement[E]) check() error {
 }
 
 // Check returns why the rules can't be applied, if they can't (601.3): a part lacks, or a filter reads X ([CastFilter]).
-// A catalog checks the rules its cards hold; the engine checks, if the game verifies, those a resolving spell or ability creates.
+// A catalog checks the rules its cards hold; the engine checks those a resolving spell or ability creates.
 func (rs *CastRules) Check() error {
 	for _, p := range rs.Permissions {
 		if p.Spells == nil {
@@ -609,7 +609,7 @@ func (e Effect) check() error {
 }
 
 // Check returns why the ability can't be one (603.2): it lacks its trigger event or its effect, or is built wrongly.
-// A catalog checks the abilities its cards hold; the engine checks, if the game verifies, the delayed triggered abilities a resolving spell or ability creates (603.7).
+// A catalog checks the abilities its cards hold; the engine checks the delayed triggered abilities a resolving spell or ability creates (603.7).
 func (a TriggeredAbility) Check() error { return a.check() }
 
 func (a TriggeredAbility) check() error {

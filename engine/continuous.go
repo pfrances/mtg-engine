@@ -69,18 +69,19 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	if len(objects) == 0 {
 		p = parts{}
 	}
-	rules := make([]model.ScopedRulesMod, len(c.Rules))
-	for i, r := range c.Rules {
+	// A rule about casting that can't be applied is left out, and the rest created ([Game.checkCasting]); the other broken data of a resolution's effect panics, until #114 has the catalog check it.
+	rules := make([]model.ScopedRulesMod, 0, len(c.Rules))
+	for _, r := range c.Rules {
 		if _, unpreventable := r.Mod.(model.DamageCantBePrevented); unpreventable && r.Scope != nil {
 			panic("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only") //nolint:forbidigo // 615.12, 609.7c: a card that makes this mistake is a bug in the card, found the first time it resolves
+		}
+		if !g.checkCasting(source, r) {
+			continue
 		}
 		if these, ok := r.Scope.(model.TheseObjects); ok {
 			r.Scope = slices.Clone(these) // the card's slice isn't ours to share
 		}
-		rules[i] = r
-	}
-	if len(rules) > 0 && !g.checkCasting(source, rules) {
-		return
+		rules = append(rules, r)
 	}
 	replacements := make([]model.ScopedReplacement, len(c.Replacements))
 	var shield int
