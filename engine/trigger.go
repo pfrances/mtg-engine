@@ -326,6 +326,9 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		sources[i].entered = sources[i].id >= entered
 	}
 	slices.SortFunc(sources, func(a, b possibleSource) int { return cmp.Compare(a.id, b.id) })
+	if g.recomputes(&g.derived.reads.sources) {
+		g.recomputeSources(b, sources)
+	}
 	return sources
 }
 

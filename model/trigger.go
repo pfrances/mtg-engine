@@ -150,7 +150,7 @@ type Triggering struct {
 }
 
 // Check returns why its effect isn't one, or isn't one of the same modes and instances of the word "target" as the effect its ability was checked by, if it isn't:
-// the effect of an ability built from what its trigger event determined may be. A game that trusts its cards doesn't check it; see the engine's Config.Verify.
+// the effect of an ability built from what its trigger event determined may be. A game that trusts its cards doesn't check it; see the engine's Config.Checks.
 func (t *Triggering) Check() error {
 	if err := t.effect.check(); err != nil {
 		return err

@@ -19,7 +19,6 @@ var boardPermanents = []string{ //nolint:gochecknoglobals // a read-only fixture
 func newBenchBoard(b *testing.B) *engine.Game {
 	b.Helper()
 
-	engine.UncheckedLayerCache(b)
 	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
@@ -111,8 +110,6 @@ func BenchmarkClone(b *testing.B) {
 // BenchmarkTriggers checks for what triggers as a step begins, where nothing does, and as a creature dies, where two abilities do, and clones the game,
 // on a 4-player board of 15 permanents each, 20 of them with a triggered ability, with graveyards of 30 cards, one of which has an ability functioning there or none.
 func BenchmarkTriggers(b *testing.B) {
-	engine.UncheckedLayerCache(b)
-
 	for name, inGraveyard := range map[string]string{"nothing_functions_in_graveyards": "Grizzly Bears", "something_does": "Voidwing Hybrid"} {
 		b.Run(name, func(b *testing.B) {
 			newBoard := func(b *testing.B) (g *engine.Game, creature engine.ObjectID) {
@@ -169,8 +166,6 @@ func BenchmarkTriggers(b *testing.B) {
 // BenchmarkResolve has an ability resolve that gains a life and, or not, has a player choose one of two objects, on the board of [BenchmarkClone], the graveyards holding 30 cards each:
 // with what a replay needs kept or not, choosing at once or waiting and answering.
 func BenchmarkResolve(b *testing.B) {
-	engine.UncheckedLayerCache(b)
-
 	for name, test := range map[string]struct {
 		chooser      engine.Chooser
 		unreplayable bool
@@ -309,7 +304,6 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 // (attackers, attackersOnWalkers, blockers), and the declarations of attackers and blockers and the X the game refused (refusedAttacks, refusedBlocks, refusedLargerX).
 // In the variants with clones they include what the agent did in the clones, whose acts are counted apart in cloneActs/game (#199). The first refusal of each game is logged with its error.
 func BenchmarkGame(b *testing.B) {
-	engine.UncheckedLayerCache(b)
 	players := mustSimulatedPlayers(b)
 	for _, test := range []struct {
 		name         string
@@ -326,7 +320,7 @@ func BenchmarkGame(b *testing.B) {
 			var turns, finished int
 			b.ReportAllocs()
 			for seed := uint64(0); b.Loop(); seed++ {
-				g := mustNewSimulatedGame(b, seed, players, test.waits)
+				g := mustNewSimulatedGame(b, seed, players, test.waits, engine.Checks{})
 				s := newSimulation(seed, simulationTurnCap, test.rolloutEvery)
 				if err := s.play(g); err != nil {
 					b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
@@ -370,11 +364,10 @@ func BenchmarkGame(b *testing.B) {
 // the game doesn't change between ops, so the caches of the battlefield's table and summary are read, not computed. Its actions/op, the actions listed in the four games,
 // tells two runs measured the same boards.
 func BenchmarkActionsMidGame(b *testing.B) {
-	engine.UncheckedLayerCache(b)
 	players := mustSimulatedPlayers(b)
 	var games []*engine.Game
 	for seed := range uint64(4) {
-		g := mustNewSimulatedGame(b, seed, players, false)
+		g := mustNewSimulatedGame(b, seed, players, false, engine.Checks{})
 		s := newSimulation(seed, 20, 0)
 		if err := s.play(g); err != nil {
 			b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
@@ -452,7 +445,6 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 		},
 	} {
 		b.Run(fmt.Sprintf("%dx%d", test.size, test.size), func(b *testing.B) {
-			engine.UncheckedLayerCache(b)
 			cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Catalog: mustCatalog(b)}
 			for p := range cfg.Players {
 				cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}

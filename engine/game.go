@@ -101,7 +101,7 @@ type Game struct {
 	unreplayable bool
 	actsKept     int
 	journal      journal
-	check        func(error) // what is told that doing the acts again doesn't come to the same; nil if it isn't checked
+	checks       Checks
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
 	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
@@ -126,10 +126,8 @@ type Config struct {
 	// Unreplayable has the game not keep what it takes to be cloned in the middle of a choice, or to wait for one: each choice is made at once, and a clone made during one can't go on.
 	// It is for playing games out fast; see [Game.SetUnreplayable].
 	Unreplayable bool
-	// Verify, if it isn't nil, has the game do again what it keeps to be replayed, after each act of a player, and is told when that doesn't come to the same:
-	// the effect of a card isn't deterministic, or keeps a state of its own. It is also told of the effect of a triggered ability that isn't one,
-	// for what its trigger event determined, which the catalog can't check. It is for testing cards, and slow.
-	Verify func(error)
+	// Checks are the self-checks the game runs as it is played; the zero value runs none.
+	Checks Checks
 }
 
 // PlayerConfig describes a player's cards as the game starts.
@@ -144,6 +142,7 @@ type PlayerConfig struct {
 // then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
 // It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and for a player's commanders what [CheckCommanders] does:
 // [ErrNoFormat], [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for, though [ErrNoFormat] is no player's.
+// It also returns an error for checks that have no [Checks.Report] to tell, and for [Checks.Replay] in a game that keeps nothing to do its acts again from ([Config.Unreplayable]).
 func NewGame(cfg Config) (*Game, error) {
 	g, err := newGame(cfg)
 	if err != nil {
@@ -160,6 +159,12 @@ func NewGame(cfg Config) (*Game, error) {
 func newGame(cfg Config) (*Game, error) {
 	if len(cfg.Players) < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
+	}
+	if cfg.Checks.checking() && cfg.Checks.Report == nil {
+		return nil, errors.New("starting a game: checks with nothing to report to")
+	}
+	if cfg.Checks.Replay && cfg.Unreplayable {
+		return nil, errors.New("starting a game: a replay checked of a game that keeps nothing to replay")
 	}
 	for p, pl := range cfg.Players {
 		if err := CheckCommanders(cfg.Format, pl.Commanders, cfg.Catalog); err != nil {
@@ -179,7 +184,7 @@ func newGame(cfg Config) (*Game, error) {
 
 		unreplayable: cfg.Unreplayable,
 		actsKept:     actsKept,
-		check:        cfg.Verify,
+		checks:       cfg.Checks,
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}

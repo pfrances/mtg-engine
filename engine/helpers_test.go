@@ -3,6 +3,7 @@ package engine_test
 import (
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"mtg-engine/cards"
@@ -62,14 +63,45 @@ func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config) *engine.Game {
 func mustStart(tb testing.TB, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) *engine.Game {
 	tb.Helper()
 
-	if cfg.Verify == nil {
-		cfg.Verify = func(err error) { tb.Errorf("an act done again: %v", err) }
+	if cfg.Checks.Report == nil {
+		cfg.Checks = testChecks(tb, cfg)
 	}
 	g, err := startGame(tb, cfg, start)
 	if err != nil {
 		tb.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
 	return g
+}
+
+// testChecks returns the checks of a test game as configured (#248): each act done again, unless the game keeps nothing to do it again from,
+// the cards' data checked as their abilities create it, and every cache and fast path computed again at each read; see [testReport].
+func testChecks(tb testing.TB, cfg engine.Config) engine.Checks {
+	tb.Helper()
+
+	return engine.Checks{Replay: !cfg.Unreplayable, Cards: true, RecomputeEvery: 1, Report: testReport(tb)}
+}
+
+// testReport returns a report of what a test game's checks tell that fails the test on the first of each kind ([engine.CheckKind]), as it is told, and counts the others,
+// which it logs as the test ends: a stale cache read at each read would bury the other kinds under thousands of the same.
+// It is safe for the clones a test plays in goroutines of their own.
+func testReport(tb testing.TB) func(error) {
+	tb.Helper()
+
+	var told sync.Map // the count of each kind told, an *atomic.Int64
+	tb.Cleanup(func() {
+		told.Range(func(kind, n any) bool {
+			if more := n.(*atomic.Int64).Load() - 1; more > 0 {
+				tb.Logf("and %d more of what the checks told of kind %s", more, kind)
+			}
+			return true
+		})
+	})
+	return func(err error) {
+		n, _ := told.LoadOrStore(engine.CheckKind(err), new(atomic.Int64))
+		if n.(*atomic.Int64).Add(1) == 1 {
+			tb.Errorf("a check of the game: %v", err)
+		}
+	}
 }
 
 // startGame starts the game as configured with the function, with the cards of package cards unless it has a catalog.

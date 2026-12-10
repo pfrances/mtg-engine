@@ -80,7 +80,11 @@ func (g *Game) act(do act) error {
 		return ErrWaiting
 	case g.unreplayable:
 		g.journal = journal{}
-		return g.run(do)
+		if err := g.run(do); err != nil {
+			return err
+		}
+		g.checkAct()
+		return nil
 	}
 	j := &g.journal
 	if j.kept == nil || len(j.acts) >= g.actsKept {
@@ -92,7 +96,7 @@ func (g *Game) act(do act) error {
 		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
 		return err
 	}
-	g.verify()
+	g.checkAct()
 	return nil
 }
 
@@ -181,7 +185,7 @@ func (g *Game) Answer(chosen []int) error {
 		g.journal, g.waiting = j, waited
 		return err
 	}
-	g.verify()
+	g.checkAct()
 	return nil
 }
 
@@ -221,7 +225,7 @@ func (g *Game) redo() error {
 }
 
 // SetUnreplayable has the game, from then on, keep nothing to do its acts again from or not, as [Config.Unreplayable] does as it starts: a clone played out needs nothing kept.
-// A choice the game waits for can still be answered, but the choices after it are all made at once.
+// A choice the game waits for can still be answered, but the choices after it are all made at once. While it keeps nothing, [Checks.Replay] checks nothing.
 func (g *Game) SetUnreplayable(unreplayable bool) {
 	g.unreplayable = unreplayable
 	if unreplayable && g.waiting == nil {

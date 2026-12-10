@@ -96,10 +96,11 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 
 	cfg := commanderConfig(atraxa, atraxa, atraxa)
 	cfg.Catalog, cfg.Chooser, cfg.Unreplayable, cfg.Seed = catalog, chooser, unreplayable, seed
+	cfg.Checks = engine.Checks{Cards: true, RecomputeEvery: 1, Report: testReport(t)}
 	for p := range cfg.Players {
 		cfg.Players[p].Library = slices.Repeat([]string{"Island", "Forest", "Edict", "Gamble", "Nature's Lore"}, 8)
 	}
-	g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands) // which isn't verified, being compared to others
+	g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands) // whose acts aren't done again ([engine.Checks.Replay]), being compared to others
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}

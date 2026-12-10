@@ -8,7 +8,7 @@ import (
 )
 
 // TestFingerprintTellsGamesApart checks that two games that differ in one part of what they have come to have different fingerprints,
-// and that a game made the same way again has the same one: the fingerprint is what verifying a game compares (#140).
+// and that a game made the same way again has the same one: the fingerprint is what [engine.Checks.Replay] compares (#140).
 func TestFingerprintTellsGamesApart(t *testing.T) {
 	t.Parallel()
 

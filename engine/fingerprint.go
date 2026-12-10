@@ -22,7 +22,7 @@ func (f Fingerprint) String() string { return f.s }
 func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(g.fingerprint(nil))} }
 
 // fingerprint appends to b all the game has come to, a line for each player, card and object and for each other part of the game,
-// and returns the extended buffer. Two games that have come to the same have the same fingerprint, which is what [Game.verify] compares.
+// and returns the extended buffer. Two games that have come to the same have the same fingerprint, which is what [Checks.Replay] compares ([Game.replay]).
 //
 // It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its journal, the room it keeps for last known information,
 // how it is being played, and what the layers have computed of it, which they compute again from the rest.

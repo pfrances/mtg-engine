@@ -1,0 +1,49 @@
+package engine
+
+import "testing"
+
+// TestChecksTellAnUnsettledAct checks that a game with a report is told of an act that ends with a change to what the layers read that closed no batch (#248):
+// as the act ends, whether the game keeps what it takes to do it again or not, and as the act is answered when it waited for a choice in the middle of its batch,
+// not as it stopped there. The white-box act changes what the layers read without closing a batch, which no act of the engine does.
+func TestChecksTellAnUnsettledAct(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		unreplayable, waits bool
+	}{
+		"replayable":           {},
+		"unreplayable":         {unreplayable: true},
+		"waiting for a choice": {waits: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var told reports
+			g := mustFingerprintedGameChecked(t, Checks{Report: told.add})
+			g.SetUnreplayable(test.unreplayable)
+			if test.waits {
+				g.chooser = unanswering{}
+			}
+			if err := g.act(func(g *Game) error {
+				g.layersChanged()
+				if test.waits {
+					g.ask(Choice{Player: 0, Options: []Option{{Kind: OptionKindNumber, Number: 1}, {Kind: OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
+				}
+				return nil
+			}); err != nil {
+				t.Fatalf("act() returned unexpected error: %v", err)
+			}
+			if test.waits {
+				if got := told.count(errUnsettled); got != 0 {
+					t.Errorf("told %d times of the game unsettled as the act waits for a choice, want none", got)
+				}
+				if err := g.Answer([]int{0}); err != nil {
+					t.Fatalf("Answer([0]) returned unexpected error: %v", err)
+				}
+			}
+			if got := told.count(errUnsettled); got != 1 {
+				t.Errorf("told %d times of the game unsettled as the act ends, want once (%v)", got, told.all())
+			}
+		})
+	}
+}

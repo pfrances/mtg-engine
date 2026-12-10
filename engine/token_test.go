@@ -15,7 +15,7 @@ func tokenMaker(token *model.OracleCard, n int, created *[]model.Object) *model.
 	return model.Sorcery(model.CopiableValues{Name: testTokenMaker,
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				*created = nil // an act may be done again to be checked (Config.Verify)
+				*created = nil // an act may be done again to be checked (Checks.Replay)
 				for _, id := range ctx.CreateTokens(token, n) {
 					*created = append(*created, ctx.Object(id))
 				}
@@ -88,7 +88,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 			t.Parallel()
 
 			var created []model.Object
-			seen := map[model.ObjectID]model.Object{} // an act may be done again to be checked (Config.Verify)
+			seen := map[model.ObjectID]model.Object{} // an act may be done again to be checked (Checks.Replay)
 			watcher := testCreature("Test Watcher", model.WheneverThat(model.Enters(model.A(model.ObjectFilter{Token: true})), model.DoThat(func(ctx model.Ctx, entered model.List[model.EnteredZone]) {
 				e, _ := entered.First()
 				seen[e.Object] = ctx.Object(e.Object)
