@@ -104,7 +104,8 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 // A permanent that has entered in the same event, as the counters it enters with are put on it (614.1c, 122.6), is read as it exists on the battlefield (614.12):
 // its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"), not its general ones ("on a creature you control"),
 // nor those of the permanents entering with it, which didn't exist before the event.
-func replacementsOf[E model.Proposed](g *Game, affected ObjectID) []replacementOf[E] {
+func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
+	affected, _ := e.Affected()
 	before := g.beforeEvent()
 	var rs []replacementOf[E]
 	switch {
@@ -161,7 +162,7 @@ func appendInForceOf[E model.Proposed](rs []replacementOf[E], before *beforeEven
 	return rs
 }
 
-// beforeEvent is the battlefield as the replacement effects of a batch of events read it: as it was before the event (614.4), for each of its zone changes and counters put,
+// beforeEvent is the battlefield as the replacement effects of a batch of events read it: as it was before the event (614.4), for each of its zone changes, counters put and damage dealt,
 // as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
 // and one that has lost its abilities through another's static ability hasn't got them back.
 type beforeEvent struct {
@@ -259,6 +260,12 @@ type replacementProcess[E model.Proposed] struct {
 	optional bool
 	chooser  PlayerID
 	waits    bool // a choice is to be made, by the chooser
+	// happens reports whether the event still happens as the effects applied so far have made it; nil for an event that always does. Once it doesn't, no effect is left
+	// to apply to it: damage all of which is prevented never happens (615.6), and nothing is left for a doubling to double (120.8).
+	happens func(e E) bool
+	// prevent returns the event as the prevention effect x has modified it (615.1), after, given the event as it was before, with only what the rules let the effect prevent
+	// taken off; nil while the rules let a prevention effect prevent what its Modify says. Damage that can't be prevented has [preventsNothing] (615.12).
+	prevent func(g *Game, x *replacementOf[E], before, after E) E
 	// recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
 	// and false if none has made it a copy; nil for an event no copy effect may apply to ([Game.replacingMove]).
 	recollect func(e E) ([]replacementOf[E], bool)
@@ -292,8 +299,12 @@ func (r *replacementProcess[E]) next(g *Game) {
 	r.chooser, r.waits = r.rs[r.among[0]].you, true
 }
 
-// applicable appends to among, by index, the effects that haven't had their opportunity and apply to the event as it is now, of the first step of 616.1 that has some.
+// applicable appends to among, by index, the effects that haven't had their opportunity and apply to the event as it is now, of the first step of 616.1 that has some,
+// none once the event no longer happens.
 func (r *replacementProcess[E]) applicable(g *Game, among []int) []int {
+	if r.happens != nil && !r.happens(r.e) {
+		return among[:0]
+	}
 	step := 0
 	for i := range r.rs {
 		if r.applied[i] || !r.rs[i].r.Applies(g.view(r.rs[i].source, r.rs[i].you), r.e) {
@@ -344,12 +355,16 @@ func (r *replacementProcess[E]) offer(g *Game, i int) {
 	r.modify(g, i)
 }
 
-// modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a).
+// modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a); a prevention effect prevents only what the rules let it (615.12).
 // Once a copy effect has made the object a copy, the effects of its own abilities are the copy's (614.12, 707.5): those of what it was that haven't applied no longer do,
 // and the copy's "enters with" and "as [this] enters" may now (616.1f, 616.2).
 func (r *replacementProcess[E]) modify(g *Game, i int) {
 	affected, _ := r.e.Affected()
+	before := r.e
 	r.e = r.rs[i].r.Modify(&applying{view: g.viewValue(r.rs[i].source, r.rs[i].you), affected: affected}, r.e)
+	if r.prevent != nil && r.rs[i].r.Kind == model.ReplacementKindPrevention {
+		r.e = r.prevent(g, &r.rs[i], before, r.e)
+	}
 	if r.rs[i].r.Kind != model.ReplacementKindCopy || r.recollect == nil {
 		return
 	}
@@ -426,7 +441,7 @@ func orderStep(k model.ReplacementKind) int {
 		return 2 // 616.1c
 	case model.ReplacementKindBackFaceUp:
 		return 3 // 616.1d
-	case model.ReplacementKindOther:
+	case model.ReplacementKindOther, model.ReplacementKindPrevention:
 		return 4 // 616.1e
 	default:
 		return 4

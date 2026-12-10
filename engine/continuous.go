@@ -27,7 +27,7 @@ type effect struct {
 	// rules are its modifications of the rules of the game (613.11), each with its own scope. They apply in no layer, so an effect that removes abilities doesn't end them:
 	// the pipeline reads those about casting (601.3), and the declaration of blockers those about blocking (509.1b).
 	rules []model.ScopedRulesMod
-	// replacements are its replacement effects (614.1) of zone changes, each with the objects whose moves it watches: [Game.beforeEvent] collects them with the static abilities'.
+	// replacements are its replacement and prevention effects (614.1, 615.1), each with the objects whose events it watches: [Game.beforeEvent] collects them with the static abilities'.
 	replacements []model.ScopedReplacement
 	until        duration
 }
@@ -36,11 +36,10 @@ type effect struct {
 // the continuous effect c, lasting as long as until says. It returns nothing, and makes nothing if nothing is left of the effect ([noneLeft]):
 //   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
-//     when the rule applies, and which is every object if it has none;
+//     when the rule applies, and which is every object if it has none; a [model.DamageCantBePrevented] with one is a mistake in the card, which panics, as the engine reads it of all damage;
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
-//   - a replacement effect of it watches the moves of the objects in its Affected, or of every object if it has none. Only a [model.Replacement], which watches a zone change, is collected
-//     today. An effect that is none, one that isn't a [model.Replacement], and a [model.Replacement] whose This is set, which belongs to a static ability, are mistakes in the card,
-//     which panic;
+//   - a replacement effect of it watches the events its [model.ScopedReplacement] says it is about, whatever the type of event ([model.Proposed]).
+//     An effect that is none, and one whose This is set, which belongs to a static ability, are mistakes in the card, which panic;
 //   - a [model.Duration] with Next is for an effect that has cost effects, or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
 //     before its point does ([Game.endAt], momentUsedUp): any other is a mistake in the card too.
 //
@@ -66,6 +65,9 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	}
 	rules := make([]model.ScopedRulesMod, len(c.Rules))
 	for i, r := range c.Rules {
+		if _, unpreventable := r.Mod.(model.DamageCantBePrevented); unpreventable && r.Scope != nil {
+			panic("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only") //nolint:forbidigo // 615.12, 609.7c: a card that makes this mistake is a bug in the card, found the first time it resolves
+		}
 		if these, ok := r.Scope.(model.TheseObjects); ok {
 			r.Scope = slices.Clone(these) // the card's slice isn't ours to share
 		}
@@ -76,16 +78,14 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	}
 	replacements := make([]model.ScopedReplacement, len(c.Replacements))
 	for i, r := range c.Replacements {
-		rep, ok := r.Effect.(model.Replacement[model.ProposedMove])
 		switch {
 		case r.Effect == nil:
 			panic("a resolution's replacement effect that is none") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-		case !ok:
-			panic("a resolution's replacement of an event other than a zone change, which the engine doesn't collect yet (#107)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-		case rep.This:
+		case r.Effect.WatchesItself():
 			panic("a resolution's replacement with This, a static ability's own object: a resolution names its objects in Affected") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 		}
-		replacements[i] = model.ScopedReplacement{Affected: slices.Clone(r.Affected), Effect: rep} // the card's slice isn't ours to share
+		r.Affected = slices.Clone(r.Affected) // the card's slice isn't ours to share
+		replacements[i] = r
 	}
 	e := effect{
 		source: source, you: you, objects: objects, parts: p, rules: rules, replacements: replacements, until: durationOf(you, g.turn, until),

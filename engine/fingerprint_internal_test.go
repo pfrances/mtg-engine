@@ -62,6 +62,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedMove]":        "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
 	"engine.inForce":         "effect source you",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords restrictions -abilities power toughness colorIndicator enchant",
@@ -157,6 +158,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.PlayerKeywords":             "Players Keywords",
 	"model.SpendMana":                  "Players AsThough",
 	"model.CantBeCountered":            "",
+	"model.DamageCantBePrevented":      "",
 }
 
 // writtenWhen tells, for the fields the fingerprint writes only in some states of the struct they are of, whether it writes them in this one.
@@ -186,6 +188,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
 	reflect.TypeFor[model.ReplacementEffect](): {
 		reflect.TypeFor[model.Replacement[model.ProposedMove]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](),
+		reflect.TypeFor[model.Replacement[model.ProposedDamage]](),
 	},
 	reflect.TypeFor[model.Ability](): {
 		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
@@ -198,7 +201,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
-		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](),
+		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](),
 		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](),
 	},
 }

@@ -330,6 +330,10 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkSaysWhatItCovers(r.Scope)
 	case CantBeBlocked, CantBlock:
 		return checkPermanentScope(r.Scope)
+	case DamageCantBePrevented:
+		if r.Scope != nil {
+			return errors.New("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only") // 615.12, 609.7c
+		}
 	case MinimumBlockers:
 		if m.N < 2 {
 			return errors.New("a rule about blocking that needs fewer than two blockers, which is none") // 702.111b
@@ -462,18 +466,21 @@ func checkGrantedStatic(s Static) error {
 
 // check returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
 // or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
-// Only a zone change's may be of a kind of 616.1b-d, which modify how an object enters the battlefield, and one of an event that affects a player only,
-// proliferating, can't watch its own object's events.
+// Only a zone change's may be of a kind of 616.1b-d, which modify how an object enters the battlefield, only damage's may be a prevention effect (615.1),
+// and one of an event that affects a player only, proliferating, can't watch its own object's events.
 func (r Replacement[E]) check() error {
 	var e E
 	_, move := any(e).(ProposedMove)
+	_, damage := any(e).(ProposedDamage)
 	_, ofPlayer := any(e).(ProposedProliferate)
 	switch {
 	case r.Text == "" || r.Applies == nil || r.Modify == nil:
 		return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
 	case r.Kind == ReplacementKindSelf:
 		return errors.New("a self-replacement effect as an ability's") // 614.15
-	case !move && r.Kind != ReplacementKindOther:
+	case r.Kind == ReplacementKindPrevention && !damage:
+		return errors.New("a prevention effect of an event other than damage") // 615.1
+	case !move && r.Kind != ReplacementKindOther && r.Kind != ReplacementKindPrevention:
 		return errors.New("a replacement effect of an event other than a zone change that modifies how an object enters the battlefield") // 616.1b-d
 	case ofPlayer && r.This:
 		return errors.New("a replacement effect of an event that affects a player that watches its own object's events") // 616.1

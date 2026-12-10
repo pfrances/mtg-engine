@@ -28,8 +28,8 @@ type Continuous struct {
 // ScopedReplacement is a replacement effect, with the objects it is about when a resolution names them.
 // Affected is the objects whose events it watches: an event it watches is about one of them as the affected object (616.1),
 // the object moving for a zone change ([ProposedMove].Object). Nil is every object, which Applies narrows.
-// A replacement about the source of an event rather than what it affects ("if that creature would deal damage") needs a field of its own,
-// which the first event with a source adds (#107); Affected keeps its meaning.
+// A replacement about the source of damage rather than what it affects ("if that creature would deal damage") reads it in Applies ([ProposedDamage].Source);
+// one about a named source would need a field of its own, which no card here needs.
 // A replacement about a named player, 616.1's affected player, isn't expressible either: the first event whose affected object is a player adds it (#107).
 // A static ability's Affected is nil ([Continuous.checkStatic]).
 type ScopedReplacement struct {
@@ -60,7 +60,7 @@ type Matching struct {
 
 func (Matching) isScope() {}
 
-// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping, blocking or counters put on permanents, about countering spells,
+// RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping, blocking or counters put on permanents, about countering spells, about preventing damage,
 // or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]), the counters they get ([CantGetCounters]), their keyword abilities ([PlayerKeywords]), the mana they may spend ([SpendMana]).
 //
 //sumtype:decl
@@ -107,6 +107,14 @@ func (CantHaveCountersPut) isRulesMod() {} // 122.6, 613.11
 type CantBeCountered struct{}
 
 func (CantBeCountered) isRulesMod() {} // 701.6a, 101.2, 613.11
+
+// DamageCantBePrevented is "Damage can't be prevented" (615.12), Stomp's "Damage can't be prevented this turn": all damage, its Scope nil.
+// The prevention effects that apply to such damage are applied, and prevent none of it.
+// A rule about the damage of some sources only ("Combat damage that would be dealt by creatures you control can't be prevented") would have them as its Scope,
+// with the sources off the battlefield a static ability covers (609.7c); no card has one yet: Check rejects it of a static ability, and the engine panics at it as a resolution creates it.
+type DamageCantBePrevented struct{}
+
+func (DamageCantBePrevented) isRulesMod() {} // 615.12, 613.11
 
 // PT is a power and a toughness (208.1), or a change to them (613.4c).
 type PT struct {

@@ -566,6 +566,9 @@ func (w *writer) replacementEffect(e model.ReplacementEffect) {
 	case model.Replacement[model.ProposedProliferate]:
 		w.text("proliferate")
 		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedDamage]:
+		w.text("damage")
+		writeReplacement(w, &r)
 	}
 }
 
@@ -871,6 +874,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.bits(uint64(m.Keywords))
 	case model.CantBeCountered:
 		w.text("cantBeCountered")
+	case model.DamageCantBePrevented:
+		w.text("damageCantBePrevented")
 	case model.SpendMana:
 		w.text("spendMana")
 		w.num(int(m.Players))

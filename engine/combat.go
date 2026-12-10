@@ -175,9 +175,9 @@ func (g *Game) attacked(a Attack) (to Option, ok bool) {
 	return Option{}, false
 }
 
-// damageTo returns the damage the source deals the option, a player or a permanent, as combat damage.
-func damageTo(source ObjectID, amount int, to Option) damage {
-	return damage{source: source, amount: amount, player: to.Player, permanent: to.Object, combat: true}
+// damageTo returns the combat damage the source would deal the option, a player or a permanent.
+func damageTo(source ObjectID, amount int, to Option) model.ProposedDamage {
+	return model.ProposedDamage{Source: source, Amount: amount, To: to.recipient(), Combat: true}
 }
 
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
@@ -339,7 +339,7 @@ func (g *Game) beginDamageStep() {
 // Only those with first strike or double strike do in a first combat damage step; those that didn't, along with those with double strike, do in the regular one
 // (510.4, 702.7b, 702.4b).
 func (g *Game) dealCombatDamage() {
-	var dealt []damage
+	var dealt []model.ProposedDamage
 	for _, a := range g.combat.attacks { // 506.4: an attacker that left the battlefield is no longer listed (removeFromCombat)
 		if !g.assignsCombatDamage(a.Attacker) {
 			continue
@@ -356,7 +356,7 @@ func (g *Game) dealCombatDamage() {
 		if !g.blocking(b) || !g.assignsCombatDamage(b.Blocker) {
 			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
 		}
-		dealt = append(dealt, damage{source: b.Blocker, amount: g.characteristics(b.Blocker).power, permanent: b.Attacker, combat: true}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, model.ProposedDamage{Source: b.Blocker, Amount: g.characteristics(b.Blocker).power, To: model.RecipientObject(b.Attacker), Combat: true}) // 510.1d: it blocks exactly one creature
 	}
 	if g.combat.damageStep == DamageStepFirstStrike {
 		g.combat.struckFirst = slices.DeleteFunc(g.creaturesInCombat(), func(id ObjectID) bool { return !g.assignsCombatDamage(id) })
@@ -405,7 +405,7 @@ func (g *Game) creaturesInCombat() []ObjectID {
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
 // and, for an attacker with trample, the player it attacks, once each blocker is assigned lethal damage (702.19b, [Game.legalDivision]);
 // the player is assigned all of it once no creature is blocking it anymore (702.19e).
-func (g *Game) assignToBlockers(a Attack) []damage {
+func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
 		if b.Attacker == a.Attacker && g.blocking(b) {
@@ -416,7 +416,7 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 	switch {
 	case len(blockers) == 0 && g.hasKeyword(a.Attacker, KeywordTrample):
 		if to, ok := g.attacked(a); ok {
-			return []damage{damageTo(a.Attacker, power, to)} // 702.19e
+			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19e
 		}
 		return nil
 	case len(blockers) == 0:
@@ -429,12 +429,12 @@ func (g *Game) assignToBlockers(a Attack) []damage {
 	if to, ok := g.attacked(a); ok && g.hasKeyword(a.Attacker, KeywordTrample) {
 		c.Options = append(c.Options, to) // 702.19b
 	}
-	dealt := make([]damage, len(c.Options))
+	dealt := make([]model.ProposedDamage, len(c.Options))
 	for i, o := range c.Options {
-		dealt[i] = damage{source: a.Attacker, permanent: o.Object, player: o.Player, combat: true}
+		dealt[i] = damageTo(a.Attacker, 0, o)
 	}
 	for _, i := range g.chosen(c) {
-		dealt[i].amount++
+		dealt[i].Amount++
 	}
 	return dealt
 }

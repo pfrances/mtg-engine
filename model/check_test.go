@@ -572,8 +572,9 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	}
 }
 
-// TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts checks 614.1, 616.1b-d: a replacement effect of counters put or of proliferating needs its text, what it applies to and what it does;
-// it can't be of the kinds of 616.1b-d, which modify how an object enters the battlefield, and one of an event that affects a player only can't watch its own object's events.
+// TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts checks 614.1, 616.1b-d, 615.1: a replacement effect of counters put, of proliferating or of damage needs its text,
+// what it applies to and what it does; it can't be of the kinds of 616.1b-d, which modify how an object enters the battlefield, only damage's can be a prevention effect,
+// and one of an event that affects a player only can't watch its own object's events.
 func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	t.Parallel()
 
@@ -595,6 +596,13 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	control.Kind, copying.Kind, backFaceUp.Kind, ownCounters.This = model.ReplacementKindControl, model.ReplacementKindCopy, model.ReplacementKindBackFaceUp, true
 	ownProliferate := proliferate
 	ownProliferate.This = true
+	damage := model.Replacement[model.ProposedDamage]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedDamage) bool { return true },
+		Modify:  func(_ model.Replacing, e model.ProposedDamage) model.ProposedDamage { return e },
+	}
+	preventing, preventingCounters, damageControl := damage, counters, damage
+	preventing.Kind, preventingCounters.Kind, damageControl.Kind = model.ReplacementKindPrevention, model.ReplacementKindPrevention, model.ReplacementKindControl
 	tests := []struct {
 		name    string
 		ability model.Ability
@@ -613,6 +621,10 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 		{name: "counters_as_a_copy", ability: replacing(copying), wantErr: true},
 		{name: "proliferate_back_face_up", ability: replacing(backFaceUp), wantErr: true},
 		{name: "proliferate_of_its_own_object", ability: replacing(ownProliferate), wantErr: true},
+		{name: "damage", ability: replacing(damage)},
+		{name: "damage_prevented", ability: replacing(preventing)},
+		{name: "counters_prevented", ability: replacing(preventingCounters), wantErr: true},
+		{name: "damage_changing_control", ability: replacing(damageControl), wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -833,6 +845,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "blocking_rule_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantBlock{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source_with_zones", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneBattlefield), Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}})), wantErr: true},
 		{name: "blocking_rule_of_the_creatures_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneGraveyard), Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBlock{}})), wantErr: true},
+		{name: "unpreventable_damage", card: artifact(ruling(model.ScopedRulesMod{Mod: model.DamageCantBePrevented{}}))},
+		{name: "unpreventable_damage_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{
+			Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.DamageCantBePrevented{},
+		})), wantErr: true},
 		{name: "minimum_of_one_blocker", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MinimumBlockers{N: 1}})), wantErr: true},
 		{name: "minimum_of_two_blockers", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MinimumBlockers{N: 2}}))},
 		{name: "grant_of_an_activated_ability", card: artifact(grants(activated))},

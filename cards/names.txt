@@ -64,6 +64,7 @@ Dress Down
 Drown in Ichor
 Dryad Arbor
 Earthbind
+Eerie Interference
 Eerie Ultimatum
 Elegy Acolyte
 Elmar, Ulvenwald Informant
@@ -225,6 +226,7 @@ Trinisphere
 True Believer
 Trumpeting Carnosaur
 Turn to Frog
+Twinflame Tyrant
 Typhoid Rats
 Valentin, Dean of the Vein
 Vampire Nighthawk
