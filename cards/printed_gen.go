@@ -161,6 +161,7 @@ func generatedNames() []string {
 		"Nyxborn Rollicker",
 		"Omniscience",
 		"Opalescence",
+		"Open the Vaults",
 		"Opt",
 		"Path to Exile",
 		"Pestilent Syphoner",
@@ -1483,6 +1484,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Each other non-Aura enchantment is a creature in addition to its other types and has base power and base toughness each equal to its mana value."}, true
+	case "Open the Vaults":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Open the Vaults",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control. (Auras with nothing to enchant remain in graveyards.)"}, true
 	case "Opt":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Opt",
@@ -3245,6 +3252,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Opalescence", Layout: "normal",
 			Faces:         []string{"Opalescence"},
 			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Open the Vaults":
+		return printed{
+			Name: "Open the Vaults", Layout: "normal",
+			Faces:         []string{"Open the Vaults"},
+			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Opt":

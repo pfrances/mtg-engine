@@ -88,8 +88,8 @@ func (g *Game) attach(id, to ObjectID) bool {
 		return false
 	}
 	defer g.changingLayers()()
-	g.clock++
-	o.attachedTo, o.timestamp = to, g.clock
+	o.attachedTo = to
+	g.restamp(id)
 	return true
 }
 
@@ -132,14 +132,15 @@ func (v *view) canBeAttachedAs(c *characteristics, types TypeSet, to ObjectID) b
 // the stack, as it is, until it ends: bestow's Aura (702.103b). It affects that row only, so it has started, as a resolution's. The card's alternative cost
 // holds the effect, so that its enchant ability is the same filter in every table of the layers.
 // A keyword counter's effect is another that affects its object alone ([object.keywordCounterEffects]).
-func becoming(p *parts, timestamp, row, rows int) layeredEffect {
+func becoming(p *parts, at timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
-	return layeredEffect{stamp: stamp{at: timestamp, made: true}, source: row, parts: p, started: true, exists: true, affected: affected}
+	return layeredEffect{stamp: madeStamp(at), source: row, parts: p, started: true, exists: true, affected: affected}
 }
 
 // attachingAsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,
-// or else what the player putting it there chooses among what it could enchant, without targeting it (303.4f). It reports whether it enters: an Aura with nothing
+// or else what the player putting it there chooses among what it could enchant on the battlefield as it was before the event, without targeting it (303.4f):
+// not a permanent entering with it, which the rulings of Open the Vaults (2020-08-07) say. It reports whether it enters: an Aura with nothing
 // it can enchant stays where it is, or, from the stack, is put into its owner's graveyard instead, which left then says (303.4g, 303.4i). Any other move enters.
 // This is a rule of the zone change, not a replacement effect (614.1): [Game.move] runs it once the replacements have settled where the object goes and under
 // whose control, so that no choice is made for a move a replacement sends elsewhere. The Aura is read as it would exist on the battlefield (614.12):
@@ -151,7 +152,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 	}
 	if m.attachTo == 0 {
 		var can []ObjectID
-		for _, to := range g.battlefield {
+		for _, to := range g.beforeEvent().battlefield { // 303.4f: not what enters with it; canBeAttachedIn leaves out what has left
 			if g.canBeAttachedIn(m.id, m.enters, m.enters.controller, to) {
 				can = append(can, to)
 			}

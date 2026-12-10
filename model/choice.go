@@ -84,4 +84,7 @@ const (
 	// ActionChooseToPutOnBottom is choosing the cards to put on the bottom of a library (401.4), among those the player may, as a player does after their mulligans (103.5):
 	// the options are the cards, as many chosen as the mulligans count, in no order. They are then ordered as [ActionPutOnBottom].
 	ActionChooseToPutOnBottom
+	// ActionOrderTimestamps is ordering the objects a player controls, or owns if they have no controller, that receive a timestamp at the same time (613.7m):
+	// the options are the objects, which receive their timestamps in the order chosen, the first one the earliest.
+	ActionOrderTimestamps
 )

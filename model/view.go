@@ -135,10 +135,13 @@ type Ctx interface {
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
-	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be.
+	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be. Here and in the other PutOntoBattlefield instructions,
+	// the order of ids doesn't decide the timestamps of the permanents: they receive them in APNAP order of their controllers, each choosing the order of theirs (613.7m).
 	PutOntoBattlefield(ids ...ObjectID) []LeftZone
 	// PutOntoBattlefieldUnder is PutOntoBattlefield under the control of the player, as "its controller puts it onto the battlefield" says, tapped if asked.
 	PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...ObjectID) []LeftZone
+	// PutOntoBattlefieldUnderOwners is PutOntoBattlefield under the control of each card's owner, as "under their owners' control" says.
+	PutOntoBattlefieldUnderOwners(ids ...ObjectID) []LeftZone
 	// PutOntoBattlefieldTapped is PutOntoBattlefield for the cards to enter tapped (110.5b): they are seen so as they enter.
 	PutOntoBattlefieldTapped(ids ...ObjectID) []LeftZone
 	// PutOntoBattlefieldThatIs is PutOntoBattlefield with the continuous effect that says the permanents put "[are] [characteristic]", "[have] [characteristic]" or don't have one (611.2e):
@@ -153,6 +156,7 @@ type Ctx interface {
 	// Transform transforms the permanents (701.27a): each double-faced permanent turns over to its other face, and stays the same object (701.27c).
 	// A permanent that isn't a double-faced one, or whose other face is an instant or sorcery face, is left as it is (701.27d, 701.27e).
 	// An ability of a permanent that tries to transform it does so only if it hasn't transformed since the ability was put on the stack (701.27g).
+	// The order of ids doesn't decide their new timestamps: they receive them in APNAP order of their controllers, each choosing the order of theirs (613.7m, 613.7g).
 	// It returns the permanents that transformed.
 	Transform(ids ...ObjectID) []ObjectID
 	// Shuffle has the players shuffle their libraries (701.24a).

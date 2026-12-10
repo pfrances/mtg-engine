@@ -104,6 +104,21 @@ func TestRule701_27c_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 	}
 }
 
+// TestRule613_7g_APermanentThatTransformsReceivesANewTimestamp checks 613.7g, 613.7a, 613.7: Colossus Hammer, "Equipped creature gets +10/+10 and loses flying",
+// is attached to Drannith Magistrate after Docent of Perfection entered; Docent then transforms, and Final Iteration's "Wizards you control get +2/+1 and have flying"
+// has the new timestamp of its permanent, later than the Hammer's: in layer 6 the Magistrate loses flying, then has it.
+func TestRule613_7g_APermanentThatTransformsReceivesANewTimestamp(t *testing.T) {
+	t.Parallel()
+
+	g, id, wizards := docentWithTwoWizards(t)
+	hammer := engine.PutOntoBattlefield(g, 0, "Colossus Hammer")
+	mustAttach(t, g, hammer, wizards[0])
+	mustTransformDocent(t, g, id)
+
+	wantKeyword(t, g, wizards[0], model.KeywordFlying, true, "Drannith Magistrate with the Hammer, once Docent of Perfection transformed")
+	wantPT(t, g, wizards[0], 13, 14)
+}
+
 // TestRule701_27d_ANonDoubleFacedPermanentDoesNotTransform checks 701.27d: an instruction to transform a permanent that isn't double-faced does nothing.
 func TestRule701_27d_ANonDoubleFacedPermanentDoesNotTransform(t *testing.T) {
 	t.Parallel()

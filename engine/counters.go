@@ -10,7 +10,7 @@ import (
 // counterStamp is the timestamp of the counters of a kind on an object: the time the last one was put on it (613.7c).
 type counterStamp struct {
 	kind CounterKind
-	at   int
+	at   timestamp
 }
 
 // hasKeywordCounters reports whether the object has a keyword counter on it (122.1b), whose effect is one of the layers (613.1f).
@@ -127,9 +127,9 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 	defer g.changingLayers()() // 613.4c, 613.1f
 	o := &g.objects[id]
 	o.counters = o.counters.With(kind, o.counters.Of(kind)+n)
-	g.clock++
+	at := g.tick()
 	if _, ok := kind.Keyword(); ok {
-		o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, g.clock}) // 613.7c: every counter of the kind has the timestamp of the new one
+		o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, at}) // 613.7c: every counter of the kind has the timestamp of the new one
 	}
 }
 

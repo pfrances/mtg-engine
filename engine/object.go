@@ -97,8 +97,9 @@ type object struct {
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
 	// 0 for a permanent set up as there since before the game began.
 	enteredTurn int
-	// timestamp is the object's timestamp (613.7d), which the effects of its static abilities have too (613.7a).
-	timestamp int
+	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
+	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
+	timestamp timestamp
 	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	lastKnown *characteristics
@@ -659,8 +660,7 @@ func (g *Game) putAbility(source ObjectID, ability onStack, controller PlayerID)
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
-	g.clock++
-	o.timestamp = g.clock
+	o.timestamp = g.tick()
 	g.objects = append(g.objects, o)
 	id := ObjectID(len(g.objects) - 1)
 	list := g.zoneList(o.zone, g.owner(id))
@@ -680,8 +680,7 @@ const zoneNone zone = 0
 func (g *Game) createToken(def *entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.cards[c].token = true
-	g.clock++
-	g.objects = append(g.objects, object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.clock})
+	g.objects = append(g.objects, object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.tick()})
 	return g.move(zoneMove{id: ObjectID(len(g.objects) - 1), enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
 }
 
@@ -761,7 +760,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		g.entersWithLoyalty(moved)
 	}
 	if to == zoneBattlefield && m.attachTo != 0 {
-		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h)
+		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
 	if from != zoneNone {

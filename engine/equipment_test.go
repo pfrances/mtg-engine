@@ -121,8 +121,8 @@ func TestRule702_6a_EquipTargetsACreatureYouControl(t *testing.T) {
 	}
 }
 
-// TestRule701_3c_EquippingAnotherCreatureMovesTheEquipment checks 701.3c, 301.5c, 613.7e: an Equipment equips one creature at a time: equipped to another creature,
-// it leaves the first, which loses what it granted, and receives a new timestamp.
+// TestRule701_3c_EquippingAnotherCreatureMovesTheEquipment checks 701.3c, 301.5c: an Equipment equips one creature at a time: equipped to another creature,
+// it leaves the first, which loses what it granted. Its new timestamp (613.7e) is TestRule613_7e_AnEquipmentAttachedAfterAnEffectThatRemovesAbilitiesGrantsItsAbilities/moved_after_it.
 func TestRule701_3c_EquippingAnotherCreatureMovesTheEquipment(t *testing.T) {
 	t.Parallel()
 
@@ -131,7 +131,6 @@ func TestRule701_3c_EquippingAnotherCreatureMovesTheEquipment(t *testing.T) {
 	second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
 	mustEquip(t, g, gear, first, engine.ColorColorless)
-	before := engine.Timestamp(g, gear)
 
 	mustEquip(t, g, gear, second, engine.ColorColorless)
 
@@ -144,13 +143,10 @@ func TestRule701_3c_EquippingAnotherCreatureMovesTheEquipment(t *testing.T) {
 	if !engine.HasKeyword(g, second, engine.KeywordHaste) {
 		t.Errorf("the second Grizzly Bears has no haste while equipped with Swiftfoot Boots, want haste")
 	}
-	if got := engine.Timestamp(g, gear); got <= before {
-		t.Errorf("Timestamp(Swiftfoot Boots) = %d after it equips another creature, want later than %d", got, before)
-	}
 }
 
 // TestRule701_3b_EquippingTheEquippedCreatureDoesNothing checks 701.3b, 613.7e: an equip ability that attaches the Equipment to the creature it equips already does nothing:
-// the Equipment keeps its timestamp.
+// the Equipment keeps its timestamp, earlier than Dress Down's, and the Grizzly Bears it equips still lose the abilities it grants.
 func TestRule701_3b_EquippingTheEquippedCreatureDoesNothing(t *testing.T) {
 	t.Parallel()
 
@@ -158,15 +154,15 @@ func TestRule701_3b_EquippingTheEquippedCreatureDoesNothing(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
 	mustEquip(t, g, gear, bears, engine.ColorColorless)
-	before := engine.Timestamp(g, gear)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
 
 	mustEquip(t, g, gear, bears, engine.ColorColorless)
 
 	if got := g.AttachedTo(gear); got != bears {
 		t.Errorf("AttachedTo(Swiftfoot Boots) = %d, want Grizzly Bears (%d)", got, bears)
 	}
-	if got := engine.Timestamp(g, gear); got != before {
-		t.Errorf("Timestamp(Swiftfoot Boots) = %d after equipping the creature it equips, want %d", got, before)
+	if engine.HasKeyword(g, bears, engine.KeywordHexproof) || engine.HasKeyword(g, bears, engine.KeywordHaste) {
+		t.Errorf("Grizzly Bears equipped again with Swiftfoot Boots under Dress Down has hexproof or haste, want none")
 	}
 }
 
@@ -376,7 +372,7 @@ func TestRule702_6a_EquipDoesNothingWhenItsTargetLeavesBeforeItResolves(t *testi
 	second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
 	mustEquip(t, g, gear, first)
-	before := engine.Timestamp(g, gear)
+	engine.PutOntoBattlefield(g, 1, "Dress Down")
 	if err := equip(g, gear, second); err != nil {
 		t.Fatalf("ActivateAbility(0, Lightning Greaves, equip the second Grizzly Bears) returned unexpected error: %v", err)
 	}
@@ -388,8 +384,8 @@ func TestRule702_6a_EquipDoesNothingWhenItsTargetLeavesBeforeItResolves(t *testi
 	if got := g.AttachedTo(gear); got != first {
 		t.Errorf("AttachedTo(Lightning Greaves) after its equip target was exiled = %d, want the first Grizzly Bears (%d)", got, first)
 	}
-	if got := engine.Timestamp(g, gear); got != before {
-		t.Errorf("Timestamp(Lightning Greaves) = %d after its equip ability did nothing, want %d", got, before)
+	if engine.HasKeyword(g, first, engine.KeywordHaste) || engine.HasKeyword(g, first, engine.KeywordShroud) {
+		t.Errorf("the first Grizzly Bears has haste or shroud under Dress Down, want none: Lightning Greaves keeps its timestamp, earlier than Dress Down's (613.7e)")
 	}
 }
 

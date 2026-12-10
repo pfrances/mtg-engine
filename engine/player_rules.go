@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -29,7 +28,7 @@ const normalMaximumHandSize = 7
 func (g *Game) maximumHandSize(p PlayerID) model.HandSize {
 	var buf [32]rulesEffect
 	rules := rulesOf[model.HandSizeRule](g, g.rulesEffectsInto(buf[:0]))
-	slices.SortStableFunc(rules, func(a, b rule[model.HandSizeRule]) int { return cmp.Compare(a.at, b.at) }) // the walk has the resolutions' first
+	slices.SortStableFunc(rules, func(a, b rule[model.HandSizeRule]) int { return a.stamp.compare(b.stamp) }) // the walk has the resolutions' first
 	size := model.HandSize{Cards: normalMaximumHandSize}
 	for i := range rules {
 		if r := &rules[i]; r.mod.About(&r.view, p) {

@@ -291,7 +291,7 @@ func (c *characteristics) loseKeywords(keywords KeywordSet) {
 // has if it is later than its object's (613.7a), and you, the player its text calls "you" (109.5), whom a modification of control gives control to (613.1b).
 type appliedBy struct {
 	key abilityKey
-	at  int
+	at  timestamp
 	you PlayerID
 }
 

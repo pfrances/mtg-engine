@@ -403,9 +403,20 @@ func (r *resolution) Attach(attachment, to ObjectID) bool {
 	return moved
 }
 
+// Transform has the permanents that transform at once receive their new timestamps in APNAP order of their controllers, each controller's in the order they choose (613.7m, 613.7g).
 func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
+	cannot := func(id ObjectID) bool {
+		if r.g.permanent(id) == nil {
+			return true
+		}
+		_, ok := r.g.otherFace(id)
+		return !ok
+	}
+	if slices.ContainsFunc(ids, cannot) {
+		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
+	}
 	var done []ObjectID
-	r.together(ids, func(id ObjectID) {
+	r.together(r.inPlayersOrder(ids, r.g.controller, model.ActionOrderTimestamps), func(id ObjectID) {
 		if o := &r.g.objects[r.object]; o.ability != nil && o.source == id && o.sourceTurnedOver != r.g.objects[id].turnedOver {
 			return // 701.27g: it has transformed since the ability was put on the stack
 		}
@@ -466,6 +477,10 @@ func (r *resolution) PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...Obj
 	return r.putOntoBattlefieldUnder(p, ids, tapped)
 }
 
+func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.LeftZone {
+	return r.putOntoBattlefieldUnderEach(ids, r.g.owner, false)
+}
+
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // ([Game.closeBatch]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it ([Game.replacements] has the TODO):
@@ -483,11 +498,21 @@ func (r *resolution) putOntoBattlefield(ids []ObjectID, tapped bool) []model.Lef
 }
 
 func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped bool) []model.LeftZone {
+	return r.putOntoBattlefieldUnderEach(ids, func(ObjectID) PlayerID { return p }, tapped)
+}
+
+// putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
+// They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
+func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
+	cannot := func(id ObjectID) bool {
+		return !r.g.exists(id) || r.g.objects[id].zone == zoneBattlefield || !r.g.characteristics(id).types.IsPermanent()
+	}
+	if slices.ContainsFunc(ids, cannot) {
+		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
+	}
 	var put []model.LeftZone
-	r.together(ids, func(id ObjectID) {
-		if r.g.objects[id].zone != zoneBattlefield && r.g.characteristics(id).types.IsPermanent() {
-			put = append(put, r.g.putOntoBattlefield(id, p, tapped))
-		}
+	r.together(r.inPlayersOrder(ids, under, model.ActionOrderTimestamps), func(id ObjectID) {
+		put = append(put, r.g.putOntoBattlefield(id, under(id), tapped))
 	})
 	return put
 }
@@ -571,6 +596,30 @@ func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
 		}
 	}
 	r.g.endSimultaneous()
+}
+
+// inPlayersOrder returns the objects in the order the players make a choice they would make at the same time (101.4): grouped by the player playerOf gives for each,
+// the players in APNAP order, and each player's objects in the order that player chooses for the action. It is the order of 401.4's "in any order" across libraries,
+// and the order in which objects that receive a timestamp at the same time receive it (613.7m). It leaves out the objects of a player who has left the game.
+func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) PlayerID, action model.Action) []ObjectID {
+	if len(ids) == 1 && r.g.inGame(playerOf(ids[0])) {
+		return ids // nothing to order, as most instructions have: no allocation
+	}
+	players := make([]PlayerID, len(ids))
+	for i, id := range ids {
+		players[i] = playerOf(id)
+	}
+	ordered := make([]ObjectID, 0, len(ids))
+	for _, p := range r.g.apnap(players) {
+		theirs := make([]ObjectID, 0, len(ids))
+		for i, id := range ids {
+			if players[i] == p {
+				theirs = append(theirs, id)
+			}
+		}
+		ordered = append(ordered, r.Order(p, model.Purpose{Action: action}, theirs)...)
+	}
+	return ordered
 }
 
 // each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.

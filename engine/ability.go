@@ -82,7 +82,7 @@ type held struct {
 	def abilityDef
 	key abilityKey
 	// grantedAt is the timestamp of the effect that grants it (613.7a); 0 for one printed.
-	grantedAt int
+	grantedAt timestamp
 }
 
 // compileAbility returns what the ability does, an ability of a face whose abilities usually function in the zones (113.6).

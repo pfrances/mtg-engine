@@ -18,50 +18,55 @@ func mustAttachHolyStrength(t *testing.T, g *engine.Game, creature engine.Object
 	return ps[len(ps)-1]
 }
 
-// TestRule701_3a_AnAuraIsAttachedToAnotherObjectItCanEnchant checks 701.3a, 701.3c, 613.7e: attached to another creature, the Aura enchants it
-// instead, and receives a new timestamp.
+// TestRule701_3a_AnAuraIsAttachedToAnotherObjectItCanEnchant checks 701.3a, 701.3c, 613.7e, 613.1b: player 1's Control Magic enchants player 0's Grizzly Bears,
+// and player 0's Act of Treason then gains control of player 1's Hill Giant. Attached to the Giant, Control Magic enchants it instead, and receives a new timestamp,
+// later than Act of Treason's effect: player 1 controls the Giant again, and player 0 their Bears.
 func TestRule701_3a_AnAuraIsAttachedToAnotherObjectItCanEnchant(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewTestGameInMainPhase(t, holyStrength())
-	first := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	aura := mustAttachHolyStrength(t, g, first)
-	before := engine.Timestamp(g, aura)
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	aura := engine.PutOntoBattlefield(g, 1, "Control Magic")
+	mustAttach(t, g, aura, bears)
+	castActOfTreason(t, g, 0, giant)
+	passAll(g)
+	if !controls(g, 0, giant) {
+		t.Fatalf("Permanents(0) = %q, want Hill Giant under player 0 after Act of Treason", permanentNames(g, 0))
+	}
 
-	if !engine.Attach(g, aura, second) {
-		t.Fatalf("Attach(Holy Strength, the other Grizzly Bears) = false, want true")
+	mustAttach(t, g, aura, giant)
+
+	if got := g.AttachedTo(aura); got != giant {
+		t.Errorf("AttachedTo(Control Magic) = %d, want Hill Giant (%d)", got, giant)
 	}
-	if got := g.AttachedTo(aura); got != second {
-		t.Errorf("AttachedTo(Holy Strength) = %d, want the other Grizzly Bears (%d)", got, second)
-	}
-	wantPT(t, g, first, 2, 2)
-	wantPT(t, g, second, 3, 4)
-	if got := engine.Timestamp(g, aura); got <= before {
-		t.Errorf("Timestamp(Holy Strength) = %d after it is attached elsewhere, want later than %d", got, before)
+	if !controls(g, 1, giant) || !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Grizzly Bears under player 0 and Hill Giant under player 1", permanentNames(g, 0), permanentNames(g, 1))
 	}
 }
 
-// TestRule701_3b_AnAuraDoesntMoveToWhatItCantEnchantNorToWhatItEnchants checks 701.3b, 701.3a: attaching the Aura to an object it can't enchant,
-// or to the one it already enchants, does nothing.
+// TestRule701_3b_AnAuraDoesntMoveToWhatItCantEnchantNorToWhatItEnchants checks 701.3b, 701.3a, 613.7e: attaching player 1's Control Magic to an object it can't enchant,
+// or to the Grizzly Bears it already enchants, does nothing: it keeps its timestamp, earlier than player 0's Act of Treason on the Bears, and player 0 keeps them.
 func TestRule701_3b_AnAuraDoesntMoveToWhatItCantEnchantNorToWhatItEnchants(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewTestGameInMainPhase(t, holyStrength())
+	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	island := engine.PutOntoBattlefield(g, 0, "Island")
-	aura := mustAttachHolyStrength(t, g, bears)
-	before := engine.Timestamp(g, aura)
+	aura := engine.PutOntoBattlefield(g, 1, "Control Magic")
+	mustAttach(t, g, aura, bears)
+	castActOfTreason(t, g, 0, bears)
+	passAll(g)
 
 	for _, to := range []engine.ObjectID{island, bears} {
 		if engine.Attach(g, aura, to) {
-			t.Errorf("Attach(Holy Strength, %s) = true, want false", g.Name(to))
+			t.Errorf("Attach(Control Magic, %s) = true, want false", g.Name(to))
 		}
 		if got := g.AttachedTo(aura); got != bears {
-			t.Errorf("AttachedTo(Holy Strength) = %d after attaching it to %s, want Grizzly Bears (%d)", got, g.Name(to), bears)
+			t.Errorf("AttachedTo(Control Magic) = %d after attaching it to %s, want Grizzly Bears (%d)", got, g.Name(to), bears)
 		}
-		if got := engine.Timestamp(g, aura); got != before {
-			t.Errorf("Timestamp(Holy Strength) = %d after attaching it to %s, want %d", got, g.Name(to), before)
+		if !controls(g, 0, bears) {
+			t.Errorf("Permanents(0) = %q after attaching Control Magic to %s, want Grizzly Bears under player 0, Act of Treason being later", permanentNames(g, 0), g.Name(to))
 		}
 	}
 }
