@@ -744,13 +744,12 @@ const agentStream = 199
 
 // agent plays every player's turns by a seeded policy, so that the game of a seed is the same each time: it plays a land, then, as likely as the policy says, casts a spell or activates an ability
 // it can pay for, chosen at random, at sorcery or at instant speed, with modes, X and targets chosen at random, targeting what isn't the player's where it can, each ability at most once a turn;
-// it attacks with most of its creatures that have been under its control since the turn began, at the opponent with the least life or at a planeswalker, and blocks with some of its creatures.
+// it attacks with most of its creatures that can attack ([engine.Game.CanAttack]), at the opponent with the least life or at a planeswalker, and blocks with some of its creatures.
 // It keeps what it saw of the turn and its source of randomness, so a clone of the game needs a copy of it.
 type agent struct {
 	turn      int
-	before    map[engine.ObjectID]bool // the permanents there were as the turn began, which aren't summoning sick (302.6)
-	failed    map[playable]bool        // what the game refused since the step began, or that had no legal choice
-	activated map[playable]bool        // the abilities activated this turn, each once at most, so that the turn comes to its end
+	failed    map[playable]bool // what the game refused since the step began, or that had no legal choice
+	activated map[playable]bool // the abilities activated this turn, each once at most, so that the turn comes to its end
 	step      engine.Step
 	src       rand.PCG
 	rng       *rand.Rand // reads src
@@ -772,21 +771,16 @@ func newAgent(seed uint64, stats *playStats) *agent {
 
 // copyFrom has the agent be as the other is, for the clone of the game the other plays.
 func (a *agent) copyFrom(o *agent) {
-	a.turn, a.before, a.failed, a.activated, a.step = o.turn, o.before, maps.Clone(o.failed), maps.Clone(o.activated), o.step
+	a.turn, a.failed, a.activated, a.step = o.turn, maps.Clone(o.failed), maps.Clone(o.activated), o.step
 	a.src = o.src
 }
 
-// beginTurn notes the permanents of a turn that has just begun, and reports whether it has.
+// beginTurn clears what the agent noted of the turn before, as a turn has just begun, and reports whether one has.
 func (a *agent) beginTurn(g *engine.Game) bool {
 	if g.Turn() == a.turn {
 		return false
 	}
-	a.turn, a.before, a.failed, a.activated = g.Turn(), map[engine.ObjectID]bool{}, map[playable]bool{}, map[playable]bool{}
-	for p := range engine.PlayerID(g.PlayerCount()) {
-		for _, id := range g.Permanents(p) {
-			a.before[id] = true
-		}
-	}
+	a.turn, a.failed, a.activated = g.Turn(), map[playable]bool{}, map[playable]bool{}
 	return true
 }
 
@@ -820,9 +814,9 @@ func (a *agent) act(g *engine.Game) bool {
 	return true
 }
 
-// declareAttackers declares attacks with most creatures the player controls that were under their control as the turn began, untapped and with power,
+// declareAttackers declares attacks with most creatures the player controls that can attack, as [engine.Game.CanAttack] says, and have power,
 // each at the opponent with the least life or at one of their opponents' planeswalkers, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
-// A declaration the game refuses, as one with a creature that can't attack, is made again without each of the attackers in turn, and without any if none will do.
+// A declaration the game refuses is made again without each of the attackers in turn, and without any if none will do.
 func (a *agent) declareAttackers(g *engine.Game, p engine.PlayerID) bool {
 	var opponents []engine.PlayerID
 	var walkers []engine.Attack // the opponents' planeswalkers, as attacks on them
@@ -840,7 +834,7 @@ func (a *agent) declareAttackers(g *engine.Game, p engine.PlayerID) bool {
 	target := slices.MinFunc(opponents, func(x, y engine.PlayerID) int { return g.Life(x) - g.Life(y) })
 	var attacks []engine.Attack
 	for _, id := range g.Permanents(p) {
-		if tapped, _ := g.IsTapped(id); !a.before[id] || tapped || !engine.HasType(g, id, engine.CardTypeCreature) || g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
+		if !g.CanAttack(id) || g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
 			continue
 		}
 		attack := engine.Attack{Defender: target}
@@ -1536,6 +1530,40 @@ func TestAgentAttacksAPlaneswalker(t *testing.T) {
 	}
 	if total.attackersOnWalkers == 0 || total.attackersOnWalkers >= total.attackers {
 		t.Errorf("attackers on the planeswalker over %d seeds = %d of %d attackers, want some of them but not all", agentSeeds, total.attackersOnWalkers, total.attackers)
+	}
+}
+
+// TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn checks 302.6, 508.1a: player 0, whose turn began with player 1's Grenzo, Havoc Raiser on the battlefield,
+// takes it with Control Magic, so it is summoning sick for them; the agent declares attackers with their Grizzly Bears alone, and the game refuses none of its declarations,
+// where seed 2005 of the daily simulation attacked with a Grenzo taken so.
+func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testing.T) {
+	t.Parallel()
+
+	g, grenzo := newSettleGame(t, "Grenzo, Havoc Raiser")
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	var total playStats
+	for seed := range uint64(agentSeeds) {
+		var stats playStats
+		a, c := newAgent(seed, &stats), g.Clone()
+		a.beginTurn(c)
+		blue := engine.ColorBlue
+		mustCastWith(t, c, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(grenzo))}, blue, blue, blue, blue)
+		passAll(c)
+		if !controls(c, 0, grenzo) {
+			t.Fatalf("Permanents(0) = %q, want Grenzo, Havoc Raiser under player 0", permanentNames(c, 0))
+		}
+		mustReachDeclareAttackers(t, c)
+		if !a.act(c) {
+			t.Fatalf("act() with seed %d = false, want the agent to have declared", seed)
+		}
+		total.add(stats)
+	}
+	if total.refusedAttacks != 0 {
+		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.refusedAttacks, total.firstRefusal)
+	}
+	if total.attackers == 0 {
+		t.Errorf("attackers over %d seeds = 0, want the Bears in some games", agentSeeds)
 	}
 }
 

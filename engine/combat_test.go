@@ -53,7 +53,7 @@ func TestRule508_1f_AttackingTapsTheCreature(t *testing.T) {
 }
 
 // TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack checks 508.1a, 506.3: the active player chooses attackers among the untapped creatures they control, each at most once.
-// 508.1: an illegal declaration is undone, so no creature is tapped and the game still waits on the declaration.
+// 508.1: an illegal declaration is undone, so no creature is tapped and the game still waits on the declaration. CanAttack tells the creatures that may attack from the others.
 func TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack(t *testing.T) {
 	t.Parallel()
 
@@ -61,6 +61,8 @@ func TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack(t *testing.T) {
 		name    string
 		setup   func(g *engine.Game, bears engine.ObjectID) engine.ObjectID // returns the creature that may not attack
 		wantErr error
+		// canAttack is what CanAttack reports of it: whether it may attack, if not along with the Bears.
+		canAttack bool
 	}{
 		{name: "tapped_creature", wantErr: engine.ErrCantAttack, setup: func(g *engine.Game, _ engine.ObjectID) engine.ObjectID {
 			tapped := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -73,7 +75,7 @@ func TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack(t *testing.T) {
 		{name: "opponents_creature", wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game, _ engine.ObjectID) engine.ObjectID {
 			return engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 		}},
-		{name: "same_creature_twice", wantErr: engine.ErrCantAttack, setup: func(_ *engine.Game, bears engine.ObjectID) engine.ObjectID {
+		{name: "same_creature_twice", wantErr: engine.ErrCantAttack, canAttack: true, setup: func(_ *engine.Game, bears engine.ObjectID) engine.ObjectID {
 			return bears
 		}},
 	}
@@ -87,6 +89,12 @@ func TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack(t *testing.T) {
 			mustReachDeclareAttackers(t, g)
 			attacks := []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: illegal, Defender: 2}}
 
+			if !g.CanAttack(bears) {
+				t.Errorf("CanAttack(Grizzly Bears) = false, want true")
+			}
+			if got := g.CanAttack(illegal); got != tc.canAttack {
+				t.Errorf("CanAttack(%s) = %t, want %t", g.Name(illegal), got, tc.canAttack)
+			}
 			if err := g.DeclareAttackers(0, attacks); !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareAttackers(0, %+v) error = %v, want %v", attacks, err, tc.wantErr)
 			}
