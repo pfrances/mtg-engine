@@ -25,16 +25,22 @@ type Continuous struct {
 	Replacements []ScopedReplacement
 }
 
-// ScopedReplacement is a replacement effect, with the objects it is about when a resolution names them.
+// ScopedReplacement is a replacement effect, with the objects and players it is about when a resolution names them.
 // Affected is the objects whose events it watches: an event it watches is about one of them as the affected object (616.1),
-// the object moving for a zone change ([ProposedMove].Object). Nil is every object, which Applies narrows.
+// the object moving for a zone change ([ProposedMove].Object), the permanent dealt damage. Players is the players whose events it watches as the affected player,
+// the player dealt damage. With neither, it watches every object and player, which Applies narrows; with either, those alone.
 // A replacement about the source of damage rather than what it affects ("if that creature would deal damage") reads it in Applies ([ProposedDamage].Source);
 // one about a named source would need a field of its own, which no card here needs.
-// A replacement about a named player, 616.1's affected player, isn't expressible either: the first event whose affected object is a player adds it (#107).
-// A static ability's Affected is nil ([Continuous.checkStatic]).
+// A static ability's Affected and Players are nil, and its Shield 0 ([Continuous.checkStatic]).
 type ScopedReplacement struct {
+	// Affected are the objects it watches the events of; nil names none, and it then watches every object if Players is nil too.
 	Affected TheseObjects
-	Effect   ReplacementEffect
+	// Players are the players it watches the events of; nil names none, and it then watches every player if Affected is nil too.
+	Players []PlayerID
+	Effect  ReplacementEffect
+	// Shield is the damage a resolution's prevention effect prevents before it is used up (615.7), "Prevent the next 3 damage"; 0 for an effect no amount uses up.
+	// Only [PreventTheNext] sets it, on the one replacement effect of its [Continuous]; the engine keeps what is left of it from then on, and ends the effect once it has prevented that much.
+	Shield int
 }
 
 // Scope is which objects a modification is about: [TheseObjects] or [Matching].

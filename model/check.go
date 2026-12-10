@@ -232,8 +232,11 @@ func (c *Continuous) checkStatic() error {
 		}
 	}
 	for _, r := range c.Replacements {
-		if r.Affected != nil {
-			return errors.New("a static ability's replacement effect that names the objects it is about, which it says itself through what it applies to") // 604.2
+		if r.Affected != nil || r.Players != nil {
+			return errors.New("a static ability's replacement effect that names the objects or players it is about, which it says itself through what it applies to") // 604.2
+		}
+		if r.Shield != 0 {
+			return errors.New("a static ability's prevention effect with a shield, which only a resolution's is") // 615.7, 615.10
 		}
 		if err := checkReplacementEffect(r.Effect); err != nil {
 			return err

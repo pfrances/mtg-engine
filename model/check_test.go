@@ -889,6 +889,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "replacement_effect_of_other_objects_everywhere", card: artifact(model.Static{Zones: model.EveryZone, Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: others}}}}), wantErr: true},
 		{name: "grant_of_an_own_replacement_effect", card: artifact(grants(model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: own}}}})), wantErr: true},
 		{name: "static_replacement_with_affected_objects", card: artifact(model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Affected: model.TheseObjects{1}, Effect: own}}}}), wantErr: true},
+		{name: "static_replacement_with_affected_players", card: artifact(model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Players: []model.PlayerID{0}, Effect: own}}}}), wantErr: true},
+		{name: "static_replacement_with_a_shield", card: artifact(model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{
+			{Effect: model.PreventDamage("Test text.", func(model.View, model.ProposedDamage) bool { return true }), Shield: 3},
+		}}}), wantErr: true},
 		{name: "scope_that_is_its_source_in_zones", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{Zones: graveyard, Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 	}
 	for _, tc := range tests {

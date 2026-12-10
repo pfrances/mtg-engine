@@ -1859,6 +1859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shieldmate's Blessing": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shiko, Paragon of the Way": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -54,3 +54,17 @@ func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *te
 		})
 	}
 }
+
+// TestRule611_2f_ACostEffectForTheTurnIsNotUsedUpByTheSpellItReduces checks 611.2f, 615.3: a resolution's "spells you cast this turn cost {1} less" lasts until end of turn,
+// not until used up, though casting a spell uses up the cost effects that applied to it: the effect ends then only if it is for the next spell, or if it is a shield, and it is neither.
+// Grizzly Bears ({1}{G}) costs {G}, and Heroic Intervention ({1}{G}) {G} afterwards. No card of the catalog creates such an effect, so a direct call does, from Grizzly Bears.
+func TestRule611_2f_ACostEffectForTheTurnIsNotUsedUpByTheSpellItReduces(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, nil)
+	source := engine.PutOntoBattlefield(g, 0, bears)
+	engine.Create(g, source, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}})
+	mustCastWith(t, g, 0, bears, engine.CastChoices{}, G)
+
+	wantCastCost(t, g, engine.PutInHand(g, 0, "Heroic Intervention")[0], manaCost(0, G))
+}

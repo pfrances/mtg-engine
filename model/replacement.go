@@ -79,6 +79,7 @@ const (
 	ReplacementKindBackFaceUp
 	// ReplacementKindPrevention is a prevention effect (615.1a: one that says "prevent"), which watches for damage that would be dealt ([ProposedDamage]) and is chosen
 	// as any other is (616.1e). What its Modify takes off the amount is the damage it prevents, which the engine limits: none of damage that can't be prevented (615.12).
+	// A shield's prevents no more than what is left of it ([PreventTheNext]), which the damage it prevents then reduces (615.7).
 	ReplacementKindPrevention
 )
 
@@ -161,6 +162,28 @@ func (d ProposedDamage) Affected() (ObjectID, PlayerID) {
 // PreventDamage returns the prevention effect "Prevent all damage that would be dealt [as applies says]" (615.1), with its text.
 func PreventDamage(text string, applies func(v View, d ProposedDamage) bool) Replacement[ProposedDamage] {
 	return Replacement[ProposedDamage]{Text: text, Kind: ReplacementKindPrevention, Applies: applies, Modify: preventAll}
+}
+
+// PreventTheNext returns "Prevent the next n damage that would be dealt to [the recipient] this turn" (615.7), with its text: the continuous effect of a resolution that is
+// a shield around the recipient, which prevents each 1 damage that would be dealt to it until it has prevented n, and then ends (615.3). The shield is the one replacement
+// effect of the effect, as only this builds one, and the whole of it: a card that needs something else beside it creates that as an effect of its own.
+// A shield of no damage prevents nothing: "the next X damage" with X = 0 is no effect, an empty [Continuous]. So is one around no recipient, the zero [Recipient],
+// "no one", which only a bug in a card passes: it watches nothing rather than every object and player.
+func PreventTheNext(text string, n int, to Recipient) Continuous {
+	s := ScopedReplacement{Shield: n, Effect: PreventDamage(text, func(View, ProposedDamage) bool { return true })}
+	id, isObject := to.Object()
+	p, isPlayer := to.Player()
+	switch {
+	case n <= 0:
+		return Continuous{}
+	case isObject:
+		s.Affected = TheseObjects{id}
+	case isPlayer:
+		s.Players = []PlayerID{p}
+	default:
+		return Continuous{}
+	}
+	return Continuous{Replacements: []ScopedReplacement{s}}
 }
 
 // preventAll prevents all the damage (615.1).

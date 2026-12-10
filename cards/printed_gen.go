@@ -194,6 +194,7 @@ func generatedNames() []string {
 		"Serum Visions",
 		"Servant of the Scale",
 		"Shatterskull Smashing",
+		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
 		"Silence",
 		"Silhana Ledgewalker",
@@ -1727,6 +1728,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Shatterskull, the Hammer Pass",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {R}."}, true
+	case "Shieldmate's Blessing":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shieldmate's Blessing",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Prevent the next 3 damage that would be dealt to any target this turn."}, true
 	case "Shiko, Paragon of the Way":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Shiko, Paragon of the Way",
@@ -3566,6 +3573,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Shatterskull Smashing", "Shatterskull, the Hammer Pass"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Shieldmate's Blessing":
+		return printed{
+			Name: "Shieldmate's Blessing", Layout: "normal",
+			Faces:         []string{"Shieldmate's Blessing"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Shiko, Paragon of the Way":
 		return printed{

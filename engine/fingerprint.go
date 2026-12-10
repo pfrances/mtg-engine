@@ -533,6 +533,7 @@ func (w *writer) moveReplacements(rs []replacementOf[model.ProposedMove]) {
 		writeReplacement(w, &rs[i].r)
 		w.num(int(rs[i].source))
 		w.num(int(rs[i].you))
+		w.num(int(rs[i].from))
 	}
 	w.close()
 }
@@ -550,6 +551,7 @@ func (w *writer) inForceOne(r *inForce) {
 	w.replacementEffect(r.effect)
 	w.num(int(r.source))
 	w.num(int(r.you))
+	w.num(int(r.from))
 }
 
 // replacementEffect writes the replacement effect as the type of event it watches for and what it is but for its code.
@@ -585,6 +587,7 @@ func (w *writer) resolutionReplacements(rs []resolutionReplacement) {
 	w.open()
 	for i := range rs {
 		ints(w, rs[i].affected)
+		ints(w, rs[i].players)
 		w.inForceOne(&rs[i].r)
 	}
 	w.close()
@@ -595,7 +598,9 @@ func (w *writer) scopedReplacements(rs []model.ScopedReplacement) {
 	w.open()
 	for _, r := range rs {
 		ints(w, r.Affected)
+		ints(w, r.Players)
 		w.replacementEffect(r.Effect)
+		w.num(r.Shield)
 	}
 	w.close()
 }
@@ -742,6 +747,7 @@ func (w *writer) effect(e *effect) {
 	w.parts(&e.parts)
 	w.rules(e.rules)
 	w.scopedReplacements(e.replacements)
+	w.num(e.shield)
 	w.duration(&e.until)
 }
 

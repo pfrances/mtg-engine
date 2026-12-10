@@ -12,6 +12,8 @@ type replacementOf[E model.Proposed] struct {
 	r      model.Replacement[E]
 	source ObjectID
 	you    PlayerID
+	// from is the resolution's effect it comes from, which may end while the events of a batch are replaced (615.3); 0 for a static ability's.
+	from effectID
 }
 
 // inForce is a replacement effect in force (614.1) of whatever type of event, with its source and its "you" as [replacementOf] has them: [appendOf] takes those of one type.
@@ -19,12 +21,25 @@ type inForce struct {
 	effect model.ReplacementEffect
 	source ObjectID
 	you    PlayerID
+	from   effectID // as [replacementOf] has it
 }
 
-// resolutionReplacement is a resolution's replacement effect in force (611.2, 614.1), with the objects whose events it watches: nil for every object.
+// resolutionReplacement is a resolution's replacement effect in force (611.2, 614.1), with the objects and players whose events it watches ([model.ScopedReplacement]).
 type resolutionReplacement struct {
 	affected model.TheseObjects
+	players  []PlayerID
 	r        inForce
+}
+
+// watches reports whether the effect watches for the events of the affected object, or of the affected player for 0: one that names neither watches every object and player.
+func (x *resolutionReplacement) watches(affected ObjectID, p PlayerID) bool {
+	switch {
+	case x.affected == nil && x.players == nil:
+		return true
+	case affected != 0:
+		return slices.Contains(x.affected, affected)
+	}
+	return slices.Contains(x.players, p)
 }
 
 // appendOf appends to rs the replacement effects among those in force that watch for the events of type E, in their order: the one way the replacement effects
@@ -39,7 +54,7 @@ func appendOf[E model.Proposed](rs []replacementOf[E], in []inForce) []replaceme
 // appendIfOf appends to rs the replacement effect in force if it watches for the events of type E.
 func appendIfOf[E model.Proposed](rs []replacementOf[E], x *inForce) []replacementOf[E] {
 	if r, ok := x.effect.(model.Replacement[E]); ok {
-		rs = append(rs, replacementOf[E]{r: r, source: x.source, you: x.you})
+		rs = append(rs, replacementOf[E]{r: r, source: x.source, you: x.you, from: x.from})
 	}
 	return rs
 }
@@ -94,18 +109,18 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	if g.isCommander(id) {
 		rs = append(rs, replacementOf[model.ProposedMove]{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
 	}
-	return appendInForceOf(rs, before, id)
+	return appendInForceOf(rs, before, id, 0)
 }
 
 // replacementsOf returns the replacement effects that may apply to an event of type E other than a zone change, in the order [DefaultChooser] would apply them, if it chooses (616.1e):
-// those that watch for the affected object's own events, then those of the static abilities in force, then those of the effects a resolution created about that object
-// or about every object; the affected object is 0 for an event that affects a player ([model.Proposed]). They are those of the battlefield before the event (614.4), as [Game.replacements] has them.
+// those that watch for the affected object's own events, then those of the static abilities in force, then those of the effects a resolution created about the affected object
+// or player ([model.Proposed]), or about every one. They are those of the battlefield before the event (614.4), as [Game.replacements] has them.
 //
 // A permanent that has entered in the same event, as the counters it enters with are put on it (614.1c, 122.6), is read as it exists on the battlefield (614.12):
 // its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"), not its general ones ("on a creature you control"),
 // nor those of the permanents entering with it, which didn't exist before the event.
 func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
-	affected, _ := e.Affected()
+	affected, player := e.Affected()
 	before := g.beforeEvent()
 	var rs []replacementOf[E]
 	switch {
@@ -116,7 +131,7 @@ func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
 		c := g.characteristics(affected)
 		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
 	}
-	return appendInForceOf(rs, before, affected)
+	return appendInForceOf(rs, before, affected, player)
 }
 
 // replacingMove starts the replacement of the zone change, proposed as the event, by the effects that may apply to it ([Game.replacements]).
@@ -151,11 +166,11 @@ func appendOwnOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, i
 }
 
 // appendInForceOf appends to rs the replacement effects of type E of the static abilities in force before the event that watch any object, then those of the effects
-// a resolution created that are about the affected object or about every object, 0 being none: an event that affects a player has only those about every object.
-func appendInForceOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, affected ObjectID) []replacementOf[E] {
+// a resolution created that watch the affected object, or the affected player for an object 0 ([resolutionReplacement.watches]).
+func appendInForceOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, affected ObjectID, p PlayerID) []replacementOf[E] {
 	rs = appendOf(rs, before.statics)
 	for i := range before.resolutions {
-		if x := &before.resolutions[i]; x.affected == nil || affected != 0 && slices.Contains(x.affected, affected) {
+		if x := &before.resolutions[i]; x.watches(affected, p) {
 			rs = appendIfOf(rs, &x.r)
 		}
 	}
@@ -169,7 +184,7 @@ type beforeEvent struct {
 	statics []inForce // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
 	own     []inForce // those that watch for their own permanent's events only ([model.Replacement].This), of the permanents that had them (613.1f)
 	// resolutions are those of the effects a resolution created (611.2), in the order of the effects, which come after the static abilities'. They are the only group that
-	// is filtered by the affected object. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
+	// is filtered by the affected object or player. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
 	resolutions []resolutionReplacement
 	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
 	battlefield []ObjectID
@@ -195,7 +210,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	for i := range g.effects {
 		e := &g.effects[i]
 		for _, r := range e.replacements {
-			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, r: inForce{effect: r.Effect, source: e.source, you: e.you}})
+			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, players: r.Players, r: inForce{effect: r.Effect, source: e.source, you: e.you, from: e.id}})
 		}
 	}
 	if g.simultaneousDepth > 0 {
@@ -265,6 +280,7 @@ type replacementProcess[E model.Proposed] struct {
 	happens func(e E) bool
 	// prevent returns the event as the prevention effect x has modified it (615.1), after, given the event as it was before, with only what the rules let the effect prevent
 	// taken off; nil while the rules let a prevention effect prevent what its Modify says. Damage that can't be prevented has [preventsNothing] (615.12).
+	// Other damage has [prevented], which prevents no more than what is left of a shield (615.7).
 	prevent func(g *Game, x *replacementOf[E], before, after E) E
 	// recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
 	// and false if none has made it a copy; nil for an event no copy effect may apply to ([Game.replacingMove]).
@@ -301,13 +317,14 @@ func (r *replacementProcess[E]) next(g *Game) {
 
 // applicable appends to among, by index, the effects that haven't had their opportunity and apply to the event as it is now, of the first step of 616.1 that has some,
 // none once the event no longer happens.
+// One whose effect has ended since the batch began, as a shield another event of it has used up (615.3, 615.7), doesn't apply.
 func (r *replacementProcess[E]) applicable(g *Game, among []int) []int {
 	if r.happens != nil && !r.happens(r.e) {
 		return among[:0]
 	}
 	step := 0
 	for i := range r.rs {
-		if r.applied[i] || !r.rs[i].r.Applies(g.view(r.rs[i].source, r.rs[i].you), r.e) {
+		if r.applied[i] || r.ended(g, i) || !r.rs[i].r.Applies(g.view(r.rs[i].source, r.rs[i].you), r.e) {
 			continue
 		}
 		switch s := orderStep(r.rs[i].r.Kind); {
@@ -321,17 +338,34 @@ func (r *replacementProcess[E]) applicable(g *Game, among []int) []int {
 }
 
 // choose has the chooser make the choice the event waits for: which effect applies next, or whether the optional one does.
+// The effects to choose among are those that apply as the choice is made: another event of the batch may have ended the effect of one since this one began to wait,
+// as by using up a shield (615.3, 615.7), which leaves one effect, applied with no choice, or none.
 func (r *replacementProcess[E]) choose(g *Game) {
 	affected, _ := r.e.Affected()
-	i := r.among[0]
 	if r.optional {
+		i := r.among[0]
 		r.optional = false
-		if g.mayApply(affected, r.rs[i].you, r.rs[i].r.May) {
+		if !r.ended(g, i) && g.mayApply(affected, r.rs[i].you, r.rs[i].r.May) {
 			r.modify(g, i)
 		}
 		return
 	}
+	if r.among = r.applicable(g, r.among[:0]); len(r.among) < 2 {
+		if len(r.among) == 1 {
+			r.offer(g, r.among[0])
+		}
+		return
+	}
 	r.offer(g, chooseReplacement(g, r.chooser, affected, r.rs, r.among))
+}
+
+// ended reports whether the effect, by index, is of a resolution's effect that has ended since the event's replacement began.
+func (r *replacementProcess[E]) ended(g *Game, i int) bool {
+	if r.rs[i].from == 0 {
+		return false
+	}
+	_, ok := g.effectIndex(r.rs[i].from)
+	return !ok
 }
 
 // chooseReplacement has the player who chooses for the event (616.1) choose which of the replacement effects, by index, to apply next, and returns the index chosen.

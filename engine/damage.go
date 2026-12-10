@@ -92,9 +92,11 @@ func (g *Game) cantBePrevented() bool {
 
 // replacingDamage starts the replacement of the damage by the replacement and prevention effects that may apply to it ([replacementsOf]): the process stops once
 // none of the damage is dealt ([isDealt]), and a prevention effect prevents none of damage that can't be prevented ([preventsNothing]).
+// Otherwise it prevents no more than what is left of its shield, if it is one ([prevented]).
 func (g *Game) replacingDamage(d model.ProposedDamage, unpreventable bool) replacementProcess[model.ProposedDamage] {
 	r := newReplacementProcess(d, replacementsOf(g, d))
 	r.happens = isDealt
+	r.prevent = prevented
 	if unpreventable {
 		r.prevent = preventsNothing
 	}
@@ -103,6 +105,29 @@ func (g *Game) replacingDamage(d model.ProposedDamage, unpreventable bool) repla
 
 // isDealt reports whether the damage is dealt, as the effects applied so far have made it: damage of 0 or less isn't (120.8), as damage all of which is prevented isn't (615.6).
 func isDealt(d model.ProposedDamage) bool { return d.Amount > 0 }
+
+// prevented returns the damage as the prevention effect x has modified it, after, with no more taken off what it was, before, than what is left of its shield,
+// if it is one, which the damage it prevents then reduces (615.7). It is the one place the rules limit what a prevention effect prevents of damage that can be prevented.
+// TODO(#251): 615.7, with damage from two or more sources dealt to the shielded player or permanent at once, its controller would choose which damage the shield prevents.
+// It prevents that of the events as [replaceAll] replaces them: those that apply it with no choice first, in the order of the events, then those whose player is asked
+// to order it with other effects, as they choose it.
+func prevented(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	k, ok := g.effectIndex(x.from)
+	if !ok || g.effects[k].shield == 0 {
+		return after
+	}
+	n := min(before.Amount-after.Amount, g.effects[k].shield)
+	g.reduceShield(k, n)
+	after.Amount = before.Amount - n
+	return after
+}
+
+// reduceShield reduces the shield of the effect, by index, by the damage it has prevented (615.7): once nothing is left of it, it is used up, and ends ([Game.endAt], 615.3).
+func (g *Game) reduceShield(k, n int) {
+	if g.effects[k].shield -= n; g.effects[k].shield == 0 {
+		g.endAt(usedUp(g.effects[k].id))
+	}
+}
 
 // preventsNothing returns the damage as a prevention effect has modified it, after, with all of it as it was before, as the effect prevents none of damage that can't be prevented,
 // having applied to it all the same (615.12, 615.12a). It is the one place the rules limit what a prevention effect prevents of such damage, whatever its Modify does.
