@@ -33,3 +33,5 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 - **The benchmark's agent**: `simulation_test.go` and `bench_test.go`, whose changes change the games played.
 
 A diff touches a hot path when `git diff --name-only origin/main...HEAD` lists one of these files of `engine/`, or the diff adds a field to `Game`, `object` or `player`, which every clone copies. Allocations within the gate of `scripts/bench.sh` are no finding. When the games differ, its numbers are information for the main agent, not a gate.
+
+The weekly benchmark on main (`.github/workflows/simulation.yml`) opens an issue when allocations rise past the gate from one week to the next, once: that run's numbers are the next week's base. A creep under 1% a week passes it, and so does a week whose merges changed the games.

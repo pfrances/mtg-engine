@@ -2,10 +2,12 @@ name: Simulation
 
 # Plays simulated Commander games of new seeds every day (TestSimulatedGames in engine/simulation_test.go), and opens an issue per fault found, or comments on the open one (cmd/simulation-report).
 # Random seeds find faults that have nothing to do with the change at hand, so they are played here rather than in the CI of each pull request.
+# Every Monday at 04:00, a second run plays BenchmarkGame on main and compares it to the previous week's, as pull requests run scripts/bench.sh only when they touch a hot path (docs/engine.md).
 
 on:
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "0 3 * * *" # the games
+    - cron: "0 4 * * 1" # the benchmark
   workflow_dispatch:
     inputs:
       seeds:
@@ -15,6 +17,10 @@ on:
       first_seed:
         description: The seed of the first game (empty for one derived from the run)
         default: ""
+      benchmark:
+        description: Play the benchmark on main instead of the games
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +32,7 @@ concurrency: # a run waits for the one before it, so that both don't open an iss
 
 jobs:
   simulate:
+    if: github.event.schedule != '0 4 * * 1' && !inputs.benchmark
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -58,7 +65,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh label create simulation --description "A fault found by the daily simulation" --color FBCA04 --force </dev/null
+          gh label create simulation --description "Found by the scheduled simulation or benchmark" --color FBCA04 --force </dev/null
           gh issue list --label simulation --state open --limit 500 --json number,title > open-issues.json </dev/null
           go run ./cmd/simulation-report -events simulation.json -issues open-issues.json -run-url "$RUN_URL" > actions.json
           jq -c '.[]' actions.json | while read -r action; do
@@ -74,4 +81,79 @@ jobs:
         if: steps.play.outcome == 'failure'
         run: |
           echo "::error::Simulated games failed or didn't run; see the issues of label simulation and the artifact"
+          exit 1
+
+  bench:
+    # Allocations that rise past the gate of scripts/bench.sh from one run to the next, in the same games, open an issue labeled simulation,
+    # or comment on the open one. Each run's output is kept as its artifact bench-main, which the next run downloads (a re-run skips its own).
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '0 4 * * 1' || inputs.benchmark)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      actions: read # the previous run's artifact
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Download the previous run's benchmark
+        run: |
+          run=$(gh api "repos/$GH_REPO/actions/artifacts?name=bench-main&per_page=20" \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main" and .workflow_run.id != (env.GITHUB_RUN_ID | tonumber))][0].workflow_run.id // empty')
+          if [ -n "$run" ]; then gh run download "$run" --name bench-main --dir previous; fi
+      - name: Play BenchmarkGame
+        run: |
+          mkdir bench
+          git rev-parse HEAD > bench/commit
+          scripts/bench.sh --run bench/game.out
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bench-main
+          path: bench
+          retention-days: 30
+      - name: Compare with the previous run's
+        id: compare
+        run: |
+          if [ ! -f previous/game.out ]; then
+            echo "No previous run to compare with" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          code=0
+          scripts/bench.sh --compare previous/game.out bench/game.out > compare.txt || code=$?
+          cat compare.txt
+          { echo "From $(cat previous/commit) to $(cat bench/commit):"; echo '```'; cat compare.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          case $code in
+            0) ;; # GAMES DIFFER, with its change per act, is information: the summary shows it
+            3) echo "above=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$code" ;;
+          esac
+      - name: Report the rise as an issue
+        if: steps.compare.outputs.above == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="BenchmarkGame allocations rose on main"
+          from=$(cat previous/commit)
+          to=$(cat bench/commit)
+          {
+            echo "BenchmarkGame's allocations rose past the gate of \`scripts/bench.sh\` between two runs on main ($RUN_URL)."
+            echo "The commits between them: https://github.com/$GH_REPO/compare/$from...$to; \`scripts/bench.sh <base> <tip>\` on their merges finds the one."
+            echo
+            echo '```'
+            cat compare.txt
+            echo '```'
+          } > body.md
+          gh label create simulation --description "Found by the scheduled simulation or benchmark" --color FBCA04 --force </dev/null
+          issue=$(gh issue list --label simulation --state open --limit 500 --json number,title --jq ".[] | select(.title == \"$title\") | .number" </dev/null | head -1)
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file body.md </dev/null
+          else
+            gh issue create --title "$title" --label simulation --body-file body.md </dev/null
+          fi
+          echo "::error::BenchmarkGame's allocations rose; see the issue of label simulation"
           exit 1
