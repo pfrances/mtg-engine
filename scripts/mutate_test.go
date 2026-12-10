@@ -86,21 +86,9 @@ func newFixtureRepo(t *testing.T) string {
 			t.Fatal(err)
 		}
 	}
-	for _, args := range [][]string{
-		{"init", "-q"},
-		{"add", "."},
-		{
-			"-c", "user.name=fixture", "-c", "user.email=fixture@example.com",
-			"-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
-			"commit", "-q", "-m", "fixture",
-		},
-	} {
-		cmd := exec.CommandContext(t.Context(), "git", args...)
-		cmd.Dir = root
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
+	git(t, root, "init", "-q")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-q", "-m", "fixture")
 	return root
 }
 
@@ -249,7 +237,7 @@ func runMutate(t *testing.T, repo string, args, rows []string) (string, int) {
 	}
 	cmd := exec.CommandContext(t.Context(), "bash", append([]string{script, table}, args...)...)
 	cmd.Dir = repo
-	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local")
+	cmd.Env = isolatedEnv("GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local")
 	out, err := cmd.CombinedOutput()
 	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 		t.Fatalf("running mutate.sh: %v", err)

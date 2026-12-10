@@ -72,6 +72,7 @@ func TestShipBodyAttributionCheck(t *testing.T) {
 				t.Fatal(err)
 			}
 			cmd := exec.CommandContext(t.Context(), "bash", "ship.sh", "--check-body", "HEAD", body)
+			cmd.Env = isolatedEnv()
 			out, err := cmd.CombinedOutput()
 			if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 				t.Fatalf("running ship.sh: %v", err)

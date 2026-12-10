@@ -36,6 +36,11 @@
 # Run it from any worktree of the repo; it never removes the one it runs in.
 set -uo pipefail
 
+# A hook exports GIT_DIR and the like, naming the repository it runs for: unset as git unsets
+# them to run a command in another repository, they leave git -C to find each worktree's own.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset $(git rev-parse --local-env-vars)
+
 usage() {
 	echo "usage: scripts/wt-clean.sh [-f] [agent-<id>...] | --status | --show agent-<id>" >&2
 	exit 2
