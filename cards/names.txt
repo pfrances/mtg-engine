@@ -22,6 +22,7 @@ Bolas's Citadel
 Bonecrusher Giant
 Borne Upon a Wind
 Brainstorm
+Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
 Castle Vantress
@@ -180,6 +181,7 @@ Scorching Dragonfire
 Seat of the Synod
 Serra Angel
 Serum Visions
+Servant of the Scale
 Shatterskull Smashing
 Shiko, Paragon of the Way
 Silence

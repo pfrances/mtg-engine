@@ -17,6 +17,7 @@ const (
 	bearsName  = "Grizzly Bears"
 	rollicker  = "Nyxborn Rollicker"
 	humilityCd = "Humility"
+	servant    = "Servant of the Scale" // a 0/0 that enters with a +1/+1 counter
 )
 
 // copyChooser has the player enter as a copy of the permanent *of; none, if *of is 0.
@@ -132,6 +133,85 @@ func TestRule707_5_TheCopysEntersTriggersTrigger(t *testing.T) {
 
 	if got, want := len(g.Permanents(0)), before+2; got != want { // the copy and the Lander
 		t.Errorf("len(Permanents(0)) = %d, want %d", got, want)
+	}
+}
+
+// TestRule707_5_ACopyEntersWithWhatTheTextItCopiedSays checks 707.5, 614.1c, 614.12, 616.1f: Servant of the Scale, a 0/0, enters with a +1/+1 counter;
+// Chameleon entering as a copy of it enters with one too, as the copy's "enters with" applies to the permanent as it would exist once the copy effect has, and lives.
+func TestRule707_5_ACopyEntersWithWhatTheTextItCopiedSays(t *testing.T) {
+	t.Parallel()
+
+	var of engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
+	of = mustCastEntering(t, g, servant, engine.ColorGreen)
+	if got := g.Counters(of, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Fatalf("Counters(Servant of the Scale, +1/+1) = %d, want 1", got)
+	}
+
+	id := mustEnterChameleon(t, g)
+
+	if !slices.Contains(g.Permanents(0), id) || g.Name(id) != chameleon {
+		t.Fatalf("Permanents(0) = %q, want Chameleon as a copy of Servant of the Scale", names(g, g.Permanents(0)))
+	}
+	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Counters(the copy, +1/+1) = %d, want 1", got)
+	}
+	if g.Power(id) != 1 || g.Toughness(id) != 1 {
+		t.Errorf("Power(the copy), Toughness(the copy) = %d/%d, want 1/1", g.Power(id), g.Toughness(id))
+	}
+}
+
+// TestRule707_2_ACopyEntersWithWhatTheCopiedTextSaysWhateverItHasLost checks 707.2, 707.5, 614.12: Turn to Frog has taken Servant of the Scale's abilities (layer 6),
+// which aren't copiable values, so Chameleon entering as a copy of it has "enters with a +1/+1 counter", read on the copy as it would exist, and lives as a 1/1.
+func TestRule707_2_ACopyEntersWithWhatTheCopiedTextSaysWhateverItHasLost(t *testing.T) {
+	t.Parallel()
+
+	var of engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
+	of = engine.PutOntoBattlefield(g, 0, servant)
+	engine.PutCounters(g, of, engine.CounterKindPlusOnePlusOne, 1)
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(of))}, engine.ColorBlue, engine.ColorColorless)
+	mustResolveStack(t, g)
+
+	id := mustEnterChameleon(t, g)
+
+	if !slices.Contains(g.Permanents(0), id) || g.Name(id) != chameleon {
+		t.Fatalf("Permanents(0) = %q, want Chameleon as a copy of Servant of the Scale", names(g, g.Permanents(0)))
+	}
+	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Counters(the copy, +1/+1) = %d, want 1", got)
+	}
+}
+
+// TestRule616_1b_TheCopyIsChosenAmongTheCreaturesOfThePlayerItEntersUnder checks 616.1b, 616.1c, 614.12a: with player 1's Test Usurper ("Creatures enter under
+// your control") out, Chameleon cast by player 0 enters under player 1's control, so player 1 chooses what it copies among the creatures player 1 controls.
+func TestRule616_1b_TheCopyIsChosenAmongTheCreaturesOfThePlayerItEntersUnder(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionCopy {
+			return nil
+		}
+		asked = append(asked, c)
+		return []int{}
+	}})
+	engine.PutOntoBattlefield(g, 1, testUsurper)
+	engine.PutOntoBattlefield(g, 0, bearsName)
+	elves := engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
+
+	mustCastWithFloatingMana(t, g, 0, chameleon, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustResolveStack(t, g)
+
+	if len(asked) != 1 || asked[0].Player != 1 {
+		t.Fatalf("choices of what to copy = %+v, want one, of player 1", asked)
+	}
+	var options []engine.ObjectID
+	for _, o := range asked[0].Options {
+		options = append(options, o.Object)
+	}
+	if want := []engine.ObjectID{elves}; !slices.Equal(options, want) {
+		t.Errorf("options to copy = %v, want %v: the creatures of player 1, whom it enters under", options, want)
 	}
 }
 

@@ -32,6 +32,7 @@ func generatedNames() []string {
 		"Bonecrusher Giant",
 		"Borne Upon a Wind",
 		"Brainstorm",
+		"Breeding Pool",
 		"Breena, the Demagogue",
 		"Brokers Confluence",
 		"Castle Vantress",
@@ -190,6 +191,7 @@ func generatedNames() []string {
 		"Seat of the Synod",
 		"Serra Angel",
 		"Serum Visions",
+		"Servant of the Scale",
 		"Shatterskull Smashing",
 		"Shiko, Paragon of the Way",
 		"Silence",
@@ -448,6 +450,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw three cards, then put two cards from your hand on top of your library in any order."}, true
+	case "Breeding Pool":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Breeding Pool",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Forest", "Island"),
+		}, Oracle: "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."}, true
 	case "Breena, the Demagogue":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Breena, the Demagogue",
@@ -1693,6 +1701,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Draw a card. Scry 2."}, true
+	case "Servant of the Scale":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Servant of the Scale",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Human", "Soldier"),
+		}, Oracle: "This creature enters with a +1/+1 counter on it.\nWhen this creature dies, put X +1/+1 counters on target creature you control, where X is the number of +1/+1 counters on this creature."}, true
 	case "Shatterskull Smashing":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shatterskull Smashing",
@@ -2347,6 +2362,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Brainstorm"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Breeding Pool":
+		return printed{
+			Name: "Breeding Pool", Layout: "normal",
+			Faces:         []string{"Breeding Pool"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
 	case "Breena, the Demagogue":
 		return printed{
@@ -3507,6 +3528,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Servant of the Scale":
+		return printed{
+			Name: "Servant of the Scale", Layout: "normal",
+			Faces:         []string{"Servant of the Scale"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Shatterskull Smashing":
 		return printed{

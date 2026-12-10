@@ -88,6 +88,17 @@ func fellwarStone() *model.OracleCard {
 	return manaRock("Fellwar Stone", model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor})
 }
 
+func breedingPool() *model.OracleCard {
+	return model.Permanent(face("Breeding Pool", model.CopiableValues{
+		// the intrinsic abilities of its Forest and Island land types (305.6), then its own.
+		Abilities: []model.Ability{
+			model.AddsMana(one(green)),
+			model.AddsMana(one(blue)),
+			model.EntersTappedUnlessYouPayLife("As this land enters, you may pay 2 life. If you don't, it enters tapped.", 2),
+		},
+	}))
+}
+
 func castleVantress() *model.OracleCard {
 	return model.Permanent(face("Castle Vantress", model.CopiableValues{
 		Abilities: []model.Ability{

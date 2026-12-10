@@ -540,7 +540,7 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	ordinary := model.Replacement[model.ProposedMove]{
 		Text:    "If a card would be put into a graveyard, exile it instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-		Modify:  func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+		Modify:  func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
 	}
 	self := ordinary
 	self.Kind = model.ReplacementKindSelf
@@ -580,12 +580,12 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	counters := model.Replacement[model.ProposedCounters]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedCounters) bool { return true },
-		Modify:  func(_ model.View, e model.ProposedCounters) model.ProposedCounters { return e },
+		Modify:  func(_ model.Replacing, e model.ProposedCounters) model.ProposedCounters { return e },
 	}
 	proliferate := model.Replacement[model.ProposedProliferate]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedProliferate) bool { return true },
-		Modify:  func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate { return e },
+		Modify:  func(_ model.Replacing, e model.ProposedProliferate) model.ProposedProliferate { return e },
 	}
 	noText, noApplies, noModify := counters, counters, counters
 	noText.Text, noApplies.Applies, noModify.Modify = "", nil, nil
@@ -757,7 +757,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	others := model.Replacement[model.ProposedMove]{
 		Text:    "If a card would be put into a graveyard, exile it instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-		Modify:  func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+		Modify:  func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
 	}
 	own := others
 	own.Text, own.This = "If this would be put into a graveyard from anywhere, exile it instead.", true

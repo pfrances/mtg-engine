@@ -191,7 +191,9 @@ func TestRule712_9_TheLandFaceIsPlayedAsALand(t *testing.T) {
 	if got := engine.ManaValue(g, perm); got != 0 {
 		t.Errorf("ManaValue of the land = %d, want 0", got)
 	}
-	mustTapForMana(t, g, 0, perm)
+	if err := g.TapForMana(0, perm, engine.ManaChoice{Ability: 1}); err != nil { // after "As this land enters, you may pay 3 life"
+		t.Fatalf("TapForMana(%s) returned unexpected error: %v", hammerPass, err)
+	}
 	if got := g.ManaInPool(0, R); got != 1 {
 		t.Errorf("{R} in the pool after tapping the land = %d, want 1", got)
 	}

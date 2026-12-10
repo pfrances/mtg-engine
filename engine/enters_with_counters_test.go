@@ -4,6 +4,7 @@ package engine_test
 // which are counters put on them, so that the replacement effects of counters put apply to them as the permanent would exist on the battlefield (614.12).
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -44,6 +45,28 @@ func TestRule614_1c_MasterBiomancerGivesTheOtherCreaturesCountersAsTheyEnter(t *
 	}
 	if got := g.Power(bears); got != 4 {
 		t.Errorf("Power(Grizzly Bears) = %d, want 4", got)
+	}
+}
+
+// TestRule614_1c_EntersWithAppliesOnlyAsItEnters checks 614.1c: Servant of the Scale's "enters with a +1/+1 counter" watches for it entering, so as it is put into
+// player 1's graveyard under player 1's Leyline of the Void, the Leyline's is the only replacement that applies: there is no order of replacements to choose.
+func TestRule614_1c_EntersWithAppliesOnlyAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	var none engine.ObjectID
+	g := mustNewReplacementGame(t, replacementChooser(&none, &asked))
+	engine.PutOntoBattlefield(g, 0, leylineOfTheVoidName)
+	id := engine.PutOntoBattlefield(g, 1, servant)
+	engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 1)
+
+	engine.PutIntoGraveyard(g, id)
+
+	if len(asked) != 0 {
+		t.Errorf("replacement choices = %+v, want none", asked)
+	}
+	if got := names(g, g.Exile()); !slices.Contains(got, servant) {
+		t.Errorf("Exile() = %q, want Servant of the Scale, exiled by the Leyline", got)
 	}
 }
 

@@ -63,7 +63,7 @@ func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 // it saves the allocations of a batch of one.
 func (g *Game) putCounters(p model.ProposedCounters) {
 	if p.Counters = g.puttable(p); !p.Counters.IsZero() {
-		g.addProposedCounters(replace(g, p, replacementsOf[model.ProposedCounters](g, p.Object)))
+		g.addProposedCounters(replace(g, newReplacementProcess(p, replacementsOf[model.ProposedCounters](g, p.Object))))
 	}
 }
 
@@ -72,10 +72,10 @@ func (g *Game) putCounters(p model.ProposedCounters) {
 func (g *Game) putCountersAll(ps []model.ProposedCounters) {
 	g.beginSimultaneous()
 	defer g.endSimultaneous()
-	events := make([]replacing[model.ProposedCounters], 0, len(ps))
+	events := make([]replacementProcess[model.ProposedCounters], 0, len(ps))
 	for _, p := range ps {
 		if p.Counters = g.puttable(p); !p.Counters.IsZero() {
-			events = append(events, newReplacing(p, replacementsOf[model.ProposedCounters](g, p.Object)))
+			events = append(events, newReplacementProcess(p, replacementsOf[model.ProposedCounters](g, p.Object)))
 		}
 	}
 	replaceAll(g, events)

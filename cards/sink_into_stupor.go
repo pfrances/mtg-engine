@@ -3,12 +3,13 @@ package cards
 import "mtg-engine/model"
 
 func sinkIntoStupor() *model.OracleCard {
-	return model.PartlyWired(model.Instant(face("Sink into Stupor", model.CopiableValues{
+	sink := model.Instant(face("Sink into Stupor", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(
 				model.Or(model.TargetSpell(anOpponentControls(model.ObjectFilter{})), model.TargetPermanent(anOpponentControls(nonland()))),
 				func(ctx model.Ctx, targets []model.ObjectID) { ctx.ReturnToHand(targets...) },
 			)},
 		},
-	})), "its back face, Soporific Springs (712): the card is modeled as its front face alone")
+	}))
+	return model.ModalDFC(sink, landFace("Soporific Springs", model.ColorBlue, model.EntersTappedUnlessYouPayLife(payThreeLife, 3)))
 }
