@@ -17,4 +17,4 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 - **Each part says what it means.** A constructor uses the parts it receives as they are; a part that needs different behavior carries it itself.
 - **Rule effects are effects.** A permission created by a resolution, such as warp (702.185b) or an Adventure (716.3d), is an effect that the resolution creates, like any other effect.
 - **One path per rule.** Whether a cost can be paid, whether a permanent is destroyed: each such decision has one code path, because two paths drift apart.
-- **Speed is measured on whole games.** The engine will simulate thousands of games: judge a cost by what it adds to a game, cloning and replay included, with a benchmark before a cache.
+- **Speed is measured on whole games.** The engine will simulate thousands of games: judge a cost by what it adds to a game, cloning and replay included, with a benchmark before a cache. Every cache or fast path ships with a test hook that compares it to the full computation, as `engine.CheckLayerCacheEvery` does for the layers.
