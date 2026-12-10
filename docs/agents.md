@@ -29,6 +29,7 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 
 - A decided `fixes.md` is applied fix by fix, each into the commit it belongs to (Commits above), with the tests and mutation rows it calls for.
 - A fix that states a game outcome or a style choice rests on a rule or style-guide section: read the one it cites, or find it when it cites none, before applying the fix. A fix the text contradicts is not applied; it is the report's first line, with the text.
+- Rerun only the mutation rows in files the fixes touch, plus the new rows.
 - The report gives the new tip and one line per fix: applied, with its commit, or not applied, with why.
 
 ## Report
