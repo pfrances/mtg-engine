@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Usage: scripts/percommit.sh <base>..<tip>
+#
+# Checks each commit of the range, oldest first, in a throwaway worktree under $TMPDIR
+# (removed on exit): format, `go vet ./...`, `go test -short ./...`, golangci-lint.
+# Prints one line per commit, with the tail of the failing check under a red one.
+# Exits non-zero when a commit fails. Run it from any worktree of the repo.
+set -uo pipefail
+
+[ $# -eq 1 ] && [[ $1 == *..* ]] || { echo "usage: scripts/percommit.sh <base>..<tip>" >&2; exit 2; }
+shas=$(git rev-list --reverse "$1") || exit 2
+[ -n "$shas" ] || { echo "no commits in $1" >&2; exit 2; }
+
+ulimit -v 8000000
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/percommit.XXXXXX")
+wt=$tmp/tree
+trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree prune' EXIT
+git worktree add -q --detach "$wt" "${shas%%$'\n'*}" >/dev/null 2>&1 || { echo "cannot create $wt" >&2; exit 2; }
+
+failed=0
+for sha in $shas; do
+	git -C "$wt" checkout -q --detach "$sha"
+	log=$tmp/log
+	if (
+		cd "$wt" &&
+			golangci-lint fmt --diff >"$log" 2>&1 &&
+			go vet ./... >>"$log" 2>&1 &&
+			go test -short ./... >>"$log" 2>&1 &&
+			golangci-lint run --allow-parallel-runners >>"$log" 2>&1
+	); then
+		echo "ok   $(git log -1 --format='%h %<(60,trunc)%s' "$sha")"
+	else
+		echo "FAIL $(git log -1 --format='%h %<(60,trunc)%s' "$sha")"
+		tail -15 "$log" | sed 's/^/     /'
+		failed=1
+	fi
+done
+exit "$failed"
