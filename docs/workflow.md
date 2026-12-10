@@ -10,6 +10,7 @@ The open issues are the backlog. Deferred work goes in a new issue; a PR closes 
 
 One feature, one branch, one PR, built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest.
 
+0. **Design review**, for a new seam or public API: the brief asks the `designer` for the design first; it writes the design file and reports; `reviewer-rules` + `reviewer-standards` read it, the brief giving its path; decide before any code, and resume the designer with the decisions.
 1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table, benchmark when speed is at stake, every commit green under `scripts/percommit.sh`. An incomplete report goes back before review.
 2. **Review**, in parallel, scaled to the change:
 

@@ -23,6 +23,7 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 - Write the findings to `/tmp/claude/mtg-engine/<topic>/review-<axis>.md`, each one a **Blocker**, **Should-fix** or **Nit**, with `file:line`, the scenario that shows it (a game, a card, a test) and the fix.
 - A finding where the rules leave the answer open goes under **Needs decision**, with the options and your recommendation.
 - The report gives the file's path, the count of each kind, and the needs-decision items.
+- A design review, called before any code, takes the design file's path from its brief and reads that file in place of the diff, against the rules it cites and `docs/engine.md`: it skips the checkout and the checks, and shows each finding with the game (cards, rule text) the design gets wrong. It is done when every rule and every seam the design file names has been read and attacked.
 
 ## Report
 
