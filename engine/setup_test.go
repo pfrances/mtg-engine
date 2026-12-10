@@ -83,7 +83,7 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 		engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
 	}
 	clone := g.Clone()
-	want := engine.Fingerprint(clone)
+	want := clone.Fingerprint()
 
 	if err := g.CastCommander(0, first, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander() returned unexpected error: %v", err)
@@ -91,7 +91,7 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	engine.ReturnFromExile(g, g.Exile()[0])
 	engine.ReturnToHand(g, g.Graveyard(0)[0])
 	passAll(g)
-	if got := engine.Fingerprint(clone); got != want {
+	if got := clone.Fingerprint(); got != want {
 		t.Errorf("clone became\n%s, want it as it was:\n%s", got, want)
 	}
 
@@ -101,9 +101,9 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: striker, Defender: 1})
 	mustDealCombatDamage(t, g) // the first combat damage step
 	striking := g.Clone()
-	want = engine.Fingerprint(striking)
+	want = striking.Fingerprint()
 	mustPassUntil(t, g, 6, engine.StepDraw)
-	if got := engine.Fingerprint(striking); got != want {
+	if got := striking.Fingerprint(); got != want {
 		t.Errorf("clone made in combat became\n%s, want it as it was:\n%s", got, want)
 	}
 	mustPassUntil(t, striking, 5, engine.StepPostcombatMain)

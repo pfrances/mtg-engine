@@ -708,7 +708,7 @@ func (sg simulatedGame) faults() []simulationFault {
 		faults = append(faults, simulationFault{kind: faultRefusedAttack, detail: fmt.Sprintf("declarations of attackers refused = %d alone and %d with clones, want none, the first refusal being %v",
 			alone.refusedAttacks, clones.refusedAttacks, cmp.Or(alone.firstRefusal, clones.firstRefusal))})
 	}
-	if got, want := engine.Fingerprint(sg.withClones.game), engine.Fingerprint(sg.alone.game); got != want {
+	if got, want := sg.withClones.game.Fingerprint(), sg.alone.game.Fingerprint(); got != want {
 		faults = append(faults, simulationFault{kind: faultDiverged, detail: fmt.Sprintf("the game with clones played ahead came to another game than alone on turn %d\n%s\nwant\n%s", sg.withClones.game.Turn(), got, want)})
 	}
 	return faults

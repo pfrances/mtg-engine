@@ -9,6 +9,18 @@ import (
 	"mtg-engine/model"
 )
 
+// Fingerprint is a check of determinism: what a game has come to, written so that two games compare. A game and its clone have the same, and keep it as they play on
+// with the same acts and answers; a game that came to another fingerprint than its twin didn't play deterministically. It isn't equality: it leaves out what the game is made of
+// beyond what it has come to (its catalog, its chooser), and holds the state of its random source, so two games alike at the table may have different ones.
+// The zero Fingerprint is no game's.
+type Fingerprint struct{ s string }
+
+// String returns the fingerprint as text, for a person reading a difference: its form isn't promised.
+func (f Fingerprint) String() string { return f.s }
+
+// Fingerprint returns the fingerprint of all the game has come to.
+func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(g.fingerprint(nil))} }
+
 // fingerprint appends to b all the game has come to, a line for each player, card and object and for each other part of the game,
 // and returns the extended buffer. Two games that have come to the same have the same fingerprint, which is what [Game.verify] compares.
 //

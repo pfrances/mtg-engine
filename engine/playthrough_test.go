@@ -174,17 +174,17 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 				"in clones":    newChoosyGame(t, catalog, seed, every, &arbitrary{waits: true}, false),
 			}
 			var late *engine.Game // a clone made in a choice, answered at the end
-			var wantLate string
+			var wantLate engine.Fingerprint
 			for i := range uint64(60) {
 				random := func() *rand.Rand { return rand.New(rand.NewPCG(seed, i)) }
 				clones, watching = nil, true
 				actArbitrarily(atOnce, random())
 				watching = false
-				want := engine.Fingerprint(atOnce)
+				want := atOnce.Fingerprint()
 				for name, g := range others {
 					actArbitrarily(g, random())
 					others[name] = answered(t, g, name == "in clones")
-					if got := engine.Fingerprint(others[name]); got != want {
+					if got := others[name].Fingerprint(); got != want {
 						t.Fatalf("act %d, %s: the game came to\n%s, want\n%s", i, name, got, want)
 					}
 				}
@@ -193,7 +193,7 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 						late, wantLate = clone, want
 						continue
 					}
-					if got := engine.Fingerprint(answered(t, clone, n%2 == 0)); got != want {
+					if got := answered(t, clone, n%2 == 0).Fingerprint(); got != want {
 						t.Fatalf("act %d: clone %d came to\n%s, want\n%s", i, n, got, want)
 					}
 				}
@@ -201,7 +201,7 @@ func TestGamesComeToTheSameHoweverTheirChoicesAreMade(t *testing.T) {
 			if late == nil {
 				t.Fatal("no clone was made in a choice, want one")
 			}
-			if got := engine.Fingerprint(answered(t, late, false)); got != wantLate {
+			if got := answered(t, late, false).Fingerprint(); got != wantLate {
 				t.Errorf("clone answered at the end came to\n%s, want\n%s", got, wantLate)
 			}
 		})
