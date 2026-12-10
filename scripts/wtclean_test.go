@@ -1,6 +1,7 @@
 package scripts_test
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -226,6 +227,74 @@ func TestWtCleanStatusThrowaway(t *testing.T) {
 	}
 	if strings.Contains(out, "percommit.Mn78Op") {
 		t.Errorf("--status lists the throwaway worktree no process runs in\n%s", out)
+	}
+}
+
+// TestWtCleanShow runs wt-clean.sh --show on an agent worktree holding a commit, a staged
+// change to a file and a new file, the work to salvage: the output gives its status line, the
+// commit, the new file, and the change against its tip, as a stat and as a diff.
+func TestWtCleanShow(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	w := f.agent("agent-salvage", "feat/salvage")
+	sha := f.commit(w, "first-step")
+	if err := os.WriteFile(filepath.Join(w, "first-step.txt"), []byte("first-step\nhalf-done line\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f.run(w, "git", "add", "first-step.txt")
+	if err := os.WriteFile(filepath.Join(w, "new-file.txt"), []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out := f.wtClean("--show", "agent-salvage")
+
+	if got := f.line(out, "agent-salvage"); got[0] != "ACTIVE" {
+		t.Errorf("--show status line = %q, want the ACTIVE status line\n%s", got, out)
+	}
+	for _, want := range []string{sha[:7] + " first-step\n", "?? new-file.txt", "first-step.txt | 1 +", "+half-done line"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("--show output lacks %q\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "base") {
+		t.Errorf("--show output shows base, the commit of origin/main\n%s", out)
+	}
+}
+
+// wtCleanFails runs wt-clean.sh in the clone, failing the test when it succeeds, and returns
+// its output.
+func (f *fixture) wtCleanFails(args ...string) string {
+	f.t.Helper()
+	script, err := filepath.Abs("wt-clean.sh")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	cmd := exec.CommandContext(f.t.Context(), "bash", append([]string{script}, args...)...)
+	cmd.Dir, cmd.Env = f.clone, f.env
+	out, err := cmd.CombinedOutput()
+	if _, exited := errors.AsType[*exec.ExitError](err); !exited {
+		f.t.Errorf("wt-clean.sh %s: %v, want a failure\n%s", strings.Join(args, " "), err, out)
+	}
+	return string(out)
+}
+
+// TestWtCleanShowNothing runs wt-clean.sh --show on a name no worktree has, and on a worktree
+// whose directory is gone: both fail, the first naming the worktree it lacks, the second the
+// tip its commits are found from.
+func TestWtCleanShowNothing(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	w := f.agent("agent-gone", "feat/gone")
+	tip := f.commit(w, "gone-work")
+	if err := os.RemoveAll(w); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := f.wtCleanFails("--show", "agent-none"); !strings.Contains(out, "agent-none") {
+		t.Errorf("--show agent-none doesn't name the worktree it lacks\n%s", out)
+	}
+	if out := f.wtCleanFails("--show", "agent-gone"); !strings.Contains(out, tip[:7]) {
+		t.Errorf("--show on a gone worktree doesn't name its tip %s\n%s", tip[:7], out)
 	}
 }
 

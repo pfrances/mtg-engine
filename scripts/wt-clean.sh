@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: scripts/wt-clean.sh [-f] [agent-<id>...]
 #        scripts/wt-clean.sh --status
+#        scripts/wt-clean.sh --show agent-<id>
 #
 # With --status, prints one line per agent worktree, the one it runs in included: ACTIVE or idle
 # (gone when its directory is), name, branch, tip, commits ahead of and behind origin/main,
@@ -10,6 +11,10 @@
 # Then a RUNNING line per throwaway worktree of scripts/mutate.sh, percommit.sh or bench.sh
 # (<dir>/<script>.XXXXXX/tree) a process works in: an agent running those leaves its own
 # unchanged.
+#
+# With --show, prints the worktree's status line, its commits since origin/main, its changed and
+# new files and its diff against its tip, to salvage the work of an agent that stopped. A name
+# with no worktree, or one whose directory is gone, exits 2.
 #
 # Otherwise it lists the agent worktrees (.claude/worktrees/agent-*) that are done: clean, and
 # either on a branch merged into origin/main, or detached at a commit origin/main contains, or
@@ -24,13 +29,14 @@
 set -uo pipefail
 
 usage() {
-	echo "usage: scripts/wt-clean.sh [-f] [agent-<id>...] | --status" >&2
+	echo "usage: scripts/wt-clean.sh [-f] [agent-<id>...] | --status | --show agent-<id>" >&2
 	exit 2
 }
 
-force=0 mode=clean
+force=0 mode=clean shown=''
 case "${1-}" in
 --status) [ $# -eq 1 ] || usage; mode=status; shift ;;
+--show) [ $# -eq 2 ] && [[ $2 == agent-* ]] || usage; mode=show shown=$2; shift 2 ;;
 -f) force=1; shift ;;
 esac
 named=" "
@@ -171,6 +177,20 @@ consider() {
 	[ -z "$branch" ] || git branch -q -D "$branch"
 }
 
+# show <path> <head> <branch> <lock reason>: the worktree's status line, its commits, its changed
+# and new files and its diff against its tip, the work to salvage.
+show() {
+	status_line "$@"
+	echo
+	git -C "$1" log --format='%h %s' "origin/main..$2"
+	echo
+	git --no-optional-locks -C "$1" status --short
+	echo
+	git --no-optional-locks -C "$1" diff --stat HEAD
+	echo
+	git --no-optional-locks -C "$1" diff HEAD
+}
+
 # worktrees: a line per worktree: its path, head, branch and lock reason, separated by $sep.
 sep=$'\x1f'
 worktrees() {
@@ -197,6 +217,14 @@ status)
 	while IFS=$sep read -r w head _; do
 		running_line "$w" "$head"
 	done < <(worktrees) | column -t -s $'\t'
+	;;
+show)
+	while IFS=$sep read -r w head branch lock; do
+		[[ $w != */.claude/worktrees/"$shown" ]] || break
+	done < <(worktrees)
+	[[ $w == */.claude/worktrees/"$shown" ]] || { echo "no agent worktree $shown" >&2; exit 2; }
+	[ -d "$w" ] || { echo "$w: directory gone; its commits: git log origin/main..${head:0:7}" >&2; exit 2; }
+	show "$w" "$head" "$branch" "$lock"
 	;;
 clean)
 	while IFS=$sep read -r w head branch lock; do
