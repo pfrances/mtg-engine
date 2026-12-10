@@ -1,0 +1,6 @@
+{"ImportPath":"mtg-engine/engine [mtg-engine/engine.test]","Action":"build-output","Output":"# mtg-engine/engine [mtg-engine/engine.test]\n"}
+{"ImportPath":"mtg-engine/engine [mtg-engine/engine.test]","Action":"build-output","Output":"engine/simulation_test.go:5:41: undefined: undefined\n"}
+{"ImportPath":"mtg-engine/engine [mtg-engine/engine.test]","Action":"build-fail"}
+{"Time":"2026-12-09T18:01:05.439653551+09:00","Action":"start","Package":"mtg-engine/engine"}
+{"Time":"2026-12-09T18:01:05.439855826+09:00","Action":"output","Package":"mtg-engine/engine","Output":"FAIL\tmtg-engine/engine [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-09T18:01:05.439886148+09:00","Action":"fail","Package":"mtg-engine/engine","Elapsed":0,"FailedBuild":"mtg-engine/engine [mtg-engine/engine.test]"}

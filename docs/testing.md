@@ -15,3 +15,9 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - How to reach the code under test: `docs/go-style-guide/tests.md`.
 - Test games verify each act as it ends: the acts since the game was last kept are done again and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`).
 - Targeted and mutation runs use `go test -short`, which skips the whole-game simulation; `task check` runs it.
+
+## Simulated games
+
+- `TestSimulatedGameComesToItsEnd` plays the regression game, one seeded game between two decks of its own, in every run.
+- `TestSimulatedGames` plays four-player games of random seeds and is skipped unless `MTG_SIMULATION_SEEDS` is set. The daily simulation (`.github/workflows/simulation.yml`) runs it and opens an issue labeled `simulation` per fault, or comments on the open one. Its games check one read in 64 from the layer cache (`engine.CheckLayerCacheEvery`), the other tests every read.
+- To play the game of seed N again, with a timeout past go test's 10 minutes as a game of four players may take minutes: `MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=N go test -timeout 30m -run 'TestSimulatedGames/seed=N$' ./engine -v`.
