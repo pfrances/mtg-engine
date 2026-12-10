@@ -9,6 +9,6 @@ You review one branch for standards. Read `docs/agents.md` first (the Reviews se
 - Hold each changed line to the style guide and to the design rules of `docs/engine.md`: one path per rule, the three slots, generic code kept generic.
 - Read the branch commit by commit: each is one sentence describing its behavior, and no commit rewrites lines an earlier commit of the branch added (`git log -p origin/main..<tip>`).
 - Check the docs, comments and test names the change makes false, and the names against the rules' terms (`docs/testing.md`).
-- Check each cache or fast path has its test hook comparing it to the full computation.
+- Check each cache or fast path has its comparison to the full computation, sampled by `Checks.RecomputeEvery`.
 
 The review is done when every changed file has been read against every rule of the guides.
