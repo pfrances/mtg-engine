@@ -37,13 +37,13 @@ func TestRule116_2a_BolasCitadelLetsYouPlayTheTopOfTheLibraryAsALand(t *testing.
 	g := mustNewGameInMainPhase(t)
 	engine.PutOnTopOfLibrary(g, 0, "Forest", "Mountain")
 	wantLandPlays(t, g, "Mountain") // no rule yet
-	if _, err := g.PlayLand(0, lastIn(engine.Library(g, 0))); !errors.Is(err, engine.ErrNoPermissionToPlay) {
+	if _, err := g.PlayLand(0, lastIn(g.Library(0))); !errors.Is(err, engine.ErrNoPermissionToPlay) {
 		t.Errorf("PlayLand(top of the library) = %v, want %v", err, engine.ErrNoPermissionToPlay)
 	}
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	wantLandPlays(t, g, "Mountain", model.FormNormal)
 	wantLandPlays(t, g, "Forest") // not the top card
-	top := lastIn(engine.Library(g, 0))
+	top := lastIn(g.Library(0))
 	perm, err := g.PlayLand(0, top)
 	if err != nil {
 		t.Fatalf("PlayLand(Mountain from the library) returned unexpected error: %v", err)
@@ -52,7 +52,7 @@ func TestRule116_2a_BolasCitadelLetsYouPlayTheTopOfTheLibraryAsALand(t *testing.
 		t.Errorf("Name of the permanent = %q, want Mountain", got)
 	}
 	wantLandPlays(t, g, "Forest") // it is the top card now, but the land drop is used
-	if _, err := g.PlayLand(0, lastIn(engine.Library(g, 0))); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
+	if _, err := g.PlayLand(0, lastIn(g.Library(0))); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
 		t.Errorf("second PlayLand = %v, want %v (305.2)", err, engine.ErrLandAlreadyPlayed)
 	}
 }
@@ -64,7 +64,7 @@ func TestRule601_3_BolasCitadelPermitsOnlyTheTopCardOfTheLibrary(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	engine.PutOnTopOfLibrary(g, 0, "Grizzly Bears", "Island")
-	bears := engine.Library(g, 0)[len(engine.Library(g, 0))-2]
+	bears := g.Library(0)[len(g.Library(0))-2]
 	if g.Name(bears) != "Grizzly Bears" {
 		t.Fatalf("second card of the library = %s, want Grizzly Bears", g.Name(bears))
 	}

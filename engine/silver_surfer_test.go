@@ -28,7 +28,7 @@ func TestRule701_23g_SilverSurferOffersASearchForGalactusThatFindsNothingAndShuf
 	g := mustNewGameFrom(t, cfg)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	handBefore := names(g, g.Hand(pairedPlayer))
-	libraryBefore := engine.Library(g, pairedPlayer)
+	libraryBefore := g.Library(pairedPlayer)
 
 	mustCastFromCommandZone(t, g, surfer, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
 	passAll(g) // the triggered ability resolves
@@ -39,7 +39,7 @@ func TestRule701_23g_SilverSurferOffersASearchForGalactusThatFindsNothingAndShuf
 	if hand := names(g, g.Hand(pairedPlayer)); !slices.Equal(hand, handBefore) {
 		t.Errorf("Hand(%d) after Silver Surfer entered = %q, want %q: there is no Galactus to find", pairedPlayer, hand, handBefore)
 	}
-	if library := engine.Library(g, pairedPlayer); slices.Equal(library, libraryBefore) {
+	if library := g.Library(pairedPlayer); slices.Equal(library, libraryBefore) {
 		t.Errorf("Library(%d) after Silver Surfer entered = %v, want it shuffled from %v", pairedPlayer, library, libraryBefore)
 	}
 }

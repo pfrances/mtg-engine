@@ -253,7 +253,7 @@ func TestRule616_1_TheAffectedObjectsControllerChoosesTheReplacementToApply(t *t
 				t.Errorf("options = %+v, want the Phantom's and the Leyline's", c.Options)
 			}
 			_, exiled := hasCardNamed(g, g.Exile(), lunarchVeteran)
-			bottom := engine.Library(g, 0)[0]
+			bottom := g.Library(0)[0]
 			inLibrary := g.Name(bottom) == lunarchVeteran
 			if exiled != tc.wantExiled || inLibrary != tc.wantLibrary {
 				t.Errorf("exiled, on the bottom of the library = %t, %t; want %t, %t", exiled, inLibrary, tc.wantExiled, tc.wantLibrary)

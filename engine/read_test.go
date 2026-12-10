@@ -1,6 +1,7 @@
 package engine_test
 
-// The reads a consumer of the engine needs (#248): what an object is, whether a cost has X, and what a player can choose activating an ability or blocking.
+// The reads a consumer of the engine needs (#248): what an object is, whether a cost has X, what a player can choose activating an ability or blocking,
+// and the order of the zones.
 
 import (
 	"maps"
@@ -543,5 +544,66 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 	}
 	if got := g.BlockOptions(2); len(got) != 0 {
 		t.Errorf("BlockOptions(2) while player 1 declares = %+v, want none", got)
+	}
+}
+
+// The reads of the ordered zones list them from the bottom up, the last one on top (#248): each test below reads a zone and checks the order against the rule that uses it.
+
+// TestLibraryListsTheTopCardLast checks Game.Library (#248): the card player 1 draws in their draw step (121.1) is the last of their library, and comes last in their hand;
+// changing what the read returned changes nothing in the game.
+func TestLibraryListsTheTopCardLast(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameFrom(t, engine.Config{Players: []engine.PlayerConfig{{Library: distinctCards()}, {Library: distinctCards()}}})
+	library := g.Library(1)
+
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+
+	if got, want := g.Library(1), library[:len(library)-1]; !slices.Equal(got, want) {
+		t.Errorf("Library(1) after the draw = %q, want %q: the one before without its last card", names(g, got), names(g, want))
+	}
+	if hand := g.Hand(1); len(hand) == 0 || g.Name(lastIn(hand)) != g.Name(lastIn(library)) { // a new object (400.7), the cards all different
+		t.Errorf("Hand(1) after the draw = %q, want the last card of the library, %s, last", names(g, hand), g.Name(lastIn(library)))
+	}
+	g.Library(1)[0] = 0
+	if got := g.Library(1)[0]; got != library[0] {
+		t.Errorf("Library(1)[0] once a read of it changed = %d, want %d: each read is a copy", got, library[0])
+	}
+	if got := g.Library(engine.PlayerID(9)); got != nil {
+		t.Errorf("Library(9) = %v, want nil for an ID no player has", got)
+	}
+}
+
+// TestGraveyardListsTheTopCardLast checks Game.Graveyard (#248): Heartless Act, cast by player 0 at their own Grizzly Bears, destroys it, then is put
+// into the graveyard as it finishes resolving (608.2n), on top of the Bears (404.1): the Bears first, Heartless Act last.
+func TestGraveyardListsTheTopCardLast(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorBlack)
+	resolveStack(t, g)
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Grizzly Bears", "Heartless Act"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+}
+
+// TestStackListsTheTopObjectLast checks Game.Stack (#248): of Scorching Dragonfire and Heartless Act, cast in that order at player 1's Grizzly Bears, Heartless Act is
+// put on top (405.2), last, and resolves first (608.1), leaving Scorching Dragonfire alone.
+func TestStackListsTheTopObjectLast(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	dragonfire := mustCastWith(t, g, 0, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorRed)
+	act := mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorBlack)
+
+	if got, want := g.Stack(), []engine.ObjectID{dragonfire, act}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() = %q, want Scorching Dragonfire, then Heartless Act", names(g, got))
+	}
+	passAll(g)
+	if got, want := g.Stack(), []engine.ObjectID{dragonfire}; !slices.Equal(got, want) {
+		t.Errorf("Stack() once a spell resolved = %q, want Scorching Dragonfire alone", names(g, got))
 	}
 }

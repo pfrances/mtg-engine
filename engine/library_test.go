@@ -48,7 +48,7 @@ func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ..
 	engine.PutOnTopOfLibrary(g, 0, "Mountain", "Mountain", "Mountain")
 	engine.PutOnTopOfLibrary(g, caster, library...)
 	*asked = nil
-	return libraryGame{Game: g, opponent: engine.Library(g, 0), asked: asked}
+	return libraryGame{Game: g, opponent: g.Library(0), asked: asked}
 }
 
 // cast has player 1 cast the card with the mana and resolve it.
@@ -63,13 +63,13 @@ func (g libraryGame) cast(t *testing.T, name string, mana ...engine.Color) {
 func (g libraryGame) check(t *testing.T, library, hand []string) {
 	t.Helper()
 
-	if got := names(g.Game, engine.Library(g.Game, caster)); !slices.Equal(got, library) {
+	if got := names(g.Game, g.Library(caster)); !slices.Equal(got, library) {
 		t.Errorf("player 1's library, bottom first = %q, want %q", got, library)
 	}
 	if got := names(g.Game, g.Hand(caster)); !slices.Equal(got, slices.Concat([]string{"Island"}, hand)) {
 		t.Errorf("Hand(1) = %q, want an Island, the one drawn on turn 2, then %q", got, hand)
 	}
-	if got := engine.Library(g.Game, 0); !slices.Equal(got, g.opponent) {
+	if got := g.Library(0); !slices.Equal(got, g.opponent) {
 		t.Errorf("player 0's library = %v, want %v: it is not the one the spell is about", got, g.opponent)
 	}
 }
@@ -246,7 +246,7 @@ func TestRule701_22b_ScryingZeroIsNoEventAndTheRestIsOne(t *testing.T) {
 			if got := g.Life(caster); got != test.life {
 				t.Errorf("Life(1) = %d, want %d", got, test.life)
 			}
-			if got := names(g.Game, engine.Library(g.Game, caster)); !slices.Equal(got, test.library) {
+			if got := names(g.Game, g.Library(caster)); !slices.Equal(got, test.library) {
 				t.Errorf("player 1's library = %q, want it as it was, %q: nobody chose to move a card", got, test.library)
 			}
 			g.checkAsked(t, test.asked...)
@@ -377,7 +377,7 @@ func TestRule401_4_PonderPutsTheTopThreeBackInTheOrderChosen(t *testing.T) {
 	g := newLibraryGame(t, pickByAction{
 		{model.ActionPutOnTop, picking("Swamp", "Forest", "Mountain")},
 		{model.ActionShuffle, func(*engine.Game, engine.Choice) []int { return []int{} }}}, scryTop())
-	before := engine.Library(g.Game, caster) // Plains, Swamp, Mountain, Forest
+	before := g.Library(caster) // Plains, Swamp, Mountain, Forest
 
 	g.cast(t, "Ponder", blue()...)
 
@@ -386,7 +386,7 @@ func TestRule401_4_PonderPutsTheTopThreeBackInTheOrderChosen(t *testing.T) {
 	if c := g.firstAsked(t); len(c.Options) != 3 || !c.Ordered {
 		t.Errorf("the order choice = %+v, want an order of three cards", c)
 	}
-	if got := engine.Library(g.Game, caster); !slices.Equal(got, []engine.ObjectID{before[0], before[2], before[3]}) {
+	if got := g.Library(caster); !slices.Equal(got, []engine.ObjectID{before[0], before[2], before[3]}) {
 		t.Errorf("player 1's library = %v, want %v: the cards put back stay the same objects", got, []engine.ObjectID{before[0], before[2], before[3]})
 	}
 }
@@ -400,19 +400,19 @@ func TestRule701_24a_PonderShufflesIfItsCasterMay(t *testing.T) {
 		library = append(library, "Plains", "Island", "Swamp", "Mountain", "Forest")
 	}
 	g := newLibraryGame(t, pickByAction{{model.ActionShuffle, func(*engine.Game, engine.Choice) []int { return []int{0} }}}, library)
-	before := engine.Library(g.Game, caster)
+	before := g.Library(caster)
 
 	g.cast(t, "Ponder", blue()...)
 
 	g.checkAsked(t, model.ActionPutOnTop, model.ActionShuffle)
-	after := engine.Library(g.Game, caster)
+	after := g.Library(caster)
 	if len(after) != len(before)-1 {
 		t.Fatalf("len(Library(1)) = %d, want %d: one card is drawn", len(after), len(before)-1)
 	}
 	if slices.Equal(after, before[:len(before)-1]) {
 		t.Error("player 1's library is as it was without the card drawn, want it shuffled")
 	}
-	if got := engine.Library(g.Game, 0); !slices.Equal(got, g.opponent) {
+	if got := g.Library(0); !slices.Equal(got, g.opponent) {
 		t.Errorf("player 0's library = %v, want %v: it is not shuffled", got, g.opponent)
 	}
 }
@@ -657,10 +657,10 @@ func TestRule701_22a_CastleVantressScriesTwoForItsAbility(t *testing.T) {
 	if c := g.firstAsked(t); len(c.Options) != 2 {
 		t.Errorf("len(Options) = %d, want 2: Castle Vantress scries 2", len(c.Options))
 	}
-	if got, want := names(g.Game, engine.Library(g.Game, caster)), []string{"Forest", "Plains", "Swamp", "Mountain"}; !slices.Equal(got, want) {
+	if got, want := names(g.Game, g.Library(caster)), []string{"Forest", "Plains", "Swamp", "Mountain"}; !slices.Equal(got, want) {
 		t.Errorf("player 1's library, bottom first = %q, want %q: Forest, put on the bottom, and the others in the order they were", got, want)
 	}
-	if got := engine.Library(g.Game, 0); !slices.Equal(got, g.opponent) {
+	if got := g.Library(0); !slices.Equal(got, g.opponent) {
 		t.Errorf("player 0's library = %v, want %v", got, g.opponent)
 	}
 }

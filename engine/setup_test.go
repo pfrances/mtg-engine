@@ -19,7 +19,7 @@ func TestRule103_3_LibrariesAreShuffledFromTheSeed(t *testing.T) {
 	}
 	order := func(seed uint64) []string {
 		g := mustNewGameFrom(t, config(seed))
-		return names(g, engine.Library(g, 0))
+		return names(g, g.Library(0))
 	}
 
 	first, again, other := order(1), order(1), order(2)

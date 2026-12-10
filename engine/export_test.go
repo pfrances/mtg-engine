@@ -157,9 +157,6 @@ func mustLookupCard(g *Game, name string) *entry {
 	return def
 }
 
-// Library returns the objects in the player's library, from the bottom up: the last one is on top.
-func Library(g *Game, p PlayerID) []ObjectID { return slices.Clone(g.players[p].library) }
-
 // EmptyLibrary removes every card from the player's library, as if they had drawn them all earlier in the game.
 func EmptyLibrary(g *Game, p PlayerID) {
 	setUp(g)
