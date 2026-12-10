@@ -180,6 +180,12 @@ func damageTo(source ObjectID, amount int, to Option) damage {
 	return damage{source: source, amount: amount, player: to.Player, permanent: to.Object, combat: true}
 }
 
+// CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
+// untapped (508.1a) and not summoning sick (302.6, 702.10b). A creature they gained control of this turn is summoning sick unless it has haste.
+func (g *Game) CanAttack(id ObjectID) bool {
+	return g.permanentControlledBy(g.active, id) != nil && g.canAttack(id)
+}
+
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
 func (g *Game) canAttack(id ObjectID) bool {
 	return g.isCreature(id) && !g.objects[id].tapped && !g.isSummoningSick(id)
