@@ -272,6 +272,7 @@ func (w *writer) object(id ObjectID, o *object) {
 	w.num(o.turnedOver)
 	w.num(o.sourceTurnedOver)
 	w.num(int(o.phased.under))
+	w.num(int(o.phased.inUntapStepOf))
 	w.flag(o.phased.indirectly)
 }
 

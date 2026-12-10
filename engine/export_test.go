@@ -450,7 +450,7 @@ func CostLife(c Cost) int { return c.life(0) }
 func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity() }
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
-func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
+func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return read(g, id).Keywords.Has(k) }
 
 // PutCardOntoBattlefield puts a new card of the definition, which the catalog needn't hold, onto the battlefield under the player's control,
 // and returns the permanent it becomes; see [PutCardInHand].
@@ -469,7 +469,7 @@ func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
 }
 
 // ManaValue returns the object's mana value (202.3), as a card sees it.
-func ManaValue(g *Game, id ObjectID) int { return g.view(id, g.owner(id)).Object(id).ManaValue() }
+func ManaValue(g *Game, id ObjectID) int { return read(g, id).ManaValue }
 
 // AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers:
 // a rule a test needs that no card of the catalog has.
@@ -485,14 +485,18 @@ func CanBegin(g *Game, p PlayerID, id ObjectID) error {
 }
 
 // HasType reports whether the object has the card type, as the layers make it.
-func HasType(g *Game, id ObjectID, t CardType) bool { return g.characteristics(id).types.Has(t) }
+func HasType(g *Game, id ObjectID, t CardType) bool { return read(g, id).Types.Has(t) }
 
 // Colors returns the object's colors (105.2), as a card sees it.
-func Colors(g *Game, id ObjectID) model.Colors { return g.view(id, g.owner(id)).Object(id).Colors() }
+func Colors(g *Game, id ObjectID) model.Colors { return read(g, id).Colors }
 
 // HasSubtype reports whether the object has the subtype, as the layers make it.
-func HasSubtype(g *Game, id ObjectID, subtype string) bool {
-	return g.characteristics(id).subtypes.Has(subtype)
+func HasSubtype(g *Game, id ObjectID, subtype string) bool { return read(g, id).Subtypes.Has(subtype) }
+
+// read returns the object as [Game.Object] reads it, of which HasKeyword, ManaValue, HasType, Colors and HasSubtype read one attribute each until the tests read it themselves (#248).
+func read(g *Game, id ObjectID) Object {
+	o, _ := g.Object(id)
+	return o
 }
 
 // ObjectAsSeen returns the object as a card sees it, through its owner's view: what [model.View.Object] returns.

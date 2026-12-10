@@ -103,10 +103,11 @@ func (g *Game) onTopOfLibrary(id ObjectID) bool {
 	return len(lib) > 0 && lib[len(lib)-1] == id
 }
 
-// Permanents returns the permanents the player controls, in the order they entered the battlefield.
+// Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.
 func (g *Game) Permanents(p PlayerID) []ObjectID { return g.permanentsControlledBy(p) }
 
-// IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield.
+// IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included,
+// whose status [Game.Object] reads.
 func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
 	if perm := g.permanent(id); perm != nil {
 		return perm.tapped, true

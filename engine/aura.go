@@ -7,7 +7,7 @@ import (
 )
 
 // AttachedTo returns the object the permanent is attached to (303.4b): what an Aura enchants. It returns 0 for a permanent attached to nothing,
-// and for an ID that isn't a permanent's.
+// and for an ID that isn't a permanent's, a phased-out permanent's or one that has ceased to exist included, whose host [Game.Object] reads.
 func (g *Game) AttachedTo(id ObjectID) ObjectID {
 	if g.permanent(id) == nil {
 		return 0

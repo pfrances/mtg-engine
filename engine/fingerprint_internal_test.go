@@ -52,7 +52,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.List[string]":         "elems",
 	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters keywordStamps " +
 		"stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver phased",
-	"engine.phasedOutStatus": "under indirectly",
+	"engine.phasedOutStatus": "under inUntapStepOf indirectly",
 	"engine.objectState":     "zone form controller becomes copiedFace",
 	"engine.controlled":      "id by",
 	"engine.parts":           "mods layers reads loses grants grantsStatics grantsTriggers",

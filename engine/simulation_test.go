@@ -826,7 +826,7 @@ func (a *agent) declareAttackers(g *engine.Game, p engine.PlayerID) bool {
 		}
 		opponents = append(opponents, q)
 		for _, id := range g.Permanents(q) {
-			if engine.HasType(g, id, engine.CardTypePlaneswalker) {
+			if o, _ := g.Object(id); o.Types.Has(engine.CardTypePlaneswalker) {
 				walkers = append(walkers, engine.Attack{Defender: q, Planeswalker: id})
 			}
 		}

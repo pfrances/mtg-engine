@@ -1,0 +1,71 @@
+package engine
+
+import "mtg-engine/model"
+
+// Object is an object of the game (109.1) as a consumer of the engine reads it, through [Game.Object]: its characteristics as the layers make them (613.1),
+// its status (110.5) and what is marked on it. Its values are the game's at the read, not followed afterwards. It is the referee's read, which sees a phased-out permanent
+// where the rules and the cards treat it as though it doesn't exist (702.26b): no continuous effect applies to it, so it has its own characteristics, counters included,
+// and the controller it phases in under, as phasing changes no control (702.26d).
+//
+// It leaves out the object's abilities; which of its card's sets of characteristics it has, its form (601.3e: a half of a split card, an Adventure, prototyped, a face);
+// what casting it recorded (the value announced for X, its alternative cost; its targets and modes are [Game.Targets] and [Game.Modes]);
+// and the designations it holds ([Game.IsGoaded]).
+type Object struct {
+	ID   ObjectID
+	Kind model.ObjectKind
+	// Zone is the zone it is in, or last was in. A phased-out permanent is on the battlefield, with PhasedOut.
+	Zone model.Zone
+	// Owner is the player who owns it (108.3); an ability on the stack has none, and is its controller's.
+	Owner PlayerID
+	// Controller is the player who controls it (108.4), as the layers make it (613.1b); a card that is neither a permanent nor a spell is its owner's (108.4a),
+	// and a phased-out permanent the player it phases in under's (702.26d): the one an effect still in force gives it to, or else the one it entered the battlefield under.
+	Controller PlayerID
+	// Token reports whether it is a token (111.1).
+	Token bool
+	// Commander reports whether it is a commander (903.3), whatever zone it is in.
+	Commander bool
+
+	Name       string
+	ManaCost   ManaCost
+	ManaValue  int // its mana value (202.3): X is 0 but on the stack, and a transformed permanent's is its front face's (202.3b)
+	Colors     model.Colors
+	Supertypes SupertypeSet
+	Types      TypeSet
+	Subtypes   model.List[string]
+	Keywords   KeywordSet
+	// Power and Toughness are its power and toughness (208.1), counters included (122.1a).
+	Power, Toughness int
+	// Transformed reports whether it is a nonmodal double-faced permanent or spell with its back face up (712.6b); a modal one with its back face up is so by its form, which Object leaves out.
+	Transformed bool
+
+	Tapped bool
+	// PhasedOut reports whether it is a phased-out permanent (702.26b), which the rules treat as though it doesn't exist.
+	PhasedOut bool
+	Counters  model.Counters
+	// Damage is the damage marked on it (120.6).
+	Damage int
+	// AttachedTo is, for a permanent, the object it is attached to (303.4b); 0 for none.
+	AttachedTo ObjectID
+}
+
+// Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h). ok is false for an ID no object has had.
+func (g *Game) Object(id ObjectID) (o Object, ok bool) {
+	if !g.known(id) {
+		return Object{}, false
+	}
+	seen := g.objectOf(id)
+	obj := &g.objects[id]
+	o = Object{
+		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
+		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors(), Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
+		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
+		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.damage, AttachedTo: seen.AttachedTo,
+	}
+	if obj.zone == zonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
+		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true
+		if !obj.gone { // one that has ceased to exist keeps the controller it last had (608.2h), which seen has
+			o.Controller = g.phasedOutController(id)
+		}
+	}
+	return o, true
+}

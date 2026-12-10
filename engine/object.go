@@ -946,10 +946,12 @@ func (g *Game) takeOut(id ObjectID) {
 func (g *Game) know(id ObjectID) { g.knowAs(id, g.characteristics(id)) }
 
 // knowAs keeps the characteristics as the object's last known information (608.2h), with, for a permanent, the controller the layers give it now (613.1b),
-// written to the raw field, which is what a gone object's controller reads.
+// or, phased out, the one it would phase in under (702.26d), written to the raw field, which is what a gone object's controller reads.
 func (g *Game) knowAs(id ObjectID, c characteristics) {
-	if g.objects[id].zone == zoneBattlefield {
+	if z := g.objects[id].zone; z == zoneBattlefield {
 		g.objects[id].controller = g.controller(id)
+	} else if z == zonePhasedOut {
+		g.objects[id].controller = g.phasedOutController(id)
 	}
 	g.objects[id].lastKnown = g.keepLastKnown(c)
 }
