@@ -94,6 +94,9 @@ type Ctx interface {
 	GetCounters(kind CounterKind, n int, players ...PlayerID)
 	// Goad goads the creatures, until your next turn (701.15a).
 	Goad(ids ...ObjectID)
+	// PhaseOut has the permanents phase out (702.26b), with what is attached to them (702.26g): they are treated as though they don't exist until they phase in,
+	// during the untap step of the player who controlled them (502.1).
+	PhaseOut(ids ...ObjectID)
 	// LoseLife has the players lose n life each (119.3), and returns the life lost in all: none by a player who can't lose life (119.8).
 	LoseLife(n int, players ...PlayerID) int
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4), or can't lose life (119.8).

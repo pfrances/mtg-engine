@@ -202,6 +202,11 @@ func (g *Game) noteControlChanges() {
 		}
 		return g.objects[id].controller
 	}
+	for _, c := range g.controlledByEffects {
+		if o := &g.objects[c.id]; o.zone == zonePhasedOut && !o.gone && g.givenControlWhilePhasedOut(c.id) {
+			now = append(now, c) // 702.26d: phasing in under the effect that gave it is no change of control
+		}
+	}
 	for _, c := range slices.Concat(g.controlledByEffects, now) {
 		o := &g.objects[c.id]
 		if o.zone != zoneBattlefield || o.gone {
@@ -213,6 +218,24 @@ func (g *Game) noteControlChanges() {
 		}
 	}
 	g.controlledByEffects = now
+}
+
+// givenControlWhilePhasedOut reports whether an effect that gives the phased-out permanent to a player is still in force: a resolution's that hasn't ended, which may end while the permanent
+// is phased out (702.26f), or the static ability of what phased out with it attached to it (702.26g), as Control Magic's. The permanent keeps its entry in [Game.controlledByEffects]
+// while one is, so that phasing in under it is no change of control (702.26d); once none is, it phases in under the player it entered the battlefield under, which it has been
+// controlled by, as far as its history goes, since the effect ended.
+func (g *Game) givenControlWhilePhasedOut(id ObjectID) bool {
+	for i := range g.effects {
+		if e := &g.effects[i]; e.parts.in(layerControl) && slices.Contains(e.objects, id) {
+			return true
+		}
+	}
+	for _, a := range g.phasedOut {
+		if g.objects[a].attachedTo == id && g.faceUp(a).controls {
+			return true
+		}
+	}
+	return false
 }
 
 // exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),

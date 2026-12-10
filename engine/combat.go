@@ -71,7 +71,7 @@ type combat struct {
 	struckFirst []ObjectID
 }
 
-// removeFromCombat removes a creature that left the battlefield from combat (506.4).
+// removeFromCombat removes a creature that left the battlefield, or phased out, from combat (506.4).
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it,
 // and so it does a blocker that is still on the battlefield but was removed ([combat.removed]).

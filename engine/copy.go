@@ -41,7 +41,7 @@ func (g *Game) copyingAsItEnters(m zoneMove, as *model.EntersAsCopy) *face {
 // a card is in other than the stack and the battlefield. The copy has the copiable values of the card (707.2): it shares its definition. It isn't put there, so that nothing triggers on it.
 func (g *Game) copyCard(id ObjectID) ObjectID {
 	o := g.objects[id]
-	if o.zone == zoneBattlefield || o.zone == zoneStack || o.zone == zoneNone {
+	if o.zone == zoneBattlefield || o.zone == zoneStack || o.zone == zoneNone || o.zone == zonePhasedOut { // a phased-out permanent is on the battlefield (702.26d)
 		return 0
 	}
 	c := g.newCard(g.cards[o.card].entry, g.owner(id), false)
