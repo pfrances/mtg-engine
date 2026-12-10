@@ -59,11 +59,33 @@ func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 // putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4, [replacementsOf]).
 // The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
 // The counters of a kind a rule in force says the player can't get, or the permanent can't have put on it, aren't put (122.1, 122.6): no replacement effect sees them (614.17c).
+// It is the lone-event form of [Game.putCountersAll], with its steps: the counters that can be put, replaced through the one replacement process ([replace]), then put;
+// it saves the allocations of a batch of one.
 func (g *Game) putCounters(p model.ProposedCounters) {
-	if p.Counters = g.puttable(p); p.Counters.IsZero() {
-		return
+	if p.Counters = g.puttable(p); !p.Counters.IsZero() {
+		g.addProposedCounters(replace(g, p, replacementsOf[model.ProposedCounters](g, p.Object)))
 	}
-	p = replace(g, p, replacementsOf[model.ProposedCounters](g, p.Object))
+}
+
+// putCountersAll puts the counters on each permanent or player at once, as [Game.putCounters] puts them on one: the replacement effects of all of them are applied
+// before any is put, the choices players make for them in APNAP order (616.1, 101.4, [replaceAll]), as a proliferating puts counters on permanents of several players.
+func (g *Game) putCountersAll(ps []model.ProposedCounters) {
+	g.beginSimultaneous()
+	defer g.endSimultaneous()
+	events := make([]replacing[model.ProposedCounters], 0, len(ps))
+	for _, p := range ps {
+		if p.Counters = g.puttable(p); !p.Counters.IsZero() {
+			events = append(events, newReplacing(p, replacementsOf[model.ProposedCounters](g, p.Object)))
+		}
+	}
+	replaceAll(g, events)
+	for i := range events {
+		g.addProposedCounters(events[i].e)
+	}
+}
+
+// addProposedCounters puts the counters as the replacement effects have modified them (614.6).
+func (g *Game) addProposedCounters(p model.ProposedCounters) {
 	for kind, n := range p.Counters.All() {
 		if p.Object != 0 {
 			g.addCounters(p.Object, kind, n)

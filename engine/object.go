@@ -597,18 +597,20 @@ func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	return c.types.Has(CardTypeCreature) && g.canBeDestroyed(id) && (o.damage >= c.toughness || o.deathtouched)
 }
 
-// destroy destroys the permanents (701.8a): each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
+// destroy destroys the permanents (701.8a), at once ([Game.moveAll]): each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
 // It reports where each went.
 func (g *Game) destroy(ids ...ObjectID) []model.LeftZone {
-	var destroyed []model.LeftZone
-	g.beginSimultaneous()
+	return g.moveAll(g.destroying(nil, ids))
+}
+
+// destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
+func (g *Game) destroying(ms []zoneMove, ids []ObjectID) []zoneMove {
 	for _, id := range ids {
 		if g.exists(id) && g.canBeDestroyed(id) {
-			destroyed = append(destroyed, g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}))
+			ms = append(ms, zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
 		}
 	}
-	g.endSimultaneous()
-	return destroyed
+	return ms
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.
@@ -722,7 +724,7 @@ type zoneMove struct {
 // move makes the zone change, as the replacement effects that apply to it make it ([replace]), and returns what really happened (400.7): the object that left,
 // the new object it became, the zone it came from, and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put
 // into a graveyard from anywhere, exile it instead", or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a).
-// Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
+// Every zone change goes through it or [Game.moveAll]; an object that ceases to exist without moving goes through [Game.removeObject].
 //
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
 // [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
@@ -731,23 +733,84 @@ type zoneMove struct {
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
 // ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([Game.createToken], 614.16): it records only the entering.
+// It is the lone-move form of [Game.moveAll], with its steps: proposed ([Game.proposeMove]), replaced through the one replacement process ([replace]), then made
+// ([Game.performMove]), in one batch as [Game.moveAll] makes them; it saves the allocations of a batch of one.
 func (g *Game) move(m zoneMove) model.LeftZone {
-	id := m.id
-	if !g.exists(id) || g.objects[id].zone == zonePhasedOut && !m.ofPhasedOut {
+	p, ok := g.proposeMove(m)
+	if !ok {
 		return model.LeftZone{}
 	}
-	from := g.objects[id].zone
-	seen := seenZone(from) // where the rules see it come from: no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d)
-	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
-		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
-	}
-	// From the replacement effects read before it (614.4) to its events recorded, one batch (603.10a, 614.12b): the counters it enters with read the replacements
-	// of the same battlefield as its zone change, whether it moves alone or with others (614.12). The game settles as the batch closes.
 	g.beginSimultaneous()
 	defer g.endSimultaneous()
-	p := model.ProposedMove{Object: id, From: seen, To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
-	p = replace(g, p, g.replacements(m))
-	to := p.To
+	p.event = replace(g, p.event, g.replacements(m))
+	return g.performMove(p)
+}
+
+// moveAll makes the zone changes at once, as one event (608.2f, 603.10a), each as [Game.move] makes it, and returns what really happened, in their order.
+// The replacement effects of all of them are applied before any is made, the choices players make for them in APNAP order (616.1, 101.4, [replaceAll]):
+// when a spell returns the commanders of several players to their owners' hands, the active player chooses first whether theirs goes to the command zone (903.9b).
+// An object given more than once moves once, with one LeftZone: once it has moved it is a new object, and the one given is gone (400.7), as a permanent
+// both the legend rule and its toughness of 0 put into the graveyard (704.3).
+//
+// From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b): the counters a permanent enters with read the replacements
+// of the same battlefield as its zone change (614.12). The game settles as the batch closes.
+func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
+	if len(ms) == 0 {
+		return nil
+	}
+	given := func(i int) bool {
+		return slices.ContainsFunc(ms[:i], func(o zoneMove) bool { return o.id == ms[i].id })
+	}
+	g.beginSimultaneous()
+	defer g.endSimultaneous()
+	proposed := make([]proposedMove, len(ms))
+	events := make([]replacing[model.ProposedMove], len(ms))
+	for i, m := range ms {
+		if p, ok := g.proposeMove(m); ok && !given(i) {
+			proposed[i], events[i] = p, newReplacing(p.event, g.replacements(m))
+		}
+	}
+	replaceAll(g, events)
+	moved := make([]model.LeftZone, 0, len(ms))
+	for i := range proposed {
+		switch {
+		case proposed[i].m.id != 0:
+			proposed[i].event = events[i].e
+			moved = append(moved, g.performMove(proposed[i]))
+		case !given(i):
+			moved = append(moved, model.LeftZone{})
+		}
+	}
+	return moved
+}
+
+// proposedMove is a zone change that would happen (614.6): the move to make, the zone its object is in, and the event the replacement effects modify.
+type proposedMove struct {
+	m     zoneMove
+	from  zone
+	event model.ProposedMove
+}
+
+// proposeMove returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
+// a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
+func (g *Game) proposeMove(m zoneMove) (proposedMove, bool) {
+	id := m.id
+	if !g.exists(id) || g.objects[id].zone == zonePhasedOut && !m.ofPhasedOut {
+		return proposedMove{}, false
+	}
+	from := g.objects[id].zone
+	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
+		return proposedMove{}, false
+	}
+	event := model.ProposedMove{Object: id, From: seenZone(from), To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
+	return proposedMove{m: m, from: from, event: event}, true
+}
+
+// performMove makes the zone change as the replacement effects have modified it, and returns what really happened ([Game.move]).
+// The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
+func (g *Game) performMove(pm proposedMove) model.LeftZone {
+	m, from, p := pm.m, pm.from, pm.event
+	id, seen, to := m.id, seenZone(from), p.To
 	m.enters.zone, m.enters.controller = to, p.Controller
 	if to != zoneBattlefield && to != zoneStack {
 		m.enters, m.cast = objectState{zone: to, controller: g.owner(id)}, castRecord{} // 108.4a, 400.3, 400.7

@@ -204,3 +204,21 @@ func TestRule704_5j_PermanentsThatAreNotLegendaryStay(t *testing.T) {
 		t.Errorf("Permanents(0) = %v, want both Grizzly Bears", g.Permanents(0))
 	}
 }
+
+// TestRule704_3_ALegendaryCreatureTheLegendRuleAndToughnessZeroBothPutIntoTheGraveyardGoesOnce checks 704.3, 704.5j, 704.5f: player 0 controls two Tobias Andrion (4/4),
+// each with four -1/-1 counters, as the state-based actions are checked. Both have toughness 0, and the legend rule puts one of them into the graveyard too: one event,
+// in which that one is put into its owner's graveyard once, so the graveyard holds the two cards.
+func TestRule704_3_ALegendaryCreatureTheLegendRuleAndToughnessZeroBothPutIntoTheGraveyardGoesOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	for range 2 {
+		engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, tobias), engine.CounterKindMinusOneMinusOne, 4)
+	}
+
+	engine.PerformStateBasedActions(g)
+
+	if got, want := names(g, g.Graveyard(0)), []string{tobias, tobias}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+}

@@ -107,12 +107,6 @@ func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 	return o.Object
 }
 
-// putOntoBattlefield puts the card onto the battlefield under player p's control, tapped if asked (110.5b), and returns what happened.
-// It is tapped as it enters, so that triggered abilities see it tapped.
-func (g *Game) putOntoBattlefield(id ObjectID, p PlayerID, tapped bool) model.LeftZone {
-	return g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: p}, tapped: tapped})
-}
-
 // shuffle randomizes the order of player p's library (701.24a).
 func (g *Game) shuffle(p PlayerID) {
 	library := g.players[p].library
@@ -144,14 +138,16 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	}
 	c.Most = len(c.Options)
 	chosen := g.choose(c)
-	g.beginSimultaneous()
-	for _, o := range chosen {
+	proposed := make([]model.ProposedCounters, len(chosen))
+	for i, o := range chosen {
 		if o.Kind == OptionKindPlayer {
-			g.giveCounters(p, o.Player, g.players[o.Player].counters.OneOfEach())
-			continue
+			proposed[i] = model.ProposedCounters{Putter: p, Player: o.Player, Counters: g.players[o.Player].counters.OneOfEach()}
+		} else {
+			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.objects[o.Object].counters.OneOfEach()}
 		}
-		g.putCountersOn(p, o.Object, g.objects[o.Object].counters.OneOfEach())
 	}
+	g.beginSimultaneous()
+	g.putCountersAll(proposed)
 	g.record(model.Proliferated{Player: p})
 	g.endSimultaneous()
 }

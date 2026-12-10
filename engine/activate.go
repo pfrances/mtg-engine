@@ -428,7 +428,7 @@ func (g *Game) sacrificeAsCost(ids ...ObjectID) {
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
 // each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
 // A player who controls fewer such permanents sacrifices each of them.
-func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) (sacrificed []model.LeftZone) {
+func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
 	var chosen []ObjectID
 	for _, p := range g.apnap(players) {
 		var candidates []ObjectID
@@ -439,12 +439,11 @@ func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID
 		}
 		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n, resolving)...)
 	}
-	g.beginSimultaneous()
-	for _, id := range chosen {
-		sacrificed = append(sacrificed, g.sacrifice(id))
+	ms := make([]zoneMove, len(chosen))
+	for i, id := range chosen {
+		ms[i] = sacrificing(id)
 	}
-	g.endSimultaneous()
-	return sacrificed
+	return g.moveAll(ms)
 }
 
 // chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.
@@ -459,6 +458,9 @@ func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resol
 
 // sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put it elsewhere (614.1a). It isn't destroyed.
-func (g *Game) sacrifice(id ObjectID) model.LeftZone {
-	return g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+func (g *Game) sacrifice(id ObjectID) model.LeftZone { return g.move(sacrificing(id)) }
+
+// sacrificing returns the move that sacrifices the permanent ([Game.sacrifice]).
+func sacrificing(id ObjectID) zoneMove {
+	return zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}
 }

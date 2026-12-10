@@ -77,6 +77,7 @@ func generatedNames() []string {
 		"Elegy Acolyte",
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
+		"Evacuation",
 		"Evolution Sage",
 		"Experimental Augury",
 		"Exsanguinate",
@@ -786,6 +787,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDestroy target creature or Spacecraft."}, true
+	case "Evacuation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Evacuation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Return all creatures to their owners' hands."}, true
 	case "Evolution Sage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Evolution Sage",
@@ -2668,6 +2675,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Embrace Oblivion"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Evacuation":
+		return printed{
+			Name: "Evacuation", Layout: "normal",
+			Faces:         []string{"Evacuation"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Evolution Sage":
 		return printed{

@@ -183,8 +183,9 @@ func (g *Game) commandersToReturn() []ObjectID {
 
 // commandZoneInstead is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,
 // may be put into the command zone instead.
-// TODO(903.9b): it gets one opportunity at an event, as 614.5 has it; the exception 903.9b makes to that rule matters once a replacement can send
-// a commander whose owner declined to a hand or library again.
+// It gets one opportunity at an event, as 614.5 has it, where 903.9b lets it apply more than once. That is the same for every card: it would be offered again only once
+// another effect, after its opportunity, had the event put the commander into a hand or library again, and every effect that puts a card there instead replaces its being put
+// into a graveyard or exile (Wheel of Sun and Moon, Progenitus), but The Grand Calcutron's, which no format allows.
 func commandZoneInstead() model.Replacement[model.ProposedMove] {
 	return model.Replacement[model.ProposedMove]{
 		Text:    "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",

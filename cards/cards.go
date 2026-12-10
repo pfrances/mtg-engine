@@ -49,7 +49,7 @@ func All() []*model.OracleCard {
 		veneratedRotpriest(),
 		voidwingHybrid(),
 		vraskasFall(), vraskaBetrayalsSting(), turnToFrog(), bedrockTortoise(), biotransference(), sludgeMonster(), adeptWatershaper(),
-		zulaportCutthroat(),
+		zulaportCutthroat(), evacuation(),
 		thaliaGuardianOfThraben(),
 		lurrusOfTheDreamDen(), karadorGhostChieftain(), kessDissidentMage(), bolassCitadel(), omniscience(), garruksHorde(), lightUpTheStage(), hostageTaker(), matterReshaper(),
 		shatterskullSmashing(), valentinDeanOfTheVein(), lunarchVeteran(), docentOfPerfection(), archangelAvacyn(), avacynAngelOfHope(), bloodbraidElf(), trumpetingCarnosaur(),

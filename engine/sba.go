@@ -81,22 +81,20 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, id := range ceasing {
 		g.removeObject(id) // 704.5d
 	}
-	for _, id := range commanders {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneCommand}}) // 903.9a
-	}
-	for _, id := range auras {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5m
-	}
 	for _, id := range unattached {
 		g.unattach(id) // 704.5n, 702.103f
 	}
-	for _, id := range legendRule {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5j: put into the graveyard, not destroyed (701.8b)
+	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
+	var ms []zoneMove
+	for _, id := range commanders {
+		ms = append(ms, zoneMove{id: id, enters: objectState{zone: zoneCommand}}) // 903.9a
 	}
-	for _, id := range noToughnessOrLoyalty {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
+	for _, ids := range [][]ObjectID{auras, legendRule, noToughnessOrLoyalty} {
+		for _, id := range ids {
+			ms = append(ms, zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
+		}
 	}
-	g.destroy(destroyed...) // 704.5g, 704.5h
+	g.moveAll(g.destroying(ms, destroyed)) // 704.5g, 704.5h
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	for _, p := range losing {
 		g.leave(p)
