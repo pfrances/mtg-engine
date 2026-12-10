@@ -64,3 +64,33 @@ tasks:
     summary: Refreshes legality/legalities.json, Scryfall's card legalities for the catalog (calls the Scryfall API, sends only card names)
     cmds:
       - go run ./cmd/legality-snapshot
+
+  ship:
+    summary: "Ships a tip as a PR and merges it once the CI is green: task ship -- <branch> <tip> <body-file> <title> (scripts/ship.sh)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - '{{.TASKFILE_DIR}}/scripts/ship.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
+
+  percommit:
+    summary: "Checks each commit of a range in a throwaway worktree (format, vet, short tests, lint): task percommit -- <base>..<tip> (scripts/percommit.sh)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - '{{.TASKFILE_DIR}}/scripts/percommit.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
+
+  mutate:
+    summary: "Runs a mutation table against HEAD: task mutate -- <table.tsv> [go test args] (scripts/mutate.sh)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - '{{.TASKFILE_DIR}}/scripts/mutate.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
+
+  wt-clean:
+    summary: "Lists the agent worktrees merged into origin/main; task wt-clean -- -f removes them (scripts/wt-clean.sh)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - '{{.TASKFILE_DIR}}/scripts/wt-clean.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
+
+  bench:
+    summary: "Compares BenchmarkGame's allocs/op and games at two commits: task bench -- <base> <tip> [benchtime] (scripts/bench.sh)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - '{{.TASKFILE_DIR}}/scripts/bench.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'

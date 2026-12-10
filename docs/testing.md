@@ -16,6 +16,18 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - Test games verify each act as it ends: the acts since the game was last kept are done again and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`).
 - Targeted and mutation runs use `go test -short`, which skips the whole-game simulation; `task check` runs it.
 
+## Mutation runs
+
+A change ships with a mutation table: one row per decision the change makes, breaking it, run by `scripts/mutate.sh <table.tsv> [go test args]` (its header gives the format). Each row is killed by a test, or reached by none of the adversaries below, tried and listed beside the survivor:
+
+- a copy (Chameleon, Master of Disguise);
+- a change of control (Control Magic, Act of Treason, Hostage Taker);
+- a player leaving the game;
+- simultaneous entry (Open the Vaults);
+- phasing (Brokers Confluence);
+- the other zones and the stack;
+- a batch of events against a lone one.
+
 ## Simulated games
 
 - `TestSimulatedGameComesToItsEnd` plays the regression game, one seeded game between two decks of its own, in every run.

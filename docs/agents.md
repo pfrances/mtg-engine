@@ -1,0 +1,29 @@
+# Subagents
+
+Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/workflow.md` describes the cycle.
+
+## Worktree and machine
+
+- Work in your own worktree, with paths inside it; the scripts in `scripts/` run from any worktree.
+- Run `task rules` once, first, if `docs/rules/MagicCompRules.txt` is missing.
+- Run `go test` and benchmarks under `ulimit -v 8000000`; the scripts set it themselves.
+- Check `df -h /tmp` before a long run; under 5 GB free, stop and report it.
+- Scratch goes under `/tmp/claude/mtg-engine/<topic>/`. Before reporting, delete what you built there: test binaries, profiles, tree copies.
+
+## Commits
+
+- Each commit is one sentence describing the behavior, as `CLAUDE.md` says, and passes `scripts/percommit.sh origin/main..HEAD`.
+- A change to an earlier commit of the branch goes into that commit: `git commit --fixup=<sha>`, then `git rebase --autosquash origin/main`. The branch reads as if each commit had been right the first time.
+- A doc, comment or test name the change makes false is fixed in the same commit.
+
+## Reviews
+
+- Check out the tip in your worktree (`git checkout --detach <tip>`). Read the diff (`git diff origin/main...<tip>`) and form your own view of it before reading the author's design or PR body; then compare the two.
+- Run the checks yourself, `scripts/percommit.sh origin/main..<tip>` (or `task check` at the tip), then the targeted tests, probes and mutations your findings need. A test that stays slow with the build and test caches warm is a finding.
+- Write the findings to `/tmp/claude/mtg-engine/<topic>/review-<axis>.md`, each one a **Blocker**, **Should-fix** or **Nit**, with `file:line`, the scenario that shows it (a game, a card, a test) and the fix.
+- A finding where the rules leave the answer open goes under **Needs decision**, with the options and your recommendation.
+- The report gives the file's path, the count of each kind, and the needs-decision items.
+
+## Report
+
+The final message is at most 15 lines: branch, tip, what changed or was found, what is left open. Details go in files under your scratch directory, named in the report.

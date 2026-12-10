@@ -2,25 +2,36 @@
 
 The target deck, opponents' decks and Forge calibration results are in the private repo `pfrances/mtg-deck` (`atraxa-poison-b3.txt` is the reference list).
 
-## Branches and PRs
+## Backlog
 
-- Work from `main`, one branch and one PR per feature.
-- After a feature, run two reviews in parallel: standards and rules. Fix rule violations, bugs and style-guide breaches; leave wording and taste remarks as they are.
-- Then open the PR. Once the CI passes and the review fixes are in, merge it yourself as a merge commit and delete its branch.
-- The PR body describes the architecture: merged PR bodies and issues are the design record.
-- Deferred work goes in issues; a PR closes what it finishes (`Closes #N`). Update the roadmap issue after each merge.
+The open issues are the backlog. Deferred work goes in a new issue; a PR closes what it finishes (`Closes #N`).
+
+## The cycle
+
+One feature, one branch, one PR, built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest.
+
+1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table, benchmark when speed is at stake, every commit green under `scripts/percommit.sh`. An incomplete report goes back before review.
+2. **Review**, in parallel, scaled to the change:
+
+   | Change | Reviews |
+   |---|---|
+   | small fix, tooling, docs | `reviewer-combined` |
+   | a new rule, mechanic or seam | `reviewer-rules` + `reviewer-standards` |
+   | perf | `reviewer-rules` (correctness under the fast path) + `reviewer-standards` |
+
+3. **Decide.** Merge the review files into one `fixes.md`: keep rule violations, bugs and style-guide breaches, drop wording and taste remarks, settle each needs-decision item (below).
+4. **Fix.** Resume the same designer with `fixes.md` (SendMessage); the `fixer` takes it when the designer can't be resumed, or for a rebase.
+5. **Ship.** Write the PR body, then `scripts/ship.sh <branch> <tip> <body-file> <title>`: it checks the body, opens the PR, waits for the CI and merges it as a merge commit. Then `scripts/wt-clean.sh -f agent-<id>…` removes the PR's agent worktrees, named because Claude Code locks them with the main session's live pid; without names it removes only those whose lock is stale.
+
+The PR body describes the architecture: merged PR bodies and issues are the design record.
 
 ## Decisions
 
 Decide design questions yourself and give the reasoning in the PR body. Judge a design only by how clean, readable and maintainable it is and how closely it follows the Comprehensive Rules and their glossary. Ask the user, with a recommendation, only when the rules leave the answer open.
 
-## Subagents
-
-Keep the main context small: builder → the two reviewers → fixer. Point each one at the docs its role needs, as listed in `CLAUDE.md`, and ask for a short report; read code and diffs through them.
-
 ## Agent docs
 
-Keep `CLAUDE.md` and `docs/*.md` short, positive and split by role, giving the normal command only.
+Keep `CLAUDE.md`, `docs/*.md` and `.claude/agents/*.md` short, positive and split by role, giving the normal command only.
 
 ## GitHub CLI
 
