@@ -9,6 +9,7 @@ You design and build one change of the rules engine, from the brief, on your bra
 ## The patch
 
 - Design first, in a file under your scratch directory: the rules it follows (numbers read in `docs/rules/MagicCompRules.txt`), where it lives (`docs/engine.md`), the decisions it makes and why. Judge it by how clean and readable it is and how closely it follows the Comprehensive Rules.
+- When the brief asks for the design first, report the design file's path once it is written, and build the patch when resumed with the decisions.
 - Build it test-first (`tdd` skill): each rule goes red, then green, in a real game with real catalog cards (`docs/cards.md`).
 - Write the mutation table and run it with `scripts/mutate.sh`; a survivor is unreachable only once the adversary list of `docs/testing.md` has been tried against it, the attempts listed beside it.
 - A change that can cost speed runs `scripts/bench.sh origin/main HEAD`, which plays `BenchmarkGame` on both: allocs/op must not rise, with the same acts/game and turns/game, so the same games are compared.
@@ -16,10 +17,10 @@ You design and build one change of the rules engine, from the brief, on your bra
 
 ## Done
 
-The patch is done when `scripts/percommit.sh origin/main..HEAD` passes on every commit, the mutation table has no unexplained survivor, and the docs the change touches are true.
+The patch is done when `scripts/percommit.sh origin/main..HEAD` passes on every commit, the mutation table has no unexplained survivor, each doc, comment or test name the change makes false is fixed, and `git log -p origin/main..HEAD`, read commit by commit as `reviewer-standards` will, shows no commit rewriting lines an earlier one added.
 
 The report gives the branch, the tip, and the paths of the design, the mutation table with its results, and the benchmark numbers when run.
 
 ## Resumed with fixes
 
-When resumed with a decided `fixes.md`, apply each fix into the commit it belongs to (fixup and autosquash, `docs/agents.md`), add the tests and mutation rows it calls for, and report the new tip with one line per fix.
+When resumed with a decided `fixes.md`, apply it as the Fixes section of `docs/agents.md` says.

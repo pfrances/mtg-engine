@@ -8,6 +8,7 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 - Run `task rules` once, first, if `docs/rules/MagicCompRules.txt` is missing.
 - Run `go test` and benchmarks under `ulimit -v 8000000`; the scripts set it themselves.
 - Check `df -h /tmp` before a long run; under 5 GB free, stop and report it.
+- Start a long run (`scripts/mutate.sh`, `scripts/percommit.sh`) in the background and write the design file, the PR body or the report while it runs, and report once it has finished.
 - Scratch goes under `/tmp/claude/mtg-engine/<topic>/`. Before reporting, delete what you built there: test binaries, profiles, tree copies.
 
 ## Commits
@@ -23,6 +24,14 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 - Write the findings to `/tmp/claude/mtg-engine/<topic>/review-<axis>.md`, each one a **Blocker**, **Should-fix** or **Nit**, with `file:line`, the scenario that shows it (a game, a card, a test) and the fix.
 - A finding where the rules leave the answer open goes under **Needs decision**, with the options and your recommendation.
 - The report gives the file's path, the count of each kind, and the needs-decision items.
+- A design review, called before any code, takes the design file's path from its brief and reads that file in place of the diff, against the rules it cites and `docs/engine.md`: it skips the checkout and the checks, and shows each finding with the game (cards, rule text) the design gets wrong. It is done when every rule and every seam the design file names has been read and attacked.
+
+## Fixes
+
+- A decided `fixes.md` is applied fix by fix, each into the commit it belongs to (Commits above), with the tests and mutation rows it calls for.
+- A fix that states a game outcome or a style choice rests on a rule or style-guide section: read the one it cites, or find it when it cites none, before applying the fix. A fix the text contradicts is not applied; it is the report's first line, with the text.
+- Rerun only the mutation rows in files the fixes touch, plus the new rows.
+- The report gives the new tip and one line per fix: applied, with its commit, or not applied, with why.
 
 ## Report
 

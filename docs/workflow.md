@@ -8,8 +8,9 @@ The open issues are the backlog. Deferred work goes in a new issue; a PR closes 
 
 ## The cycle
 
-One feature, one branch, one PR, built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest.
+One branch and one PR per rule or seam where the design allows, a feature taking several, built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest.
 
+0. **Design review**, for a new seam or public API: the brief asks the `designer` for the design first; it writes the design file and reports; `reviewer-rules` + `reviewer-standards` read it, the brief giving its path; decide before any code, and resume the designer with the decisions.
 1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table, benchmark when speed is at stake, every commit green under `scripts/percommit.sh`. An incomplete report goes back before review.
 2. **Review**, in parallel, scaled to the change:
 
@@ -19,9 +20,11 @@ One feature, one branch, one PR, built by subagents (`.claude/agents/`, standing
    | a new rule, mechanic or seam | `reviewer-rules` + `reviewer-standards` |
    | perf | `reviewer-rules` (correctness under the fast path) + `reviewer-standards` |
 
-3. **Decide.** Merge the review files into one `fixes.md`: keep rule violations, bugs and style-guide breaches, drop wording and taste remarks, settle each needs-decision item (below).
-4. **Fix.** Resume the same designer with `fixes.md` (SendMessage); the `fixer` takes it when the designer can't be resumed, or for a rebase.
+3. **Decide.** Merge the review files into one `fixes.md`: keep rule violations, bugs and style-guide breaches, drop wording and taste remarks, settle each needs-decision item (below). Next to each fix that states a game outcome or a style choice, write the rule or style-guide section it rests on.
+4. **Fix.** Resume the same designer with `fixes.md` (SendMessage); the `fixer` takes it when the designer can't be resumed, or for a rebase, its brief giving the paths of `fixes.md` and the mutation table. A fix reported as contradicted by its text goes back to Decide.
 5. **Ship.** Write the PR body, then `scripts/ship.sh <branch> <tip> <body-file> <title>`: it checks the body, opens the PR, waits for the CI and merges it as a merge commit. Then `scripts/wt-clean.sh -f agent-<id>…` removes the PR's agent worktrees, named because Claude Code locks them with the main session's live pid; without names it removes only those whose lock is stale.
+
+A handoff names each agent in flight by its id, branch and worktree. Resume such an agent with SendMessage to that id first, and relaunch it only when that fails.
 
 The PR body describes the architecture: merged PR bodies and issues are the design record.
 
