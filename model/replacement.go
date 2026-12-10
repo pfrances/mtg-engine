@@ -78,6 +78,9 @@ type ProposedMove struct {
 	Tapped bool
 	// Bottom reports whether it would be put on the bottom of its owner's library rather than on top (401.4); it means nothing for another zone.
 	Bottom bool
+	// Counters are the counters it would enter the battlefield with besides those the rules give it (614.1c): "enters with N additional +1/+1 counters".
+	// They are put on it as it enters, through the replacement effects of counters put (122.6), with the loyalty counters a planeswalker enters with (306.5b).
+	Counters Counters
 	// AsCopy is the copy effect it would enter the battlefield with (614.1c, 707.5): what it may copy and how, whose choices its controller still makes as it enters (614.12a).
 	// nil for none.
 	AsCopy *EntersAsCopy

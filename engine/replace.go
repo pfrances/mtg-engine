@@ -85,11 +85,7 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
 	if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
-		for i := range before.own {
-			if before.own[i].source == id {
-				rs = appendIfOf(rs, &before.own[i])
-			}
-		}
+		rs = appendOwnOf(rs, before, id)
 	} else if g.copiable(id, st.form).watchesItself {
 		c := g.characteristicsIn(id, st)
 		rs = appendOwn(rs, &c, st.zone, id, st.controller)
@@ -98,30 +94,67 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	if g.isCommander(id) {
 		rs = append(rs, replacementOf[model.ProposedMove]{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
 	}
+	return appendInForceOf(rs, before, id)
+}
+
+// replacementsOf returns the replacement effects that may apply to an event of type E other than a zone change, in the order [DefaultChooser] would apply them, if it chooses (616.1e):
+// those that watch for the affected object's own events, then those of the static abilities in force, then those of the effects a resolution created about that object
+// or about every object; the affected object is 0 for an event that affects a player ([model.Proposed]). They are those of the battlefield before the event (614.4), as [Game.replacements] has them.
+//
+// A permanent that has entered in the same event, as the counters it enters with are put on it (614.1c, 122.6), is read as it exists on the battlefield (614.12):
+// its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"), not its general ones ("on a creature you control"),
+// nor those of the permanents entering with it, which didn't exist before the event.
+func replacementsOf[E model.Proposed](g *Game, affected ObjectID) []replacementOf[E] {
+	before := g.beforeEvent()
+	var rs []replacementOf[E]
+	switch {
+	case affected == 0:
+	case slices.Contains(before.battlefield, affected):
+		rs = appendOwnOf(rs, before, affected)
+	case g.objects[affected].zone == zoneBattlefield && g.copiable(affected, g.objects[affected].form).watchesItself:
+		c := g.characteristics(affected)
+		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
+	}
+	return appendInForceOf(rs, before, affected)
+}
+
+// appendOwnOf appends to rs the replacement effects of type E of the permanent that watch for its own events ([model.Replacement].This), as it had them before the event.
+func appendOwnOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, id ObjectID) []replacementOf[E] {
+	for i := range before.own {
+		if before.own[i].source == id {
+			rs = appendIfOf(rs, &before.own[i])
+		}
+	}
+	return rs
+}
+
+// appendInForceOf appends to rs the replacement effects of type E of the static abilities in force before the event that watch any object, then those of the effects
+// a resolution created that are about the affected object or about every object, 0 being none: an event that affects a player has only those about every object.
+func appendInForceOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, affected ObjectID) []replacementOf[E] {
 	rs = appendOf(rs, before.statics)
 	for i := range before.resolutions {
-		if x := &before.resolutions[i]; x.affected == nil || slices.Contains(x.affected, id) {
+		if x := &before.resolutions[i]; x.affected == nil || affected != 0 && slices.Contains(x.affected, affected) {
 			rs = appendIfOf(rs, &x.r)
 		}
 	}
 	return rs
 }
 
-// beforeEvent is the battlefield as the replacement effects of a batch of zone changes read it: as it was before the event (614.4), for each of its moves,
+// beforeEvent is the battlefield as the replacement effects of a batch of events read it: as it was before the event (614.4), for each of its zone changes and counters put,
 // as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
 // and one that has lost its abilities through another's static ability hasn't got them back.
 type beforeEvent struct {
 	statics []inForce // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
 	own     []inForce // those that watch for their own permanent's events only ([model.Replacement].This), of the permanents that had them (613.1f)
 	// resolutions are those of the effects a resolution created (611.2), in the order of the effects, which come after the static abilities'. They are the only group that
-	// [Game.replacements] filters by the moving object. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
+	// is filtered by the affected object. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
 	resolutions []resolutionReplacement
 	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
 	battlefield []ObjectID
 }
 
-// beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first zone change of the batch read
-// before it took its object out of its zone. It reads the battlefield as it is for a zone change outside a batch.
+// beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first event of the batch that has replacement effects
+// to apply read, before a zone change took its object out of its zone. It reads the battlefield as it is for an event outside a batch.
 func (g *Game) beforeEvent() *beforeEvent {
 	if g.before != nil {
 		return g.before
@@ -147,20 +180,6 @@ func (g *Game) beforeEvent() *beforeEvent {
 		g.before = b
 	}
 	return b
-}
-
-// staticReplacements returns the replacement effects of the static abilities in force (604.2) that watch for the events of type E,
-// in the order the permanents that have them entered. A permanent that has lost its abilities has none (613.1f).
-func staticReplacements[E model.Proposed](g *Game) []replacementOf[E] {
-	var rs []replacementOf[E]
-	for s := range g.staticsInForce() {
-		for _, r := range s.s.replacements {
-			if r, ok := r.(model.Replacement[E]); ok {
-				rs = append(rs, replacementOf[E]{r: r, source: s.holder, you: g.controller(s.holder)})
-			}
-		}
-	}
-	return rs
 }
 
 // replace applies the replacement effects to the event that would happen (614.6), and returns it as it now would, in the order of 616.1: of those that apply,
@@ -221,13 +240,13 @@ func chooseReplacement[E model.Proposed](g *Game, affected ObjectID, player Play
 	return among[g.chosen(c)[0]]
 }
 
-// appendOwn appends to the replacement effects those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own zone changes only,
+// appendOwn appends to the replacement effects of type E those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own events only,
 // an object with the characteristics, controlled by you.
-func appendOwn(rs []replacementOf[model.ProposedMove], c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf[model.ProposedMove] {
+func appendOwn[E model.Proposed](rs []replacementOf[E], c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf[E] {
 	for _, s := range staticsIn(c, z) {
 		for _, r := range s.replacements {
-			if r, ok := r.(model.Replacement[model.ProposedMove]); ok && r.This {
-				rs = append(rs, replacementOf[model.ProposedMove]{r: r, source: id, you: you})
+			if r, ok := r.(model.Replacement[E]); ok && r.This {
+				rs = append(rs, replacementOf[E]{r: r, source: id, you: you})
 			}
 		}
 	}

@@ -56,14 +56,14 @@ func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 	g.putCounters(model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }
 
-// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those of the static abilities of the permanents on the battlefield.
+// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4, [replacementsOf]).
 // The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
 // The counters of a kind a rule in force says the player can't get, or the permanent can't have put on it, aren't put (122.1, 122.6): no replacement effect sees them (614.17c).
 func (g *Game) putCounters(p model.ProposedCounters) {
 	if p.Counters = g.puttable(p); p.Counters.IsZero() {
 		return
 	}
-	p = replace(g, p, staticReplacements[model.ProposedCounters](g))
+	p = replace(g, p, replacementsOf[model.ProposedCounters](g, p.Object))
 	for kind, n := range p.Counters.All() {
 		if p.Object != 0 {
 			g.addCounters(p.Object, kind, n)

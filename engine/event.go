@@ -47,5 +47,6 @@ func (g *Game) closeBatch() {
 		}
 		g.settle()
 	}
+	g.before = nil // a batch that recorded no event read its replacements too
 	g.simultaneousDepth--
 }

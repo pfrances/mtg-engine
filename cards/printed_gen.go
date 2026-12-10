@@ -46,6 +46,7 @@ func generatedNames() []string {
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Conclave Mentor",
 		"Confiscate",
 		"Consider",
 		"Contagion Engine",
@@ -72,6 +73,7 @@ func generatedNames() []string {
 		"Drown in Ichor",
 		"Dryad Arbor",
 		"Earthbind",
+		"Eerie Ultimatum",
 		"Elegy Acolyte",
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
@@ -145,11 +147,13 @@ func generatedNames() []string {
 		"Lurrus of the Dream-Den",
 		"Magnificent End",
 		"Mana Leak",
+		"Master Biomancer",
 		"Matter Reshaper",
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
 		"Mountain",
+		"Mowu, Loyal Companion",
 		"Mutual Destruction",
 		"Myr Galvanizer",
 		"Nature's Lore",
@@ -551,6 +555,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Conclave Mentor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Conclave Mentor",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Centaur", "Cleric"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.\nWhen this creature dies, you gain life equal to its power."}, true
 	case "Confiscate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Confiscate",
@@ -742,6 +755,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature\nWhen this Aura enters, if enchanted creature has flying, this Aura deals 2 damage to that creature and this Aura gains \"Enchanted creature loses flying.\""}, true
+	case "Eerie Ultimatum":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Eerie Ultimatum",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlack: 3, model.ColorGreen: 2}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Return any number of permanent cards with different names from your graveyard to the battlefield."}, true
 	case "Elegy Acolyte":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Elegy Acolyte",
@@ -1361,6 +1380,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell unless its controller pays {3}."}, true
+	case "Master Biomancer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Master Biomancer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elf", "Wizard"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in addition to its other types."}, true
 	case "Matter Reshaper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Matter Reshaper",
@@ -1405,6 +1433,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Mountain"),
 		}, Oracle: "({T}: Add {R}.)"}, true
+	case "Mowu, Loyal Companion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Mowu, Loyal Companion",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dog"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Vigilance, trample\nIf one or more +1/+1 counters would be put on Mowu, that many plus one +1/+1 counters are put on it instead."}, true
 	case "Mutual Destruction":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Mutual Destruction",
@@ -2404,6 +2442,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Conclave Mentor":
+		return printed{
+			Name: "Conclave Mentor", Layout: "normal",
+			Faces:         []string{"Conclave Mentor"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
 	case "Confiscate":
 		return printed{
 			Name: "Confiscate", Layout: "normal",
@@ -2593,6 +2638,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
+		}, true
+	case "Eerie Ultimatum":
+		return printed{
+			Name: "Eerie Ultimatum", Layout: "normal",
+			Faces:         []string{"Eerie Ultimatum"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack, model.ColorGreen),
 		}, true
 	case "Elegy Acolyte":
 		return printed{
@@ -3140,6 +3192,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Master Biomancer":
+		return printed{
+			Name: "Master Biomancer", Layout: "normal",
+			Faces:         []string{"Master Biomancer"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
 	case "Matter Reshaper":
 		return printed{
 			Name: "Matter Reshaper", Layout: "normal",
@@ -3173,6 +3232,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Mountain", Layout: "normal",
 			Faces:         []string{"Mountain"},
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Mowu, Loyal Companion":
+		return printed{
+			Name: "Mowu, Loyal Companion", Layout: "normal",
+			Faces:         []string{"Mowu, Loyal Companion"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Vigilance", "Trample"},
 		}, true
 	case "Mutual Destruction":
 		return printed{

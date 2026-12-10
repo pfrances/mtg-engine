@@ -741,6 +741,10 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
 		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
 	}
+	// From the replacement effects read before it (614.4) to its events recorded, one batch (603.10a, 614.12b): the counters it enters with read the replacements
+	// of the same battlefield as its zone change, whether it moves alone or with others (614.12). The game settles as the batch closes.
+	g.beginSimultaneous()
+	defer g.endSimultaneous()
 	p := model.ProposedMove{Object: id, From: seen, To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
 	p = replace(g, p, g.replacements(m))
 	to := p.To
@@ -757,8 +761,6 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if to == zoneBattlefield && g.cards[g.objects[id].card].copy {
 		g.cards[g.objects[id].card].copy, g.cards[g.objects[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
-	g.beginSimultaneous() // from the object leaving to its events recorded, one batch (603.10a, 614.12b); the game settles as it closes
-	defer g.endSimultaneous()
 	g.takeOut(id)
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
@@ -777,7 +779,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		(*library)[0] = moved // 401.4
 	}
 	if to == zoneBattlefield {
-		g.entersWithLoyalty(moved)
+		g.entersWithCounters(moved, p.Counters)
 	}
 	if to == zoneBattlefield && m.attachTo != 0 {
 		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
@@ -790,18 +792,20 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	return left
 }
 
-// entersWithLoyalty has the planeswalker that entered put as many loyalty counters on itself as its printed loyalty (306.5b, 614.1c), through the replacement effects that apply
-// to counters put on it (122.6a): its controller puts them. With compleated, it has two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
-func (g *Game) entersWithLoyalty(id ObjectID) {
-	f := g.faceUp(id)
-	if !f.Types.Has(CardTypePlaneswalker) {
-		return
+// entersWithCounters has the permanent that entered put on itself the counters it enters with (614.1c, 122.6), at once, through the replacement effects that apply
+// to counters put on it (122.6a): its controller puts them. They are those the replacement effects of its entering gave it, and, for a planeswalker, as many loyalty counters
+// as its printed loyalty (306.5b); with compleated, two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
+func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
+	if f := g.faceUp(id); f.Types.Has(CardTypePlaneswalker) {
+		n := f.Loyalty
+		if g.hasKeyword(id, KeywordCompleated) {
+			n -= compleatedLoyalty * g.objects[id].lifeSymbols
+		}
+		c = c.With(CounterKindLoyalty, c.Of(CounterKindLoyalty)+n)
 	}
-	n := f.Loyalty
-	if g.hasKeyword(id, KeywordCompleated) {
-		n -= compleatedLoyalty * g.objects[id].lifeSymbols
+	if !c.IsZero() {
+		g.putCountersOn(g.controller(id), id, c)
 	}
-	g.putCountersOn(g.controller(id), id, model.CountersOf(CounterKindLoyalty, n))
 }
 
 // compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
