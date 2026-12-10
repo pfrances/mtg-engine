@@ -22,10 +22,12 @@ func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 }
 
 // setFace turns the permanent over to the face, [model.FormNormal] for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
-// What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do.
+// What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do,
+// with the new timestamp the permanent receives (613.7g).
 func (g *Game) setFace(id ObjectID, face model.Form) {
 	defer g.changingLayers()()
 	g.objects[id].form = face
+	g.restamp(id)
 }
 
 // transform transforms the permanent (701.27a), and reports whether it did: nothing happens to what isn't a double-faced permanent (701.27d),
