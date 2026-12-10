@@ -1,0 +1,382 @@
+package scripts_test
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// fixture is a clone of a temporary bare origin, with its own git config, $TMPDIR and PATH,
+// in which wt-clean.sh runs as it does in the repo.
+type fixture struct {
+	t     *testing.T
+	clone string
+	env   []string
+}
+
+// newFixture makes the origin with one commit on main and clones it.
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+	root := t.TempDir()
+	config := filepath.Join(root, "gitconfig")
+	err := os.WriteFile(config, []byte("[user]\n\tname = t\n\temail = t@example.com\n[init]\n\tdefaultBranch = main\n"), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(root, "bin")
+	tmp := filepath.Join(root, "tmp")
+	for _, d := range []string{bin, tmp} {
+		if err := os.Mkdir(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := &fixture{t: t, clone: filepath.Join(root, "clone"), env: append(os.Environ(),
+		"GIT_CONFIG_GLOBAL="+config,
+		"GIT_CONFIG_NOSYSTEM=1",
+		"TMPDIR="+tmp,
+		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+	)}
+	f.run(root, "git", "init", "-q", "--bare", "origin.git")
+	f.run(root, "git", "clone", "-q", "origin.git", "clone")
+	f.commit(f.clone, "base")
+	f.run(f.clone, "git", "push", "-q", "origin", "main")
+	return f
+}
+
+// run runs a command in dir and returns its output, failing the test when it fails.
+func (f *fixture) run(dir, name string, args ...string) string {
+	f.t.Helper()
+	cmd := exec.CommandContext(f.t.Context(), name, args...)
+	cmd.Dir = dir
+	cmd.Env = f.env
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		f.t.Fatalf("%s %s in %s: %v\n%s", name, strings.Join(args, " "), dir, err, out)
+	}
+	return string(out)
+}
+
+// commit commits a new file named after msg in dir and returns the commit's sha.
+func (f *fixture) commit(dir, msg string) string {
+	f.t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, msg+".txt"), []byte(msg+"\n"), 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	f.run(dir, "git", "add", msg+".txt")
+	f.run(dir, "git", "commit", "-q", "-m", msg)
+	return strings.TrimSpace(f.run(dir, "git", "rev-parse", "HEAD"))
+}
+
+// agent adds the agent worktree .claude/worktrees/<name> on a new branch at origin/main and
+// returns its path.
+func (f *fixture) agent(name, branch string) string {
+	f.t.Helper()
+	w := filepath.Join(f.clone, ".claude", "worktrees", name)
+	f.run(f.clone, "git", "worktree", "add", "-q", "-b", branch, w, "origin/main")
+	return w
+}
+
+// age sets the time of the worktree's files, its gitdir's logs/HEAD and index to when,
+// a date touch -d reads.
+func (f *fixture) age(w, when string) {
+	f.t.Helper()
+	gitdir := strings.TrimSpace(f.run(w, "git", "rev-parse", "--absolute-git-dir"))
+	f.run(w, "find", ".", filepath.Join(gitdir, "logs", "HEAD"), filepath.Join(gitdir, "index"),
+		"-exec", "touch", "-h", "-d", when, "{}", "+")
+}
+
+// wtClean runs wt-clean.sh in the clone and returns its output.
+func (f *fixture) wtClean(args ...string) string {
+	f.t.Helper()
+	script, err := filepath.Abs("wt-clean.sh")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return f.run(f.clone, "bash", append([]string{script}, args...)...)
+}
+
+// line returns the line of out whose fields include word, failing the test when none does.
+func (f *fixture) line(out, word string) []string {
+	f.t.Helper()
+	for l := range strings.Lines(out) {
+		if fields := strings.Fields(l); slices.Contains(fields, word) {
+			return fields
+		}
+	}
+	f.t.Fatalf("no line names %s in:\n%s", word, out)
+	return nil
+}
+
+// touch sets the time of the worktree's gitdir file name (logs/HEAD, index) to now.
+func (f *fixture) touch(w, name string) {
+	f.t.Helper()
+	gitdir := strings.TrimSpace(f.run(w, "git", "rev-parse", "--absolute-git-dir"))
+	f.run(w, "touch", filepath.Join(gitdir, name))
+}
+
+// TestWtCleanStatus runs wt-clean.sh --status on agent worktrees: one an agent wrote in two
+// hours ago; three left as they were two hours ago but for a new file, a HEAD that just moved
+// (a checkout, a reset) or an index that just changed (a git add); and one whose directory is
+// gone. Each line gives the branch, the tip, the commits ahead of and behind
+// origin/main, the count of changed files, the lock and the time since the last activity; the
+// worktrees changed in the last 30 minutes are ACTIVE.
+func TestWtCleanStatus(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	idle := f.agent("agent-idle", "feat/idle")
+	tip := f.commit(idle, "work")
+	f.age(idle, "2 hours ago")
+	f.commit(f.clone, "later")
+	f.commit(f.clone, "later-still")
+	f.run(f.clone, "git", "push", "-q", "origin", "main")
+	busy := f.agent("agent-busy", "feat/busy")
+	f.age(busy, "2 hours ago")
+	if err := os.WriteFile(filepath.Join(busy, "draft.txt"), []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"logs/HEAD", "index"} {
+		w := f.agent("agent-"+filepath.Base(name), "feat/"+filepath.Base(name))
+		f.age(w, "2 hours ago")
+		f.touch(w, name)
+	}
+	gone := f.agent("agent-gone", "feat/gone")
+	if err := os.RemoveAll(gone); err != nil {
+		t.Fatal(err)
+	}
+
+	// The second run shows that the first left the idle worktree as it found it.
+	for range 2 {
+		out := f.wtClean("--status")
+		got := f.line(out, "agent-idle")
+		want := []string{"idle", "agent-idle", "feat/idle", tip[:7], "+1/-2", "dirty", "0", "lock", "none", "2h", "ago"}
+		if !slices.Equal(got, want) {
+			t.Errorf("--status line of the idle worktree = %q, want %q\n%s", got, want, out)
+		}
+	}
+	out := f.wtClean("--status")
+	got := f.line(out, "agent-busy")
+	if got[0] != "ACTIVE" || got[5] != "dirty" || got[6] != "1" {
+		t.Errorf("--status line of the busy worktree = %q, want ACTIVE with dirty 1\n%s", got, out)
+	}
+	for _, name := range []string{"agent-HEAD", "agent-index"} {
+		if got := f.line(out, name); got[0] != "ACTIVE" {
+			t.Errorf("--status line of %s = %q, want ACTIVE\n%s", name, got, out)
+		}
+	}
+	if got := f.line(out, "agent-gone"); got[0] != "gone" {
+		t.Errorf("--status line of the removed worktree = %q, want gone\n%s", got, out)
+	}
+	for l := range strings.Lines(out) {
+		if fields := strings.Fields(l); len(fields) < 2 || !strings.HasPrefix(fields[1], "agent-") {
+			t.Errorf("--status line %q names no agent worktree\n%s", l, out)
+		}
+	}
+}
+
+// start starts sleep in dir, as an agent's command running there, and returns its pid; the
+// test kills it as it ends.
+func (f *fixture) start(dir string) string {
+	f.t.Helper()
+	cmd := exec.CommandContext(f.t.Context(), "sleep", "300")
+	cmd.Dir = dir
+	if err := cmd.Start(); err != nil {
+		f.t.Fatal(err)
+	}
+	f.t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
+	return strconv.Itoa(cmd.Process.Pid)
+}
+
+// pids returns the pids a status line names, from its last field.
+func pids(line []string) []string {
+	if len(line) < 2 || line[len(line)-2] != "pids" {
+		return nil
+	}
+	return strings.Split(line[len(line)-1], ",")
+}
+
+// TestWtCleanStatusThrowaway runs wt-clean.sh --status beside the throwaway worktrees that
+// scripts/mutate.sh, percommit.sh and bench.sh make under the $TMPDIR of the agent running
+// them: each one a process runs in is listed with its process, as the run of an agent whose
+// own worktree sits unchanged meanwhile; the one left behind with no process is not.
+func TestWtCleanStatusThrowaway(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	tmp := filepath.Join(filepath.Dir(f.clone), "tmp")
+	running := map[string]string{}
+	for _, run := range []string{"mutate.Ab12Cd", "percommit.Ef34Gh", "bench.Ij56Kl"} {
+		tree := filepath.Join(tmp, run, "tree")
+		f.run(f.clone, "git", "worktree", "add", "-q", "--detach", tree, "HEAD")
+		running[run] = f.start(tree)
+	}
+	f.run(f.clone, "git", "worktree", "add", "-q", "--detach", filepath.Join(tmp, "percommit.Mn78Op", "tree"), "HEAD")
+
+	out := f.wtClean("--status")
+
+	for run, pid := range running {
+		if got := f.line(out, run); got[0] != "RUNNING" || !slices.Contains(pids(got), pid) {
+			t.Errorf("--status line of %s = %q, want RUNNING naming pid %s\n%s", run, got, pid, out)
+		}
+	}
+	if strings.Contains(out, "percommit.Mn78Op") {
+		t.Errorf("--status lists the throwaway worktree no process runs in\n%s", out)
+	}
+}
+
+// lockReason returns the reason Claude Code locks an agent worktree with, naming the process
+// pid and its start time, or the given start time when start is not empty.
+func (f *fixture) lockReason(pid, start string) string {
+	f.t.Helper()
+	if start == "" {
+		stat, err := os.ReadFile("/proc/" + pid + "/stat")
+		if err != nil {
+			f.t.Fatal(err)
+		}
+		start = strings.Fields(string(stat))[21]
+	}
+	return "claude agent (pid " + pid + " start " + start + ")"
+}
+
+// TestWtCleanStatusLock runs wt-clean.sh --status on agent worktrees locked by a live process,
+// by a process gone since (its pid now another process's, started later), by a reason naming
+// no process, and not locked: the lock field tells them apart.
+func TestWtCleanStatusLock(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	pid := f.start(f.clone)
+	tests := []struct {
+		name   string
+		reason string
+		want   string
+	}{
+		{name: "agent-live", reason: f.lockReason(pid, ""), want: "live"},
+		{name: "agent-dead", reason: f.lockReason(pid, "1"), want: "dead"},
+		{name: "agent-held", reason: "kept by hand", want: "held"},
+		{name: "agent-free", want: "none"},
+	}
+	for _, tc := range tests {
+		w := f.agent(tc.name, "feat/"+tc.name)
+		if tc.reason != "" {
+			f.run(f.clone, "git", "worktree", "lock", "--reason", tc.reason, w)
+		}
+	}
+
+	out := f.wtClean("--status")
+
+	for _, tc := range tests {
+		got := f.line(out, tc.name)
+		if i := slices.Index(got, "lock"); i < 0 || i+1 >= len(got) || got[i+1] != tc.want {
+			t.Errorf("--status line of %s = %q, want lock %s\n%s", tc.name, got, tc.want, out)
+		}
+	}
+}
+
+// worktrees returns the names of the clone's agent worktrees.
+func (f *fixture) worktrees() []string {
+	f.t.Helper()
+	var names []string
+	for l := range strings.Lines(f.run(f.clone, "git", "worktree", "list", "--porcelain")) {
+		if p, ok := strings.CutPrefix(strings.TrimSpace(l), "worktree "); ok && strings.Contains(p, "/agent-") {
+			names = append(names, filepath.Base(p))
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// TestWtCleanWorktrees runs wt-clean.sh -f on agent worktrees at origin/main locked by a live
+// process, by a dead one, by a reason naming no process, or holding a new file, on unmerged
+// work, detached by checkouts alone at an unmerged commit (a reviewer's, its lock dead), or
+// unlocked with a process working in it: it removes the one with the dead lock and the
+// reviewer's. Named, the ones with the live lock and with the process go too.
+func TestWtCleanWorktrees(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	pid := f.start(f.clone)
+	for name, reason := range map[string]string{
+		"agent-live": f.lockReason(pid, ""),
+		"agent-dead": f.lockReason(pid, "1"),
+		"agent-held": "kept by hand",
+	} {
+		w := f.agent(name, "feat/"+name)
+		f.run(f.clone, "git", "worktree", "lock", "--reason", reason, w)
+	}
+	dirty := f.agent("agent-dirty", "feat/dirty")
+	if err := os.WriteFile(filepath.Join(dirty, "draft.txt"), []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f.commit(f.agent("agent-ahead", "feat/ahead"), "ahead-work")
+	review := filepath.Join(f.clone, ".claude", "worktrees", "agent-review")
+	f.run(f.clone, "git", "worktree", "add", "-q", "--detach", review, "origin/main")
+	f.run(review, "git", "checkout", "-q", "--detach", "feat/ahead")
+	f.run(f.clone, "git", "worktree", "lock", "--reason", f.lockReason(pid, "1"), review)
+	f.start(f.agent("agent-proc", "feat/proc"))
+
+	out := f.wtClean("-f")
+
+	want := []string{"agent-ahead", "agent-dirty", "agent-held", "agent-live", "agent-proc"}
+	if got := f.worktrees(); !slices.Equal(got, want) {
+		t.Errorf("wt-clean.sh -f left worktrees %q, want %q\n%s", got, want, out)
+	}
+	out = f.wtClean("-f", "agent-live", "agent-held", "agent-proc")
+	want = []string{"agent-ahead", "agent-dirty", "agent-held"}
+	if got := f.worktrees(); !slices.Equal(got, want) {
+		t.Errorf("wt-clean.sh -f agent-live agent-held agent-proc left worktrees %q, want %q\n%s", got, want, out)
+	}
+}
+
+// TestWtCleanStatusOffline runs wt-clean.sh --status with origin unreachable: the status needs
+// no network, so it lists the agent worktree against the origin/main it has, while -f, which
+// removes on what origin/main holds, refuses.
+func TestWtCleanStatusOffline(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.agent("agent-x", "feat/x")
+	f.run(f.clone, "git", "remote", "set-url", "origin", filepath.Join(filepath.Dir(f.clone), "missing.git"))
+
+	out := f.wtClean("--status")
+
+	if got := f.line(out, "agent-x"); got[0] != "ACTIVE" {
+		t.Errorf("--status line offline = %q, want ACTIVE\n%s", got, out)
+	}
+	script, err := filepath.Abs("wt-clean.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "bash", script, "-f")
+	cmd.Dir, cmd.Env = f.clone, f.env
+	if out, err := cmd.CombinedOutput(); err == nil {
+		t.Errorf("wt-clean.sh -f ran offline, on an origin/main it couldn't refresh\n%s", out)
+	}
+}
+
+// TestWtCleanStatusProcess runs wt-clean.sh --status on an agent worktree unchanged for three
+// days while a process runs in it, as an agent's go test does: the worktree is ACTIVE and its
+// line names the process. Its sibling agent-ru, whose path begins the other's, stays idle.
+func TestWtCleanStatusProcess(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	w := f.agent("agent-run", "feat/run")
+	if err := os.Mkdir(filepath.Join(w, "engine"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f.age(w, "3 days ago")
+	f.age(f.agent("agent-ru", "feat/ru"), "3 days ago")
+	pid := f.start(filepath.Join(w, "engine"))
+
+	out := f.wtClean("--status")
+
+	got := f.line(out, "agent-run")
+	if got[0] != "ACTIVE" || !slices.Contains(got, "3d") || !slices.Contains(pids(got), pid) {
+		t.Errorf("--status line of a worktree pid %s runs in = %q, want ACTIVE, 3d ago, naming the pid\n%s", pid, got, out)
+	}
+	if got := f.line(out, "agent-ru"); got[0] != "idle" || pids(got) != nil {
+		t.Errorf("--status line of agent-ru = %q, want idle with no process\n%s", got, out)
+	}
+}

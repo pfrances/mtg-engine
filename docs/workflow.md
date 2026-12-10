@@ -24,7 +24,7 @@ One branch and one PR per rule or seam where the design allows, a feature taking
 4. **Fix.** Resume the same designer with `fixes.md` (SendMessage); the `fixer` takes it when the designer can't be resumed, or for a rebase, its brief giving the paths of `fixes.md` and the mutation table. A fix reported as contradicted by its text goes back to Decide.
 5. **Ship.** Write the PR body, then `scripts/ship.sh <branch> <tip> <body-file> <title>`: it checks the body, opens the PR, waits for the CI and merges it as a merge commit. Then `scripts/wt-clean.sh -f agent-<id>…` removes the PR's agent worktrees, named because Claude Code locks them with the main session's live pid; without names it removes only those whose lock is stale.
 
-A handoff names each agent in flight by its id, branch and worktree. Resume such an agent with SendMessage to that id first, and relaunch it only when that fails.
+A handoff names each agent in flight by its id, branch and worktree. Resume such an agent with SendMessage to that id first, and relaunch it only when that fails and `scripts/wt-clean.sh --status` shows its worktree idle: `ACTIVE` (changed in the last 30 minutes, or a process working in it) means it still runs, while `idle` doesn't mean stopped, as a subagent reading or thinking runs in the main session's process and changes no file.
 
 The PR body describes the architecture: merged PR bodies and issues are the design record.
 

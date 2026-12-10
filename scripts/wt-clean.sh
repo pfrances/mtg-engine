@@ -1,28 +1,50 @@
 #!/usr/bin/env bash
 # Usage: scripts/wt-clean.sh [-f] [agent-<id>...]
+#        scripts/wt-clean.sh --status
 #
-# Lists the agent worktrees (.claude/worktrees/agent-*) that are done: clean, and either on a
-# branch merged into origin/main, or detached at a commit origin/main contains, or detached with
-# only checkouts in their HEAD reflog (a reviewer's worktree, where no commit was made).
-# A lock whose claude process is dead counts as stale. A live lock keeps the worktree, unless
-# the worktree is named on the command line: Claude Code locks agent worktrees with the pid of
-# the main session, alive as long as it runs. Local changes or unmerged commits always keep it.
+# With --status, prints one line per agent worktree, the one it runs in included: ACTIVE or idle
+# (gone when its directory is), name, branch, tip, commits ahead of and behind origin/main,
+# changed files, lock (live, dead, held or none), time since the last activity (the newest of
+# its files, its gitdir's logs/HEAD and index) and the pids of the processes working in it.
+# A worktree is ACTIVE when its last activity is under 30 minutes old or a process works in it.
+# Then a RUNNING line per throwaway worktree of scripts/mutate.sh, percommit.sh or bench.sh
+# (<dir>/<script>.XXXXXX/tree) a process works in: an agent running those leaves its own
+# unchanged.
+#
+# Otherwise it lists the agent worktrees (.claude/worktrees/agent-*) that are done: clean, and
+# either on a branch merged into origin/main, or detached at a commit origin/main contains, or
+# detached with only checkouts in their HEAD reflog (a reviewer's worktree, where no commit was
+# made).
+# A lock whose claude process is dead counts as stale. A live lock or a process working in the
+# worktree keeps it, unless the worktree is named on the command line: Claude Code locks agent
+# worktrees with the pid of the main session, alive as long as it runs. Local changes or
+# unmerged commits always keep it.
 # Dry run by default; -f unlocks, removes them and deletes their merged branches.
-# Run it from any worktree of the repo; it skips the one it runs in.
+# Run it from any worktree of the repo; it never removes the one it runs in.
 set -uo pipefail
 
-force=0
-if [ "${1-}" = -f ]; then
-	force=1
-	shift
-fi
+usage() {
+	echo "usage: scripts/wt-clean.sh [-f] [agent-<id>...] | --status" >&2
+	exit 2
+}
+
+force=0 mode=clean
+case "${1-}" in
+--status) [ $# -eq 1 ] || usage; mode=status; shift ;;
+-f) force=1; shift ;;
+esac
 named=" "
 for a in "$@"; do
-	[[ $a == agent-* ]] || { echo "usage: scripts/wt-clean.sh [-f] [agent-<id>...]" >&2; exit 2; }
+	[[ $a == agent-* ]] || usage
 	named+="$a "
 done
 
-git fetch -q origin main || exit 2
+# The status reads the origin/main it has when the fetch fails (offline, or a concurrent fetch
+# holding the ref); the removal needs it fresh.
+if ! git fetch -q origin main 2>/dev/null; then
+	[ "$mode" != clean ] || { echo "cannot fetch origin main" >&2; exit 2; }
+	echo "origin/main not refreshed" >&2
+fi
 here=$(git rev-parse --show-toplevel)
 
 # alive <pid> <start>: the process exists and is the one that took the lock (same start time).
@@ -30,25 +52,103 @@ alive() {
 	[ -r "/proc/$1/stat" ] && [ "$(awk '{print $22}' "/proc/$1/stat" 2>/dev/null)" = "$2" ]
 }
 
+# lock_state <lock reason>: "live <pid>" or "dead <pid>" for a lock naming the process that took
+# it, "held" for another lock, "none" without one.
+lock_state() {
+	if [[ $1 =~ \(pid\ ([0-9]+)\ start\ ([0-9]+)\) ]]; then
+		if alive "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"; then
+			echo "live ${BASH_REMATCH[1]}"
+		else
+			echo "dead ${BASH_REMATCH[1]}"
+		fi
+	elif [ -n "$1" ]; then
+		echo held
+	else
+		echo none
+	fi
+}
+
 # checkouts-only <path>: the worktree's HEAD only ever moved by checkouts, so no commit was made there.
 checkouts_only() {
 	! git -C "$1" reflog HEAD --format=%gs 2>/dev/null | grep -qvE '^$|^checkout: |^reset: moving to HEAD$'
 }
 
+# last_activity <path>: the epoch second of the newest of the worktree's files, its gitdir's
+# logs/HEAD and index.
+last_activity() {
+	local gitdir
+	gitdir=$(git -C "$1" rev-parse --absolute-git-dir)
+	{
+		find "$1" -type f -printf '%T@\n'
+		stat -c %Y "$gitdir/logs/HEAD" "$gitdir/index"
+	} 2>/dev/null | sort -n | tail -1 | cut -d. -f1
+}
+
+# ago <seconds>: the duration in minutes, hours or days.
+ago() {
+	if (($1 < 3600)); then
+		echo "$(($1 / 60))m"
+	elif (($1 < 86400)); then
+		echo "$(($1 / 3600))h"
+	else
+		echo "$(($1 / 86400))d"
+	fi
+}
+
+# pids_in <path>: the processes whose working directory is in the tree, comma-separated.
+pids_in() {
+	awk -F'\t' -v w="$1" '$2 == w || index($2, w "/") == 1 {
+		sub("/proc/", "", $1); printf "%s%s", sep, $1; sep = ","
+	}' <<<"$procs"
+}
+
+# status_line <path> <head> <branch> <lock reason>: the state of an agent worktree, ACTIVE when
+# it changed in the last 30 minutes or a process runs in it. The activity is read before git
+# runs, and git takes no optional lock, so that the status itself never refreshes the index.
+status_line() {
+	local w=$1 head=$2 branch=$3 lock=$4 name=${1##*/} last pids dirty behind ahead lstate state=idle
+	[[ $w == */.claude/worktrees/agent-* ]] || return 0
+	if [ ! -d "$w" ]; then
+		printf 'gone\t%s\t%s\t%s\n' "$name" "${branch:-detached}" "${head:0:7}"
+		return 0
+	fi
+	last=$(last_activity "$w")
+	pids=$(pids_in "$w")
+	dirty=$(git --no-optional-locks -C "$w" status --porcelain | wc -l)
+	read -r behind ahead < <(git rev-list --left-right --count "origin/main...$head")
+	read -r lstate _ < <(lock_state "$lock")
+	if ((now - last < 1800)) || [ -n "$pids" ]; then
+		state=ACTIVE
+	fi
+	printf '%s\t%s\t%s\t%s\t+%s/-%s\tdirty %s\tlock %s\t%s ago%s\n' "$state" "$name" "${branch:-detached}" \
+		"${head:0:7}" "$ahead" "$behind" "$dirty" "$lstate" "$(ago $((now - last)))" "${pids:+$'\t'pids $pids}"
+}
+
+# running_line <path> <head>: for a throwaway worktree of scripts/mutate.sh, percommit.sh or
+# bench.sh (<dir>/<script>.XXXXXX/tree) a process works in, the run, its commit and processes.
+running_line() {
+	local pids
+	[[ $1 =~ /((mutate|percommit|bench)\.[^/]+)/tree$ ]] || return 0
+	pids=$(pids_in "$1")
+	[ -z "$pids" ] || printf 'RUNNING\t%s\t%s\tpids %s\n' "${BASH_REMATCH[1]}" "${2:0:7}" "$pids"
+}
+
 # consider <path> <head> <branch> <lock reason>
 consider() {
-	local w=$1 head=$2 branch=$3 lock=$4 name=${1##*/} pid start
+	local w=$1 head=$2 branch=$3 lock=$4 name=${1##*/} lstate pid pids
 	[[ $w == */.claude/worktrees/agent-* ]] && [ "$w" != "$here" ] || return 0
 	if [ "$named" != " " ] && [[ $named != *" $name "* ]]; then
 		return 0
 	fi
-	if [[ $lock =~ \(pid\ ([0-9]+)\ start\ ([0-9]+)\) ]]; then
-		pid=${BASH_REMATCH[1]} start=${BASH_REMATCH[2]}
-		if [[ $named != *" $name "* ]] && alive "$pid" "$start"; then
-			echo "keep    $w (locked by live pid $pid; name it to remove it)"
-			return 0
-		fi
-	elif [ -n "$lock" ]; then
+	read -r lstate pid < <(lock_state "$lock")
+	pids=$(pids_in "$w")
+	if [ "$lstate" = live ] && [[ $named != *" $name "* ]]; then
+		echo "keep    $w (locked by live pid $pid; name it to remove it)"
+		return 0
+	elif [ -n "$pids" ] && [[ $named != *" $name "* ]]; then
+		echo "keep    $w (pids $pids work in it; name it to remove it)"
+		return 0
+	elif [ "$lstate" = held ]; then
 		echo "keep    $w (locked: $lock)"
 		return 0
 	fi
@@ -71,15 +171,38 @@ consider() {
 	[ -z "$branch" ] || git branch -q -D "$branch"
 }
 
-w='' head='' branch='' lock=''
-while IFS= read -r line; do
-	case "$line" in
-	"worktree "*) w=${line#worktree } head='' branch='' lock='' ;;
-	"HEAD "*) head=${line#HEAD } ;;
-	"branch refs/heads/"*) branch=${line#branch refs/heads/} ;;
-	locked*) lock=${line#locked}; lock=${lock# }; lock=${lock:-locked} ;;
-	"") [ -z "$w" ] || consider "$w" "$head" "$branch" "$lock"; w='' ;;
-	esac
-done < <(git worktree list --porcelain; echo)
-[ "$force" = 1 ] && git worktree prune
+# worktrees: a line per worktree: its path, head, branch and lock reason, separated by $sep.
+sep=$'\x1f'
+worktrees() {
+	local line w='' head='' branch='' lock=''
+	while IFS= read -r line; do
+		case "$line" in
+		"worktree "*) w=${line#worktree } head='' branch='' lock='' ;;
+		"HEAD "*) head=${line#HEAD } ;;
+		"branch refs/heads/"*) branch=${line#branch refs/heads/} ;;
+		locked*) lock=${line#locked}; lock=${lock# }; lock=${lock:-locked} ;;
+		"") [ -z "$w" ] || printf '%s\n' "$w$sep$head$sep$branch$sep$lock"; w='' ;;
+		esac
+	done < <(git worktree list --porcelain; echo)
+}
+
+now=$(date +%s)
+# Each process's working directory: /proc/<pid><TAB><path>.
+procs=$(find /proc -mindepth 2 -maxdepth 2 -path '/proc/[0-9]*/cwd' -printf '%h\t%l\n' 2>/dev/null)
+case $mode in
+status)
+	while IFS=$sep read -r w head branch lock; do
+		status_line "$w" "$head" "$branch" "$lock"
+	done < <(worktrees) | column -t -s $'\t'
+	while IFS=$sep read -r w head _; do
+		running_line "$w" "$head"
+	done < <(worktrees) | column -t -s $'\t'
+	;;
+clean)
+	while IFS=$sep read -r w head branch lock; do
+		consider "$w" "$head" "$branch" "$lock"
+	done < <(worktrees)
+	[ "$force" = 0 ] || git worktree prune
+	;;
+esac
 exit 0
