@@ -151,7 +151,8 @@ type TargetOptions struct {
 
 // Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).
 // [Game.CastOptions] and [Game.ActivationOptions] return them whatever the moment, whether or not the player can cast the spell or activate the ability now,
-// so that a player can weigh what is out of reach, as [Game.Actions] lists it.
+// so that a player can weigh what is out of reach, as [Game.Actions] lists it. [Game.BlockOptions] answers only during the player's declaration of blockers:
+// blocks exist only against the attacks declared, so there is nothing to answer at another time.
 type Options struct {
 	Least, Most  int
 	MoreThanOnce bool

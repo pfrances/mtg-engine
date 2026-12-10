@@ -138,6 +138,23 @@ func TestRule802_2_EachAttackerAttacksAnOpponent(t *testing.T) {
 	}
 }
 
+// TestRule509_1_BlockersAreNotDeclaredInTheDeclareAttackersStep checks 508.1, 509.1: while the game waits on player 0 to declare attackers, a declaration of blockers
+// by player 0 is refused, and the game still waits on their attackers.
+func TestRule509_1_BlockersAreNotDeclaredInTheDeclareAttackersStep(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+
+	if err := g.DeclareBlockers(0, nil); !errors.Is(err, engine.ErrCantDeclareNow) {
+		t.Errorf("DeclareBlockers(0, nil) in the declare attackers step error = %v, want %v", err, engine.ErrCantDeclareNow)
+	}
+	if p, ok := g.DeclaringPlayer(); !ok || p != 0 || g.Step() != engine.StepDeclareAttackers {
+		t.Errorf("DeclaringPlayer() = %d, %t in step %v, want player 0 still declaring attackers", p, ok, g.Step())
+	}
+}
+
 // TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder checks 509.1, 802.4, 101.4: as the declare blockers step begins, each attacked player declares blockers in APNAP order,
 // before any player receives priority; the active player then receives priority (509.2).
 func TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder(t *testing.T) {

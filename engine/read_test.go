@@ -1,6 +1,6 @@
 package engine_test
 
-// The reads a consumer of the engine needs (#248): what an object is, whether a cost has X, and what a player can choose activating an ability.
+// The reads a consumer of the engine needs (#248): what an object is, whether a cost has X, and what a player can choose activating an ability or blocking.
 
 import (
 	"maps"
@@ -512,5 +512,36 @@ func TestActivationOptionsAreNoneButForAnActivatedAbilityOfAPermanent(t *testing
 	}
 	if o := g.ActivationOptions(0, drana, 0, engine.CastChoices{X: 2}); len(o.Modes) != 1 {
 		t.Errorf("ActivationOptions(0, Drana, 0) = %+v, want its one mode", o)
+	}
+}
+
+// TestBlockOptionsListTheBlocksThePlayerMayDeclare checks Game.BlockOptions (#248): player 0's Serra Angel and Grizzly Bears attack player 1, who controls Grizzly Bears,
+// Giant Spider and a tapped Hill Giant, and player 0's Hill Giant attacks player 2. Player 1 may block the Angel with the Spider, which has reach, and the Bears with either
+// untapped creature (509.1a-b), in the order of the attacks; the tapped Hill Giant blocks nothing (509.1a), the Bears no flier (702.9b), and none blocks the creature attacking
+// player 2 (802.4a). Before the declaration, and for player 2 while player 1 declares, there is none.
+func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	angel, attacker, other := engine.PutOntoBattlefield(g, 0, "Serra Angel"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	bears, spider, giant := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	engine.Tap(g, giant)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: angel, Defender: 1}, engine.Attack{Attacker: attacker, Defender: 1}, engine.Attack{Attacker: other, Defender: 2})
+
+	if got := g.BlockOptions(1); len(got) != 0 {
+		t.Errorf("BlockOptions(1) in the declare attackers step = %+v, want none: blockers are declared in the next step", got)
+	}
+	passAll(g)
+	if p, ok := g.DeclaringPlayer(); !ok || p != 1 || g.Step() != engine.StepDeclareBlockers {
+		t.Fatalf("DeclaringPlayer() = %d, %t in step %v, want player 1 declaring blockers", p, ok, g.Step())
+	}
+
+	want := []engine.Block{{Blocker: spider, Attacker: angel}, {Blocker: bears, Attacker: attacker}, {Blocker: spider, Attacker: attacker}}
+	if got := g.BlockOptions(1); !slices.Equal(got, want) {
+		t.Errorf("BlockOptions(1) = %+v, want %+v", got, want)
+	}
+	if got := g.BlockOptions(2); len(got) != 0 {
+		t.Errorf("BlockOptions(2) while player 1 declares = %+v, want none", got)
 	}
 }

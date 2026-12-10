@@ -869,7 +869,7 @@ func (a *agent) attacked(attacks []engine.Attack) {
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
 // A declaration that gives an attacker too few blockers, as one with menace, is refused, and the player blocks nothing.
 func (a *agent) declareBlockers(g *engine.Game, p engine.PlayerID) bool {
-	possible := engine.Blocks(g, p)
+	possible := g.BlockOptions(p)
 	var blocks []engine.Block
 	for _, i := range a.rng.Perm(len(possible)) {
 		b := possible[i]
