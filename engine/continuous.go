@@ -516,7 +516,7 @@ func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []lay
 		if !ok || !s.reads || m.layer() != l {
 			continue
 		}
-		before, after := g.readValues(a, s, table), g.readValues(a, s, hypothetical)
+		before, after := g.readValues(a, s, table, affected), g.readValues(a, s, hypothetical, affected)
 		for i := range affected {
 			if affected[i] && before[i] != after[i] {
 				return true
@@ -549,12 +549,15 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	return reach{true, affected}
 }
 
-// readValues returns by row of the table what the part reads for each object, as the table is: the power and toughness a [model.Dynamic] value gives.
-func (g *Game) readValues(e *layeredEffect, s setPT, table []layeredRow) []model.PT {
+// readValues returns by row of the table what the part reads for each object it applies to, the rows affected, as the table is: the power and toughness a [model.Dynamic] value gives.
+// The other rows are left zero, as nothing reads them, and a value may cost much to read: Harmonious Grovestrider's counts the lands on the battlefield each time.
+func (g *Game) readValues(e *layeredEffect, s setPT, table []layeredRow, affected []bool) []model.PT {
 	v := g.tableView(e, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
-		values[i] = s.pt.At(v, g.objectIn(r.id, *r.c, r.st))
+		if affected[i] {
+			values[i] = s.pt.At(v, g.objectIn(r.id, *r.c, r.st))
+		}
 	}
 	return values
 }
@@ -580,7 +583,7 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 		}
 		var read []model.PT
 		if s, ok := m.(setPT); ok && s.reads {
-			read = g.readValues(e, s, table)
+			read = g.readValues(e, s, table, affected)
 		}
 		for i := range target {
 			if !affected[i] {
