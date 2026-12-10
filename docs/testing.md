@@ -14,7 +14,7 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - A rule test is named after its rule: `TestRule704_5c_…`. A test of API behavior with no rule behind it gets a plain name and a comment citing the ADR, PR or issue that decided the behavior.
 - How to reach the code under test: `docs/go-style-guide/tests.md`.
 - Test games verify each act as it ends: the acts since the game was last kept are done again and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`).
-- Targeted and mutation runs use `go test -short`, which skips the whole-game simulation; `task check` runs it.
+- Targeted and mutation runs use `go test -short`, which skips the whole-game simulation (`task check` runs it), on the packages whose tests reach the changed code: `scripts/mutate.sh t.tsv -short ./engine` for an engine change, `./cards ./engine` for a card, `./model ./engine` for a model change. A package's tests reach a changed package when `go list -deps -test ./<package>` lists it.
 
 ## Mutation runs
 
