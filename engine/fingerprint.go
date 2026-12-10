@@ -42,7 +42,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.num(g.simultaneousDepth)
 	w.num(g.triggerings)
 	w.num(g.effectsMade)
-	w.num(g.clock)
+	w.num(int(g.clock))
 	w.flag(g.resolving)
 	w.flag(g.unsettled)
 	for _, kinds := range g.triggerKinds {
@@ -260,12 +260,12 @@ func (w *writer) object(id ObjectID, o *object) {
 	w.open()
 	for _, s := range o.keywordStamps {
 		w.num(int(s.kind))
-		w.num(s.at)
+		w.num(int(s.at))
 	}
 	w.close()
 	w.flag(o.stayedOutOfCommandZone)
 	w.num(o.enteredTurn)
-	w.num(o.timestamp)
+	w.num(int(o.timestamp))
 	w.characteristics(o.lastKnown)
 	w.num(int(o.attachedTo))
 	w.num(o.turnedOver)
@@ -711,7 +711,7 @@ func (w *writer) delayed(d *delayedTriggeredAbility) {
 func (w *writer) effect(e *effect) {
 	w.seenBy(e.source, e.you)
 	w.num(int(e.id))
-	w.num(e.timestamp)
+	w.num(int(e.timestamp))
 	w.num(int(e.source))
 	w.num(int(e.you))
 	ints(w, e.objects)

@@ -88,8 +88,8 @@ func (g *Game) attach(id, to ObjectID) bool {
 		return false
 	}
 	defer g.changingLayers()()
-	g.clock++
-	o.attachedTo, o.timestamp = to, g.clock
+	o.attachedTo = to
+	g.restamp(id)
 	return true
 }
 
@@ -132,10 +132,10 @@ func (v *view) canBeAttachedAs(c *characteristics, types TypeSet, to ObjectID) b
 // the stack, as it is, until it ends: bestow's Aura (702.103b). It affects that row only, so it has started, as a resolution's. The card's alternative cost
 // holds the effect, so that its enchant ability is the same filter in every table of the layers.
 // A keyword counter's effect is another that affects its object alone ([object.keywordCounterEffects]).
-func becoming(p *parts, timestamp, row, rows int) layeredEffect {
+func becoming(p *parts, at timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
-	return layeredEffect{stamp: stamp{at: timestamp, made: true}, source: row, parts: p, started: true, exists: true, affected: affected}
+	return layeredEffect{stamp: madeStamp(at), source: row, parts: p, started: true, exists: true, affected: affected}
 }
 
 // attachingAsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,

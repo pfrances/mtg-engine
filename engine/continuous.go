@@ -15,7 +15,7 @@ type effectID int
 // A closure in it captures nothing that varies between resolutions: what one resolution works out is in its objects and in the scopes of its rules.
 type effect struct {
 	id        effectID
-	timestamp int // its timestamp (613.7b)
+	timestamp timestamp // its timestamp (613.7b)
 	source    ObjectID
 	// you is the player its text calls "you" (109.5): the controller of what created it.
 	you PlayerID
@@ -94,8 +94,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 		return
 	}
 	g.effectsMade++
-	g.clock++
-	e.id, e.timestamp = effectID(g.effectsMade), g.clock
+	e.id, e.timestamp = effectID(g.effectsMade), g.tick()
 	defer g.changingLayers()()
 	g.effects = append(g.effects, e)
 }
@@ -302,39 +301,6 @@ type layeredEffect struct {
 	seen *reach
 }
 
-// stamp is an effect's place in the order its layer applies the effects in (613.7). The effects of characteristic-defining abilities apply first (613.3, 613.4a),
-// then the others by timestamp, then, for a static ability's effect, by the timestamp of the effect that granted the ability, 0 if it is printed. A static ability's effect
-// has its object's timestamp, or the grant's if that is later (613.7a), so that an object's own static abilities apply before those granted to it at the same timestamp,
-// which apply in the order they were granted, as their relative order remains (613.7a). At equal values, a static ability's effect applies before what its object's
-// cast made it and its keyword counters, and two effects in the order they are generated, which is the order printed for an object's own static abilities (a stable sort).
-type stamp struct {
-	// cda reports whether the effect is a characteristic-defining ability's (604.3).
-	cda           bool
-	at, grantedAt int
-	// made reports whether the effect is what its object's cast or copy made it, or one of its keyword counters, rather than a static ability's.
-	made bool
-}
-
-// compare orders the stamps as their effects apply: a negative number if a's applies first.
-func (a stamp) compare(b stamp) int {
-	return cmp.Or(firstIf(a.cda, b.cda), cmp.Compare(a.at, b.at), cmp.Compare(a.grantedAt, b.grantedAt), firstIf(!a.made, !b.made))
-}
-
-// firstIf orders two effects by a property that the one that has it applies first with: a negative number if only a has it.
-func firstIf(a, b bool) int {
-	switch {
-	case a == b:
-		return 0
-	case a:
-		return -1
-	default:
-		return 1
-	}
-}
-
-// byStamp orders the effects as their layers apply them (613.7).
-func byStamp(a, b layeredEffect) int { return a.stamp.compare(b.stamp) }
-
 // layeredEffects returns the effects that apply to the table that come from no ability, in timestamp order (613.7): those of resolutions, and each row's own that its state
 // generates, what its cast made it (702.103b), what it copies (707.5), and its keyword counters (613.1f). Those of static abilities are added once layer 1 has applied ([Game.addStatics]).
 func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
@@ -346,7 +312,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		for j, r := range table {
 			affected[j] = slices.Contains(e.objects, r.id)
 		}
-		effects = append(effects, layeredEffect{stamp: stamp{at: e.timestamp}, parts: &e.parts, source: -1, you: e.you, effect: e.id, started: true, exists: true, affected: affected})
+		effects = append(effects, layeredEffect{stamp: effectStamp(e.timestamp), parts: &e.parts, source: -1, you: e.you, effect: e.id, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
 		o := &g.objects[r.id]
@@ -383,7 +349,7 @@ func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bo
 			if len(s.effect.parts.mods) == 0 || slices.ContainsFunc(effects, func(e layeredEffect) bool { return e.source == i && e.key == h.key }) {
 				continue
 			}
-			at := stamp{cda: s.cda, at: max(o.timestamp, h.grantedAt), grantedAt: h.grantedAt}
+			at := staticStamp(o.timestamp, h.grantedAt, s.cda)
 			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.key, parts: &s.effect.parts, objects: s.effect.objects})
 		}
 	}
