@@ -17,7 +17,7 @@ You design and build one change of the rules engine, from the brief, on your bra
 
 ## Done
 
-The patch is done when `scripts/percommit.sh origin/main..HEAD` passes on every commit, the mutation table has no unexplained survivor, and the docs the change touches are true.
+The patch is done when `scripts/percommit.sh origin/main..HEAD` passes on every commit, the mutation table has no unexplained survivor, each doc, comment or test name the change makes false is fixed, and `git log -p origin/main..HEAD`, read commit by commit as `reviewer-standards` will, shows no commit rewriting lines an earlier one added.
 
 The report gives the branch, the tip, and the paths of the design, the mutation table with its results, and the benchmark numbers when run.
 
