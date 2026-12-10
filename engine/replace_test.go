@@ -29,7 +29,7 @@ func leyline() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testLeyline, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text:    "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead.",
 				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
 				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
@@ -48,7 +48,7 @@ func leylineOfTheVoid() *model.OracleCard {
 		Oracle: "If this card is in your opening hand, you may begin the game with it on the battlefield.\n" +
 			"If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text: "If a card would be put into an opponent's graveyard from anywhere, exile it instead.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					o := v.Object(m.Object)
@@ -72,7 +72,7 @@ func dauthiVoidwalker() *model.OracleCard {
 			"If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.\n" +
 			"{T}, Sacrifice this creature: Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost.",
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text: "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					o := v.Object(m.Object)
@@ -92,7 +92,7 @@ func unexiler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testUnexiler, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text:    "If a card would be put into exile from anywhere, put it into its owner's graveyard instead.",
 				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneExile },
 				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
@@ -109,7 +109,7 @@ func usurper() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testUsurper, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text: "Creatures enter under your control.",
 				Kind: model.ReplacementKindControl,
 				Applies: func(v model.View, m model.ProposedMove) bool {
@@ -129,7 +129,7 @@ func gatekeeper() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testGatekeeper, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text: "Creatures your opponents would control enter tapped.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.To == model.ZoneBattlefield && model.AnOpponent().Matches(v, m.Controller) && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
@@ -156,7 +156,7 @@ func exiler() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: testExiler, Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text: "If a creature would die, exile it instead.",
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard && v.Object(m.Object).Types.Has(model.CardTypeCreature)

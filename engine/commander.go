@@ -185,8 +185,8 @@ func (g *Game) commandersToReturn() []ObjectID {
 // may be put into the command zone instead.
 // TODO(903.9b): it gets one opportunity at an event, as 614.5 has it; the exception 903.9b makes to that rule matters once a replacement can send
 // a commander whose owner declined to a hand or library again.
-func commandZoneInstead() model.Replacement {
-	return model.Replacement{
+func commandZoneInstead() model.Replacement[model.ProposedMove] {
+	return model.Replacement[model.ProposedMove]{
 		Text:    "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneHand || m.To == zoneLibrary },
 		Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {

@@ -6,7 +6,7 @@ func tekuthalInquiryDominus() *model.OracleCard {
 	return model.Permanent(face("Tekuthal, Inquiry Dominus", model.CopiableValues{
 		Keywords: keywords(model.KeywordFlying),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.ProliferateReplacement{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedProliferate]{
 				Text:    "If you would proliferate, proliferate twice instead.",
 				Applies: func(v model.View, e model.ProposedProliferate) bool { return e.Player == v.You() },
 				Modify: func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate {

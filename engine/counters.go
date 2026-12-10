@@ -50,16 +50,6 @@ func (g *Game) putCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
 	g.putCounters(model.ProposedCounters{Putter: putter, Object: id, Counters: c})
 }
 
-// counterReplacement returns the replacement effect as one that watches for counters put (122.6); ok is false for another.
-func counterReplacement(r model.ReplacementEffect) (e model.EventReplacement[model.ProposedCounters], ok bool) {
-	switch r := r.(type) {
-	case model.CounterReplacement:
-		return model.EventReplacement[model.ProposedCounters](r), true
-	case model.Replacement, model.ProliferateReplacement:
-	}
-	return e, false
-}
-
 // giveCounters has the putter give the player the counters (122.6), through the replacement effects that apply to it (614.1a).
 // It is the one path of counters a player gets: [Game.addPlayerCounters] is the step it ends in.
 func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
@@ -73,14 +63,7 @@ func (g *Game) putCounters(p model.ProposedCounters) {
 	if p.Counters = g.puttable(p); p.Counters.IsZero() {
 		return
 	}
-	rs := staticEventReplacements(g, counterReplacement)
-	if len(rs) > 0 {
-		player := p.Player
-		if p.Object != 0 {
-			player = g.controller(p.Object)
-		}
-		p = replaceEvent(g, p, rs, player, p.Object)
-	}
+	p = replace(g, p, staticReplacements[model.ProposedCounters](g))
 	for kind, n := range p.Counters.All() {
 		if p.Object != 0 {
 			g.addCounters(p.Object, kind, n)

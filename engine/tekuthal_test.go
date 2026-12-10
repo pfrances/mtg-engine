@@ -41,6 +41,42 @@ func TestRule701_34a_TekuthalMakesItsControllerProliferateTwice(t *testing.T) {
 	}
 }
 
+// TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements checks 616.1, 701.34: player 1 controls Tekuthal, Inquiry Dominus and Chameleon, Master of Disguise
+// entered as a copy of it, so two replacement effects apply to their proliferating: player 1, the affected player, chooses the order, and they proliferate four times.
+func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *testing.T) {
+	t.Parallel()
+
+	var original engine.ObjectID
+	var asked []engine.Choice
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		switch c.Purpose.Action { //nolint:exhaustive // the other choices are DefaultChooser's
+		case model.ActionCopy:
+			return indexes(c, original)
+		case model.ActionApplyReplacement:
+			asked = append(asked, c)
+			return []int{0}
+		}
+		return nil
+	}})
+	engine.PutOntoBattlefield(g, 1, atraxa)
+	original = engine.PutOntoBattlefield(g, 1, tekuthal)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustCastWithFloatingMana(t, g, 1, chameleon, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 2, engine.StepEnd)
+
+	passAll(g) // Atraxa's ability proliferates, four times
+
+	if len(asked) != 1 || asked[0].Player != 1 || len(asked[0].Options) != 2 {
+		t.Fatalf("replacement choices = %+v, want one between two, made by player 1", asked)
+	}
+	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 5 {
+		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 5", got)
+	}
+}
+
 // TestRule701_34a_EachProliferatingMakesItsOwnChoices checks 701.34a: the two proliferating Tekuthal makes are two actions, each with its own choice among what has a counter then:
 // the first chooses nothing, the second chooses the permanent, which gets one more counter only.
 func TestRule701_34a_EachProliferatingMakesItsOwnChoices(t *testing.T) {

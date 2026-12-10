@@ -76,7 +76,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	}
 	replacements := make([]model.ScopedReplacement, len(c.Replacements))
 	for i, r := range c.Replacements {
-		rep, ok := r.Effect.(model.Replacement)
+		rep, ok := r.Effect.(model.Replacement[model.ProposedMove])
 		switch {
 		case r.Effect == nil:
 			panic("a resolution's replacement effect that is none") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves

@@ -110,7 +110,7 @@ func (f *face) build(v model.CopiableValues) {
 		if s.zones.Has(zoneBattlefield) {
 			f.grantsTriggers |= s.effect.parts.grantsTriggers
 		}
-		f.watchesItself = f.watchesItself || slices.ContainsFunc(s.replacements, watchesItself)
+		f.watchesItself = f.watchesItself || slices.ContainsFunc(s.replacements, model.ReplacementEffect.WatchesItself)
 	}
 	f.becomes = make([]*parts, len(v.AlternativeCosts))
 	for i, a := range v.AlternativeCosts {

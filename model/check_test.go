@@ -57,7 +57,7 @@ func rulesMod(m model.RulesMod) []model.Ability {
 }
 
 // watchingItself returns the replacement effect as one that watches its own object's zone changes only.
-func watchingItself(r model.Replacement) model.Replacement {
+func watchingItself(r model.Replacement[model.ProposedMove]) model.Replacement[model.ProposedMove] {
 	r.This = true
 	return r
 }
@@ -537,7 +537,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	t.Parallel()
 
-	ordinary := model.Replacement{
+	ordinary := model.Replacement[model.ProposedMove]{
 		Text:    "If a card would be put into a graveyard, exile it instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
 		Modify:  func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
@@ -548,13 +548,13 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	untold.Text = ""
 	tests := []struct {
 		name    string
-		r       model.Replacement
+		r       model.Replacement[model.ProposedMove]
 		wantErr bool
 	}{
 		{name: "ordinary", r: ordinary},
 		{name: "self_replacement", r: self, wantErr: true},
 		{name: "no_text", r: untold, wantErr: true},
-		{name: "no_functions", r: model.Replacement{Text: "Test text."}, wantErr: true},
+		{name: "no_functions", r: model.Replacement[model.ProposedMove]{Text: "Test text."}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -572,16 +572,17 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	}
 }
 
-// TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts checks 614.1: a replacement effect of counters put or of proliferating needs its text, what it applies to and what it does.
+// TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts checks 614.1, 616.1b-d: a replacement effect of counters put or of proliferating needs its text, what it applies to and what it does;
+// it can't be of the kinds of 616.1b-d, which modify how an object enters the battlefield, and one of an event that affects a player only can't watch its own object's events.
 func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	t.Parallel()
 
-	counters := model.EventReplacement[model.ProposedCounters]{
+	counters := model.Replacement[model.ProposedCounters]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedCounters) bool { return true },
 		Modify:  func(_ model.View, e model.ProposedCounters) model.ProposedCounters { return e },
 	}
-	proliferate := model.EventReplacement[model.ProposedProliferate]{
+	proliferate := model.Replacement[model.ProposedProliferate]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedProliferate) bool { return true },
 		Modify:  func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate { return e },
@@ -590,19 +591,28 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	noText.Text, noApplies.Applies, noModify.Modify = "", nil, nil
 	noTextP, noAppliesP, noModifyP := proliferate, proliferate, proliferate
 	noTextP.Text, noAppliesP.Applies, noModifyP.Modify = "", nil, nil
+	control, copying, backFaceUp, ownCounters := counters, counters, proliferate, counters
+	control.Kind, copying.Kind, backFaceUp.Kind, ownCounters.This = model.ReplacementKindControl, model.ReplacementKindCopy, model.ReplacementKindBackFaceUp, true
+	ownProliferate := proliferate
+	ownProliferate.This = true
 	tests := []struct {
 		name    string
 		ability model.Ability
 		wantErr bool
 	}{
-		{name: "counters", ability: replacing(model.CounterReplacement(counters))},
-		{name: "proliferate", ability: replacing(model.ProliferateReplacement(proliferate))},
-		{name: "counters_no_text", ability: replacing(model.CounterReplacement(noText)), wantErr: true},
-		{name: "counters_no_applies", ability: replacing(model.CounterReplacement(noApplies)), wantErr: true},
-		{name: "counters_no_modify", ability: replacing(model.CounterReplacement(noModify)), wantErr: true},
-		{name: "proliferate_no_text", ability: replacing(model.ProliferateReplacement(noTextP)), wantErr: true},
-		{name: "proliferate_no_applies", ability: replacing(model.ProliferateReplacement(noAppliesP)), wantErr: true},
-		{name: "proliferate_no_modify", ability: replacing(model.ProliferateReplacement(noModifyP)), wantErr: true},
+		{name: "counters", ability: replacing(counters)},
+		{name: "proliferate", ability: replacing(proliferate)},
+		{name: "counters_no_text", ability: replacing(noText), wantErr: true},
+		{name: "counters_no_applies", ability: replacing(noApplies), wantErr: true},
+		{name: "counters_no_modify", ability: replacing(noModify), wantErr: true},
+		{name: "proliferate_no_text", ability: replacing(noTextP), wantErr: true},
+		{name: "proliferate_no_applies", ability: replacing(noAppliesP), wantErr: true},
+		{name: "proliferate_no_modify", ability: replacing(noModifyP), wantErr: true},
+		{name: "counters_of_its_own_permanent", ability: replacing(ownCounters)},
+		{name: "counters_changing_control", ability: replacing(control), wantErr: true},
+		{name: "counters_as_a_copy", ability: replacing(copying), wantErr: true},
+		{name: "proliferate_back_face_up", ability: replacing(backFaceUp), wantErr: true},
+		{name: "proliferate_of_its_own_object", ability: replacing(ownProliferate), wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -744,7 +754,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
 	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
 	setPT := []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
-	others := model.Replacement{
+	others := model.Replacement[model.ProposedMove]{
 		Text:    "If a card would be put into a graveyard, exile it instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
 		Modify:  func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },

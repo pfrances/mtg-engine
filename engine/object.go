@@ -62,7 +62,7 @@ type castRecord struct {
 	// lifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	lifeSymbols int
 	// replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
-	replacements []replacementOf
+	replacements []replacementOf[model.ProposedMove]
 }
 
 // object is an object in the game (109.1), indexed by its ID in [Game.objects].
@@ -719,7 +719,7 @@ type zoneMove struct {
 	ofPhasedOut bool
 }
 
-// move makes the zone change, as the replacement effects that apply to it make it ([Game.replace]), and returns what really happened (400.7): the object that left,
+// move makes the zone change, as the replacement effects that apply to it make it ([replace]), and returns what really happened (400.7): the object that left,
 // the new object it became, the zone it came from, and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put
 // into a graveyard from anywhere, exile it instead", or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a).
 // Every zone change goes through it; an object that ceases to exist without moving goes through [Game.removeObject].
@@ -742,7 +742,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
 	}
 	p := model.ProposedMove{Object: id, From: seen, To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
-	g.replace(&p, g.replacements(m))
+	p = replace(g, p, g.replacements(m))
 	to := p.To
 	m.enters.zone, m.enters.controller = to, p.Controller
 	if to != zoneBattlefield && to != zoneStack {
