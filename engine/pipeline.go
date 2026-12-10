@@ -179,6 +179,7 @@ type castingRules struct {
 // It pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), the battlefield cached,
 // per op: BenchmarkActionsUnderDressDown went from ~397 µs, 801,919 B and 1,404 allocs to ~222 µs, 426,636 B and 1,156 allocs;
 // BenchmarkCastSpellUnderDressDown from ~88 µs, 196,034 B and 282 allocs to ~49 µs, 119,265 B and 178 allocs.
+// Reading the forms the card may be cast in once too took BenchmarkActionsMidGame (-benchtime 8x -cpu 1) from 645 to 615 allocs/op.
 type castCtx struct {
 	p  PlayerID
 	id ObjectID
@@ -186,6 +187,9 @@ type castCtx struct {
 	// shared is the rules of the effects in force, whichever card they cover: [Game.Actions] collects them once for every card it asks about; nil until read, for a call that asks about one.
 	shared *castingRules
 	spells []spellAs
+	// forms are the forms the card may be cast in ([Game.spellForms]), once formsRead reports they were read.
+	forms     []model.Form
+	formsRead bool
 	// modes and targets are those the player chose (601.2b-c), which the legality check and the total cost read (601.2e-f);
 	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
 	modes   []int
@@ -416,8 +420,13 @@ func (g *Game) formsFrom(id ObjectID) []model.Form {
 
 // spellForms returns the forms the card may be cast in from the zone it is in, as [Game.formsFrom] does, but for those that are lands:
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
+// They are read once for the context, which [Game.canBegin] and [Game.castCandidates] both ask.
 func (g *Game) spellForms(cc *castCtx) []model.Form {
-	return slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).types.Has(CardTypeLand) })
+	if !cc.formsRead {
+		cc.forms = slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).types.Has(CardTypeLand) })
+		cc.formsRead = true
+	}
+	return cc.forms
 }
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
