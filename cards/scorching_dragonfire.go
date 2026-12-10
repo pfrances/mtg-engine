@@ -15,7 +15,7 @@ func scorchingDragonfire() *model.OracleCard {
 					Applies: func(_ model.View, m model.ProposedMove) bool {
 						return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard
 					},
-					Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+					Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
 				}}}})
 			})},
 		},

@@ -5,8 +5,6 @@ package model
 //   - 614.12: which replacements apply to a permanent entering, and how, depends on the permanent as it would exist on the battlefield, with the
 //     replacements applied so far, its own static abilities and the continuous effects that would apply to it. The engine reads only the face it enters as,
 //     not that object in layers: it would need a layer table of the battlefield with the object added as the permanent it would be, which it can't compute yet.
-//   - 614.12a: a replacement that modifies how a permanent enters and requires a choice ("As this enters, you may pay 3 life. If you don't, it enters tapped"):
-//     Modify reads a [View], which asks no player anything; it would take a [Ctx]-like argument that can choose and pay (#161).
 //   - 614.16: a token enters the battlefield through a zone change from no zone; creating it is not an event of its own, which a replacement could watch for.
 //   - Destroying (701.8, regeneration 614.8), dealing damage (614.2, 615), drawing (614.11) and skipping (614.10) are events other replacements watch for:
 //     each is a type of [Proposed] to add (#107).
@@ -19,12 +17,13 @@ package model
 //
 // Applies and Modify read the game from the source of the effect, for its controller (109.5): the card's own source is itself, a permanent's
 // static ability's is the permanent, a permission's is what has the permission, a resolution's is the spell or ability that resolved. They are deterministic and keep no state, as a resolution's effect is.
+// Modify may also have a player make a choice or a payment as it applies ([Replacing]); Applies chooses nothing.
 type Replacement[E Proposed] struct {
 	// Text is the text of the effect, which its controller, or the player who chooses the one to apply (616.1), is shown.
 	Text    string
 	Kind    ReplacementKind
 	Applies func(v View, e E) bool
-	Modify  func(v View, e E) E
+	Modify  func(r Replacing, e E) E
 	// May is what its controller chooses whether to do as the effect would apply, for an optional one ("may ... instead"): one they decline leaves the event as it is.
 	// The zero value is an effect that applies whenever it can.
 	May Action
@@ -38,6 +37,15 @@ func (Replacement[E]) isReplacementEffect() {}
 
 // WatchesItself reports whether it watches for the events of its own object only (This).
 func (r Replacement[E]) WatchesItself() bool { return r.This }
+
+// Replacing is the game as a replacement effect sees it as it modifies an event (614.6): from its source, for its controller, as a [View] does,
+// with the choices and payments the effect has a player make as it applies. One that modifies how a permanent enters has them made before it enters (614.12a):
+// "As this land enters, you may pay 3 life. If you don't, it enters tapped." The choices are about the object the event affects.
+type Replacing interface {
+	View
+	// MayPayLife has the player pay n life if they choose to, and reports whether they do, as [Ctx.MayPayLife] does: they can't if they have less (119.4), or can't lose life (119.8).
+	MayPayLife(p PlayerID, n int) bool
+}
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
@@ -141,7 +149,7 @@ func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)
 		Text:    text,
 		Kind:    ReplacementKindCopy,
 		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
-		Modify: func(_ View, m ProposedMove) ProposedMove {
+		Modify: func(_ Replacing, m ProposedMove) ProposedMove {
 			m.AsCopy = as
 			return m
 		},
@@ -154,7 +162,7 @@ func ExileInsteadOfGraveyard() Static {
 	return itsOwn(EveryZone, Replacement[ProposedMove]{
 		Text:    "If this would be put into a graveyard from anywhere, exile it instead.",
 		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneGraveyard },
-		Modify: func(_ View, m ProposedMove) ProposedMove {
+		Modify: func(_ Replacing, m ProposedMove) ProposedMove {
 			m.To = ZoneExile
 			return m
 		},
@@ -184,11 +192,27 @@ func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replace
 		Applies: func(v View, m ProposedMove) bool {
 			return m.To == ZoneBattlefield && !m.Tapped && (unless == nil || !unless(v, m))
 		},
-		Modify: func(_ View, m ProposedMove) ProposedMove {
+		Modify: func(_ Replacing, m ProposedMove) ProposedMove {
 			m.Tapped = true
 			return m
 		},
 	}
+}
+
+// EntersTappedUnlessYouPayLife returns "As [this permanent] enters, you may pay [n] life. If you don't, it enters tapped" (614.1c), a card's own ability, as a shock land's,
+// with its text: the player it would enter under the control of chooses as it enters whether to pay, before it enters (614.12a). It applies to one entering tapped anyway too,
+// as Farseek puts a land: the player may still pay.
+func EntersTappedUnlessYouPayLife(text string, n int) Static {
+	return itsOwn(0, Replacement[ProposedMove]{
+		Text:    text,
+		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield },
+		Modify: func(r Replacing, m ProposedMove) ProposedMove {
+			if !r.MayPayLife(m.Controller, n) {
+				m.Tapped = true
+			}
+			return m
+		},
+	})
 }
 
 // itsOwn returns the static ability of an object that generates the replacement effect, which watches for that object's zone changes only (113.6b, 113.6h),

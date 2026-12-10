@@ -54,7 +54,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 	exile := model.Replacement[model.ProposedMove]{
 		Text:    "If a spell cast this way would be put into a graveyard, exile it instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneGraveyard },
-		Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+		Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 			m.To = zoneExile
 			return m
 		},
@@ -182,25 +182,28 @@ func (g *Game) beforeEvent() *beforeEvent {
 	return b
 }
 
-// replace applies the replacement effects to the event that would happen (614.6), and returns it as it now would, in the order of 616.1 ([replacing]).
-// [replacing] is the one replacement process, whatever the event: [replaceAll] steps it for the events that happen at once, and so for a lone one.
-//
-// TODO(614.12a): a replacement that requires a choice as a permanent enters, such as paying life, would have Modify make it, which it can't through a View (#161).
+// replace applies the replacement effects to the event that would happen (614.6), and returns it as it now would, in the order of 616.1 ([replacementProcess]).
+// [replacementProcess] is the one replacement process, whatever the event: [replaceAll] steps it for the events that happen at once, and so for a lone one.
 func replace[E model.Proposed](g *Game, e E, rs []replacementOf[E]) E {
 	if len(rs) == 0 {
 		return e
 	}
-	one := [1]replacing[E]{newReplacing(e, rs)}
+	one := [1]replacementProcess[E]{newReplacementProcess(e, rs)}
 	replaceAll(g, one[:])
 	return one[0].e
 }
 
 // replaceAll applies the replacement effects to the events that happen at once, each event to its own (614.6): one per object or player an action affects at once,
-// as a spell that returns every creature to its owner's hand moves each, or a proliferating puts counters on each. The choices players make for them at the same time
-// are made in APNAP order (616.1, 101.4): the next choice is always one of the earliest player in that order who has one to make, so that a choice that has an earlier
-// player make one gives them the next (101.4d). A player who has choices for several events makes them in the order of the events: 101.4c lets the player choose that order,
-// which the engine fixes, as one player's choices for separate events don't depend on each other.
-func replaceAll[E model.Proposed](g *Game, rs []replacing[E]) {
+// as a spell that returns every creature to its owner's hand moves each, or a proliferating puts counters on each. The choices of which effect applies next, and of whether
+// an optional one does, that players make for them at the same time are made in APNAP order (616.1, 101.4): the next such choice is always one of the earliest player in that
+// order who has one to make, so that a choice that has an earlier player make one gives them the next (101.4d). A player who has choices for several events makes them
+// in the order of the events: 101.4c lets the player choose that order, which the engine fixes, as one player's choices for separate events don't depend on each other.
+//
+// The choices an effect's Modify makes as it applies (614.12a: paying life as a land enters, what a permanent enters as a copy of) are made as it applies, in the order of the events.
+// No batch reaches it with those of several players: no caller of [Game.moveAll] puts permanents onto the battlefield, the actions that put those of several players
+// move them one at a time in APNAP order ([resolution.putOntoBattlefieldUnderEach]), and no replacement of counters put chooses in Modify.
+// TODO(101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
+func replaceAll[E model.Proposed](g *Game, rs []replacementProcess[E]) {
 	for i := range rs {
 		rs[i].next(g)
 	}
@@ -219,14 +222,14 @@ func replaceAll[E model.Proposed](g *Game, rs []replacing[E]) {
 	}
 }
 
-// replacing is the replacement of one event under way, in the order of 616.1: of the effects that apply, a self-replacement effect first (616.1a), then one that changes
+// replacementProcess is the replacement of one event under way, in the order of 616.1: of the effects that apply, a self-replacement effect first (616.1a), then one that changes
 // under whose control the object enters (616.1b), one that has it enter as a copy (616.1c), one that has it enter with its back face up (616.1d), then any other (616.1e).
 // The affected object's controller, or its owner if it has no controller, or the affected player ([model.Proposed]) chooses among those of the first step that has some (616.1);
 // [Game.controller] returns the owner of a card that is neither a spell nor a permanent (108.4a). An optional one's controller then chooses whether it applies; one they decline
 // leaves the event as it is. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2), each one applied once at most (614.5).
 //
-// It goes on by itself until a player has a choice to make ([replacing.next]), which [replacing.choose] has them make: [replaceAll] interleaves the choices of several events.
-type replacing[E model.Proposed] struct {
+// It goes on by itself until a player has a choice to make ([replacementProcess.next]), which [replacementProcess.choose] has them make: [replaceAll] interleaves the choices of several events.
+type replacementProcess[E model.Proposed] struct {
 	e       E // the event as the effects applied so far have modified it
 	rs      []replacementOf[E]
 	applied []bool // the effects that have had their opportunity to apply (614.5)
@@ -237,13 +240,13 @@ type replacing[E model.Proposed] struct {
 	waits    bool // a choice is to be made, by the chooser
 }
 
-// newReplacing starts the replacement of the event by the effects that may apply to it.
-func newReplacing[E model.Proposed](e E, rs []replacementOf[E]) replacing[E] {
-	return replacing[E]{e: e, rs: rs, applied: make([]bool, len(rs))}
+// newReplacementProcess starts the replacement of the event by the effects that may apply to it.
+func newReplacementProcess[E model.Proposed](e E, rs []replacementOf[E]) replacementProcess[E] {
+	return replacementProcess[E]{e: e, rs: rs, applied: make([]bool, len(rs))}
 }
 
 // next applies the effects that apply without a choice until the event waits for one, which sets waits and the chooser, or none is left to apply.
-func (r *replacing[E]) next(g *Game) {
+func (r *replacementProcess[E]) next(g *Game) {
 	for !r.optional {
 		r.among = r.applicable(g, r.among[:0])
 		switch len(r.among) {
@@ -266,7 +269,7 @@ func (r *replacing[E]) next(g *Game) {
 }
 
 // applicable appends to among, by index, the effects that haven't had their opportunity and apply to the event as it is now, of the first step of 616.1 that has some.
-func (r *replacing[E]) applicable(g *Game, among []int) []int {
+func (r *replacementProcess[E]) applicable(g *Game, among []int) []int {
 	step := 0
 	for i := range r.rs {
 		if r.applied[i] || !r.rs[i].r.Applies(g.view(r.rs[i].source, r.rs[i].you), r.e) {
@@ -283,7 +286,7 @@ func (r *replacing[E]) applicable(g *Game, among []int) []int {
 }
 
 // choose has the chooser make the choice the event waits for: which effect applies next, or whether the optional one does.
-func (r *replacing[E]) choose(g *Game) {
+func (r *replacementProcess[E]) choose(g *Game) {
 	affected, _ := r.e.Affected()
 	i := r.among[0]
 	if r.optional {
@@ -308,7 +311,7 @@ func chooseReplacement[E model.Proposed](g *Game, chooser PlayerID, affected Obj
 }
 
 // offer gives the effect its one opportunity to apply to the event (614.5): it applies, unless it is optional, whose controller is then to choose whether it does.
-func (r *replacing[E]) offer(g *Game, i int) {
+func (r *replacementProcess[E]) offer(g *Game, i int) {
 	r.applied[i] = true
 	if r.rs[i].r.May != 0 {
 		r.among, r.optional = append(r.among[:0], i), true
@@ -317,10 +320,23 @@ func (r *replacing[E]) offer(g *Game, i int) {
 	r.modify(g, i)
 }
 
-// modify applies the effect to the event (614.6).
-func (r *replacing[E]) modify(g *Game, i int) {
-	r.e = r.rs[i].r.Modify(g.view(r.rs[i].source, r.rs[i].you), r.e)
+// modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a).
+func (r *replacementProcess[E]) modify(g *Game, i int) {
+	affected, _ := r.e.Affected()
+	r.e = r.rs[i].r.Modify(&applying{view: g.viewValue(r.rs[i].source, r.rs[i].you), affected: affected}, r.e)
 }
+
+// applying is the game as a replacement effect sees it as it modifies an event ([model.Replacing]): a view from its source for its controller, and the choices it has players make,
+// about the affected object, 0 for an event that affects a player.
+type applying struct {
+	view
+
+	affected ObjectID
+}
+
+var _ model.Replacing = (*applying)(nil)
+
+func (a *applying) MayPayLife(p PlayerID, n int) bool { return a.g.mayPayLife(p, n, a.affected) }
 
 // appendOwn appends to the replacement effects of type E those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own events only,
 // an object with the characteristics, controlled by you.

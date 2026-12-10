@@ -25,7 +25,7 @@ func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *te
 		{"a replacement effect beside a cost effect", func(engine.ObjectID) model.Continuous {
 			return model.Continuous{
 				Rules:        []model.ScopedRulesMod{{Mod: model.CostLess(1, func(model.View, model.Casting) bool { return true })}},
-				Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{Text: "A replacement.", Applies: func(model.View, model.ProposedMove) bool { return true }, Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove { return m }}}},
+				Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{Text: "A replacement.", Applies: func(model.View, model.ProposedMove) bool { return true }, Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { return m }}}},
 			}
 		}},
 		{"a rule nothing uses up", func(target engine.ObjectID) model.Continuous {

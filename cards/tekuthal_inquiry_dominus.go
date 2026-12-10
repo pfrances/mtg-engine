@@ -9,7 +9,7 @@ func tekuthalInquiryDominus() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedProliferate]{
 				Text:    "If you would proliferate, proliferate twice instead.",
 				Applies: func(v model.View, e model.ProposedProliferate) bool { return e.Player == v.You() },
-				Modify: func(_ model.View, e model.ProposedProliferate) model.ProposedProliferate {
+				Modify: func(_ model.Replacing, e model.ProposedProliferate) model.ProposedProliferate {
 					e.Times *= 2
 					return e
 				},

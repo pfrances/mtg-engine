@@ -764,10 +764,10 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 	g.beginSimultaneous()
 	defer g.endSimultaneous()
 	proposed := make([]proposedMove, len(ms))
-	events := make([]replacing[model.ProposedMove], len(ms))
+	events := make([]replacementProcess[model.ProposedMove], len(ms))
 	for i, m := range ms {
 		if p, ok := g.proposeMove(m); ok && !given(i) {
-			proposed[i], events[i] = p, newReplacing(p.event, g.replacements(m))
+			proposed[i], events[i] = p, newReplacementProcess(p.event, g.replacements(m))
 		}
 	}
 	replaceAll(g, events)

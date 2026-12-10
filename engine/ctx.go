@@ -431,13 +431,7 @@ func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 	return lost
 }
 
-func (r *resolution) MayPayLife(p PlayerID, n int) bool {
-	if n < 0 || !r.g.inGame(p) || r.g.payableLife(p) < n || !r.MayPay(p, model.Purpose{Action: model.ActionPayLife}) {
-		return false
-	}
-	r.LoseLife(n, p) // 119.4
-	return true
-}
+func (r *resolution) MayPayLife(p PlayerID, n int) bool { return r.g.mayPayLife(p, n, r.object) }
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
 	c := Cost{Mana: cost}.spentAsThough(r.g.spendingNow(p)) // 609.4b

@@ -11,7 +11,7 @@ func vorinclexMonstrousRaider() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedCounters]{
 				Text:    "If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.",
 				Applies: func(v model.View, e model.ProposedCounters) bool { return e.Putter == v.You() && putsCounters(e) },
-				Modify: func(_ model.View, e model.ProposedCounters) model.ProposedCounters {
+				Modify: func(_ model.Replacing, e model.ProposedCounters) model.ProposedCounters {
 					return scaleCounters(e, func(n int) int { return n * 2 })
 				},
 			}}}}},
@@ -20,7 +20,7 @@ func vorinclexMonstrousRaider() *model.OracleCard {
 				Applies: func(v model.View, e model.ProposedCounters) bool {
 					return model.AnOpponent().Matches(v, e.Putter) && putsCounters(e)
 				},
-				Modify: func(_ model.View, e model.ProposedCounters) model.ProposedCounters {
+				Modify: func(_ model.Replacing, e model.ProposedCounters) model.ProposedCounters {
 					return scaleCounters(e, func(n int) int { return n / 2 })
 				},
 			}}}}},

@@ -32,6 +32,7 @@ func generatedNames() []string {
 		"Bonecrusher Giant",
 		"Borne Upon a Wind",
 		"Brainstorm",
+		"Breeding Pool",
 		"Breena, the Demagogue",
 		"Brokers Confluence",
 		"Castle Vantress",
@@ -448,6 +449,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw three cards, then put two cards from your hand on top of your library in any order."}, true
+	case "Breeding Pool":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Breeding Pool",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Forest", "Island"),
+		}, Oracle: "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."}, true
 	case "Breena, the Demagogue":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Breena, the Demagogue",
@@ -2347,6 +2354,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Brainstorm"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Breeding Pool":
+		return printed{
+			Name: "Breeding Pool", Layout: "normal",
+			Faces:         []string{"Breeding Pool"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
 	case "Breena, the Demagogue":
 		return printed{

@@ -69,7 +69,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.Tapped = true
 					return m
 				},

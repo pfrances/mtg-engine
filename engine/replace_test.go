@@ -32,7 +32,7 @@ func leyline() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text:    "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead.",
 				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.To, m.Bottom = model.ZoneLibrary, true
 					return m
 				},
@@ -54,7 +54,7 @@ func leylineOfTheVoid() *model.OracleCard {
 					o := v.Object(m.Object)
 					return m.To == model.ZoneGraveyard && !o.Token && model.AnOpponent().Matches(v, o.Owner)
 				},
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.To = model.ZoneExile
 					return m
 				},
@@ -78,7 +78,7 @@ func dauthiVoidwalker() *model.OracleCard {
 					o := v.Object(m.Object)
 					return m.To == model.ZoneGraveyard && !o.Token && model.AnOpponent().Matches(v, o.Owner)
 				},
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.To = model.ZoneExile
 					return m
 				},
@@ -95,7 +95,7 @@ func unexiler() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
 				Text:    "If a card would be put into exile from anywhere, put it into its owner's graveyard instead.",
 				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneExile },
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.To = model.ZoneGraveyard
 					return m
 				},
@@ -115,7 +115,7 @@ func usurper() *model.OracleCard {
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.To == model.ZoneBattlefield && m.Controller != v.You() && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(v model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(v model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.Controller = v.You()
 					return m
 				},
@@ -134,7 +134,7 @@ func gatekeeper() *model.OracleCard {
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.To == model.ZoneBattlefield && model.AnOpponent().Matches(v, m.Controller) && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.Tapped = true
 					return m
 				},
@@ -161,7 +161,7 @@ func exiler() *model.OracleCard {
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.From == model.ZoneBattlefield && m.To == model.ZoneGraveyard && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.To = model.ZoneExile
 					return m
 				},

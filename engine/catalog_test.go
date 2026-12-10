@@ -656,8 +656,8 @@ func TestCatalogSaysWhatAPartlyWiredCardMisses(t *testing.T) {
 	if got := catalog.Missing("Partly Wired Bears"); !slices.Equal(got, []string{"its second ability"}) {
 		t.Errorf("Missing(Partly Wired Bears) = %q, want its second ability", got)
 	}
-	if got := catalog.Missing("Sink into Stupor"); len(got) != 1 || !strings.Contains(got[0], "Soporific Springs") {
-		t.Errorf("Missing(Sink into Stupor) = %q, want its back face", got)
+	if got := catalog.Missing("Shatterskull Smashing"); len(got) != 1 || !strings.Contains(got[0], "dividing the damage") {
+		t.Errorf("Missing(Shatterskull Smashing) = %q, want its division of the damage", got)
 	}
 	for _, name := range []string{"Grizzly Bears", "Not a Card"} {
 		if got := catalog.Missing(name); got != nil {

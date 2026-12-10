@@ -190,7 +190,7 @@ func commandZoneInstead() model.Replacement[model.ProposedMove] {
 	return model.Replacement[model.ProposedMove]{
 		Text:    "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneHand || m.To == zoneLibrary },
-		Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
+		Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
 			m.To = zoneCommand
 			return m
 		},

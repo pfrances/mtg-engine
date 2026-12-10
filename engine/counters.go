@@ -72,10 +72,10 @@ func (g *Game) putCounters(p model.ProposedCounters) {
 func (g *Game) putCountersAll(ps []model.ProposedCounters) {
 	g.beginSimultaneous()
 	defer g.endSimultaneous()
-	events := make([]replacing[model.ProposedCounters], 0, len(ps))
+	events := make([]replacementProcess[model.ProposedCounters], 0, len(ps))
 	for _, p := range ps {
 		if p.Counters = g.puttable(p); !p.Counters.IsZero() {
-			events = append(events, newReplacing(p, replacementsOf[model.ProposedCounters](g, p.Object)))
+			events = append(events, newReplacementProcess(p, replacementsOf[model.ProposedCounters](g, p.Object)))
 		}
 	}
 	replaceAll(g, events)

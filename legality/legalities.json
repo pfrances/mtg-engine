@@ -239,6 +239,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
 	},
+	"Breeding Pool": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Breena, the Demagogue": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -12,7 +12,7 @@ func masterBiomancer() *model.OracleCard {
 				Applies: func(v model.View, m model.ProposedMove) bool {
 					return m.To == model.ZoneBattlefield && m.Object != v.Source() && m.Controller == v.You() && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(v model.View, m model.ProposedMove) model.ProposedMove {
+				Modify: func(v model.Replacing, m model.ProposedMove) model.ProposedMove {
 					m.Counters = m.Counters.With(model.CounterKindPlusOnePlusOne, m.Counters.Of(model.CounterKindPlusOnePlusOne)+v.Object(v.Source()).Power)
 					return m
 				},
@@ -57,7 +57,7 @@ func conclaveMentor() *model.OracleCard {
 }
 
 // plusOneMore returns the counters put with one more +1/+1 counter: "that many plus one +1/+1 counters".
-func plusOneMore(_ model.View, e model.ProposedCounters) model.ProposedCounters {
+func plusOneMore(_ model.Replacing, e model.ProposedCounters) model.ProposedCounters {
 	e.Counters = e.Counters.With(model.CounterKindPlusOnePlusOne, e.Counters.Of(model.CounterKindPlusOnePlusOne)+1)
 	return e
 }
