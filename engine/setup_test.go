@@ -112,6 +112,29 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	}
 }
 
+// TestCloneKeepsTheLastKnownInformationOfItsOwn checks 608.2h: what a permanent was as it left the battlefield, kept as its last known information, is a game's own, so that
+// a clone's permanent leaving afterwards doesn't overwrite it. The game exiles a Hill Giant before it is cloned, so that it has room left for what leaves next;
+// then it exiles its Grizzly Bears and the clone its Llanowar Elves.
+func TestCloneKeepsTheLastKnownInformationOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Hill Giant"))
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	clone := g.Clone()
+
+	engine.ExilePermanent(g, bears)
+	engine.ExilePermanent(clone, elves)
+
+	if got := g.Name(bears); got != "Grizzly Bears" {
+		t.Errorf("Name(the exiled Grizzly Bears) = %q in the game, want %q, as it last existed", got, "Grizzly Bears")
+	}
+	if got := clone.Name(elves); got != "Llanowar Elves" {
+		t.Errorf("Name(the exiled Llanowar Elves) = %q in the clone, want %q, as it last existed", got, "Llanowar Elves")
+	}
+}
+
 // TestCloneKeepsTheDesignationsOfItsOwn checks #103, #123: what ends a designation in a game doesn't end it in its clones. The list of designations is copied by hand, as every zone is, and it ends
 // by closing up over the entries that end, so a clone that shared it with its original would see them move. In a game of three players, player 1's Grenzo, Havoc Raiser goads player 0's Hill Giant
 // and player 2's goads player 1's, with player 1's Grenzo after it: the game is cloned, then the original reaches turn 5, where the goad of player 1 ends and that of player 2 moves up.

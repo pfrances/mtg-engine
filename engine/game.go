@@ -77,6 +77,9 @@ type Game struct {
 	effectsMade int
 	// clock is the last timestamp given ([Game.tick]).
 	clock timestamp
+	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Game.keepLastKnown]): slots of a block no object points to yet,
+	// which only this game hands out, so a copy of the game starts with none of them.
+	lastKnownFree []characteristics
 	// derived is what the game deduces of what the layers read, for the generation it was deduced at.
 	derived derived
 	// unsettled reports that something the layers read changed since the game last settled ([Game.settle]), which the batch that closes next does, whether or not it has an event.
@@ -259,6 +262,7 @@ func (g *Game) copyTo(c *Game) {
 		damageStep:  g.combat.damageStep,
 		struckFirst: refill(old.combat.struckFirst, g.combat.struckFirst),
 	}
+	c.lastKnownFree = old.lastKnownFree // its own, which no object of either game points to
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
 		c.pcg = &rand.PCG{}

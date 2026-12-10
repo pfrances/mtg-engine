@@ -3,11 +3,13 @@ package engine
 import "slices"
 
 // leave has player p leave the game (800.4), as soon as they lose it (104.3). Following 800.4a:
-//   - the continuous effects that give them control of objects end, so a permanent they stole goes back to the player it was controlled by before;
-//   - every object they own leaves the game with them, wherever it is, even a permanent another player controls;
+//   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
+//     control of objects end ([leftGame]), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
+//     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, still gives them the permanent, which
+//     is exiled with what they control, where 800.4a ends that effect too (TODO(#258));
 //   - then every object on the stack they control that isn't a card, an ability, ceases to exist;
-//   - then every object they still control is exiled: the permanents and spells they control but don't own (Hostage Taker's card, cast from exile),
-//     phased-out ones too (702.26n, [Game.exilePhasedOutOf]).
+//   - then every object they still control is exiled, all together: the permanents and spells they control but don't own (Hostage Taker's card, cast from exile),
+//     phased-out ones too (702.26n, [Game.phasedOutOf]).
 //
 // Phased-out permanents they own leave with them (702.26k); what phased out indirectly with one of them, and that another player owns, stays phased out (702.26g).
 //
@@ -15,14 +17,18 @@ import "slices"
 func (g *Game) leave(p PlayerID) {
 	defer g.changingLayers()() // all of it is one batch: the game settles once every object is gone, not between the effects ending and the objects leaving (800.4a, "then")
 	pl := &g.players[p]
+	var owned []ObjectID
+	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.phasedOut, g.Stack(), g.exile) { // phased-out permanents too (702.26k)
+		if !g.isAbility(id) && g.owner(id) == p {
+			owned = append(owned, id)
+		}
+	}
+	g.knowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
 	pl.left = true
 	g.endAt(leftGame(p))
 	g.layersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
-
-	for _, id := range slices.Concat(pl.library, pl.hand, pl.graveyard, pl.commandZone, g.battlefield, g.phasedOut, g.Stack(), g.exile) { // phased-out permanents too (702.26k)
-		if !g.isAbility(id) && g.owner(id) == p {
-			g.removeObject(id)
-		}
+	for _, id := range owned {
+		g.removeObject(id)
 	}
 	for _, id := range g.Stack() {
 		if g.isAbility(id) && g.controller(id) == p {
@@ -30,13 +36,21 @@ func (g *Game) leave(p PlayerID) {
 		}
 	}
 
-	for _, id := range g.permanentsControlledBy(p) { // only permanents they don't own are left
+	permanents, phasedOut := g.permanentsControlledBy(p), g.phasedOutOf(p) // only permanents they don't own are left
+	var spells []ObjectID
+	for _, id := range g.Stack() { // only spells they don't own are left
+		if g.controller(id) == p {
+			spells = append(spells, id)
+		}
+	}
+	g.knowTogether(slices.Concat(permanents, phasedOut, spells)) // they are exiled together (608.2h)
+	for _, id := range permanents {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
 	}
-	g.exilePhasedOutOf(p)                        // 702.26n
-	for _, id := range slices.Clone(g.Stack()) { // only spells they don't own are left
-		if g.controller(id) == p {
-			g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
-		}
+	for _, id := range phasedOut {
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
+	}
+	for _, id := range spells {
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
 	}
 }

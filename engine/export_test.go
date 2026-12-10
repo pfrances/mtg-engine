@@ -9,7 +9,7 @@ import (
 )
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
-	testHookLayerCache, testHookSummary, testHookAlone = sampledLayerCache, sampledSummary, sampledAlone
+	testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = sampledLayerCache, sampledSummary, sampledAlone, sampledTogether
 }
 
 // CheckLayerCacheEvery has one read in every from each of the game's caches of what the layers read, its table and its summary, checked rather than each one,
@@ -42,6 +42,13 @@ func sampledSummary(g *Game, cached summary) {
 func sampledAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
 	if c := &g.derived.checks; c.sampled(&c.alone) {
 		checkAlone(g, id, st, alone)
+	}
+}
+
+// sampledTogether checks the characteristics read together if the game's [cacheChecks] sample the read.
+func sampledTogether(g *Game, id ObjectID, together characteristics) {
+	if c := &g.derived.checks; c.sampled(&c.together) {
+		checkTogether(g, id, together)
 	}
 }
 
@@ -83,6 +90,14 @@ func checkAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
 	}
 }
 
+// checkTogether checks the characteristics of the object read from the table it shares with the others leaving together against its row of the table computed for it alone:
+// a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
+func checkTogether(g *Game, id ObjectID, together characteristics) {
+	if r := rowOf(g.tableIn(id, g.ownState(id)), id); !sameCharacteristics(together, *r.c) {
+		panic(fmt.Sprintf("the characteristics of object %d (%s) read together are %+v, want %+v", id, r.c.name, together, *r.c)) //nolint:forbidigo // a wrong shared table is a bug the tests must stop on
+	}
+}
+
 // listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]). The tests rebuild the set from Listed, as model's own is unexported.
 var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests, built once
 	var s KeywordSet
@@ -112,13 +127,13 @@ func sameCharacteristics(a, b characteristics) bool {
 		a.enchant == b.enchant
 }
 
-// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches, and the characteristics computed alone, not be checked against those computed again, until the benchmark ends:
+// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches, and the characteristics computed alone or together, not be checked against those computed again, until the benchmark ends:
 // it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
 func UncheckedLayerCache(b *testing.B) {
 	b.Helper()
-	testHookLayerCache, testHookSummary, testHookAlone = nil, nil, nil
+	testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = nil, nil, nil, nil
 	b.Cleanup(func() {
-		testHookLayerCache, testHookSummary, testHookAlone = sampledLayerCache, sampledSummary, sampledAlone
+		testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = sampledLayerCache, sampledSummary, sampledAlone, sampledTogether
 	})
 }
 

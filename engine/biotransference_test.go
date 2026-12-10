@@ -52,3 +52,49 @@ func TestRule603_2_BiotransferenceTriggersOnAnArtifactSpellYouCast(t *testing.T)
 		})
 	}
 }
+
+// TestRule608_2h_ACardThatLeftAHandOrTheStackKeepsWhatItLastWas checks 608.2h, 400.7, 613.1d: under Biotransference, player 0's Grizzly Bears is an artifact in their hand
+// and as a spell. Cast, it leaves the hand; resolved, it leaves the stack. Once Anguished Unmaking exiles Biotransference, the card that was in the hand and the spell
+// are still the artifacts they last were, as nothing applies to an object that has ceased to exist.
+func TestRule608_2h_ACardThatLeftAHandOrTheStackKeepsWhatItLastWas(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	biotransference := engine.PutOntoBattlefield(g, 0, "Biotransference")
+	card := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+	if !engine.HasType(g, card, engine.CardTypeArtifact) {
+		t.Fatalf("Grizzly Bears in player 0's hand isn't an artifact, want Biotransference to make it one")
+	}
+	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, engine.ColorGreen)
+	if err := g.CastSpell(0, card, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
+	}
+	spell := g.Stack()[0] // under Biotransference's trigger
+	resolveStack(t, g)
+	mustCastWith(t, g, 0, "Anguished Unmaking", engine.CastChoices{Targets: oneEach(engine.TargetObject(biotransference))},
+		engine.ColorColorless, engine.ColorWhite, engine.ColorBlack)
+	resolveStack(t, g)
+
+	if !engine.HasType(g, card, engine.CardTypeArtifact) {
+		t.Errorf("the Grizzly Bears card that left player 0's hand is an artifact = false, want true, as it last was")
+	}
+	if !engine.HasType(g, spell, engine.CardTypeArtifact) {
+		t.Errorf("the Grizzly Bears spell that resolved is an artifact = false, want true, as it last was")
+	}
+}
+
+// TestRule608_2h_AnEffectThatBeginsLaterDoesntChangeAnObjectThatCeasedToExist checks 608.2h, 400.7, 611.3a: Grizzly Bears is cast and resolves, then Biotransference enters.
+// The spell that resolved is no artifact: it ceased to exist before the effect began.
+func TestRule608_2h_AnEffectThatBeginsLaterDoesntChangeAnObjectThatCeasedToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	spell := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+	resolveStack(t, g)
+	engine.PutOntoBattlefield(g, 0, "Biotransference")
+
+	if engine.HasType(g, spell, engine.CardTypeArtifact) {
+		t.Errorf("the Grizzly Bears spell that resolved before Biotransference entered is an artifact = true, want false")
+	}
+}

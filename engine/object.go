@@ -100,7 +100,8 @@ type object struct {
 	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
 	timestamp timestamp
-	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
+	// lastKnown is what the object was as it left its zone, its last known information (608.2h, 113.7a); nil for an object that hasn't left it, and for an ability on the stack,
+	// which has no characteristics of its own.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	lastKnown *characteristics
 	// attachedTo is the object the permanent is attached to (303.4b); 0 for none.
@@ -198,7 +199,7 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
 // and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters() {
+	if g.alone(id, st) {
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
@@ -211,6 +212,12 @@ func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
 		return *rowOf(g.battlefieldLayers(), id).c
 	}
 	return *rowOf(g.tableIn(id, st), id).c
+}
+
+// alone reports whether the object's characteristics in the state are computed alone ([Game.characteristicsIn]): no static ability of a permanent applies in a layer
+// in its zone ([summary].layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
+func (g *Game) alone(id ObjectID, st objectState) bool {
+	return !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters()
 }
 
 // rowOf returns the object's row of the table, which has one.
@@ -232,16 +239,16 @@ type derived struct {
 	summaryAt int
 	summary   summary
 	// checks is the tests' own, which the engine never reads: which reads from the caches above they check ([testHookLayerCache], [testHookSummary]),
-	// and which characteristics computed alone ([testHookAlone]).
+	// and which characteristics computed alone ([testHookAlone]) or together ([testHookTogether]).
 	// A clone copies it, so that it checks the reads its original would.
 	checks cacheChecks
 }
 
-// cacheChecks is which reads from a game's caches, and of characteristics computed alone, the tests check against what is deduced again: one in every from each,
-// the reads of which tables, summaries and alone count from the first; each read if every is 0 or 1.
+// cacheChecks is which reads from a game's caches, and of characteristics computed alone or together, the tests check against what is deduced again: one in every from each,
+// the reads of which tables, summaries, alone and together count from the first; each read if every is 0 or 1.
 type cacheChecks struct {
-	every                    int
-	tables, summaries, alone int
+	every                              int
+	tables, summaries, alone, together int
 }
 
 // summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
@@ -320,6 +327,11 @@ var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobal
 // against its row of the table computed with the whole battlefield, so that a static ability whose effect reaches a zone the [summary] doesn't count ([face].layeredReach)
 // fails, and no new mechanic has to remember to join the conditions of computing alone. Set and unset together with testHookLayerCache.
 var testHookAlone func(g *Game, id ObjectID, st objectState, c characteristics) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
+
+// testHookTogether, if set, is given the characteristics [Game.knowTogether] read for an object off the battlefield from the table it shares with the others leaving:
+// a test checks them, or one in the game's [cacheChecks], against its row of the table computed for it alone ([Game.tableIn]), as [Game.takeOut] would read it.
+// Set and unset together with testHookLayerCache.
+var testHookTogether func(g *Game, id ObjectID, c characteristics) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
 // (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
@@ -771,6 +783,8 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 		}
 	}
 	replaceAll(g, events)
+	together := movingTogether(proposed)
+	g.knowTogether(together)
 	moved := make([]model.LeftZone, 0, len(ms))
 	for i := range proposed {
 		switch {
@@ -781,7 +795,20 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 			moved = append(moved, model.LeftZone{})
 		}
 	}
+	g.forgetThoseThatStayed(together)
 	return moved
+}
+
+// movingTogether returns the objects of a batch of zone changes that move, which leave their zones together, so that each is known as it was with all of them still there
+// (608.2h, 603.10a).
+func movingTogether(proposed []proposedMove) []ObjectID {
+	var ids []ObjectID
+	for i := range proposed {
+		if proposed[i].m.id != 0 {
+			ids = append(ids, proposed[i].m.id)
+		}
+	}
+	return ids
 }
 
 // proposedMove is a zone change that would happen (614.6): the move to make, the zone its object is in, and the event the replacement effects modify.
@@ -893,18 +920,16 @@ func (g *Game) removeObject(id ObjectID) {
 	g.record(model.LeftZone{Object: id, From: seenZone(from)})
 }
 
-// takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4), what is attached to it becomes unattached
-// as the event ends ([Game.unattachFromLeft], 701.3d),
-// and what it was as it left is kept as its last known information (608.2h), so that the effects that applied to it no longer change it once they end.
+// takeOut takes the object out of its zone, so that it ceases to exist (400.7). What it was as it left, from whatever zone, is kept as its last known information (608.2h),
+// so that the effects that applied to it no longer change it once they end, and those that begin later never do. A permanent leaves combat too (506.4),
+// and what is attached to it becomes unattached as the event ends ([Game.unattachFromLeft], 701.3d).
 func (g *Game) takeOut(id ObjectID) {
 	if g.objects[id].zone == zoneNone {
 		g.objects[id].gone = true
 		return
 	}
-	if g.objects[id].zone == zoneBattlefield {
-		c := g.characteristics(id)
-		g.objects[id].lastKnown = &c
-		g.objects[id].controller = g.controller(id) // deliberate write: the raw field is what a gone object's controller reads, so it keeps the last one, layer 2 included (608.2h)
+	if o := &g.objects[id]; o.ability == nil && o.lastKnown == nil { // one that leaves with others is known already ([Game.knowTogether])
+		g.know(id)
 	}
 	o := &g.objects[id]
 	list := g.zoneList(o.zone, g.owner(id))
@@ -915,6 +940,76 @@ func (g *Game) takeOut(id ObjectID) {
 		g.leftHosts = append(g.leftHosts, id)
 		g.layersChanged()
 	}
+}
+
+// know keeps what the object is now as its last known information (608.2h), as it is about to leave its zone: its characteristics ([Game.knowAs]).
+func (g *Game) know(id ObjectID) { g.knowAs(id, g.characteristics(id)) }
+
+// knowAs keeps the characteristics as the object's last known information (608.2h), with, for a permanent, the controller the layers give it now (613.1b),
+// written to the raw field, which is what a gone object's controller reads.
+func (g *Game) knowAs(id ObjectID, c characteristics) {
+	if g.objects[id].zone == zoneBattlefield {
+		g.objects[id].controller = g.controller(id)
+	}
+	g.objects[id].lastKnown = g.keepLastKnown(c)
+}
+
+// knowTogether keeps the last known information of objects that leave together, as each was with all of them still there (608.2h, 603.10a): before the first leaves,
+// as [Game.takeOut] would one by one. The permanents read the table of the battlefield, which stays as it is until the first leaves; the objects of other zones
+// whose characteristics read it share one table, computed once rather than as each leaves, which [testHookTogether] checks against the table of each.
+// A single object is known here too, before what happens between this and its leaving, as the end of the effects that leave the game with its owner (800.4a).
+func (g *Game) knowTogether(ids []ObjectID) {
+	var eachRoom, tabledRoom [4]ObjectID // most batches are a few objects: no allocation for them
+	each, tabled := eachRoom[:0], tabledRoom[:0]
+	for _, id := range ids {
+		if o := &g.objects[id]; o.ability == nil && o.zone != zoneNone && o.lastKnown == nil {
+			if o.zone == zoneBattlefield || g.alone(id, o.objectState) {
+				each = append(each, id)
+			} else {
+				tabled = append(tabled, id)
+			}
+		}
+	}
+	var table []layeredRow
+	if len(tabled) > 0 {
+		table = g.table(tabled, g.ownState) // before a permanent's controller is written down
+	}
+	for _, id := range each {
+		g.know(id)
+	}
+	for _, id := range tabled {
+		c := *rowOf(table, id).c
+		if testHookTogether != nil {
+			testHookTogether(g, id, c)
+		}
+		g.knowAs(id, c)
+	}
+}
+
+// forgetThoseThatStayed drops the last known information [Game.knowTogether] kept of those of the objects that didn't leave their zones after all: an Aura put onto
+// the battlefield with nothing it can enchant stays where it is (303.4g), the object it was, which the effects that apply to it go on changing.
+// It holds for objects outside the battlefield, the only ones that can stay today: of a permanent, [Game.knowAs] has also written the controller the layers gave it
+// to the raw field, which this doesn't put back, so that a permanent whose zone change a replacement skips (614.6) would keep it once the effect that gave it ends.
+func (g *Game) forgetThoseThatStayed(ids []ObjectID) {
+	for _, id := range ids {
+		if o := &g.objects[id]; !o.gone {
+			o.lastKnown = nil
+		}
+	}
+}
+
+// lastKnownBlock is how many objects' last known information a game allocates room for at once: objects cease to exist at every zone change.
+const lastKnownBlock = 64
+
+// keepLastKnown returns where the characteristics are kept as the last known information of an object that ceases to exist, which nothing changes afterwards.
+func (g *Game) keepLastKnown(c characteristics) *characteristics {
+	if len(g.lastKnownFree) == 0 {
+		g.lastKnownFree = make([]characteristics, lastKnownBlock)
+	}
+	kept := &g.lastKnownFree[0]
+	*kept = c
+	g.lastKnownFree = g.lastKnownFree[1:]
+	return kept
 }
 
 // listedByOwner reports whether the game keeps a list of the zone for each player, of the objects they own, which [Game.zoneList] returns:

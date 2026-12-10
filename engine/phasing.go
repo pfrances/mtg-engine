@@ -126,17 +126,15 @@ func (g *Game) phaseInAfterLeft(left, next PlayerID) {
 	}
 }
 
-// exilePhasedOutOf exiles the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own left
-// (800.4a, 702.26n): those that phased out under their control and that they control by default, the player they entered the battlefield under. One that phased out under another
-// player's control, such as one a third player's Control Magic gave them and that phased out with it, isn't theirs. Nothing triggers on it leaving (702.26k), as it comes from no zone.
-func (g *Game) exilePhasedOutOf(p PlayerID) {
-	var exiled []ObjectID
+// phasedOutOf returns the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own left,
+// which [Game.leave] exiles (800.4a, 702.26n): those that phased out under their control and that they control by default, the player they entered the battlefield under. One that
+// phased out under another player's control, such as one a third player's Control Magic gave them and that phased out with it, isn't theirs.
+func (g *Game) phasedOutOf(p PlayerID) []ObjectID {
+	var ids []ObjectID
 	for _, id := range g.phasedOut {
 		if o := &g.objects[id]; o.phased.under == p && o.controller == p { // raw on purpose: a phased-out permanent is under no effect's control (702.26d)
-			exiled = append(exiled, id)
+			ids = append(ids, id)
 		}
 	}
-	for _, id := range exiled {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true})
-	}
+	return ids
 }

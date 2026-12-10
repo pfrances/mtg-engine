@@ -262,6 +262,7 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 			exiled = append(exiled, c.id)
 		}
 	}
+	g.knowTogether(exiled) // 608.2h
 	for _, id := range exiled {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}}) // 800.4c
 	}

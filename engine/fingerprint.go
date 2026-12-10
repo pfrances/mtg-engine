@@ -12,7 +12,7 @@ import (
 // fingerprint appends to b all the game has come to, a line for each player, card and object and for each other part of the game,
 // and returns the extended buffer. Two games that have come to the same have the same fingerprint, which is what [Game.verify] compares.
 //
-// It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its journal,
+// It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its journal, the room it keeps for last known information,
 // how it is being played, and what the layers have computed of it, which they compute again from the rest.
 // A definition, a value made from a card's data or by its code that nothing changes once made, a face, an ability, a triggering, is written as its data,
 // with the numbers of modes and targets as the object it is of sees them; it leaves out:
