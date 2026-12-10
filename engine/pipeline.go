@@ -280,11 +280,13 @@ func (g *Game) castingRulesIn(effects []rulesEffect) *castingRules {
 func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 	id, p := cc.id, cc.p
 	var in castingRules
-	game := g.gameRules()
-	addHeldRules(&in, g.viewValue(0, p), ruleRef{origin: originRules}, &game)
-	for _, form := range append([]model.Form{model.FormNormal}, g.formsOf(id)...) {
-		own := g.copiable(id, form).Own
-		addHeldRules(&in, g.viewValue(id, p), ruleRef{origin: originOwn, source: id, form: form}, &own) // its "you" is who would cast it (109.5)
+	addHeldRules(&in, g.viewValue(0, p), ruleRef{origin: originRules}, &gameRules)
+	addOwn := func(form model.Form) {
+		addHeldRules(&in, g.viewValue(id, p), ruleRef{origin: originOwn, source: id, form: form}, &g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
+	}
+	addOwn(model.FormNormal)
+	for _, f := range g.cards[g.objects[id].card].entry.forms {
+		addOwn(f.form)
 	}
 	card := g.lazyObject(id)
 	shared := cc.shared
@@ -349,14 +351,13 @@ func ruleValues[T any](rules []rule[T]) []T {
 
 // gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,
 // with the commander tax (903.8). Those that follow a card's resolution, a warped card's (702.185a) or an Adventure's (716.3d), are effects that resolution creates.
-func (g *Game) gameRules() model.CastRules {
-	commander := func(_ model.View, c model.Casting) bool {
-		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
-	}
-	return model.CastRules{PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}}, Permissions: []model.CastPermission{
+// They are the same in every game, and only read: each card's rules in force start from them ([Game.castingRulesFor]).
+var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rules of the game
+	PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}},
+	Permissions: []model.CastPermission{
 		{From: zoneHand, Spells: model.AnySpell},
-		{From: zoneCommand, Spells: commander, Tax: commanderTax},
-	}}
+		{From: zoneCommand, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Commander && c.Spell.Owner == c.Player }, Tax: commanderTax},
+	},
 }
 
 // candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [Proposal], with the rule of its permission
@@ -436,15 +437,6 @@ func (g *Game) transformedForms(cc *castCtx) []model.Form {
 		return nil
 	}
 	return []model.Form{model.FormBackFace}
-}
-
-// formsOf returns the forms the card has besides its normal one.
-func (g *Game) formsOf(id ObjectID) []model.Form {
-	var forms []model.Form
-	for _, f := range g.cards[g.objects[id].card].entry.forms {
-		forms = append(forms, f.form)
-	}
-	return forms
 }
 
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
