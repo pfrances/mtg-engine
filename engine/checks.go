@@ -133,8 +133,12 @@ func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, 
 // reads counts, from the game's start, the reads of each cache and fast path [Checks.RecomputeEvery] samples:
 //   - the table of the battlefield and the summary read from their caches ([Game.battlefieldLayers], [Game.summary]).
 //   - the characteristics computed alone ([Game.characteristicsIn]) or read together with others leaving ([Game.knowTogether]).
+//   - what is decided on the summary alone: a permanent's controller read without the layers ([Game.controller]), the control changes not looked for
+//     ([Game.noteControlChanges]), and the permanents left out of the search for what triggers ([Game.possibleSources]).
 type reads struct {
 	tables, summaries, alone, together int
+
+	controllers, controlChanges, sources int
 }
 
 // recomputes counts a read in n, one of the counts of [reads], and reports whether [Checks.RecomputeEvery] samples it.
@@ -191,6 +195,35 @@ func (g *Game) recomputeTogether(id ObjectID, together characteristics) {
 	}
 }
 
+// recomputeControl compares the controller of each permanent, while the summary says no continuous effect changes one ([summary].control), with the controller layer 2
+// makes it (613.1b): a static ability that gives control the catalog doesn't count ([face].controls) leaves them different. [Game.controller] reads the former,
+// and [Game.noteControlChanges] doesn't look for what came under another's control (302.6, 506.4); what is said names which of the two is told.
+func (g *Game) recomputeControl(what string) {
+	for _, r := range g.table(nil, g.ownState) {
+		if raw := g.objects[r.id].controller; r.st.controller != raw {
+			g.checks.Report(fmt.Errorf("%w: %s: object %d (%s) is controlled by player %d with no control effect counted, want player %d", errRecomputed, what, r.id, r.c.name, raw, r.st.controller))
+			return
+		}
+	}
+}
+
+// recomputeSources compares the possible sources of a batch's triggered abilities, which [Game.possibleSources] looks for among the permanents only where the catalog or the summary
+// counts an ability on the batch's kinds of events, with every permanent that has one functioning on the battlefield, as the layers give them (603.2, 613.1f): a static ability
+// that grants a triggered ability the catalog doesn't count ([face].grantsTriggers) leaves a permanent out.
+func (g *Game) recomputeSources(b *batch, sources []possibleSource) {
+	for _, r := range g.table(nil, g.ownState) {
+		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.id }) {
+			continue
+		}
+		for _, h := range r.c.abilities {
+			if a, ok := h.def.(*triggeredDef); ok && a.zones.Has(zoneBattlefield) && a.t.Kinds()&b.kinds != 0 {
+				g.checks.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", errRecomputed, r.id, r.c.name))
+				return
+			}
+		}
+	}
+}
+
 // listedKeywords returns the keywords each instance of which is an ability of its own ([model.Keyword.Listed]), rebuilt from Listed, as model's own set is unexported.
 func listedKeywords() KeywordSet {
 	var s KeywordSet
@@ -213,8 +246,10 @@ func abilitiesKeywords(c *characteristics) KeywordSet {
 
 // sameCharacteristics reports whether two objects have the same characteristics: the same abilities, by what they do and which instance each is, which a layer that grants one
 // gives the same in every table, and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
+// Every field of them is compared, the copiable values too, those of a face or of a copy effect, and the rule of the mana value.
 func sameCharacteristics(a, b characteristics) bool {
 	return slices.Equal(a.abilities, b.abilities) && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
+		a.values == b.values && a.mv == b.mv &&
 		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords &&
 		a.restrictions == b.restrictions && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
 		a.enchant == b.enchant

@@ -199,6 +199,9 @@ func (g *Game) settle() {
 func (g *Game) noteControlChanges() {
 	control := g.summary().control
 	if !control && len(g.controlledByEffects) == 0 {
+		if g.recomputes(&g.derived.reads.controlChanges) {
+			g.recomputeControl("the control changes not looked for")
+		}
 		return
 	}
 	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built

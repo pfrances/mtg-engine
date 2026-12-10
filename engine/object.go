@@ -462,8 +462,14 @@ func valuesAs(def *face, mv mvRule) characteristics {
 // For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
 func (g *Game) controller(id ObjectID) PlayerID {
 	o := &g.objects[id]
-	if o.zone != zoneBattlefield || o.gone || !g.summary().control {
+	if o.zone != zoneBattlefield || o.gone {
 		return o.controller // raw on purpose: this is where the raw field is read for everything but a permanent under a control effect
+	}
+	if !g.summary().control {
+		if g.recomputes(&g.derived.reads.controllers) {
+			g.recomputeControl("the controller read without the layers")
+		}
+		return o.controller // raw on purpose, as above
 	}
 	return rowOf(g.battlefieldLayers(), id).st.controller
 }
