@@ -18,15 +18,17 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 
 ## Mutation runs
 
-A change ships with a mutation table: one row per decision the change makes, breaking it, run by `scripts/mutate.sh <table.tsv> [go test args]` (its header gives the format). Each row is killed by a test, or reached by none of the adversaries below, tried and listed beside the survivor:
+A change ships with a mutation table: one row per decision the change makes, breaking it, run by `scripts/mutate.sh <table.tsv> [go test args]` (its header gives the format). Each row is killed by a test, or `mutate.sh` prints it `UNREACHED`: its `tried` cell names the key of every adversary below with the game tried, and its probe, a test of that game kept in your scratch directory, passes on HEAD and on the mutant and runs the text the mutation changed. A probe that passes on HEAD and fails on the mutant has found a game that reaches it: it joins the tests.
 
-- a copy (Chameleon, Master of Disguise);
-- a change of control (Control Magic, Act of Treason, Hostage Taker);
-- a player leaving the game;
-- simultaneous entry (Open the Vaults);
-- phasing (Brokers Confluence);
-- the other zones and the stack;
-- a batch of events against a lone one.
+- `copy`: a copy (Chameleon, Master of Disguise), of a permanent that lost its abilities (Turn to Frog: the copy has them, 707.2);
+- `control`: a change of control (Control Magic, Act of Treason, Hostage Taker);
+- `leaving`: a player leaving the game;
+- `simultaneous`: simultaneous entry (Open the Vaults);
+- `phasing`: phasing (Brokers Confluence);
+- `zones`: the other zones and the stack;
+- `batch`: a batch of events against a lone one.
+
+A survivor that puts back origin/main's code shows a behavior change no test asks for, even when `mutate.sh` prints it `UNREACHED`: write the test that tells the two apart, or keep main's code.
 
 ## Simulated games
 
