@@ -940,7 +940,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p engine.PlayerID) bool {
 // activate has the player activate the ability as the action says, at most once a turn, and reports whether it was activated.
 func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) bool {
 	options := func(choices engine.CastChoices) engine.Options {
-		return engine.ActivationOptions(g, p, act.Object, act.Ability, choices)
+		return g.ActivationOptions(p, act.Object, act.Ability, choices)
 	}
 	activate := func(choices engine.CastChoices) error { return g.ActivateAbility(p, act.Object, act.Ability, choices) }
 	done, err := a.put(g, p, act, options, func(engine.CastChoices) bool { return true }, activate) // no activation cost reads the targets (#222)

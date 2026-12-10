@@ -1,6 +1,6 @@
 package engine_test
 
-// The reads a consumer of the engine needs (#248): what an object is, and whether a cost has X.
+// The reads a consumer of the engine needs (#248): what an object is, whether a cost has X, and what a player can choose activating an ability.
 
 import (
 	"maps"
@@ -448,4 +448,69 @@ func mustActionOn(t *testing.T, g *engine.Game, p engine.PlayerID, kind engine.A
 	}
 	t.Fatalf("Actions(%d) has no action of kind %v on %s, want one", p, kind, g.Name(id))
 	return engine.Action{}
+}
+
+// TestActivationOptionsListTheTargetsAndWhatTheCostSacrifices checks Game.ActivationOptions (#248): Kellogg, Dangerous Mind's "Sacrifice five Treasures:
+// Gain control of target creature" offers the creatures as targets and the Treasures player 0 controls to sacrifice (602.2b, 601.2c, 701.21a), not Kellogg nor another player's.
+func TestActivationOptionsListTheTargetsAndWhatTheCostSacrifices(t *testing.T) {
+	t.Parallel()
+
+	g, kellogg, tokens, bears := newKelloggGame(t, 2)
+	engine.PutTokenOntoBattlefield(g, 1, treasureName)
+
+	o := g.ActivationOptions(0, kellogg, kelloggGainsControl, engine.CastChoices{})
+
+	want := []engine.Target{engine.TargetObject(kellogg), engine.TargetObject(bears)}
+	if len(o.Modes) != 1 || len(o.Modes[0].Targets) != 1 || !slices.Equal(o.Modes[0].Targets[0].Candidates, want) {
+		t.Fatalf("ActivationOptions(0, Kellogg, %d) modes = %+v, want one mode targeting Kellogg or Grizzly Bears", kelloggGainsControl, o.Modes)
+	}
+	if !slices.Equal(o.Paid, tokens) {
+		t.Errorf("ActivationOptions(0, Kellogg, %d).Paid = %v, want player 0's Treasures %v", kelloggGainsControl, o.Paid, tokens)
+	}
+}
+
+// TestActivationOptionsListThePermanentsTheCostTaps checks Game.ActivationOptions (#248): Lumen-Class Frigate's station, "Tap another untapped creature you control",
+// offers player 0's untapped Grizzly Bears to tap (118.3), not their tapped Hill Giant nor player 1's Grizzly Bears.
+func TestActivationOptionsListThePermanentsTheCostTaps(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	frigate := engine.PutOntoBattlefield(g, 0, lumenClassFrigate)
+	bears, giant := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.Tap(g, giant)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+	if got, want := g.ActivationOptions(0, frigate, 0, engine.CastChoices{}).Paid, []engine.ObjectID{bears}; !slices.Equal(got, want) {
+		t.Errorf("ActivationOptions(0, Lumen-Class Frigate, station).Paid = %q, want player 0's untapped Grizzly Bears alone", names(g, got))
+	}
+}
+
+// TestActivationOptionsAreNoneButForAnActivatedAbilityOfAPermanent checks Game.ActivationOptions (#248): Llanowar Elves' mana ability (605.3b), an index past
+// a permanent's abilities, a card in a hand and an ID no object has had offer nothing, as [engine.Game.ActivateAbility] refuses them.
+func TestActivationOptionsAreNoneButForAnActivatedAbilityOfAPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	drana := engine.PutOntoBattlefield(g, 0, "Drana, Kalastria Bloodchief")
+	inHand := engine.PutInHand(g, 0, "Drana, Kalastria Bloodchief")[0]
+
+	tests := []struct {
+		name    string
+		id      engine.ObjectID
+		ability int
+	}{
+		{name: "Llanowar Elves' mana ability", id: elves, ability: 0},
+		{name: "Drana's ability 1, past its abilities", id: drana, ability: 1},
+		{name: "Drana in a hand", id: inHand, ability: 0},
+		{name: "an ID no object has had", id: 1 << 20, ability: 0},
+	}
+	for _, tc := range tests {
+		if o := g.ActivationOptions(0, tc.id, tc.ability, engine.CastChoices{}); len(o.Modes) != 0 || len(o.Paid) != 0 {
+			t.Errorf("ActivationOptions(%s) = %+v, want none", tc.name, o)
+		}
+	}
+	if o := g.ActivationOptions(0, drana, 0, engine.CastChoices{X: 2}); len(o.Modes) != 1 {
+		t.Errorf("ActivationOptions(0, Drana, 0) = %+v, want its one mode", o)
+	}
 }
