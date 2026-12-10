@@ -110,18 +110,10 @@ func (v *view) Object(id ObjectID) model.Object {
 // objectOf returns the object as a card sees it, with the characteristics it has.
 func (g *Game) objectOf(id ObjectID) model.Object { return g.objectWith(id, g.characteristics(id)) }
 
-// inScope reports whether the object is one the scope of a rule is about, read from the view (611.2c, third sentence; 611.3a): every object for a nil scope, the objects of a [model.TheseObjects],
-// and for a [model.Matching] the objects in its zones ([zonesOf]) that match its filter, seen from the source of the view, for its "you".
+// inScope reports whether the scope of a rule, as the view reads it, covers the object ([lazyObject.covers]).
 func (v *view) inScope(s model.Scope, o model.Object) bool {
-	switch s := s.(type) {
-	case nil:
-		return true
-	case model.TheseObjects:
-		return slices.Contains(s, o.ID)
-	case model.Matching:
-		return zonesOf(s).Has(o.Zone) && s.Filter.Matches(v, o)
-	}
-	return false
+	l := builtObject(o)
+	return l.covers(v, s)
 }
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
