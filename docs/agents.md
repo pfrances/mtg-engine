@@ -25,6 +25,12 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 - The report gives the file's path, the count of each kind, and the needs-decision items.
 - A design review, called before any code, takes the design file's path from its brief and reads that file in place of the diff, against the rules it cites and `docs/engine.md`: it skips the checkout and the checks, and shows each finding with the game (cards, rule text) the design gets wrong. It is done when every rule and every seam the design file names has been read and attacked.
 
+## Fixes
+
+- A decided `fixes.md` is applied fix by fix, each into the commit it belongs to (Commits above), with the tests and mutation rows it calls for.
+- A fix that states a game outcome or a style choice rests on a rule or style-guide section: read the one it cites, or find it when it cites none, before applying the fix. A fix the text contradicts is not applied; it is the report's first line, with the text.
+- The report gives the new tip and one line per fix: applied, with its commit, or not applied, with why.
+
 ## Report
 
 The final message is at most 15 lines: branch, tip, what changed or was found, what is left open. Details go in files under your scratch directory, named in the report.

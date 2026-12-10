@@ -23,4 +23,4 @@ The report gives the branch, the tip, and the paths of the design, the mutation 
 
 ## Resumed with fixes
 
-When resumed with a decided `fixes.md`, apply each fix into the commit it belongs to (fixup and autosquash, `docs/agents.md`), add the tests and mutation rows it calls for, and report the new tip with one line per fix.
+When resumed with a decided `fixes.md`, apply it as the Fixes section of `docs/agents.md` says.

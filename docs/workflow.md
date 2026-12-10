@@ -20,8 +20,8 @@ One feature, one branch, one PR, built by subagents (`.claude/agents/`, standing
    | a new rule, mechanic or seam | `reviewer-rules` + `reviewer-standards` |
    | perf | `reviewer-rules` (correctness under the fast path) + `reviewer-standards` |
 
-3. **Decide.** Merge the review files into one `fixes.md`: keep rule violations, bugs and style-guide breaches, drop wording and taste remarks, settle each needs-decision item (below).
-4. **Fix.** Resume the same designer with `fixes.md` (SendMessage); the `fixer` takes it when the designer can't be resumed, or for a rebase.
+3. **Decide.** Merge the review files into one `fixes.md`: keep rule violations, bugs and style-guide breaches, drop wording and taste remarks, settle each needs-decision item (below). Next to each fix that states a game outcome or a style choice, write the rule or style-guide section it rests on.
+4. **Fix.** Resume the same designer with `fixes.md` (SendMessage); the `fixer` takes it when the designer can't be resumed, or for a rebase, its brief giving the paths of `fixes.md` and the mutation table. A fix reported as contradicted by its text goes back to Decide.
 5. **Ship.** Write the PR body, then `scripts/ship.sh <branch> <tip> <body-file> <title>`: it checks the body, opens the PR, waits for the CI and merges it as a merge commit. Then `scripts/wt-clean.sh -f agent-<id>…` removes the PR's agent worktrees, named because Claude Code locks them with the main session's live pid; without names it removes only those whose lock is stale.
 
 The PR body describes the architecture: merged PR bodies and issues are the design record.
