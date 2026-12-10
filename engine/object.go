@@ -29,7 +29,7 @@ type card struct {
 // Every object has one. The spell a player would cast, or a permanent as it would exist on the battlefield (601.3d-e, 614.12), is a state too,
 // which the layers compute the same way ([Game.characteristicsIn]). It is comparable, so that it keys what was computed for it.
 type objectState struct {
-	zone zone // the zone it is in, or was last in once gone
+	zone zone // the zone it is in, or was last in once gone; [zonePhasedOut] for a phased-out permanent (702.26b)
 	// form is, for a spell or a permanent, the form it has the characteristics of: the alternative characteristics it was cast with (601.3e),
 	// or the face that is up (712.6); [model.FormNormal] for the card's own.
 	form model.Form
@@ -107,6 +107,8 @@ type object struct {
 	attachedTo ObjectID
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
 	turnedOver, sourceTurnedOver int
+	// phased is how the permanent phased out, while it is phased out ([zonePhasedOut]).
+	phased phasedOutStatus
 }
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -699,6 +701,8 @@ type zoneMove struct {
 	tapped   bool     // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
 	attachTo ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
 	bottom   bool     // it is put on the bottom of its owner's library rather than on top (401.4)
+	// ofPhasedOut reports that a rule that mentions phased-out permanents moves this one (800.4a, 702.26n); [Game.move] moves no other phased-out object (702.26b).
+	ofPhasedOut bool
 }
 
 // move makes the zone change, as the replacement effects that apply to it make it ([Game.replace]), and returns what really happened (400.7): the object that left,
@@ -710,18 +714,20 @@ type zoneMove struct {
 // [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
 //
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
-// a token that has left the battlefield (111.8), and an Aura that can't enter attached, which stays where it is ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too.
+// a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
+// ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([Game.createToken], 614.16): it records only the entering.
 func (g *Game) move(m zoneMove) model.LeftZone {
 	id := m.id
-	if !g.exists(id) {
+	if !g.exists(id) || g.objects[id].zone == zonePhasedOut && !m.ofPhasedOut {
 		return model.LeftZone{}
 	}
 	from := g.objects[id].zone
+	seen := seenZone(from) // where the rules see it come from: no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d)
 	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
 		return model.LeftZone{} // 111.8: a token that has left the battlefield stays where it is, until it ceases to exist
 	}
-	p := model.ProposedMove{Object: id, From: from, To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
+	p := model.ProposedMove{Object: id, From: seen, To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
 	g.replace(&p, g.replacements(m))
 	to := p.To
 	m.enters.zone, m.enters.controller = to, p.Controller
@@ -762,11 +768,11 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if to == zoneBattlefield && m.attachTo != 0 {
 		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 	}
-	left := model.LeftZone{Object: id, Became: moved, From: from, To: to}
+	left := model.LeftZone{Object: id, Became: moved, From: seen, To: to}
 	if from != zoneNone {
 		g.record(left) // a token being created leaves nothing
 	}
-	g.record(model.EnteredZone{Object: moved, Was: id, From: from, To: to})
+	g.record(model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
 	return left
 }
 
@@ -796,13 +802,14 @@ func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {
 }
 
 // removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
-// It records the change as an event, whose new object and destination are 0. A permanent leaves combat too (506.4).
+// It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
+// A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
 	from := g.objects[id].zone
 	g.beginSimultaneous() // it leaves and the event is recorded as one
 	defer g.endSimultaneous()
 	g.takeOut(id)
-	g.record(model.LeftZone{Object: id, From: from})
+	g.record(model.LeftZone{Object: id, From: seenZone(from)})
 }
 
 // takeOut takes the object out of its zone, so that it ceases to exist (400.7). A permanent leaves combat too (506.4), what is attached to it becomes unattached
@@ -831,7 +838,8 @@ func (g *Game) takeOut(id ObjectID) {
 
 // listedByOwner reports whether the game keeps a list of the zone for each player, of the objects they own, which [Game.zoneList] returns:
 // the zones each player has their own of (400.1), and the command zone, which all players share but which the game keeps by owner.
-func listedByOwner(z zone) bool { return !z.IsShared() || z == zoneCommand }
+// The phased-out permanents are one list for all players ([zonePhasedOut]).
+func listedByOwner(z zone) bool { return z != zonePhasedOut && (!z.IsShared() || z == zoneCommand) }
 
 // zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [listedByOwner]), the owner's.
 func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
@@ -851,6 +859,8 @@ func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
 		return &g.stack
 	case zoneExile:
 		return &g.exile
+	case zonePhasedOut:
+		return &g.phasedOut
 	default:
 		return nil
 	}

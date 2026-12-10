@@ -138,7 +138,7 @@ func (g *Game) objectIn(id ObjectID, c characteristics, st objectState) model.Ob
 	obj := model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
 		Keywords: c.keywords, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
-		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: st.zone,
+		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: seenZone(st.zone),
 		Owner: g.owner(id), Controller: st.controller, Counters: o.counters, Tapped: o.tapped, X: o.x, Warped: o.warped,
 		AlternativeCost: o.alternativeCost, AttachedTo: o.attachedTo, Form: st.form, Commander: g.cards[o.card].commander,
 	}

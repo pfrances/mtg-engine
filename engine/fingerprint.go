@@ -66,6 +66,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	}
 	w.line("zones")
 	ints(&w, g.battlefield)
+	ints(&w, g.phasedOut)
 	ints(&w, g.stack)
 	ints(&w, g.exile)
 	ints(&w, g.leftHosts)
@@ -270,6 +271,8 @@ func (w *writer) object(id ObjectID, o *object) {
 	w.num(int(o.attachedTo))
 	w.num(o.turnedOver)
 	w.num(o.sourceTurnedOver)
+	w.num(int(o.phased.under))
+	w.flag(o.phased.indirectly)
 }
 
 func (w *writer) targets(targets []Target) {

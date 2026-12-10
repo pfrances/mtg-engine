@@ -43,8 +43,10 @@ type Game struct {
 	cards []card
 	// objects holds every object the game has had, indexed by ID; index 0 is no object.
 	objects []object
-	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1).
+	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1), which is the order of their IDs, as each enters as a new object (400.7).
+	// It lists no phased-out permanent (702.26b): phasedOut does, in the order they phased out.
 	battlefield []ObjectID
+	phasedOut   []ObjectID
 	stack       []ObjectID // the spells and abilities on the stack (405.1); the top of the stack is the last element
 	exile       []ObjectID // in the order the cards were exiled
 	combat      combat
@@ -81,7 +83,7 @@ type Game struct {
 	// Between acts it is false: the act that changed it closed a batch.
 	unsettled bool
 	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under
-	// ([object.controller]), with that player: what [Game.noteControlChanges] compares the layers' next table with.
+	// ([object.controller]), with that player: what [Game.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
 	controlledByEffects []controlled
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn []spellCast
@@ -238,6 +240,7 @@ func (g *Game) copyTo(c *Game) {
 	c.cards = refill(old.cards, g.cards)
 	c.objects = refill(old.objects, g.objects)
 	c.battlefield = refill(old.battlefield, g.battlefield)
+	c.phasedOut = refill(old.phasedOut, g.phasedOut)
 	c.stack = refill(old.stack, g.stack)
 	c.exile = refill(old.exile, g.exile)
 	c.events = refill(old.events, g.events)
@@ -397,6 +400,7 @@ func (g *Game) beginTurn() {
 	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
 	for q := g.seatAfter(from); q != next; q = g.seatAfter(q) {
 		g.endAt(turnWouldHaveBegun(q))
+		g.phaseInAfterLeft(q, next) // 702.26n
 	}
 	g.endAt(turnBegins(g.active))
 }
@@ -448,6 +452,7 @@ func (g *Game) turnBasedActions(s Step) {
 	switch s {
 	case StepUntap:
 		g.players[g.active].turnBegan = g.turn // the active player's most recent turn is now this one (302.6)
+		g.phaseInUnder(g.active)               // 502.1
 		g.untap(g.active)                      // 502.3
 	case StepDraw:
 		g.draw(g.active) // 504.1
@@ -464,8 +469,10 @@ func (g *Game) turnBasedActions(s Step) {
 		g.discardToMaximumHandSize(g.active) // 514.1
 		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
 		g.beginSimultaneous()
-		for _, id := range g.battlefield {
-			g.objects[id].damage = 0
+		for _, permanents := range [...][]ObjectID{g.battlefield, g.phasedOut} { // phased-out permanents included (514.2)
+			for _, id := range permanents {
+				g.objects[id].damage = 0
+			}
 		}
 		g.endAt(cleanupOf(g.active, g.turn))
 		g.endSimultaneous()
