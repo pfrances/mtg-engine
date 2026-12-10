@@ -99,6 +99,12 @@ func (f *face) build(v model.CopiableValues) {
 		}
 		if len(s.effect.parts.mods) > 0 {
 			f.layeredIn |= s.zones
+			if s.zones.Has(zoneBattlefield) {
+				f.layeredReach |= model.NewZoneSet(zoneBattlefield) | s.effect.reaches
+				if s.effect.parts.grantsStatics {
+					f.layeredReach = model.EveryZone
+				}
+			}
 		}
 		f.controls = f.controls || s.zones.Has(zoneBattlefield) && s.effect.parts.in(layerControl)
 		if s.zones.Has(zoneBattlefield) {

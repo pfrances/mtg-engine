@@ -9,7 +9,7 @@ import (
 )
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
-	testHookLayerCache, testHookSummary = sampledLayerCache, sampledSummary
+	testHookLayerCache, testHookSummary, testHookAlone = sampledLayerCache, sampledSummary, sampledAlone
 }
 
 // CheckLayerCacheEvery has one read in every from each of the game's caches of what the layers read, its table and its summary, checked rather than each one,
@@ -35,6 +35,13 @@ func sampledLayerCache(g *Game, cached []layeredRow) {
 func sampledSummary(g *Game, cached summary) {
 	if c := &g.derived.checks; c.sampled(&c.summaries) {
 		checkSummary(g, cached)
+	}
+}
+
+// sampledAlone checks the characteristics computed alone if the game's [cacheChecks] sample the read.
+func sampledAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
+	if c := &g.derived.checks; c.sampled(&c.alone) {
+		checkAlone(g, id, st, alone)
 	}
 }
 
@@ -68,6 +75,14 @@ func checkSummary(g *Game, cached summary) {
 	}
 }
 
+// checkAlone checks the characteristics of the object computed alone in the state against its row of the table computed with the whole battlefield (613.1):
+// a static ability of a permanent that reaches the object's zone, which the summary doesn't count ([face].layeredReach), leaves them different.
+func checkAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
+	if r := rowOf(g.tableIn(id, st), id); !sameCharacteristics(alone, *r.c) {
+		panic(fmt.Sprintf("the characteristics of object %d (%s) computed alone in zone %v are %+v, want %+v", id, r.c.name, st.zone, alone, *r.c)) //nolint:forbidigo // a wrong fast path is a bug the tests must stop on
+	}
+}
+
 // listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]). The tests rebuild the set from Listed, as model's own is unexported.
 var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests, built once
 	var s KeywordSet
@@ -97,12 +112,14 @@ func sameCharacteristics(a, b characteristics) bool {
 		a.enchant == b.enchant
 }
 
-// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches not be checked against those computed again, until the benchmark ends:
+// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches, and the characteristics computed alone, not be checked against those computed again, until the benchmark ends:
 // it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
 func UncheckedLayerCache(b *testing.B) {
 	b.Helper()
-	testHookLayerCache, testHookSummary = nil, nil
-	b.Cleanup(func() { testHookLayerCache, testHookSummary = sampledLayerCache, sampledSummary })
+	testHookLayerCache, testHookSummary, testHookAlone = nil, nil, nil
+	b.Cleanup(func() {
+		testHookLayerCache, testHookSummary, testHookAlone = sampledLayerCache, sampledSummary, sampledAlone
+	})
 }
 
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
