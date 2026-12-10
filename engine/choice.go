@@ -103,6 +103,14 @@ func targetOption(t Target) Option {
 
 func (o Option) target() Target { return Target{Object: o.Object, Player: o.Player} }
 
+// recipient returns the option, a permanent or else a player, as what damage is dealt to (120.1).
+func (o Option) recipient() model.Recipient {
+	if o.Object != 0 {
+		return model.RecipientObject(o.Object)
+	}
+	return model.RecipientPlayer(o.Player)
+}
+
 // choose returns the options the player chooses, in the order chosen; the engine's only way to have a choice made of a [Choice].
 func (g *Game) choose(c Choice) []Option {
 	chosen := make([]Option, 0, c.Least)

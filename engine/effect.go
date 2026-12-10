@@ -116,7 +116,8 @@ func (g *Game) shuffle(p PlayerID) {
 // proliferate has player p proliferate (701.34), as the spell or ability resolving directs, as many times as the replacement effects that apply to it make it: once, or twice with Tekuthal (614.1a).
 // Each time is a proliferating of its own, with its own choices (701.34a), which "whenever you proliferate" triggers on.
 func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
-	e := replace(g, newReplacementProcess(model.ProposedProliferate{Player: p, Times: 1}, replacementsOf[model.ProposedProliferate](g, 0)))
+	proliferating := model.ProposedProliferate{Player: p, Times: 1}
+	e := replace(g, newReplacementProcess(proliferating, replacementsOf(g, proliferating)))
 	for range e.Times {
 		g.proliferateOnce(p, resolving)
 	}

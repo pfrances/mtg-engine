@@ -293,12 +293,12 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 }
 
 func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
-	var dealt []damage
+	var dealt []model.ProposedDamage
 	for _, t := range to {
-		if p, ok := t.Player(); ok && r.g.inGame(p) {
-			dealt = append(dealt, damage{source: source, amount: n, player: p})
-		} else if id, ok := t.Object(); ok && r.g.permanent(id) != nil {
-			dealt = append(dealt, damage{source: source, amount: n, permanent: id})
+		p, toPlayer := t.Player()
+		id, toPermanent := t.Object()
+		if toPlayer && r.g.inGame(p) || toPermanent && r.g.permanent(id) != nil {
+			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: n, To: t})
 		}
 	}
 	r.g.dealDamage(dealt)

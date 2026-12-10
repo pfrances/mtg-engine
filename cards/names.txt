@@ -64,6 +64,7 @@ Dress Down
 Drown in Ichor
 Dryad Arbor
 Earthbind
+Eerie Interference
 Eerie Ultimatum
 Elegy Acolyte
 Elmar, Ulvenwald Informant
@@ -183,6 +184,7 @@ Serra Angel
 Serum Visions
 Servant of the Scale
 Shatterskull Smashing
+Shieldmate's Blessing
 Shiko, Paragon of the Way
 Silence
 Silhana Ledgewalker
@@ -225,6 +227,7 @@ Trinisphere
 True Believer
 Trumpeting Carnosaur
 Turn to Frog
+Twinflame Tyrant
 Typhoid Rats
 Valentin, Dean of the Vein
 Vampire Nighthawk

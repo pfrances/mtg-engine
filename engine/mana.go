@@ -209,7 +209,7 @@ func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *
 	if ability.Cost.SacrificeSelf {
 		g.sacrificeAsCost(id)
 	}
-	g.dealDamage([]damage{{source: id, amount: ability.Damage, player: p}})
+	g.dealDamage([]model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
 }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.

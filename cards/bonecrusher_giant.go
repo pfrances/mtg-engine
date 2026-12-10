@@ -13,8 +13,11 @@ func bonecrusherGiant() *model.OracleCard {
 	}))
 	stomp := model.Instant(face("Stomp", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 2, targets...) })},
+			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.DamageCantBePrevented{}}}})
+				ctx.Damage(ctx.Source(), 2, targets...)
+			})},
 		},
 	}))
-	return model.PartlyWired(model.Adventurer(giant, stomp), "Stomp's \"Damage can't be prevented this turn\": the engine prevents no damage yet")
+	return model.Adventurer(giant, stomp)
 }

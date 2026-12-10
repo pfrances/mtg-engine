@@ -6,12 +6,13 @@ package model
 //     replacements applied so far (the engine takes only a copy effect into account, 707.5), its own static abilities and the continuous effects that would apply to it. The engine reads only the face it enters as,
 //     not that object in layers: it would need a layer table of the battlefield with the object added as the permanent it would be, which it can't compute yet.
 //   - 614.16: a token enters the battlefield through a zone change from no zone; creating it is not an event of its own, which a replacement could watch for.
-//   - Destroying (701.8, regeneration 614.8), dealing damage (614.2, 615), drawing (614.11) and skipping (614.10) are events other replacements watch for:
+//   - Destroying (701.8, regeneration 614.8), drawing (614.11) and skipping (614.10) are events other replacements watch for:
 //     each is a type of [Proposed] to add (#107).
 
 // Replacement is a replacement effect (614.1) that watches for an event of type E, which it replaces in part or completely with another one:
 // "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedMove]),
-// Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]).
+// Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
+// Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]).
 // It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
 // that apply to the same event are applied in the order of 616.1, which the Kind decides first, then the player who controls what the event affects ([Proposed]).
 //
@@ -54,7 +55,7 @@ type Replacing interface {
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
 type Proposed interface {
-	ProposedMove | ProposedCounters | ProposedProliferate
+	ProposedMove | ProposedCounters | ProposedProliferate | ProposedDamage
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
 	// or 0 and the player who does, for an event that affects a player.
 	Affected() (ObjectID, PlayerID)
@@ -76,6 +77,10 @@ const (
 	ReplacementKindCopy
 	// ReplacementKindBackFaceUp has a card enter the battlefield with its back face up (616.1d).
 	ReplacementKindBackFaceUp
+	// ReplacementKindPrevention is a prevention effect (615.1a: one that says "prevent"), which watches for damage that would be dealt ([ProposedDamage]) and is chosen
+	// as any other is (616.1e). What its Modify takes off the amount is the damage it prevents, which the engine limits: none of damage that can't be prevented (615.12).
+	// A shield's prevents no more than what is left of it ([PreventTheNext]), which the damage it prevents then reduces (615.7).
+	ReplacementKindPrevention
 )
 
 // ProposedMove is a zone change that would happen (400.7), as the replacements that apply to it so far have made it (616.1f):
@@ -132,6 +137,60 @@ type ProposedProliferate struct {
 
 // Affected returns the player who would proliferate (616.1).
 func (p ProposedProliferate) Affected() (ObjectID, PlayerID) { return 0, p.Player }
+
+// ProposedDamage is damage that a source would deal to a player or a permanent (120.1), as the replacement and prevention effects that apply to it so far have made it (120.4b):
+// "it deals double that damage instead", "prevent all damage that would be dealt to you". Damage that one action deals at once is one such event for each source and recipient (120.2, 510.2).
+type ProposedDamage struct {
+	// Source is the object that would deal it (120.1).
+	Source ObjectID
+	To     Recipient
+	// Amount is how much would be dealt: damage left at 0, as by an effect that prevents all of it, isn't dealt (615.6, 120.8).
+	Amount int
+	// Combat reports whether it is combat damage (510.2).
+	Combat bool
+}
+
+// Affected returns the permanent that would be dealt the damage, whose controller chooses the order of the effects that apply to it, or the player who would (616.1).
+func (d ProposedDamage) Affected() (ObjectID, PlayerID) {
+	if id, ok := d.To.Object(); ok {
+		return id, 0
+	}
+	p, _ := d.To.Player()
+	return 0, p
+}
+
+// PreventDamage returns the prevention effect "Prevent all damage that would be dealt [as applies says]" (615.1), with its text.
+func PreventDamage(text string, applies func(v View, d ProposedDamage) bool) Replacement[ProposedDamage] {
+	return Replacement[ProposedDamage]{Text: text, Kind: ReplacementKindPrevention, Applies: applies, Modify: preventAll}
+}
+
+// PreventTheNext returns "Prevent the next n damage that would be dealt to [the recipient] this turn" (615.7), with its text: the continuous effect of a resolution that is
+// a shield around the recipient, which prevents each 1 damage that would be dealt to it until it has prevented n, and then ends (615.3). The shield is the one replacement
+// effect of the effect, as only this builds one, and the whole of it: a card that needs something else beside it creates that as an effect of its own.
+// A shield of no damage prevents nothing: "the next X damage" with X = 0 is no effect, an empty [Continuous]. So is one around no recipient, the zero [Recipient],
+// "no one", which only a bug in a card passes: it watches nothing rather than every object and player.
+func PreventTheNext(text string, n int, to Recipient) Continuous {
+	s := ScopedReplacement{Shield: n, Effect: PreventDamage(text, func(View, ProposedDamage) bool { return true })}
+	id, isObject := to.Object()
+	p, isPlayer := to.Player()
+	switch {
+	case n <= 0:
+		return Continuous{}
+	case isObject:
+		s.Affected = TheseObjects{id}
+	case isPlayer:
+		s.Players = []PlayerID{p}
+	default:
+		return Continuous{}
+	}
+	return Continuous{Replacements: []ScopedReplacement{s}}
+}
+
+// preventAll prevents all the damage (615.1).
+func preventAll(_ Replacing, d ProposedDamage) ProposedDamage {
+	d.Amount = 0
+	return d
+}
 
 // EntersAsCopy is the copy effect a permanent enters the battlefield with (614.1c, 707.5), as an "enters as a copy" replacement effect has made it:
 // "You may have [this] enter as a copy of a creature you control, except ...".

@@ -63,6 +63,8 @@ func All() []*model.OracleCard {
 		nyxbornRollicker(), hardenedBerserker(), frostTitan(), frostBreath(), lilianaDeathsMajesty(), championOfThePerished(),
 		galacticWayfarer(), lumenClassFrigate(), fellGravship(), kavaronMemorialWorld(),
 		masterBiomancer(), servantOfTheScale(), mowuLoyalCompanion(), conclaveMentor(), eerieUltimatum(),
+		eerieInterference(), twinflameTyrant(),
+		shieldmatesBlessing(),
 		plains(),
 		island(),
 		swamp(),

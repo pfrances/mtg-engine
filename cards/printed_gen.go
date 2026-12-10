@@ -74,6 +74,7 @@ func generatedNames() []string {
 		"Drown in Ichor",
 		"Dryad Arbor",
 		"Earthbind",
+		"Eerie Interference",
 		"Eerie Ultimatum",
 		"Elegy Acolyte",
 		"Elmar, Ulvenwald Informant",
@@ -193,6 +194,7 @@ func generatedNames() []string {
 		"Serum Visions",
 		"Servant of the Scale",
 		"Shatterskull Smashing",
+		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
 		"Silence",
 		"Silhana Ledgewalker",
@@ -235,6 +237,7 @@ func generatedNames() []string {
 		"True Believer",
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
+		"Twinflame Tyrant",
 		"Typhoid Rats",
 		"Valentin, Dean of the Vein",
 		"Vampire Nighthawk",
@@ -764,6 +767,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature\nWhen this Aura enters, if enchanted creature has flying, this Aura deals 2 damage to that creature and this Aura gains \"Enchanted creature loses flying.\""}, true
+	case "Eerie Interference":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Eerie Interference",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Prevent all damage that would be dealt to you and creatures you control this turn by creatures."}, true
 	case "Eerie Ultimatum":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Eerie Ultimatum",
@@ -1719,6 +1728,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Shatterskull, the Hammer Pass",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {R}."}, true
+	case "Shieldmate's Blessing":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shieldmate's Blessing",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Prevent the next 3 damage that would be dealt to any target this turn."}, true
 	case "Shiko, Paragon of the Way":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Shiko, Paragon of the Way",
@@ -2063,6 +2078,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."}, true
+	case "Twinflame Tyrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Twinflame Tyrant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     3,
+			Toughness: 5,
+		}, Oracle: "Flying\nIf a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead."}, true
 	case "Typhoid Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Typhoid Rats",
@@ -2666,6 +2690,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
+		}, true
+	case "Eerie Interference":
+		return printed{
+			Name: "Eerie Interference", Layout: "normal",
+			Faces:         []string{"Eerie Interference"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Eerie Ultimatum":
 		return printed{
@@ -3543,6 +3574,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Shieldmate's Blessing":
+		return printed{
+			Name: "Shieldmate's Blessing", Layout: "normal",
+			Faces:         []string{"Shieldmate's Blessing"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Shiko, Paragon of the Way":
 		return printed{
 			Name: "Shiko, Paragon of the Way", Layout: "normal",
@@ -3850,6 +3888,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Turn to Frog"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Twinflame Tyrant":
+		return printed{
+			Name: "Twinflame Tyrant", Layout: "normal",
+			Faces:         []string{"Twinflame Tyrant"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Double"},
 		}, true
 	case "Typhoid Rats":
 		return printed{

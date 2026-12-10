@@ -247,7 +247,7 @@ func (g *Game) copyTo(c *Game) {
 	c.leftHosts = refill(old.leftHosts, g.leftHosts)
 	c.pending = refill(old.pending, g.pending)
 	c.delayed = refill(old.delayed, g.delayed)
-	c.effects = refill(old.effects, g.effects) // their slices are shared, as nothing changes an effect once it is created
+	c.effects = refill(old.effects, g.effects) // their slices are shared, as nothing changes them once the effect is created: only what is left of a shield, a value, changes
 	c.designations = refill(old.designations, g.designations)
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.controlledByEffects = refill(old.controlledByEffects, g.controlledByEffects)

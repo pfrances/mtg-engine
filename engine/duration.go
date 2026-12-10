@@ -32,6 +32,7 @@ type duration struct {
 	// nil for an effect with no condition.
 	asLongAs func(v model.View) bool
 	// next reports whether the effect ends once an occurrence it applies to has used it ([Game.endAt], momentUsedUp).
+	// A shield is one too: the damage it prevents uses it, and once nothing is left of it, it ends (615.3, 615.7, [Game.reduceShield]).
 	next bool
 }
 
@@ -78,7 +79,8 @@ const (
 	momentLeftGame
 	// momentBatchCloses is a batch of events closing (611.2b, checked as the game settles).
 	momentBatchCloses
-	// momentUsedUp is an effect applied to the occurrence it is for, which the code that applied it says: a spell cast (611.2f), an untap step (502.3).
+	// momentUsedUp is an effect applied to the occurrence it is for, which the code that applied it says: a spell cast (611.2f), an untap step (502.3),
+	// damage that reduces a shield to 0 (615.3, 615.7).
 	momentUsedUp
 )
 
@@ -139,7 +141,8 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 
 // endAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
-// by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does;
+// by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does,
+// and a shield once the damage it has prevented leaves nothing of it, 615.7;
 // one used for some of its objects alone ends for those, and goes on for the others, [effect.restOf]),
 // and by its player leaving the game if it gives them control of objects (800.4a, momentLeftGame): what it gave goes back at once.
 // A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
@@ -191,7 +194,7 @@ func (g *Game) endAt(m moment) {
 		case e.until.at(m):
 			return true
 		case m.kind == momentUsedUp:
-			return e.id == m.effect && e.until.next // 611.2f, 502.3: an effect for the next occurrence only ends once one has used it
+			return e.id == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
 		case m.kind == momentLeftGame:
 			return e.parts.in(layerControl) && e.you == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:

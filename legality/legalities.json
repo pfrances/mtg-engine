@@ -659,6 +659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Eerie Interference": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Eerie Ultimatum": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1849,6 +1859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shieldmate's Blessing": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shiko, Paragon of the Way": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2267,6 +2287,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Twinflame Tyrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Typhoid Rats": {
