@@ -134,7 +134,7 @@ func compileStaticAbility(a model.Static, usual model.ZoneSet) *staticDef {
 		s.zones = model.EveryZone
 	}
 	if len(c.Mods) > 0 {
-		s.effect = compileStatic(objectsOf(c.Objects), c.Mods, s.cda)
+		s.effect = compileStatic(c.Objects, c.Mods, s.cda)
 	}
 	return s
 }
@@ -170,7 +170,7 @@ type permanentInForce struct {
 // in a layer or an effect adds or removes abilities (see [Game.characteristics]), and are each read alone otherwise.
 func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 	return func(yield func(permanentInForce) bool) {
-		if sum := g.summary(); sum.layered || sum.abilities {
+		if sum := g.summary(); sum.layered.Has(zoneBattlefield) || sum.abilities {
 			for _, r := range g.battlefieldLayers() {
 				if !yield(permanentInForce{id: r.id, abilities: r.c.abilities, keywords: r.c.keywords}) {
 					return

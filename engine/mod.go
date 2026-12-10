@@ -298,12 +298,14 @@ type appliedBy struct {
 // staticEffect is what a static ability does to the characteristics of objects (611.3a), compiled once for the ability: its [model.Continuous].
 type staticEffect struct {
 	objects func(v model.View, o model.Object) bool
+	// reaches are the zones of the objects other than its own that objects may report ([objectsOf]).
+	reaches model.ZoneSet
 	parts   parts
 }
 
-// compileStatic returns the static ability that applies the modifications to the objects it reports, a characteristic-defining one if defining (604.3),
+// compileStatic returns the static ability that applies the modifications to the objects its scope reports, a characteristic-defining one if defining (604.3),
 // whose power and toughness are set in layer 7a (613.4a).
-func compileStatic(objects func(v model.View, o model.Object) bool, mods []model.Mod, defining bool) staticEffect {
+func compileStatic(scope model.Scope, mods []model.Mod, defining bool) staticEffect {
 	p := compileAll(mods)
 	if defining {
 		for i, m := range p.mods {
@@ -314,15 +316,20 @@ func compileStatic(objects func(v model.View, o model.Object) bool, mods []model
 		}
 		p = newParts(p.mods...)
 	}
-	return staticEffect{objects: objects, parts: p}
+	objects, reaches := objectsOf(scope)
+	return staticEffect{objects: objects, reaches: reaches, parts: p}
 }
 
-// objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, and its filter.
+// objectsOf returns what a static ability's scope reports of an object (611.3a): the zones a [model.Matching] has, and its filter;
+// and the zones of the objects other than the ability's own it may report, which the one check of the zones decides: none for a filter that is This, its object alone.
 // A static ability's scope is one whenever it has modifications: [model.OracleCard.Check] rejects any other.
-func objectsOf(scope model.Scope) func(v model.View, o model.Object) bool {
+func objectsOf(scope model.Scope) (objects func(v model.View, o model.Object) bool, reaches model.ZoneSet) {
 	if s, ok := scope.(model.Matching); ok {
 		zones := zonesOf(s)
-		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }
+		if !s.Filter.This {
+			reaches = zones
+		}
+		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }, reaches
 	}
-	return func(model.View, model.Object) bool { return false }
+	return func(model.View, model.Object) bool { return false }, 0
 }

@@ -178,8 +178,8 @@ type characteristics struct {
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
 // A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield
-// has one that applies in a layer, the characteristics are computed with those of the whole battlefield, in one table (613.1), which
-// [Game.battlefieldLayers] keeps for a permanent. Otherwise every effect affects a set of objects locked in as it began (611.2c), and the table holds
+// has one that applies in a layer to an object in the zone of this one ([summary].layered), the characteristics are computed with those of the whole battlefield, in one table (613.1), which
+// [Game.battlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
 func (g *Game) characteristics(id ObjectID) characteristics {
 	o := &g.objects[id]
@@ -198,10 +198,13 @@ func (g *Game) characteristics(id ObjectID) characteristics {
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
 // and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if !g.summary().layered && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters() {
+	if !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters() {
 		c := g.printed(id, st.form)
 		table := [1]layeredRow{{id: id, st: st, c: &c}}
 		g.applyResolutionLayers(table[:])
+		if testHookAlone != nil {
+			testHookAlone(g, id, st, c)
+		}
 		return c
 	}
 	if o := &g.objects[id]; o.zone == zoneBattlefield && !o.gone && st == o.objectState {
@@ -228,31 +231,35 @@ type derived struct {
 	// summaryAt is the generation plus one at which summary was deduced ([Game.summary]); 0 before the first.
 	summaryAt int
 	summary   summary
-	// checks is the tests' own, which the engine never reads: which reads from the caches above they check ([testHookLayerCache], [testHookSummary]).
+	// checks is the tests' own, which the engine never reads: which reads from the caches above they check ([testHookLayerCache], [testHookSummary]),
+	// and which characteristics computed alone ([testHookAlone]).
 	// A clone copies it, so that it checks the reads its original would.
 	checks cacheChecks
 }
 
-// cacheChecks is which reads from a game's caches the tests check against what is deduced again: one in every from each cache, the reads of which
-// tables and summaries count from the first; each read if every is 0 or 1.
+// cacheChecks is which reads from a game's caches, and of characteristics computed alone, the tests check against what is deduced again: one in every from each,
+// the reads of which tables, summaries and alone count from the first; each read if every is 0 or 1.
 type cacheChecks struct {
-	every             int
-	tables, summaries int
+	every                    int
+	tables, summaries, alone int
 }
 
 // summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
 // Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 type summary struct {
-	// layered reports whether a permanent on the battlefield has, as the face it has up gives it after layer 1 (613.2), a static ability that applies in a layer
-	// there (a [model.Continuous] with Mods), or a resolution's effect grants one (613.1f): while neither does, an object's characteristics depend on no other object's,
-	// and [Game.characteristicsIn] computes them alone.
-	layered bool
+	// layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield may affect,
+	// as the faces they have up give them after layer 1 (613.2) ([face].layeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
+	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Game.characteristicsIn]): only what applies to an object
+	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; [testHookAlone] checks it against the table.
+	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
+	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
+	layered model.ZoneSet
 	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
 	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
 	control bool
 	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
-	// while neither does nor layered holds, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
+	// while neither does nor layered has the battlefield, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
 	abilities bool
 	// grantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
 	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for ([Game.possibleSources]).
@@ -279,14 +286,16 @@ func (g *Game) summarize() summary {
 	var s summary
 	for i := range g.effects {
 		p := &g.effects[i].parts
-		s.layered = s.layered || p.grantsStatics
+		if p.grantsStatics {
+			s.layered = model.EveryZone
+		}
 		s.control = s.control || p.in(layerControl)
 		s.abilities = s.abilities || p.loses || p.grants
 		s.grantedTriggers |= p.grantsTriggers
 	}
 	for _, id := range g.battlefield {
 		f := g.faceUp(id)
-		s.layered = s.layered || f.layeredIn.Has(zoneBattlefield)
+		s.layered |= f.layeredReach
 		s.control = s.control || f.controls
 		s.grantedTriggers |= f.grantsTriggers
 		if p := g.objects[id].becomes; p != nil {
@@ -306,6 +315,11 @@ var testHookSummary func(g *Game, s summary) //nolint:gochecknoglobals // a test
 // the table computed again, so that a change to the game that [Game.layersChanged] isn't told of, which would leave the cache stale, fails.
 // The tests set it before any game; UncheckedLayerCache unsets it, and testHookSummary, while a benchmark runs: only benchmarks call it, as it is not safe in parallel tests.
 var testHookLayerCache func(g *Game, rows []layeredRow) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
+
+// testHookAlone, if set, is given the characteristics [Game.characteristicsIn] computed for the object alone, in the state: a test checks them, or one in the game's [cacheChecks],
+// against its row of the table computed with the whole battlefield, so that a static ability whose effect reaches a zone the [summary] doesn't count ([face].layeredReach)
+// fails, and no new mechanic has to remember to join the conditions of computing alone. Set and unset together with testHookLayerCache.
+var testHookAlone func(g *Game, id ObjectID, st objectState, c characteristics) //nolint:gochecknoglobals // a test seam, set only by the tests and the benchmarks
 
 // battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
 // (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.

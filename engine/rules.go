@@ -3,6 +3,7 @@ package engine
 import (
 	"iter"
 	"math/bits"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -94,7 +95,9 @@ func rulesOf[T model.RulesMod](g *Game, effects []rulesEffect) []rule[T] {
 	return s
 }
 
-// lazyObject is an object as a scope reads it (611.2c), built when a rule in force first has to be told whether the scope covers it: a call that finds no such rule builds nothing.
+// lazyObject is an object as a scope reads it (611.2c), built when a rule in force first has to be told whether the filter of its scope matches it:
+// a call that finds no such rule builds nothing. What a scope reads of the object before its filter, its ID and its zone, which no layer changes, needs no characteristics,
+// which off the battlefield may be computed with the whole battlefield's (see [Game.characteristicsIn]).
 type lazyObject struct {
 	g     *Game
 	id    ObjectID
@@ -105,10 +108,33 @@ type lazyObject struct {
 // lazyObject returns the object, to be built when a rule asks.
 func (g *Game) lazyObject(id ObjectID) lazyObject { return lazyObject{g: g, id: id} }
 
-// covers reports whether the scope, as the view of the rule's source reads it, covers the object.
+// builtObject returns the object, built already, as a scope reads it: its game is nil, which nothing reads once the object is built.
+func builtObject(o model.Object) lazyObject { return lazyObject{id: o.ID, obj: o, built: true} }
+
+// covers reports whether the scope of a rule, as the view of the rule's source reads it, covers the object (611.2c, third sentence; 611.3a): every object for a nil scope,
+// the objects of a [model.TheseObjects], and for a [model.Matching] the objects in its zones ([zonesOf]) that match its filter, seen from the source of the view, for its "you".
 func (l *lazyObject) covers(v *view, scope model.Scope) bool {
-	if !l.built {
-		l.obj, l.built = l.g.objectWith(l.id, l.g.characteristics(l.id)), true
+	switch s := scope.(type) {
+	case nil:
+		return true
+	case model.TheseObjects:
+		return slices.Contains(s, l.id)
+	case model.Matching:
+		if !zonesOf(s).Has(l.zone()) {
+			return false
+		}
+		if !l.built {
+			l.obj, l.built = l.g.objectWith(l.id, l.g.characteristics(l.id)), true
+		}
+		return s.Filter.Matches(v, l.obj)
 	}
-	return v.inScope(scope, l.obj)
+	return false
+}
+
+// zone returns the zone the object is in, as [Game.objectWith] builds it.
+func (l *lazyObject) zone() model.Zone {
+	if l.built {
+		return l.obj.Zone
+	}
+	return l.g.objects[l.id].zone
 }

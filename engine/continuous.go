@@ -319,9 +319,10 @@ type layeredEffect struct {
 	started  bool
 	exists   bool
 	affected []bool // by row of the table
-	v        *view  // the game as the static ability sees it, which [Game.tableView] makes once
-	// seen is what [Game.reachOn] found of the table as it is, until a part applies to it; nil until then.
-	seen *reach
+	v        view   // the game as the static ability sees it, which [Game.tableView] sets for each table it reads
+	// seen is what [Game.reachOn] found of the table as it is, until a part applies to it, once looked reports it did.
+	seen   reach
+	looked bool
 }
 
 // layeredEffects returns the effects that apply to the table that come from no ability, in timestamp order (613.7): those of resolutions, and each row's own that its state
@@ -387,7 +388,7 @@ func (g *Game) applyLayer(l layer, table []layeredRow, effects *[]layeredEffect)
 	var small [8]int
 	pending := small[:0]
 	for i := range *effects {
-		(*effects)[i].seen = nil // the previous layer changed the table
+		(*effects)[i].looked = false // the previous layer changed the table
 		if (*effects)[i].parts.in(l) {
 			pending = append(pending, i)
 		}
@@ -410,7 +411,7 @@ func (g *Game) applyLayer(l layer, table []layeredRow, effects *[]layeredEffect)
 			}
 		}
 		for _, p := range pending {
-			(*effects)[p].seen = nil // the table changed
+			(*effects)[p].looked = false // the table changed
 		}
 	}
 }
@@ -426,11 +427,10 @@ func insertByStamp(effects []layeredEffect, pending []int, added int) []int {
 
 // reachOn is [Game.reach] for the table as it is, which it keeps until a part applies to it.
 func (g *Game) reachOn(e *layeredEffect, table []layeredRow) reach {
-	if e.seen == nil {
-		r := g.reach(e, table)
-		e.seen = &r
+	if !e.looked {
+		e.seen, e.looked = g.reach(e, table), true
 	}
-	return *e.seen
+	return e.seen
 }
 
 // nextToApply returns the index of the effect to apply of the pending ones, which are in timestamp order: the first that depends on none of the others,
@@ -539,7 +539,7 @@ func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []lay
 		if !ok || !s.reads || m.layer() != l {
 			continue
 		}
-		before, after := g.readValues(a, s, table), g.readValues(a, s, hypothetical)
+		before, after := g.readValues(a, s, table, affected), g.readValues(a, s, hypothetical, affected)
 		for i := range affected {
 			if affected[i] && before[i] != after[i] {
 				return true
@@ -572,12 +572,15 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	return reach{true, affected}
 }
 
-// readValues returns by row of the table what the part reads for each object, as the table is: the power and toughness a [model.Dynamic] value gives.
-func (g *Game) readValues(e *layeredEffect, s setPT, table []layeredRow) []model.PT {
+// readValues returns by row of the table what the part reads for each object it applies to, the rows affected, as the table is: the power and toughness a [model.Dynamic] value gives.
+// The other rows are left zero, as nothing reads them, and a value may cost much to read: Harmonious Grovestrider's counts the lands on the battlefield each time.
+func (g *Game) readValues(e *layeredEffect, s setPT, table []layeredRow, affected []bool) []model.PT {
 	v := g.tableView(e, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
-		values[i] = s.pt.At(v, g.objectIn(r.id, *r.c, r.st))
+		if affected[i] {
+			values[i] = s.pt.At(v, g.objectIn(r.id, *r.c, r.st))
+		}
 	}
 	return values
 }
@@ -603,7 +606,7 @@ func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, aff
 		}
 		var read []model.PT
 		if s, ok := m.(setPT); ok && s.reads {
-			read = g.readValues(e, s, table)
+			read = g.readValues(e, s, table, affected)
 		}
 		for i := range target {
 			if !affected[i] {
@@ -632,11 +635,9 @@ func (e *layeredEffect) appliedBy(table []layeredRow) appliedBy {
 // have made them so far, read in place, and "you" is its object's controller as they have made it, read on each table (613.1b, 613.8a(b), 109.5):
 // the controller of a permanent or a spell, the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
 func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
-	if e.v == nil {
-		e.v = g.view(table[e.source].id, 0)
-	}
-	e.v.you, e.v.table = table[e.source].st.controller, table
-	return e.v
+	e.v = g.viewValue(table[e.source].id, table[e.source].st.controller)
+	e.v.table = table
+	return &e.v
 }
 
 // applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).

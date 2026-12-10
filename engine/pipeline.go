@@ -179,6 +179,7 @@ type castingRules struct {
 // It pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), the battlefield cached,
 // per op: BenchmarkActionsUnderDressDown went from ~397 µs, 801,919 B and 1,404 allocs to ~222 µs, 426,636 B and 1,156 allocs;
 // BenchmarkCastSpellUnderDressDown from ~88 µs, 196,034 B and 282 allocs to ~49 µs, 119,265 B and 178 allocs.
+// Reading the forms the card may be cast in once too took BenchmarkActionsMidGame (-benchtime 8x -cpu 1) from 645 to 615 allocs/op.
 type castCtx struct {
 	p  PlayerID
 	id ObjectID
@@ -186,6 +187,9 @@ type castCtx struct {
 	// shared is the rules of the effects in force, whichever card they cover: [Game.Actions] collects them once for every card it asks about; nil until read, for a call that asks about one.
 	shared *castingRules
 	spells []spellAs
+	// forms are the forms the card may be cast in ([Game.spellForms]), once formsRead reports they were read.
+	forms     []model.Form
+	formsRead bool
 	// modes and targets are those the player chose (601.2b-c), which the legality check and the total cost read (601.2e-f);
 	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
 	modes   []int
@@ -276,11 +280,13 @@ func (g *Game) castingRulesIn(effects []rulesEffect) *castingRules {
 func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 	id, p := cc.id, cc.p
 	var in castingRules
-	game := g.gameRules()
-	addHeldRules(&in, g.viewValue(0, p), ruleRef{origin: originRules}, &game)
-	for _, form := range append([]model.Form{model.FormNormal}, g.formsOf(id)...) {
-		own := g.copiable(id, form).Own
-		addHeldRules(&in, g.viewValue(id, p), ruleRef{origin: originOwn, source: id, form: form}, &own) // its "you" is who would cast it (109.5)
+	addHeldRules(&in, g.viewValue(0, p), ruleRef{origin: originRules}, &gameRules)
+	addOwn := func(form model.Form) {
+		addHeldRules(&in, g.viewValue(id, p), ruleRef{origin: originOwn, source: id, form: form}, &g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
+	}
+	addOwn(model.FormNormal)
+	for _, f := range g.cards[g.objects[id].card].entry.forms {
+		addOwn(f.form)
 	}
 	card := g.lazyObject(id)
 	shared := cc.shared
@@ -345,14 +351,13 @@ func ruleValues[T any](rules []rule[T]) []T {
 
 // gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,
 // with the commander tax (903.8). Those that follow a card's resolution, a warped card's (702.185a) or an Adventure's (716.3d), are effects that resolution creates.
-func (g *Game) gameRules() model.CastRules {
-	commander := func(_ model.View, c model.Casting) bool {
-		return g.isCommander(c.Spell.ID) && c.Spell.Owner == c.Player
-	}
-	return model.CastRules{PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}}, Permissions: []model.CastPermission{
+// They are the same in every game, and only read: each card's rules in force start from them ([Game.castingRulesFor]).
+var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rules of the game
+	PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}},
+	Permissions: []model.CastPermission{
 		{From: zoneHand, Spells: model.AnySpell},
-		{From: zoneCommand, Spells: commander, Tax: commanderTax},
-	}}
+		{From: zoneCommand, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Commander && c.Spell.Owner == c.Player }, Tax: commanderTax},
+	},
 }
 
 // candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [Proposal], with the rule of its permission
@@ -416,8 +421,13 @@ func (g *Game) formsFrom(id ObjectID) []model.Form {
 
 // spellForms returns the forms the card may be cast in from the zone it is in, as [Game.formsFrom] does, but for those that are lands:
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
+// They are read once for the context, which [Game.canBegin] and [Game.castCandidates] both ask.
 func (g *Game) spellForms(cc *castCtx) []model.Form {
-	return slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).types.Has(CardTypeLand) })
+	if !cc.formsRead {
+		cc.forms = slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).types.Has(CardTypeLand) })
+		cc.formsRead = true
+	}
+	return cc.forms
 }
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
@@ -427,15 +437,6 @@ func (g *Game) transformedForms(cc *castCtx) []model.Form {
 		return nil
 	}
 	return []model.Form{model.FormBackFace}
-}
-
-// formsOf returns the forms the card has besides its normal one.
-func (g *Game) formsOf(id ObjectID) []model.Form {
-	var forms []model.Form
-	for _, f := range g.cards[g.objects[id].card].entry.forms {
-		forms = append(forms, f.form)
-	}
-	return forms
 }
 
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
@@ -676,7 +677,6 @@ func (g *Game) canBegin(cc *castCtx) (cands []candidate, err error) {
 	if len(g.spellForms(cc)) == 0 {
 		return nil, refused(CastStageProhibition, ErrCantCastLand) // 305.9: it is a land in every form it could be cast in
 	}
-	err = refused(CastStagePermission, ErrNoPermission)
 	var furthest CastStage
 	for _, cand := range g.castCandidates(cc) {
 		xs, e := g.checkBeginning(cc, cand)
@@ -688,9 +688,18 @@ func (g *Game) canBegin(cc *castCtx) (cands []candidate, err error) {
 		}
 	}
 	if len(cands) > 0 {
-		err = nil
+		return cands, nil
 	}
-	return cands, err
+	return nil, orNoPermission(err)
+}
+
+// orNoPermission returns the refusal of the stage furthest along, err, or, if no stage refused the spell, that no permission allows it (601.3):
+// built only once the spell is refused, as [Game.Actions] asks about every card and drops why one can't be cast.
+func orNoPermission(err error) error {
+	if err != nil {
+		return err
+	}
+	return refused(CastStagePermission, ErrNoPermission)
 }
 
 // propose returns the spell the player proposes with the choices they made, with the modes and targets as the spell keeps them, once checked,
@@ -709,7 +718,8 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	if g.castAs(cc, CastWay{Form: way.Form}).types.Has(CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	err, matched := refused(CastStagePermission, ErrNoPermission), false
+	var err error
+	matched := false
 	var furthest CastStage
 	note := func(e error) {
 		if stage := stageOf(e); stage > furthest {
@@ -739,7 +749,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 		if !matched && len(cands) > 0 {
 			return candidate{}, CastChoices{}, refused(CastStagePermission, ErrNoSuchWay) // a permission allows the card from here, but not that way
 		}
-		return candidate{}, CastChoices{}, err
+		return candidate{}, CastChoices{}, orNoPermission(err)
 	}
 	announced, e := g.announce(cc.id, targetingIn(g.castAs(cc, way)), choices, cc.p)
 	if e != nil {
@@ -756,7 +766,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	}
 	switch len(legal) {
 	case 0:
-		return candidate{}, CastChoices{}, err
+		return candidate{}, CastChoices{}, orNoPermission(err)
 	case 1:
 		return legal[0], announced, nil
 	default:

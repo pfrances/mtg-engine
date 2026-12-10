@@ -364,6 +364,46 @@ func BenchmarkGame(b *testing.B) {
 	}
 }
 
+// BenchmarkActionsMidGame lists what the active player can do in their precombat main phase in four games of [BenchmarkGame] at turn 21,
+// those of seeds 0 to 3 played by its agent to the end of turn 20, then passed to that main phase: an op lists them once in each game.
+// It measures [engine.Game.Actions] alone on the boards and hands a simulator meets, which the agent asks about at every act (#106), in the steady state:
+// the game doesn't change between ops, so the caches of the battlefield's table and summary are read, not computed. Its actions/op, the actions listed in the four games,
+// tells two runs measured the same boards.
+func BenchmarkActionsMidGame(b *testing.B) {
+	engine.UncheckedLayerCache(b)
+	players := mustSimulatedPlayers(b)
+	var games []*engine.Game
+	for seed := range uint64(4) {
+		g := mustNewSimulatedGame(b, seed, players, false)
+		s := newSimulation(seed, 20, 0)
+		if err := s.play(g); err != nil {
+			b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
+		}
+		for range 100 {
+			if p, ok := g.PriorityPlayer(); ok && p == g.ActivePlayer() && g.Step() == engine.StepPrecombatMain {
+				break
+			}
+			g.PassPriority()
+			if err := s.answerAll(g); err != nil {
+				b.Fatalf("seed %d: answerAll() returned unexpected error: %v", seed, err)
+			}
+		}
+		if p, ok := g.PriorityPlayer(); !ok || p != g.ActivePlayer() || g.Step() != engine.StepPrecombatMain {
+			b.Fatalf("seed %d: turn %d, step %v: the active player doesn't have priority in their precombat main phase", seed, g.Turn(), g.Step())
+		}
+		games = append(games, g)
+	}
+	listed := 0
+	b.ReportAllocs()
+	for b.Loop() {
+		listed = 0
+		for _, g := range games {
+			listed += len(g.Actions(g.ActivePlayer()))
+		}
+	}
+	b.ReportMetric(float64(listed), "actions/op")
+}
+
 // BenchmarkActionsWithAnthemAndEvasion lists what player 0 can do, once a permanent has been tapped, on the board of [BenchmarkCharacteristics]
 // where player 1 also controls Glorious Anthem (a static ability that applies in a layer), a second Serra Angel, Boggart Brute, Blighted Agent and Skrelv, Defector Mite,
 // and player 0 holds seven cards with mana to cast some: every card in hand meets every keyword and static ability that says something about blocking.
