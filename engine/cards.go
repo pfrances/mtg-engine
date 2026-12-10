@@ -20,8 +20,9 @@ type face struct {
 	// keywords are the keyword abilities it has an instance of (702.1): those of [model.CopiableValues].Keywords, and those its abilities are ([keywordsOf]),
 	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]).
 	keywords KeywordSet
-	// watchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's zone changes ([model.Replacement].This):
-	// what the zone change of an object that wasn't on the battlefield before the event, a permanent entering included, reads its characteristics for (614.12) (see [Game.replacements]).
+	// watchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's events ([model.Replacement].This), of any type:
+	// what an event of an object that wasn't on the battlefield before the event reads its characteristics for (614.12), its zone change ([Game.replacements])
+	// or the counters it enters with ([replacementsOf]).
 	watchesItself bool
 	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into

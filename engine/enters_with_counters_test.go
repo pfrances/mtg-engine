@@ -1,0 +1,150 @@
+package engine_test
+
+// Permanents that enter with counters (614.1c, 122.6): Master Biomancer gives the other creatures of its controller +1/+1 counters as they enter,
+// which are counters put on them, so that the replacement effects of counters put apply to them as the permanent would exist on the battlefield (614.12).
+
+import (
+	"testing"
+
+	"mtg-engine/engine"
+)
+
+const (
+	masterBiomancer = "Master Biomancer"
+	mowu            = "Mowu, Loyal Companion"
+	conclaveMentor  = "Conclave Mentor"
+)
+
+// mustCastEntering has player 0 cast the creature with the mana, lets the stack resolve, and returns the permanent it becomes.
+func mustCastEntering(t *testing.T, g *engine.Game, name string, mana ...engine.Color) engine.ObjectID {
+	t.Helper()
+
+	mustCastWithFloatingMana(t, g, 0, name, mana...)
+	mustResolveStack(t, g)
+	id, ok := hasCardNamed(g, g.Permanents(0), name)
+	if !ok {
+		t.Fatalf("Permanents(0) = %q, want %s", names(g, g.Permanents(0)), name)
+	}
+	return id
+}
+
+// TestRule614_1c_MasterBiomancerGivesTheOtherCreaturesCountersAsTheyEnter checks 614.1c, 122.6: with Master Biomancer (power 2) on the battlefield, Grizzly Bears cast
+// by its controller enters with two +1/+1 counters; an opponent's doesn't.
+func TestRule614_1c_MasterBiomancerGivesTheOtherCreaturesCountersAsTheyEnter(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, masterBiomancer)
+	engine.PutOntoBattlefield(g, 1, masterBiomancer)
+
+	bears := mustCastEntering(t, g, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+
+	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2", got)
+	}
+	if got := g.Power(bears); got != 4 {
+		t.Errorf("Power(Grizzly Bears) = %d, want 4", got)
+	}
+}
+
+// TestRule614_12_MowuAppliesItsOwnReplacementToTheCountersItEntersWith checks 614.12, 614.1c, 122.6: Mowu, Loyal Companion's "If one or more +1/+1 counters would be put on Mowu"
+// affects only Mowu, so it applies to the counters Master Biomancer has it enter with, read as it would exist on the battlefield: two plus one.
+// Conclave Mentor's "on a creature you control" is a general effect: it applies to Mowu entering if it was already on the battlefield, not if it enters at the same time.
+// It is the same whether Mowu is cast alone or returned with Conclave Mentor by Eerie Ultimatum.
+func TestRule614_12_MowuAppliesItsOwnReplacementToTheCountersItEntersWith(t *testing.T) {
+	t.Parallel()
+
+	t.Run("cast alone", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, masterBiomancer)
+
+		id := mustCastEntering(t, g, mowu, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+
+		if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 3 {
+			t.Errorf("Counters(Mowu, +1/+1) = %d, want 3", got)
+		}
+	})
+	t.Run("cast under Conclave Mentor", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, masterBiomancer)
+		engine.PutOntoBattlefield(g, 0, conclaveMentor)
+
+		id := mustCastEntering(t, g, mowu, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+
+		if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 4 {
+			t.Errorf("Counters(Mowu, +1/+1) = %d, want 4", got)
+		}
+	})
+	for _, tc := range []struct {
+		name      string
+		graveyard []string
+	}{
+		{name: "returned with Conclave Mentor, Mowu first", graveyard: []string{mowu, conclaveMentor}},
+		{name: "returned with Conclave Mentor, Mowu last", graveyard: []string{conclaveMentor, mowu}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, choosingAll())
+			engine.PutOntoBattlefield(g, 0, masterBiomancer)
+			for _, name := range tc.graveyard {
+				engine.PutInGraveyard(g, 0, name)
+			}
+
+			mustCastEerieUltimatum(t, g)
+
+			id, ok := hasCardNamed(g, g.Permanents(0), mowu)
+			mentor, entered := hasCardNamed(g, g.Permanents(0), conclaveMentor)
+			if !ok || !entered {
+				t.Fatalf("Permanents(0) = %q, want Mowu and Conclave Mentor", names(g, g.Permanents(0)))
+			}
+			if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 3 {
+				t.Errorf("Counters(Mowu, +1/+1) = %d, want 3: its own replacement, not Conclave Mentor's", got)
+			}
+			if got := g.Counters(mentor, engine.CounterKindPlusOnePlusOne); got != 2 {
+				t.Errorf("Counters(Conclave Mentor, +1/+1) = %d, want 2: neither its own general replacement nor Mowu's", got)
+			}
+		})
+	}
+}
+
+// TestRule614_12_ConclaveMentorDoesNotApplyToTheCountersItEntersWith checks 614.12: Conclave Mentor's replacement is about creatures its controller controls,
+// a general subset of permanents, so it doesn't apply to its own entering with counters (the rule's example of Orb of Dreams): with Master Biomancer, it enters with two.
+func TestRule614_12_ConclaveMentorDoesNotApplyToTheCountersItEntersWith(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, masterBiomancer)
+
+	id := mustCastEntering(t, g, conclaveMentor, engine.ColorGreen, engine.ColorWhite)
+
+	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("Counters(Conclave Mentor, +1/+1) = %d, want 2", got)
+	}
+}
+
+// TestRule614_1a_ConclaveMentorAddsOneToTheCountersPutOnACreatureOfItsController checks 614.1a: Vengeful Townsfolk's +1/+1 counter under Conclave Mentor is two,
+// and Conclave Mentor's controller gains life equal to its power as it dies (603.10a).
+func TestRule614_1a_ConclaveMentorAddsOneToTheCountersPutOnACreatureOfItsController(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mentor := engine.PutOntoBattlefield(g, 0, conclaveMentor)
+	townsfolk := engine.PutOntoBattlefield(g, 0, "Vengeful Townsfolk")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	mustKillBears(t, g, bears)
+
+	if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 2", got)
+	}
+	life := g.Life(0)
+	mustKillBears(t, g, mentor) // Heartless Act destroys it as it does the bears
+	if got := g.Life(0) - life; got != 2 {
+		t.Errorf("life gained = %d, want 2, Conclave Mentor's power", got)
+	}
+}

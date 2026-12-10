@@ -6,10 +6,17 @@ import (
 	"mtg-engine/model"
 )
 
-// replacementOf is a replacement effect in force (614.1), with whom its functions read the game as: its source, and its controller, its "you" (109.5).
+// replacementOf is a replacement effect in force (614.1) that watches for the events of type E, with whom its functions read the game as: its source, and its controller, its "you" (109.5).
 // It holds no view, which would point to the game it was made in rather than to a clone of it.
-type replacementOf struct {
-	r      model.Replacement
+type replacementOf[E model.Proposed] struct {
+	r      model.Replacement[E]
+	source ObjectID
+	you    PlayerID
+}
+
+// inForce is a replacement effect in force (614.1) of whatever type of event, with its source and its "you" as [replacementOf] has them: [appendOf] takes those of one type.
+type inForce struct {
+	effect model.ReplacementEffect
 	source ObjectID
 	you    PlayerID
 }
@@ -17,17 +24,34 @@ type replacementOf struct {
 // resolutionReplacement is a resolution's replacement effect in force (611.2, 614.1), with the objects whose events it watches: nil for every object.
 type resolutionReplacement struct {
 	affected model.TheseObjects
-	r        replacementOf
+	r        inForce
+}
+
+// appendOf appends to rs the replacement effects among those in force that watch for the events of type E, in their order: the one way the replacement effects
+// of an event are told from the others, which needs no list of the types of events.
+func appendOf[E model.Proposed](rs []replacementOf[E], in []inForce) []replacementOf[E] {
+	for i := range in {
+		rs = appendIfOf(rs, &in[i])
+	}
+	return rs
+}
+
+// appendIfOf appends to rs the replacement effect in force if it watches for the events of type E.
+func appendIfOf[E model.Proposed](rs []replacementOf[E], x *inForce) []replacementOf[E] {
+	if r, ok := x.effect.(model.Replacement[E]); ok {
+		rs = append(rs, replacementOf[E]{r: r, source: x.source, you: x.you})
+	}
+	return rs
 }
 
 // permissionReplacements returns the replacement effects that come with the permission a spell is cast through, which apply to the spell for as long as it is that object:
 // Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
 // Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
-func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replacementOf {
+func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replacementOf[model.ProposedMove] {
 	if !perm.mod.ExileInstead {
 		return nil
 	}
-	exile := model.Replacement{
+	exile := model.Replacement[model.ProposedMove]{
 		Text:    "If a spell cast this way would be put into a graveyard, exile it instead.",
 		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneGraveyard },
 		Modify: func(_ model.View, m model.ProposedMove) model.ProposedMove {
@@ -35,7 +59,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 			return m
 		},
 	}
-	return []replacementOf{{r: exile, source: perm.view.source, you: perm.view.you}}
+	return []replacementOf[model.ProposedMove]{{r: exile, source: perm.view.source, you: perm.view.you}}
 }
 
 // replacements returns the replacement effects that may apply to the move, in the order [DefaultChooser] would apply them, if it chooses (616.1e):
@@ -52,52 +76,85 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e, [resolution.PutOntoBattlefieldThatIs]), which is created once it has entered.
 // TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
-func (g *Game) replacements(m zoneMove) []replacementOf {
+func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	id := m.id
 	before := g.beforeEvent()
-	var rs []replacementOf
+	var rs []replacementOf[model.ProposedMove]
 	st := g.objects[id].objectState
 	if m.enters.zone == zoneBattlefield {
 		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
 	if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
-		for _, r := range before.own {
-			if r.source == id {
-				rs = append(rs, r)
-			}
-		}
+		rs = appendOwnOf(rs, before, id)
 	} else if g.copiable(id, st.form).watchesItself {
 		c := g.characteristicsIn(id, st)
 		rs = appendOwn(rs, &c, st.zone, id, st.controller)
 	}
 	rs = append(rs, g.objects[id].replacements...)
 	if g.isCommander(id) {
-		rs = append(rs, replacementOf{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
+		rs = append(rs, replacementOf[model.ProposedMove]{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
 	}
-	rs = append(rs, before.statics...)
-	for _, x := range before.resolutions {
-		if x.affected == nil || slices.Contains(x.affected, id) {
-			rs = append(rs, x.r)
+	return appendInForceOf(rs, before, id)
+}
+
+// replacementsOf returns the replacement effects that may apply to an event of type E other than a zone change, in the order [DefaultChooser] would apply them, if it chooses (616.1e):
+// those that watch for the affected object's own events, then those of the static abilities in force, then those of the effects a resolution created about that object
+// or about every object; the affected object is 0 for an event that affects a player ([model.Proposed]). They are those of the battlefield before the event (614.4), as [Game.replacements] has them.
+//
+// A permanent that has entered in the same event, as the counters it enters with are put on it (614.1c, 122.6), is read as it exists on the battlefield (614.12):
+// its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"), not its general ones ("on a creature you control"),
+// nor those of the permanents entering with it, which didn't exist before the event.
+func replacementsOf[E model.Proposed](g *Game, affected ObjectID) []replacementOf[E] {
+	before := g.beforeEvent()
+	var rs []replacementOf[E]
+	switch {
+	case affected == 0:
+	case slices.Contains(before.battlefield, affected):
+		rs = appendOwnOf(rs, before, affected)
+	case g.objects[affected].zone == zoneBattlefield && g.copiable(affected, g.objects[affected].form).watchesItself:
+		c := g.characteristics(affected)
+		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
+	}
+	return appendInForceOf(rs, before, affected)
+}
+
+// appendOwnOf appends to rs the replacement effects of type E of the permanent that watch for its own events ([model.Replacement].This), as it had them before the event.
+func appendOwnOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, id ObjectID) []replacementOf[E] {
+	for i := range before.own {
+		if before.own[i].source == id {
+			rs = appendIfOf(rs, &before.own[i])
 		}
 	}
 	return rs
 }
 
-// beforeEvent is the battlefield as the replacement effects of a batch of zone changes read it: as it was before the event (614.4), for each of its moves,
+// appendInForceOf appends to rs the replacement effects of type E of the static abilities in force before the event that watch any object, then those of the effects
+// a resolution created that are about the affected object or about every object, 0 being none: an event that affects a player has only those about every object.
+func appendInForceOf[E model.Proposed](rs []replacementOf[E], before *beforeEvent, affected ObjectID) []replacementOf[E] {
+	rs = appendOf(rs, before.statics)
+	for i := range before.resolutions {
+		if x := &before.resolutions[i]; x.affected == nil || affected != 0 && slices.Contains(x.affected, affected) {
+			rs = appendIfOf(rs, &x.r)
+		}
+	}
+	return rs
+}
+
+// beforeEvent is the battlefield as the replacement effects of a batch of events read it: as it was before the event (614.4), for each of its zone changes and counters put,
 // as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
 // and one that has lost its abilities through another's static ability hasn't got them back.
 type beforeEvent struct {
-	statics []replacementOf // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
-	own     []replacementOf // those that watch for their own permanent's zone changes only ([model.Replacement].This), of the permanents that had them (613.1f)
+	statics []inForce // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
+	own     []inForce // those that watch for their own permanent's events only ([model.Replacement].This), of the permanents that had them (613.1f)
 	// resolutions are those of the effects a resolution created (611.2), in the order of the effects, which come after the static abilities'. They are the only group that
-	// [Game.replacements] filters by the moving object. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
+	// is filtered by the affected object. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
 	resolutions []resolutionReplacement
 	// battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
 	battlefield []ObjectID
 }
 
-// beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first zone change of the batch read
-// before it took its object out of its zone. It reads the battlefield as it is for a zone change outside a batch.
+// beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first event of the batch that has replacement effects
+// to apply read, before a zone change took its object out of its zone. It reads the battlefield as it is for an event outside a batch.
 func (g *Game) beforeEvent() *beforeEvent {
 	if g.before != nil {
 		return g.before
@@ -105,20 +162,18 @@ func (g *Game) beforeEvent() *beforeEvent {
 	b := &beforeEvent{battlefield: slices.Clone(g.battlefield)}
 	for s := range g.staticsInForce() {
 		for _, r := range s.s.replacements {
-			if r, ok := r.(model.Replacement); ok {
-				if r.This {
-					b.own = append(b.own, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
-				} else {
-					b.statics = append(b.statics, replacementOf{r: r, source: s.holder, you: g.controller(s.holder)})
-				}
+			x := inForce{effect: r, source: s.holder, you: g.controller(s.holder)}
+			if r.WatchesItself() {
+				b.own = append(b.own, x)
+			} else {
+				b.statics = append(b.statics, x)
 			}
 		}
 	}
 	for i := range g.effects {
 		e := &g.effects[i]
 		for _, r := range e.replacements {
-			rep, _ := r.Effect.(model.Replacement) // [Game.create] makes an effect of these alone
-			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, r: replacementOf{r: rep, source: e.source, you: e.you}})
+			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, r: inForce{effect: r.Effect, source: e.source, you: e.you}})
 		}
 	}
 	if g.simultaneousDepth > 0 {
@@ -127,23 +182,25 @@ func (g *Game) beforeEvent() *beforeEvent {
 	return b
 }
 
-// replace applies the replacement effects to the move that would happen (614.6), in the order of 616.1: of those that apply, a self-replacement effect first (616.1a),
-// then one that changes under whose control the object enters (616.1b), one that has it enter as a copy (616.1c), one that has it enter with its back face up (616.1d),
-// then any other (616.1e). The affected object's controller chooses among those of the first step that has some, or its owner if it has no controller (616.1),
-// which [Game.controller] returns for a card that is neither a spell nor a permanent (108.4a).
-// Once one is applied, the process repeats with those that apply to the move as it is now (616.1f, 616.2), each one applied once at most (614.5).
+// replace applies the replacement effects to the event that would happen (614.6), and returns it as it now would, in the order of 616.1: of those that apply,
+// a self-replacement effect first (616.1a), then one that changes under whose control the object enters (616.1b), one that has it enter as a copy (616.1c),
+// one that has it enter with its back face up (616.1d), then any other (616.1e). The affected object's controller, or its owner if it has no controller,
+// or the affected player ([model.Proposed]) chooses among those of the first step that has some (616.1); [Game.controller] returns the owner of a card
+// that is neither a spell nor a permanent (108.4a). An optional one's controller then chooses whether it applies; one they decline leaves the event as it is.
+// Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2), each one applied once at most (614.5).
+// It is the one loop of replacement effects, whatever the event.
 //
-// TODO(614.12a): a replacement that requires a choice as a permanent enters, such as paying life, would have Modify make it, which it can't through a View.
-func (g *Game) replace(p *model.ProposedMove, rs []replacementOf) {
+// TODO(614.12a): a replacement that requires a choice as a permanent enters, such as paying life, would have Modify make it, which it can't through a View (#161).
+func replace[E model.Proposed](g *Game, e E, rs []replacementOf[E]) E {
 	if len(rs) == 0 {
-		return
+		return e
 	}
 	applied := make([]bool, len(rs))
 	for {
 		var first []int // those that apply, at the first step of 616.1 that has some
 		step := 0
 		for i := range rs {
-			if applied[i] || !rs[i].r.Applies(g.view(rs[i].source, rs[i].you), *p) {
+			if applied[i] || !rs[i].r.Applies(g.view(rs[i].source, rs[i].you), e) {
 				continue
 			}
 			switch s := orderStep(rs[i].r.Kind); {
@@ -154,109 +211,51 @@ func (g *Game) replace(p *model.ProposedMove, rs []replacementOf) {
 			}
 		}
 		if len(first) == 0 {
-			return
-		}
-		i := first[0]
-		if len(first) > 1 {
-			i = g.chooseReplacement(p.Object, rs, first)
-		}
-		applied[i] = true
-		if rs[i].r.May != 0 && !g.mayApply(p.Object, rs[i]) {
-			continue
-		}
-		*p = rs[i].r.Modify(g.view(rs[i].source, rs[i].you), *p)
-	}
-}
-
-// chooseReplacement has the affected object's controller choose which of the replacement effects, by index, to apply next (616.1), and returns the index chosen.
-// Each option is the text of an effect, with its source.
-func (g *Game) chooseReplacement(affected ObjectID, rs []replacementOf, among []int) int {
-	options := make([]Option, len(among))
-	for k, i := range among {
-		options[k] = Option{Kind: OptionKindText, Object: rs[i].source, Number: k, Text: rs[i].r.Text}
-	}
-	return among[g.chooseOrder(g.controller(affected), affected, options)]
-}
-
-// chooseOrder has the player choose which of the replacement effects, each an option, to apply next (616.1), and returns the index of the option chosen.
-// affected is the permanent or card the event is about, 0 for another.
-func (g *Game) chooseOrder(player PlayerID, affected ObjectID, options []Option) int {
-	c := Choice{Player: player, Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
-	return g.chosen(c)[0]
-}
-
-// eventReplacement is a replacement effect in force for an event other than a zone change, with whom its functions read the game as, as [replacementOf] has.
-type eventReplacement[E any] struct {
-	r      model.EventReplacement[E]
-	source ObjectID
-	you    PlayerID
-}
-
-// staticEventReplacements returns the replacement effects of the static abilities in force (604.2) that watch for event E, which of picks among the replacement effects,
-// in the order the permanents that have them entered. A permanent that has lost its abilities has none (613.1f).
-func staticEventReplacements[E any](g *Game, of func(model.ReplacementEffect) (model.EventReplacement[E], bool)) []eventReplacement[E] {
-	var rs []eventReplacement[E]
-	for s := range g.staticsInForce() {
-		for _, r := range s.s.replacements {
-			if r, ok := of(r); ok {
-				rs = append(rs, eventReplacement[E]{r: r, source: s.holder, you: g.controller(s.holder)})
-			}
-		}
-	}
-	return rs
-}
-
-// appendOwn appends to the replacement effects those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own zone changes only,
-// an object with the characteristics, controlled by you.
-func appendOwn(rs []replacementOf, c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf {
-	for _, s := range staticsIn(c, z) {
-		for _, r := range s.replacements {
-			if r, ok := r.(model.Replacement); ok && r.This {
-				rs = append(rs, replacementOf{r: r, source: id, you: you})
-			}
-		}
-	}
-	return rs
-}
-
-// watchesItself reports whether the replacement effect watches for its source's own zone changes only ([model.Replacement].This).
-func watchesItself(r model.ReplacementEffect) bool {
-	own, ok := r.(model.Replacement)
-	return ok && own.This
-}
-
-// replaceEvent applies the replacement effects to the event that would happen (614.6), and returns it as it now would: those that apply, each once at most (614.5), one at a time,
-// the order among those that apply at the same time chosen by the player (616.1), the affected player or the controller of the affected permanent, who is shown
-// the permanent as affected, 0 for none. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2).
-// They are all "other" replacements (616.1e): none of the steps before that applies to an event that isn't a zone change.
-func replaceEvent[E any](g *Game, e E, rs []eventReplacement[E], player PlayerID, affected ObjectID) E {
-	applied := make([]bool, len(rs))
-	for {
-		var applying []int
-		for i := range rs {
-			if !applied[i] && rs[i].r.Applies(g.view(rs[i].source, rs[i].you), e) {
-				applying = append(applying, i)
-			}
-		}
-		if len(applying) == 0 {
 			return e
 		}
-		i := applying[0]
-		if len(applying) > 1 {
-			options := make([]Option, len(applying))
-			for k, j := range applying {
-				options[k] = Option{Kind: OptionKindText, Object: rs[j].source, Number: k, Text: rs[j].r.Text}
-			}
-			i = applying[g.chooseOrder(player, affected, options)]
+		affected, player := e.Affected()
+		i := first[0]
+		if len(first) > 1 {
+			i = chooseReplacement(g, affected, player, rs, first)
 		}
 		applied[i] = true
+		if rs[i].r.May != 0 && !g.mayApply(affected, rs[i].you, rs[i].r.May) {
+			continue
+		}
 		e = rs[i].r.Modify(g.view(rs[i].source, rs[i].you), e)
 	}
 }
 
-// mayApply has the controller of the optional replacement effect choose whether it applies to the event, and reports whether it does.
-func (g *Game) mayApply(affected ObjectID, r replacementOf) bool {
-	c := Choice{Player: r.you, Object: affected, Purpose: model.Purpose{Action: r.r.May}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
+// chooseReplacement has the player who chooses for the event (616.1) choose which of the replacement effects, by index, to apply next, and returns the index chosen:
+// the controller of the affected object, or the affected player if it affects none. Each option is the text of an effect, with its source; the choice is about the affected object, 0 for none.
+func chooseReplacement[E model.Proposed](g *Game, affected ObjectID, player PlayerID, rs []replacementOf[E], among []int) int {
+	if affected != 0 {
+		player = g.controller(affected)
+	}
+	options := make([]Option, len(among))
+	for k, i := range among {
+		options[k] = Option{Kind: OptionKindText, Object: rs[i].source, Number: k, Text: rs[i].r.Text}
+	}
+	c := Choice{Player: player, Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
+	return among[g.chosen(c)[0]]
+}
+
+// appendOwn appends to the replacement effects of type E those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own events only,
+// an object with the characteristics, controlled by you.
+func appendOwn[E model.Proposed](rs []replacementOf[E], c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf[E] {
+	for _, s := range staticsIn(c, z) {
+		for _, r := range s.replacements {
+			if r, ok := r.(model.Replacement[E]); ok && r.This {
+				rs = append(rs, replacementOf[E]{r: r, source: id, you: you})
+			}
+		}
+	}
+	return rs
+}
+
+// mayApply has the controller of the optional replacement effect, you, choose whether to do what may does as it would apply to the event, and reports whether they do.
+func (g *Game) mayApply(affected ObjectID, you PlayerID, may model.Action) bool {
+	c := Choice{Player: you, Object: affected, Purpose: model.Purpose{Action: may}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
 	return len(g.chosen(c)) > 0
 }
 

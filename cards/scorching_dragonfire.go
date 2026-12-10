@@ -9,7 +9,7 @@ func scorchingDragonfire() *model.OracleCard {
 				for _, t := range targets {
 					ctx.Damage(ctx.Source(), 3, model.RecipientObject(t))
 				}
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Affected: model.TheseObjects(targets), Effect: model.Replacement{
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Affected: model.TheseObjects(targets), Effect: model.Replacement[model.ProposedMove]{
 					Text: "If that creature or planeswalker would die this turn, exile it instead.",
 					// It dies: a permanent goes from the battlefield to a graveyard (700.4).
 					Applies: func(_ model.View, m model.ProposedMove) bool {

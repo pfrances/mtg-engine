@@ -60,20 +60,12 @@ func (GrantAbility) isMod() {}
 func (SpellCostEffect) isRulesMod() {} // 601.2f, 613.11
 func (TotalCostEffect) isRulesMod() {} // 601.2f, 613.11
 
-// ReplacementEffect is a replacement effect (614.1), of a static ability or of a resolution ([ScopedReplacement]): [Replacement] for a zone change, [CounterReplacement] for counters put,
-// [ProliferateReplacement] for a player proliferating.
-//
-//sumtype:decl
+// ReplacementEffect is a replacement effect (614.1), of a static ability or of a resolution ([ScopedReplacement]): a [Replacement] of the events of one type ([Proposed]).
+// Code reads one through the type of event it watches for, a type assertion to [Replacement] of that type, rather than by listing the types.
 type ReplacementEffect interface {
 	isReplacementEffect()
+	// check returns why the effect can't be applied, if it can't ([Replacement.check]).
+	check() error
+	// WatchesItself reports whether it watches for the events of its own object only ([Replacement].This).
+	WatchesItself() bool
 }
-
-// CounterReplacement replaces counters being put on a permanent or player (122.6): Vorinclex's "put twice that many of each of those kinds of counters".
-type CounterReplacement EventReplacement[ProposedCounters]
-
-// ProliferateReplacement replaces a player proliferating (701.34): Tekuthal's "proliferate twice instead".
-type ProliferateReplacement EventReplacement[ProposedProliferate]
-
-func (Replacement) isReplacementEffect()            {}
-func (CounterReplacement) isReplacementEffect()     {}
-func (ProliferateReplacement) isReplacementEffect() {}

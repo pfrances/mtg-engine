@@ -6,9 +6,33 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
-const vorinclex = "Vorinclex, Monstrous Raider"
+const (
+	vorinclex          = "Vorinclex, Monstrous Raider"
+	eerieUltimatumName = "Eerie Ultimatum"
+)
+
+// choosingAll chooses, in a choice of a card to put onto the battlefield, the first of those offered, as long as there is one, and everything else as DefaultChooser does:
+// Eerie Ultimatum's caster then returns every card it may, in the order of their graveyard.
+func choosingAll() engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionPutOntoBattlefield || len(c.Options) == 0 {
+			return nil
+		}
+		return []int{0}
+	}}
+}
+
+// mustCastEerieUltimatum has player 0 cast Eerie Ultimatum, returning every permanent card with a different name from their graveyard, in the order of their graveyard,
+// and lets the stack resolve. The game's chooser is [choosingAll].
+func mustCastEerieUltimatum(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	mustCastWithFloatingMana(t, g, 0, eerieUltimatumName, engine.ColorWhite, engine.ColorWhite, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack, engine.ColorGreen, engine.ColorGreen)
+	mustResolveStack(t, g)
+}
 
 // mustProliferateWithAtraxa has Atraxa of player 0, who has put it onto the battlefield, proliferate as player 0's end step begins, and resolves what that put on the stack.
 func mustProliferateWithAtraxa(t *testing.T, g *engine.Game) {
@@ -195,6 +219,42 @@ func TestRule616_1_TheAffectedPermanentsControllerOrdersTheCounterReplacements(t
 			}
 			if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != tc.want {
 				t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule614_12_APlaneswalkerEnteringWithVorinclexEntersWithItsPrintedLoyalty checks 614.12, 614.4, 306.5b, 122.6: Eerie Ultimatum returns Vorinclex, Monstrous Raider
+// and Liliana, Death's Majesty to the battlefield at once. Liliana enters with loyalty counters, a replacement effect of her entering (306.5b, 614.1c), which counts
+// as counters put on her (122.6); Vorinclex's doubling isn't one of the continuous effects that already exist as she enters (614.12), so she has her printed loyalty, 5,
+// whichever of the two is moved first.
+func TestRule614_12_APlaneswalkerEnteringWithVorinclexEntersWithItsPrintedLoyalty(t *testing.T) {
+	t.Parallel()
+
+	const liliana = "Liliana, Death's Majesty"
+	for _, tc := range []struct {
+		name      string
+		graveyard []string
+	}{
+		{name: "Vorinclex moved first", graveyard: []string{vorinclex, liliana}},
+		{name: "Liliana moved first", graveyard: []string{liliana, vorinclex}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhaseWith(t, choosingAll())
+			for _, name := range tc.graveyard {
+				engine.PutInGraveyard(g, 0, name)
+			}
+
+			mustCastEerieUltimatum(t, g)
+
+			walker, ok := hasCardNamed(g, g.Permanents(0), liliana)
+			if _, entered := hasCardNamed(g, g.Permanents(0), vorinclex); !ok || !entered {
+				t.Fatalf("Permanents(0) = %q, want Vorinclex and Liliana", names(g, g.Permanents(0)))
+			}
+			if got := g.Counters(walker, engine.CounterKindLoyalty); got != 5 {
+				t.Errorf("Counters(Liliana, loyalty) = %d, want 5: Vorinclex entered at the same time", got)
 			}
 		})
 	}

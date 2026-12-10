@@ -247,7 +247,7 @@ func (w *writer) object(id ObjectID, o *object) {
 	w.num(int(o.alternativeCost))
 	ints(w, o.paid)
 	w.num(o.lifeSymbols)
-	w.replacements(o.replacements)
+	w.moveReplacements(o.replacements)
 	w.num(int(o.card))
 	w.num(int(o.source))
 	w.triggering(o.triggering)
@@ -526,35 +526,63 @@ func (w *writer) mod(m mod) {
 	}
 }
 
-func (w *writer) replacements(rs []replacementOf) {
+// moveReplacements writes the replacement effects of zone changes that came with an object, each with its source and its controller, but for its code.
+func (w *writer) moveReplacements(rs []replacementOf[model.ProposedMove]) {
 	w.open()
 	for i := range rs {
-		w.replacementOf(&rs[i])
+		writeReplacement(w, &rs[i].r)
+		w.num(int(rs[i].source))
+		w.num(int(rs[i].you))
 	}
 	w.close()
 }
 
-// replacementOf writes a replacement effect with its source and its controller, but for its code.
-func (w *writer) replacementOf(r *replacementOf) {
-	w.replacement(&r.r)
+// inForce writes the replacement effects in force, each with its source and its controller, but for its code.
+func (w *writer) inForce(rs []inForce) {
+	w.open()
+	for i := range rs {
+		w.inForceOne(&rs[i])
+	}
+	w.close()
+}
+
+func (w *writer) inForceOne(r *inForce) {
+	w.replacementEffect(r.effect)
 	w.num(int(r.source))
 	w.num(int(r.you))
 }
 
-// replacement writes the replacement effect but for its code.
-func (w *writer) replacement(r *model.Replacement) {
+// replacementEffect writes the replacement effect as the type of event it watches for and what it is but for its code.
+// Each type of [model.Proposed] has its case. No linter sees a generic type's instantiations: TestFingerprintKnowsEveryVariant, which wants its list of variants to have one for each type
+// that implements Affected, checks in its place that none is missing from the fingerprint.
+func (w *writer) replacementEffect(e model.ReplacementEffect) {
+	switch r := e.(type) {
+	case model.Replacement[model.ProposedMove]:
+		w.text("move")
+		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedCounters]:
+		w.text("counters")
+		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedProliferate]:
+		w.text("proliferate")
+		writeReplacement(w, &r)
+	}
+}
+
+// writeReplacement writes the replacement effect but for its code.
+func writeReplacement[E model.Proposed](w *writer, r *model.Replacement[E]) {
 	w.text(r.Text)
 	w.num(int(r.Kind))
 	w.num(int(r.May))
 	w.flag(r.This)
 }
 
-// resolutionReplacements writes the replacement effects of resolutions in force: the objects they watch, then each as [writer.replacements] writes it.
+// resolutionReplacements writes the replacement effects of resolutions in force: the objects they watch, then each as [writer.inForce] writes it.
 func (w *writer) resolutionReplacements(rs []resolutionReplacement) {
 	w.open()
-	for _, r := range rs {
-		ints(w, r.affected)
-		w.replacementOf(&r.r)
+	for i := range rs {
+		ints(w, rs[i].affected)
+		w.inForceOne(&rs[i].r)
 	}
 	w.close()
 }
@@ -564,17 +592,7 @@ func (w *writer) scopedReplacements(rs []model.ScopedReplacement) {
 	w.open()
 	for _, r := range rs {
 		ints(w, r.Affected)
-		switch r := r.Effect.(type) {
-		case model.Replacement:
-			w.text("replacement")
-			w.replacement(&r)
-		case model.CounterReplacement:
-			w.text("counterReplacement")
-			w.text(r.Text)
-		case model.ProliferateReplacement:
-			w.text("proliferateReplacement")
-			w.text(r.Text)
-		}
+		w.replacementEffect(r.Effect)
 	}
 	w.close()
 }
@@ -687,8 +705,8 @@ func (w *writer) before(b *beforeEvent) {
 	if absent(w, b) {
 		return
 	}
-	w.replacements(b.statics)
-	w.replacements(b.own)
+	w.inForce(b.statics)
+	w.inForce(b.own)
 	w.resolutionReplacements(b.resolutions)
 	ints(w, b.battlefield)
 }

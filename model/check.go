@@ -282,11 +282,8 @@ func (s Static) checkZones(usual ZoneSet) error {
 	return nil
 }
 
-// watchesItself reports whether the replacement effect watches for its source's own zone changes only: a [Replacement] with This.
-func watchesItself(r ReplacementEffect) bool {
-	own, ok := r.(Replacement)
-	return ok && own.This
-}
+// watchesItself reports whether the replacement effect watches for the events of its source only: a [Replacement] with This.
+func watchesItself(r ReplacementEffect) bool { return r != nil && r.WatchesItself() }
 
 // watchesOthers reports whether the replacement effect watches for events of other objects than its source.
 func watchesOthers(r ReplacementEffect) bool { return !watchesItself(r) }
@@ -398,19 +395,12 @@ func checkSaysWhatItCovers(scope Scope) error {
 	return nil
 }
 
-// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [checkReplacement].
+// checkReplacementEffect returns why a static ability's replacement effect can't be applied, if it can't: see [Replacement.check].
 func checkReplacementEffect(r ReplacementEffect) error {
-	switch r := r.(type) {
-	case nil:
+	if r == nil {
 		return errors.New("a replacement effect that is none")
-	case Replacement:
-		return checkReplacement(r)
-	case CounterReplacement:
-		return checkEventReplacements([]EventReplacement[ProposedCounters]{EventReplacement[ProposedCounters](r)})
-	case ProliferateReplacement:
-		return checkEventReplacements([]EventReplacement[ProposedProliferate]{EventReplacement[ProposedProliferate](r)})
 	}
-	return nil
+	return r.check()
 }
 
 // checkMod returns why a static ability can't have the modification, if it can't: a keyword each instance of which is an ability of its own isn't given as a bit (702.1),
@@ -470,14 +460,23 @@ func checkGrantedStatic(s Static) error {
 	return s.checkCasting()
 }
 
-// checkReplacement returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
+// check returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
 // or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
-func checkReplacement(r Replacement) error {
+// Only a zone change's may be of a kind of 616.1b-d, which modify how an object enters the battlefield, and one of an event that affects a player only,
+// proliferating, can't watch its own object's events.
+func (r Replacement[E]) check() error {
+	var e E
+	_, move := any(e).(ProposedMove)
+	_, ofPlayer := any(e).(ProposedProliferate)
 	switch {
 	case r.Text == "" || r.Applies == nil || r.Modify == nil:
 		return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
 	case r.Kind == ReplacementKindSelf:
 		return errors.New("a self-replacement effect as an ability's") // 614.15
+	case !move && r.Kind != ReplacementKindOther:
+		return errors.New("a replacement effect of an event other than a zone change that modifies how an object enters the battlefield") // 616.1b-d
+	case ofPlayer && r.This:
+		return errors.New("a replacement effect of an event that affects a player that watches its own object's events") // 616.1
 	}
 	return nil
 }

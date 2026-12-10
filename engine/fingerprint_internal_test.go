@@ -58,8 +58,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.parts":           "mods layers reads loses grants grantsStatics grantsTriggers",
 	"engine.castRecord":      "modes targets x alternativeCost paid lifeSymbols replacements",
 	"model.Target":           "Object Player",
-	"engine.replacementOf":   "r source you",
-	"model.Replacement":      "Text Kind -Applies -Modify May This",
+	"engine.replacementOf[mtg-engine/model.ProposedMove]":     "r source you",
+	"model.Replacement[mtg-engine/model.ProposedMove]":        "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This",
+	"engine.inForce":         "effect source you",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords restrictions -abilities power toughness colorIndicator enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
@@ -78,8 +81,6 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedRulesMod":           "Scope Mod",
 	"model.ScopedReplacement":        "Affected Effect",
 	"engine.resolutionReplacement":   "affected r",
-	"model.CounterReplacement":       "Text -Applies -Modify",
-	"model.ProliferateReplacement":   "Text -Applies -Modify",
 	"engine.spellCast":               "player spell via",
 	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
 		"AttachedTo",
@@ -181,8 +182,11 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[loseAll](), reflect.TypeFor[addKeywords](), reflect.TypeFor[grant](),
 		reflect.TypeFor[addEnchant](), reflect.TypeFor[setPT](), reflect.TypeFor[modifyPT](),
 	},
-	reflect.TypeFor[model.Scope]():             {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
-	reflect.TypeFor[model.ReplacementEffect](): {reflect.TypeFor[model.Replacement](), reflect.TypeFor[model.CounterReplacement](), reflect.TypeFor[model.ProliferateReplacement]()},
+	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
+	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
+	reflect.TypeFor[model.ReplacementEffect](): {
+		reflect.TypeFor[model.Replacement[model.ProposedMove]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](),
+	},
 	reflect.TypeFor[model.Ability](): {
 		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
 		reflect.TypeFor[model.SpellAbility](), reflect.TypeFor[model.ParameterizedKeyword](),
@@ -257,17 +261,28 @@ func TestFingerprintKnowsEveryField(t *testing.T) {
 func TestFingerprintKnowsEveryVariant(t *testing.T) {
 	t.Parallel()
 
-	sealed := map[reflect.Type]struct{ dir, method string }{
-		reflect.TypeFor[model.Event]():             {"../model", "kind"},
-		reflect.TypeFor[mod]():                     {".", "layer"},
-		reflect.TypeFor[model.Scope]():             {"../model", "isScope"},
-		reflect.TypeFor[model.RulesMod]():          {"../model", "isRulesMod"},
-		reflect.TypeFor[model.ReplacementEffect](): {"../model", "isReplacementEffect"},
-		reflect.TypeFor[model.Ability]():           {"../model", "isAbility"},
-		reflect.TypeFor[model.Mod]():               {"../model", "isMod"},
+	// of is, for a generic type that implements an interface, the method of the types it is instantiated with: [model.Replacement] is listed once for each type of event,
+	// each implementing [model.Proposed]'s Affected. It replaces the exhaustiveness linter, which doesn't see a generic type's instantiations, for the fingerprint's switch over them.
+	sealed := map[reflect.Type]struct{ dir, method, of string }{
+		reflect.TypeFor[model.Event]():             {dir: "../model", method: "kind"},
+		reflect.TypeFor[mod]():                     {dir: ".", method: "layer"},
+		reflect.TypeFor[model.Scope]():             {dir: "../model", method: "isScope"},
+		reflect.TypeFor[model.RulesMod]():          {dir: "../model", method: "isRulesMod"},
+		reflect.TypeFor[model.ReplacementEffect](): {dir: "../model", method: "isReplacementEffect", of: "Affected"},
+		reflect.TypeFor[model.Ability]():           {dir: "../model", method: "isAbility"},
+		reflect.TypeFor[model.Mod]():               {dir: "../model", method: "isMod"},
 	}
 	for iface, by := range sealed {
 		want := mustImplementers(t, by.dir, by.method)
+		if by.of != "" {
+			var instances []string
+			for _, generic := range want {
+				for _, arg := range mustImplementers(t, by.dir, by.of) {
+					instances = append(instances, generic+"[mtg-engine/model."+arg+"]")
+				}
+			}
+			want = instances
+		}
 		var got []string
 		for _, typ := range variants[iface] {
 			got = append(got, typ.Name())

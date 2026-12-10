@@ -36,6 +36,7 @@ Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Conclave Mentor
 Confiscate
 Consider
 Contagion Engine
@@ -62,6 +63,7 @@ Dress Down
 Drown in Ichor
 Dryad Arbor
 Earthbind
+Eerie Ultimatum
 Elegy Acolyte
 Elmar, Ulvenwald Informant
 Embrace Oblivion
@@ -135,11 +137,13 @@ Lunarch Veteran
 Lurrus of the Dream-Den
 Magnificent End
 Mana Leak
+Master Biomancer
 Matter Reshaper
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
 Mountain
+Mowu, Loyal Companion
 Mutual Destruction
 Myr Galvanizer
 Nature's Lore

@@ -1,36 +1,51 @@
 package model
 
-// PROTOTYPE (explore/replacements): a minimal framework of replacement effects (614), scoped to zone changes, including how a permanent enters (614.1c-d).
+// PROTOTYPE (explore/replacements): a framework of replacement effects (614) for the events of [Proposed], including how a permanent enters (614.1c-d).
 // What it leaves for later, each where it would go:
 //   - 614.12: which replacements apply to a permanent entering, and how, depends on the permanent as it would exist on the battlefield, with the
 //     replacements applied so far, its own static abilities and the continuous effects that would apply to it. The engine reads only the face it enters as,
 //     not that object in layers: it would need a layer table of the battlefield with the object added as the permanent it would be, which it can't compute yet.
 //   - 614.12a: a replacement that modifies how a permanent enters and requires a choice ("As this enters, you may pay 3 life. If you don't, it enters tapped"):
-//     Modify reads a [View], which asks no player anything; it would take a [Ctx]-like argument that can choose and pay.
+//     Modify reads a [View], which asks no player anything; it would take a [Ctx]-like argument that can choose and pay (#161).
 //   - 614.16: a token enters the battlefield through a zone change from no zone; creating it is not an event of its own, which a replacement could watch for.
-//   - Destroying (701.8, regeneration 614.8), dealing damage (614.2, 615) and drawing (614.11) are events other replacements watch for: each would get
-//     its proposed event, as a zone change has [ProposedMove].
+//   - Destroying (701.8, regeneration 614.8), dealing damage (614.2, 615), drawing (614.11) and skipping (614.10) are events other replacements watch for:
+//     each is a type of [Proposed] to add (#107).
 
-// Replacement is a replacement effect (614.1) that watches for a zone change, which it replaces in part or completely with another one: "If a card would
-// be put into a graveyard from anywhere, exile it instead" (614.1a), "[This permanent] enters tapped" (614.1c-d).
-// It applies to the move Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
-// that apply to the same event are applied in the order of 616.1, which the Kind decides first.
+// Replacement is a replacement effect (614.1) that watches for an event of type E, which it replaces in part or completely with another one:
+// "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedMove]),
+// Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]).
+// It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
+// that apply to the same event are applied in the order of 616.1, which the Kind decides first, then the player who controls what the event affects ([Proposed]).
 //
 // Applies and Modify read the game from the source of the effect, for its controller (109.5): the card's own source is itself, a permanent's
 // static ability's is the permanent, a permission's is what has the permission, a resolution's is the spell or ability that resolved. They are deterministic and keep no state, as a resolution's effect is.
-type Replacement struct {
+type Replacement[E Proposed] struct {
 	// Text is the text of the effect, which its controller, or the player who chooses the one to apply (616.1), is shown.
 	Text    string
 	Kind    ReplacementKind
-	Applies func(v View, m ProposedMove) bool
-	Modify  func(v View, m ProposedMove) ProposedMove
+	Applies func(v View, e E) bool
+	Modify  func(v View, e E) E
 	// May is what its controller chooses whether to do as the effect would apply, for an optional one ("may ... instead"): one they decline leaves the event as it is.
 	// The zero value is an effect that applies whenever it can.
 	May Action
-	// This reports whether it watches for its own object's zone changes only: a card's own, "If [this] would be put into a graveyard from anywhere",
+	// This reports whether it watches for the events of its own object only: a card's own, "If [this] would be put into a graveyard from anywhere",
 	// "[This permanent] enters tapped" (113.6b, 113.6h), which functions as the object is entering the battlefield, read as it would exist there (614.12).
 	// Applies doesn't test that the object is its source: the engine offers it no other object's.
 	This bool
+}
+
+func (Replacement[E]) isReplacementEffect() {}
+
+// WatchesItself reports whether it watches for the events of its own object only (This).
+func (r Replacement[E]) WatchesItself() bool { return r.This }
+
+// Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
+// each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
+type Proposed interface {
+	ProposedMove | ProposedCounters | ProposedProliferate
+	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
+	// or 0 and the player who does, for an event that affects a player.
+	Affected() (ObjectID, PlayerID)
 }
 
 // ReplacementKind is what a replacement does that sets its place in the order of 616.1: the zero value is any other, which the affected
@@ -63,10 +78,49 @@ type ProposedMove struct {
 	Tapped bool
 	// Bottom reports whether it would be put on the bottom of its owner's library rather than on top (401.4); it means nothing for another zone.
 	Bottom bool
+	// Counters are the counters it would enter the battlefield with besides those the rules give it (614.1c): "enters with N additional +1/+1 counters".
+	// They are put on it as it enters, through the replacement effects of counters put (122.6), with the loyalty counters a planeswalker enters with (306.5b).
+	Counters Counters
 	// AsCopy is the copy effect it would enter the battlefield with (614.1c, 707.5): what it may copy and how, whose choices its controller still makes as it enters (614.12a).
 	// nil for none.
 	AsCopy *EntersAsCopy
 }
+
+// Affected returns the object that would move (616.1).
+func (m ProposedMove) Affected() (ObjectID, PlayerID) { return m.Object, 0 }
+
+// ProposedCounters is the putting of counters on a permanent or a player that would happen (122.6), as the replacements that apply to it so far have made it:
+// "put twice that many of each of those kinds of counters on that permanent or player instead".
+type ProposedCounters struct {
+	// Putter is the player who puts the counters (122.6a): the controller of the spell or ability whose effect puts them, of the source of the damage that gives them (120.3b, 702.164c),
+	// or the player who proliferates.
+	Putter PlayerID
+	// Object is the permanent that would get them, 0 if a player would.
+	Object ObjectID
+	// Player is the player who would get them; it means nothing if Object is set.
+	Player PlayerID
+	// Counters are how many of each kind, all put at once.
+	Counters Counters
+}
+
+// Affected returns the permanent that would get the counters, or the player if no permanent would (616.1).
+func (c ProposedCounters) Affected() (ObjectID, PlayerID) {
+	if c.Object != 0 {
+		return c.Object, 0
+	}
+	return 0, c.Player
+}
+
+// ProposedProliferate is a player proliferating (701.34) that would happen, as the replacements that apply to it so far have made it:
+// "If you would proliferate, proliferate twice instead".
+type ProposedProliferate struct {
+	Player PlayerID
+	// Times is how many times the player proliferates, each with its own choices.
+	Times int
+}
+
+// Affected returns the player who would proliferate (616.1).
+func (p ProposedProliferate) Affected() (ObjectID, PlayerID) { return 0, p.Player }
 
 // EntersAsCopy is what an "enters as a copy" replacement effect says (614.1c, 707.5): "You may have [this] enter as a copy of a creature you control, except ...".
 type EntersAsCopy struct {
@@ -83,7 +137,7 @@ type EntersAsCopy struct {
 // they would apply once the choice is made, to the permanent as the copy.
 func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
 	as := &EntersAsCopy{Of: of, Except: except}
-	return itsOwn(0, Replacement{
+	return itsOwn(0, Replacement[ProposedMove]{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
 		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
@@ -97,7 +151,7 @@ func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)
 // ExileInsteadOfGraveyard returns "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a), the ability of the back face of a card with disturb (702.146):
 // it functions everywhere (113.6b), so it applies however the face that has it is put into a graveyard, from the stack too, while it has the ability (613.1f).
 func ExileInsteadOfGraveyard() Static {
-	return itsOwn(EveryZone, Replacement{
+	return itsOwn(EveryZone, Replacement[ProposedMove]{
 		Text:    "If this would be put into a graveyard from anywhere, exile it instead.",
 		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneGraveyard },
 		Modify: func(_ View, m ProposedMove) ProposedMove {
@@ -124,8 +178,8 @@ func EntersTappedUnless(text string, controls ObjectFilter) Static {
 }
 
 // entersTapped is the replacement effect of "[This permanent] enters tapped", unless it holds of the move; nil holds of none.
-func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replacement {
-	return Replacement{
+func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replacement[ProposedMove] {
+	return Replacement[ProposedMove]{
 		Text: text,
 		Applies: func(v View, m ProposedMove) bool {
 			return m.To == ZoneBattlefield && !m.Tapped && (unless == nil || !unless(v, m))
@@ -139,7 +193,7 @@ func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replace
 
 // itsOwn returns the static ability of an object that generates the replacement effect, which watches for that object's zone changes only (113.6b, 113.6h),
 // functioning in the zones, or the usual ones for none (113.6).
-func itsOwn(zones ZoneSet, r Replacement) Static {
+func itsOwn(zones ZoneSet, r Replacement[ProposedMove]) Static {
 	r.This = true
 	return Static{Zones: zones, Effect: Continuous{Replacements: []ScopedReplacement{{Effect: r}}}}
 }
