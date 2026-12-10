@@ -347,18 +347,18 @@ func (d simulatedDeck) library() []string {
 	return library
 }
 
-// mustSimulatedPlayers returns the players of the decks of simulatedDecks, each with their commander and a Commander library, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
-func mustSimulatedPlayers(tb testing.TB) []engine.PlayerConfig {
+// mustSimulatedDecks returns the decks of simulatedDecks as the game takes them, each with its commander and a Commander library, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
+func mustSimulatedDecks(tb testing.TB) []engine.Deck {
 	tb.Helper()
 
 	if faults := checkSimulatedDecks(tb, simulatedDecks[:]); len(faults) > 0 {
 		tb.Fatalf("simulatedDecks have %d faults, listed by TestSimulatedDecks: %q", len(faults), faults)
 	}
-	players := make([]engine.PlayerConfig, len(simulatedDecks))
+	decks := make([]engine.Deck, len(simulatedDecks))
 	for p, deck := range simulatedDecks {
-		players[p] = engine.PlayerConfig{Commanders: []string{deck.commander}, Library: deck.library()}
+		decks[p] = engine.Deck{Commanders: []string{deck.commander}, Library: deck.library()}
 	}
-	return players
+	return decks
 }
 
 // checkSimulatedDecks returns every fault of the decks, one line each, whatever the games use:
@@ -470,15 +470,15 @@ func TestSimulatedDecksFaults(t *testing.T) {
 	}
 }
 
-// mustNewSimulatedGame starts the Commander game of the seed between the players, checked as given, whose chooser is the default one, or waits for every choice.
-func mustNewSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, waits bool, checks engine.Checks) *engine.Game {
+// mustNewSimulatedGame starts the Commander game of the seed between players with the decks, checked as given, whose chooser is the default one, or waits for every choice.
+func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits bool, checks engine.Checks) *engine.Game {
 	tb.Helper()
 
-	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Players: slices.Clone(players), Checks: checks}
+	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Checks: checks}
 	if waits {
 		cfg.Chooser = deferring{}
 	}
-	g, err := engine.NewGame(cfg)
+	g, err := engine.NewGame(cfg, decks)
 	if err != nil {
 		tb.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
@@ -649,16 +649,16 @@ type simulatedGame struct {
 	alone, withClones simulatedRun
 }
 
-// playSimulatedGame plays the game of the seed between the players, alone and then with clones, checking one read in checkEvery from each cache and fast path
+// playSimulatedGame plays the game of the seed between players with the decks, alone and then with clones, checking one read in checkEvery from each cache and fast path
 // ([engine.Checks.RecomputeEvery]), and the cards' data as their abilities create it, of which a game that doesn't check it leaves out what can't be created without a word ([engine.Checks.Cards]);
 // the game with clones isn't played if the game alone was stopped.
 // What a check tells stops the play as a panic, with its stack: the fault is a panic, as when the checks were the tests' own (#248).
-func playSimulatedGame(tb testing.TB, seed uint64, players []engine.PlayerConfig, checkEvery int) simulatedGame {
+func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEvery int) simulatedGame {
 	tb.Helper()
 
 	run := func(variant string, rolloutEvery int) simulatedRun {
 		// TODO(#248): PR 4 replaces the panic as the harness moves into sim/.
-		g := mustNewSimulatedGame(tb, seed, players, true, engine.Checks{Cards: true, RecomputeEvery: checkEvery, Report: func(err error) { panic(err) }}) //nolint:forbidigo // the play stops on what a check tells, as a fault of kind panic with its stack
+		g := mustNewSimulatedGame(tb, seed, decks, true, engine.Checks{Cards: true, RecomputeEvery: checkEvery, Report: func(err error) { panic(err) }}) //nolint:forbidigo // the play stops on what a check tells, as a fault of kind panic with its stack
 		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
 		stopped := played(variant, func() error { return s.play(g) })
 		return simulatedRun{game: g, stats: s.stats, stopped: stopped}
@@ -1114,10 +1114,10 @@ func (a *agent) mine(g *engine.Game, p engine.PlayerID, t engine.Target) bool {
 	return ok && c == p
 }
 
-// regressionPlayers are the players of TestSimulatedGameComesToItsEnd, the regression game: two 40-card decks spelled out card by card, of their own, so that only a change to how cards are played or to the agent's policy changes the game,
+// regressionDecks are the decks of TestSimulatedGameComesToItsEnd, the regression game: two 40-card decks spelled out card by card, of their own, so that only a change to how cards are played or to the agent's policy changes the game,
 // not a deliberate edit of BenchmarkGame's decks (simulatedDecks). Their cards are plain ones the engine plays whole, and among them creatures to attack and block with,
 // abilities to activate (Myr Galvanizer's, the equip abilities, Drana's), removal, and a way to lose life other than combat damage (Exsanguinate).
-var regressionPlayers = [...]engine.PlayerConfig{ //nolint:gochecknoglobals // a read-only fixture of the regression game
+var regressionDecks = [...]engine.Deck{ //nolint:gochecknoglobals // a read-only fixture of the regression game
 	{
 		Commanders: []string{"Thalia, Guardian of Thraben"},
 		Library: []string{
@@ -1140,13 +1140,13 @@ var regressionPlayers = [...]engine.PlayerConfig{ //nolint:gochecknoglobals // a
 	},
 }
 
-// TestRegressionPlayersArePlayedWhole checks that the engine plays every card of the regression game whole, so that the game doesn't lean on a card played only in part.
-func TestRegressionPlayersArePlayedWhole(t *testing.T) {
+// TestRegressionDecksArePlayedWhole checks that the engine plays every card of the regression game whole, so that the game doesn't lean on a card played only in part.
+func TestRegressionDecksArePlayedWhole(t *testing.T) {
 	t.Parallel()
 
 	catalog := mustCatalog(t)
-	for _, player := range regressionPlayers {
-		for _, name := range slices.Concat(player.Commanders, player.Library) {
+	for _, deck := range regressionDecks {
+		for _, name := range slices.Concat(deck.Commanders, deck.Library) {
 			if missing := catalog.Missing(name); len(missing) > 0 {
 				t.Errorf("Missing(%q) = %q, want the card played whole", name, missing)
 			}
@@ -1154,7 +1154,7 @@ func TestRegressionPlayersArePlayedWhole(t *testing.T) {
 	}
 }
 
-// TestSimulatedGameComesToItsEnd plays the regression game to its end: a seeded game between regressionPlayers, the same game with and without clones played ahead, in a game that waits for each choice (#106).
+// TestSimulatedGameComesToItsEnd plays the regression game to its end: a seeded game between regressionDecks, the same game with and without clones played ahead, in a game that waits for each choice (#106).
 // The game checks the layer cache on each read, which is slow, so it is a small one, of two players with 40-card decks, as it is the one whole game whose clones are compared with it in every run.
 // The game changes when how its cards are played or the agent's policy changes, which is what it is there to show, but not when BenchmarkGame's decks do.
 // Its seed is 23: of seeds 0 to 30, the game of 23 is one of the fastest (1.7 s on a developer's machine) whose game without clones casts, activates, attacks and blocks, several times each,
@@ -1168,7 +1168,7 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 	}
 
 	const seed = 23 // a game that casts, activates, attacks and blocks and is won by damage
-	game := playSimulatedGame(t, seed, regressionPlayers[:], 1)
+	game := playSimulatedGame(t, seed, regressionDecks[:], 1)
 	logFirstRefusals(t, game)
 	faults := game.faults()
 	for _, f := range faults {
@@ -1224,7 +1224,7 @@ func TestSimulatedGames(t *testing.T) {
 		t.Skip("plays whole games of random seeds, which the daily simulation does: set MTG_SIMULATION_SEEDS to play them")
 	}
 
-	players := mustSimulatedPlayers(t)
+	decks := mustSimulatedDecks(t)
 	var mu sync.Mutex
 	var total playStats
 	t.Cleanup(func() { // after the games of every seed
@@ -1236,7 +1236,7 @@ func TestSimulatedGames(t *testing.T) {
 			t.Parallel()
 
 			faults := recovered(func() []simulationFault {
-				game := playSimulatedGame(t, seed, players, simulationCheckEvery)
+				game := playSimulatedGame(t, seed, decks, simulationCheckEvery)
 				logFirstRefusals(t, game)
 				mu.Lock()
 				total.add(game.alone.stats)

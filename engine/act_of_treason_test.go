@@ -46,11 +46,11 @@ func TestRule611_2a_ActOfTreasonGainsControlUntilEndOfTurnUntapsAndGivesHaste(t 
 func TestRule302_6_ACreatureActOfTreasonTookIsSickForItsOwnerUntilTheirNextTurn(t *testing.T) {
 	t.Parallel()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	decks := make([]engine.Deck, 3)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{}, decks)
 	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	castActOfTreason(t, g, 1, elves)

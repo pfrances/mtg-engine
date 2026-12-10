@@ -14,11 +14,12 @@ func TestRule103_3_LibrariesAreShuffledFromTheSeed(t *testing.T) {
 	t.Parallel()
 
 	library := []string{"Plains", "Island", "Swamp", "Mountain", "Forest", "Sol Ring", "Opt", "Ponder", "Mana Leak", "Hill Giant"}
-	config := func(seed uint64) engine.Config {
-		return engine.Config{Seed: seed, Players: []engine.PlayerConfig{{Library: library}, {Library: library}}}
+	config := func(seed uint64) (engine.Config, []engine.Deck) {
+		return engine.Config{Seed: seed}, []engine.Deck{{Library: library}, {Library: library}}
 	}
 	order := func(seed uint64) []string {
-		g := mustNewGameFrom(t, config(seed))
+		cfg, decks := config(seed)
+		g := mustNewGameFrom(t, cfg, decks)
 		return names(g, g.Library(0))
 	}
 

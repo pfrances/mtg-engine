@@ -16,7 +16,8 @@ const treasureName = "Treasure Token"
 func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, testConfig(t, model.TreasureToken()))
+	cfg, decks := testConfig(t, model.TreasureToken())
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
 	if o := engine.ObjectAsSeen(g, treasure); !o.Token || o.Types != model.NewTypeSet(model.CardTypeArtifact) || !o.Subtypes.Has("Treasure") || o.Colors() != 0 {
@@ -40,7 +41,8 @@ func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testi
 func TestTreasureIsNotSacrificedToPayForASpellTheGameCasts(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, testConfig(t, model.TreasureToken()))
+	cfg, decks := testConfig(t, model.TreasureToken())
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
 	ring := engine.PutInHand(g, 0, "Sol Ring")[0]

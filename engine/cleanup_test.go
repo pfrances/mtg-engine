@@ -37,9 +37,9 @@ func (d discardRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 func cleanupGame(t *testing.T, chooser engine.Chooser, n [2]int) *engine.Game {
 	t.Helper()
 
-	cfg := testConfig(t)
+	cfg, decks := testConfig(t)
 	cfg.Chooser = chooser
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	fillHand(g, 0, n[0])
 	fillHand(g, activePlayer, n[1])
@@ -294,7 +294,8 @@ func TestRule613_1f_NoMaximumHandSizeEndsWithThePermanentOrItsAbilities(t *testi
 func TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsThatDealsCombatDamageToAPlayer(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, testConfig(t))
+	cfg, decks := testConfig(t)
+	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
 	token := engine.PutTokenOntoBattlefield(g, activePlayer, "Grizzly Bears")
 	bears := engine.PutOntoBattlefield(g, activePlayer, "Grizzly Bears")
@@ -320,7 +321,8 @@ func TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsTh
 func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerControls(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, testConfig(t))
+	cfg, decks := testConfig(t)
+	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
 	token := engine.PutTokenOntoBattlefield(g, 0, "Grizzly Bears")
 	mustPassUntil(t, g, 3, engine.StepPrecombatMain)

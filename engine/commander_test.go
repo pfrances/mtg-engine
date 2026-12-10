@@ -14,7 +14,7 @@ func TestRule903_6_CommanderStartsInTheCommandZone(t *testing.T) {
 	t.Parallel()
 
 	commanders := []string{"Atraxa, Praetors' Voice", "Tobias Andrion"}
-	g := mustNewGameFrom(t, commanderConfig(commanders...))
+	g := mustNewGameFrom(t, engine.Config{}, commanderDecks(commanders...))
 
 	if got := g.PlayerCount(); got != 2 {
 		t.Errorf("PlayerCount() = %d, want 2", got)
@@ -48,9 +48,8 @@ func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := commanderConfig(tc.commanders...)
-			cfg.Format, cfg.Catalog = engine.FormatCommander, mustCatalog(t)
-			if _, err := engine.NewGame(cfg); !errors.Is(err, tc.wantErr) {
+			cfg := engine.Config{Format: engine.FormatCommander, Catalog: mustCatalog(t)}
+			if _, err := engine.NewGame(cfg, commanderDecks(tc.commanders...)); !errors.Is(err, tc.wantErr) {
 				t.Errorf("NewGame with commanders %q error = %v, want %v", tc.commanders, err, tc.wantErr)
 			}
 		})
@@ -178,16 +177,15 @@ func TestRule903_9b_CommanderReturnedToHandGoesToTheCommandZone(t *testing.T) {
 func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
 	t.Parallel()
 
-	cfg := commanderConfig(atraxa, atraxa)
 	var asked []engine.Choice
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToCommandZone {
 			return nil
 		}
 		asked = append(asked, c)
 		return []int{}
-	}}
-	g := mustNewGameFrom(t, cfg)
+	}}}
+	g := mustNewGameFrom(t, cfg, commanderDecks(atraxa, atraxa))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
 

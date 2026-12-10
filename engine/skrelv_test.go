@@ -396,9 +396,9 @@ func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *tes
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t, model.TreasureToken())
+			cfg, decks := testConfig(t, model.TreasureToken())
 			cfg.Chooser = choosing(tc.color)
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn: Kellogg's ability is for sorcery speed
 			id := engine.PutOntoBattlefield(g, 0, skrelv)
 			target := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

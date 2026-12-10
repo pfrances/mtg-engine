@@ -289,7 +289,7 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 	t.Parallel()
 
 	var asked []engine.Choice
-	cfg := testConfig(t, holyStrength(), unfold())
+	cfg, decks := testConfig(t, holyStrength(), unfold())
 	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionAttach {
 			return nil
@@ -297,7 +297,7 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 		asked = append(asked, c)
 		return []int{1}
 	}}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -328,7 +328,8 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 func TestRule303_4g_AnAuraWithNothingToEnchantStaysWhereItIs(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, testConfig(t, holyStrength(), unfold()))
+	cfg, decks := testConfig(t, holyStrength(), unfold())
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	aura := engine.PutInHand(g, 0, "Holy Strength")[0]
 	mustCastWith(t, g, 0, "Unfold", engine.CastChoices{})

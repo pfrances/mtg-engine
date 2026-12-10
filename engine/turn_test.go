@@ -65,9 +65,8 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 func TestNewGameRejectsFewerThanTwoPlayers(t *testing.T) {
 	t.Parallel()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 1)}
-	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrTooFewPlayers) {
-		t.Errorf("NewGame(%+v) error = %v, want %v", cfg, err, engine.ErrTooFewPlayers)
+	if _, err := engine.NewGame(engine.Config{}, make([]engine.Deck, 1)); !errors.Is(err, engine.ErrTooFewPlayers) {
+		t.Errorf("NewGame(one deck) error = %v, want %v", err, engine.ErrTooFewPlayers)
 	}
 }
 
@@ -76,9 +75,9 @@ func TestNewGameRejectsFewerThanTwoPlayers(t *testing.T) {
 func TestRule109_3_CardsOutsideTheCatalogCantStartTheGame(t *testing.T) {
 	t.Parallel()
 
-	cfg := engine.Config{Format: engine.FormatNoCommander, Players: []engine.PlayerConfig{{Library: []string{"Island", "Black Lotus"}}, {}}}
-	if _, err := engine.NewGame(cfg); !errors.Is(err, engine.ErrUnknownCard) {
-		t.Errorf("NewGame(%+v) error = %v, want %v", cfg, err, engine.ErrUnknownCard)
+	cfg, decks := engine.Config{Format: engine.FormatNoCommander}, []engine.Deck{{Library: []string{"Island", "Black Lotus"}}, {}}
+	if _, err := engine.NewGame(cfg, decks); !errors.Is(err, engine.ErrUnknownCard) {
+		t.Errorf("NewGame(%+v, %+v) error = %v, want %v", cfg, decks, err, engine.ErrUnknownCard)
 	}
 }
 

@@ -14,7 +14,7 @@ import (
 func mustNewGame(t *testing.T, n int) *engine.Game {
 	t.Helper()
 
-	return mustNewGameFrom(t, engine.Config{Players: make([]engine.PlayerConfig, n)})
+	return mustNewGameFrom(t, engine.Config{}, make([]engine.Deck, n))
 }
 
 // sharedCatalog is the catalog of package cards, which every test's games share.
@@ -35,40 +35,41 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	return catalog
 }
 
-// mustNewGameFrom starts the game as configured, with the cards of package cards unless it has a catalog, without opening hands: see [engine.NewGameWithoutOpeningHands].
-func mustNewGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
+// mustNewGameFrom starts the game as configured, between players with the decks, with the cards of package cards unless it has a catalog, without opening hands:
+// see [engine.NewGameWithoutOpeningHands].
+func mustNewGameFrom(t *testing.T, cfg engine.Config, decks []engine.Deck) *engine.Game {
 	t.Helper()
 
-	return mustStart(t, cfg, engine.NewGameWithoutOpeningHands)
+	return mustStart(t, cfg, decks, engine.NewGameWithoutOpeningHands)
 }
 
 // newThreePlayerGame starts a game of three players in turn order 0, 1, 2, each with a library to draw from for the turns a test plays, whose players choose with the chooser, nil being DefaultChooser.
 func newThreePlayerGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3), Chooser: chooser}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
+	decks := make([]engine.Deck, 3)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
 	}
-	return mustNewGameFrom(t, cfg)
+	return mustNewGameFrom(t, engine.Config{Chooser: chooser}, decks)
 }
 
 // mustNewGameWithOpeningHands is [mustNewGameFrom] for a game whose players draw their opening hands and take mulligans (103.5).
-func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config) *engine.Game {
+func mustNewGameWithOpeningHands(t *testing.T, cfg engine.Config, decks []engine.Deck) *engine.Game {
 	t.Helper()
 
-	return mustStart(t, cfg, engine.NewGame)
+	return mustStart(t, cfg, decks, engine.NewGame)
 }
 
-func mustStart(tb testing.TB, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) *engine.Game {
+func mustStart(tb testing.TB, cfg engine.Config, decks []engine.Deck, start func(engine.Config, []engine.Deck) (*engine.Game, error)) *engine.Game {
 	tb.Helper()
 
 	if cfg.Checks.Report == nil {
 		cfg.Checks = testChecks(tb, cfg)
 	}
-	g, err := startGame(tb, cfg, start)
+	g, err := startGame(tb, cfg, decks, start)
 	if err != nil {
-		tb.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
+		tb.Fatalf("NewGame(%+v, %+v) returned unexpected error: %v", cfg, decks, err)
 	}
 	return g
 }
@@ -104,37 +105,37 @@ func testReport(tb testing.TB) func(error) {
 	}
 }
 
-// startGame starts the game as configured with the function, with the cards of package cards unless it has a catalog.
+// startGame starts the game as configured, between players with the decks, with the function, with the cards of package cards unless it has a catalog.
 // Most tests predate formats and play a Commander game in which the commanders, if any, are put in place by the test: a configuration of no format is that game.
-func startGame(tb testing.TB, cfg engine.Config, start func(engine.Config) (*engine.Game, error)) (*engine.Game, error) {
+func startGame(tb testing.TB, cfg engine.Config, decks []engine.Deck, start func(engine.Config, []engine.Deck) (*engine.Game, error)) (*engine.Game, error) {
 	tb.Helper()
 
 	if cfg.Catalog == nil {
 		cfg.Catalog = mustCatalog(tb)
 	}
-	commandersByTest := cfg.Format == 0 && !slices.ContainsFunc(cfg.Players, func(p engine.PlayerConfig) bool { return len(p.Commanders) > 0 })
+	commandersByTest := cfg.Format == 0 && !slices.ContainsFunc(decks, func(d engine.Deck) bool { return len(d.Commanders) > 0 })
 	switch {
 	case commandersByTest:
 		cfg.Format = engine.FormatNoCommander
 	case cfg.Format == 0:
 		cfg.Format = engine.FormatCommander
 	}
-	g, err := start(cfg)
+	g, err := start(cfg, decks)
 	if err == nil && commandersByTest {
 		engine.SetFormat(g, engine.FormatCommander)
 	}
 	return g, err
 }
 
-// formatConfig returns the configuration of a game of the format, with n players: each has Atraxa as their commander in a format with commanders, and no library.
-func formatConfig(format engine.Format, n int) engine.Config {
-	cfg := engine.Config{Format: format, Players: make([]engine.PlayerConfig, n)}
+// formatConfig returns the configuration of a game of the format, and the decks of its n players: each has Atraxa as their commander in a format with commanders, and no library.
+func formatConfig(format engine.Format, n int) (engine.Config, []engine.Deck) {
+	decks := make([]engine.Deck, n)
 	if format != engine.FormatNoCommander {
-		for p := range cfg.Players {
-			cfg.Players[p].Commanders = []string{atraxa}
+		for p := range decks {
+			decks[p].Commanders = []string{atraxa}
 		}
 	}
-	return cfg
+	return engine.Config{Format: format}, decks
 }
 
 // openingLibrary is the size of the libraries of the games of the tests of opening hands, large enough to draw several hands.
@@ -151,13 +152,13 @@ func distinctCards() []string {
 	return names
 }
 
-// commanderConfig returns the configuration of a game with one player per commander, each with no library.
-func commanderConfig(commanders ...string) engine.Config {
-	var cfg engine.Config
+// commanderDecks returns the decks of a game with one player per commander, each with no library.
+func commanderDecks(commanders ...string) []engine.Deck {
+	decks := make([]engine.Deck, 0, len(commanders))
 	for _, name := range commanders {
-		cfg.Players = append(cfg.Players, engine.PlayerConfig{Commanders: []string{name}})
+		decks = append(decks, engine.Deck{Commanders: []string{name}})
 	}
-	return cfg
+	return decks
 }
 
 // picker chooses the options its function returns, by index, unless it returns nil, and everything else as DefaultChooser does.
@@ -211,11 +212,12 @@ func newStockedGameWith(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
 	islands := []string{"Island", "Island", "Island", "Island", "Island"}
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Chooser: chooser}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = islands
+	cfg := engine.Config{Chooser: chooser}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = islands
 	}
-	return mustNewGameFrom(t, cfg)
+	return mustNewGameFrom(t, cfg, decks)
 }
 
 // passRound has every player still in the game pass priority once, which ends the current step.
@@ -379,11 +381,11 @@ func atraxaCost() []engine.Color {
 func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	cfg := commanderConfig(atraxa, atraxa, atraxa, atraxa)
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	decks := commanderDecks(atraxa, atraxa, atraxa, atraxa)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{}, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g
 }
@@ -464,11 +466,12 @@ const (
 func newPlayerGame(t *testing.T, player engine.PlayerID, chooser engine.Chooser, own ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Chooser: chooser, Catalog: mustCatalog(t, own...)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg := engine.Config{Chooser: chooser, Catalog: mustCatalog(t, own...)}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, int(player)+1, engine.StepPrecombatMain)
 	if got := g.ActivePlayer(); got != player {
 		t.Fatalf("ActivePlayer() = %d, want %d", got, player)

@@ -23,14 +23,14 @@ const (
 	opponentOfThePair, otherAtrax = engine.PlayerID(0), engine.PlayerID(2)
 )
 
-// pairConfig returns the configuration of a three-player game of the format in which player 1 has the commanders, and the others have Atraxa.
-func pairConfig(format engine.Format, commanders ...string) engine.Config {
-	cfg := formatConfig(format, 3)
-	cfg.Players[pairedPlayer].Commanders = commanders
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
+// pairConfig returns the configuration of a three-player game of the format, and the decks of its players: player 1 has the commanders, and the others have Atraxa.
+func pairConfig(format engine.Format, commanders ...string) (engine.Config, []engine.Deck) {
+	cfg, decks := formatConfig(format, 3)
+	decks[pairedPlayer].Commanders = commanders
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
 	}
-	return cfg
+	return cfg, decks
 }
 
 // commanderNamed returns the object of player 1's command zone that is the named card.
@@ -96,7 +96,8 @@ func TestRule702_124a_APairOfCommandersStartsInTheCommandZone(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameFrom(t, pairConfig(tc.format, tc.commanders...))
+			cfg, decks := pairConfig(tc.format, tc.commanders...)
+			g := mustNewGameFrom(t, cfg, decks)
 
 			if got := names(g, g.CommandZone(pairedPlayer)); !slices.Equal(got, tc.commanders) {
 				t.Errorf("CommandZone(%d) = %q, want %q", pairedPlayer, got, tc.commanders)
@@ -120,7 +121,8 @@ func TestRule702_124a_APairOfCommandersStartsInTheCommandZone(t *testing.T) {
 func startPairedPlayersTurn(t *testing.T, commanders ...string) *engine.Game {
 	t.Helper()
 
-	g := mustNewGameFrom(t, pairConfig(engine.FormatCommander, commanders...))
+	cfg, decks := pairConfig(engine.FormatCommander, commanders...)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	if got := g.ActivePlayer(); got != pairedPlayer {
 		t.Fatalf("ActivePlayer() = %d, want %d", got, pairedPlayer)
@@ -207,7 +209,8 @@ func TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately(t
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameFrom(t, pairConfig(engine.FormatCommander, rograkh, ishai))
+			cfg, decks := pairConfig(engine.FormatCommander, rograkh, ishai)
+			g := mustNewGameFrom(t, cfg, decks)
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, rograkh), 10)
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, ishai), 20)
 
@@ -329,10 +332,10 @@ func TestRule702_124j_PartnerWithSearchesTheLibraryForTheOtherCardWhenItEnters(t
 		}
 		return nil
 	}}
-	cfg := pairConfig(engine.FormatCommander, sylvia)
+	cfg, decks := pairConfig(engine.FormatCommander, sylvia)
 	cfg.Chooser = chooser
-	cfg.Players[pairedPlayer].Library = append(cfg.Players[pairedPlayer].Library, khorvath)
-	g := mustNewGameFrom(t, cfg)
+	decks[pairedPlayer].Library = append(decks[pairedPlayer].Library, khorvath)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	handBefore := len(g.Hand(pairedPlayer))
 

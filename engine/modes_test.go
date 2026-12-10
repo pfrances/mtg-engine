@@ -14,9 +14,9 @@ import (
 func mustNewMainPhaseWith(t *testing.T, chooser engine.Chooser, cards ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
-	cfg := testConfig(t, cards...)
+	cfg, decks := testConfig(t, cards...)
 	cfg.Chooser = chooser
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g
 }
@@ -243,9 +243,9 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 			first, second = one, other
 		})),
 	))
-	cfg := testConfig(t, drain)
-	cfg.Players = append(cfg.Players, cfg.Players[0])
-	g := mustNewGameFrom(t, cfg)
+	cfg, decks := testConfig(t, drain)
+	decks = append(decks, decks[0])
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	leaving, staying := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
 	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Modes: []int{0, 1, 2}, Targets: oneEach(leaving, engine.TargetPlayer(2), leaving, staying)})
@@ -590,13 +590,13 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 				may = ctx.May(1, model.Purpose{Action: model.ActionDraw})
 			}))
 			var asked []engine.Choice
-			cfg := testConfig(t, tax)
-			cfg.Players = append(cfg.Players, cfg.Players[0])
+			cfg, decks := testConfig(t, tax)
+			decks = append(decks, decks[0])
 			cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 				asked = append(asked, engine.Choice{Player: c.Player, Purpose: c.Purpose})
 				return []int{0}
 			}}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			engine.GivePoisonCounters(g, 1, test.poison)
 			mustCastWith(t, g, 0, "Tax", engine.CastChoices{})
@@ -625,13 +625,13 @@ func TestRule101_4_PlayersAreInAPNAPOrder(t *testing.T) {
 			ctx.May(p, model.Purpose{})
 		}
 	}))
-	cfg := testConfig(t, each)
-	cfg.Players = append(cfg.Players, cfg.Players...)
+	cfg, decks := testConfig(t, each)
+	decks = append(decks, decks...)
 	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		asked = append(asked, c.Player)
 		return []int{0}
 	}}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
 	g.PassPriority()
 	g.PassPriority()
@@ -687,15 +687,15 @@ func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
 	var asked []engine.PlayerID
-	cfg := commanderConfig(atraxa, atraxa, atraxa)
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
-	}}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
+	}}}
+	decks := commanderDecks(atraxa, atraxa, atraxa)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn
 	for p := range engine.PlayerID(3) {
 		engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, p, p))

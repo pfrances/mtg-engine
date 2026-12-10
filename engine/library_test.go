@@ -30,7 +30,7 @@ func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ..
 	t.Helper()
 
 	asked := new([]engine.Choice)
-	cfg := testConfig(t, cards...)
+	cfg, decks := testConfig(t, cards...)
 	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		*asked = append(*asked, c)
 		for _, p := range picks {
@@ -40,7 +40,7 @@ func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ..
 		}
 		return nil
 	}}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	for _, p := range []engine.PlayerID{0, 1} {
 		engine.EmptyLibrary(g, p)
@@ -554,9 +554,9 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 			atOnce := newLibraryGame(t, pickByAction{{test.action, picking(test.answer)}}, scryTop())
 			atOnce.cast(t, test.card, blue()...)
 
-			cfg := testConfig(t)
+			cfg, decks := testConfig(t)
 			cfg.Chooser = waiter{}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 			engine.EmptyLibrary(g, 1)
 			engine.EmptyLibrary(g, 0)

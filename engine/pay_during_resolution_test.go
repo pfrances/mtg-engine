@@ -168,7 +168,8 @@ func TestRule106_4_ManaLeftAfterPayingManaLeaksCostStaysInThePool(t *testing.T) 
 func TestRule605_3a_ManaLeaksCostIsPaidBySacrificingTreasures(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, testConfig(t, model.TreasureToken()))
+	cfg, decks := testConfig(t, model.TreasureToken())
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	for range 3 {
 		engine.PutTokenOntoBattlefield(g, 0, treasureName)

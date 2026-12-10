@@ -342,11 +342,11 @@ func TestRule613_1b_ControlMagicGivesItsControllerTheCreature(t *testing.T) {
 func mustNewGameOfThreePlayersInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	decks := make([]engine.Deck, 3)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{}, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g
 }

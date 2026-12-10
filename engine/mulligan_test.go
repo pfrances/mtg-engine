@@ -229,12 +229,12 @@ func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
 
 	atOnce := newOpeningGame(t, engine.FormatNoCommander, 2, map[engine.PlayerID]int{1: 2})
-	cfg := formatConfig(engine.FormatNoCommander, 2)
-	for p := range cfg.Players {
-		cfg.Players[p].Library = distinctCards()
+	cfg, decks := formatConfig(engine.FormatNoCommander, 2)
+	for p := range decks {
+		decks[p].Library = distinctCards()
 	}
 	cfg.Chooser, cfg.Seed = waiter{}, 7
-	g := mustNewGameWithOpeningHands(t, cfg)
+	g := mustNewGameWithOpeningHands(t, cfg, decks)
 
 	steps := []struct {
 		player engine.PlayerID
@@ -327,9 +327,9 @@ type zoneSizes struct{ hand, library int }
 func newOpeningGame(t *testing.T, format engine.Format, n int, want map[engine.PlayerID]int) *openingGame {
 	t.Helper()
 
-	cfg := formatConfig(format, n)
-	for p := range cfg.Players {
-		cfg.Players[p].Library = distinctCards()
+	cfg, decks := formatConfig(format, n)
+	for p := range decks {
+		decks[p].Library = distinctCards()
 	}
 	og := &openingGame{hands: map[engine.PlayerID][][]string{}}
 	taken := map[engine.PlayerID]int{}
@@ -370,7 +370,7 @@ func newOpeningGame(t *testing.T, format engine.Format, n int, want map[engine.P
 		return nil
 	}}
 	cfg.Seed = 7
-	og.Game = mustNewGameWithOpeningHands(t, cfg)
+	og.Game = mustNewGameWithOpeningHands(t, cfg, decks)
 	return og
 }
 

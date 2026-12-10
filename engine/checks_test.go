@@ -29,8 +29,8 @@ func TestNewGameRefusesChecksWithoutReport(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Players: make([]engine.PlayerConfig, 2), Checks: test.checks}
-			if _, err := engine.NewGame(cfg); (err != nil) != test.refused {
+			cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Checks: test.checks}
+			if _, err := engine.NewGame(cfg, make([]engine.Deck, 2)); (err != nil) != test.refused {
 				t.Errorf("NewGame(checks %+v) error = %v, want refused %t", test.checks, err, test.refused)
 			}
 		})
@@ -53,8 +53,8 @@ func TestNewGameRefusesReplayOfAnUnreplayableGame(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Players: make([]engine.PlayerConfig, 2), Unreplayable: true, Checks: test.checks}
-			if _, err := engine.NewGame(cfg); (err != nil) != test.refused {
+			cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Unreplayable: true, Checks: test.checks}
+			if _, err := engine.NewGame(cfg, make([]engine.Deck, 2)); (err != nil) != test.refused {
 				t.Errorf("NewGame(unreplayable, checks %+v) error = %v, want refused %t", test.checks, err, test.refused)
 			}
 		})
@@ -68,7 +68,7 @@ func TestChecksDontChangeTheGame(t *testing.T) {
 
 	const seed, turns = 23, 6
 	play := func(checks engine.Checks) *engine.Game {
-		g := mustNewSimulatedGame(t, seed, regressionPlayers[:], true, checks)
+		g := mustNewSimulatedGame(t, seed, regressionDecks[:], true, checks)
 		if err := newSimulation(seed, turns, 0).play(g); err != nil {
 			t.Fatalf("play() returned unexpected error: %v", err)
 		}
@@ -130,12 +130,12 @@ func TestChecksReplayTellsWhatIsntDeterministic(t *testing.T) {
 
 			n := 0
 			var told error
-			cfg := testConfig(t, instant("Spell", doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
+			cfg, decks := testConfig(t, instant("Spell", doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
 				n++
 				tc.effect(ctx, n, whenYouDo)
 			}, destroyOrGain())))
 			cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { told = err }}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			for p := range engine.PlayerID(2) {
 				engine.PutOntoBattlefield(g, p, "Grizzly Bears")
@@ -173,13 +173,13 @@ func TestChecksCardsTellOfATriggeredAbilityThatDoesntFit(t *testing.T) {
 				return test.effect
 			}
 			var told int
-			cfg := testConfig(t,
+			cfg, decks := testConfig(t,
 				testCreature("Bell", model.WheneverThat(model.EachThat(func(_ model.View, e model.SpellCast) (int, bool) { return 1, true }), of)),
 				instant("Spell", model.ReflexiveThat(func(trigger func(model.Ctx, int)) model.Effect {
 					return model.Do(func(ctx model.Ctx) { trigger(ctx, 1) })
 				}, "when you do", of)))
 			cfg.Checks = engine.Checks{Replay: true, Cards: true, Report: func(error) { told++ }}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Bell")
 
@@ -225,13 +225,13 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 			t.Parallel()
 
 			var told int
-			cfg := testConfig(t,
+			cfg, decks := testConfig(t,
 				instant("Allow", model.Do(func(ctx model.Ctx) {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: test.rules}}})
 				})),
 				instant("Spell", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
 			cfg.Checks = engine.Checks{Replay: true, Cards: true, Report: func(error) { told++ }}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			mustCastWith(t, g, 0, "Allow", engine.CastChoices{})
 			passAll(g)
@@ -260,9 +260,9 @@ func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 			t.Parallel()
 
 			var told int
-			cfg := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(test.ability) })))
+			cfg, decks := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(test.ability) })))
 			cfg.Checks = engine.Checks{Replay: true, Cards: true, Report: func(error) { told++ }}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 
 			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
@@ -280,13 +280,13 @@ func TestTestGamesTellTheActThatIsntDeterministic(t *testing.T) {
 	t.Parallel()
 
 	n := 0
-	cfg := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) {
+	cfg, decks := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) {
 		n++
 		ctx.GainLife(n, ctx.You())
 	})))
 	var told []error
 	cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { told = append(told, err) }}
-	g := mustStart(t, cfg, engine.NewGameWithoutOpeningHands)
+	g := mustStart(t, cfg, decks, engine.NewGameWithoutOpeningHands)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 
@@ -303,14 +303,14 @@ func TestCheckingCardsDoesntChangeWhatTheyCreate(t *testing.T) {
 	t.Parallel()
 
 	play := func(checks engine.Checks) *engine.Game {
-		cfg := testConfig(t,
+		cfg, decks := testConfig(t,
 			instant("Allow", model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: model.ZoneGraveyard}}}})
 			})),
 			instant("Delay", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(model.TriggeredAbility{}) })),
 			instant("Spell", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
 		cfg.Checks = checks
-		g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands)
+		g, err := startGame(t, cfg, decks, engine.NewGameWithoutOpeningHands)
 		if err != nil {
 			t.Fatalf("NewGame() returned unexpected error: %v", err)
 		}
@@ -347,7 +347,7 @@ func TestOnlyTheRulesAboutCastingThatCantBeAppliedAreLeftOut(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := testConfig(t,
+			cfg, decks := testConfig(t,
 				instant("Pump And Allow", model.Do(func(ctx model.Ctx) {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{
 						Objects: model.Matching{Filter: creatures},
@@ -360,7 +360,7 @@ func TestOnlyTheRulesAboutCastingThatCantBeAppliedAreLeftOut(t *testing.T) {
 				})),
 				instant("Spell", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
 			cfg.Checks = checks
-			g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands)
+			g, err := startGame(t, cfg, decks, engine.NewGameWithoutOpeningHands)
 			if err != nil {
 				t.Fatalf("NewGame() returned unexpected error: %v", err)
 			}
@@ -387,7 +387,7 @@ func TestChecksReplayTellsAnActRefusedAsItIsDoneAgain(t *testing.T) {
 
 	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 	n := 0
-	cfg := testConfig(t,
+	cfg, decks := testConfig(t,
 		instant("Spell", model.Do(func(ctx model.Ctx) {
 			if n++; n > 1 {
 				ctx.Destroy(ctx.Permanents(creatures)...)
@@ -396,7 +396,7 @@ func TestChecksReplayTellsAnActRefusedAsItIsDoneAgain(t *testing.T) {
 		instant("Kill", destroyOrGain()))
 	var told []error
 	cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { told = append(told, err) }}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	hand := engine.PutInHand(g, 0, "Spell", "Kill")

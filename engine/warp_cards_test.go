@@ -371,7 +371,8 @@ func TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNext
 		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Generic: 1}})}},
 	})
-	g := mustNewGameFrom(t, testConfig(t, warper))
+	cfg, decks := testConfig(t, warper)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepEnd)
 
 	mustCastWith(t, g, 0, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorColorless)...)

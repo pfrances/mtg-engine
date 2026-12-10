@@ -89,9 +89,9 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	var told reports
 	library := []string{"Forest", "Island", "Swamp", "Mountain", "Plains", "Forest", "Island", "Swamp"}
 	g, err := NewGame(Config{
-		Format: FormatNoCommander, Catalog: catalog, Chooser: unanswering{}, Players: []PlayerConfig{{Library: library}, {Library: library}},
+		Format: FormatNoCommander, Catalog: catalog, Chooser: unanswering{},
 		Checks: Checks{RecomputeEvery: 1000, Report: told.add},
-	})
+	}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}

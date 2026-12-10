@@ -99,8 +99,8 @@ func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 
 // NewGameWithoutOpeningHands is [NewGame] for a game whose players don't draw an opening hand nor take mulligans, which begins as the first turn does: most tests are about a rule later in the game,
 // and a hand of seven cards is in their way. It is as if every player had put their opening hand back.
-func NewGameWithoutOpeningHands(cfg Config) (*Game, error) {
-	g, err := newGame(cfg)
+func NewGameWithoutOpeningHands(cfg Config, decks []Deck) (*Game, error) {
+	g, err := newGame(cfg, decks)
 	if err != nil {
 		return nil, err
 	}

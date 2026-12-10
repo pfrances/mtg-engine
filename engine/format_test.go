@@ -31,7 +31,8 @@ func TestRule103_4_StartingLifeDependsOnTheFormat(t *testing.T) {
 		t.Run(fmt.Sprintf("format_%d_players_%d", tc.format, tc.players), func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameFrom(t, formatConfig(tc.format, tc.players))
+			cfg, decks := formatConfig(tc.format, tc.players)
+			g := mustNewGameFrom(t, cfg, decks)
 
 			for p := range engine.PlayerID(tc.players) {
 				if got := g.Life(p); got != tc.want {
@@ -57,7 +58,8 @@ func TestRule704_6c_OnlyACommanderGameHasCommanderDamage(t *testing.T) {
 		t.Run(fmt.Sprintf("format_%d", tc.format), func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameFrom(t, formatConfig(tc.format, 2))
+			cfg, decks := formatConfig(tc.format, 2)
+			g := mustNewGameFrom(t, cfg, decks)
 			engine.DealCommanderDamage(g, 1, commanderOf(g, 0), 21)
 
 			g.PassPriority()
@@ -76,9 +78,9 @@ func TestRule704_6c_ACommanderDamageIsIgnoredInAGameWithoutCommanders(t *testing
 	legendary := model.Permanent(model.CopiableValues{
 		Name: "Legend", Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Power: 1, Toughness: 1,
 	})
-	cfg := formatConfig(engine.FormatNoCommander, 2)
+	cfg, decks := formatConfig(engine.FormatNoCommander, 2)
 	cfg.Catalog = mustCatalog(t, legendary)
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutCommanderInCommandZone(g, 0, legendary)
 	engine.DealCommanderDamage(g, 1, commanderOf(g, 0), 21)
 
@@ -109,11 +111,11 @@ func TestRule103_8_TheDrawIsSkippedOnlyInATwoPlayerGame(t *testing.T) {
 		t.Run(fmt.Sprintf("format_%d_players_%d", tc.format, tc.players), func(t *testing.T) {
 			t.Parallel()
 
-			cfg := formatConfig(tc.format, tc.players)
-			for p := range cfg.Players {
-				cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
+			cfg, decks := formatConfig(tc.format, tc.players)
+			for p := range decks {
+				decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"}
 			}
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			before := len(g.Hand(0))
 
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
@@ -133,26 +135,26 @@ func TestNewGameChecksTheFormat(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		mutate   func(*engine.Config)
+		mutate   func(*engine.Config, []engine.Deck)
 		wantErr  error
 		wantRule string // "" if the refusal is no *CommanderError
 	}{
-		{name: "no_format", mutate: func(c *engine.Config) { c.Format = 0 }, wantErr: engine.ErrNoFormat},
-		{name: "unknown_format", mutate: func(c *engine.Config) { c.Format = 99 }, wantErr: engine.ErrNoFormat},
-		{name: "commander_in_a_game_without_commanders", mutate: func(c *engine.Config) { c.Format = engine.FormatNoCommander }, wantErr: engine.ErrCommandersNotAllowed},
-		{name: "commander_game_without_a_commander", mutate: func(c *engine.Config) { c.Players[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount, wantRule: "903.3"},
-		{name: "a_commander_that_cant_be_one", mutate: func(c *engine.Config) { c.Players[1].Commanders = []string{"Sol Ring"} }, wantErr: engine.ErrCantBeCommander, wantRule: "903.3"},
-		{name: "a_pair_that_cant_pair", mutate: func(c *engine.Config) { c.Players[1].Commanders = []string{thalia, karador} }, wantErr: engine.ErrCommandersCantPair, wantRule: "702.124a"},
+		{name: "no_format", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = 0 }, wantErr: engine.ErrNoFormat},
+		{name: "unknown_format", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = 99 }, wantErr: engine.ErrNoFormat},
+		{name: "commander_in_a_game_without_commanders", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = engine.FormatNoCommander }, wantErr: engine.ErrCommandersNotAllowed},
+		{name: "commander_game_without_a_commander", mutate: func(_ *engine.Config, decks []engine.Deck) { decks[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount, wantRule: "903.3"},
+		{name: "a_commander_that_cant_be_one", mutate: func(_ *engine.Config, decks []engine.Deck) { decks[1].Commanders = []string{"Sol Ring"} }, wantErr: engine.ErrCantBeCommander, wantRule: "903.3"},
+		{name: "a_pair_that_cant_pair", mutate: func(_ *engine.Config, decks []engine.Deck) { decks[1].Commanders = []string{thalia, karador} }, wantErr: engine.ErrCommandersCantPair, wantRule: "702.124a"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := formatConfig(engine.FormatCommander, 2)
+			cfg, decks := formatConfig(engine.FormatCommander, 2)
 			cfg.Catalog = mustCatalog(t)
-			tc.mutate(&cfg)
+			tc.mutate(&cfg, decks)
 
-			_, err := engine.NewGame(cfg)
+			_, err := engine.NewGame(cfg, decks)
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("NewGame() error = %v, want %v", err, tc.wantErr)

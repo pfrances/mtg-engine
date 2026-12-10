@@ -554,7 +554,7 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 func TestLibraryListsTheTopCardLast(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameFrom(t, engine.Config{Players: []engine.PlayerConfig{{Library: distinctCards()}, {Library: distinctCards()}}})
+	g := mustNewGameFrom(t, engine.Config{}, []engine.Deck{{Library: distinctCards()}, {Library: distinctCards()}})
 	library := g.Library(1)
 
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)

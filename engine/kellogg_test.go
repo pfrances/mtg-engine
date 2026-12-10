@@ -18,7 +18,8 @@ const kelloggName = "Kellogg, Dangerous Mind"
 func newKelloggGame(t *testing.T, treasures int) (g *engine.Game, kellogg engine.ObjectID, tokens []engine.ObjectID, bears engine.ObjectID) {
 	t.Helper()
 
-	g = mustNewGameFrom(t, testConfig(t, model.TreasureToken()))
+	cfg, decks := testConfig(t, model.TreasureToken())
+	g = mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	kellogg = engine.PutOntoBattlefield(g, 0, kelloggName)
 	for range treasures {

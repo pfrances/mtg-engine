@@ -86,10 +86,10 @@ func (f Format) Game() engine.Format {
 
 // Deck is the cards a player brings to a game, by their English names (100.2a).
 type Deck struct {
-	// Commanders are the player's commander, or two when a partner ability allows it (702.124a), as [engine.PlayerConfig.Commanders]; none outside a Commander or Brawl deck.
+	// Commanders are the player's commander, or two when a partner ability allows it (702.124a), as [engine.Deck.Commanders]; none outside a Commander or Brawl deck.
 	// They are cards of the deck (903.5a), though not in Main.
 	Commanders []string
-	// Main is the rest of the deck: the cards of the player's library as [engine.PlayerConfig.Library] has them.
+	// Main is the rest of the deck: the cards of the player's library as [engine.Deck.Library] has them.
 	Main []string
 	// Sideboard is the cards the player may use to modify their deck between games of a match (100.4).
 	Sideboard []string
