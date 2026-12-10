@@ -677,7 +677,6 @@ func (g *Game) canBegin(cc *castCtx) (cands []candidate, err error) {
 	if len(g.spellForms(cc)) == 0 {
 		return nil, refused(CastStageProhibition, ErrCantCastLand) // 305.9: it is a land in every form it could be cast in
 	}
-	err = refused(CastStagePermission, ErrNoPermission)
 	var furthest CastStage
 	for _, cand := range g.castCandidates(cc) {
 		xs, e := g.checkBeginning(cc, cand)
@@ -689,9 +688,18 @@ func (g *Game) canBegin(cc *castCtx) (cands []candidate, err error) {
 		}
 	}
 	if len(cands) > 0 {
-		err = nil
+		return cands, nil
 	}
-	return cands, err
+	return nil, orNoPermission(err)
+}
+
+// orNoPermission returns the refusal of the stage furthest along, err, or, if no stage refused the spell, that no permission allows it (601.3):
+// built only once the spell is refused, as [Game.Actions] asks about every card and drops why one can't be cast.
+func orNoPermission(err error) error {
+	if err != nil {
+		return err
+	}
+	return refused(CastStagePermission, ErrNoPermission)
 }
 
 // propose returns the spell the player proposes with the choices they made, with the modes and targets as the spell keeps them, once checked,
@@ -710,7 +718,8 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	if g.castAs(cc, CastWay{Form: way.Form}).types.Has(CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	err, matched := refused(CastStagePermission, ErrNoPermission), false
+	var err error
+	matched := false
 	var furthest CastStage
 	note := func(e error) {
 		if stage := stageOf(e); stage > furthest {
@@ -740,7 +749,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 		if !matched && len(cands) > 0 {
 			return candidate{}, CastChoices{}, refused(CastStagePermission, ErrNoSuchWay) // a permission allows the card from here, but not that way
 		}
-		return candidate{}, CastChoices{}, err
+		return candidate{}, CastChoices{}, orNoPermission(err)
 	}
 	announced, e := g.announce(cc.id, targetingIn(g.castAs(cc, way)), choices, cc.p)
 	if e != nil {
@@ -757,7 +766,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	}
 	switch len(legal) {
 	case 0:
-		return candidate{}, CastChoices{}, err
+		return candidate{}, CastChoices{}, orNoPermission(err)
 	case 1:
 		return legal[0], announced, nil
 	default:
