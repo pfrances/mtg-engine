@@ -4,13 +4,15 @@
 # Runs a mutation table against HEAD. Each row of the table is
 #   name<TAB>file<TAB>old<TAB>new
 # with file relative to the repo root and \n, \t, \\ standing for a newline, a tab and a
-# backslash in old and new (so a Go "\n" is written "\\n"). Blank lines and lines starting
-# with # are skipped. For each row, in a throwaway worktree of HEAD under $TMPDIR (removed
-# on exit), old is replaced by new when it occurs exactly once in the file, then
-# `go test [go test args]` runs (default: -short ./...). Prints one line per row:
+# backslash in old and new (so a Go "\n" is written "\\n"). Each tab separates two cells, so
+# an empty cell keeps its column. Blank lines and lines starting with # are skipped. For each
+# row, in a throwaway worktree of HEAD under $TMPDIR (removed on exit), old is replaced by new
+# when it occurs exactly once in the file, then `go test [go test args]` runs (default:
+# -short ./...). Prints one line per row:
 #   KILLED <name>: <failing tests>    the tests catch the mutation
 #   SURVIVED <name>                   no test fails: a gap, or a mutation no game can reach
-#   PATCH FAILED <name>: <why>        old isn't in the file exactly once, or the mutant doesn't build
+#   PATCH FAILED <name>: <why>        the row isn't 4 cells, old isn't in the file exactly once,
+#                                     or the mutant doesn't build
 # Exits 1 when a row survives or fails to patch.
 set -uo pipefail
 
@@ -36,15 +38,48 @@ try:
     src = open(path).read()
 except OSError as e:
     sys.exit(e.strerror)
+if not old:
+    sys.exit("old is empty")
 if src.count(old) != 1:
     sys.exit(f"old occurs {src.count(old)} times")
 open(path, "w").write(src.replace(old, new))
 ' "$@"
 }
 
+# failing_tests: the top-level tests go test's output on stdin reports failed, at most five.
+failing_tests() {
+	grep -oE -- '--- FAIL: [^ ]+' | cut -d' ' -f3 | cut -d/ -f1 | sort -u | head -5 | paste -sd' '
+}
+
+# builds: whether go test's output on stdin shows every package built and set up.
+builds() {
+	! grep -qE '\[(build|setup) failed\]'
+}
+
+# build_error: the first compiler error of go test's output on stdin, else its first line.
+build_error() {
+	local out
+	out=$(cat)
+	grep -m1 -E '\.go:[0-9]+' <<<"$out" || head -1 <<<"$out"
+}
+
 status=0
-while IFS=$'\t' read -r name file old new || [ -n "$name" ]; do
-	[ -z "$name" ] || [[ $name == \#* ]] && continue
+while IFS= read -r row || [ -n "$row" ]; do
+	[ -z "$row" ] || [[ $row == \#* ]] && continue
+	# Split on each tab: read's IFS would merge adjacent tabs and fold extra cells into the last.
+	cells=()
+	while [[ $row == *$'\t'* ]]; do
+		cells+=("${row%%$'\t'*}")
+		row=${row#*$'\t'}
+	done
+	cells+=("$row")
+	name=${cells[0]}
+	if [ ${#cells[@]} -ne 4 ]; then
+		echo "PATCH FAILED $name: the row has ${#cells[@]} cells, want 4"
+		status=1
+		continue
+	fi
+	file=${cells[1]} old=${cells[2]} new=${cells[3]}
 	git -C "$wt" checkout -q -- .
 	if ! why=$(cd "$wt" && apply "$file" "$old" "$new" 2>&1); then
 		echo "PATCH FAILED $name: $why"
@@ -56,11 +91,11 @@ while IFS=$'\t' read -r name file old new || [ -n "$name" ]; do
 	if [ $rc -eq 0 ]; then
 		echo "SURVIVED $name"
 		status=1
-	elif grep -qE '\[build failed\]|\[setup failed\]|^# ' <<<"$out"; then
-		echo "PATCH FAILED $name: mutant doesn't build: $(grep -m1 -E '\.go:[0-9]+' <<<"$out")"
+	elif ! builds <<<"$out"; then
+		echo "PATCH FAILED $name: mutant doesn't build: $(build_error <<<"$out")"
 		status=1
 	else
-		echo "KILLED $name: $(grep -oE -- '--- FAIL: [^ ]+' <<<"$out" | cut -d' ' -f3 | cut -d/ -f1 | sort -u | head -5 | tr '\n' ' ')"
+		echo "KILLED $name: $(failing_tests <<<"$out")"
 	fi
 done <"$table"
 exit "$status"
