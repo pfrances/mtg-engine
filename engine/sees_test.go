@@ -17,7 +17,8 @@ func TestRule603_6a_WhenThisEnters(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
-	g := mustNewGameFrom(t, testConfig(t, herald))
+	cfg, decks := testConfig(t, herald)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, "Herald", engine.CastChoices{})
@@ -47,7 +48,8 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) })},
 		},
 	})
-	g := mustNewGameFrom(t, testConfig(t, greeter, welcome))
+	cfg, decks := testConfig(t, greeter, welcome)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutInHand(g, 0, "Greeter", "Greeter")
 	lands := len(g.Hand(0)) - 2 // what they drew enters too
@@ -73,9 +75,9 @@ func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 		},
 	})
 	var conditions []string
-	cfg := testConfig(t, amphibian)
+	cfg, decks := testConfig(t, amphibian)
 	cfg.Chooser = conditionsRecorder(&conditions)
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutOntoBattlefield(g, 1, "Amphibian")
 	engine.PutInGraveyard(g, 1, "Amphibian")
 	engine.PutOntoBattlefield(g, 1, "Amphibian")
@@ -129,7 +131,8 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 			t.Parallel()
 
 			for _, source := range []string{here, gone} {
-				g := mustNewGameFrom(t, testConfig(t, watcher()))
+				cfg, decks := testConfig(t, watcher())
+				g := mustNewGameFrom(t, cfg, decks)
 				mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 				id := tc.set(g)
 				watcherID := engine.PutOntoBattlefield(g, 0, "Watcher")
@@ -150,7 +153,8 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 	t.Run("source enters and leaves", func(t *testing.T) {
 		t.Parallel()
 
-		g := mustNewGameFrom(t, testConfig(t, watcher()))
+		cfg, decks := testConfig(t, watcher())
+		g := mustNewGameFrom(t, cfg, decks)
 		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 		card, other := exiled(g, 0, "Watcher"), bears(g)
 		engine.Simultaneously(g, func() {
@@ -185,7 +189,8 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 			})},
 		},
 	})
-	g := mustNewGameFrom(t, testConfig(t, misuse))
+	cfg, decks := testConfig(t, misuse)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	ids = append(engine.PutInHand(g, 0, "Counterspell"), bears)
@@ -263,7 +268,8 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameFrom(t, testConfig(t, testCreature("Watcher", tc.ability)))
+			cfg, decks := testConfig(t, testCreature("Watcher", tc.ability))
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Watcher")
 			tc.do(t, g)

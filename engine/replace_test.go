@@ -190,11 +190,12 @@ func wrath(name string, reversed bool) *model.OracleCard {
 func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), dauthiVoidwalker(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg := engine.Config{Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), dauthiVoidwalker(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	passAll(g) // upkeep
 	passAll(g) // draw
 	return g

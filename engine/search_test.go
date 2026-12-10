@@ -38,11 +38,11 @@ func TestRule701_23a_PathToExileLetsItsTargetsControllerSearchForABasicLand(t *t
 func mustNewGameOfForestsInMainPhase(t *testing.T) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{}, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g
 }

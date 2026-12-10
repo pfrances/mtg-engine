@@ -42,18 +42,18 @@ func TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder(t *testing.T) 
 
 			var asked []engine.PlayerID
 			commanders := []string{atraxa, "Kudo, King Among Bears", "Tobias Andrion"} // different names, which the legend rule leaves under one player's control (704.5j)
-			cfg := commanderConfig(commanders...)
-			for p := range cfg.Players {
-				cfg.Players[p].Library = []string{"Island", "Island", "Island"}
+			decks := commanderDecks(commanders...)
+			for p := range decks {
+				decks[p].Library = []string{"Island", "Island", "Island"}
 			}
-			cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+			cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 				if c.Purpose.Action != model.ActionReturnToCommandZone {
 					return nil
 				}
 				asked = append(asked, c.Player)
 				return []int{0}
-			}}
-			g := mustNewGameFrom(t, cfg)
+			}}}
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 			for _, c := range tc.commanders {
 				engine.PutCommanderOntoBattlefield(g, c.owner, c.controller)

@@ -19,11 +19,12 @@ var boardPermanents = []string{ //nolint:gochecknoglobals // a read-only fixture
 func newBenchBoard(b *testing.B) *engine.Game {
 	b.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg := engine.Config{Catalog: mustCatalog(b)}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g, err := startGame(b, cfg, engine.NewGameWithoutOpeningHands)
+	g, err := startGame(b, cfg, decks, engine.NewGameWithoutOpeningHands)
 	if err != nil {
 		b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
@@ -115,11 +116,12 @@ func BenchmarkTriggers(b *testing.B) {
 			newBoard := func(b *testing.B) (g *engine.Game, creature engine.ObjectID) {
 				b.Helper()
 
-				cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b)}
-				for p := range cfg.Players {
-					cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+				cfg := engine.Config{Catalog: mustCatalog(b)}
+				decks := make([]engine.Deck, 4)
+				for p := range decks {
+					decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 				}
-				g, err := startGame(b, cfg, engine.NewGameWithoutOpeningHands)
+				g, err := startGame(b, cfg, decks, engine.NewGameWithoutOpeningHands)
 				if err != nil {
 					b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 				}
@@ -185,8 +187,8 @@ func BenchmarkResolve(b *testing.B) {
 				}
 			})
 			g, err := startGame(b, engine.Config{
-				Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(b, instant("Spell", effect)), Chooser: test.chooser, Unreplayable: test.unreplayable,
-			}, engine.NewGameWithoutOpeningHands)
+				Catalog: mustCatalog(b, instant("Spell", effect)), Chooser: test.chooser, Unreplayable: test.unreplayable,
+			}, make([]engine.Deck, 4), engine.NewGameWithoutOpeningHands)
 			if err != nil {
 				b.Fatal(err)
 			}
@@ -304,7 +306,7 @@ func BenchmarkCastSpellUnderDressDown(b *testing.B) {
 // (attackers, attackersOnWalkers, blockers), and the declarations of attackers and blockers and the X the game refused (refusedAttacks, refusedBlocks, refusedLargerX).
 // In the variants with clones they include what the agent did in the clones, whose acts are counted apart in cloneActs/game (#199). The first refusal of each game is logged with its error.
 func BenchmarkGame(b *testing.B) {
-	players := mustSimulatedPlayers(b)
+	decks := mustSimulatedDecks(b)
 	for _, test := range []struct {
 		name         string
 		waits        bool
@@ -320,7 +322,7 @@ func BenchmarkGame(b *testing.B) {
 			var turns, finished int
 			b.ReportAllocs()
 			for seed := uint64(0); b.Loop(); seed++ {
-				g := mustNewSimulatedGame(b, seed, players, test.waits, engine.Checks{})
+				g := mustNewSimulatedGame(b, seed, decks, test.waits, engine.Checks{})
 				s := newSimulation(seed, simulationTurnCap, test.rolloutEvery)
 				if err := s.play(g); err != nil {
 					b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
@@ -364,10 +366,10 @@ func BenchmarkGame(b *testing.B) {
 // the game doesn't change between ops, so the caches of the battlefield's table and summary are read, not computed. Its actions/op, the actions listed in the four games,
 // tells two runs measured the same boards.
 func BenchmarkActionsMidGame(b *testing.B) {
-	players := mustSimulatedPlayers(b)
+	decks := mustSimulatedDecks(b)
 	var games []*engine.Game
 	for seed := range uint64(4) {
-		g := mustNewSimulatedGame(b, seed, players, false, engine.Checks{})
+		g := mustNewSimulatedGame(b, seed, decks, false, engine.Checks{})
 		s := newSimulation(seed, 20, 0)
 		if err := s.play(g); err != nil {
 			b.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
@@ -445,11 +447,12 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 		},
 	} {
 		b.Run(fmt.Sprintf("%dx%d", test.size, test.size), func(b *testing.B) {
-			cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Catalog: mustCatalog(b)}
-			for p := range cfg.Players {
-				cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+			cfg := engine.Config{Catalog: mustCatalog(b)}
+			decks := make([]engine.Deck, 2)
+			for p := range decks {
+				decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 			}
-			g, err := startGame(b, cfg, engine.NewGameWithoutOpeningHands)
+			g, err := startGame(b, cfg, decks, engine.NewGameWithoutOpeningHands)
 			if err != nil {
 				b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 			}

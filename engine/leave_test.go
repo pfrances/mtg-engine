@@ -343,9 +343,9 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWit
 	t.Parallel()
 
 	for _, alone := range []bool{true, false} {
-		cfg := testConfig(t, model.TreasureToken())
-		cfg.Players = append(cfg.Players, engine.PlayerConfig{Library: []string{"Island", "Island", "Island"}})
-		g := mustNewGameFrom(t, cfg)
+		cfg, decks := testConfig(t, model.TreasureToken())
+		decks = append(decks, engine.Deck{Library: []string{"Island", "Island", "Island"}})
+		g := mustNewGameFrom(t, cfg, decks)
 		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 		ownsOneObjectOrTwo(g, 0, alone)
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

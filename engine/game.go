@@ -111,14 +111,12 @@ type Game struct {
 	resolving bool
 }
 
-// Config describes a game to start.
+// Config describes how a game is played.
 type Config struct {
 	// Format is the kind of game, which decides its starting life total, whether commanders are allowed and whether commander damage makes a player lose; the zero value is none, which [NewGame] refuses.
 	Format Format
-	// Seed seeds the game's random source, so that the same configuration plays out the same game.
+	// Seed seeds the game's random source, so that the same configuration plays out the same game from the same decks.
 	Seed uint64
-	// Players lists the players in turn order: player 0 takes the first turn (101.4).
-	Players []PlayerConfig
 	// Catalog holds the cards the players' decks can name; nil holds none, so a game can't be started with a card from it.
 	Catalog *Catalog
 	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
@@ -130,21 +128,22 @@ type Config struct {
 	Checks Checks
 }
 
-// PlayerConfig describes a player's cards as the game starts.
-type PlayerConfig struct {
+// Deck is a player's deck as the game starts (100.2): their commanders and the cards that become their library (103.3).
+type Deck struct {
 	// Commanders names the player's commander, or two when a partner ability allows it (702.124a), which start in their command zone (903.6); none for a game without commanders (903.4f).
 	Commanders []string
 	// Library names the cards of the player's library, which is shuffled as the game starts (103.3).
 	Library []string
 }
 
-// NewGame starts a game as configured: every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
+// NewGame starts a game as configured, between players with the decks, in turn order: player 0 takes the first turn (101.4).
+// Every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
 // then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
 // It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and for a player's commanders what [CheckCommanders] does:
 // [ErrNoFormat], [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for, though [ErrNoFormat] is no player's.
 // It also returns an error for checks that have no [Checks.Report] to tell, and for [Checks.Replay] in a game that keeps nothing to do its acts again from ([Config.Unreplayable]).
-func NewGame(cfg Config) (*Game, error) {
-	g, err := newGame(cfg)
+func NewGame(cfg Config, decks []Deck) (*Game, error) {
+	g, err := newGame(cfg, decks)
 	if err != nil {
 		return nil, err
 	}
@@ -155,10 +154,10 @@ func NewGame(cfg Config) (*Game, error) {
 	})
 }
 
-// newGame returns the game as configured, with every card in its zone and every library shuffled, before anyone has drawn.
-func newGame(cfg Config) (*Game, error) {
-	if len(cfg.Players) < 2 {
-		return nil, fmt.Errorf("starting a game of %d players: %w", len(cfg.Players), ErrTooFewPlayers)
+// newGame returns the game as configured, between players with the decks, with every card in its zone and every library shuffled, before anyone has drawn.
+func newGame(cfg Config, decks []Deck) (*Game, error) {
+	if len(decks) < 2 {
+		return nil, fmt.Errorf("starting a game of %d players: %w", len(decks), ErrTooFewPlayers)
 	}
 	if cfg.Checks.checking() && cfg.Checks.Report == nil {
 		return nil, errors.New("starting a game: checks with nothing to report to")
@@ -166,15 +165,15 @@ func newGame(cfg Config) (*Game, error) {
 	if cfg.Checks.Replay && cfg.Unreplayable {
 		return nil, errors.New("starting a game: a replay checked of a game that keeps nothing to replay")
 	}
-	for p, pl := range cfg.Players {
-		if err := CheckCommanders(cfg.Format, pl.Commanders, cfg.Catalog); err != nil {
+	for p, deck := range decks {
+		if err := CheckCommanders(cfg.Format, deck.Commanders, cfg.Catalog); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
 		format:  cfg.Format,
-		players: make([]player, len(cfg.Players)),
+		players: make([]player, len(decks)),
 		turn:    1,
 		cards:   []card{{entry: &entry{}}},
 		objects: make([]object, 1),
@@ -192,24 +191,24 @@ func newGame(cfg Config) (*Game, error) {
 		g.chooser = DefaultChooser{}
 	}
 	for p := range g.playerCount() {
-		g.players[p].life = cfg.Format.startingLife(len(cfg.Players))
-		if err := g.setUpPlayer(p, cfg.Players[p]); err != nil {
+		g.players[p].life = cfg.Format.startingLife(len(decks))
+		if err := g.setUpPlayer(p, decks[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
 	return g, nil
 }
 
-// setUpPlayer puts player p's commanders in their command zone (903.6) and their cards in their library, which it shuffles (103.3).
-func (g *Game) setUpPlayer(p PlayerID, cfg PlayerConfig) error {
-	commanders := make([]*entry, len(cfg.Commanders))
-	for i, name := range cfg.Commanders {
+// setUpPlayer puts player p's commanders in their command zone (903.6) and the rest of their deck in their library, which it shuffles (103.3).
+func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
+	commanders := make([]*entry, len(deck.Commanders))
+	for i, name := range deck.Commanders {
 		commanders[i], _ = g.catalog.lookup(name) // newGame has checked the commanders, which includes that the catalog holds them (ADR 0001)
 	}
 	for _, def := range commanders {
 		g.putCard(g.newCard(def, p, true), zoneCommand, p)
 	}
-	for _, name := range cfg.Library {
+	for _, name := range deck.Library {
 		def, ok := g.catalog.lookup(name)
 		if !ok {
 			return fmt.Errorf("library card %s: %w", name, ErrUnknownCard)

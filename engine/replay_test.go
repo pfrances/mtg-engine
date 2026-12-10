@@ -255,13 +255,13 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	t.Parallel()
 
 	var clone *engine.Game
-	cfg := testConfig(t, gamble())
+	cfg, decks := testConfig(t, gamble())
 	cfg.Unreplayable = true
 	cfg.Chooser = waiter{pick: func(g *engine.Game, _ engine.Choice) []int {
 		clone = g.Clone()
 		return nil
 	}}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Hill Giant")
@@ -459,12 +459,11 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 	t.Parallel()
 
-	cfg := commanderConfig(atraxa, atraxa)
-	cfg.Chooser = waiter{}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
+	decks := commanderDecks(atraxa, atraxa)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{Chooser: waiter{}}, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, 1, 1))
 	g.PassPriority()
@@ -527,9 +526,7 @@ func TestRule103_8_GameWaitsInTheFirstUpkeep(t *testing.T) {
 			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), gainTarget()).FunctioningIn(model.ZoneCommand),
 		},
 	})
-	cfg := commanderConfig("First", "First")
-	cfg.Catalog, cfg.Chooser = mustCatalog(t, first), waiter{}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, first), Chooser: waiter{}}, commanderDecks("First", "First"))
 
 	mustAnswer(t, g, 1)
 	passAll(g)
@@ -804,12 +801,12 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 			t.Parallel()
 
 			times := 0
-			cfg := testConfig(t, instant("Fickle", model.Do(func(ctx model.Ctx) {
+			cfg, decks := testConfig(t, instant("Fickle", model.Do(func(ctx model.Ctx) {
 				times++
 				ask(ctx, times)
 			})))
 			cfg.Chooser, cfg.Checks = waiter{}, engine.Checks{Cards: true, RecomputeEvery: 1, Report: testReport(t)}
-			g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands) // whose acts aren't done again ([engine.Checks.Replay])
+			g, err := startGame(t, cfg, decks, engine.NewGameWithoutOpeningHands) // whose acts aren't done again ([engine.Checks.Replay])
 			if err != nil {
 				t.Fatalf("NewGame() returned unexpected error: %v", err)
 			}

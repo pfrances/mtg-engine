@@ -36,7 +36,8 @@ func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.
 	t.Parallel()
 
 	var created []model.Object
-	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 2, &created)))
+	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 2, &created))
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
@@ -93,7 +94,8 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 				e, _ := entered.First()
 				seen[e.Object] = ctx.Object(e.Object)
 			})))
-			g := mustNewGameFrom(t, testConfig(t, tokenMaker(tc.token, 1, &created), field, watcher))
+			cfg, decks := testConfig(t, tokenMaker(tc.token, 1, &created), field, watcher)
+			g := mustNewGameFrom(t, cfg, decks)
 			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Test Watcher")
 			if tc.field {
@@ -125,7 +127,8 @@ func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
 	mourner := testCreature("Test Mourner", model.WheneverThat(model.Dies(model.A(model.ObjectFilter{Token: true})), model.DoThat(func(ctx model.Ctx, _ model.List[model.LeftZone]) {
 		ctx.GainLife(1, ctx.You())
 	})))
-	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), mourner))
+	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), mourner)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Test Mourner")
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
@@ -153,7 +156,8 @@ func TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain(t *testing.T) {
 	t.Parallel()
 
 	var created []model.Object
-	g := mustNewGameFrom(t, testConfig(t, tokenMaker(testToken("Test Token"), 1, &created)))
+	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created))
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
 	passAll(g)

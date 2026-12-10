@@ -417,11 +417,8 @@ func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
-	cfg := Config{
-		Format: FormatNoCommander, Catalog: catalog, Players: []PlayerConfig{{Library: []string{"Forest", "Island"}}, {Library: []string{"Swamp", "Grizzly Bears"}}},
-		Checks: checks,
-	}
-	g, err := NewGameWithoutOpeningHands(cfg)
+	cfg := Config{Format: FormatNoCommander, Catalog: catalog, Checks: checks}
+	g, err := NewGameWithoutOpeningHands(cfg, []Deck{{Library: []string{"Forest", "Island"}}, {Library: []string{"Swamp", "Grizzly Bears"}}})
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}

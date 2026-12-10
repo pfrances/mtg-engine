@@ -94,13 +94,12 @@ func choosyCards() []*model.OracleCard {
 func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int, chooser engine.Chooser, unreplayable bool) *engine.Game {
 	t.Helper()
 
-	cfg := commanderConfig(atraxa, atraxa, atraxa)
-	cfg.Catalog, cfg.Chooser, cfg.Unreplayable, cfg.Seed = catalog, chooser, unreplayable, seed
-	cfg.Checks = engine.Checks{Cards: true, RecomputeEvery: 1, Report: testReport(t)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = slices.Repeat([]string{"Island", "Forest", "Edict", "Gamble", "Nature's Lore"}, 8)
+	cfg := engine.Config{Seed: seed, Catalog: catalog, Chooser: chooser, Unreplayable: unreplayable, Checks: engine.Checks{Cards: true, RecomputeEvery: 1, Report: testReport(t)}}
+	decks := commanderDecks(atraxa, atraxa, atraxa)
+	for p := range decks {
+		decks[p].Library = slices.Repeat([]string{"Island", "Forest", "Edict", "Gamble", "Nature's Lore"}, 8)
 	}
-	g, err := startGame(t, cfg, engine.NewGameWithoutOpeningHands) // whose acts aren't done again ([engine.Checks.Replay]), being compared to others
+	g, err := startGame(t, cfg, decks, engine.NewGameWithoutOpeningHands) // whose acts aren't done again ([engine.Checks.Replay]), being compared to others
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}

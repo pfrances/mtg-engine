@@ -14,11 +14,12 @@ import (
 func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 4), Catalog: mustCatalog(t, cards...)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg := engine.Config{Catalog: mustCatalog(t, cards...)}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	passAll(g) // upkeep
 	passAll(g) // draw
 	if got := g.Step(); got != engine.StepPrecombatMain {

@@ -22,10 +22,10 @@ func TestRule701_23g_SilverSurferOffersASearchForGalactusThatFindsNothingAndShuf
 		}
 		return nil
 	}}
-	cfg := pairConfig(engine.FormatCommander, surfer)
+	cfg, decks := pairConfig(engine.FormatCommander, surfer)
 	cfg.Chooser = chooser
-	cfg.Players[pairedPlayer].Library = distinctCards()
-	g := mustNewGameFrom(t, cfg)
+	decks[pairedPlayer].Library = distinctCards()
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	handBefore := names(g, g.Hand(pairedPlayer))
 	libraryBefore := g.Library(pairedPlayer)

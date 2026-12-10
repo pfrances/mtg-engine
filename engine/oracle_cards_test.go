@@ -177,8 +177,8 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 
 	pointer := testCreature("Pointer", model.Whenever(model.Each(func(model.View, model.Proliferated) bool { return true }),
 		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
-	cfg := testConfig(t, pointer)
-	g := mustNewGameFrom(t, cfg)
+	cfg, decks := testConfig(t, pointer)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
@@ -208,9 +208,9 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) })))
-	cfg := testConfig(t, watcher)
-	cfg.Players = append(cfg.Players, cfg.Players[0])
-	g := mustNewGameFrom(t, cfg)
+	cfg, decks := testConfig(t, watcher)
+	decks = append(decks, decks[0])
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Watcher")
 	engine.PutOntoBattlefield(g, 2, "Watcher")

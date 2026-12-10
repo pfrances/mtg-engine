@@ -14,11 +14,11 @@ import (
 func newAuraGraftGame(t *testing.T, turn int) (g *engine.Game, bears, avacyn, controlMagic engine.ObjectID) {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	decks := make([]engine.Deck, 3)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g = mustNewGameFrom(t, cfg)
+	g = mustNewGameFrom(t, engine.Config{}, decks)
 	bears = engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	avacyn = engine.PutOntoBattlefield(g, 1, "Archangel Avacyn")
 	controlMagic = engine.PutOntoBattlefield(g, 1, "Control Magic")
@@ -89,11 +89,11 @@ func TestRule302_6_AuraGraftMovesControlMagicAndBothCreaturesAreSickForTheirNewC
 func TestRule613_8a_AuraGraftCantMoveControlMagicButItsControlTakesTheCreature(t *testing.T) {
 	t.Parallel()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 3)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	decks := make([]engine.Deck, 3)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, engine.Config{}, decks)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
 	mustAttach(t, g, controlMagic, bears)

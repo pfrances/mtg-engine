@@ -208,15 +208,15 @@ func testCreature(name string, triggered ...model.TriggeredAbility) *model.Oracl
 	})
 }
 
-// testConfig returns the configuration of a two-player game with the cards, in which nobody loses by drawing.
-func testConfig(t *testing.T, cards ...*model.OracleCard) engine.Config {
+// testConfig returns the configuration of a two-player game with the cards, and the decks of its players, with which nobody loses by drawing.
+func testConfig(t *testing.T, cards ...*model.OracleCard) (engine.Config, []engine.Deck) {
 	t.Helper()
 
-	cfg := engine.Config{Players: make([]engine.PlayerConfig, 2), Catalog: mustCatalog(t, cards...)}
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island"}
+	decks := make([]engine.Deck, 2)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island"}
 	}
-	return cfg
+	return engine.Config{Catalog: mustCatalog(t, cards...)}, decks
 }
 
 // TestRule603_6c_FromAnywhereDoesNotLookBack checks 603.6c, 603.10: an ability that triggers when a card is put into a graveyard from anywhere doesn't look back in time,
@@ -229,7 +229,8 @@ func TestRule603_6c_FromAnywhereDoesNotLookBack(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
-	g := mustNewGameFrom(t, testConfig(t, watcher))
+	cfg, decks := testConfig(t, watcher)
+	g := mustNewGameFrom(t, cfg, decks)
 	dying := engine.PutOntoBattlefield(g, 0, "Gravewatcher")
 	engine.PutOntoBattlefield(g, 1, "Gravewatcher")
 	engine.PutCounters(g, dying, engine.CounterKindMinusOneMinusOne, 1)
@@ -257,9 +258,9 @@ func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, e model.AttackerDeclared) { ctx.LoseLife(1, e.Defending) })))
-	cfg := testConfig(t, bully)
-	cfg.Players = append(cfg.Players, cfg.Players[0])
-	g := mustNewGameFrom(t, cfg)
+	cfg, decks := testConfig(t, bully)
+	decks = append(decks, decks[0])
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	attacker := engine.PutOntoBattlefield(g, 0, "Bully")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -289,9 +290,9 @@ func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
 		model.EachThat(func(_ model.View, e model.AttackerDeclared) (model.PlayerID, bool) { return e.Defending, true }), model.DoThat(
 
 			func(ctx model.Ctx, p model.PlayerID) { ctx.LoseLife(1, p) })))
-	cfg := testConfig(t, general)
-	cfg.Players = append(cfg.Players, cfg.Players[0])
-	g := mustNewGameFrom(t, cfg)
+	cfg, decks := testConfig(t, general)
+	decks = append(decks, decks[0])
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "General")
 	first, second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -328,9 +329,9 @@ func TestRule603_4_InterveningIfChangesNothing(t *testing.T) {
 	}), model.Do(
 
 		func(model.Ctx) {})))
-	cfg := testConfig(t, prober)
+	cfg, decks := testConfig(t, prober)
 	cfg.Unreplayable = true // so that nothing is done again
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutOntoBattlefield(g, 0, "Prober")
 	mustPassUntil(t, g, 2, engine.StepDraw)
 
@@ -351,7 +352,8 @@ func TestRule701_34a_ProliferatingIsSeenOnceDone(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.Proliferated) { ctx.GainLife(1, ctx.You()) })))
-	g := mustNewGameFrom(t, testConfig(t, watcher))
+	cfg, decks := testConfig(t, watcher)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	engine.GivePoisonCounters(g, 1, 1)
@@ -379,7 +381,8 @@ func TestRule601_2c_AnObjectBecomesATargetOnce(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.BecameTarget) { ctx.GainLife(1, ctx.You()) })))
-	g := mustNewGameFrom(t, testConfig(t, twice, skittish))
+	cfg, decks := testConfig(t, twice, skittish)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	target := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Skittish"))
 
@@ -424,9 +427,9 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 	})
 	newGame := func(t *testing.T) *engine.Game {
 		t.Helper()
-		cfg := testConfig(t, wish, titan, emissary, monarch, quiet)
-		cfg.Players[0].Commanders, cfg.Players[1].Commanders = []string{"Quiet"}, []string{"Monarch"}
-		g := mustNewGameFrom(t, cfg)
+		cfg, decks := testConfig(t, wish, titan, emissary, monarch, quiet)
+		decks[0].Commanders, decks[1].Commanders = []string{"Quiet"}, []string{"Monarch"}
+		g := mustNewGameFrom(t, cfg, decks)
 		if got := len(g.Stack()); got != 1 {
 			t.Fatalf("len(Stack()) = %d in the upkeep, want 1: the ability of the Monarch in the command zone", got)
 		}
@@ -503,12 +506,12 @@ func TestCatalogIsShared(t *testing.T) {
 	triggered := []model.TriggeredAbility{gain}
 	gainer := testCreature("Gainer", triggered...)
 	triggered[0] = model.TriggeredAbility{}
-	cfg := testConfig(t, gainer)
+	cfg, decks := testConfig(t, gainer)
 	for range 4 {
 		t.Run("game", func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameFrom(t, cfg)
+			g := mustNewGameFrom(t, cfg, decks)
 			engine.PutOntoBattlefield(g, 0, "Gainer")
 			mustPassUntil(t, g, 2, engine.StepDraw)
 
@@ -552,7 +555,8 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 			})},
 		},
 	})
-	g := mustNewGameFrom(t, testConfig(t, probe, targeted, pointer, look))
+	cfg, decks := testConfig(t, probe, targeted, pointer, look)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{X: 3}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue,
@@ -620,7 +624,8 @@ func TestRule608_2f_AnActionOnSeveralObjectsIsOneEvent(t *testing.T) {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Exile(ids...) })},
 		},
 	})
-	g := mustNewGameFrom(t, testConfig(t, watcher, exile))
+	cfg, decks := testConfig(t, watcher, exile)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	ids = []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Watcher"), engine.PutOntoBattlefield(g, 1, "Watcher")}
 
@@ -655,7 +660,8 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 		})))
 	pointer := testCreature("Pointer", model.Whenever(model.Each(func(model.View, model.Proliferated) bool { return true }),
 		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
-	g := mustNewGameFrom(t, testConfig(t, reckless, pointer))
+	cfg, decks := testConfig(t, reckless, pointer)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	id := engine.PutOntoBattlefield(g, 0, "Reckless")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
@@ -690,7 +696,8 @@ func TestRule603_10_WhatEnteredInTheEventDoesNotLookBack(t *testing.T) {
 
 		func(ctx model.Ctx, _ model.LeftZone) { ctx.GainLife(1, ctx.You()) })).
 		FunctioningIn(model.ZoneGraveyard))
-	g := mustNewGameFrom(t, testConfig(t, ghoul))
+	cfg, decks := testConfig(t, ghoul)
+	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutInGraveyard(g, 1, "Ghoul")
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Ghoul"), engine.CounterKindMinusOneMinusOne, 1)
 
@@ -713,7 +720,8 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 	}), model.DoThat(
 
 		func(ctx model.Ctx, _ model.DamageDealt) { ctx.GainLife(1, ctx.You()) })))
-	g := mustNewGameFrom(t, testConfig(t, sufferer))
+	cfg, decks := testConfig(t, sufferer)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Sufferer")
 	engine.PutOntoBattlefield(g, 1, "Sufferer")
@@ -783,7 +791,8 @@ func TestRule608_2n_ACtxIsDeadOnceItsResolutionIsOver(t *testing.T) {
 
 			func(model.Ctx) {})),
 	)
-	g := mustNewGameFrom(t, testConfig(t, keeper))
+	cfg, decks := testConfig(t, keeper)
+	g := mustNewGameFrom(t, cfg, decks)
 	keeperID := engine.PutOntoBattlefield(g, 1, "Keeper")
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 
@@ -837,7 +846,8 @@ func TestRule603_2_ATriggerConditionThatActsDoesNotTriggerForever(t *testing.T) 
 			})},
 		},
 	})
-	g := mustNewGameFrom(t, testConfig(t, rebel, banish))
+	cfg, decks := testConfig(t, rebel, banish)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Rebel")
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -870,7 +880,8 @@ func TestRule115_3_AnObjectTargetedTwiceIsAffectedTwice(t *testing.T) {
 			)},
 		},
 	})
-	g := mustNewGameFrom(t, testConfig(t, twice))
+	cfg, decks := testConfig(t, twice)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	hand := len(g.Hand(1))
@@ -901,7 +912,8 @@ func TestRule107_3m_WhenThisEntersKnowsX(t *testing.T) {
 		},
 	})
 	greeter := testCreature("Greeter", model.Whenever(model.Enters(model.A(model.ObjectFilter{Another: true})), model.Do(gainX)))
-	g := mustNewGameFrom(t, testConfig(t, hydra, greeter))
+	cfg, decks := testConfig(t, hydra, greeter)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Greeter")
 
@@ -968,10 +980,10 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 			})},
 		},
 	})
-	cfg := testConfig(t, ask)
-	cfg.Players = append(cfg.Players, cfg.Players[0], cfg.Players[0])
+	cfg, decks := testConfig(t, ask)
+	decks = append(decks, decks[0], decks[0])
 	cfg.Chooser = chooser
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.SetLife(g, 3, 0)
 	mustCastWith(t, g, 0, "Ask", engine.CastChoices{})

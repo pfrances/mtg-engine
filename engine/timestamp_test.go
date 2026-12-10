@@ -15,7 +15,7 @@ func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) 
 	t.Helper()
 
 	asked := new([]engine.Choice)
-	cfg := testConfig(t, cards...)
+	cfg, decks := testConfig(t, cards...)
 	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionOrderTimestamps {
 			return nil
@@ -23,7 +23,7 @@ func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) 
 		*asked = append(*asked, c)
 		return byName(g, c, order...)
 	}}
-	g := mustNewGameFrom(t, cfg)
+	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g, asked
 }

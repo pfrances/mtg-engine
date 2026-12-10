@@ -15,11 +15,11 @@ import (
 func newSettleGame(t *testing.T, creature string) (g *engine.Game, theirs engine.ObjectID) {
 	t.Helper()
 
-	cfg := testConfig(t, model.TreasureToken())
-	for p := range cfg.Players {
-		cfg.Players[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	cfg, decks := testConfig(t, model.TreasureToken())
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g = mustNewGameFrom(t, cfg)
+	g = mustNewGameFrom(t, cfg, decks)
 	theirs = engine.PutOntoBattlefield(g, 1, creature)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	return g, theirs
