@@ -994,7 +994,7 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 	}
 	least := xs.Min()
 	x := least
-	if engine.CostHasX(act.Cost) {
+	if act.Cost.HasX() {
 		if larger := least + a.rng.IntN(len(g.Permanents(p))/2+1); xs.Has(larger) {
 			x = larger
 		}

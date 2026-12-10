@@ -286,11 +286,11 @@ func (g *Game) checkNamed(p PlayerID, source ObjectID, c Cost, paid []ObjectID) 
 	return nil
 }
 
-// hasX reports whether the cost has X in it (107.3a): {X} in its mana, or X life to pay.
-func (c Cost) hasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
+// HasX reports whether the cost has X in it, whose value its controller announces (107.3a): {X} in its mana, or X life to pay.
+func (c Cost) HasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 
 // legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
-func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.hasX()) }
+func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
 
 // paysLife reports whether the cost may have its controller pay life, with the value x announced for X (119.4): life to pay, or a Phyrexian mana symbol, which 2 life may pay (107.4f).
 func (c Cost) paysLife(x int) bool { return c.life(x) > 0 || c.Mana.Phyrexian != (Mana{}) }

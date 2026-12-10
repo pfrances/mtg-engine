@@ -1,6 +1,6 @@
 package engine_test
 
-// The reads a consumer of the engine needs (#248): what an object is.
+// The reads a consumer of the engine needs (#248): what an object is, and whether a cost has X.
 
 import (
 	"maps"
@@ -410,4 +410,42 @@ func mustObject(t *testing.T, g *engine.Game, id engine.ObjectID) engine.Object 
 		t.Fatalf("Object(%d) ok = false, want the object", id)
 	}
 	return o
+}
+
+// TestCostHasXReportsAnXInTheManaOrTheLife checks Cost.HasX (#248): the cost of Drana, Kalastria Bloodchief's ability, {X}{B}{B}, and the additional cost of Toxic Deluge,
+// "pay X life", have X in them (107.3a); Grizzly Bears' cost doesn't.
+func TestCostHasXReportsAnXInTheManaOrTheLife(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	drana := engine.PutOntoBattlefield(g, 0, "Drana, Kalastria Bloodchief")
+	hand := engine.PutInHand(g, 0, "Toxic Deluge", "Grizzly Bears")
+
+	tests := []struct {
+		name string
+		cost engine.Cost
+		want bool
+	}{
+		{name: "Drana's ability", cost: mustActionOn(t, g, 0, engine.ActionKindActivate, drana).Cost, want: true},
+		{name: "Toxic Deluge", cost: mustActionOn(t, g, 0, engine.ActionKindCast, hand[0]).Cost, want: true},
+		{name: "Grizzly Bears", cost: mustActionOn(t, g, 0, engine.ActionKindCast, hand[1]).Cost, want: false},
+	}
+	for _, tc := range tests {
+		if got := tc.cost.HasX(); got != tc.want {
+			t.Errorf("the cost of %s: HasX() = %t, want %t", tc.name, got, tc.want)
+		}
+	}
+}
+
+// mustActionOn returns the first action of the kind player p can take on the object, and fails the test if there is none.
+func mustActionOn(t *testing.T, g *engine.Game, p engine.PlayerID, kind engine.ActionKind, id engine.ObjectID) engine.Action {
+	t.Helper()
+
+	for _, a := range g.Actions(p) {
+		if a.Kind == kind && a.Object == id {
+			return a
+		}
+	}
+	t.Fatalf("Actions(%d) has no action of kind %v on %s, want one", p, kind, g.Name(id))
+	return engine.Action{}
 }

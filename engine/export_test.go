@@ -595,9 +595,6 @@ func ActivationOptions(g *Game, p PlayerID, id ObjectID, ability int, choices Ca
 	return o
 }
 
-// CostHasX reports whether the cost has X in it, as the player may choose its value (107.3a).
-func CostHasX(c Cost) bool { return c.hasX() }
-
 // Blocks returns the blocks player p may declare, each an untapped creature they control on a creature attacking them that the restrictions in force let it block (509.1a-b),
 // in the order of the attacks, as [Game.blockError] allows them one by one. A declaration of some of them must still give each attacker as many blockers as it needs (702.111b).
 // The agent of simulation_test.go chooses among them; a simulator in a package of its own would have it in the API (#199).
