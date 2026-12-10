@@ -84,7 +84,7 @@ tasks:
       - '{{.TASKFILE_DIR}}/scripts/mutate.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
 
   wt-clean:
-    summary: "Lists the agent worktrees merged into origin/main; task wt-clean -- -f removes them (scripts/wt-clean.sh)"
+    summary: "Lists the agent worktrees and local branches merged into origin/main; task wt-clean -- -f removes them, -- --status shows which agents run, -- --show agent-<id> what one left (scripts/wt-clean.sh)"
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
       - '{{.TASKFILE_DIR}}/scripts/wt-clean.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
