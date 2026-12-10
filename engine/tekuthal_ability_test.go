@@ -459,13 +459,13 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	mustAnswer(t, clone, same...)
 	mustAnswer(t, other, choose(removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", engine.CounterKindCharge}, removal{"Lightning Greaves", engine.CounterKindCharge})...)
 
-	if got, want := engine.Fingerprint(g.Game), engine.Fingerprint(atOnce.Game); got != want {
+	if got, want := g.Game.Fingerprint(), atOnce.Game.Fingerprint(); got != want {
 		t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
 	}
-	if got, want := engine.Fingerprint(clone), engine.Fingerprint(g.Game); got != want {
+	if got, want := clone.Fingerprint(), g.Game.Fingerprint(); got != want {
 		t.Errorf("clone came to\n%s, want\n%s", got, want)
 	}
-	if got, notWant := engine.Fingerprint(other), engine.Fingerprint(g.Game); got == notWant {
+	if got, notWant := other.Fingerprint(), g.Game.Fingerprint(); got == notWant {
 		t.Errorf("clone given another answer came to the same:\n%s", got)
 	}
 	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 1 {

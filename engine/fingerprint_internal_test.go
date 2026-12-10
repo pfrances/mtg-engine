@@ -24,7 +24,7 @@ import (
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield phasedOut stack exile combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -derived unsettled controlledByEffects " +
+		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -lastKnownFree -derived unsettled controlledByEffects " +
 		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -check waiting -acting -stopping -diverged resolving",
 	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",
@@ -52,7 +52,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.List[string]":         "elems",
 	"engine.object": "objectState castRecord card source -ability triggering warped gone tapped loyaltyActivatedTurn damage deathtouched counters keywordStamps " +
 		"stayedOutOfCommandZone enteredTurn timestamp lastKnown attachedTo turnedOver sourceTurnedOver phased",
-	"engine.phasedOutStatus": "under indirectly",
+	"engine.phasedOutStatus": "under inUntapStepOf indirectly",
 	"engine.objectState":     "zone form controller becomes copiedFace",
 	"engine.controlled":      "id by",
 	"engine.parts":           "mods layers reads loses grants grantsStatics grantsTriggers",

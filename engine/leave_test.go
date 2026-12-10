@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule800_4j_TurnContinuesWithoutTheActivePlayer checks 800.4j: a player who leaves the game during their turn doesn't end it; the turn continues without an active player,
@@ -140,6 +141,321 @@ func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
 	}
 	if got := names(g, g.CommandZone(1)); len(got) != 0 {
 		t.Errorf("CommandZone(1) = %q, want empty", got)
+	}
+}
+
+// TestRule800_4a_ObjectsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere checks 800.4a, 608.2h: the objects a player owns leave the game together, so each is known
+// as it last existed with all the others still there. Player 1's Grizzly Bears, under their Glorious Anthem, which entered the battlefield first, are last a 3/3.
+func TestRule800_4a_ObjectsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Glorious Anthem")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+
+	if got, want := []int{g.Power(bears), g.Toughness(bears)}, []int{3, 3}; !slices.Equal(got, want) {
+		t.Errorf("the Grizzly Bears that left the game are last %v, want %v: they left with Glorious Anthem", got, want)
+	}
+}
+
+// TestRule800_4a_CardsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere checks 800.4a, 608.2h: the cards a player owns outside the battlefield leave the game together with
+// their permanents, so each is known as it last existed with them still there. Player 1's Biotransference makes the Grizzly Bears and Hill Giant cards in their hand
+// artifacts, which each is last known as.
+func TestRule800_4a_CardsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Biotransference")
+	cards := engine.PutInHand(g, 1, "Grizzly Bears", "Hill Giant")
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+
+	for i, name := range []string{"Grizzly Bears", "Hill Giant"} {
+		if got := g.Name(cards[i]); got != name || !engine.HasType(g, cards[i], engine.CardTypeArtifact) {
+			t.Errorf("the %s card that left the game from a hand is last %q, an artifact = %t, want an artifact %s: it left with Biotransference",
+				name, got, engine.HasType(g, cards[i], engine.CardTypeArtifact), name)
+		}
+	}
+}
+
+// TestRule800_4a_ObjectsThatLeaveWithTheirOwnerKeepTheControllerTheyAllHad checks 800.4a, 608.2h, 613.7: the objects a player owns leave the game together, so each is
+// known under the control it had with all the others still there. Player 1's Control Magic enchants player 2's Grizzly Bears, then player 1's Llanowar Elves enter.
+// In turn 3, player 2's Act of Treason takes the Elves; player 0's Aura Graft then takes Control Magic and moves it onto them, so that player 0 controls them, Control Magic
+// being later. As player 1 leaves, the Elves are last known as player 0's, although Control Magic comes first among the objects that leave, and without it Act of Treason
+// would give them to player 2.
+func TestRule800_4a_ObjectsThatLeaveWithTheirOwnerKeepTheControllerTheyAllHad(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
+	mustAttach(t, g, controlMagic, bears)
+	elves := engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustCastWith(t, g, 2, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(elves))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	resolveStack(t, g)
+	mustPassToPlayer(t, g, 0)
+	castAuraGraft(t, g, 0, controlMagic)
+	resolveStack(t, g)
+	if !controls(g, 0, elves) || g.AttachedTo(controlMagic) != elves {
+		t.Fatalf("Permanents(0) = %q, AttachedTo(Control Magic) = %d, want player 0 to control the Elves through Control Magic", permanentNames(g, 0), g.AttachedTo(controlMagic))
+	}
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+
+	if got, _ := g.Controller(elves); got != 0 {
+		t.Errorf("Controller(the Llanowar Elves that left the game) = %d, want 0: they left together with Control Magic, which gave them to player 0", got)
+	}
+}
+
+// TestRule800_4a_ObjectsLeaveAsTheControlEffectsOfTheirOwnerEnd checks 800.4a, 608.2h: the objects a player owns leave the game at once with the end of the effects that
+// give them control, so each is known as it was with those effects still in force. Player 1's Act of Treason takes player 2's Myr Galvanizer ("Other Myr creatures you
+// control get +1/+1"): as player 1 leaves, their Darksteel Myr is last a 1/2.
+func TestRule800_4a_ObjectsLeaveAsTheControlEffectsOfTheirOwnerEnd(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	galvanizer := engine.PutOntoBattlefield(g, 2, "Myr Galvanizer")
+	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(galvanizer))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	resolveStack(t, g)
+	if g.Power(myr) != 1 {
+		t.Fatalf("Power(Darksteel Myr) under the Myr Galvanizer player 1 took = %d, want 1", g.Power(myr))
+	}
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+
+	if got, want := []int{g.Power(myr), g.Toughness(myr)}, []int{1, 2}; !slices.Equal(got, want) {
+		t.Errorf("the Darksteel Myr that left the game is last %v, want %v: it left as Act of Treason ended, with Myr Galvanizer under player 1", got, want)
+	}
+}
+
+// TestRule800_4a_APermanentLeavesUnderTheControlEffectThatEndsWithItsOwner checks 800.4a, 608.2h: player 2's Control Magic takes player 1's Grizzly Bears, and player 1's
+// Act of Treason, later, takes them back. As player 1 leaves, the Bears leave as Act of Treason ends, so they are last known under player 1, not under Control Magic.
+func TestRule800_4a_APermanentLeavesUnderTheControlEffectThatEndsWithItsOwner(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	controlMagic := engine.PutOntoBattlefield(g, 2, "Control Magic")
+	mustAttach(t, g, controlMagic, bears)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	resolveStack(t, g)
+	if !controls(g, 1, bears) {
+		t.Fatalf("Permanents(1) = %q, want the Bears back under Act of Treason", permanentNames(g, 1))
+	}
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+
+	if got, _ := g.Controller(bears); got != 1 {
+		t.Errorf("Controller(the Grizzly Bears that left the game) = %d, want 1: they left as Act of Treason ended", got)
+	}
+}
+
+// ownsOneObjectOrTwo has player p own nothing but what the test puts onto the battlefield, their library drawn out, and, unless alone, an Island in their graveyard:
+// so that the tests of a player who owns a single object check it against one who owns more.
+func ownsOneObjectOrTwo(g *engine.Game, p engine.PlayerID, alone bool) {
+	engine.EmptyLibrary(g, p)
+	if !alone {
+		engine.PutInGraveyard(g, p, "Island")
+	}
+}
+
+// TestRule800_4a_ALoneOwnedObjectLeavesAsTheControlEffectsEnd checks 800.4a, 608.2h: a player who owns a single object takes it along as the effects that give them
+// control end, as one who owns more. Player 1 owns only Darksteel Myr; player 2's Myr Galvanizer ("Other Myr creatures you control get +1/+1") is theirs through player 0's
+// Control Magic, which entered under player 1 (Grenzo, Havoc Raiser's cast). As player 1 leaves, the Myr is last a 1/2.
+func TestRule800_4a_ALoneOwnedObjectLeavesAsTheControlEffectsEnd(t *testing.T) {
+	t.Parallel()
+
+	for _, alone := range []bool{true, false} {
+		g := mustNewGameInMainPhase(t)
+		ownsOneObjectOrTwo(g, 1, alone)
+		galvanizer := engine.PutOntoBattlefield(g, 2, "Myr Galvanizer")
+		controlMagic := engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Control Magic")
+		mustAttach(t, g, controlMagic, galvanizer)
+		myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+		if !controls(g, 1, galvanizer) || g.Power(myr) != 1 {
+			t.Fatalf("Permanents(1) = %q, Power(Darksteel Myr) = %d, want the Galvanizer player 1's and the Myr a 1/2", permanentNames(g, 1), g.Power(myr))
+		}
+		engine.SetLife(g, 1, 0)
+		engine.PerformStateBasedActions(g)
+		if !g.HasLost(1) {
+			t.Fatalf("HasLost(1) at 0 life = false, want true")
+		}
+
+		if got, want := []int{g.Power(myr), g.Toughness(myr)}, []int{1, 2}; !slices.Equal(got, want) {
+			t.Errorf("owning only the Myr %t: the Darksteel Myr that left the game is last %v, want %v: it left with the Galvanizer player 1's", alone, got, want)
+		}
+	}
+}
+
+// TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheStaticControlEffectThatEndsWithIt checks 800.4a, 608.2h: player 1 owns only Grizzly Bears, which player 2's
+// Control Magic takes; player 0's Control Magic, which entered under player 1, enchants them later and gives them back. As player 1 leaves, the Bears are last theirs.
+func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheStaticControlEffectThatEndsWithIt(t *testing.T) {
+	t.Parallel()
+
+	for _, alone := range []bool{true, false} {
+		g := mustNewGameInMainPhase(t)
+		ownsOneObjectOrTwo(g, 1, alone)
+		bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+		theirs := engine.PutOntoBattlefield(g, 2, "Control Magic")
+		mustAttach(t, g, theirs, bears)
+		back := engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Control Magic")
+		mustAttach(t, g, back, bears)
+		if !controls(g, 1, bears) {
+			t.Fatalf("Permanents(1) = %q, want the Bears back under the later Control Magic", permanentNames(g, 1))
+		}
+		engine.SetLife(g, 1, 0)
+		engine.PerformStateBasedActions(g)
+		if !g.HasLost(1) {
+			t.Fatalf("HasLost(1) at 0 life = false, want true")
+		}
+
+		if got, _ := g.Controller(bears); got != 1 {
+			t.Errorf("owning only the Bears %t: Controller(the Grizzly Bears that left the game) = %d, want 1: they left as the effect that gave them to player 1 ended", alone, got)
+		}
+	}
+}
+
+// TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWithIt checks 800.4a, 608.2h: in a game of three players, player 0 owns only Grizzly Bears,
+// which player 1's Control Magic takes; player 0's Kellogg, Dangerous Mind, player 2's card that entered under player 0, takes them back for as long as player 0
+// controls Kellogg. As player 0 leaves, Kellogg's effect ends with them, and the Bears are last theirs.
+func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWithIt(t *testing.T) {
+	t.Parallel()
+
+	for _, alone := range []bool{true, false} {
+		cfg := testConfig(t, model.TreasureToken())
+		cfg.Players = append(cfg.Players, engine.PlayerConfig{Library: []string{"Island", "Island", "Island"}})
+		g := mustNewGameFrom(t, cfg)
+		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+		ownsOneObjectOrTwo(g, 0, alone)
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
+		mustAttach(t, g, controlMagic, bears)
+		kellogg := engine.PutOntoBattlefieldOwnedBy(g, 2, 0, kelloggName)
+		var tokens []engine.ObjectID
+		for range 5 {
+			tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, treasureName))
+		}
+		mustStealWithKellogg(t, g, kellogg, tokens, bears)
+		engine.PerformStateBasedActions(g) // the sacrificed Treasures cease to exist (704.5d)
+		engine.SetLife(g, 0, 0)
+		engine.PerformStateBasedActions(g)
+		if !g.HasLost(0) {
+			t.Fatalf("HasLost(0) at 0 life = false, want true")
+		}
+
+		if got, _ := g.Controller(bears); got != 0 {
+			t.Errorf("owning only the Bears %t: Controller(the Grizzly Bears that left the game) = %d, want 0: they left as Kellogg's effect ended", alone, got)
+		}
+	}
+}
+
+// TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheNabbersEffectThatEndsWithIt checks 800.4a, 608.2h: player 1 owns only Sol Ring, which player 0 controls (Hostage
+// Taker's cast). Player 1 controls player 2's Treasure Nabber (Grenzo's cast): player 0 taps Sol Ring for mana, and the Nabber gives it to player 1 until the end of
+// their next turn. As player 1 leaves, the Nabber's effect ends with them, and Sol Ring is last theirs.
+func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheNabbersEffectThatEndsWithIt(t *testing.T) {
+	t.Parallel()
+
+	for _, alone := range []bool{true, false} {
+		g := mustNewGameInMainPhase(t)
+		ownsOneObjectOrTwo(g, 1, alone)
+		engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Treasure Nabber")
+		ring := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Sol Ring")
+		mustTapForMana(t, g, 0, ring)
+		passAll(g)
+		if !controls(g, 1, ring) {
+			t.Fatalf("Permanents(1) = %q, want Sol Ring player 1's through the Nabber", permanentNames(g, 1))
+		}
+		engine.SetLife(g, 1, 0)
+		engine.PerformStateBasedActions(g)
+		if !g.HasLost(1) {
+			t.Fatalf("HasLost(1) at 0 life = false, want true")
+		}
+
+		if got, _ := g.Controller(ring); got != 1 {
+			t.Errorf("owning only Sol Ring %t: Controller(the Sol Ring that left the game) = %d, want 1: it left as the Nabber's effect ended", alone, got)
+		}
+	}
+}
+
+// TestRule800_4a_ASpellExiledAsItsControllerLeavesIsKnownWithThePermanentsExiledWithIt checks 800.4a, 608.2h: player 0's Hostage Taker exiles player 1's Grizzly Bears,
+// and player 0 casts them under their Biotransference ("Creature spells you control are artifacts"). Player 0 loses with the spell on the stack. A Biotransference they
+// don't own (Grenzo's cast) is exiled together with the spell, which is last an artifact; their own left the game first, and the spell, exiled then, is last no artifact.
+func TestRule800_4a_ASpellExiledAsItsControllerLeavesIsKnownWithThePermanentsExiledWithIt(t *testing.T) {
+	t.Parallel()
+
+	for _, theirs := range []bool{true, false} {
+		g := mustNewGameInMainPhase(t)
+		if theirs {
+			engine.PutOntoBattlefieldOwnedBy(g, 2, 0, "Biotransference")
+		} else {
+			engine.PutOntoBattlefield(g, 0, "Biotransference")
+		}
+		engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+		mustResolveStack(t, g)
+		var bears engine.ObjectID
+		for _, id := range g.Exile() {
+			if g.Name(id) == "Grizzly Bears" {
+				bears = id
+			}
+		}
+		mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
+		spell := g.Stack()[0] // under Biotransference's trigger
+		if !engine.HasType(g, spell, engine.CardTypeArtifact) {
+			t.Fatalf("the Grizzly Bears spell under Biotransference is an artifact = false, want true")
+		}
+		engine.SetLife(g, 0, 0)
+		engine.PerformStateBasedActions(g)
+		if !g.HasLost(0) {
+			t.Fatalf("HasLost(0) at 0 life = false, want true")
+		}
+
+		if got := engine.HasType(g, spell, engine.CardTypeArtifact); got != theirs {
+			t.Errorf("Biotransference another player's %t: the Grizzly Bears spell exiled as player 0 left is last an artifact = %t, want %t", theirs, got, theirs)
+		}
+	}
+}
+
+// TestRule800_4a_PermanentsExiledAsTheirControllerLeavesAreKnownTogether checks 800.4a, 608.2h: the permanents a leaving player controls but doesn't own are exiled together,
+// so each is known as it was with the others there. Player 1 controls player 0's Glorious Anthem and Grizzly Bears; as player 1 leaves, the Bears are last a 3/3.
+func TestRule800_4a_PermanentsExiledAsTheirControllerLeavesAreKnownTogether(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Glorious Anthem")
+	bears := engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Grizzly Bears")
+	if g.Power(bears) != 3 {
+		t.Fatalf("Power(Grizzly Bears) under Glorious Anthem = %d, want 3", g.Power(bears))
+	}
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+
+	if got, want := []int{g.Power(bears), g.Toughness(bears)}, []int{3, 3}; !slices.Equal(got, want) {
+		t.Errorf("the Grizzly Bears exiled as player 1 left are last %v, want %v: they were exiled with Glorious Anthem", got, want)
 	}
 }
 
@@ -341,6 +657,36 @@ func TestRule800_4c_ACreatureActOfTreasonTookFromAPlayerWhoLeftIsExiledAsItsEffe
 	}
 	if controls(g, 2, bears) || controls(g, 1, bears) {
 		t.Errorf("Permanents(1) = %q, Permanents(2) = %q, want the Grizzly Bears with neither", permanentNames(g, 1), permanentNames(g, 2))
+	}
+}
+
+// TestRule800_4c_PermanentsExiledAsTheEffectsThatGaveThemEndAreKnownTogether checks 800.4c, 608.2h: player 0's Myr Galvanizer ("Other Myr creatures you control get +1/+1")
+// and Darksteel Myr entered the battlefield under player 2; player 1 takes each with an Act of Treason, and player 2 loses. In the cleanup step both effects end, and both
+// permanents are exiled together, so the Myr is last known as the 1/2 it was under player 2's Galvanizer.
+func TestRule800_4c_PermanentsExiledAsTheEffectsThatGaveThemEndAreKnownTogether(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	galvanizer := engine.PutOntoBattlefieldOwnedBy(g, 0, 2, "Myr Galvanizer")
+	myr := engine.PutOntoBattlefieldOwnedBy(g, 0, 2, "Darksteel Myr")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	castActOfTreason(t, g, 1, galvanizer)
+	resolveStack(t, g)
+	castActOfTreason(t, g, 1, myr)
+	resolveStack(t, g)
+	engine.SetLife(g, 2, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(2) || !controls(g, 1, galvanizer) || !controls(g, 1, myr) {
+		t.Fatalf("HasLost(2) = %t, Permanents(1) = %q, want player 2 gone and both Myr with player 1 until the turn ends", g.HasLost(2), permanentNames(g, 1))
+	}
+
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	if got := names(g, g.Exile()); !slices.Contains(got, "Darksteel Myr") || !slices.Contains(got, "Myr Galvanizer") {
+		t.Fatalf("Exile() = %q, want both Myr exiled as the Act of Treason effects ended", got)
+	}
+
+	if got, want := []int{g.Power(myr), g.Toughness(myr)}, []int{1, 2}; !slices.Equal(got, want) {
+		t.Errorf("the Darksteel Myr exiled as Act of Treason ended is last %v, want %v: it was exiled with Myr Galvanizer", got, want)
 	}
 }
 

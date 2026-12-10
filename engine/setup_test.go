@@ -19,7 +19,7 @@ func TestRule103_3_LibrariesAreShuffledFromTheSeed(t *testing.T) {
 	}
 	order := func(seed uint64) []string {
 		g := mustNewGameFrom(t, config(seed))
-		return names(g, engine.Library(g, 0))
+		return names(g, g.Library(0))
 	}
 
 	first, again, other := order(1), order(1), order(2)
@@ -83,7 +83,7 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 		engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
 	}
 	clone := g.Clone()
-	want := engine.Fingerprint(clone)
+	want := clone.Fingerprint()
 
 	if err := g.CastCommander(0, first, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander() returned unexpected error: %v", err)
@@ -91,7 +91,7 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	engine.ReturnFromExile(g, g.Exile()[0])
 	engine.ReturnToHand(g, g.Graveyard(0)[0])
 	passAll(g)
-	if got := engine.Fingerprint(clone); got != want {
+	if got := clone.Fingerprint(); got != want {
 		t.Errorf("clone became\n%s, want it as it was:\n%s", got, want)
 	}
 
@@ -101,14 +101,37 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: striker, Defender: 1})
 	mustDealCombatDamage(t, g) // the first combat damage step
 	striking := g.Clone()
-	want = engine.Fingerprint(striking)
+	want = striking.Fingerprint()
 	mustPassUntil(t, g, 6, engine.StepDraw)
-	if got := engine.Fingerprint(striking); got != want {
+	if got := striking.Fingerprint(); got != want {
 		t.Errorf("clone made in combat became\n%s, want it as it was:\n%s", got, want)
 	}
 	mustPassUntil(t, striking, 5, engine.StepPostcombatMain)
 	if got := striking.Life(1); got != 38 {
 		t.Errorf("Life(1) in the clone made in combat = %d, want 38: first strike deals damage once", got)
+	}
+}
+
+// TestCloneKeepsTheLastKnownInformationOfItsOwn checks 608.2h: what a permanent was as it left the battlefield, kept as its last known information, is a game's own, so that
+// a clone's permanent leaving afterwards doesn't overwrite it. The game exiles a Hill Giant before it is cloned, so that it has room left for what leaves next;
+// then it exiles its Grizzly Bears and the clone its Llanowar Elves.
+func TestCloneKeepsTheLastKnownInformationOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Hill Giant"))
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	clone := g.Clone()
+
+	engine.ExilePermanent(g, bears)
+	engine.ExilePermanent(clone, elves)
+
+	if got := g.Name(bears); got != "Grizzly Bears" {
+		t.Errorf("Name(the exiled Grizzly Bears) = %q in the game, want %q, as it last existed", got, "Grizzly Bears")
+	}
+	if got := clone.Name(elves); got != "Llanowar Elves" {
+		t.Errorf("Name(the exiled Llanowar Elves) = %q in the clone, want %q, as it last existed", got, "Llanowar Elves")
 	}
 }
 

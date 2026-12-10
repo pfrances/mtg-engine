@@ -53,7 +53,7 @@ func TestRule103_5_ALondonMulliganPutsACardOnTheBottomOfTheLibrary(t *testing.T)
 			t.Errorf("option %+v of the card to put on the bottom isn't a card of player 1's hand, %v", o, hand)
 		}
 	}
-	if got, want := og.Name(engine.Library(og.Game, 1)[0]), og.chosen[0][0]; got != want {
+	if got, want := og.Name(og.Library(1)[0]), og.chosen[0][0]; got != want {
 		t.Errorf("bottom card of player 1's library = %s, want the one chosen, %s", got, want)
 	}
 	if got := names(og.Game, og.Hand(1)); slices.Contains(got, og.chosen[0][0]) {
@@ -200,7 +200,7 @@ func TestRule103_5_ThePlayerWhoTookMulligansOrdersTheCardsOnTheBottom(t *testing
 	if got := names(og.Game, objectsOf(c.Options)); !slices.Equal(sortedCopy(got), sortedCopy(chosen)) {
 		t.Errorf("cards to order = %q, want the ones chosen to put on the bottom, %q", got, chosen)
 	}
-	bottom := names(og.Game, engine.Library(og.Game, 2)[:2])
+	bottom := names(og.Game, og.Library(2)[:2])
 	slices.Reverse(bottom)
 	if !slices.Equal(bottom, ordered) {
 		t.Errorf("two bottom cards of player 2's library, from the top one = %q, want %q, the order chosen", bottom, ordered)
@@ -287,7 +287,7 @@ func state(g *engine.Game) string {
 	var s strings.Builder
 	s.WriteString(summary(g))
 	for p := range engine.PlayerID(g.PlayerCount()) {
-		fmt.Fprintln(&s, names(g, engine.Library(g, p)))
+		fmt.Fprintln(&s, names(g, g.Library(p)))
 	}
 	return s.String()
 }

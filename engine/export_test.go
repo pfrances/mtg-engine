@@ -9,7 +9,7 @@ import (
 )
 
 func init() { //nolint:gochecknoinits // the seam must be set before any test builds a game
-	testHookLayerCache, testHookSummary, testHookAlone = sampledLayerCache, sampledSummary, sampledAlone
+	testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = sampledLayerCache, sampledSummary, sampledAlone, sampledTogether
 }
 
 // CheckLayerCacheEvery has one read in every from each of the game's caches of what the layers read, its table and its summary, checked rather than each one,
@@ -42,6 +42,13 @@ func sampledSummary(g *Game, cached summary) {
 func sampledAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
 	if c := &g.derived.checks; c.sampled(&c.alone) {
 		checkAlone(g, id, st, alone)
+	}
+}
+
+// sampledTogether checks the characteristics read together if the game's [cacheChecks] sample the read.
+func sampledTogether(g *Game, id ObjectID, together characteristics) {
+	if c := &g.derived.checks; c.sampled(&c.together) {
+		checkTogether(g, id, together)
 	}
 }
 
@@ -83,6 +90,14 @@ func checkAlone(g *Game, id ObjectID, st objectState, alone characteristics) {
 	}
 }
 
+// checkTogether checks the characteristics of the object read from the table it shares with the others leaving together against its row of the table computed for it alone:
+// a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
+func checkTogether(g *Game, id ObjectID, together characteristics) {
+	if r := rowOf(g.tableIn(id, g.ownState(id)), id); !sameCharacteristics(together, *r.c) {
+		panic(fmt.Sprintf("the characteristics of object %d (%s) read together are %+v, want %+v", id, r.c.name, together, *r.c)) //nolint:forbidigo // a wrong shared table is a bug the tests must stop on
+	}
+}
+
 // listedKeywords are the keywords each instance of which is an ability of its own ([model.Keyword.Listed]). The tests rebuild the set from Listed, as model's own is unexported.
 var listedKeywords = func() KeywordSet { //nolint:gochecknoglobals // a read-only table of the tests, built once
 	var s KeywordSet
@@ -112,13 +127,13 @@ func sameCharacteristics(a, b characteristics) bool {
 		a.enchant == b.enchant
 }
 
-// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches, and the characteristics computed alone, not be checked against those computed again, until the benchmark ends:
+// UncheckedLayerCache has the tables of the battlefield and the summaries read from their caches, and the characteristics computed alone or together, not be checked against those computed again, until the benchmark ends:
 // it measures the cache, not the check. Tests running in parallel would see it, so only a benchmark calls it.
 func UncheckedLayerCache(b *testing.B) {
 	b.Helper()
-	testHookLayerCache, testHookSummary, testHookAlone = nil, nil, nil
+	testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = nil, nil, nil, nil
 	b.Cleanup(func() {
-		testHookLayerCache, testHookSummary, testHookAlone = sampledLayerCache, sampledSummary, sampledAlone
+		testHookLayerCache, testHookSummary, testHookAlone, testHookTogether = sampledLayerCache, sampledSummary, sampledAlone, sampledTogether
 	})
 }
 
@@ -141,9 +156,6 @@ func mustLookupCard(g *Game, name string) *entry {
 	}
 	return def
 }
-
-// Library returns the objects in the player's library, from the bottom up: the last one is on top.
-func Library(g *Game, p PlayerID) []ObjectID { return slices.Clone(g.players[p].library) }
 
 // EmptyLibrary removes every card from the player's library, as if they had drawn them all earlier in the game.
 func EmptyLibrary(g *Game, p PlayerID) {
@@ -425,9 +437,6 @@ func AtOnce(ctx model.Ctx, do func()) {
 // KeepEvery has the game keep itself every so many acts.
 func KeepEvery(g *Game, acts int) { g.actsKept = acts }
 
-// Fingerprint says all the game has come to.
-func Fingerprint(g *Game) string { return string(g.fingerprint(nil)) }
-
 // CostLife returns the life the cost has its controller pay with X at 0.
 func CostLife(c Cost) int { return c.life(0) }
 
@@ -435,7 +444,7 @@ func CostLife(c Cost) int { return c.life(0) }
 func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity() }
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
-func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return g.hasKeyword(id, k) }
+func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return read(g, id).Keywords.Has(k) }
 
 // PutCardOntoBattlefield puts a new card of the definition, which the catalog needn't hold, onto the battlefield under the player's control,
 // and returns the permanent it becomes; see [PutCardInHand].
@@ -454,7 +463,7 @@ func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
 }
 
 // ManaValue returns the object's mana value (202.3), as a card sees it.
-func ManaValue(g *Game, id ObjectID) int { return g.view(id, g.owner(id)).Object(id).ManaValue() }
+func ManaValue(g *Game, id ObjectID) int { return read(g, id).ManaValue }
 
 // AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers:
 // a rule a test needs that no card of the catalog has.
@@ -470,14 +479,18 @@ func CanBegin(g *Game, p PlayerID, id ObjectID) error {
 }
 
 // HasType reports whether the object has the card type, as the layers make it.
-func HasType(g *Game, id ObjectID, t CardType) bool { return g.characteristics(id).types.Has(t) }
+func HasType(g *Game, id ObjectID, t CardType) bool { return read(g, id).Types.Has(t) }
 
 // Colors returns the object's colors (105.2), as a card sees it.
-func Colors(g *Game, id ObjectID) model.Colors { return g.view(id, g.owner(id)).Object(id).Colors() }
+func Colors(g *Game, id ObjectID) model.Colors { return read(g, id).Colors }
 
 // HasSubtype reports whether the object has the subtype, as the layers make it.
-func HasSubtype(g *Game, id ObjectID, subtype string) bool {
-	return g.characteristics(id).subtypes.Has(subtype)
+func HasSubtype(g *Game, id ObjectID, subtype string) bool { return read(g, id).Subtypes.Has(subtype) }
+
+// read returns the object as [Game.Object] reads it, of which HasKeyword, ManaValue, HasType, Colors and HasSubtype read one attribute each until the tests read it themselves (#248).
+func read(g *Game, id ObjectID) Object {
+	o, _ := g.Object(id)
+	return o
 }
 
 // ObjectAsSeen returns the object as a card sees it, through its owner's view: what [model.View.Object] returns.
@@ -559,41 +572,4 @@ func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
 		}
 	}
 	return total, len(keys)
-}
-
-// ActivationOptions returns what player p can choose as they activate the ability of the index among the permanent's abilities, as [Game.CastOptions] does for a spell (602.2b, 601.2b-c)
-// with the value of X in choices: its modes with their targets, and what they can name for its cost, the permanents to tap or to sacrifice (118.3, 701.21a).
-// It returns none for an index that isn't an activated ability. The agent of simulation_test.go chooses with it; a simulator in a package of its own would have it in the API (#199).
-func ActivationOptions(g *Game, p PlayerID, id ObjectID, ability int, choices CastChoices) Options {
-	a := activatedAt(g.characteristics(id), ability)
-	if a == nil {
-		return Options{}
-	}
-	v := g.view(id, p)
-	v.x = choices.X
-	o := g.options(a.announcement(nil), v, 0)
-	o.Paid = slices.Concat(g.tapCandidates(p, id, a.cost), g.sacrificeCandidates(p, id, a.cost))
-	return o
-}
-
-// CostHasX reports whether the cost has X in it, as the player may choose its value (107.3a).
-func CostHasX(c Cost) bool { return c.hasX() }
-
-// Blocks returns the blocks player p may declare, each an untapped creature they control on a creature attacking them that the restrictions in force let it block (509.1a-b),
-// in the order of the attacks, as [Game.blockError] allows them one by one. A declaration of some of them must still give each attacker as many blockers as it needs (702.111b).
-// The agent of simulation_test.go chooses among them; a simulator in a package of its own would have it in the API (#199).
-func Blocks(g *Game, p PlayerID) []Block {
-	in := g.combatRulesInForce()
-	var blocks []Block
-	for _, a := range g.combat.attacks {
-		if a.Defender != p {
-			continue
-		}
-		for _, id := range g.permanentsControlledBy(p) {
-			if b := (Block{Blocker: id, Attacker: a.Attacker}); g.blockError(&in, p, b) == nil {
-				blocks = append(blocks, b)
-			}
-		}
-	}
-	return blocks
 }

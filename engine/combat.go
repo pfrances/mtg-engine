@@ -202,6 +202,25 @@ type Block struct {
 	Attacker ObjectID
 }
 
+// BlockOptions returns the blocks player p may declare while the game waits on them to declare blockers (509.1), none at another time: each an untapped creature they control
+// on a creature attacking them or a planeswalker they control that the rules in force let it block (509.1a-b), in the order of the attacks, then of the permanents as they entered the battlefield.
+// Each is legal alone; a declaration of several must still block with each creature once and give each attacker as many blockers as it needs (509.1a, 702.111b).
+func (g *Game) BlockOptions(p PlayerID) []Block {
+	if !g.waitsOnBlockers(p) {
+		return nil
+	}
+	in := g.combatRulesInForce()
+	var blocks []Block
+	for _, a := range g.combat.attacks {
+		for _, id := range g.permanentsControlledBy(p) {
+			if b := (Block{Blocker: id, Attacker: a.Attacker}); g.blockError(&in, p, b) == nil {
+				blocks = append(blocks, b)
+			}
+		}
+	}
+	return blocks
+}
+
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
 // Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
@@ -214,7 +233,7 @@ func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err)
 	}
-	if q, ok := g.DeclaringPlayer(); !ok || q != p || g.step != StepDeclareBlockers {
+	if !g.waitsOnBlockers(p) {
 		return fmt.Errorf("declaring blockers: %w", ErrCantDeclareNow)
 	}
 	if err := g.checkBlocks(p, blocks); err != nil {
@@ -226,6 +245,12 @@ func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 		g.givePriority(g.active) // 509.2
 	}
 	return nil
+}
+
+// waitsOnBlockers reports whether the game waits on player p to declare blockers (509.1).
+func (g *Game) waitsOnBlockers(p PlayerID) bool {
+	q, ok := g.DeclaringPlayer()
+	return ok && q == p && g.step == StepDeclareBlockers
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.

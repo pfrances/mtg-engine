@@ -21,7 +21,7 @@ func TestRule712_6a_ADoubleFacedCardOffTheStackAndBattlefieldHasItsFrontFacesMan
 	}{{lunarchVeteran, 1}, {valentin, 1}} {
 		hand := engine.PutInHand(g, 0, c.name)[0]
 		engine.PutOnTopOfLibrary(g, 0, c.name)
-		library := lastIn(engine.Library(g, 0))
+		library := lastIn(g.Library(0))
 		engine.PutInGraveyard(g, 0, c.name)
 		graveyard := lastIn(g.Graveyard(0))
 		for zone, id := range map[string]engine.ObjectID{"hand": hand, "library": library, "graveyard": graveyard} {

@@ -41,7 +41,7 @@ func declines() engine.Chooser {
 
 // bottomOfLibrary returns the names of the n cards at the bottom of player 0's library, in alphabetical order, which a random order puts in no other.
 func bottomOfLibrary(g *engine.Game, n int) []string {
-	bottom := names(g, engine.Library(g, 0)[:n])
+	bottom := names(g, g.Library(0)[:n])
 	slices.Sort(bottom)
 	return bottom
 }

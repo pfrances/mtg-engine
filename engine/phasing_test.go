@@ -271,6 +271,34 @@ func TestRule702_26n_PermanentPhasedOutUnderAPlayerWhoLeftPhasesInAfterTheirTurn
 	}
 }
 
+// TestRule702_26d_PhasingInUnderTheControlEffectThatStillAppliesIsNoChangeOfControl checks 702.26d, 702.26f, 302.6: player 0's Control Magic takes player 2's
+// Llanowar Elves; player 1's Act of Treason takes them and player 1 phases them out. Act of Treason ends in turn 2's cleanup step: player 0 controls them from then on,
+// phased out or not. They phase in during player 1's untap step, in turn 6; in turn 7, player 0 has controlled them since their turn 5 began, and taps them for mana.
+func TestRule702_26d_PhasingInUnderTheControlEffectThatStillAppliesIsNoChangeOfControl(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elves := engine.PutOntoBattlefield(g, 2, "Llanowar Elves")
+	blue := engine.ColorBlue
+	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(elves))}, engine.ColorColorless, engine.ColorColorless, blue, blue)
+	resolveStack(t, g)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(elves))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	resolveStack(t, g)
+	mustCastWith(t, g, 1, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, brokersPhasesOut}, Targets: oneEach(engine.TargetObject(elves))},
+		engine.ColorColorless, engine.ColorColorless, engine.ColorGreen, engine.ColorWhite, blue)
+	resolveStack(t, g)
+	mustPassUntil(t, g, 7, engine.StepUpkeep)
+	if !controls(g, 0, elves) {
+		t.Fatalf("Permanents(0) = %q, want the Elves phased in under Control Magic", permanentNames(g, 0))
+	}
+	mustPassToPlayer(t, g, 0)
+
+	if err := g.TapForMana(0, elves, engine.ManaChoice{}); err != nil {
+		t.Errorf("TapForMana(0, Llanowar Elves) in turn 7 returned unexpected error: %v, want none: player 0 has controlled them since Act of Treason ended in turn 2", err)
+	}
+}
+
 // TestRule702_26d_PhasingIsNoZoneChange checks 702.26d: a creature phasing out doesn't die, and phasing in doesn't enter, so Zulaport Cutthroat and Champion of Lambholt
 // don't trigger on it.
 func TestRule702_26d_PhasingIsNoZoneChange(t *testing.T) {

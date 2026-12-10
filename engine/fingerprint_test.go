@@ -140,7 +140,7 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			fingerprint := func(do func(*testing.T, *board)) string {
+			fingerprint := func(do func(*testing.T, *board)) engine.Fingerprint {
 				b := &board{}
 				b.g = mustNewGameInMainPhaseWith(t, copyChooser(&b.copied))
 				b.bears = engine.PutOntoBattlefield(b.g, 0, "Grizzly Bears")
@@ -148,7 +148,7 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 				b.giant = engine.PutOntoBattlefield(b.g, 0, "Hill Giant")
 				b.theirGiant = engine.PutOntoBattlefield(b.g, 1, "Hill Giant")
 				do(t, b)
-				return engine.Fingerprint(b.g)
+				return b.g.Fingerprint()
 			}
 			a, again, b := fingerprint(tc.a), fingerprint(tc.a), fingerprint(tc.b)
 
@@ -167,4 +167,28 @@ func mustCastActOfTreason(t *testing.T, g *engine.Game, creature engine.ObjectID
 	t.Helper()
 
 	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: [][]engine.Target{{{Object: creature}}}}, engine.ColorRed, engine.ColorRed, engine.ColorRed)
+}
+
+// TestFingerprintIsTheSameForAGameAndItsCloneAsTheyPlayAlike checks Game.Fingerprint (#248): a clone has the fingerprint of its game, and keeps it as both
+// play the same act, which changes it.
+func TestFingerprintIsTheSameForAGameAndItsCloneAsTheyPlayAlike(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	clone := g.Clone()
+	before := g.Fingerprint()
+
+	if got := clone.Fingerprint(); got != before {
+		t.Fatalf("Fingerprint() of the clone =\n%s\nwant that of its game\n%s", got, before)
+	}
+	for _, game := range []*engine.Game{g, clone} {
+		mustPlayIsland(t, game)
+	}
+
+	if g.Fingerprint() == before {
+		t.Errorf("Fingerprint() once player 0 played an Island = the one before, want another")
+	}
+	if got, want := clone.Fingerprint(), g.Fingerprint(); got != want {
+		t.Errorf("Fingerprint() of the clone once both played the Island =\n%s\nwant that of its game\n%s", got, want)
+	}
 }

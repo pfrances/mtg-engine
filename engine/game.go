@@ -1,4 +1,7 @@
 // Package engine implements the rules of Magic: The Gathering to simulate multiplayer Commander games.
+//
+// Each read of an ordered zone lists its objects from the bottom up, the last one on top: a library (401.2), a graveyard (404.1) and the stack (405.2).
+// Each read of another zone lists them in the order they were put there: a hand, exile and the command zone, and the battlefield in the order its permanents entered it.
 package engine
 
 import (
@@ -77,6 +80,9 @@ type Game struct {
 	effectsMade int
 	// clock is the last timestamp given ([Game.tick]).
 	clock timestamp
+	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Game.keepLastKnown]): slots of a block no object points to yet,
+	// which only this game hands out, so a copy of the game starts with none of them.
+	lastKnownFree []characteristics
 	// derived is what the game deduces of what the layers read, for the generation it was deduced at.
 	derived derived
 	// unsettled reports that something the layers read changed since the game last settled ([Game.settle]), which the batch that closes next does, whether or not it has an event.
@@ -259,6 +265,7 @@ func (g *Game) copyTo(c *Game) {
 		damageStep:  g.combat.damageStep,
 		struckFirst: refill(old.combat.struckFirst, g.combat.struckFirst),
 	}
+	c.lastKnownFree = old.lastKnownFree // its own, which no object of either game points to
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
 		c.pcg = &rand.PCG{}
@@ -299,6 +306,15 @@ func (g *Game) LibrarySize(p PlayerID) int {
 		return 0
 	}
 	return len(g.players[p].library)
+}
+
+// Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
+// The order is hidden from the players (401.2): this is the referee's read.
+func (g *Game) Library(p PlayerID) []ObjectID {
+	if !g.isPlayer(p) {
+		return nil
+	}
+	return slices.Clone(g.players[p].library)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.

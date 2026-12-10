@@ -150,18 +150,22 @@ type TargetOptions struct {
 }
 
 // Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).
+// [Game.CastOptions] and [Game.ActivationOptions] return them whatever the moment, whether or not the player can cast the spell or activate the ability now,
+// so that a player can weigh what is out of reach, as [Game.Actions] lists it. [Game.BlockOptions] answers only during the player's declaration of blockers:
+// blocks exist only against the attacks declared, so there is nothing to answer at another time.
 type Options struct {
 	Least, Most  int
 	MoreThanOnce bool
 	Modes        []ModeOption
-	// Paid are what the player may name for the spell's additional cost, if it sacrifices or chooses an object (118.8): the engine lists them from the card's filter alone.
+	// Paid are what the player may name for the cost: for a spell's additional cost, the objects it sacrifices or chooses (118.8), which the engine lists from the card's filter alone;
+	// for an activated ability's, the permanents it taps or sacrifices that the player controls and could pay it with (118.3, 701.21a).
 	Paid []ObjectID
 }
 
 // CastOptions returns what player p can choose if they cast the card with the choices they made before the modes and targets (601.2b):
 // the way, which makes it the spell it would then be, in the form, and, for its bestow cost, the Aura it is, which targets a creature (702.103b, 702.103d);
 // and the value of X. The modes and targets in choices are ignored, as are the zone of the way, the permission and the optional costs,
-// which no card yet lets change the modes or targets. It returns them whether or not p can cast the card now: its modes and their targets.
+// which no card yet lets change the modes or targets. It returns its modes and their targets.
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
 func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options {
 	if !g.exists(id) || g.isAbility(id) {
@@ -172,6 +176,25 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options
 	v.x = choices.X
 	o := g.options(ability.announcement(nil), v, 0)
 	o.Paid = g.paidCandidates(p, id, choices.Way.Form)
+	return o
+}
+
+// ActivationOptions returns what player p can choose as they activate the ability of the index among the permanent's abilities, the index [Game.ActivateAbility] takes,
+// with the value of X in choices, as [Game.CastOptions] does for a spell (602.2b, 601.2b-c): its modes with their targets, and what they can name for its cost,
+// the permanents to tap or to sacrifice (118.3, 701.21a).
+// It returns none for an ID that isn't a permanent's and for an index that isn't an activated ability's, a mana ability's included (605.3b).
+func (g *Game) ActivationOptions(p PlayerID, id ObjectID, ability int, choices CastChoices) Options {
+	if g.permanent(id) == nil {
+		return Options{}
+	}
+	a := activatedAt(g.characteristics(id), ability)
+	if a == nil {
+		return Options{}
+	}
+	v := g.view(id, p)
+	v.x = choices.X
+	o := g.options(a.announcement(nil), v, 0)
+	o.Paid = slices.Concat(g.tapCandidates(p, id, a.cost), g.sacrificeCandidates(p, id, a.cost))
 	return o
 }
 

@@ -509,10 +509,12 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
 	r.g.beginSimultaneous()
 	defer r.g.endSimultaneous()
+	r.g.knowTogether(ordered) // they leave their zones together (608.2h, 603.10a)
 	moved := make([]model.LeftZone, len(ordered))
 	for i, id := range ordered {
 		moved[i] = r.g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: under(id)}, tapped: tapped})
 	}
+	r.g.forgetThoseThatStayed(ordered)
 	return moved
 }
 

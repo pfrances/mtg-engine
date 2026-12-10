@@ -708,7 +708,7 @@ func (sg simulatedGame) faults() []simulationFault {
 		faults = append(faults, simulationFault{kind: faultRefusedAttack, detail: fmt.Sprintf("declarations of attackers refused = %d alone and %d with clones, want none, the first refusal being %v",
 			alone.refusedAttacks, clones.refusedAttacks, cmp.Or(alone.firstRefusal, clones.firstRefusal))})
 	}
-	if got, want := engine.Fingerprint(sg.withClones.game), engine.Fingerprint(sg.alone.game); got != want {
+	if got, want := sg.withClones.game.Fingerprint(), sg.alone.game.Fingerprint(); got != want {
 		faults = append(faults, simulationFault{kind: faultDiverged, detail: fmt.Sprintf("the game with clones played ahead came to another game than alone on turn %d\n%s\nwant\n%s", sg.withClones.game.Turn(), got, want)})
 	}
 	return faults
@@ -826,7 +826,7 @@ func (a *agent) declareAttackers(g *engine.Game, p engine.PlayerID) bool {
 		}
 		opponents = append(opponents, q)
 		for _, id := range g.Permanents(q) {
-			if engine.HasType(g, id, engine.CardTypePlaneswalker) {
+			if o, _ := g.Object(id); o.Types.Has(engine.CardTypePlaneswalker) {
 				walkers = append(walkers, engine.Attack{Defender: q, Planeswalker: id})
 			}
 		}
@@ -869,7 +869,7 @@ func (a *agent) attacked(attacks []engine.Attack) {
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
 // A declaration that gives an attacker too few blockers, as one with menace, is refused, and the player blocks nothing.
 func (a *agent) declareBlockers(g *engine.Game, p engine.PlayerID) bool {
-	possible := engine.Blocks(g, p)
+	possible := g.BlockOptions(p)
 	var blocks []engine.Block
 	for _, i := range a.rng.Perm(len(possible)) {
 		b := possible[i]
@@ -940,7 +940,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p engine.PlayerID) bool {
 // activate has the player activate the ability as the action says, at most once a turn, and reports whether it was activated.
 func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) bool {
 	options := func(choices engine.CastChoices) engine.Options {
-		return engine.ActivationOptions(g, p, act.Object, act.Ability, choices)
+		return g.ActivationOptions(p, act.Object, act.Ability, choices)
 	}
 	activate := func(choices engine.CastChoices) error { return g.ActivateAbility(p, act.Object, act.Ability, choices) }
 	done, err := a.put(g, p, act, options, func(engine.CastChoices) bool { return true }, activate) // no activation cost reads the targets (#222)
@@ -994,7 +994,7 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 	}
 	least := xs.Min()
 	x := least
-	if engine.CostHasX(act.Cost) {
+	if act.Cost.HasX() {
 		if larger := least + a.rng.IntN(len(g.Permanents(p))/2+1); xs.Has(larger) {
 			x = larger
 		}

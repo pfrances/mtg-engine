@@ -32,7 +32,7 @@ func summary(g *engine.Game) string {
 	var s strings.Builder
 	fmt.Fprintln(&s, g.Turn(), g.Step(), names(g, g.Stack()), g.Exile())
 	for p := range engine.PlayerID(g.PlayerCount()) {
-		fmt.Fprintln(&s, p, g.Life(p), g.PoisonCounters(p), engine.Library(g, p), names(g, g.Hand(p)), g.Hand(p), g.Graveyard(p), permanentNames(g, p))
+		fmt.Fprintln(&s, p, g.Life(p), g.PoisonCounters(p), g.Library(p), names(g, g.Hand(p)), g.Hand(p), g.Graveyard(p), permanentNames(g, p))
 		for _, id := range g.Permanents(p) {
 			fmt.Fprintln(&s, id, g.Power(id), g.Counters(id, engine.CounterKindPlusOnePlusOne))
 		}

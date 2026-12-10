@@ -216,8 +216,10 @@ func (g *Game) noteControlChanges() {
 		return g.objects[id].controller
 	}
 	for _, c := range g.controlledByEffects {
-		if o := &g.objects[c.id]; o.zone == zonePhasedOut && !o.gone && g.givenControlWhilePhasedOut(c.id) {
-			now = append(now, c) // 702.26d: phasing in under the effect that gave it is no change of control
+		if o := &g.objects[c.id]; o.zone == zonePhasedOut && !o.gone {
+			if by, ok := g.givenWhilePhasedOut(c.id); ok {
+				now = append(now, controlled{c.id, by}) // 702.26d: phasing in under the effect that gives it is no change of control
+			}
 		}
 	}
 	for _, c := range slices.Concat(g.controlledByEffects, now) {
@@ -233,22 +235,40 @@ func (g *Game) noteControlChanges() {
 	g.controlledByEffects = now
 }
 
-// givenControlWhilePhasedOut reports whether an effect that gives the phased-out permanent to a player is still in force: a resolution's that hasn't ended, which may end while the permanent
-// is phased out (702.26f), or the static ability of what phased out with it attached to it (702.26g), as Control Magic's. The permanent keeps its entry in [Game.controlledByEffects]
-// while one is, so that phasing in under it is no change of control (702.26d); once none is, it phases in under the player it entered the battlefield under, which it has been
-// controlled by, as far as its history goes, since the effect ended.
-func (g *Game) givenControlWhilePhasedOut(id ObjectID) bool {
+// givenWhilePhasedOut returns the player the control effects still in force give the phased-out permanent to, as layer 2 would once it phases in (613.1b, 613.7):
+// that of the latest of a resolution's that hasn't ended, which may end while the permanent is phased out (702.26f), and the static ability of what phased out with it
+// attached to it (702.26g), as Control Magic's, which gives it to the controller of the Aura. It reports false if none is in force. The permanent keeps its entry
+// in [Game.controlledByEffects], under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
+// it entered the battlefield under, which it has been controlled by, as far as its history goes, since the effect ended.
+// A phased-out Aura's control effect has its printed static ability's stamp: no catalog card grants an Aura one.
+func (g *Game) givenWhilePhasedOut(id ObjectID) (by PlayerID, ok bool) {
+	var latest stamp
+	give := func(s stamp, p PlayerID) {
+		if !ok || s.compare(latest) > 0 {
+			latest, by, ok = s, p, true
+		}
+	}
 	for i := range g.effects {
 		if e := &g.effects[i]; e.parts.in(layerControl) && slices.Contains(e.objects, id) {
-			return true
+			give(effectStamp(e.timestamp), e.you)
 		}
 	}
 	for _, a := range g.phasedOut {
-		if g.objects[a].attachedTo == id && g.faceUp(a).controls {
-			return true
+		if o := &g.objects[a]; o.attachedTo == id && g.faceUp(a).controls {
+			give(staticStamp(o.timestamp, 0, false), g.phasedOutController(a))
 		}
 	}
-	return false
+	return by, ok
+}
+
+// phasedOutController returns the player the phased-out permanent phases in under, who controls it, as phasing changes no control (702.26d): the one the control effects
+// in force now give it to ([Game.givenWhilePhasedOut]), or else the player it entered the battlefield under. It reads the effects as they are, not as the game last settled:
+// an effect may end in the batch that reads it, as a player leaves (800.4a), and the controller of a phased-out Aura that gives it is read the same way.
+func (g *Game) phasedOutController(id ObjectID) PlayerID {
+	if by, ok := g.givenWhilePhasedOut(id); ok {
+		return by
+	}
+	return g.objects[id].controller
 }
 
 // exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),
@@ -262,6 +282,7 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 			exiled = append(exiled, c.id)
 		}
 	}
+	g.knowTogether(exiled) // 608.2h
 	for _, id := range exiled {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}}) // 800.4c
 	}
