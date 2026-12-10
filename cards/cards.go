@@ -62,7 +62,7 @@ func All() []*model.OracleCard {
 		colossusHammer(), gravitySphere(), runeOfFlight(), nightmare(), kudoKingAmongBears(), infinityFormula(), earthbind(), supernaturalStamina(), controlMagic(), confiscate(), auraGraft(),
 		nyxbornRollicker(), hardenedBerserker(), frostTitan(), frostBreath(), lilianaDeathsMajesty(), championOfThePerished(),
 		galacticWayfarer(), lumenClassFrigate(), fellGravship(), kavaronMemorialWorld(),
-		masterBiomancer(), mowuLoyalCompanion(), conclaveMentor(), eerieUltimatum(),
+		masterBiomancer(), servantOfTheScale(), mowuLoyalCompanion(), conclaveMentor(), eerieUltimatum(),
 		plains(),
 		island(),
 		swamp(),

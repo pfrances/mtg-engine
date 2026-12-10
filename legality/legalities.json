@@ -1829,6 +1829,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Servant of the Scale": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shatterskull Smashing": {
 		"commander": "legal",
 		"legacy": "legal",

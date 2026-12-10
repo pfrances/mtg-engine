@@ -72,7 +72,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 // A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([face].watchesItself):
 // [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
-// TODO(614.12): with the replacements applied so far, as a copy's own "enters with" once it enters as a copy (707.5).
+// With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's ([Game.replacingMove]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e, [resolution.PutOntoBattlefieldThatIs]), which is created once it has entered.
 // TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
@@ -116,6 +116,27 @@ func replacementsOf[E model.Proposed](g *Game, affected ObjectID) []replacementO
 		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
 	}
 	return appendInForceOf(rs, before, affected)
+}
+
+// replacingMove starts the replacement of the zone change, proposed as the event, by the effects that may apply to it ([Game.replacements]).
+// If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy as it would exist on the battlefield
+// (614.12, 707.5); no other move pays for it.
+func (g *Game) replacingMove(m zoneMove, e model.ProposedMove) replacementProcess[model.ProposedMove] {
+	r := newReplacementProcess(e, g.replacements(m))
+	if !slices.ContainsFunc(r.rs, func(x replacementOf[model.ProposedMove]) bool { return x.r.Kind == model.ReplacementKindCopy }) {
+		return r
+	}
+	enters := m.enters
+	r.recollect = func(now model.ProposedMove) ([]replacementOf[model.ProposedMove], bool) {
+		if now.AsCopy == nil {
+			return nil, false
+		}
+		st := enters
+		st.controller, st.copiedFace = now.Controller, g.copiedFace(now.AsCopy)
+		c := g.characteristicsIn(now.Object, st)
+		return appendOwn[model.ProposedMove](nil, &c, zoneBattlefield, now.Object, now.Controller), true
+	}
+	return r
 }
 
 // appendOwnOf appends to rs the replacement effects of type E of the permanent that watch for its own events ([model.Replacement].This), as it had them before the event.
@@ -184,11 +205,11 @@ func (g *Game) beforeEvent() *beforeEvent {
 
 // replace applies the replacement effects to the event that would happen (614.6), and returns it as it now would, in the order of 616.1 ([replacementProcess]).
 // [replacementProcess] is the one replacement process, whatever the event: [replaceAll] steps it for the events that happen at once, and so for a lone one.
-func replace[E model.Proposed](g *Game, e E, rs []replacementOf[E]) E {
-	if len(rs) == 0 {
-		return e
+func replace[E model.Proposed](g *Game, r replacementProcess[E]) E {
+	if len(r.rs) == 0 {
+		return r.e
 	}
-	one := [1]replacementProcess[E]{newReplacementProcess(e, rs)}
+	one := [1]replacementProcess[E]{r}
 	replaceAll(g, one[:])
 	return one[0].e
 }
@@ -238,6 +259,9 @@ type replacementProcess[E model.Proposed] struct {
 	optional bool
 	chooser  PlayerID
 	waits    bool // a choice is to be made, by the chooser
+	// recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
+	// and false if none has made it a copy; nil for an event no copy effect may apply to ([Game.replacingMove]).
+	recollect func(e E) ([]replacementOf[E], bool)
 }
 
 // newReplacementProcess starts the replacement of the event by the effects that may apply to it.
@@ -321,9 +345,28 @@ func (r *replacementProcess[E]) offer(g *Game, i int) {
 }
 
 // modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a).
+// Once a copy effect has made the object a copy, the effects of its own abilities are the copy's (614.12, 707.5): those of what it was that haven't applied no longer do,
+// and the copy's "enters with" and "as [this] enters" may now (616.1f, 616.2).
 func (r *replacementProcess[E]) modify(g *Game, i int) {
 	affected, _ := r.e.Affected()
 	r.e = r.rs[i].r.Modify(&applying{view: g.viewValue(r.rs[i].source, r.rs[i].you), affected: affected}, r.e)
+	if r.rs[i].r.Kind != model.ReplacementKindCopy || r.recollect == nil {
+		return
+	}
+	if own, ok := r.recollect(r.e); ok {
+		r.reown(affected, own)
+	}
+}
+
+// reown has the affected object's own effects ([model.Replacement].This) be those given, none of which has applied yet, in place of those it had.
+func (r *replacementProcess[E]) reown(affected ObjectID, own []replacementOf[E]) {
+	rs, applied := own, make([]bool, len(own), len(own)+len(r.rs))
+	for i := range r.rs {
+		if !r.rs[i].r.This || r.rs[i].source != affected {
+			rs, applied = append(rs, r.rs[i]), append(applied, r.applied[i])
+		}
+	}
+	r.rs, r.applied = rs, applied
 }
 
 // applying is the game as a replacement effect sees it as it modifies an event ([model.Replacing]): a view from its source for its controller, and the choices it has players make,
@@ -337,6 +380,21 @@ type applying struct {
 var _ model.Replacing = (*applying)(nil)
 
 func (a *applying) MayPayLife(p PlayerID, n int) bool { return a.g.mayPayLife(p, n, a.affected) }
+
+func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model.ObjectFilter) (chosen ObjectID, ok bool) {
+	var among []ObjectID
+	chooser := a.g.viewValue(a.source, p)
+	for _, id := range a.g.beforeEvent().battlefield { // 614.12a: what is already there, not what enters with it
+		if a.g.permanent(id) != nil && chooser.matches(&f, id) {
+			among = append(among, id)
+		}
+	}
+	if len(among) == 0 {
+		return 0, false
+	}
+	o, ok := first(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: objectOptions(among), Most: 1}))
+	return o.Object, ok
+}
 
 // appendOwn appends to the replacement effects of type E those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own events only,
 // an object with the characteristics, controlled by you.

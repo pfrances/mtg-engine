@@ -63,7 +63,7 @@ func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 // it saves the allocations of a batch of one.
 func (g *Game) putCounters(p model.ProposedCounters) {
 	if p.Counters = g.puttable(p); !p.Counters.IsZero() {
-		g.addProposedCounters(replace(g, p, replacementsOf[model.ProposedCounters](g, p.Object)))
+		g.addProposedCounters(replace(g, newReplacementProcess(p, replacementsOf[model.ProposedCounters](g, p.Object))))
 	}
 }
 

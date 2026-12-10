@@ -21,6 +21,14 @@ func masterBiomancer() *model.OracleCard {
 	})), "entering \"as a Mutant in addition to its other types\": a replacement effect of entering can't change a permanent's types yet (614.12)")
 }
 
+func servantOfTheScale() *model.OracleCard {
+	return model.PartlyWired(creatureCard(face("Servant of the Scale", model.CopiableValues{
+		Abilities: []model.Ability{
+			model.EntersWithCounters("This creature enters with a +1/+1 counter on it.", model.CounterKindPlusOnePlusOne, 1),
+		},
+	})), "its triggered ability when it dies, which puts its +1/+1 counters on a creature you control")
+}
+
 func mowuLoyalCompanion() *model.OracleCard {
 	return creatureCard(face("Mowu, Loyal Companion", model.CopiableValues{
 		Keywords: keywords(model.KeywordVigilance, model.KeywordTrample),

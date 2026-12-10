@@ -742,7 +742,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	}
 	g.beginSimultaneous()
 	defer g.endSimultaneous()
-	p.event = replace(g, p.event, g.replacements(m))
+	p.event = replace(g, g.replacingMove(m, p.event))
 	return g.performMove(p)
 }
 
@@ -767,7 +767,7 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 	events := make([]replacementProcess[model.ProposedMove], len(ms))
 	for i, m := range ms {
 		if p, ok := g.proposeMove(m); ok && !given(i) {
-			proposed[i], events[i] = p, newReplacementProcess(p.event, g.replacements(m))
+			proposed[i], events[i] = p, g.replacingMove(m, p.event)
 		}
 	}
 	replaceAll(g, events)
@@ -819,7 +819,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 		return left
 	}
 	if to == zoneBattlefield && p.AsCopy != nil {
-		m.enters.copiedFace = g.copyingAsItEnters(m, p.AsCopy)
+		m.enters.copiedFace = g.copiedFace(p.AsCopy)
 	}
 	if to == zoneBattlefield && g.cards[g.objects[id].card].copy {
 		g.cards[g.objects[id].card].copy, g.cards[g.objects[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
