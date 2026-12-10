@@ -52,21 +52,7 @@ func (r *resolution) PutOnBottomInAnyOrder(ids ...ObjectID) []model.LeftZone {
 // putInAnyOrder has each owner of the cards that exist order theirs, owners in APNAP order (101.4), then puts all the cards on top of, or under, their owners' libraries at once (401.4).
 func (r *resolution) putInAnyOrder(ids []ObjectID, action model.Action, bottom bool) []model.LeftZone {
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.exists(id) })
-	owners := make([]PlayerID, len(ids))
-	for i, id := range ids {
-		owners[i] = r.g.owner(id)
-	}
-	var ordered []ObjectID
-	for _, owner := range r.g.apnap(owners) {
-		theirs := make([]ObjectID, 0, len(ids))
-		for i, id := range ids {
-			if owners[i] == owner {
-				theirs = append(theirs, id)
-			}
-		}
-		ordered = append(ordered, r.Order(owner, model.Purpose{Action: action}, theirs)...)
-	}
-	return r.g.putInOrder(ordered, bottom)
+	return r.g.putInOrder(r.inPlayersOrder(ids, r.g.owner, action), bottom)
 }
 
 // putInOrder puts the cards on top of, or under, their owners' libraries at once, the first one the highest of those that go to the same one (401.4).

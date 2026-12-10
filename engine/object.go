@@ -97,7 +97,8 @@ type object struct {
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
 	// 0 for a permanent set up as there since before the game began.
 	enteredTurn int
-	// timestamp is the object's timestamp (613.7d), which the effects of its static abilities have too (613.7a).
+	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
+	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
 	timestamp timestamp
 	// lastKnown is what the permanent was as it left the battlefield, its last known information (608.2h, 113.7a); nil for an object that hasn't left it.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
