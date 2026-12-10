@@ -12,7 +12,7 @@ You design and build one change of the rules engine, from the brief, on your bra
 - When the brief asks for the design first, report the design file's path once it is written, and build the patch when resumed with the decisions.
 - Build it test-first (`tdd` skill): each rule goes red, then green, in a real game with real catalog cards (`docs/cards.md`).
 - Write the mutation table and run it with `scripts/mutate.sh`; a survivor is unreachable only once the adversary list of `docs/testing.md` has been tried against it, the attempts listed beside it.
-- A change that can cost speed runs `scripts/bench.sh origin/main HEAD`, which plays `BenchmarkGame` on both: allocs/op must not rise, with the same acts/game and turns/game, so the same games are compared.
+- A diff that touches a hot path (`docs/engine.md`) runs `scripts/bench.sh origin/main HEAD`, which plays `BenchmarkGame` on both sides and prints a verdict per variant; a fix round reruns it only when its fixes touch one. Every variant `ok` passes. Under `ABOVE`, the report names the cause, from a profile diff of the two sides, and why it is worth it, for the PR body's Allocations section; the main agent decides. The profile diff: at each side, `go test -run '^$' -bench '^BenchmarkGame/<variant>$' -benchmem -benchtime 8x -cpu 1 -memprofile <side>.mem -memprofilerate 1 ./engine`, then `go tool pprof -sample_index=alloc_objects -top -diff_base base.mem tip.mem`. Under `GAMES DIFFER`, the report says which change makes the games differ, with the change per act it prints.
 - A cache or fast path ships with its test hook comparing it to the full computation (`docs/engine.md`).
 
 ## Done
