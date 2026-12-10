@@ -45,6 +45,7 @@ func newFixture(t *testing.T) *fixture {
 	f.run(root, "git", "clone", "-q", "origin.git", "clone")
 	f.commit(f.clone, "base")
 	f.run(f.clone, "git", "push", "-q", "origin", "main")
+	f.fakeGh("exit 1")
 	return f
 }
 
@@ -200,6 +201,232 @@ func pids(line []string) []string {
 		return nil
 	}
 	return strings.Split(line[len(line)-1], ",")
+}
+
+// branch makes the branch name at from in the clone, commits a file per msg on it and returns
+// its tip, leaving the clone on main.
+func (f *fixture) branch(name, from string, msgs ...string) string {
+	f.t.Helper()
+	f.run(f.clone, "git", "switch", "-q", "-c", name, from)
+	tip := ""
+	for _, msg := range msgs {
+		tip = f.commit(f.clone, msg)
+	}
+	f.run(f.clone, "git", "switch", "-q", "main")
+	return tip
+}
+
+// branches returns the clone's local branches.
+func (f *fixture) branches() []string {
+	f.t.Helper()
+	return strings.Fields(f.run(f.clone, "git", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"))
+}
+
+// fakeGh puts on PATH a gh that appends its arguments to the returned log and runs script.
+// newFixture puts one that fails, so that no test reaches GitHub.
+func (f *fixture) fakeGh(script string) string {
+	f.t.Helper()
+	log := filepath.Join(filepath.Dir(f.clone), "gh.log")
+	body := "#!/bin/sh\necho \"$*\" >>" + log + "\n" + script + "\n"
+	if err := os.WriteFile(filepath.Join(filepath.Dir(f.clone), "bin", "gh"), []byte(body), 0o700); err != nil {
+		f.t.Fatal(err)
+	}
+	return log
+}
+
+// write commits content as the file name on the clone's current branch.
+func (f *fixture) write(name, content string) {
+	f.t.Helper()
+	if err := os.WriteFile(filepath.Join(f.clone, name), []byte(content), 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	f.run(f.clone, "git", "add", name)
+	f.run(f.clone, "git", "commit", "-q", "-m", name)
+}
+
+// TestWtCleanBranchesWithoutGh runs wt-clean.sh where gh fails, offline: the unmerged branch
+// is listed with its PRs unknown, and no git branch -D line is offered.
+func TestWtCleanBranchesWithoutGh(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.branch("feat/unmerged", "main", "work")
+
+	out := f.wtClean()
+
+	if got := f.line(out, "feat/unmerged"); !slices.Contains(got, "unknown") {
+		t.Errorf("line of feat/unmerged = %q, want its PRs unknown\n%s", got, out)
+	}
+	if strings.Contains(out, "branch -D") {
+		t.Errorf("wt-clean.sh offers a git branch -D line without the PRs' states\n%s", out)
+	}
+}
+
+// TestWtCleanBranchesProved runs wt-clean.sh, then wt-clean.sh -f, on a clone whose local
+// branches are: merged into main; rebased onto main (feat/rebased, side: their commits are in
+// main under other shas); the branch of an agent worktree the run removes, and of one whose
+// directory is gone; half in main; holding a merge commit whose other commits are all in main
+// (the merge may carry a resolution); differing from main's same commit in whitespace alone
+// (feat/ws: git cherry's patch-id ignores whitespace); whose commit main took then reverted;
+// whose commits main lacks though they add nothing in all (feat/netzero adds a file, then
+// removes it);
+// of a worktree gone with unmerged work, which the run lists once it prunes the worktree; and
+// at origin/main in an agent worktree the run keeps. The dry run deletes nothing and lists
+// what -f deletes: the branches main holds, proved by git alone, never main, even checked out
+// nowhere, nor a branch a kept worktree holds.
+func TestWtCleanBranchesProved(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.branch("feat/merged", "main", "merged-work")
+	f.run(f.clone, "git", "merge", "-q", "--ff-only", "feat/merged")
+	rebased := f.branch("feat/rebased", "main~1", "rebased-work")
+	f.run(f.clone, "git", "cherry-pick", rebased)
+	f.branch("feat/partial", "main~2", "partial-a", "partial-b")
+	f.run(f.clone, "git", "cherry-pick", "feat/partial~1")
+	f.branch("feat/merge-commit", "main~3", "mc-x")
+	side := f.branch("side", "main~3", "mc-y")
+	f.run(f.clone, "git", "switch", "-q", "feat/merge-commit")
+	f.run(f.clone, "git", "merge", "-q", "--no-ff", "-m", "merge side", "side")
+	f.run(f.clone, "git", "switch", "-q", "main")
+	f.run(f.clone, "git", "cherry-pick", "feat/merge-commit^1", side)
+	f.run(f.clone, "git", "switch", "-q", "-c", "feat/ws", "main")
+	f.write("t.yml", "k:\n    v: 1\n")
+	f.run(f.clone, "git", "switch", "-q", "main")
+	f.write("t.yml", "k:\n  v: 1\n")
+	reverted := f.branch("feat/rev", "main~1", "rev-work")
+	f.run(f.clone, "git", "cherry-pick", reverted)
+	f.run(f.clone, "git", "revert", "--no-edit", "HEAD")
+	f.branch("feat/netzero", "main", "netzero-work")
+	f.run(f.clone, "git", "switch", "-q", "feat/netzero")
+	f.run(f.clone, "git", "rm", "-q", "netzero-work.txt")
+	f.run(f.clone, "git", "commit", "-q", "-m", "netzero-undo")
+	f.run(f.clone, "git", "switch", "-q", "main")
+	f.run(f.clone, "git", "push", "-q", "origin", "main")
+	f.agent("agent-done", "feat/done")
+	if err := os.RemoveAll(f.agent("agent-gone", "feat/gone")); err != nil {
+		t.Fatal(err)
+	}
+	lost := f.agent("agent-lost", "feat/lost")
+	f.commit(lost, "lost-work")
+	if err := os.RemoveAll(lost); err != nil {
+		t.Fatal(err)
+	}
+	busy := f.agent("agent-busy", "feat/busy")
+	if err := os.WriteFile(filepath.Join(busy, "draft.txt"), []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f.run(f.clone, "git", "switch", "-q", "--detach")
+	all := f.branches()
+	kept := []string{"feat/busy", "feat/lost", "feat/merge-commit", "feat/netzero", "feat/partial", "feat/rev", "feat/ws", "main"}
+
+	dry := f.wtClean()
+	if got := f.branches(); !slices.Equal(got, all) {
+		t.Errorf("the dry run left branches %q, want all of %q\n%s", got, all, dry)
+	}
+	for _, b := range []string{"feat/done", "feat/gone", "feat/merged", "feat/rebased", "side"} {
+		if got := f.line(dry, b); got[0] != "delete" {
+			t.Errorf("the dry run's line of %s = %q, want delete\n%s", b, got, dry)
+		}
+	}
+	if strings.Contains(dry, "feat/busy") || strings.Contains(dry, " main ") {
+		t.Errorf("the dry run names feat/busy, checked out, or main\n%s", dry)
+	}
+	if got := f.line(dry, "feat/lost"); got[0] != "branch" {
+		t.Errorf("the dry run's line of feat/lost = %q, want it listed\n%s", got, dry)
+	}
+	out := f.wtClean("-f")
+
+	if got := f.branches(); !slices.Equal(got, kept) {
+		t.Errorf("wt-clean.sh -f left branches %q, want %q\n%s", got, kept, out)
+	}
+	if got := f.line(out, "feat/lost"); got[0] != "branch" {
+		t.Errorf("line of feat/lost = %q, want it listed\n%s", got, out)
+	}
+}
+
+// TestWtCleanBranchesPRs runs wt-clean.sh on unmerged branches: one whose tip is the head of
+// its merged PR, one whose tip is the head of its closed PR, one with another tip than its
+// merged PR's head (commits after the merge, or a reused name), one with an open PR, one with
+// no PR. gh runs once; each branch is listed with its PRs; the git branch -D line holds only
+// the branches GitHub keeps as a PR's head, the others marked: unpushed, open, or with a tip
+// that differs.
+func TestWtCleanBranchesPRs(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	pushed := f.branch("feat/pushed", "main", "pushed-work")
+	closed := f.branch("feat/closed", "main", "closed-work")
+	f.branch("feat/reused", "main", "reused-work")
+	open := f.branch("feat/open", "main", "open-work")
+	f.branch("feat/local", "main", "local-work")
+	ghLog := f.fakeGh("printf '%s\\n' 'feat/pushed " + pushed + " #2 MERGED' 'feat/closed " + closed +
+		" #4 CLOSED' 'feat/reused " + pushed + " #1 MERGED' 'feat/open " + open + " #3 OPEN'")
+
+	out := f.wtClean()
+
+	if got := f.line(out, "-D"); !slices.Equal(got[3:], []string{"feat/closed", "feat/pushed"}) {
+		t.Errorf("git branch -D line = %q, want the branches whose tip is a closed or merged PR's head\n%s", got, out)
+	}
+	for b, want := range map[string]string{"feat/reused": "differs", "feat/open": "OPEN", "feat/local": "(unpushed)"} {
+		if got := f.line(out, b); !slices.Contains(got, want) {
+			t.Errorf("line of %s = %q, want it marked %s\n%s", b, got, want, out)
+		}
+	}
+	calls, err := os.ReadFile(ghLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(calls), "\n"); n != 1 {
+		t.Errorf("gh ran %d times, want once:\n%s", n, calls)
+	}
+}
+
+// TestWtCleanBranchesNamed runs wt-clean.sh -f agent-x, as a PR is shipped: it deletes the
+// branch of the worktree it removes and no other, even one main holds, and with no branch to
+// list it doesn't call gh.
+func TestWtCleanBranchesNamed(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.agent("agent-x", "feat/x")
+	f.run(f.clone, "git", "branch", "feat/other", "main")
+
+	dry := f.wtClean("agent-x")
+	out := f.wtClean("-f", "agent-x")
+
+	if got := f.line(dry, "feat/x"); got[0] != "delete" {
+		t.Errorf("the dry run's line of feat/x = %q, want delete\n%s", got, dry)
+	}
+	if strings.Contains(dry, "feat/other") {
+		t.Errorf("the dry run names feat/other, the branch of no named worktree\n%s", dry)
+	}
+	if want := []string{"feat/other", "main"}; !slices.Equal(f.branches(), want) {
+		t.Errorf("wt-clean.sh -f agent-x left branches %q, want %q\n%s", f.branches(), want, out)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(f.clone), "gh.log")); err == nil {
+		t.Errorf("gh ran with no branch to list\n%s", out)
+	}
+}
+
+// TestWtCleanBranchesHarness runs wt-clean.sh -f on the worktree-agent-<id> branches Claude
+// Code makes: the one whose worktree agent-<id> still exists, on another branch, is kept; the
+// one whose worktree is gone is deleted, and the one whose worktree the run removes, which the
+// dry run lists.
+func TestWtCleanBranchesHarness(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	for _, b := range []string{"worktree-agent-a1", "worktree-agent-a2", "worktree-agent-a3"} {
+		f.run(f.clone, "git", "branch", b, "main")
+	}
+	f.commit(f.agent("agent-a1", "feat/a1"), "a1-work")
+	f.agent("agent-a3", "feat/a3")
+
+	dry := f.wtClean()
+	out := f.wtClean("-f")
+
+	if got := f.line(dry, "worktree-agent-a3"); got[0] != "delete" {
+		t.Errorf("the dry run's line of worktree-agent-a3 = %q, want delete\n%s", got, dry)
+	}
+	if want := []string{"feat/a1", "main", "worktree-agent-a1"}; !slices.Equal(f.branches(), want) {
+		t.Errorf("wt-clean.sh -f left branches %q, want %q\n%s", f.branches(), want, out)
+	}
 }
 
 // TestWtCleanStatusThrowaway runs wt-clean.sh --status beside the throwaway worktrees that
