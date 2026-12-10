@@ -35,7 +35,7 @@ func newFixture(t *testing.T) *fixture {
 			t.Fatal(err)
 		}
 	}
-	f := &fixture{t: t, clone: filepath.Join(root, "clone"), env: append(os.Environ(),
+	f := &fixture{t: t, clone: filepath.Join(root, "clone"), env: isolatedEnv(
 		"GIT_CONFIG_GLOBAL="+config,
 		"GIT_CONFIG_NOSYSTEM=1",
 		"TMPDIR="+tmp,

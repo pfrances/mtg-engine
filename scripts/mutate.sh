@@ -35,6 +35,11 @@
 # Exits 1 when a row is neither KILLED nor UNREACHED.
 set -uo pipefail
 
+# A hook exports GIT_DIR and the like, naming the repository it runs for: unset as git unsets
+# them to run a command in another repository, they leave git -C to find each worktree's own.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset $(git rev-parse --local-env-vars)
+
 [ $# -ge 1 ] || { echo "usage: scripts/mutate.sh <table.tsv> [go test args]" >&2; exit 2; }
 table=$(realpath "$1") || exit 2
 shift

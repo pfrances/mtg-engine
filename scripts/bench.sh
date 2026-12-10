@@ -21,6 +21,11 @@
 # Run it from any worktree of the repo; ns/op means something only at low load.
 set -uo pipefail
 
+# A hook exports GIT_DIR and the like, naming the repository it runs for: unset as git unsets
+# them to run a command in another repository, they leave git -C to find each worktree's own.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset $(git rev-parse --local-env-vars)
+
 usage() {
 	echo "usage: scripts/bench.sh <base> <tip> [benchtime] | --compare <base.out> <tip.out> | --run <out> [benchtime]" >&2
 	exit 2

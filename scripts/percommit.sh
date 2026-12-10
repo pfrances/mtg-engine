@@ -7,6 +7,11 @@
 # Exits non-zero when a commit fails. Run it from any worktree of the repo.
 set -uo pipefail
 
+# A hook exports GIT_DIR and the like, naming the repository it runs for: unset as git unsets
+# them to run a command in another repository, they leave git -C to find each worktree's own.
+# shellcheck disable=SC2046 # git prints one variable name per line.
+unset $(git rev-parse --local-env-vars)
+
 [ $# -eq 1 ] && [[ $1 == *..* ]] || { echo "usage: scripts/percommit.sh <base>..<tip>" >&2; exit 2; }
 shas=$(git rev-list --reverse "$1") || exit 2
 [ -n "$shas" ] || { echo "no commits in $1" >&2; exit 2; }

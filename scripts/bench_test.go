@@ -62,6 +62,7 @@ func writeOutput(t *testing.T, name, content string) string {
 func compare(t *testing.T, base, tip string) (code int, out string, verdicts map[string]string) {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), "bash", "bench.sh", "--compare", base, tip)
+	cmd.Env = isolatedEnv()
 	b, err := cmd.CombinedOutput()
 	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 		t.Fatalf("running bench.sh: %v", err)
@@ -309,6 +310,7 @@ func TestBenchUsage(t *testing.T) {
 		{"--run", valid, "8x", "extra"},
 	} {
 		cmd := exec.CommandContext(t.Context(), "bash", append([]string{"bench.sh"}, args...)...)
+		cmd.Env = isolatedEnv()
 		out, err := cmd.CombinedOutput()
 		if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 			t.Fatalf("running bench.sh: %v", err)
@@ -360,7 +362,7 @@ func TestBenchRun(t *testing.T) {
 			path, record := fakeGo(t, output, tc.goCode)
 			out := filepath.Join(t.TempDir(), "game.out")
 			cmd := exec.CommandContext(t.Context(), "bash", append([]string{"bench.sh", "--run", out}, tc.args...)...)
-			cmd.Env = append(os.Environ(), "PATH="+path)
+			cmd.Env = isolatedEnv("PATH=" + path)
 			b, err := cmd.CombinedOutput()
 			if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 				t.Fatalf("running bench.sh: %v", err)
