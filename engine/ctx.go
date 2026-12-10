@@ -378,7 +378,13 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 	if !isCounterKind(kind) {
 		return
 	}
-	r.each(players, func(p PlayerID) { r.g.giveCounters(r.you, p, model.CountersOf(kind, n)) })
+	var proposed []model.ProposedCounters
+	for _, p := range players {
+		if r.g.inGame(p) {
+			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Player: p, Counters: model.CountersOf(kind, n)})
+		}
+	}
+	r.g.putCountersAll(proposed)
 }
 
 func (r *resolution) Goad(ids ...ObjectID) {
@@ -447,11 +453,13 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	if !isCounterKind(kind) {
 		return
 	}
-	r.together(ids, func(id ObjectID) {
+	var proposed []model.ProposedCounters
+	for _, id := range ids {
 		if r.g.permanent(id) != nil {
-			r.g.putCountersOn(r.you, id, model.CountersOf(kind, n))
+			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Object: id, Counters: model.CountersOf(kind, n)})
 		}
-	})
+	}
+	r.g.putCountersAll(proposed)
 }
 
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {
@@ -495,6 +503,8 @@ func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped 
 
 // putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
+// They enter one after another in that order, in one batch: so each controller makes all the choices of how theirs enter, the counters they enter with included
+// (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [Game.moveAll] would ask the counters' choices only once every move has been replaced.
 func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
 	cannot := func(id ObjectID) bool {
 		return !r.g.exists(id) || r.g.objects[id].zone == zoneBattlefield || !r.g.characteristics(id).types.IsPermanent()
@@ -502,11 +512,14 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 	if slices.ContainsFunc(ids, cannot) {
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
 	}
-	var put []model.LeftZone
-	r.together(r.inPlayersOrder(ids, under, model.ActionOrderTimestamps), func(id ObjectID) {
-		put = append(put, r.g.putOntoBattlefield(id, under(id), tapped))
-	})
-	return put
+	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
+	r.g.beginSimultaneous()
+	defer r.g.endSimultaneous()
+	moved := make([]model.LeftZone, len(ordered))
+	for i, id := range ordered {
+		moved[i] = r.g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: under(id)}, tapped: tapped})
+	}
+	return moved
 }
 
 func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool) {
@@ -560,22 +573,25 @@ func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
 
 func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.isAbility(id) }
 
-// move moves the objects that can be to the zone of their owners at once (608.2f), as one event, and returns what happened.
-// An ability ceases to exist instead.
+// move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([Game.moveAll]), and returns what happened: where each really went,
+// as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
 func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []model.LeftZone {
 	var moved []model.LeftZone
-	r.together(ids, func(id ObjectID) {
-		if !can(id) {
-			return
+	var ms []zoneMove
+	r.g.beginSimultaneous() // the abilities ceasing to exist and the moves are one event
+	defer r.g.endSimultaneous()
+	for _, id := range ids {
+		if !r.g.exists(id) || !can(id) {
+			continue // gone already, or not moved by this action
 		}
 		if r.g.isAbility(id) {
 			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects[id].zone})
 			r.g.removeObject(id)
-			return
+			continue
 		}
-		moved = append(moved, r.g.move(zoneMove{id: id, enters: objectState{zone: to}})) // where it really went: a replacement may put it elsewhere (614.1a)
-	})
-	return moved
+		ms = append(ms, zoneMove{id: id, enters: objectState{zone: to}})
+	}
+	return append(moved, r.g.moveAll(ms)...)
 }
 
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:

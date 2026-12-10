@@ -61,13 +61,11 @@ func (g *Game) putInOrder(ordered []ObjectID, bottom bool) []model.LeftZone {
 		ordered = slices.Clone(ordered) // each goes on top of those put before it, so the top one goes last
 		slices.Reverse(ordered)
 	}
-	var moved []model.LeftZone
-	g.beginSimultaneous()
-	for _, id := range ordered {
-		moved = append(moved, g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: bottom}))
+	ms := make([]zoneMove, len(ordered))
+	for i, id := range ordered {
+		ms[i] = zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: bottom}
 	}
-	g.endSimultaneous()
-	return moved
+	return g.moveAll(ms)
 }
 
 func (r *resolution) PutIntoHand(ids ...ObjectID) []model.LeftZone {

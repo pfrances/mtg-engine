@@ -709,6 +709,11 @@ func (g *Game) apnap(players []PlayerID) []PlayerID {
 	return slices.DeleteFunc(g.inAPNAPOrder(), func(p PlayerID) bool { return !slices.Contains(players, p) })
 }
 
+// apnapRank returns the place of player p in APNAP order (101.4), the active player's 0: the earlier the player chooses.
+func (g *Game) apnapRank(p PlayerID) int {
+	return int((p - g.active + g.playerCount()) % g.playerCount())
+}
+
 // inAPNAPOrder returns the players still in the game in APNAP order (101.4).
 func (g *Game) inAPNAPOrder() []PlayerID {
 	players := make([]PlayerID, 0, len(g.players))

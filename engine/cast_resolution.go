@@ -114,13 +114,11 @@ func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) Cas
 func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.exists(id) || r.g.isAbility(id) })
 	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-	var moved []model.LeftZone
-	r.g.beginSimultaneous()
-	for _, id := range ids {
-		moved = append(moved, r.g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: true}))
+	ms := make([]zoneMove, len(ids))
+	for i, id := range ids {
+		ms[i] = zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: true}
 	}
-	r.g.endSimultaneous()
-	return moved
+	return r.g.moveAll(ms)
 }
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
