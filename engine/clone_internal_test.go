@@ -1,6 +1,18 @@
 package engine
 
-import "testing"
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"unsafe"
+
+	"mtg-engine/cards"
+)
 
 // TestCloneMidBatchKeepsItsOwnLeftHosts checks #103: a game cloned while a batch is open, after permanents left the battlefield, keeps its own list of them
 // (a bestowed or enchanting permanent is unattached from them as the batch closes, 701.3d), so what leaves in one game doesn't unattach what is attached to a permanent in the other.
@@ -47,4 +59,343 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 	if got := clone.objects[auras[0]].attachedTo; got != hosts[0] {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left in the original is attached to %d, want %d: the original's host leaving was seen by the clone", got, hosts[0])
 	}
+}
+
+// TestCloneSharesNoMemoryWithItsOriginal checks #104: a clone of a game shares no slice, map or pointer with it, field by field and into what they hold,
+// but the memory nothing changes in place, which both reach through the fields sharedByClones names, and what isn't the game's state (outsideTheGame);
+// so that what one game changes in place the other doesn't see. Neither does the game its journal keeps, the other copy [Game.copyTo] makes. A three-player Commander game is cloned after each act and at each choice, in states that have every other such field hold memory:
+// a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
+// Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
+// in which Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
+func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
+	t.Parallel()
+
+	chooser := &cloningChooser{fields: map[string]bool{}}
+	g := mustCloningGame(t, chooser)
+	compare := func(when string) { chooser.compare(g, when) }
+	cast := func(p PlayerID, name string, choices CastChoices, mana ...Color) {
+		t.Helper()
+		id := PutInHand(g, p, name)[0]
+		for _, c := range mana {
+			AddMana(g, p, c)
+		}
+		if err := g.CastSpell(p, id, choices); err != nil {
+			t.Fatalf("CastSpell(%d, %s, %+v) returned unexpected error: %v", p, name, choices, err)
+		}
+		compare(name + " on the stack")
+		for len(g.stack) > 0 {
+			g.PassPriority()
+		}
+		compare(name + " resolved")
+	}
+
+	grenzo := PutCommanderOntoBattlefield(g, 0, 0)
+	PutOntoBattlefield(g, 0, "Archangel Avacyn")
+	PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	controlled, blocker, stolen := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Hill Giant")
+	PutOntoBattlefield(g, 1, "Giant Spider")
+	ExilePermanent(g, PutOntoBattlefield(g, 0, "Voidwing Hybrid"))
+	ExilePermanent(g, PutOntoBattlefield(g, 0, "Chameleon, Master of Disguise"))
+	elves, exiled := PutOntoBattlefield(g, 2, "Llanowar Elves"), g.Exile()
+	Simultaneously(g, func() { // Chameleon's choice of what to copy is made with the batch open, after the Elves left and the Hybrid returned
+		ExilePermanent(g, elves)
+		for _, id := range exiled {
+			ReturnFromExile(g, id)
+		}
+	})
+	compare("the batch closed")
+
+	cast(0, "Control Magic", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorBlue, ColorBlue, ColorBlue, ColorBlue)
+	cast(0, "Act of Treason", CastChoices{Targets: [][]Target{{{Object: stolen}}}}, ColorRed, ColorRed, ColorRed)
+	cast(0, "Toxic Deluge", CastChoices{X: 1}, ColorBlack, ColorBlack, ColorBlack) // the Cutthroats and the Hybrid die
+	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
+	PutCounters(g, knight, CounterKindFlying, 1) // which Brokers Confluence proliferates twice
+
+	for g.step != StepDeclareAttackers {
+		g.PassPriority()
+	}
+	compare("declaring attackers")
+	if err := g.DeclareAttackers(0, []Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1}, {Attacker: stolen, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
+	for g.step != StepDeclareBlockers {
+		g.PassPriority()
+	}
+	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
+		var blocks []Block
+		if p == 1 {
+			blocks = []Block{{Blocker: blocker, Attacker: stolen}}
+		}
+		if err := g.DeclareBlockers(p, blocks); err != nil {
+			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
+		}
+	}
+	cast(0, "Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]Target{{{Object: blocker}}}}, ColorWhite, ColorBlue, ColorGreen, ColorGreen, ColorGreen)
+	for g.step != StepPostcombatMain {
+		g.PassPriority()
+		compare(g.step.String())
+	}
+	cast(0, "Swords to Plowshares", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorWhite)
+
+	reported := map[string]bool{}
+	for _, c := range chooser.compared {
+		for _, s := range c.shared {
+			if !reported[s.field] {
+				reported[s.field] = true
+				t.Errorf("%s: %s", c.when, s)
+			}
+		}
+	}
+	for _, field := range slices.Sorted(maps.Keys(chooser.fields)) {
+		if !chooser.fields[field] {
+			t.Errorf("%s holds no memory in any game the test clones, want it to in one: play to a state that fills it", field)
+		}
+	}
+	for _, field := range slices.Sorted(maps.Keys(outsideTheGame)) {
+		if _, ok := chooser.fields[field]; !ok {
+			t.Errorf("outsideTheGame lists %s, which no game the test clones reaches", field)
+		}
+	}
+	for _, field := range slices.Sorted(maps.Keys(sharedByClones)) {
+		if _, ok := chooser.fields[field]; !ok {
+			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
+		}
+	}
+}
+
+// mustCloningGame returns a three-player Commander game in player 0's first precombat main phase, in which the players choose with the chooser,
+// and its caches and fast paths are checked at each read and its acts done again, what the checks tell failing the test.
+func mustCloningGame(t *testing.T, chooser Chooser) *Game {
+	t.Helper()
+
+	catalog, err := NewCatalog(cards.All()...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	checks := Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
+	cfg := Config{Format: FormatCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
+	library := []string{"Island", "Island", "Island", "Island", "Island"}
+	decks := []Deck{
+		{Commanders: []string{"Grenzo, Havoc Raiser"}, Library: library},
+		{Commanders: []string{"Tekuthal, Inquiry Dominus"}, Library: library},
+		{Commanders: []string{"Atraxa, Praetors' Voice"}, Library: library},
+	}
+	g, err := NewGameWithoutOpeningHands(cfg, decks)
+	if err != nil {
+		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
+	}
+	for g.step != StepPrecombatMain {
+		g.PassPriority()
+	}
+	return g
+}
+
+// outsideTheGame names the fields, as "type.field", whose memory isn't the game's state, each with why: the walk of [TestCloneSharesNoMemoryWithItsOriginal] doesn't enter them.
+var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
+	"engine.Game.catalog": "the cards the decks can name, which never change",
+	"engine.Game.chooser": "it holds no mutable state that affects its answers ([Chooser])",
+	"engine.Game.journal": "the game kept, lent to the clone, which keep replaces from then on, and the acts and answers, clipped so that an append copies them ([journal.lend]); " +
+		"the test compares the game kept with the game itself",
+}
+
+// sharedByClones names the fields, as "type.field", whose memory a game shares with its clones on purpose ([Game.Clone]), each with why:
+// nothing changes it in place once it is made, so that a change makes new memory. The walk of [TestCloneSharesNoMemoryWithItsOriginal] marks what they reach as shared,
+// which a copy may reach too, but which reaches none of the memory a game doesn't share.
+var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
+	"engine.Game.waiting":  "the choice waited for, which nothing changes",
+	"engine.Game.diverged": "why doing the acts again didn't come to what they came to, an error nothing changes, which a copy doesn't keep ([Game.copyTo])",
+	"engine.Game.before":   "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([Game.beforeEvent])",
+	// The game's derived data, from the layers.
+	"engine.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([derived])",
+	// The cards' data, and what their abilities and resolutions made of it.
+	"engine.card.entry":                      "the card's entry in the catalog, or the one a token was created with, which nothing changes",
+	"engine.objectState.becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
+	"engine.objectState.copiedFace":          "the face the permanent copied as it entered, made then ([Game.copiedFace])",
+	"engine.object.ability":                  "what an ability on the stack is, read-only ([object])",
+	"engine.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
+	"engine.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",
+	"engine.object.triggering":               "what the triggering determined, as it triggered",
+	"engine.TriggeredAbility.triggering":     "what the triggering determined, as it triggered",
+	"engine.castRecord.modes":                "chosen as the spell was cast, read-only then ([castRecord])",
+	"engine.castRecord.targets":              "chosen as the spell was cast, read-only then ([castRecord])",
+	"engine.castRecord.paid":                 "chosen as the spell was cast, read-only then ([castRecord])",
+	"engine.castRecord.replacements":         "of the permission the spell was cast through, read-only then ([castRecord])",
+	"engine.spellCast.spell":                 "what the spell was as it became cast",
+	"engine.effect.objects":                  "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"engine.effect.parts":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"engine.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"engine.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	// What changes replaces.
+	"engine.object.lastKnown":     "nothing changes it once it is taken ([object])",
+	"engine.object.keywordStamps": "a change replaces the slice ([Game.Clone])",
+	"model.Counters.s":            "a change returns a new value ([model.Counters])",
+}
+
+// cloningChooser makes each choice as [DefaultChooser] does, once it has compared the game with a clone of it, as the game is then.
+type cloningChooser struct {
+	compared []comparison
+	// fields are the slice, map, pointer and interface fields the walks of the games compared met outside shared memory, and those of outsideTheGame and sharedByClones,
+	// as "type.field": true for one that held memory in one of the games, and for one listed.
+	fields map[string]bool
+}
+
+// comparison is what a game shared with its clone, and with the game its journal keeps, at a time.
+type comparison struct {
+	when   string
+	shared []sharing
+}
+
+func (c *cloningChooser) Choose(g *Game, choice Choice) (chosen []int, now bool) {
+	c.compare(g, fmt.Sprintf("choosing for %+v", choice.Purpose))
+	return DefaultChooser{}.Choose(g, choice)
+}
+
+// compare compares the game with a clone of it, and with the game its journal keeps, if it keeps one.
+// The game is cloned first, so that what cloning makes in it is walked too.
+func (c *cloningChooser) compare(g *Game, when string) {
+	clone := walkMemory(g.Clone(), map[string]bool{})
+	game := walkMemory(g, c.fields)
+	shared := game.sharedWith(clone, "clone")
+	if j := g.journal.kept; j != nil {
+		shared = append(shared, game.sharedWith(walkMemory(&j.game, map[string]bool{}), "kept game")...)
+	}
+	c.compared = append(c.compared, comparison{when: when, shared: shared})
+}
+
+// memory is the memory a game reaches through its slices, maps and pointers, field by field: each block of it, in the order the walk reached them, with where.
+// What it reaches through a field of sharedByClones is marked shared, as the game's copies may reach it too; it doesn't enter the fields of outsideTheGame.
+type memory struct {
+	blocks []block
+	seen   map[seenBlock]bool
+	fields map[string]bool // see [cloningChooser]
+}
+
+// seenBlock is a value walked through a pointer, which is walked once as shared and once as the game's own.
+type seenBlock struct {
+	seenPointer
+
+	shared bool
+}
+
+// block is a block of memory: what a pointer points at, the backing array of a slice up to its capacity, or a map's header.
+type block struct {
+	start, end uintptr
+	path       string // where the game reaches it
+	field      string // the field, as "type.field", it is reached through last
+	shared     bool   // whether it is reached through a field of sharedByClones
+}
+
+// walkMemory returns the memory the game reaches, noting the fields it walks in fields.
+func walkMemory(g *Game, fields map[string]bool) *memory {
+	m := &memory{seen: map[seenBlock]bool{}, fields: fields}
+	m.walk(reflect.ValueOf(g).Elem(), "", "", false)
+	return m
+}
+
+// walk walks v, a value of the game at the path, reached through the field, and through a field of sharedByClones if shared.
+// A zero value holds no memory. A func is code: a closure of the game captures nothing that varies between resolutions ([effect]).
+func (m *memory) walk(v reflect.Value, path, field string, shared bool) {
+	if v.IsZero() {
+		return
+	}
+	switch v.Kind() { //nolint:exhaustive // the other kinds hold no memory of the game's
+	case reflect.Pointer:
+		m.add(v.UnsafePointer(), v.Type().Elem().Size(), path, field, shared)
+		if at := (seenBlock{seenPointer{v.UnsafePointer(), v.Type()}, shared}); !m.seen[at] {
+			m.seen[at] = true
+			m.walk(v.Elem(), path, field, shared)
+		}
+	case reflect.Slice:
+		m.add(v.UnsafePointer(), uintptr(v.Cap())*v.Type().Elem().Size(), path, field, shared)
+		for i := range v.Len() {
+			m.walk(v.Index(i), path+"["+strconv.Itoa(i)+"]", field, shared)
+		}
+	case reflect.Map:
+		m.add(v.UnsafePointer(), 1, path, field, shared)
+		for k, e := range v.Seq2() {
+			m.walk(k, path+"[key]", field, shared)
+			m.walk(e, path+"["+fmt.Sprint(k)+"]", field, shared)
+		}
+	case reflect.Array:
+		for i := range v.Len() {
+			m.walk(v.Index(i), path+"["+strconv.Itoa(i)+"]", field, shared)
+		}
+	case reflect.Interface:
+		m.walk(v.Elem(), path, field, shared)
+	case reflect.Struct:
+		for i := range v.NumField() {
+			f := v.Type().Field(i)
+			key := v.Type().String() + "." + f.Name
+			fv := v.Field(i)
+			_, listed := sharedByClones[key]
+			_, outside := outsideTheGame[key]
+			switch {
+			case outside:
+				m.fields[key] = true
+				continue
+			case listed:
+				m.fields[key] = true
+			case !shared: // a field inside shared memory is shared too, whatever it holds
+				switch fv.Kind() { //nolint:exhaustive // the kinds that hold memory
+				case reflect.Pointer, reflect.Slice, reflect.Map, reflect.Interface:
+					m.fields[key] = m.fields[key] || !fv.IsZero() && (fv.Kind() != reflect.Slice || fv.Cap() > 0)
+				}
+			}
+			m.walk(fv, path+"."+f.Name, key, shared || listed)
+		}
+	}
+}
+
+// add notes the block of the size at the address.
+func (m *memory) add(at unsafe.Pointer, size uintptr, path, field string, shared bool) {
+	if size > 0 {
+		m.blocks = append(m.blocks, block{start: uintptr(at), end: uintptr(at) + size, path: path, field: field, shared: shared})
+	}
+}
+
+// sharedWith returns where the other game, of the kind, reaches memory this one reaches too, unless both reach it as shared:
+// the first block of each overlap, the blocks walked inside it left out.
+func (m *memory) sharedWith(other *memory, kind string) []sharing {
+	sorted := slices.SortedFunc(slices.Values(m.blocks), func(a, b block) int { return cmp.Compare(a.start, b.start) })
+	ends := make([]uintptr, len(sorted)) // the furthest end of the blocks up to each
+	var end uintptr
+	for i, b := range sorted {
+		end = max(end, b.end)
+		ends[i] = end
+	}
+	var shared []sharing
+	var in *block // the last block of the other game found shared
+	for _, b := range other.blocks {
+		if in != nil && inside(b.path, in.path) {
+			continue
+		}
+		i, _ := slices.BinarySearchFunc(sorted, b.end, func(s block, end uintptr) int { return cmp.Compare(s.start, end) })
+		for i--; i >= 0 && ends[i] > b.start; i-- {
+			if s := sorted[i]; s.end > b.start && (!s.shared || !b.shared) {
+				shared = append(shared, sharing{kind: kind, field: b.field, path: b.path, with: s.path})
+				in = &b
+				break
+			}
+		}
+	}
+	return shared
+}
+
+// inside reports whether the path is the outer one or a path in it.
+func inside(path, outer string) bool {
+	rest, ok := strings.CutPrefix(path, outer)
+	return ok && (rest == "" || rest[0] == '.' || rest[0] == '[')
+}
+
+// sharing is memory a game and a copy of it both reach.
+type sharing struct {
+	kind  string // the copy's: a clone, or the game the journal keeps
+	field string // the field the copy reaches it through, as "type.field"
+	path  string // where the copy reaches it
+	with  string // where the game does
+}
+
+func (s sharing) String() string {
+	return fmt.Sprintf("the %s's %s shares memory with the game's %s", s.kind, s.field+" at "+s.path, s.with)
 }

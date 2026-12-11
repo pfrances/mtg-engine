@@ -219,10 +219,10 @@ func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
 	return nil
 }
 
-// Clone returns a copy of the game that shares nothing with it but the catalog, which never changes, and the chooser:
+// Clone returns a copy of the game that shares with it the catalog, which never changes, and the chooser, and otherwise only memory neither game changes in place once it is made:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
-// Both also share the slices nothing changes in place: the effects', and the counters of the objects and players ([model.Counters]) with their keyword counters' timestamps ([stamped]),
-// which a change replaces.
+// That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([stamped]),
+// which a change replaces, the choice waited for, the battlefield before the batch of events being recorded, the table the layers deduced, and the game the journal keeps.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
 // A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Waiting]).
 func (g *Game) Clone() *Game {
