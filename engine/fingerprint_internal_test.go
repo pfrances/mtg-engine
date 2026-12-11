@@ -25,7 +25,7 @@ import (
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield phasedOut stack exile combat events simultaneousDepth before leftHosts " +
 		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -lastKnownFree -derived unsettled controlledByEffects " +
-		"castThisTurn -chooser pcg -rng -unreplayable -actsKept -journal -checks waiting -acting -stopping -diverged resolving",
+		"castThisTurn -chooser pcg -rng -driver -checks waiting resolving",
 	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",
 	"model.Counters":             "s",

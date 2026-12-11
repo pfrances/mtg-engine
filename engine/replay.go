@@ -72,41 +72,30 @@ func (j *journal) lend() journal {
 	return journal{kept: j.kept, acts: slices.Clip(j.acts), answers: slices.Clip(j.answers), next: j.next}
 }
 
-// act does the act: every exported method that changes the game does what it does through it.
-// An act that isn't possible, which returns an error, has changed nothing.
-func (g *Game) act(do act) error {
-	switch {
-	case g.acting || g.waiting != nil:
-		return ErrWaiting
-	case g.unreplayable:
-		g.journal = journal{}
-		if err := g.run(do); err != nil {
-			return err
-		}
-		g.checkAct()
-		return nil
-	}
-	j := &g.journal
-	if j.kept == nil || len(j.acts) >= g.actsKept {
-		j.keep(g)
-	}
-	acts, answers := len(j.acts), len(j.answers)
-	j.acts, j.next = append(j.acts, do), answers
-	if err := g.run(do); err != nil {
-		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
-		return err
-	}
-	g.checkAct()
-	return nil
+// driver runs the game's acts, unwinding one that stops for a choice, and holds what doing them again takes: the journal, how the game keeps itself,
+// the act being done, and why doing them again came to something else. It is what the game is made of to be played, not what it has come to.
+type driver struct {
+	journal journal
+	// unreplayable reports whether the game keeps nothing to do its acts again from; see [Config.Unreplayable]. If it doesn't, it keeps itself every actsKept acts.
+	unreplayable bool
+	actsKept     int
+	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
+	acting, stopping bool
+	diverged         error
 }
 
-// run does the act, or stops in the middle of it if the game waits for a choice, see [Game.stop].
-func (g *Game) run(do act) error {
-	g.acting = true
+// forCopy returns the driver for a copy of the game: how it is played, without a journal, an act being done, or a divergence.
+func (d *driver) forCopy() driver {
+	return driver{unreplayable: d.unreplayable, actsKept: d.actsKept}
+}
+
+// run does the act to the game, or stops in the middle of it if the game waits for a choice, see [driver.stop]. d is the game's own driver, &g.driver.
+func (d *driver) run(g *Game, do act) error {
+	d.acting = true
 	defer func() {
-		g.acting = false
-		if g.stopping {
-			g.stopping = false
+		d.acting = false
+		if d.stopping {
+			d.stopping = false
 			_ = recover() // from what stop panics with
 		}
 	}()
@@ -114,20 +103,48 @@ func (g *Game) run(do act) error {
 }
 
 // stop unwinds the act being done, which run ends.
-func (g *Game) stop() {
-	g.stopping = true
+func (d *driver) stop() {
+	d.stopping = true
 	panic("unwinding an act") //nolint:forbidigo // not a failure: run recovers it, and nothing else unwinds code of the cards that waits for a choice
+}
+
+// act does the act: every exported method that changes the game does what it does through it.
+// An act that isn't possible, which returns an error, has changed nothing.
+func (g *Game) act(do act) error {
+	switch {
+	case g.driver.acting || g.waiting != nil:
+		return ErrWaiting
+	case g.driver.unreplayable:
+		g.driver.journal = journal{}
+		if err := g.driver.run(g, do); err != nil {
+			return err
+		}
+		g.checkAct()
+		return nil
+	}
+	j := &g.driver.journal
+	if j.kept == nil || len(j.acts) >= g.driver.actsKept {
+		j.keep(g)
+	}
+	acts, answers := len(j.acts), len(j.answers)
+	j.acts, j.next = append(j.acts, do), answers
+	if err := g.driver.run(g, do); err != nil {
+		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
+		return err
+	}
+	g.checkAct()
+	return nil
 }
 
 // ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
 // If the chooser doesn't choose now, the game waits, if it can.
 func (g *Game) ask(c Choice) []int {
-	j := &g.journal
+	j := &g.driver.journal
 	if j.next < len(j.answers) {
 		a := &j.answers[j.next]
 		if !a.choice.is(&c) {
-			g.diverged = fmt.Errorf("choice %+v instead of %+v: %w", c, a.choice, ErrNotDeterministic)
-			g.stop()
+			g.driver.diverged = fmt.Errorf("choice %+v instead of %+v: %w", c, a.choice, ErrNotDeterministic)
+			g.driver.stop()
 		}
 		j.next++
 		return a.chosen
@@ -136,8 +153,8 @@ func (g *Game) ask(c Choice) []int {
 	asked := c
 	asked.Options = slices.Clone(c.Options)
 	chosen, now := g.chooser.Choose(g, asked)
-	if !now && g.acting && j.kept != nil && !g.unreplayable {
-		g.stop()
+	if !now && g.driver.acting && j.kept != nil && !g.driver.unreplayable {
+		g.driver.stop()
 	}
 	g.waiting = nil
 	if now && g.legalAnswer(&c, chosen) {
@@ -145,7 +162,7 @@ func (g *Game) ask(c Choice) []int {
 	} else {
 		chosen, _ = DefaultChooser{}.Choose(g, c)
 	}
-	if g.acting && j.kept != nil {
+	if g.driver.acting && j.kept != nil {
 		j.answers = append(j.answers, answer{c, chosen})
 		j.next++
 	}
@@ -167,22 +184,22 @@ func (g *Game) Waiting() (c Choice, ok bool) {
 // It returns [ErrNotDeterministic] if that can't be done because of a card; the game then can't go on.
 // It also returns the refusal of the act answered, if the choices made in it make it one, as the act would have returned it had they been made at once: the act changed nothing, and the game doesn't wait.
 func (g *Game) Answer(chosen []int) error {
-	j := g.journal
-	if g.waiting == nil || g.acting || j.kept == nil {
+	j := g.driver.journal
+	if g.waiting == nil || g.driver.acting || j.kept == nil {
 		return ErrNoChoice
 	}
 	if !g.legalAnswer(g.waiting, chosen) {
 		return ErrIllegalChoice
 	}
-	waited, unreplayable := g.waiting, g.unreplayable
+	waited, played := g.waiting, g.driver.forCopy() // how the game is played, its own and not the game kept's
 	j.kept.game.copyTo(g)
-	g.unreplayable = unreplayable
-	g.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
+	g.driver = played
+	g.driver.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
 	if err := g.redo(); err != nil {
 		if !errors.Is(err, ErrNotDeterministic) {
 			return err // the act answered is refused, as it would have been had the choices been made at once: it changed nothing, and the game doesn't wait
 		}
-		g.journal, g.waiting = j, waited
+		g.driver.journal, g.waiting = j, waited
 		return err
 	}
 	g.checkAct()
@@ -202,13 +219,13 @@ func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 // The last act is the one answered: if it is refused, it is dropped from the journal with its answers, and its refusal is returned as it is, not as [ErrNotDeterministic].
 // The limit: a card whose act, done again, diverges only by being refused as the last act is, is reported as that refusal, not as not deterministic.
 func (g *Game) redo() error {
-	j := &g.journal
+	j := &g.driver.journal
 	for i, do := range j.acts {
 		answered, first := len(j.answers), j.next
-		err := g.run(do)
+		err := g.driver.run(g, do)
 		switch {
-		case g.diverged != nil:
-			return g.diverged
+		case g.driver.diverged != nil:
+			return g.driver.diverged
 		case err != nil && i == len(j.acts)-1:
 			j.acts, j.answers, j.next = j.acts[:i:i], j.answers[:first:first], first // the act answered is refused after the choices made in it: it is out of the journal, with its answers, as [Game.act] has it for one refused at once
 			return err
@@ -227,8 +244,8 @@ func (g *Game) redo() error {
 // SetUnreplayable has the game, from then on, keep nothing to do its acts again from or not, as [Config.Unreplayable] does as it starts: a clone played out needs nothing kept.
 // A choice the game waits for can still be answered, but the choices after it are all made at once. While it keeps nothing, [Checks.Replay] checks nothing.
 func (g *Game) SetUnreplayable(unreplayable bool) {
-	g.unreplayable = unreplayable
+	g.driver.unreplayable = unreplayable
 	if unreplayable && g.waiting == nil {
-		g.journal = journal{}
+		g.driver.journal = journal{}
 	}
 }

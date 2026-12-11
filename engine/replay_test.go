@@ -250,7 +250,8 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 	}
 }
 
-// TestUnreplayableGameCantWait checks that a game that keeps nothing to go on from makes its choices at once, and that a clone made during one says it can't go on rather than go wrong.
+// TestUnreplayableGameCantWait checks that a game that keeps nothing to go on from makes its choices at once, as does a clone made between its acts,
+// and that a clone made during one says it can't go on rather than go wrong.
 func TestUnreplayableGameCantWait(t *testing.T) {
 	t.Parallel()
 
@@ -265,6 +266,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	between := g.Clone()
 	mustCastWith(t, g, 0, "Gamble", engine.CastChoices{})
 	passAll(g)
 
@@ -273,6 +275,11 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	}
 	if err := clone.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
 		t.Errorf("Answer() in a clone made during a choice: error = %v, want %v", err, engine.ErrNoChoice)
+	}
+	mustCastWith(t, between, 0, "Gamble", engine.CastChoices{})
+	passAll(between)
+	if _, ok := between.Waiting(); ok {
+		t.Error("Waiting() in a clone made between acts = true, want false")
 	}
 }
 

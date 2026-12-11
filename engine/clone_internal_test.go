@@ -61,6 +61,79 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 	}
 }
 
+// TestGameKeptKeepsNoJournal checks #104: the game a journal keeps, a copy of the game ([Game.copyTo]), keeps no journal of its own,
+// which would hold the game kept before it, and so every game kept since the game began, as long as the game is played.
+func TestGameKeptKeepsNoJournal(t *testing.T) {
+	t.Parallel()
+
+	g := mustFingerprintedGame(t)
+	for range 2 * actsKept { // kept again at least once, from a game that kept one already
+		g.PassPriority()
+		g.Clone() // which lends the game kept, so that keeping again keeps another
+	}
+
+	kept := g.driver.journal.kept
+	if kept == nil {
+		t.Fatal("the game keeps nothing after its acts, want the game as it was some acts ago")
+	}
+	if got := kept.game.driver.journal.kept; got != nil {
+		t.Errorf("the game kept keeps a game of its own, %p, want none", got)
+	}
+}
+
+// TestCloneKeepsItselfAsOftenAsItsOriginal checks #104: a clone keeps itself every so many acts, as the game it was made of does ([Game.copyTo]), not at each act.
+func TestCloneKeepsItselfAsOftenAsItsOriginal(t *testing.T) {
+	t.Parallel()
+
+	g := mustFingerprintedGame(t)
+	KeepEvery(g, 100)
+	g.PassPriority()
+	clone := g.Clone()
+	kept := clone.driver.journal.kept
+
+	clone.PassPriority()
+	clone.PassPriority()
+
+	if got := clone.driver.journal.kept; got != kept {
+		t.Errorf("the clone keeps %p after two acts, want %p, the game it was made with, as it keeps itself every 100 acts", got, kept)
+	}
+}
+
+// TestAnsweredGameKeepsItselfAsBefore checks #104: answering a choice, which does the acts again from the game kept, leaves the game keeping itself as often as it did, not as the game kept did.
+func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
+	t.Parallel()
+
+	catalog, err := NewCatalog(cards.All()...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	library := slices.Repeat([]string{"Island"}, 10)
+	g, err := NewGame(Config{Format: FormatNoCommander, Catalog: catalog, Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
+	if err != nil {
+		t.Fatalf("NewGame() returned unexpected error: %v", err)
+	}
+	KeepEvery(g, 100) // once the game kept, which keeps itself every actsKept acts, waits for the mulligans
+	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
+		chosen, _ := DefaultChooser{}.Choose(g, c)
+		if err := g.Answer(chosen); err != nil {
+			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
+		}
+	}
+
+	for range actsKept {
+		g.PassPriority()
+	}
+
+	if got := len(g.driver.journal.acts); got <= actsKept {
+		t.Errorf("the game was kept again %d acts ago, want it kept every 100 acts as it was before the choice was answered", got)
+	}
+}
+
+// waitingChooser has the game wait for every choice.
+type waitingChooser struct{}
+
+func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
+
 // TestCloneSharesNoMemoryWithItsOriginal checks #104: a clone of a game shares no slice, map or pointer with it, field by field and into what they hold,
 // but the memory nothing changes in place, which both reach through the fields sharedByClones names, and what isn't the game's state (outsideTheGame);
 // so that what one game changes in place the other doesn't see. Neither does the game its journal keeps, the other copy [Game.copyTo] makes. A three-player Commander game is cloned after each act and at each choice, in states that have every other such field hold memory:
@@ -195,17 +268,16 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game.catalog": "the cards the decks can name, which never change",
 	"engine.Game.chooser": "it holds no mutable state that affects its answers ([Chooser])",
-	"engine.Game.journal": "the game kept, lent to the clone, which keep replaces from then on, and the acts and answers, clipped so that an append copies them ([journal.lend]); " +
-		"the test compares the game kept with the game itself",
+	"engine.Game.driver": "the replay driver, not the game's state: its journal's game kept is lent to the clone, which keep replaces from then on, and its acts and answers are clipped " +
+		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy doesn't keep why doing the acts again diverged ([driver.forCopy])",
 }
 
 // sharedByClones names the fields, as "type.field", whose memory a game shares with its clones on purpose ([Game.Clone]), each with why:
 // nothing changes it in place once it is made, so that a change makes new memory. The walk of [TestCloneSharesNoMemoryWithItsOriginal] marks what they reach as shared,
 // which a copy may reach too, but which reaches none of the memory a game doesn't share.
 var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game.waiting":  "the choice waited for, which nothing changes",
-	"engine.Game.diverged": "why doing the acts again didn't come to what they came to, an error nothing changes, which a copy doesn't keep ([Game.copyTo])",
-	"engine.Game.before":   "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([Game.beforeEvent])",
+	"engine.Game.waiting": "the choice waited for, which nothing changes",
+	"engine.Game.before":  "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([Game.beforeEvent])",
 	// The game's derived data, from the layers.
 	"engine.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([derived])",
 	// The cards' data, and what their abilities and resolutions made of it.
@@ -257,7 +329,7 @@ func (c *cloningChooser) compare(g *Game, when string) {
 	clone := walkMemory(g.Clone(), map[string]bool{})
 	game := walkMemory(g, c.fields)
 	shared := game.sharedWith(clone, "clone")
-	if j := g.journal.kept; j != nil {
+	if j := g.driver.journal.kept; j != nil {
 		shared = append(shared, game.sharedWith(walkMemory(&j.game, map[string]bool{}), "kept game")...)
 	}
 	c.compared = append(c.compared, comparison{when: when, shared: shared})
