@@ -18,7 +18,7 @@ var ErrCommanderNotYetSupported = errors.New("the engine doesn't support this co
 // ErrNoFormat is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a [Format] that isn't one of the constants.
 var ErrNoFormat = errors.New("a game needs a format")
 
-// ErrCommandersNotAllowed is returned by NewGame and [CheckCommanders] for a commander in a game without commanders.
+// ErrCommandersNotAllowed is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a commander in a game without commanders.
 var ErrCommandersNotAllowed = errors.New("a game of this format has no commanders")
 
 // ErrWrongCommanderCount is the [CommanderError.Err] of a player of a Commander or Brawl game who has no commander (903.3, 903.12c), or more than two (702.124g).

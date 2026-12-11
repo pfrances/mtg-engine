@@ -3,6 +3,8 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 
 	"mtg-engine/model"
 )
@@ -43,6 +45,20 @@ type PlayerStart struct {
 	Graveyard []string
 	// Exile names the cards the player owns in exile, face up (406.3), in the order they were exiled. [Game.Exile] lists each player's in turn.
 	Exile []string
+	// Commanders are the player's commanders (903.3), which the format must allow, as [CheckCommanders] says.
+	Commanders []Commander
+}
+
+// Commander is a commander of a player of a [Start] (903.3). It is the card with that name the player owns, wherever the start lists it, which can be only one place,
+// or the command zone if the start lists it nowhere (903.6). The commanders put there are the game's last objects, by player in turn order.
+// A commander in a graveyard or in exile is one its owner chose to leave there (903.9a): state-based actions have been checked since it was put there.
+type Commander struct {
+	// Card names the commander's card.
+	Card string
+	// Casts is how many times its owner has cast it from the command zone this game, 0 or more, which the commander tax counts (903.8).
+	Casts int
+	// CombatDamage is the combat damage it has dealt each player over the course of the game (903.10a), 0 or more, by player.
+	CombatDamage map[PlayerID]int
 }
 
 // Permanent is a permanent of a [Start] (110.1): a card or a token on the battlefield, with its status (110.5) and what is marked on it.
@@ -93,6 +109,7 @@ type Permanent struct {
 // The game may already be waiting for a choice ([Game.Waiting]), or be over. The start's objects are new objects (400.7), whose IDs follow the order [Start] gives.
 // It returns [ErrTooFewPlayers] for fewer than two players, then the errors [NewGame] returns for the configuration, [ErrNoFormat] and those of its checks, before the start's other errors:
 // an error for a start whose fields break their own docs, wrapping [ErrUnknownCard] where it applies.
+// For a player's commanders, it returns what [CheckCommanders] does.
 func NewGameAt(cfg Config, s Start) (*Game, error) {
 	g, err := newGameAt(cfg, s)
 	if err != nil {
@@ -154,6 +171,13 @@ func (s Start) check() error {
 			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
 		}
 	}
+	for p, ps := range s.Players {
+		for _, c := range ps.Commanders {
+			if err := s.checkCommander(c); err != nil {
+				return fmt.Errorf("player %d: commander %s: %w", p, c.Card, err)
+			}
+		}
+	}
 	return nil
 }
 
@@ -164,6 +188,22 @@ func (s Start) checkHost(i int, perm Permanent) error {
 	}
 	if perm.AttachedTo != 0 && !perm.PhasedOut && s.permanent(perm.AttachedTo).PhasedOut {
 		return fmt.Errorf("phased in, attached to object %d, which is phased out: it phased out with it (702.26g)", perm.AttachedTo)
+	}
+	return nil
+}
+
+// checkCommander returns why the commander breaks the docs of its fields, nil if it doesn't, for what can be told without the catalog or the game.
+func (s Start) checkCommander(c Commander) error {
+	if c.Casts < 0 {
+		return fmt.Errorf("cast %d times: a count is 0 or more (903.8)", c.Casts)
+	}
+	for _, p := range slices.Sorted(maps.Keys(c.CombatDamage)) {
+		switch n := c.CombatDamage[p]; {
+		case !s.isPlayer(p):
+			return fmt.Errorf("combat damage to player %d: no such player", p)
+		case n < 0:
+			return fmt.Errorf("combat damage %d to player %d: damage dealt is 0 or more (903.10a)", n, p)
+		}
 	}
 	return nil
 }
@@ -217,7 +257,61 @@ func putStart(g *Game, s Start) error {
 			return fmt.Errorf("player %d: %w", p, err)
 		}
 	}
+	for p, ps := range s.Players {
+		if err := putCommanders(g, PlayerID(p), ps.Commanders); err != nil {
+			return fmt.Errorf("player %d: %w", p, err)
+		}
+	}
 	return nil
+}
+
+// putCommanders has the cards player p owns with the names of the commanders be their commanders (903.3), once the format allows them ([CheckCommanders]):
+// each the card the start lists, or else a new one in their command zone (903.6), with the times it was cast from there (903.8), whether its owner left it in a graveyard
+// or exile (903.9a), and the combat damage it dealt each player (903.10a).
+func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
+	names := make([]string, len(commanders))
+	for i, c := range commanders {
+		names[i] = c.Card
+	}
+	if err := CheckCommanders(g.format, names, g.catalog); err != nil {
+		return err
+	}
+	for _, c := range commanders {
+		def, _ := g.catalog.lookup(c.Card) // CheckCommanders has checked that the catalog holds it (ADR 0001)
+		id, err := listedObject(g, p, def)
+		if err != nil {
+			return fmt.Errorf("commander %s: %w", c.Card, err)
+		}
+		if id == 0 {
+			id = g.putCard(g.newCard(def, p, true), zoneCommand, p)
+		}
+		o := &g.objects[id]
+		cd := &g.cards[o.card]
+		cd.commander, cd.commandZoneCasts = true, c.Casts
+		o.stayedOutOfCommandZone = o.zone == zoneGraveyard || o.zone == zoneExile
+		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
+			if n > 0 { // a game notes only a commander that dealt the player damage
+				g.players[q].addCommanderDamage(o.card, n)
+			}
+		}
+	}
+	return nil
+}
+
+// listedObject returns the object of the card of the definition that player p owns that the start has put in a zone, a token aside; 0 for none.
+// It returns an error for two, as a commander is one card (903.3).
+func listedObject(g *Game, p PlayerID, def *entry) (ObjectID, error) {
+	var found ObjectID
+	for id := range ObjectID(len(g.objects)) { // object 0 is of no card, whose entry is none
+		if c := &g.cards[g.objects[id].card]; c.entry != def || c.owner != p || c.token {
+			continue
+		}
+		if found != 0 {
+			return 0, errors.New("listed twice: a commander is one card (903.3)")
+		}
+		found = id
+	}
+	return found, nil
 }
 
 // putPermanent puts the permanent onto the battlefield, as a new object under the control of the player it entered under (110.2), then turns its back face up (613.7g)
