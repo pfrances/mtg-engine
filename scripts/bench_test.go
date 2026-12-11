@@ -22,7 +22,7 @@ type run struct {
 // benchOutput renders the runs as go test -bench -benchmem prints them, with the other metrics of BenchmarkGame around those bench.sh reads.
 func benchOutput(runs ...run) string {
 	var b strings.Builder
-	b.WriteString("goos: linux\ngoarch: amd64\npkg: mtg-engine/engine\n")
+	b.WriteString("goos: linux\ngoarch: amd64\npkg: mtg-engine/sim\n")
 	for _, r := range runs {
 		acts := ""
 		if r.acts != "" {
@@ -33,7 +33,7 @@ func benchOutput(runs ...run) string {
 			r.variant, acts, r.turns, r.allocs)
 		fmt.Fprintf(&b, "--- BENCH: BenchmarkGame/%s\n    bench_test.go:340: seed 0: the game refused: declaring blockers\n", r.variant)
 	}
-	b.WriteString("PASS\nok  \tmtg-engine/engine\t73.389s\n")
+	b.WriteString("PASS\nok  \tmtg-engine/sim\t73.389s\n")
 	return b.String()
 }
 
@@ -271,7 +271,7 @@ func TestBenchCompareOtherLines(t *testing.T) {
 		name string
 		tip  string
 	}{
-		{name: "a bare name line", tip: strings.Replace(base, "pkg: mtg-engine/engine\n", "pkg: mtg-engine/engine\nBenchmarkGame/no_clones\n", 1)},
+		{name: "a bare name line", tip: strings.Replace(base, "pkg: mtg-engine/sim\n", "pkg: mtg-engine/sim\nBenchmarkGame/no_clones\n", 1)},
 		{name: "a GOMAXPROCS suffix", tip: strings.ReplaceAll(base, "BenchmarkGame/no_clones \t", "BenchmarkGame/no_clones-8 \t")},
 	}
 	for _, tc := range tests {
@@ -343,7 +343,7 @@ func TestBenchRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const command = "test -run ^$ -bench ^BenchmarkGame$ -benchmem -benchtime 8x -cpu 1 -count 3 ./engine"
+	const command = "test -run ^$ -bench ^BenchmarkGame$ -benchmem -benchtime 8x -cpu 1 -count 3 ./sim"
 	tests := []struct {
 		name     string
 		args     []string

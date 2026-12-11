@@ -1,0 +1,86 @@
+package sim_test
+
+import (
+	"slices"
+	"sync"
+	"testing"
+
+	"mtg-engine/cards"
+	"mtg-engine/engine"
+)
+
+// sharedCatalog is the catalog of package cards, which every test's games share.
+var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
+
+// mustCatalog returns the catalog of package cards.
+func mustCatalog(tb testing.TB) *engine.Catalog {
+	tb.Helper()
+
+	catalog, err := sharedCatalog()
+	if err != nil {
+		tb.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	return catalog
+}
+
+// agentGame starts the game at the start, with the cards of package cards and every check: each act done again, the cards' data checked as their abilities create it,
+// and every cache and fast path computed again at each read, told to [testReport].
+func agentGame(t *testing.T, s engine.Start) *engine.Game {
+	t.Helper()
+
+	cfg := engine.Config{
+		Format: engine.FormatNoCommander, Catalog: mustCatalog(t),
+		Checks: engine.Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: testReport(t)},
+	}
+	g, err := engine.NewGameAt(cfg, s)
+	if err != nil {
+		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", s, err)
+	}
+	return g
+}
+
+// testReport returns a report of what a test game's checks tell that fails the test on the first thing told, as it is told: a stale cache read at each read would tell it thousands of times.
+// It is safe for the clones of the game, which share it.
+func testReport(tb testing.TB) func(error) {
+	tb.Helper()
+
+	var once sync.Once
+	return func(err error) {
+		once.Do(func() { tb.Errorf("a check of the game: %v", err) })
+	}
+}
+
+// agentStart returns the start of a four-player game on turn 5, player 0's, as the step begins, each player at 20 life with Islands to draw and an empty hand,
+// with the permanents on the battlefield: each under its owner's control since their turn began, so none is summoning sick.
+func agentStart(step engine.Step, battlefield ...engine.Permanent) engine.Start {
+	players := make([]engine.PlayerStart, 4)
+	for p := range players {
+		players[p] = engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island", "Island", "Island"}}
+	}
+	return engine.Start{Turn: 5, Active: 0, Step: step, Players: players, Battlefield: battlefield}
+}
+
+// owned returns the permanents of the cards, owned by player p, who controls them.
+func owned(p engine.PlayerID, names ...string) []engine.Permanent {
+	permanents := make([]engine.Permanent, len(names))
+	for i, name := range names {
+		permanents[i] = engine.Permanent{Card: name, Owner: p, EnteredUnder: p}
+	}
+	return permanents
+}
+
+// times returns the name n times.
+func times(n int, name string) []string { return slices.Repeat([]string{name}, n) }
+
+// castAction returns the action of player 0 that casts the card of their hand with the name, and stops the test unless it is payable.
+func castAction(t *testing.T, g *engine.Game, name string) engine.Action {
+	t.Helper()
+
+	for _, act := range g.Actions(0) {
+		if o, _ := g.Object(act.Object); act.Kind == engine.ActionKindCast && o.Name == name && act.Payable {
+			return act
+		}
+	}
+	t.Fatalf("Actions(0) = %+v, want a cast of %s that is payable", g.Actions(0), name)
+	return engine.Action{}
+}

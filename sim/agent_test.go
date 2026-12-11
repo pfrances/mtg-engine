@@ -1,0 +1,228 @@
+package sim_test
+
+import (
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+	"mtg-engine/sim"
+)
+
+// agentSeeds is how many seeds the tests of the agent's chances play a position under: each from a clone of the position, so that only the agent's choices differ.
+const agentSeeds = 40
+
+// playTurn has the agent of the seed play the game to the end of its turn, and returns what it did.
+func playTurn(t *testing.T, g *engine.Game, seed uint64) sim.Stats {
+	t.Helper()
+
+	var stats sim.Stats
+	if err := sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: g.Turn()}, &stats); err != nil {
+		t.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
+	}
+	return stats
+}
+
+// TestAgentRespondsToAnotherPlayersSpell checks that player 1, who has priority with another player's Grizzly Bears on the stack and holds a Counterspell they can pay for, responds
+// far more often than the one in so many times they would act at any other time they have priority (actAtInstantSpeed), as the policy has it (#199):
+// the turn played on from there gives them that one chance to respond.
+func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, "Forest", "Forest"), owned(1, "Island", "Island"))...)
+	s.Players[0].Hand = []string{"Grizzly Bears"}
+	s.Players[1].Hand = []string{"Counterspell"}
+	g := agentGame(t, s)
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
+	}
+	g.PassPriority()
+	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
+		t.Fatalf("PriorityPlayer() = %d, %t, want player 1 with priority", p, ok)
+	}
+
+	responded := 0
+	for seed := range uint64(agentSeeds) {
+		responded += playTurn(t, g.Clone(), seed).Responses
+	}
+	if responded <= agentSeeds/4 {
+		t.Errorf("responses of the agent over %d seeds = %d, want more than a quarter of them", agentSeeds, responded)
+	}
+}
+
+// TestAgentChoosesModesPastTheFirst checks that player 0, who holds Archmage's Charm and three Islands with no spell to counter on the stack, chooses its second mode, Target player draws two cards, in some games,
+// and its third, to gain control of a permanent with mana value 1 or less, in others, and that the game accepts what it chooses (#199).
+func TestAgentChoosesModesPastTheFirst(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(3, "Island")...), owned(1, "Llanowar Elves"))...)
+	s.Players[0].Hand = []string{"Archmage's Charm"}
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.Casts == 0 || total.RefusedCasts != 0 {
+		t.Errorf("casts over %d seeds = %d with %d refused, want some cast and none refused, refusing %v", agentSeeds, total.Casts, total.RefusedCasts, total.FirstRefusal)
+	}
+	if total.OtherModes == 0 {
+		t.Errorf("modes past the first over %d seeds = %d, want some", agentSeeds, total.OtherModes)
+	}
+}
+
+// TestAgentChoosesTargetsItCanPayFor checks that player 0, who casts Diplomatic Relations with three lands, listed payable at {2}{G}, targets another creature of player 1
+// rather than Charix, the Raging Isle, at which it would cost {4}{G}, and gives the cast up, with no refusal of the game counted, when Charix is the only one (#222).
+// The agent casts it once for each seed, as a turn played on would cast it again in each step.
+func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name      string
+		bears     bool // whether player 1 controls a creature besides Charix
+		wantCasts int
+		// The choices dropped as unpayable: at Charix, at most one a seed when the next targets the other creature, and every try when Charix is alone.
+		leastUnpayable, mostUnpayable int
+	}{
+		{name: "another_creature", bears: true, wantCasts: agentSeeds, leastUnpayable: 1, mostUnpayable: agentSeeds},
+		{name: "Charix_alone", wantCasts: 0, leastUnpayable: agentSeeds * sim.ChooseTries, mostUnpayable: agentSeeds * sim.ChooseTries},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			battlefield := slices.Concat(owned(0, "Grizzly Bears", "Forest", "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))
+			if tc.bears {
+				battlefield = append(battlefield, owned(1, "Grizzly Bears")...)
+			}
+			s := agentStart(engine.StepPrecombatMain, battlefield...)
+			s.Players[0].Hand = []string{"Diplomatic Relations"}
+			g := agentGame(t, s)
+			cast := castAction(t, g, "Diplomatic Relations")
+
+			var total sim.Stats
+			for seed := range uint64(agentSeeds) {
+				total.Add(sim.CastOnce(g.Clone(), seed, cast))
+			}
+			if total.Casts != tc.wantCasts || total.RefusedCasts != 0 {
+				t.Errorf("casts over %d seeds = %d with %d refused, want %d and none refused, refusing %v", agentSeeds, total.Casts, total.RefusedCasts, tc.wantCasts, total.FirstRefusal)
+			}
+			if n := total.UnpayableChoices; n < tc.leastUnpayable || n > tc.mostUnpayable {
+				t.Errorf("choices dropped as unpayable over %d seeds = %d, want %d to %d", agentSeeds, n, tc.leastUnpayable, tc.mostUnpayable)
+			}
+		})
+	}
+}
+
+// TestAgentMakesAsManyChoicesWhateverTheX checks that player 0, who casts Shatterskull Smashing, {X}{R}{R}, with two Mountains and six creatures at Charix, the Raging Isle, the only creature of player 1,
+// at which it costs {2} more whatever X, drops sim.ChooseTries choices in each game, the X it chose first counted among them, and casts nothing (#222).
+// The agent casts it once for each seed, as a turn played on would cast it again in each main phase.
+func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(6, "Grizzly Bears")...), owned(0, "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Shatterskull Smashing"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Shatterskull Smashing")
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+	}
+	if total.Casts != 0 || total.RefusedCasts != 0 || total.UnpayableChoices != agentSeeds*sim.ChooseTries {
+		t.Errorf("over %d seeds: casts = %d, refused = %d, choices dropped as unpayable = %d; want none cast, none refused and %d dropped",
+			agentSeeds, total.Casts, total.RefusedCasts, total.UnpayableChoices, agentSeeds*sim.ChooseTries)
+	}
+}
+
+// TestAgentChoosesALargerX checks that player 0, who has Toxic Deluge in hand with three Swamps and six creatures, casts it with an X above 0 in some games, and that the game accepts it (#199).
+func TestAgentChoosesALargerX(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Swamp"))...)...)
+	s.Players[0].Hand = []string{"Toxic Deluge"}
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedCasts != 0 || total.RefusedLargerX != 0 {
+		t.Errorf("casts refused over %d seeds = %d, with X above 0 = %d, want none, refusing %v", agentSeeds, total.RefusedCasts, total.RefusedLargerX, total.FirstRefusal)
+	}
+	if total.LargerX == 0 {
+		t.Errorf("casts with X above 0 over %d seeds = %d, want some", agentSeeds, total.LargerX)
+	}
+}
+
+// TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor checks that player 0, who has Stroke of Genius in hand with three Islands and six creatures, casts it in every game,
+// at X = 0 where the X it chose first is more than the Islands pay, with no refusal of the game counted (#222).
+// The agent casts it once for each seed, as a turn played on might not cast it in every game.
+func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Island"))...)...)
+	s.Players[0].Hand = []string{"Stroke of Genius"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Stroke of Genius")
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+	}
+	if total.Casts != agentSeeds || total.RefusedCasts != 0 || total.RefusedLargerX != 0 || total.LargerX != 0 {
+		t.Errorf("over %d seeds: casts = %d, refused = %d, with X above 0 = %d, refused with X above 0 = %d; want all cast at X = 0 and none refused",
+			agentSeeds, total.Casts, total.RefusedCasts, total.LargerX, total.RefusedLargerX)
+	}
+}
+
+// TestAgentAttacksAPlaneswalker checks that player 0, whose Grizzly Bears has been under their control since the turn began, attacks the Liliana, the Last Hope that player 1 controls
+// in some games and player 1 in others, and that the game accepts what it declares (#199).
+func TestAgentAttacksAPlaneswalker(t *testing.T) {
+	t.Parallel()
+
+	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 1, EnteredUnder: 1, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
+	g := agentGame(t, agentStart(engine.StepDeclareAttackers, engine.Permanent{Card: "Grizzly Bears"}, liliana))
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedAttacks != 0 {
+		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.RefusedAttacks, total.FirstRefusal)
+	}
+	if total.AttackersOnWalkers == 0 || total.AttackersOnWalkers >= total.Attackers {
+		t.Errorf("attackers on the planeswalker over %d seeds = %d of %d attackers, want some of them but not all", agentSeeds, total.AttackersOnWalkers, total.Attackers)
+	}
+}
+
+// TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn checks 302.6, 508.1a: on turn 5, player 0 takes player 1's Grenzo, Havoc Raiser, which player 1 has controlled since their turn,
+// with Control Magic, so it is summoning sick for player 0; the agent declares attackers with their Grizzly Bears alone, and the game refuses none of its declarations,
+// where seed 2005 of the daily simulation attacked with a Grenzo taken so.
+func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(1, "Grenzo, Havoc Raiser"), owned(0, "Grizzly Bears"), owned(0, times(4, "Island")...))...)
+	s.Players[0].Hand = []string{"Control Magic"}
+	g := agentGame(t, s)
+	grenzo := engine.ObjectID(1) // the first permanent of the start
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]engine.Target{{engine.TargetObject(grenzo)}}}); err != nil {
+		t.Fatalf("CastSpell(0, Control Magic at Grenzo) returned unexpected error: %v", err)
+	}
+	for g.Step() != engine.StepDeclareAttackers { // Control Magic resolves, then the players pass in the main phase and the beginning of combat
+		g.PassPriority()
+	}
+	if o, _ := g.Object(grenzo); o.Controller != 0 {
+		t.Fatalf("Object(Grenzo).Controller = %d, want player 0", o.Controller)
+	}
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedAttacks != 0 {
+		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.RefusedAttacks, total.FirstRefusal)
+	}
+	if total.Attackers == 0 {
+		t.Errorf("attackers over %d seeds = 0, want the Bears in some games", agentSeeds)
+	}
+}

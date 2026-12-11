@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// The titles of the faults of testdata/failures.json, recorded from `go test -json` on a test that fails as TestSimulatedGames does:
+// The titles of the faults of testdata/failures.json, recorded from `go test -json` on a test whose seeds fail as simulated games can:
 // seeds 3 and 7 panic on the same line but for the object and the powers, 5 diverges, 9 is unfinished, 12 stops on a fatal error of its setup, and 13 is unfinished and diverges.
 const (
 	panicTitle      = "Simulated game: panic: playing the game alone: the cached characteristics of object N (Serra Angel) are {power:N}, want {power:N}"
@@ -172,8 +172,8 @@ func TestPlan(t *testing.T) {
 		repro  string
 		line   string
 	}{
-		{0, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=3 go test -timeout 30m -run 'TestSimulatedGames/seed=3$' ./engine -v", "the cached characteristics of object 412 (Serra Angel)"},
-		{1, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=5 go test -timeout 30m -run 'TestSimulatedGames/seed=5$' ./engine -v", "came to another game than alone on turn 17"},
+		{0, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=3 go test -timeout 30m -run 'TestSimulatedGames/seed=3$' ./sim -v", "the cached characteristics of object 412 (Serra Angel)"},
+		{1, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=5 go test -timeout 30m -run 'TestSimulatedGames/seed=5$' ./sim -v", "came to another game than alone on turn 17"},
 	} {
 		body := actions[test.action].Body
 		for _, want := range []string{test.repro, test.line, runURL} {

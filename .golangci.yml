@@ -231,6 +231,13 @@ linters:
           deny:
             - pkg: mtg-engine/internal/cardtext
               desc: "Only the engine plays the compiled card: a card writes model, and a consumer reads the engine's public API. See docs/engine.md#packages"
+        # The simulation is a consumer of the engine, which the engine's tests don't depend on: docs/engine.md#packages.
+        "simulation importers":
+          files:
+            - "${base-path}/engine/**"
+          deny:
+            - pkg: mtg-engine/sim
+              desc: "The simulation is a consumer of the engine, which the engine's tests don't depend on. See docs/engine.md#packages"
 
     embeddedstructfieldcheck:
       # Checks that sync.Mutex and sync.RWMutex are not used as embedded fields.

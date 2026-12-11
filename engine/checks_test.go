@@ -61,30 +61,6 @@ func TestNewGameRefusesReplayOfAnUnreplayableGame(t *testing.T) {
 	}
 }
 
-// TestChecksDontChangeTheGame checks that a game played with every check comes to the same game as with none (#248): the checks observe the game, so that a checked test game
-// tells of the unchecked games consumers play. The regression game's first turns are played twice by the agent, waiting for each choice.
-func TestChecksDontChangeTheGame(t *testing.T) {
-	t.Parallel()
-
-	const seed, turns = 23, 6
-	play := func(checks engine.Checks) *engine.Game {
-		g := mustNewSimulatedGame(t, seed, regressionDecks[:], true, checks)
-		if err := newSimulation(seed, turns, 0).play(g); err != nil {
-			t.Fatalf("play() returned unexpected error: %v", err)
-		}
-		return g
-	}
-	unchecked := play(engine.Checks{})
-	checked := play(engine.Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: testReport(t)})
-
-	if unchecked.Turn() <= turns {
-		t.Fatalf("the game ended on turn %d, want it played past turn %d", unchecked.Turn(), turns)
-	}
-	if got, want := checked.Fingerprint(), unchecked.Fingerprint(); got != want {
-		t.Errorf("the game with every check came to\n%s\nwant, as with none,\n%s", got, want)
-	}
-}
-
 // TestChecksReplayTellsWhatIsntDeterministic checks that a game whose acts are done again ([engine.Checks.Replay]) tells of an effect that comes to something else as it is done again, as it keeps a state of its own,
 // and of no other (#140).
 func TestChecksReplayTellsWhatIsntDeterministic(t *testing.T) {

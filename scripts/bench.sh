@@ -3,7 +3,7 @@
 #        scripts/bench.sh --compare <base.out> <tip.out>
 #        scripts/bench.sh --run <out> [benchtime]
 #
-# Runs BenchmarkGame (engine/bench_test.go) at <base> and at <tip>, each in a throwaway worktree
+# Runs BenchmarkGame (sim/bench_test.go) at <base> and at <tip>, each in a throwaway worktree
 # under $TMPDIR (removed on exit), with -count 3, -benchtime 8x (or [benchtime]) and -cpu 1, then
 # compares them. --compare compares two outputs of that go test command; --run plays it in this
 # checkout and writes its output to <out>.
@@ -34,7 +34,7 @@ usage() {
 # play runs BenchmarkGame in the directory, writing go's output to the file; it exits 1 when the benchmark fails, naming it by the label.
 play() {
 	local dir=$1 out=$2 benchtime=$3 label=$4
-	if ! (ulimit -v 8000000 && cd "$dir" && go test -run '^$' -bench '^BenchmarkGame$' -benchmem -benchtime "$benchtime" -cpu 1 -count 3 ./engine) >"$out" 2>&1; then
+	if ! (ulimit -v 8000000 && cd "$dir" && go test -run '^$' -bench '^BenchmarkGame$' -benchmem -benchtime "$benchtime" -cpu 1 -count 3 ./sim) >"$out" 2>&1; then
 		echo "BenchmarkGame failed at $label:" >&2
 		tail -15 "$out" >&2
 		exit 1
