@@ -30,7 +30,7 @@ func TestChecksAreEachGamesOwn(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.recompute, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.battlefieldLayers()
-			g.objects[bears].counters = g.objects[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
 			power := rowOf(g.battlefieldLayers(), bears).c.power
 			if got := told.count(errRecomputed) > 0; got != tt.want {
@@ -64,9 +64,9 @@ func TestChecksSampleOneReadInEvery(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.every, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.battlefieldLayers()
-			g.derived.reads = reads{}                                                                      // the sample counts from here
-			g.battlefieldLayers()                                                                          // a read of the cache as it is right: the first of the sample
-			g.objects[bears].counters = g.objects[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			g.derived.reads = reads{}                                                                                // the sample counts from here
+			g.battlefieldLayers()                                                                                    // a read of the cache as it is right: the first of the sample
+			g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 			clone := g.Clone()
 
 			for name, game := range map[string]*Game{"the game": g, "its clone": clone} {
@@ -109,7 +109,7 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	g.battlefieldLayers()
 	g.derived.reads = reads{}
-	g.objects[bears].counters = g.objects[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+	g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
 	if got := staleRead(g, &told); got != 0 {
 		t.Errorf("one cached read in 1000 checked: read %d of the stale table told, want none of the first 10", got)
@@ -182,7 +182,7 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	static := forged.Abilities[0].(model.Static)
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	g.cards[g.objects[biotransference].card].entry = cardtext.Compile(model.Permanent(forged))
+	g.objects.cards[g.objects.byID[biotransference].card].entry = cardtext.Compile(model.Permanent(forged))
 	SetLife(g, 1, 0)
 	told.reset()
 

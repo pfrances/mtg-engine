@@ -201,7 +201,7 @@ func (g *Game) recomputeTogether(id ObjectID, together characteristics) {
 // and [Game.noteControlChanges] doesn't look for what came under another's control (302.6, 506.4); what is said names which of the two is told.
 func (g *Game) recomputeControl(what string) {
 	for _, r := range g.table(nil, g.ownState) {
-		if raw := g.objects[r.id].controller; r.st.controller != raw {
+		if raw := g.objects.byID[r.id].controller; r.st.controller != raw {
 			g.checks.Report(fmt.Errorf("%w: %s: object %d (%s) is controlled by player %d with no control effect counted, want player %d", errRecomputed, what, r.id, r.c.name, raw, r.st.controller))
 			return
 		}

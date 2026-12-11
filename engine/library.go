@@ -6,39 +6,19 @@ import (
 	"mtg-engine/model"
 )
 
-// topOf returns the top n cards of player p's library, the top one first, or all of them if there are fewer.
-func (g *Game) topOf(p PlayerID, n int) []ObjectID {
-	library := g.players[p].library
-	n = min(max(n, 0), len(library))
-	top := slices.Clone(library[len(library)-n:])
-	slices.Reverse(top)
-	return top
-}
-
-// arrangeTop puts the cards of player p's library that are among ids on top of it, in that order, the first one on top, without moving them from their zone:
-// the player puts back what they looked at (401.4). A card that isn't in the library anymore is left out.
-func (g *Game) arrangeTop(p PlayerID, ids []ObjectID) {
-	library := &g.players[p].library
-	kept := slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !slices.Contains(*library, id) })
-	*library = slices.DeleteFunc(*library, func(id ObjectID) bool { return slices.Contains(kept, id) })
-	for _, id := range slices.Backward(kept) {
-		*library = append(*library, id)
-	}
-}
-
 func (r *resolution) LookAtTop(p PlayerID, n int) []ObjectID {
 	if !r.g.inGame(p) {
 		return nil
 	}
-	return r.g.topOf(p, n)
+	return r.g.objects.topOf(p, n)
 }
 
 func (r *resolution) RearrangeTop(p PlayerID, n int) {
 	if !r.g.inGame(p) {
 		return
 	}
-	top := r.g.topOf(p, n)
-	r.g.arrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
+	top := r.g.objects.topOf(p, n)
+	r.g.objects.arrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
 }
 
 func (r *resolution) PutOnTopInAnyOrder(ids ...ObjectID) []model.LeftZone {
@@ -51,8 +31,8 @@ func (r *resolution) PutOnBottomInAnyOrder(ids ...ObjectID) []model.LeftZone {
 
 // putInAnyOrder has each owner of the cards that exist order theirs, owners in APNAP order (101.4), then puts all the cards on top of, or under, their owners' libraries at once (401.4).
 func (r *resolution) putInAnyOrder(ids []ObjectID, action model.Action, bottom bool) []model.LeftZone {
-	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.exists(id) })
-	return r.g.putInOrder(r.inPlayersOrder(ids, r.g.owner, action), bottom)
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.objects.exists(id) })
+	return r.g.putInOrder(r.inPlayersOrder(ids, r.g.objects.owner, action), bottom)
 }
 
 // putInOrder puts the cards on top of, or under, their owners' libraries at once, the first one the highest of those that go to the same one (401.4).
@@ -81,7 +61,7 @@ func (r *resolution) Scry(p PlayerID, n int) {
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.beginSimultaneous() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
 	r.g.putInOrder(bottom, true)
-	r.g.arrangeTop(p, top)
+	r.g.objects.arrangeTop(p, top)
 	r.g.record(model.Scried{Player: p})
 	r.g.endSimultaneous()
 }
@@ -94,7 +74,7 @@ func (r *resolution) Surveil(p PlayerID, n int) {
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.beginSimultaneous() // what triggers on surveilling sees it complete (701.25d)
 	r.move(graveyard, zoneGraveyard, r.isNotAbility)
-	r.g.arrangeTop(p, top)
+	r.g.objects.arrangeTop(p, top)
 	r.g.record(model.Surveilled{Player: p})
 	r.g.endSimultaneous()
 }
@@ -102,7 +82,7 @@ func (r *resolution) Surveil(p PlayerID, n int) {
 // lookAndChoose has player p look at the top n cards of their library and choose any number of them for what the action does with those chosen, scrying or surveilling:
 // it returns those chosen, and the others, the top one first.
 func (r *resolution) lookAndChoose(p PlayerID, n int, action model.Action) (chosen, rest []ObjectID) {
-	top := r.g.topOf(p, n)
+	top := r.g.objects.topOf(p, n)
 	chosen = r.ChooseSome(p, model.Purpose{Action: action}, 0, len(top), top)
 	return chosen, slices.DeleteFunc(slices.Clone(top), func(id ObjectID) bool { return slices.Contains(chosen, id) })
 }

@@ -119,13 +119,13 @@ func (g *Game) CommandZone(p PlayerID) []ObjectID {
 	if !g.isPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.players[p].commandZone)
+	return slices.Clone(g.objects.byOwner[p].commandZone)
 }
 
 // Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
 func (g *Game) Commanders(p PlayerID) []CardID {
 	var commanders []CardID
-	for c, cd := range g.cards {
+	for c, cd := range g.objects.cards {
 		if cd.commander && cd.owner == p {
 			commanders = append(commanders, CardID(c))
 		}
@@ -153,7 +153,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 	if !g.hasPriority(p) {
 		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
 	}
-	if !g.inZone(id, zoneCommand, p) || !g.isCommander(id) || g.owner(id) != p { // 903.8: a commander they own
+	if !g.objects.inZone(id, zoneCommand, p) || !g.objects.isCommander(id) || g.objects.owner(id) != p { // 903.8: a commander they own
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
 	}
 	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
@@ -165,9 +165,9 @@ func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
 	for i := range g.playerCount() {
 		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
-		for _, id := range slices.Concat(g.players[p].graveyard, g.exile) {
-			o := &g.objects[id]
-			if !g.isCommander(id) || g.owner(id) != p || o.stayedOutOfCommandZone {
+		for _, id := range slices.Concat(g.objects.byOwner[p].graveyard, g.objects.exile) {
+			o := &g.objects.byID[id]
+			if !g.objects.isCommander(id) || g.objects.owner(id) != p || o.stayedOutOfCommandZone {
 				continue
 			}
 			returns := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}

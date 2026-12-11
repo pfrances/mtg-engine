@@ -60,17 +60,17 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	commanders := g.commandersToReturn()
 	legendRule := g.legendRuleLosers()
 	var noToughnessOrLoyalty, destroyed, annihilating []ObjectID
-	for _, id := range g.battlefield {
+	for _, id := range g.objects.battlefield {
 		switch {
 		case g.hasZeroToughness(id), g.hasZeroLoyalty(id):
 			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
 		case g.isLethallyDamaged(id):
 			destroyed = append(destroyed, id)
 		}
-		if c := g.objects[id].counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
+		if c := g.objects.byID[id].counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
 		}
-		g.objects[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
+		g.objects.byID[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
 	}
 	ceasing := g.tokensOffBattlefield()
 	auras, unattached := g.illegalAttachments()
@@ -89,7 +89,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 
 	g.beginSimultaneous()
 	for _, id := range annihilating {
-		c := g.objects[id].counters // 704.5q
+		c := g.objects.byID[id].counters // 704.5q
 		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
 		g.removeCounters(id, CounterKindPlusOnePlusOne, n)
 		g.removeCounters(id, CounterKindMinusOneMinusOne, n)
@@ -124,14 +124,14 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 // they cease to exist the next time state-based actions are checked, after the triggered abilities that saw them change zones have triggered (603.10a).
 func (g *Game) tokensOffBattlefield() []ObjectID {
 	var tokens []ObjectID
-	zones := slices.Concat(g.exile, g.Stack())
+	zones := slices.Concat(g.objects.exile, g.Stack())
 	for p := range g.playerCount() {
-		pl := &g.players[p]
-		zones = slices.Concat(zones, pl.library, pl.hand, pl.graveyard, pl.commandZone)
+		own := &g.objects.byOwner[p]
+		zones = slices.Concat(zones, own.library, own.hand, own.graveyard, own.commandZone)
 	}
 	for _, id := range zones {
-		c := g.cards[g.objects[id].card]
-		if (c.token || c.copy && g.objects[id].zone != zoneStack) && !g.isAbility(id) {
+		c := g.objects.cards[g.objects.byID[id].card]
+		if (c.token || c.copy && g.objects.byID[id].zone != zoneStack) && !g.objects.isAbility(id) {
 			tokens = append(tokens, id)
 		}
 	}
@@ -178,7 +178,7 @@ func (g *Game) sameNameLegends() []legends {
 	}
 	var buffer [16]legend
 	seen := buffer[:0]
-	for _, id := range g.battlefield {
+	for _, id := range g.objects.battlefield {
 		c := g.characteristics(id)
 		if !c.supertypes.Has(SupertypeLegendary) || c.name == "" {
 			continue

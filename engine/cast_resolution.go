@@ -19,7 +19,7 @@ import (
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {
-	if !r.g.inGame(r.you) || !r.g.exists(id) || r.g.isAbility(id) {
+	if !r.g.inGame(r.you) || !r.g.objects.exists(id) || r.g.objects.isAbility(id) {
 		return false
 	}
 	mode := castMode{duringResolution: true, granted: r.freeCast(id, values)}
@@ -38,7 +38,7 @@ func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.Cas
 		ref:  ruleRef{origin: originInstruction, source: r.object},
 		view: r.g.viewValue(r.source, r.you),
 		mod: model.CastPermission{
-			From: r.g.objects[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
+			From: r.g.objects.byID[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
 }
@@ -112,7 +112,7 @@ func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) Cas
 
 // PutOnBottom puts the cards on the bottom of their owners' libraries at once, in a random order (401.4), one owner's cards after another's.
 func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
-	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.exists(id) || r.g.isAbility(id) })
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.objects.exists(id) || r.g.objects.isAbility(id) })
 	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 	ms := make([]zoneMove, len(ids))
 	for i, id := range ids {
@@ -123,7 +123,7 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
 func (r *resolution) CopyCard(id ObjectID) ObjectID {
-	if !r.g.exists(id) || r.g.isAbility(id) {
+	if !r.g.objects.exists(id) || r.g.objects.isAbility(id) {
 		return 0
 	}
 	return r.g.copyCard(id)

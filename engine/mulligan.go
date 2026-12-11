@@ -65,7 +65,7 @@ func (g *Game) drawStartingHand(p PlayerID) {
 // takeMulligan has player p shuffle their hand into their library, draw a new hand and put n cards of it on the bottom of their library (103.5).
 func (g *Game) takeMulligan(p PlayerID, n int) {
 	g.beginSimultaneous()
-	for _, id := range slices.Clone(g.players[p].hand) {
+	for _, id := range slices.Clone(g.objects.byOwner[p].hand) {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}})
 	}
 	g.endSimultaneous()
@@ -76,11 +76,11 @@ func (g *Game) takeMulligan(p PlayerID, n int) {
 
 // putMulligansOnBottom has player p choose n cards of their hand, then the order of them, and put them on the bottom of their library (103.5, 401.4).
 func (g *Game) putMulligansOnBottom(p PlayerID, n int) {
-	n = min(n, len(g.players[p].hand))
+	n = min(n, len(g.objects.byOwner[p].hand))
 	if n == 0 {
 		return
 	}
-	chosen := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: objectOptions(g.players[p].hand), Least: n, Most: n})
+	chosen := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: objectOptions(g.objects.byOwner[p].hand), Least: n, Most: n})
 	cards := make([]ObjectID, len(chosen))
 	for i, o := range chosen {
 		cards[i] = o.Object

@@ -102,15 +102,15 @@ func (g *Game) isLegalTarget(instance model.TargetInstance, t Target, v *view, s
 func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	switch spec.Kind {
 	case TargetKindPermanent:
-		return g.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.source, v.you)
+		return g.objects.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.source, v.you)
 	case TargetKindPlayer:
 		return t.Object == 0 && g.inGame(t.Player) && spec.Player.Matches(v, t.Player) && g.playerCanBeTargetedBy(t.Player, v.you)
 	case TargetKindSpell:
-		return g.inZone(t.Object, zoneStack, 0) && !g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
+		return g.objects.inZone(t.Object, zoneStack, 0) && !g.objects.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	case model.TargetKindAbility:
-		return g.inZone(t.Object, zoneStack, 0) && g.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
+		return g.objects.inZone(t.Object, zoneStack, 0) && g.objects.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	case model.TargetKindCard:
-		return g.exists(t.Object) && g.objects[t.Object].zone == spec.Zone && v.matches(&spec.Filter, t.Object)
+		return g.objects.exists(t.Object) && g.objects.byID[t.Object].zone == spec.Zone && v.matches(&spec.Filter, t.Object)
 	default:
 		return false
 	}
@@ -168,7 +168,7 @@ type Options struct {
 // which no card yet lets change the modes or targets. It returns its modes and their targets.
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
 func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options {
-	if !g.exists(id) || g.isAbility(id) {
+	if !g.objects.exists(id) || g.objects.isAbility(id) {
 		return Options{}
 	}
 	ability := targetingIn(g.castAs(newCastCtx(p, id), choices.Way))
@@ -184,7 +184,7 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options
 // the permanents to tap or to sacrifice (118.3, 701.21a).
 // It returns none for an ID that isn't a permanent's and for an index that isn't an activated ability's, a mana ability's included (605.3b).
 func (g *Game) ActivationOptions(p PlayerID, id ObjectID, ability int, choices CastChoices) Options {
-	if g.permanent(id) == nil {
+	if g.objects.permanent(id) == nil {
 		return Options{}
 	}
 	a := activatedAt(g.characteristics(id), ability)
@@ -237,16 +237,16 @@ func (g *Game) candidates(instance model.TargetInstance, v *view, spell ObjectID
 		}
 	}
 	if has(TargetKindPermanent) {
-		add(g.battlefield)
+		add(g.objects.battlefield)
 	}
 	if has(TargetKindSpell, model.TargetKindAbility) {
-		add(g.stack)
+		add(g.objects.stack)
 	}
 	if has(model.TargetKindCard) {
 		for p := range g.players {
-			add(g.players[p].graveyard)
+			add(g.objects.byOwner[p].graveyard)
 		}
-		add(g.exile)
+		add(g.objects.exile)
 	}
 	return slices.DeleteFunc(all, func(t Target) bool { return !g.isLegalTarget(instance, t, v, spell) })
 }
@@ -254,23 +254,23 @@ func (g *Game) candidates(instance model.TargetInstance, v *view, spell ObjectID
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
 // nil for an object that isn't on the stack or has no target.
 func (g *Game) Targets(id ObjectID) []Target {
-	if !g.inZone(id, zoneStack, 0) {
+	if !g.objects.inZone(id, zoneStack, 0) {
 		return nil
 	}
-	return slices.Concat(g.objects[id].targets...)
+	return slices.Concat(g.objects.byID[id].targets...)
 }
 
 // Modes returns the modes chosen for the modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack or isn't modal.
 func (g *Game) Modes(id ObjectID) []int {
-	if !g.inZone(id, zoneStack, 0) {
+	if !g.objects.inZone(id, zoneStack, 0) {
 		return nil
 	}
-	ability := g.objects[id].ability
+	ability := g.objects.byID[id].ability
 	if ability == nil {
 		ability = targetingIn(g.characteristics(id))
 	}
-	if !ability.Announcement(g.objects[id].triggering).Modal {
+	if !ability.Announcement(g.objects.byID[id].triggering).Modal {
 		return nil
 	}
-	return slices.Clone(g.objects[id].modes)
+	return slices.Clone(g.objects.byID[id].modes)
 }

@@ -30,7 +30,7 @@ func (g *Game) choosable(p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
 			return
 		}
 		v := g.viewValue(id, p)
-		for _, pool := range [2][]ObjectID{g.battlefield, g.exile} {
+		for _, pool := range [2][]ObjectID{g.objects.battlefield, g.objects.exile} {
 			for _, o := range pool {
 				if v.matches(c.Choose, o) && !yield(o) {
 					return
@@ -74,8 +74,8 @@ func warpExileEffect(perm ObjectID) model.Effect {
 			if card == 0 {
 				continue
 			}
-			r.g.objects[card].warped = true
-			r.g.create(r.source, r.g.owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+			r.g.objects.byID[card].warped = true
+			r.g.create(r.source, r.g.objects.owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: model.AnySpell, AfterTurn: r.g.turn}, // 702.185a: after the current turn has ended
 			}}})

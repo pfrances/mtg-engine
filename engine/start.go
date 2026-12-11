@@ -286,8 +286,8 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 		if id == 0 {
 			id = g.putCard(g.newCard(def, p, true), zoneCommand, p)
 		}
-		o := &g.objects[id]
-		cd := &g.cards[o.card]
+		o := &g.objects.byID[id]
+		cd := &g.objects.cards[o.card]
 		cd.commander, cd.commandZoneCasts = true, c.Casts
 		o.stayedOutOfCommandZone = o.zone == zoneGraveyard || o.zone == zoneExile
 		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
@@ -303,8 +303,8 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 // It returns an error for two, as a commander is one card (903.3).
 func listedObject(g *Game, p PlayerID, def *cardtext.Entry) (ObjectID, error) {
 	var found ObjectID
-	for id := range ObjectID(len(g.objects)) { // object 0 is of no card, whose entry is none
-		if c := &g.cards[g.objects[id].card]; c.entry != def || c.owner != p || c.token {
+	for id := range ObjectID(len(g.objects.byID)) { // object 0 is of no card, whose entry is none
+		if c := &g.objects.cards[g.objects.byID[id].card]; c.entry != def || c.owner != p || c.token {
 			continue
 		}
 		if found != 0 {
@@ -323,7 +323,7 @@ func putPermanent(g *Game, perm Permanent) error {
 		return fmt.Errorf("card %s: %w", perm.Card, ErrUnknownCard)
 	}
 	c := g.newCard(def, perm.Owner, false)
-	g.cards[c].token = perm.Token
+	g.objects.cards[c].token = perm.Token
 	face := model.FormNormal
 	if perm.BackFaceUp {
 		face = model.FormBackFace
@@ -341,7 +341,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	for kind, n := range perm.Counters.All() {
 		g.addCounters(id, kind, n)
 	}
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	o.tapped, o.damage = perm.Tapped, perm.Damage
 	o.attachedTo = perm.AttachedTo // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
@@ -363,9 +363,9 @@ func noteSummoningSickness(g *Game, s Start) error {
 		case !perm.SummoningSick && o.Controller != s.Active && s.Turn == 1:
 			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, perm.Card, o.Controller)
 		}
-		g.objects[id].enteredTurn = 0
+		g.objects.byID[id].enteredTurn = 0
 		if perm.SummoningSick {
-			g.objects[id].enteredTurn = s.Turn
+			g.objects.byID[id].enteredTurn = s.Turn
 		}
 	}
 	return nil
@@ -398,8 +398,8 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 // at turn 1 the one before is 0, which no player who has had no turn controls a permanent since.
 func beginNextTurn(g *Game) {
 	next := g.nextInGame(g.active)
-	for id := ObjectID(1); int(id) < len(g.objects); id++ { // object 0 is none
-		if o := &g.objects[id]; o.zone == zoneBattlefield && o.enteredTurn == g.turn && g.controller(id) == next {
+	for id := ObjectID(1); int(id) < len(g.objects.byID); id++ { // object 0 is none
+		if o := &g.objects.byID[id]; o.zone == zoneBattlefield && o.enteredTurn == g.turn && g.controller(id) == next {
 			o.enteredTurn = g.turn - 1
 		}
 	}

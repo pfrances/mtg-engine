@@ -31,10 +31,10 @@ func (o *object) keywordCounterEffects(row, rows int) (effects []layeredEffect) 
 // Counters returns the number of counters of the kind on the object (122.1); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Counters(id ObjectID, kind CounterKind) int {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return 0
 	}
-	return g.objects[id].counters.Of(kind)
+	return g.objects.byID[id].counters.Of(kind)
 }
 
 // PoisonCounters returns the number of poison counters the player has (122.1f); 0 for an ID no player has.
@@ -131,7 +131,7 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 		return
 	}
 	defer g.changingLayers()() // 613.4c, 613.1f
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	o.counters = o.counters.With(kind, o.counters.Of(kind)+n)
 	at := g.tick()
 	if _, ok := kind.Keyword(); ok {
@@ -143,7 +143,7 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 // A kind of keyword counter none is left of takes its timestamp with it, and its keyword (122.1b).
 func (g *Game) removeCounters(id ObjectID, kind CounterKind, n int) {
 	defer g.changingLayers()() // 613.4c, 613.1f
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	o.counters = o.counters.With(kind, o.counters.Of(kind)-n)
 	if o.counters.Of(kind) == 0 {
 		o.keywordStamps = unstamped(o.keywordStamps, kind)

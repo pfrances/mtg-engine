@@ -43,17 +43,8 @@ type Game struct {
 	turn     int
 	over     bool
 	winner   PlayerID // meaningful only once over; -1 for a draw
-	// cards holds every card in the game, indexed by ID; index 0 is no card, so that no object, not even object 0, is of a card that is in the game.
-	cards []card
-	// objects holds every object the game has had, indexed by ID; index 0 is no object.
-	objects []object
-	// battlefield lists the permanents, of every player, in the order they entered the battlefield (403.1), which is the order of their IDs, as each enters as a new object (400.7).
-	// It lists no phased-out permanent (702.26b): phasedOut does, in the order they phased out.
-	battlefield []ObjectID
-	phasedOut   []ObjectID
-	stack       []ObjectID // the spells and abilities on the stack (405.1); the top of the stack is the last element
-	exile       []ObjectID // in the order the cards were exiled
-	combat      combat
+	objects  objectTable
+	combat   combat
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
 	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
 	events            []model.Event
@@ -81,9 +72,6 @@ type Game struct {
 	effectsMade int
 	// clock is the last timestamp given ([Game.tick]).
 	clock cardtext.Timestamp
-	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Game.keepLastKnown]): slots of a block no object points to yet,
-	// which only this game hands out, so a copy of the game starts with none of them.
-	lastKnownFree []characteristics
 	// derived is what the game deduces of what the layers read, for the generation it was deduced at.
 	derived derived
 	// unsettled reports that something the layers read changed since the game last settled ([Game.settle]), which the batch that closes next does, whether or not it has an event.
@@ -189,8 +177,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		format:  cfg.Format,
 		players: make([]player, n),
 		turn:    1,
-		cards:   []card{{entry: &cardtext.Entry{}}},
-		objects: make([]object, 1),
+		objects: newObjectTable(n),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
 		pcg:     pcg,
@@ -247,19 +234,10 @@ func (g *Game) copyTo(c *Game) {
 	c.players = slices.Grow(old.players[:0], len(g.players))[:len(g.players)]
 	for p, pl := range g.players {
 		was := &c.players[p]
-		pl.library = refill(was.library, pl.library)
-		pl.hand = refill(was.hand, pl.hand)
-		pl.graveyard = refill(was.graveyard, pl.graveyard)
-		pl.commandZone = refill(was.commandZone, pl.commandZone)
 		pl.commanderDamage = refill(was.commanderDamage, pl.commanderDamage)
 		*was = pl
 	}
-	c.cards = refill(old.cards, g.cards)
-	c.objects = refill(old.objects, g.objects)
-	c.battlefield = refill(old.battlefield, g.battlefield)
-	c.phasedOut = refill(old.phasedOut, g.phasedOut)
-	c.stack = refill(old.stack, g.stack)
-	c.exile = refill(old.exile, g.exile)
+	c.objects = g.objects.copyInto(old.objects)
 	c.events = refill(old.events, g.events)
 	c.leftHosts = refill(old.leftHosts, g.leftHosts)
 	c.pending = refill(old.pending, g.pending)
@@ -276,7 +254,6 @@ func (g *Game) copyTo(c *Game) {
 		damageStep:  g.combat.damageStep,
 		struckFirst: refill(old.combat.struckFirst, g.combat.struckFirst),
 	}
-	c.lastKnownFree = old.lastKnownFree // its own, which no object of either game points to
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
 		c.pcg = &rand.PCG{}
@@ -316,7 +293,7 @@ func (g *Game) LibrarySize(p PlayerID) int {
 	if !g.isPlayer(p) {
 		return 0
 	}
-	return len(g.players[p].library)
+	return len(g.objects.byOwner[p].library)
 }
 
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
@@ -325,7 +302,7 @@ func (g *Game) Library(p PlayerID) []ObjectID {
 	if !g.isPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.players[p].library)
+	return slices.Clone(g.objects.byOwner[p].library)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.
@@ -333,7 +310,7 @@ func (g *Game) Hand(p PlayerID) []ObjectID {
 	if !g.isPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.players[p].hand)
+	return slices.Clone(g.objects.byOwner[p].hand)
 }
 
 // Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
@@ -341,11 +318,11 @@ func (g *Game) Graveyard(p PlayerID) []ObjectID {
 	if !g.isPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.players[p].graveyard)
+	return slices.Clone(g.objects.byOwner[p].graveyard)
 }
 
 // Exile returns the objects in exile, in the order they were exiled.
-func (g *Game) Exile() []ObjectID { return slices.Clone(g.exile) }
+func (g *Game) Exile() []ObjectID { return slices.Clone(g.objects.exile) }
 
 // Life returns the player's life total; 0 for an ID no player has.
 func (g *Game) Life(p PlayerID) int {
@@ -385,7 +362,7 @@ func (g *Game) passPriority() {
 		g.givePriority(g.nextInGame(g.priority)) // 117.3d
 		return
 	}
-	if len(g.stack) > 0 {
+	if len(g.objects.stack) > 0 {
 		g.resolveTop()
 		return
 	}
@@ -427,7 +404,7 @@ func (g *Game) beginTurn() {
 	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
 	for q := g.seatAfter(from); q != next; q = g.seatAfter(q) {
 		g.endAt(turnWouldHaveBegun(q))
-		g.phaseInAfterLeft(q, next) // 702.26n
+		g.objects.phaseInAfterLeft(q, next) // 702.26n
 	}
 	g.endAt(turnBegins(g.active))
 }
@@ -496,9 +473,9 @@ func (g *Game) turnBasedActions(s Step) {
 		g.discardToMaximumHandSize(g.active) // 514.1
 		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
 		g.beginSimultaneous()
-		for _, permanents := range [...][]ObjectID{g.battlefield, g.phasedOut} { // phased-out permanents included (514.2)
+		for _, permanents := range [...][]ObjectID{g.objects.battlefield, g.objects.phasedOut} { // phased-out permanents included (514.2)
 			for _, id := range permanents {
-				g.objects[id].damage = 0
+				g.objects.byID[id].damage = 0
 			}
 		}
 		g.endAt(cleanupOf(g.active, g.turn))
@@ -511,7 +488,7 @@ func (g *Game) turnBasedActions(s Step) {
 // discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
 // They are discarded as one action, the player choosing all of them first (514.1).
 func (g *Game) discardToMaximumHandSize(p PlayerID) {
-	held := len(g.players[p].hand)
+	held := len(g.objects.byOwner[p].hand)
 	if held == 0 {
 		return // no maximum is below 0, so the rules in force are read only for a hand that holds a card
 	}
@@ -520,7 +497,7 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 		return
 	}
 	excess := held - size.Cards
-	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: objectOptions(g.players[p].hand), Least: excess, Most: excess}
+	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: objectOptions(g.objects.byOwner[p].hand), Least: excess, Most: excess}
 	g.beginSimultaneous()
 	for _, o := range g.choose(discard) {
 		g.move(zoneMove{id: o.Object, enters: objectState{zone: zoneGraveyard}})
@@ -557,12 +534,12 @@ func (g *Game) retainPriority() {
 
 // draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none.
 func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
-	pl := &g.players[p]
-	if len(pl.library) == 0 {
-		pl.drewFromEmpty = true
+	library := g.objects.byOwner[p].library
+	if len(library) == 0 {
+		g.players[p].drewFromEmpty = true
 		return left, false
 	}
-	top := pl.library[len(pl.library)-1]
+	top := library[len(library)-1]
 	return g.move(zoneMove{id: top, enters: objectState{zone: zoneHand}}), true
 }
 
@@ -674,16 +651,10 @@ func (g *Game) hasPriority(p PlayerID) bool {
 
 // canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
 func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
-	return p == g.active && g.step.IsMain() && len(g.stack) == 0
+	return p == g.active && g.step.IsMain() && len(g.objects.stack) == 0
 }
 
 type player struct {
-	library   []ObjectID // the top of the library is the last element
-	hand      []ObjectID
-	graveyard []ObjectID // the top of the graveyard is the last element
-	// commandZone holds the objects the player owns in the command zone, which all players share (400.1): the game keeps it by owner.
-	commandZone []ObjectID
-
 	landsPlayed int // lands played this turn
 	pool        Mana
 	life        int

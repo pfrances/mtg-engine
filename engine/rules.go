@@ -35,7 +35,7 @@ func (g *Game) rulesEffects() iter.Seq[rulesEffect] {
 			}
 		}
 		for p := range g.permanentsInForce() {
-			at := g.objects[p.id].timestamp
+			at := g.objects.byID[p.id].timestamp
 			for i := range p.abilities {
 				h := &p.abilities[i]
 				if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(zoneBattlefield) && len(s.Rules) > 0 &&
@@ -137,5 +137,5 @@ func (l *lazyObject) zone() model.Zone {
 	if l.built {
 		return l.obj.Zone
 	}
-	return l.g.objects[l.id].zone
+	return l.g.objects.byID[l.id].zone
 }

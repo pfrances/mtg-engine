@@ -12,7 +12,7 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 	t.Parallel()
 
 	g := mustFingerprintedGame(t)
-	giant := g.battlefield[1]
+	giant := g.objects.battlefield[1]
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
 	fireWhip := PutOntoBattlefield(g, 1, "Fire Whip")
 	table := slices.Clone(g.battlefieldLayers())

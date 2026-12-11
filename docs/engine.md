@@ -10,7 +10,7 @@ A mechanic lives in one of three slots; generic code (`object`, `zoneMove`, func
 
 A designation (goad 701.15; monarch 726 and initiative 727 are to come, #110) is none of these: it lives in `Game.designations`, one entry for the holder, who gave it and how long it lasts, and `Game.endAt` ends it, like an effect.
 
-Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `zonePhasedOut`, and it is out of `Game.battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's reads (`Game.IsPhasedOut`, `Game.Object`) name it.
+Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `zonePhasedOut`, and it is out of `objectTable.battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's reads (`Game.IsPhasedOut`, `Game.Object`) name it.
 
 ## Rules
 

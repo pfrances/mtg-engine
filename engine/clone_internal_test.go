@@ -47,16 +47,16 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 	g.endSimultaneous()
 	clone.endSimultaneous()
 
-	if got := g.objects[auras[0]].attachedTo; got != 0 {
+	if got := g.objects.byID[auras[0]].attachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := g.objects[auras[1]].attachedTo; got != hosts[1] {
+	if got := g.objects.byID[auras[1]].attachedTo; got != hosts[1] {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left in the clone is attached to %d, want %d: the clone's host leaving was seen by the original", got, hosts[1])
 	}
-	if got := clone.objects[auras[1]].attachedTo; got != 0 {
+	if got := clone.objects.byID[auras[1]].attachedTo; got != 0 {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := clone.objects[auras[0]].attachedTo; got != hosts[0] {
+	if got := clone.objects.byID[auras[0]].attachedTo; got != hosts[0] {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left in the original is attached to %d, want %d: the original's host leaving was seen by the clone", got, hosts[0])
 	}
 }
@@ -156,7 +156,7 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 			t.Fatalf("CastSpell(%d, %s, %+v) returned unexpected error: %v", p, name, choices, err)
 		}
 		compare(name + " on the stack")
-		for len(g.stack) > 0 {
+		for len(g.objects.stack) > 0 {
 			g.PassPriority()
 		}
 		compare(name + " resolved")

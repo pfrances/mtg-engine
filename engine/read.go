@@ -50,11 +50,11 @@ type Object struct {
 
 // Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h). ok is false for an ID no object has had.
 func (g *Game) Object(id ObjectID) (o Object, ok bool) {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return Object{}, false
 	}
 	seen := g.objectOf(id)
-	obj := &g.objects[id]
+	obj := &g.objects.byID[id]
 	o = Object{
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors(), Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,

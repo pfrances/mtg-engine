@@ -84,8 +84,8 @@ func (g *Game) putTriggersOnStack() (put bool) {
 // an ability for which no mode is chosen, or for which there is no legal choice, is removed from the stack instead.
 func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 	id := g.putAbility(t.Source, t.ability, controller)
-	g.objects[id].triggering = t.triggering
-	g.objects[id].x = g.xAsEntered(t)
+	g.objects.byID[id].triggering = t.triggering
+	g.objects.byID[id].x = g.xAsEntered(t)
 	modes, targets, ok := g.chooseAnnounced(id, g.options(t.ability.Announcement(t.triggering), g.viewOf(id), id), controller)
 	if !ok {
 		g.removeObject(id) // 603.3c-d
@@ -143,7 +143,7 @@ func (g *Game) xAsEntered(t pendingTrigger) int {
 	}
 	for _, e := range t.triggering.Causes() {
 		if e, ok := e.(model.EnteredZone); ok && e.Object == t.Source && e.To == zoneBattlefield && e.From == zoneStack {
-			return g.objects[e.Was].x
+			return g.objects.byID[e.Was].x
 		}
 	}
 	return 0
@@ -286,7 +286,7 @@ func looksBack(e model.LeftZone) bool {
 // Both need the table from before the batch. No card grants one.
 func (g *Game) possibleSources(b *batch) []possibleSource {
 	var sources []possibleSource
-	entered := ObjectID(len(g.objects)) // the first object that entered a zone in the batch: the later ones did too
+	entered := ObjectID(len(g.objects.byID)) // the first object that entered a zone in the batch: the later ones did too
 	for _, e := range b.events {
 		switch e := e.(type) { //nolint:gochecksumtype // only the zone changes tell which objects may trigger
 		case model.EnteredZone:
@@ -316,7 +316,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 			owners = g.playerCount()
 		}
 		for p := range owners {
-			for _, id := range *g.zoneList(z, p) {
+			for _, id := range *g.objects.zoneList(z, p) {
 				if g.mayTrigger(id, b.kinds, granted) {
 					sources = append(sources, possibleSource{id: id, zone: z})
 				}
@@ -337,8 +337,8 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 // one printed on its card, or, for a permanent, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
 // so a granted "dies" ability counts.
 func (g *Game) mayTrigger(id ObjectID, kinds, granted model.EventKinds) bool {
-	o := &g.objects[id]
-	c := &g.cards[o.card]
+	o := &g.objects.byID[id]
+	c := &g.objects.cards[o.card]
 	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone) || o.zone == zoneBattlefield && granted&kinds != 0
 }
 
@@ -349,7 +349,7 @@ func (g *Game) mayTrigger(id ObjectID, kinds, granted model.EventKinds) bool {
 // last known information is taken (603.10a).
 func (g *Game) lastKnownTriggerKinds(id ObjectID) model.EventKinds {
 	var kinds model.EventKinds
-	if c := g.objects[id].lastKnown; c != nil {
+	if c := g.objects.byID[id].lastKnown; c != nil {
 		for _, h := range c.abilities {
 			if a, ok := h.Def.(*cardtext.TriggeredDef); ok {
 				kinds |= a.Ability.Kinds()

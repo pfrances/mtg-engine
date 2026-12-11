@@ -30,7 +30,7 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
 // PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), as the form it has it in ([model.FormNormal] for the front face): the card enters the battlefield with that face up.
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
-	perm := ObjectID(len(g.objects)) // the first object that the act makes
+	perm := ObjectID(len(g.objects.byID)) // the first object that the act makes
 	if err := g.act(func(g *Game) error { return g.playLand(p, id, face) }); err != nil {
 		return 0, err
 	}
@@ -62,13 +62,13 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 
 // isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
 func (g *Game) isLandFace(id ObjectID, face model.Form) bool {
-	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, objectState{zone: g.objects[id].zone, form: face, controller: g.controller(id)}).types.Has(CardTypeLand)
+	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, objectState{zone: g.objects.byID[id].zone, form: face, controller: g.controller(id)}).types.Has(CardTypeLand)
 }
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
 // when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
 func (g *Game) landFaces(cc *castCtx) []model.Form {
-	o := &g.objects[cc.id]
+	o := &g.objects.byID[cc.id]
 	if o.gone || o.ability != nil {
 		return nil
 	}
@@ -97,19 +97,13 @@ func (g *Game) landFaces(cc *castCtx) []model.Form {
 	})
 }
 
-// onTopOfLibrary reports whether the card is the top card of its owner's library: the only one a player may play from it, as "the top of your library" says (Bolas's Citadel).
-func (g *Game) onTopOfLibrary(id ObjectID) bool {
-	lib := g.players[g.owner(id)].library
-	return len(lib) > 0 && lib[len(lib)-1] == id
-}
-
 // Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.
 func (g *Game) Permanents(p PlayerID) []ObjectID { return g.permanentsControlledBy(p) }
 
 // IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included,
 // whose status [Game.Object] reads.
 func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
-	if perm := g.permanent(id); perm != nil {
+	if perm := g.objects.permanent(id); perm != nil {
 		return perm.tapped, true
 	}
 	return false, false
@@ -118,8 +112,8 @@ func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
 // Damage returns the damage marked on the object (120.3e); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Damage(id ObjectID) int {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return 0
 	}
-	return g.objects[id].damage
+	return g.objects.byID[id].damage
 }

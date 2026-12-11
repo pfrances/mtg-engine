@@ -136,7 +136,7 @@ func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope)
 	case model.TheseObjects:
 		var permanents []ObjectID
 		for _, id := range s {
-			if g.permanent(id) != nil {
+			if g.objects.permanent(id) != nil {
 				permanents = append(permanents, id)
 			}
 		}
@@ -145,8 +145,8 @@ func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope)
 		v := g.view(source, you)
 		zones := cardtext.ZonesOf(s)
 		var matching []ObjectID
-		for id := 1; id < len(g.objects); id++ {
-			if o := &g.objects[id]; !o.gone && zones.Has(o.zone) && v.matches(&s.Filter, ObjectID(id)) {
+		for id := 1; id < len(g.objects.byID); id++ {
+			if o := &g.objects.byID[id]; !o.gone && zones.Has(o.zone) && v.matches(&s.Filter, ObjectID(id)) {
 				matching = append(matching, ObjectID(id))
 			}
 		}
@@ -195,7 +195,7 @@ func (g *Game) noteControlChanges() {
 	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
 	if control {
 		for _, r := range g.battlefieldLayers() {
-			if r.st.controller != g.objects[r.id].controller {
+			if r.st.controller != g.objects.byID[r.id].controller {
 				now = append(now, controlled{r.id, r.st.controller})
 			}
 		}
@@ -205,17 +205,17 @@ func (g *Game) noteControlChanges() {
 		if i := slices.IndexFunc(list, func(c controlled) bool { return c.id == id }); i >= 0 {
 			return list[i].by
 		}
-		return g.objects[id].controller
+		return g.objects.byID[id].controller
 	}
 	for _, c := range g.controlledByEffects {
-		if o := &g.objects[c.id]; o.zone == zonePhasedOut && !o.gone {
+		if o := &g.objects.byID[c.id]; o.zone == zonePhasedOut && !o.gone {
 			if by, ok := g.givenWhilePhasedOut(c.id); ok {
 				now = append(now, controlled{c.id, by}) // 702.26d: phasing in under the effect that gives it is no change of control
 			}
 		}
 	}
 	for _, c := range slices.Concat(g.controlledByEffects, now) {
-		o := &g.objects[c.id]
+		o := &g.objects.byID[c.id]
 		if o.zone != zoneBattlefield || o.gone {
 			continue
 		}
@@ -245,8 +245,8 @@ func (g *Game) givenWhilePhasedOut(id ObjectID) (by PlayerID, ok bool) {
 			give(effectStamp(e.timestamp), e.you)
 		}
 	}
-	for _, a := range g.phasedOut {
-		if o := &g.objects[a]; o.attachedTo == id && g.faceUp(a).Controls {
+	for _, a := range g.objects.phasedOut {
+		if o := &g.objects.byID[a]; o.attachedTo == id && g.faceUp(a).Controls {
 			give(staticStamp(o.timestamp, 0, false), g.phasedOutController(a))
 		}
 	}
@@ -260,7 +260,7 @@ func (g *Game) phasedOutController(id ObjectID) PlayerID {
 	if by, ok := g.givenWhilePhasedOut(id); ok {
 		return by
 	}
-	return g.objects[id].controller
+	return g.objects.byID[id].controller
 }
 
 // exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),
@@ -270,7 +270,7 @@ func (g *Game) phasedOutController(id ObjectID) PlayerID {
 func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 	var exiled []ObjectID
 	for _, c := range was {
-		if o := &g.objects[c.id]; o.zone == zoneBattlefield && !o.gone && g.players[g.controller(c.id)].left {
+		if o := &g.objects.byID[c.id]; o.zone == zoneBattlefield && !o.gone && g.players[g.controller(c.id)].left {
 			exiled = append(exiled, c.id)
 		}
 	}
@@ -320,7 +320,7 @@ func (g *Game) applyResolutionLayers(table []layeredRow) {
 // applyCounters applies the counters that modify power and toughness (613.4c).
 func (g *Game) applyCounters(table []layeredRow) {
 	for i := range table {
-		c := g.objects[table[i].id].counters
+		c := g.objects.byID[table[i].id].counters
 		n := c.Of(CounterKindPlusOnePlusOne) - c.Of(CounterKindMinusOneMinusOne)
 		table[i].c.power += n
 		table[i].c.toughness += n
@@ -365,7 +365,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 		effects = append(effects, layeredEffect{stamp: effectStamp(e.timestamp), parts: &e.parts, source: -1, you: e.you, effect: e.id, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
-		o := &g.objects[r.id]
+		o := &g.objects.byID[r.id]
 		if o.gone || o.ability != nil {
 			continue
 		}
@@ -391,7 +391,7 @@ func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bo
 		if rows != nil && !rows[i] {
 			continue
 		}
-		o := &g.objects[r.id]
+		o := &g.objects.byID[r.id]
 		if o.gone || o.ability != nil {
 			continue
 		}
@@ -593,7 +593,7 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	v := g.tableView(e, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
-		affected[i] = e.objects(v, g.objectIn(r.id, *r.c, r.st))
+		affected[i] = e.objects(v, g.objects.objectIn(r.id, *r.c, r.st))
 	}
 	return reach{true, affected}
 }
@@ -605,7 +605,7 @@ func (g *Game) readValues(e *layeredEffect, s cardtext.SetPT, table []layeredRow
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = s.PT.At(v, g.objectIn(r.id, *r.c, r.st))
+			values[i] = s.PT.At(v, g.objects.objectIn(r.id, *r.c, r.st))
 		}
 	}
 	return values

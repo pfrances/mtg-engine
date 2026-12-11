@@ -123,10 +123,10 @@ func (g *Game) Actions(p PlayerID) []Action {
 // castable returns the cards player p might cast from where they are, which [Game.canBegin] then narrows: their hand, their graveyard, the top of their library,
 // their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
 func (g *Game) castable(p PlayerID) []ObjectID {
-	pl := &g.players[p]
-	ids := slices.Concat(pl.hand, pl.graveyard, pl.commandZone, g.exile)
-	if n := len(pl.library); n > 0 {
-		ids = append(ids, pl.library[n-1])
+	own := &g.objects.byOwner[p]
+	ids := slices.Concat(own.hand, own.graveyard, own.commandZone, g.objects.exile)
+	if n := len(own.library); n > 0 {
+		ids = append(ids, own.library[n-1])
 	}
 	return ids
 }

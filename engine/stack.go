@@ -75,7 +75,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	if err := g.checkInGame(p); err != nil {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), err)
 	}
-	if !g.exists(id) {
+	if !g.objects.exists(id) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
@@ -99,7 +99,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if !mode.duringResolution && !g.hasPriority(p) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1; 608.2g needs none
 	}
-	if !g.exists(id) {
+	if !g.objects.exists(id) {
 		return fmt.Errorf("casting %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
 	cc := newCastCtxIn(p, id, mode)
@@ -152,7 +152,7 @@ func costStage(err error) CastStage {
 func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects, mode castMode) {
 	id := cand.id
 	if cand.Way.From == zoneCommand {
-		g.cards[g.objects[id].card].commandZoneCasts++
+		g.objects.cards[g.objects.byID[id].card].commandZoneCasts++
 	}
 	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, alternativeCost: cand.Way.AlternativeCost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: g.permissionReplacements(cand.perm)}
 	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
@@ -174,14 +174,14 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 // setChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),
 // recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
 func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
-	g.objects[id].modes, g.objects[id].targets = modes, targets
+	g.objects.byID[id].modes, g.objects.byID[id].targets = modes, targets
 	g.recordTargeted(id)
 }
 
 // recordTargeted records each object the spell or ability on the stack targets becoming its target as an event (601.2c, 603.3d),
 // once for an object chosen for several instances of the word "target".
 func (g *Game) recordTargeted(id ObjectID) {
-	all := slices.Concat(g.objects[id].targets...)
+	all := slices.Concat(g.objects.byID[id].targets...)
 	g.beginSimultaneous()
 	for i, t := range all {
 		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
@@ -212,21 +212,21 @@ func (g *Game) pay(p PlayerID, id ObjectID, cost ManaCost) {
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
-	top := g.stack[len(g.stack)-1]
-	ability := g.objects[top].ability
+	top := g.objects.stack[len(g.objects.stack)-1]
+	ability := g.objects.byID[top].ability
 	if ability == nil {
 		ability = targetingIn(g.characteristics(top))
 	}
 	g.resolving = true
 	switch {
-	case g.isAbility(top):
+	case g.objects.isAbility(top):
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.isAuraSpell(top):
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).types.IsPermanent():
 		perm := g.move(g.asPermanent(top)).Became // 608.3a
-		if g.objects[perm].alternativeCost == model.AlternativeCostKindWarp {
+		if g.objects.byID[perm].alternativeCost == model.AlternativeCostKindWarp {
 			g.createDelayed(perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
 	default:
@@ -251,7 +251,7 @@ func (g *Game) resolveTop() {
 // controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
 // The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
 func (g *Game) asPermanent(id ObjectID) zoneMove {
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	st := o.objectState
 	st.zone = zoneBattlefield
 	return zoneMove{id: id, enters: st, cast: castRecord{alternativeCost: o.alternativeCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
@@ -273,21 +273,21 @@ func spellAbilityIn(c characteristics) *cardtext.SpellDef {
 
 // isAdventure reports whether the spell was cast as an Adventure (716.3).
 func (g *Game) isAdventure(id ObjectID) bool {
-	return g.objects[id].form == model.FormAdventure
+	return g.objects.byID[id].form == model.FormAdventure
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
 // A triggered ability on the stack is an object of its own (113.1c), named after its source; see [Game.Source].
-func (g *Game) Stack() []ObjectID { return slices.Clone(g.stack) }
+func (g *Game) Stack() []ObjectID { return slices.Clone(g.objects.stack) }
 
 // Source returns the source of the object (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since;
 // for any other object, the object itself. It returns 0 for an ID no object has had.
 func (g *Game) Source(id ObjectID) ObjectID {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return 0
 	}
-	if g.isAbility(id) {
-		return g.objects[id].source
+	if g.objects.isAbility(id) {
+		return g.objects.byID[id].source
 	}
 	return id
 }
