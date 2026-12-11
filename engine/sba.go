@@ -13,17 +13,20 @@ import (
 // whether everyone has passed in succession: a player left the game, or an ability went on the stack.
 func (g *Game) beforePriority() (acted, restart bool) {
 	for {
-		performed, playerLeft := g.performStateBasedActions()
+		performed, playerLeft := g.performStateBasedActionsUntilNone()
 		acted = acted || performed
 		restart = restart || playerLeft
-		if performed {
-			continue // 704.3: the check is repeated
-		}
 		if !g.putTriggersOnStack() {
 			break
 		}
 		acted, restart = true, true // 603.3b: the game checks state-based actions again
 	}
+	g.endIfDecided()
+	return acted, restart
+}
+
+// endIfDecided ends the game if one player or none is left in it (104.2a, 104.4a), and reports whether it is over.
+func (g *Game) endIfDecided() bool {
 	switch g.playersInGame() {
 	case 0: // 104.4a: everyone left lost at once
 		g.over, g.winner = true, -1
@@ -35,7 +38,20 @@ func (g *Game) beforePriority() (acted, restart bool) {
 			}
 		}
 	}
-	return acted, restart
+	return g.over
+}
+
+// performStateBasedActionsUntilNone performs state-based actions until none applies, the check repeated after each event (704.3).
+// It reports whether it performed any, and whether a player left the game.
+func (g *Game) performStateBasedActionsUntilNone() (performed, left bool) {
+	for {
+		p, l := g.performStateBasedActions()
+		left = left || l
+		if !p {
+			return performed, left
+		}
+		performed = true
+	}
 }
 
 // performStateBasedActions finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).

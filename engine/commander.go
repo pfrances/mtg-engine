@@ -15,10 +15,10 @@ var ErrCantBeCommander = errors.New("card can't be a commander")
 // ErrCommanderNotYetSupported is wrapped with [ErrCantBeCommander] for a card the rules let be a commander and the engine doesn't yet: a legendary Vehicle or Spacecraft (#157).
 var ErrCommanderNotYetSupported = errors.New("the engine doesn't support this commander yet, see #157")
 
-// ErrNoFormat is returned by NewGame and [CheckCommanders] for a [Format] that isn't one of the constants.
+// ErrNoFormat is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a [Format] that isn't one of the constants.
 var ErrNoFormat = errors.New("a game needs a format")
 
-// ErrCommandersNotAllowed is returned by NewGame and [CheckCommanders] for a commander in a game without commanders.
+// ErrCommandersNotAllowed is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a commander in a game without commanders.
 var ErrCommandersNotAllowed = errors.New("a game of this format has no commanders")
 
 // ErrWrongCommanderCount is the [CommanderError.Err] of a player of a Commander or Brawl game who has no commander (903.3, 903.12c), or more than two (702.124g).
@@ -55,15 +55,14 @@ func (e *CommanderError) Unwrap() error { return e.Err }
 // With one commander or two, a card the catalog doesn't hold is [ErrUnknownCard], joined with the [*CommanderError] the known cards break;
 // the pair isn't checked when one is unknown. A count over two is reported as it is, the cards unchecked.
 func CheckCommanders(f Format, commanders []string, catalog *Catalog) error {
-	switch f {
-	case FormatNoCommander:
+	switch {
+	case !f.known():
+		return fmt.Errorf("checking commanders for format %d: %w", f, ErrNoFormat)
+	case f == FormatNoCommander:
 		if len(commanders) > 0 {
 			return fmt.Errorf("checking commanders %q: %w", commanders, ErrCommandersNotAllowed)
 		}
 		return nil
-	case FormatCommander, FormatBrawl:
-	default:
-		return fmt.Errorf("checking commanders for format %d: %w", f, ErrNoFormat)
 	}
 	brawl := f == FormatBrawl
 	switch {

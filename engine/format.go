@@ -14,6 +14,15 @@ const (
 	FormatBrawl
 )
 
+// known reports whether the format is one of the constants.
+func (f Format) known() bool {
+	switch f {
+	case FormatNoCommander, FormatCommander, FormatBrawl:
+		return true
+	}
+	return false
+}
+
 // startingLife is the life total each of n players starts with (103.4, 103.4c, 103.4d, 903.12f).
 func (f Format) startingLife(players int) int {
 	switch f {

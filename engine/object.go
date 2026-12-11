@@ -95,7 +95,7 @@ type object struct {
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
-	// 0 for a permanent set up as there since before the game began.
+	// 0 for a permanent set up as there since before the game began, or that a start ([NewGameAt]) says isn't summoning sick.
 	enteredTurn int
 	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
