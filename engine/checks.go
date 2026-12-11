@@ -18,7 +18,7 @@ type Checks struct {
 	// and a game it comes to with another fingerprint, or an act the game accepted that it refuses, reported, wrapping [ErrNotDeterministic]: the effect of a card
 	// isn't deterministic, or keeps a state of its own.
 	// It sees only what the fingerprint writes, and only the acts since the game last kept itself: a divergence that converges again before is not told.
-	// It checks nothing while the game keeps nothing: [NewGame] refuses it with [Config.Unreplayable], and [Game.SetUnreplayable] suspends it.
+	// It checks nothing while the game keeps nothing: [NewGame] and [NewGameAt] refuse it with [Config.Unreplayable], and [Game.SetUnreplayable] suspends it.
 	// It costs a copy of the game and a few acts done again for each act.
 	Replay bool
 	// Cards has the game tell, as a card's ability creates them, of what a catalog can't check as it depends on the trigger event or the resolution:
@@ -32,7 +32,7 @@ type Checks struct {
 	// Report is told of each difference a check finds, as it finds it, and of each act that ends with the game unsettled, a change to what the layers read having closed
 	// no batch, which costs a bool; the game goes on as it would unchecked. It is called in the middle of an act and must not call the game's methods:
 	// the error says what it is about. Clones share it and may go on in goroutines of their own, so it must be safe for concurrent use.
-	// [NewGame] refuses a check without it.
+	// [NewGame] and [NewGameAt] refuse a check without it.
 	Report func(error)
 }
 

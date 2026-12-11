@@ -14,7 +14,7 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrTooFewPlayers is returned by NewGame for a game with fewer than two players.
+// ErrTooFewPlayers is returned by [NewGame] and [NewGameAt] for a game with fewer than two players.
 var ErrTooFewPlayers = errors.New("a game needs at least two players")
 
 // ErrGameOver is returned when a player tries to act once the game has ended (104.1).
@@ -113,9 +113,10 @@ type Game struct {
 
 // Config describes how a game is played.
 type Config struct {
-	// Format is the kind of game, which decides its starting life total, whether commanders are allowed and whether commander damage makes a player lose; the zero value is none, which [NewGame] refuses.
+	// Format is the kind of game, which decides the starting life total of a game [NewGame] starts, whether commanders are allowed and whether commander damage makes a player lose;
+	// the zero value is none, which both constructors refuse.
 	Format Format
-	// Seed seeds the game's random source, so that the same configuration plays out the same game from the same decks.
+	// Seed seeds the game's random source, so that the same configuration plays out the same game from the same decks or start.
 	Seed uint64
 	// Catalog holds the cards the players' decks can name; nil holds none, so a game can't be started with a card from it.
 	Catalog *Catalog
@@ -139,8 +140,8 @@ type Deck struct {
 // NewGame starts a game as configured, between players with the decks, in turn order: player 0 takes the first turn (101.4).
 // Every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
 // then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
-// It returns [ErrTooFewPlayers] for fewer than two players, [ErrUnknownCard] for a card the catalog doesn't hold, and for a player's commanders what [CheckCommanders] does:
-// [ErrNoFormat], [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for, though [ErrNoFormat] is no player's.
+// It returns [ErrTooFewPlayers] for fewer than two players, [ErrNoFormat] for the configuration's format, [ErrUnknownCard] for a card the catalog doesn't hold,
+// and for a player's commanders what [CheckCommanders] does: [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for.
 // It also returns an error for checks that have no [Checks.Report] to tell, and for [Checks.Replay] in a game that keeps nothing to do its acts again from ([Config.Unreplayable]).
 func NewGame(cfg Config, decks []Deck) (*Game, error) {
 	g, err := newGame(cfg, decks)
@@ -156,8 +157,31 @@ func NewGame(cfg Config, decks []Deck) (*Game, error) {
 
 // newGame returns the game as configured, between players with the decks, with every card in its zone and every library shuffled, before anyone has drawn.
 func newGame(cfg Config, decks []Deck) (*Game, error) {
-	if len(decks) < 2 {
-		return nil, fmt.Errorf("starting a game of %d players: %w", len(decks), ErrTooFewPlayers)
+	g, err := newGameOf(cfg, len(decks))
+	if err != nil {
+		return nil, err
+	}
+	for p, deck := range decks {
+		if err := CheckCommanders(cfg.Format, deck.Commanders, cfg.Catalog); err != nil {
+			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
+		}
+	}
+	for p := range g.playerCount() {
+		g.players[p].life = cfg.Format.startingLife(len(decks))
+		if err := g.setUpPlayer(p, decks[p]); err != nil {
+			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
+		}
+	}
+	return g, nil
+}
+
+// newGameOf returns the game as configured, at turn 1, of n players who have nothing yet: what both constructors build first.
+func newGameOf(cfg Config, n int) (*Game, error) {
+	if n < 2 {
+		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
+	}
+	if !cfg.Format.known() {
+		return nil, fmt.Errorf("starting a game of format %d: %w", cfg.Format, ErrNoFormat)
 	}
 	if cfg.Checks.checking() && cfg.Checks.Report == nil {
 		return nil, errors.New("starting a game: checks with nothing to report to")
@@ -165,15 +189,10 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 	if cfg.Checks.Replay && cfg.Unreplayable {
 		return nil, errors.New("starting a game: a replay checked of a game that keeps nothing to replay")
 	}
-	for p, deck := range decks {
-		if err := CheckCommanders(cfg.Format, deck.Commanders, cfg.Catalog); err != nil {
-			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
-		}
-	}
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
 		format:  cfg.Format,
-		players: make([]player, len(decks)),
+		players: make([]player, n),
 		turn:    1,
 		cards:   []card{{entry: &entry{}}},
 		objects: make([]object, 1),
@@ -189,12 +208,6 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	if g.chooser == nil {
 		g.chooser = DefaultChooser{}
-	}
-	for p := range g.playerCount() {
-		g.players[p].life = cfg.Format.startingLife(len(decks))
-		if err := g.setUpPlayer(p, decks[p]); err != nil {
-			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
-		}
 	}
 	return g, nil
 }

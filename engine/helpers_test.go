@@ -74,6 +74,27 @@ func mustStart(tb testing.TB, cfg engine.Config, decks []engine.Deck, start func
 	return g
 }
 
+// mustStartAt starts the game at the start as configured, with the cards of package cards unless it has a catalog, of no format unless it has one, and the test checks unless it has its own;
+// nothing of the start is defaulted.
+func mustStartAt(tb testing.TB, cfg engine.Config, s engine.Start) *engine.Game {
+	tb.Helper()
+
+	if cfg.Catalog == nil {
+		cfg.Catalog = mustCatalog(tb)
+	}
+	if cfg.Format == 0 {
+		cfg.Format = engine.FormatNoCommander
+	}
+	if cfg.Checks.Report == nil {
+		cfg.Checks = testChecks(tb, cfg)
+	}
+	g, err := engine.NewGameAt(cfg, s)
+	if err != nil {
+		tb.Fatalf("NewGameAt(%+v, %+v) returned unexpected error: %v", cfg, s, err)
+	}
+	return g
+}
+
 // testChecks returns the checks of a test game as configured (#248): each act done again, unless the game keeps nothing to do it again from,
 // the cards' data checked as their abilities create it, and every cache and fast path computed again at each read; see [testReport].
 func testChecks(tb testing.TB, cfg engine.Config) engine.Checks {
