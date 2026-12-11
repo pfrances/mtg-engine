@@ -36,13 +36,6 @@ type Cost struct {
 	// Choose is, for the additional cost of a spell, "choose a [filter]" (118.8, [model.Cost.Choose]): the one permanent or card in exile its caster names, which isn't sacrificed. nil for none.
 	// [Game.canAfford] checks that there is one, and [Game.checkPaid] that the one named is legal; nothing pays it, there being nothing to pay.
 	Choose *model.ObjectFilter
-
-	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [OptionKindCounter] each.
-	removed []Option
-	// phyrexianLife is the life the cost has its controller pay for the Phyrexian mana symbols they announced paying with life (601.2b, 107.4f).
-	phyrexianLife int
-	// spend is how its controller may spend mana to pay it (609.4b), which [Cost.spentAsThough] sets.
-	spend model.SpendAsThough
 }
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
@@ -194,7 +187,7 @@ func (r *activationRules) cost(source ObjectID, a *activatedDef, x int) Cost {
 
 // payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
 // [Game.Actions] and [Game.ActivateAbility] both read it, so an activation listed as payable is one the player can pay.
-func (r *activationRules) payable(c Cost) Cost { return c.spentAsThough(r.spend) }
+func (r *activationRules) payable(c Cost) payment { return paying(c, r.spend) }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
 // nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
@@ -208,7 +201,7 @@ func activatedAt(c characteristics, i int) *activatedDef {
 
 // activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
 // they then receive priority again (117.3c). The permanent is its source, which has it, granted or not (113.7).
-func (g *Game) activate(p PlayerID, source ObjectID, a *activatedDef, cost Cost, choices CastChoices) {
+func (g *Game) activate(p PlayerID, source ObjectID, a *activatedDef, cost payment, choices CastChoices) {
 	id := g.putAbility(source, a, p)
 	if a.loyalty {
 		g.objects[source].loyaltyActivatedTurn = g.turn // 606.3
@@ -292,22 +285,11 @@ func (c Cost) HasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 // legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
 
-// paysLife reports whether the cost may have its controller pay life, with the value x announced for X (119.4): life to pay, or a Phyrexian mana symbol, which 2 life may pay (107.4f).
-func (c Cost) paysLife(x int) bool { return c.life(x) > 0 || c.Mana.Phyrexian != (Mana{}) }
-
-// life returns the life the cost has its controller pay, with the value x announced for X (119.4).
-func (c Cost) life(x int) int {
-	if c.Life.kind == amountX {
-		return x + c.phyrexianLife
-	}
-	return c.Life.n + c.phyrexianLife
-}
-
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 // The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
-func (g *Game) checkCost(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) error {
-	if !legalX(c, x) {
+func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) error {
+	if !legalX(c.Cost, x) {
 		return ErrIllegalX // 107.1b, 107.3
 	}
 	if c.Tap {
@@ -381,9 +363,9 @@ func hasEach(available, wanted []Option) bool {
 	return true
 }
 
-// announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the cost with them. If there are fewer than the cost
+// announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the payment with them. If there are fewer than the cost
 // has them remove, it is returned as it is, which [Game.checkCost] refuses (118.3).
-func (g *Game) announceCounters(p PlayerID, id ObjectID, c Cost) Cost {
+func (g *Game) announceCounters(p PlayerID, id ObjectID, c payment) payment {
 	ra := c.RemoveCountersAmong
 	if ra.N == 0 {
 		return c
@@ -398,7 +380,7 @@ func (g *Game) announceCounters(p PlayerID, id ObjectID, c Cost) Cost {
 
 // payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-func (g *Game) payCost(p PlayerID, id ObjectID, c Cost, x int) {
+func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
 	g.pay(p, id, c.Mana.WithX(x))
 	if c.Tap {
 		g.setTapped(id, true)

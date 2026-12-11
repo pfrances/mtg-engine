@@ -813,7 +813,7 @@ func (g *Game) costToCast(cc *castCtx, cand candidate) (Cost, appliedEffects) {
 	total := def.additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
-		total.Life = Fixed(total.Life.n + base.Life)
+		total.Life = Fixed(total.Life.withX(0) + base.Life)
 	}
 	return total, fromResolutions
 }
@@ -832,8 +832,8 @@ func totalCostEffects(in *castingRules, c model.Casting, cost model.Cost) model.
 // payable returns the cost as the player who casts the spell pays it (601.2h): with the mana the permission it is cast through lets them spend to cast it, Hostage Taker's,
 // and the mana the rules in force about them let them spend, Chromatic Orrery's (609.4b); each applies (609.4a), so the broader says how they may spend it.
 // [Game.Actions] and [Game.CastSpell] both read it, so a spell listed as payable is one the player can pay.
-func (g *Game) payable(cc *castCtx, c Cost, cand candidate) Cost {
-	return c.spentAsThough(cand.perm.mod.Spend.Or(spending(g.rules(cc).spends, cc.p)))
+func (g *Game) payable(cc *castCtx, c Cost, cand candidate) payment {
+	return paying(c, cand.perm.mod.Spend.Or(spending(g.rules(cc).spends, cc.p)))
 }
 
 // spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.

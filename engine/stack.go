@@ -126,7 +126,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 }
 
 // checkCostAtStage returns what [Game.checkCost] refuses the cost with, as a [CastError] at the stage of casting it is refused at.
-func (g *Game) checkCostAtStage(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) error {
+func (g *Game) checkCostAtStage(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) error {
 	if err := g.checkCost(p, id, c, x, sources); err != nil {
 		return refused(costStage(err), err)
 	}
@@ -148,7 +148,7 @@ func costStage(err error) CastStage {
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
-func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost Cost, applied appliedEffects, mode castMode) {
+func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects, mode castMode) {
 	id := cand.id
 	if cand.Way.From == zoneCommand {
 		g.cards[g.objects[id].card].commandZoneCasts++

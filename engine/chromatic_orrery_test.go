@@ -11,7 +11,8 @@ import (
 // TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAnyColor checks 609.4b, 107.4c, 601.2h, 602.2b: Chromatic Orrery's "You may spend mana as though it were mana
 // of any color" is about its controller, and every cost they pay with mana. Its own five colorless mana pay the {1}{G} of Grizzly Bears, which Actions and CastCost say is payable and CastSpell casts;
 // two red mana pay the {1}{B}{G} of Necrogen Rotpriest's ability with a colorless one. A red and a green mana don't pay the {1}{C} of Spatial Contortion, whose {C} only colorless mana pays, the Orrery being tapped.
-// Player 1, its controller's opponent, can't pay the {U} of Opt with a red mana.
+// Player 1, its controller's opponent, can't pay the {U} of Opt with a red mana. A cost asked for as a spell or ability resolves is paid so too (118.12a): its five colorless mana
+// pay the {G}{G}{G}{G} of Force of Nature's upkeep trigger, so its controller takes no damage.
 func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAnyColor(t *testing.T) {
 	t.Parallel()
 
@@ -61,6 +62,19 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		wantOffers(t, g, "Spatial Contortion", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, engine.ColorColorless)})
 		if err := g.CastSpell(0, contortion, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughMana) {
 			t.Errorf("CastSpell(0, Spatial Contortion) with {R}{G} = %v, want %v", err, engine.ErrNotEnoughMana)
+		}
+	})
+	t.Run("a_cost_asked_as_it_resolves", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, decks := testConfig(t, forceOfNature())
+		g := mustNewGameFrom(t, cfg, decks)
+		engine.PutOntoBattlefield(g, 1, "Force of Nature")
+		engine.PutOntoBattlefield(g, 1, "Chromatic Orrery")
+		mustPassUntil(t, g, 2, engine.StepUpkeep)
+		resolveStack(t, g)
+		if got := g.Life(1); got != 40 {
+			t.Errorf("Life(1) = %d, want 40: Chromatic Orrery's mana paid {G}{G}{G}{G}", got)
 		}
 	})
 	t.Run("not_an_opponent", func(t *testing.T) {
@@ -122,4 +136,16 @@ func TestRule609_4a_ManaOfAnyTypeAndOfAnyColorAtOnceAllowTheBroader(t *testing.T
 	}
 	wantOffers(t, g, "Matter Reshaper", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(2, engine.ColorColorless), Payable: true})
 	mustCastID(t, g, 0, lastIn(g.Exile()), engine.CastChoices{})
+}
+
+// forceOfNature is Force of Nature's "At the beginning of your upkeep, Force of Nature deals 8 damage to you unless you pay {G}{G}{G}{G}", a cost asked for
+// as it resolves with colored mana in it: those of package cards ask for generic mana only.
+func forceOfNature() *model.OracleCard {
+	return testCreature("Force of Nature",
+		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+			if !ctx.MayPayMana(ctx.You(), model.ManaCost{Symbols: model.Mana{model.ColorGreen: 4}}) {
+				ctx.Damage(ctx.Source(), 8, model.RecipientPlayers(ctx.You())...)
+			}
+		})),
+	)
 }

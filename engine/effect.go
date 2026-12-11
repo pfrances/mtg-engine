@@ -26,6 +26,14 @@ func Fixed(n int) Amount { return Amount{kind: amountFixed, n: n} }
 // ValueOfX returns the value announced for X (107.3a).
 func ValueOfX() Amount { return Amount{kind: amountX} }
 
+// withX returns the number the amount is with the value x announced for X (107.3a).
+func (a Amount) withX(x int) int {
+	if a.kind == amountX {
+		return x
+	}
+	return a.n
+}
+
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
