@@ -440,6 +440,15 @@ func TestNewGameAtRefusesAPermanentThatCantBe(t *testing.T) {
 			s.Turn = 1
 			return s
 		}()},
+		{name: "not_sick_given_to_a_player_before_their_first_turn", start: func() engine.Start {
+			s := startAt(engine.StepPrecombatMain, bears, engine.Permanent{Card: "Control Magic", Owner: 1, EnteredUnder: 1, SummoningSick: true, AttachedTo: 1})
+			s.Turn = 1
+			return s
+		}()},
+		{name: "sick_given_to_the_active_player_at_the_upkeep", start: startAt(engine.StepUpkeep,
+			engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, SummoningSick: true},
+			engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: 1},
+		)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

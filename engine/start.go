@@ -73,6 +73,10 @@ type Permanent struct {
 	Counters model.Counters
 	// Damage is the damage marked on it (120.6), 0 or more. It is 0 at the untap and upkeep steps: the cleanup step before them removed all damage (514.2), and nothing deals damage in the untap step (502.4).
 	Damage int
+	// AttachedTo is the object it is attached to (301.5a, 303.4b), as [Game.AttachedTo] returns it, 0 for nothing: a permanent listed before it, as it became attached
+	// after that one's timestamp (613.7e).
+	// The start doesn't check that it can be attached there: the game performs state-based actions before the step begins (704.5m, 704.5n).
+	AttachedTo ObjectID
 }
 
 // NewGameAt starts a game at the start, as configured.
@@ -141,6 +145,17 @@ func (s Start) check() error {
 		if err := s.checkPermanent(perm); err != nil {
 			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
 		}
+		if err := s.checkHost(i, perm); err != nil {
+			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
+		}
+	}
+	return nil
+}
+
+// checkHost returns why the permanent at index i of the battlefield can't be attached to what it is, nil if it can be: nothing, or a permanent listed before it (613.7e).
+func (s Start) checkHost(i int, perm Permanent) error {
+	if perm.AttachedTo < 0 || perm.AttachedTo >= permanentID(i) {
+		return fmt.Errorf("attached to object %d, which isn't a permanent listed before it: it became attached after its host's timestamp (613.7e)", perm.AttachedTo)
 	}
 	return nil
 }
@@ -211,6 +226,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	}
 	o := &g.objects[id]
 	o.tapped, o.damage = perm.Tapped, perm.Damage
+	o.attachedTo = perm.AttachedTo // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
 }
 
