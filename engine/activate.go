@@ -10,9 +10,11 @@ import (
 	"mtg-engine/model"
 )
 
-// Cost is the activation cost of an activated ability (602.1a), everything before the colon, or the additional cost of a spell (118.8);
-// its zero value is {0}, a cost paid by doing nothing (118.5). [Game.checkCost] and [Game.payCost] check and pay both, but for what the cost has its controller name,
-// which [Game.canAfford] and [Game.checkNamed] check, a spell's additional cost sacrificing one permanent as "Sacrifice N [filter]" does (SacrificeN), or choosing one (Choose).
+// Cost is a cost (118.1): an activated ability's activation cost (602.1a), everything before the colon, a spell's additional cost (118.8) or total cost (601.2f),
+// or a cost an effect asks for as it resolves, "unless [a player] pays" (118.12a); its zero value is {0}, a cost paid by doing nothing (118.5).
+// A spell's additional cost "Sacrifice a [filter]" is SacrificeN with N 1, and "Choose a [filter]" is Choose.
+// What the cost has its controller name, they name as they activate the ability or cast the spell (601.2b, 602.2b): what to tap (TapUntapped), to sacrifice (SacrificeN),
+// to choose (Choose) or to remove counters from (RemoveCountersAmong).
 type Cost struct {
 	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
 	Mana model.ManaCost
@@ -34,7 +36,7 @@ type Cost struct {
 	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
 	RemoveCountersAmong model.CountersAmongCost
 	// Choose is, for the additional cost of a spell, "choose a [filter]" (118.8, [model.Cost.Choose]): the one permanent or card in exile its caster names, which isn't sacrificed. nil for none.
-	// [Game.canAfford] checks that there is one, and [Game.checkPaid] that the one named is legal; nothing pays it, there being nothing to pay.
+	// The spell can be cast only if there is one to choose, and the one named must match; nothing pays it, there being nothing to pay.
 	Choose *model.ObjectFilter
 }
 

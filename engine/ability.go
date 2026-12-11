@@ -110,7 +110,7 @@ func compileAbility(a model.Ability, usual model.ZoneSet) abilityDef {
 	return nil
 }
 
-// keywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords ([characteristics].keywords).
+// keywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords, in its characteristics.
 // It is empty for an ability that is no keyword.
 func keywordsOf(def abilityDef) model.KeywordSet {
 	switch d := def.(type) {

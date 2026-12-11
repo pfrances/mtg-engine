@@ -27,7 +27,7 @@ const (
 // layerSet is a set of layers.
 type layerSet uint16
 
-// mod is a modification of the characteristics of an object, or of who controls it, as [applyMod] applies it, in the one layer it is in (613.1-613.4): a [model.Mod] once compiled,
+// mod is a modification of the characteristics of an object, or of who controls it, as the layers apply it, in the one layer it is in (613.1-613.4): a [model.Mod] once compiled,
 // or one only the engine makes, as a copy effect's, whose copiable values are a face (613.2a), or the control of a permanent a resolution gives (613.1b).
 //
 //sumtype:decl
@@ -43,7 +43,7 @@ func (copyOf) Layer() layer { return layerCopy }
 
 func (copyOf) isMod() {}
 
-// control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which [appliedBy] says. It is the one place layer 2 sets a controller.
+// control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which the effect that applies it says. It is the one place layer 2 sets a controller.
 type control struct{}
 
 func (control) Layer() layer { return layerControl }
@@ -193,7 +193,7 @@ type parts struct {
 	reads layerSet
 	// loses reports whether a modification has the objects lose all abilities (613.1f), and grants whether one grants them an ability.
 	loses, grants bool
-	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained ([Game.applyLayer]).
+	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained.
 	grantsStatics bool
 	// grantsTriggers are the kinds of events the triggered abilities it grants can trigger on.
 	grantsTriggers model.EventKinds
