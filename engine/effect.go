@@ -19,7 +19,7 @@ func ValueOfX() Amount { return cardtext.ValueOfX() }
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
 func (g *Game) resolve(id ObjectID, ability onStack) {
 	v := g.viewOf(id)
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	if t := o.triggering; t != nil && !t.If(g.viewOf(id)) {
 		return // 608.2a, 603.4
 	}
@@ -41,7 +41,7 @@ func (g *Game) resolve(id ObjectID, ability onStack) {
 // legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);
 // resolves is false if it has targets and none is.
 func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Target, resolves bool) {
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	instances := targetInstances(ability.Announcement(o.triggering), o.modes)
 	legal = make([][]Target, len(o.targets))
 	chosen, left := 0, 0
@@ -61,10 +61,10 @@ func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Ta
 // and, for a spell, no rule in force has it in its scope, Destiny Spinner's "Creature and enchantment spells you control can't be countered" (101.2: the "can't" wins).
 // Such a rule is about spells (701.6a), which an ability on the stack isn't, whatever its scope's filter matches, so it reads the rules in force only for a spell without the restriction.
 func (g *Game) canBeCountered(id ObjectID) bool {
-	if g.objects[id].zone != zoneStack || g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered) {
+	if g.objects.byID[id].zone != zoneStack || g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered) {
 		return false
 	}
-	if g.isAbility(id) {
+	if g.objects.isAbility(id) {
 		return true
 	}
 	var buf [32]rulesEffect
@@ -82,7 +82,7 @@ func (g *Game) canBeCountered(id ObjectID) bool {
 // A search for a card with a stated quality may find none even if the library holds one (701.23b); a search for any card finds one if there is any (701.23d).
 func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 	var found []ObjectID
-	for _, id := range g.players[p].library {
+	for _, id := range g.objects.byOwner[p].library {
 		if g.view(0, p).matches(&f, id) {
 			found = append(found, id)
 		}
@@ -97,7 +97,7 @@ func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 
 // shuffle randomizes the order of player p's library (701.24a).
 func (g *Game) shuffle(p PlayerID) {
-	library := g.players[p].library
+	library := g.objects.byOwner[p].library
 	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
 }
 
@@ -115,8 +115,8 @@ func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
 // which the player puts (122.6a): through the replacement effects of counters put on each.
 func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
-	for _, id := range g.battlefield {
-		if !g.objects[id].counters.IsZero() {
+	for _, id := range g.objects.battlefield {
+		if !g.objects.byID[id].counters.IsZero() {
 			c.Options = append(c.Options, Option{Kind: OptionKindObject, Object: id})
 		}
 	}
@@ -132,7 +132,7 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 		if o.Kind == OptionKindPlayer {
 			proposed[i] = model.ProposedCounters{Putter: p, Player: o.Player, Counters: g.players[o.Player].counters.OneOfEach()}
 		} else {
-			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.objects[o.Object].counters.OneOfEach()}
+			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.objects.byID[o.Object].counters.OneOfEach()}
 		}
 	}
 	g.beginSimultaneous()

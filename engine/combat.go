@@ -188,7 +188,7 @@ func (g *Game) CanAttack(id ObjectID) bool {
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
 func (g *Game) canAttack(id ObjectID) bool {
-	return g.isCreature(id) && !g.objects[id].tapped && !g.isSummoningSick(id)
+	return g.isCreature(id) && !g.objects.byID[id].tapped && !g.isSummoningSick(id)
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
@@ -343,7 +343,7 @@ func (g *Game) canDeclareBlockers(in *combatRules, p PlayerID) bool {
 
 // isUntappedCreature reports whether the permanent is a creature that is untapped, as the creatures of the defending player that block are (509.1a).
 func (g *Game) isUntappedCreature(id ObjectID) bool {
-	return g.isCreature(id) && !g.objects[id].tapped
+	return g.isCreature(id) && !g.objects.byID[id].tapped
 }
 
 // beginDamageStep sets which combat damage step begins (510.4): the regular one after a first one, a first one if an attacking or blocking creature
@@ -391,7 +391,7 @@ func (g *Game) dealCombatDamage() {
 
 // blocking reports whether the block's creature is still a blocker in combat: on the battlefield and not removed from it (506.4).
 func (g *Game) blocking(b Block) bool {
-	return g.permanent(b.Blocker) != nil && !slices.Contains(g.combat.removed, b.Blocker)
+	return g.objects.permanent(b.Blocker) != nil && !slices.Contains(g.combat.removed, b.Blocker)
 }
 
 // assignsCombatDamage reports whether the creature in combat assigns combat damage in the current combat damage step (510.4):
@@ -468,7 +468,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 // and 1 from a source with deathtouch if any is left (702.2c, 702.19c). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
 // but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
 func (g *Game) lethalDamage(source, id ObjectID) int {
-	lethal := max(g.characteristics(id).toughness-g.objects[id].damage, 0)
+	lethal := max(g.characteristics(id).toughness-g.objects.byID[id].damage, 0)
 	if lethal > 0 && g.hasKeyword(source, KeywordDeathtouch) {
 		return 1
 	}

@@ -24,10 +24,12 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "format players active priority passes step turn over winner cards objects battlefield phasedOut stack exile combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -lastKnownFree -derived unsettled controlledByEffects " +
+	"engine.Game": "format players active priority passes step turn over winner objects combat events simultaneousDepth before leftHosts " +
+		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -derived unsettled controlledByEffects " +
 		"castThisTurn -chooser pcg -rng -driver -checks waiting resolving",
-	"engine.player":              "library hand graveyard commandZone landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
+	"engine.objectTable":         "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
+	"engine.ownedZones":          "library hand graveyard commandZone",
+	"engine.player":              "landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"engine.commanderDamage":     "commander amount",
 	"model.Counters":             "s",
 	"model.counter":              "kind n",

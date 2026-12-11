@@ -185,7 +185,7 @@ func (g *Game) endAt(m moment) {
 		if dropped {
 			g.layersChanged()
 		}
-		g.designations, _ = compact(g.designations, func(d *designation) bool { return !g.exists(d.holder) })
+		g.designations, _ = compact(g.designations, func(d *designation) bool { return !g.objects.exists(d.holder) })
 	}
 	var table []layeredRow // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
 	var ended bool
@@ -256,17 +256,17 @@ func (e *effect) restOf(used []ObjectID) (rest effect, ok bool) {
 // a [model.TheseObjects] of them, and so is every replacement effect, whose Affected is. A rule that has no scope, or a [model.Matching] one, and a replacement effect with no Affected,
 // are about objects that may come to exist, so something is left. [Game.create] asks it of the effect it has built, and [Game.endAt] of those it stores, so that the two agree.
 func (g *Game) noneLeft(e *effect) bool {
-	if slices.ContainsFunc(e.objects, g.exists) {
+	if slices.ContainsFunc(e.objects, g.objects.exists) {
 		return false
 	}
 	for _, r := range e.rules {
 		these, ok := r.Scope.(model.TheseObjects)
-		if !ok || slices.ContainsFunc(these, g.exists) {
+		if !ok || slices.ContainsFunc(these, g.objects.exists) {
 			return false
 		}
 	}
 	for _, r := range e.replacements {
-		if r.Affected == nil || slices.ContainsFunc(r.Affected, g.exists) {
+		if r.Affected == nil || slices.ContainsFunc(r.Affected, g.objects.exists) {
 			return false
 		}
 	}

@@ -32,7 +32,7 @@ func (g *Game) viewValue(source ObjectID, you PlayerID) view {
 
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id ObjectID) *view {
-	return &view{g: g, source: g.Source(id), you: g.controller(id), x: g.objects[id].x, paid: g.objects[id].paid}
+	return &view{g: g, source: g.Source(id), you: g.controller(id), x: g.objects.byID[id].x, paid: g.objects.byID[id].paid}
 }
 
 func (v *view) You() PlayerID    { return v.you }
@@ -49,12 +49,12 @@ func (v *view) Paid() []ObjectID              { return slices.Clone(v.paid) }
 func (v *view) Life(p PlayerID) int           { return v.g.Life(p) }
 func (v *view) PoisonCounters(p PlayerID) int { return v.g.PoisonCounters(p) }
 
-func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.battlefield, &f) }
+func (v *view) Permanents(f ObjectFilter) []ObjectID { return v.matching(v.g.objects.battlefield, &f) }
 
 // CanBeAttached reads the table while the layers apply (see [view.table]): the attachment and the permanent as the layers have made them so far, "you" in the enchant ability being
 // the controller the table gives the attachment, or its owner's state if it is no permanent. What isn't a row of the table isn't on the battlefield, and can't be enchanted.
 func (v *view) CanBeAttached(attachment, to ObjectID) bool {
-	if !v.g.known(attachment) {
+	if !v.g.objects.known(attachment) {
 		return false
 	}
 	if v.table == nil {
@@ -99,11 +99,11 @@ func (v *view) matching(ids []ObjectID, f *ObjectFilter) []ObjectID {
 }
 
 func (v *view) Object(id ObjectID) model.Object {
-	if !v.g.known(id) {
+	if !v.g.objects.known(id) {
 		return model.Object{}
 	}
 	if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
-		return v.g.objectIn(id, *v.table[i].c, v.table[i].st) // the row in the state it is computed in
+		return v.g.objects.objectIn(id, *v.table[i].c, v.table[i].st) // the row in the state it is computed in
 	}
 	return v.g.objectOf(id)
 }
@@ -119,30 +119,9 @@ func (v *view) inScope(s model.Scope, o model.Object) bool {
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
-	st := g.objects[id].objectState
+	st := g.objects.byID[id].objectState
 	st.controller = g.controller(id) // layer 2 may have changed the controller (613.1b)
-	return g.objectIn(id, c, st)
-}
-
-// objectIn returns the object as a card sees it, with those characteristics, in the state it is, or would be, in: its zone, its controller, and its form,
-// the face that's up of a double-faced card (712.6b-e). Its mana value is calculated as c.mv says: the back face of a nonmodal one has that of its front face (202.3b), a copy of it 0.
-func (g *Game) objectIn(id ObjectID, c characteristics, st objectState) model.Object {
-	o := &g.objects[id]
-	obj := model.Object{
-		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
-		Keywords: c.keywords, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
-		ID: id, Kind: g.kind(id), Token: g.cards[o.card].token, Zone: seenZone(st.zone),
-		Owner: g.owner(id), Controller: st.controller, Counters: o.counters, Tapped: o.tapped, X: o.x, Warped: o.warped,
-		AlternativeCost: o.alternativeCost, AttachedTo: o.attachedTo, Form: st.form, Commander: g.cards[o.card].commander,
-	}
-	switch c.mv {
-	case mvFront:
-		obj.Transformed, obj.FrontCost = true, g.cards[o.card].entry.ManaCost
-	case mvZero:
-		obj.Transformed = true // with no mana cost to calculate it from
-	case mvOwn:
-	}
-	return obj
+	return g.objects.objectIn(id, c, st)
 }
 
 func (v *view) Opponents() []PlayerID {
@@ -164,7 +143,7 @@ var _ model.Ctx = (*resolution)(nil)
 
 // end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
 func (r *resolution) end() {
-	r.g = &Game{cards: []card{{entry: &cardtext.Entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
+	r.g = &Game{objects: newObjectTable(0), chooser: DefaultChooser{}}
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
@@ -298,7 +277,7 @@ func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	for _, t := range to {
 		p, toPlayer := t.Player()
 		id, toPermanent := t.Object()
-		if toPlayer && r.g.inGame(p) || toPermanent && r.g.permanent(id) != nil {
+		if toPlayer && r.g.inGame(p) || toPermanent && r.g.objects.permanent(id) != nil {
 			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: n, To: t})
 		}
 	}
@@ -315,7 +294,7 @@ func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
 	r.g.beginSimultaneous()
 	defer r.g.endSimultaneous()
 	for _, id := range ids {
-		if p := r.g.permanent(id); p != nil && p.tapped != tapped {
+		if p := r.g.objects.permanent(id); p != nil && p.tapped != tapped {
 			r.g.setTapped(id, tapped)
 		}
 	}
@@ -359,7 +338,7 @@ func (r *resolution) ExileTop(n int, players ...PlayerID) []model.LeftZone {
 func (r *resolution) topCards(n int, players []PlayerID) []ObjectID {
 	var ids []ObjectID
 	r.each(players, func(p PlayerID) {
-		ids = append(ids, r.g.topOf(p, n)...)
+		ids = append(ids, r.g.objects.topOf(p, n)...)
 	})
 	return ids
 }
@@ -390,7 +369,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 
 func (r *resolution) Goad(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
-		if r.g.permanent(id) != nil && r.g.isCreature(id) {
+		if r.g.objects.permanent(id) != nil && r.g.isCreature(id) {
 			r.g.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn, model.UntilYourNextTurn)})
 		}
 	})
@@ -405,7 +384,7 @@ func (r *resolution) Attach(attachment, to ObjectID) bool {
 // Transform has the permanents that transform at once receive their new timestamps in APNAP order of their controllers, each controller's in the order they choose (613.7m, 613.7g).
 func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 	cannot := func(id ObjectID) bool {
-		if r.g.permanent(id) == nil {
+		if r.g.objects.permanent(id) == nil {
 			return true
 		}
 		_, ok := r.g.otherFace(id)
@@ -416,7 +395,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 	}
 	var done []ObjectID
 	r.together(r.inPlayersOrder(ids, r.g.controller, model.ActionOrderTimestamps), func(id ObjectID) {
-		if o := &r.g.objects[r.object]; o.ability != nil && o.source == id && o.sourceTurnedOver != r.g.objects[id].turnedOver {
+		if o := &r.g.objects.byID[r.object]; o.ability != nil && o.source == id && o.sourceTurnedOver != r.g.objects.byID[id].turnedOver {
 			return // 701.27g: it has transformed since the ability was put on the stack
 		}
 		if r.g.transform(id) {
@@ -450,7 +429,7 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	}
 	var proposed []model.ProposedCounters
 	for _, id := range ids {
-		if r.g.permanent(id) != nil {
+		if r.g.objects.permanent(id) != nil {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Object: id, Counters: model.CountersOf(kind, n)})
 		}
 	}
@@ -473,7 +452,7 @@ func (r *resolution) PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...Obj
 }
 
 func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.LeftZone {
-	return r.putOntoBattlefieldUnderEach(ids, r.g.owner, false)
+	return r.putOntoBattlefieldUnderEach(ids, r.g.objects.owner, false)
 }
 
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
@@ -502,7 +481,7 @@ func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped 
 // (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [Game.moveAll] would ask the counters' choices only once every move has been replaced.
 func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
 	cannot := func(id ObjectID) bool {
-		return !r.g.exists(id) || r.g.objects[id].zone == zoneBattlefield || !r.g.characteristics(id).types.IsPermanent()
+		return !r.g.objects.exists(id) || r.g.objects.byID[id].zone == zoneBattlefield || !r.g.characteristics(id).types.IsPermanent()
 	}
 	if slices.ContainsFunc(ids, cannot) {
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
@@ -515,7 +494,7 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 	for i, id := range ordered {
 		moved[i] = r.g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: under(id)}, tapped: tapped})
 	}
-	r.g.forgetThoseThatStayed(ordered)
+	r.g.objects.forgetThoseThatStayed(ordered)
 	return moved
 }
 
@@ -533,7 +512,7 @@ func (r *resolution) Shuffle(players ...PlayerID) {
 }
 
 func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
-	if r.g.permanent(id) == nil {
+	if r.g.objects.permanent(id) == nil {
 		return 0
 	}
 	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
@@ -568,7 +547,7 @@ func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
 	r.g.createDelayed(r.source, r.you, a) // 603.7d-e
 }
 
-func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.isAbility(id) }
+func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.objects.isAbility(id) }
 
 // move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([Game.moveAll]), and returns what happened: where each really went,
 // as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
@@ -578,11 +557,11 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 	r.g.beginSimultaneous() // the abilities ceasing to exist and the moves are one event
 	defer r.g.endSimultaneous()
 	for _, id := range ids {
-		if !r.g.exists(id) || !can(id) {
+		if !r.g.objects.exists(id) || !can(id) {
 			continue // gone already, or not moved by this action
 		}
-		if r.g.isAbility(id) {
-			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects[id].zone})
+		if r.g.objects.isAbility(id) {
+			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects.byID[id].zone})
 			r.g.removeObject(id)
 			continue
 		}
@@ -596,7 +575,7 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
 	r.g.beginSimultaneous()
 	for _, id := range ids {
-		if r.g.exists(id) {
+		if r.g.objects.exists(id) {
 			act(id)
 		}
 	}

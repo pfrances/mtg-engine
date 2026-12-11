@@ -8,7 +8,7 @@ import (
 	"mtg-engine/model"
 )
 
-// card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in [Game.cards].
+// card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in [objectTable.cards].
 type card struct {
 	entry     *cardtext.Entry
 	owner     PlayerID // the player who owns it (108.3)
@@ -66,8 +66,8 @@ type castRecord struct {
 	replacements []replacementOf[model.ProposedMove]
 }
 
-// object is an object in the game (109.1), indexed by its ID in [Game.objects].
-// An object stays in the table once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
+// object is an object in the game (109.1), indexed by its ID in [objectTable.byID].
+// An object stays in [objectTable.byID] once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
 type object struct {
 	objectState
 	castRecord
@@ -116,7 +116,7 @@ type object struct {
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
 // It returns "" for an ID no object has had.
 func (g *Game) Name(id ObjectID) string {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return ""
 	}
 	return g.characteristics(id).name
@@ -125,7 +125,7 @@ func (g *Game) Name(id ObjectID) string {
 // Power returns the object's power (208.1), counters included (122.1a); an object that has ceased to exist keeps the power it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Power(id ObjectID) int {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return 0
 	}
 	return g.characteristics(id).power
@@ -134,7 +134,7 @@ func (g *Game) Power(id ObjectID) int {
 // Toughness returns the object's toughness (208.1), counters included (122.1a); an object that has ceased to exist keeps the toughness it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Toughness(id ObjectID) int {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return 0
 	}
 	return g.characteristics(id).toughness
@@ -143,7 +143,7 @@ func (g *Game) Toughness(id ObjectID) int {
 // Controller returns the player who controls the object (108.4); an object that has ceased to exist keeps the controller it last had.
 // ok is false for an ID no object has had.
 func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
-	if !g.known(id) {
+	if !g.objects.known(id) {
 		return 0, false
 	}
 	return g.controller(id), true
@@ -184,7 +184,7 @@ type characteristics struct {
 // [Game.battlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
 func (g *Game) characteristics(id ObjectID) characteristics {
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	if o.ability != nil {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return characteristics{name: g.characteristics(o.source).name}
@@ -209,7 +209,7 @@ func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
 		}
 		return c
 	}
-	if o := &g.objects[id]; o.zone == zoneBattlefield && !o.gone && st == o.objectState {
+	if o := &g.objects.byID[id]; o.zone == zoneBattlefield && !o.gone && st == o.objectState {
 		return *rowOf(g.battlefieldLayers(), id).c
 	}
 	return *rowOf(g.tableIn(id, st), id).c
@@ -218,7 +218,7 @@ func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
 // alone reports whether the object's characteristics in the state are computed alone ([Game.characteristicsIn]): no static ability of a permanent applies in a layer
 // in its zone ([summary].layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (g *Game) alone(id ObjectID, st objectState) bool {
-	return !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters()
+	return !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects.byID[id].hasKeywordCounters()
 }
 
 // rowOf returns the object's row of the table, which has one.
@@ -293,12 +293,12 @@ func (g *Game) summarize() summary {
 		s.abilities = s.abilities || p.Loses || p.Grants
 		s.grantedTriggers |= p.GrantsTriggers
 	}
-	for _, id := range g.battlefield {
+	for _, id := range g.objects.battlefield {
 		f := g.faceUp(id)
 		s.layered |= f.LayeredReach
 		s.control = s.control || f.Controls
 		s.grantedTriggers |= f.GrantsTriggers
-		if p := g.objects[id].becomes; p != nil {
+		if p := g.objects.byID[id].becomes; p != nil {
 			s.abilities = s.abilities || p.Loses || p.Grants
 			s.grantedTriggers |= p.GrantsTriggers
 		}
@@ -355,7 +355,7 @@ func (g *Game) changingLayers() func() {
 }
 
 // ownState returns the state the object is in.
-func (g *Game) ownState(id ObjectID) objectState { return g.objects[id].objectState }
+func (g *Game) ownState(id ObjectID) objectState { return g.objects.byID[id].objectState }
 
 // tableIn returns the table of the characteristics of the permanents on the battlefield, then of the object id in the state, with the layers applied (613.1),
 // computed afresh.
@@ -364,14 +364,14 @@ func (g *Game) tableIn(id ObjectID, st objectState) []layeredRow {
 		if o == id {
 			return st
 		}
-		return g.objects[o].objectState
+		return g.objects.byID[o].objectState
 	})
 }
 
 // table returns the table of the characteristics of the permanents on the battlefield and the other objects, each in the state stateOf gives it,
 // with the layers applied (613.1).
 func (g *Game) table(others []ObjectID, stateOf func(ObjectID) objectState) []layeredRow {
-	ids := slices.Clone(g.battlefield)
+	ids := slices.Clone(g.objects.battlefield)
 	for _, id := range others {
 		if !slices.Contains(ids, id) {
 			ids = append(ids, id)
@@ -392,19 +392,19 @@ func (g *Game) table(others []ObjectID, stateOf func(ObjectID) objectState) []la
 // or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
 func (g *Game) copiable(id ObjectID, form model.Form) *cardtext.Face {
-	if o := &g.objects[id]; o.copiedFace != nil && form == o.form {
+	if o := &g.objects.byID[id]; o.copiedFace != nil && form == o.form {
 		return o.copiedFace
 	}
-	return g.faceOf(g.objects[id].card, form)
+	return g.faceOf(g.objects.byID[id].card, form)
 }
 
 // faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
-func (g *Game) faceUp(id ObjectID) *cardtext.Face { return g.copiable(id, g.objects[id].form) }
+func (g *Game) faceUp(id ObjectID) *cardtext.Face { return g.copiable(id, g.objects.byID[id].form) }
 
 // faceOf returns the face the card has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
 func (g *Game) faceOf(card CardID, form model.Form) *cardtext.Face {
-	e := g.cards[card].entry
+	e := g.objects.cards[card].entry
 	if f, ok := e.Form(form); ok {
 		return f.Face
 	}
@@ -427,7 +427,7 @@ const (
 // mvRuleOf returns how the mana value of the card is calculated in the form: its front face is the one a nonmodal double-faced card's back face
 // has the mana value of (202.3b).
 func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
-	if form == model.FormBackFace && g.cards[card].entry.Layout.BackFaceTransformedOnly() {
+	if form == model.FormBackFace && g.objects.cards[card].entry.Layout.BackFaceTransformedOnly() {
 		return mvFront // 712.6b, 712.6d
 	}
 	return mvOwn
@@ -435,7 +435,7 @@ func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
 func (g *Game) printed(id ObjectID, form model.Form) characteristics {
-	return valuesAs(g.faceOf(g.objects[id].card, form), g.mvRuleOf(g.objects[id].card, form))
+	return valuesAs(g.faceOf(g.objects.byID[id].card, form), g.mvRuleOf(g.objects.byID[id].card, form))
 }
 
 // valuesAs returns the characteristics that are the copiable values of the face (707.2), with the mana value calculated as mv says.
@@ -462,7 +462,7 @@ func valuesAs(def *cardtext.Face, mv mvRule) characteristics {
 // controller returns the player who controls the object (108.4), the only way the engine reads it.
 // For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
 func (g *Game) controller(id ObjectID) PlayerID {
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	if o.zone != zoneBattlefield || o.gone {
 		return o.controller // raw on purpose: this is where the raw field is read for everything but a permanent under a control effect
 	}
@@ -475,38 +475,10 @@ func (g *Game) controller(id ObjectID) PlayerID {
 	return rowOf(g.battlefieldLayers(), id).st.controller
 }
 
-// owner returns the player who owns the object (108.3).
-// An ability on the stack isn't a card, so nobody owns it (108.3): owner returns its controller, the player its rules text calls "you" (109.5).
-// Rules that treat an ability differently, such as a player leaving the game (800.4a), check [Game.isAbility] rather than its owner.
-func (g *Game) owner(id ObjectID) PlayerID {
-	o := &g.objects[id]
-	if o.ability != nil {
-		return o.controller // raw on purpose: an ability is never on the battlefield, so no layer changes its controller
-	}
-	return g.cards[o.card].owner
-}
-
-// isAbility reports whether the object is an ability on the stack (113.1c) rather than a card.
-func (g *Game) isAbility(id ObjectID) bool { return g.objects[id].ability != nil }
-
-// kind returns what the object is (109.1), or last was.
-func (g *Game) kind(id ObjectID) model.ObjectKind {
-	switch o := &g.objects[id]; {
-	case o.ability != nil:
-		return model.ObjectKindAbility
-	case o.zone == zoneBattlefield:
-		return model.ObjectKindPermanent
-	case o.zone == zoneStack:
-		return model.ObjectKindSpell
-	default:
-		return model.ObjectKindCard
-	}
-}
-
 // IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
 // The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
 func (g *Game) IsGoaded(id ObjectID) bool {
-	if !g.exists(id) {
+	if !g.objects.exists(id) {
 		return false
 	}
 	for _, d := range g.designations {
@@ -516,9 +488,6 @@ func (g *Game) IsGoaded(id ObjectID) bool {
 	}
 	return false
 }
-
-// isCommander reports whether the object is its owner's commander (903.3).
-func (g *Game) isCommander(id ObjectID) bool { return g.cards[g.objects[id].card].commander }
 
 // hasKeyword reports whether the object has the keyword ability (702).
 func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
@@ -559,12 +528,12 @@ func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (g *Game) isSummoningSick(id ObjectID) bool {
-	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects[id])
+	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects.byID[id])
 }
 
 // canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).
 func (g *Game) canBeDestroyed(id ObjectID) bool {
-	return g.permanent(id) != nil && !g.hasKeyword(id, KeywordIndestructible)
+	return g.objects.permanent(id) != nil && !g.hasKeyword(id, KeywordIndestructible)
 }
 
 // hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
@@ -577,14 +546,14 @@ func (g *Game) hasZeroToughness(id ObjectID) bool {
 // hasZeroLoyalty reports whether the object is a planeswalker with loyalty 0 (704.5i): its loyalty is the number of loyalty counters on it (306.5c).
 // It is put into its owner's graveyard, not destroyed (701.8b).
 func (g *Game) hasZeroLoyalty(id ObjectID) bool {
-	return g.characteristics(id).types.Has(CardTypePlaneswalker) && g.objects[id].counters.Of(CounterKindLoyalty) <= 0
+	return g.characteristics(id).types.Has(CardTypePlaneswalker) && g.objects.byID[id].counters.Of(CounterKindLoyalty) <= 0
 }
 
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
 // one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
 func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	c := g.characteristics(id)
-	o := &g.objects[id]
+	o := &g.objects.byID[id]
 	return c.types.Has(CardTypeCreature) && g.canBeDestroyed(id) && (o.damage >= c.toughness || o.deathtouched)
 }
 
@@ -597,7 +566,7 @@ func (g *Game) destroy(ids ...ObjectID) []model.LeftZone {
 // destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
 func (g *Game) destroying(ms []zoneMove, ids []ObjectID) []zoneMove {
 	for _, id := range ids {
-		if g.exists(id) && g.canBeDestroyed(id) {
+		if g.objects.exists(id) && g.canBeDestroyed(id) {
 			ms = append(ms, zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
 		}
 	}
@@ -606,24 +575,10 @@ func (g *Game) destroying(ms []zoneMove, ids []ObjectID) []zoneMove {
 
 // label returns the object's name for an error message, or its ID if no object has it.
 func (g *Game) label(id ObjectID) string {
-	if !g.exists(id) {
+	if !g.objects.exists(id) {
 		return fmt.Sprintf("object %d", id)
 	}
 	return g.Name(id)
-}
-
-// exists reports whether an object with the ID exists, that is is in a zone.
-func (g *Game) exists(id ObjectID) bool { return g.known(id) && !g.objects[id].gone }
-
-// known reports whether an object has had the ID, whether it still exists or has ceased to (608.2h).
-func (g *Game) known(id ObjectID) bool { return id > 0 && int(id) < len(g.objects) }
-
-// inZone reports whether the object exists in the zone; for a zone each player has their own of (400.1), in player p's.
-func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
-	if !g.exists(id) || g.objects[id].zone != z {
-		return false
-	}
-	return z.IsShared() || g.owner(id) == p
 }
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
@@ -632,8 +587,7 @@ func (g *Game) newCard(def *cardtext.Entry, owner PlayerID, commander bool) Card
 	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
 		g.noteTriggers(&c, f)
 	}
-	g.cards = append(g.cards, c)
-	return CardID(len(g.cards) - 1)
+	return g.objects.addCard(c)
 }
 
 // noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
@@ -664,16 +618,13 @@ func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 // putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 // The source is the object that has the ability, which granted it or not (113.7).
 func (g *Game) putAbility(source ObjectID, ability onStack, controller PlayerID) ObjectID {
-	return g.putObject(object{zone: zoneStack, controller: controller, source: source, ability: ability, enteredTurn: g.turn, sourceTurnedOver: g.objects[source].turnedOver})
+	return g.putObject(object{zone: zoneStack, controller: controller, source: source, ability: ability, enteredTurn: g.turn, sourceTurnedOver: g.objects.byID[source].turnedOver})
 }
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
 	o.timestamp = g.tick()
-	g.objects = append(g.objects, o)
-	id := ObjectID(len(g.objects) - 1)
-	list := g.zoneList(o.zone, g.owner(id))
-	*list = append(*list, id)
+	id := g.objects.add(o)
 	if o.zone == zoneBattlefield {
 		g.layersChanged()
 	}
@@ -688,9 +639,9 @@ const zoneNone zone = 0
 // and what triggers on it entering sees it so (603.6a). Made between [Game.beginSimultaneous] and [Game.endSimultaneous], several tokens are created at once.
 func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
-	g.cards[c].token = true
-	g.objects = append(g.objects, object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.tick()})
-	return g.move(zoneMove{id: ObjectID(len(g.objects) - 1), enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
+	g.objects.cards[c].token = true
+	id := g.objects.add(object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.tick()})
+	return g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
 }
 
 // zoneMove is a zone change to make (400.7): the object, the zone it is put into, on top, and what it is as it enters there.
@@ -774,7 +725,7 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 			moved = append(moved, model.LeftZone{})
 		}
 	}
-	g.forgetThoseThatStayed(together)
+	g.objects.forgetThoseThatStayed(together)
 	return moved
 }
 
@@ -801,11 +752,11 @@ type proposedMove struct {
 // a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
 func (g *Game) proposeMove(m zoneMove) (proposedMove, bool) {
 	id := m.id
-	if !g.exists(id) || g.objects[id].zone == zonePhasedOut && !m.ofPhasedOut {
+	if !g.objects.exists(id) || g.objects.byID[id].zone == zonePhasedOut && !m.ofPhasedOut {
 		return proposedMove{}, false
 	}
-	from := g.objects[id].zone
-	if from != zoneNone && from != zoneBattlefield && g.cards[g.objects[id].card].token {
+	from := g.objects.byID[id].zone
+	if from != zoneNone && from != zoneBattlefield && g.objects.cards[g.objects.byID[id].card].token {
 		return proposedMove{}, false
 	}
 	event := model.ProposedMove{Object: id, From: seenZone(from), To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
@@ -819,7 +770,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	id, seen, to := m.id, seenZone(from), p.To
 	m.enters.zone, m.enters.controller = to, p.Controller
 	if to != zoneBattlefield && to != zoneStack {
-		m.enters, m.cast = objectState{zone: to, controller: g.owner(id)}, castRecord{} // 108.4a, 400.3, 400.7
+		m.enters, m.cast = objectState{zone: to, controller: g.objects.owner(id)}, castRecord{} // 108.4a, 400.3, 400.7
 	}
 	if left, enters := g.attachingAsItEnters(&m); !enters {
 		return left
@@ -827,25 +778,23 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	if to == zoneBattlefield && p.AsCopy != nil {
 		m.enters.copiedFace = g.copiedFace(p.AsCopy)
 	}
-	if to == zoneBattlefield && g.cards[g.objects[id].card].copy {
-		g.cards[g.objects[id].card].copy, g.cards[g.objects[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
+	if to == zoneBattlefield && g.objects.cards[g.objects.byID[id].card].copy {
+		g.objects.cards[g.objects.byID[id].card].copy, g.objects.cards[g.objects.byID[id].card].token = false, true // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
 	g.takeOut(id)
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
 	}
-	o := object{objectState: m.enters, castRecord: m.cast, card: g.objects[id].card, enteredTurn: g.turn}
+	o := object{objectState: m.enters, castRecord: m.cast, card: g.objects.byID[id].card, enteredTurn: g.turn}
 	if to == zoneBattlefield {
 		o.tapped = p.Tapped
 	}
 	moved := g.putObject(o)
 	if o.copiedFace != nil {
-		g.noteTriggers(&g.cards[o.card], o.copiedFace)
+		g.noteTriggers(&g.objects.cards[o.card], o.copiedFace)
 	}
 	if to == zoneLibrary && p.Bottom {
-		library := g.zoneList(zoneLibrary, g.owner(moved))
-		copy((*library)[1:], (*library)[:len(*library)-1])
-		(*library)[0] = moved // 401.4
+		g.objects.putOnBottom(moved) // 401.4
 	}
 	if to == zoneBattlefield {
 		g.entersWithCounters(moved, p.Counters)
@@ -868,7 +817,7 @@ func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
 	if f := g.faceUp(id); f.Types.Has(CardTypePlaneswalker) {
 		n := f.Loyalty
 		if g.hasKeyword(id, KeywordCompleated) {
-			n -= compleatedLoyalty * g.objects[id].lifeSymbols
+			n -= compleatedLoyalty * g.objects.byID[id].lifeSymbols
 		}
 		c = c.With(CounterKindLoyalty, c.Of(CounterKindLoyalty)+n)
 	}
@@ -883,7 +832,7 @@ const compleatedLoyalty = 2
 // controllerIn returns who controls the object put into the zone: the player given on the battlefield or the stack (108.4, 110.2), its owner elsewhere (108.4a, 400.3).
 func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {
 	if z != zoneBattlefield && z != zoneStack {
-		return g.owner(id)
+		return g.objects.owner(id)
 	}
 	return controller
 }
@@ -892,7 +841,7 @@ func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {
 // It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
 // A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
-	from := g.objects[id].zone
+	from := g.objects.byID[id].zone
 	g.beginSimultaneous() // it leaves and the event is recorded as one
 	defer g.endSimultaneous()
 	g.takeOut(id)
@@ -903,18 +852,15 @@ func (g *Game) removeObject(id ObjectID) {
 // so that the effects that applied to it no longer change it once they end, and those that begin later never do. A permanent leaves combat too (506.4),
 // and what is attached to it becomes unattached as the event ends ([Game.unattachFromLeft], 701.3d).
 func (g *Game) takeOut(id ObjectID) {
-	if g.objects[id].zone == zoneNone {
-		g.objects[id].gone = true
+	if g.objects.byID[id].zone == zoneNone {
+		g.objects.remove(id)
 		return
 	}
-	if o := &g.objects[id]; o.ability == nil && o.lastKnown == nil { // one that leaves with others is known already ([Game.knowTogether])
+	if o := &g.objects.byID[id]; o.ability == nil && o.lastKnown == nil { // one that leaves with others is known already ([Game.knowTogether])
 		g.know(id)
 	}
-	o := &g.objects[id]
-	list := g.zoneList(o.zone, g.owner(id))
-	*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
-	o.gone = true
-	if o.zone == zoneBattlefield {
+	g.objects.remove(id)
+	if g.objects.byID[id].zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
 		g.leftHosts = append(g.leftHosts, id)
 		g.layersChanged()
@@ -927,12 +873,12 @@ func (g *Game) know(id ObjectID) { g.knowAs(id, g.characteristics(id)) }
 // knowAs keeps the characteristics as the object's last known information (608.2h), with, for a permanent, the controller the layers give it now (613.1b),
 // or, phased out, the one it would phase in under (702.26d), written to the raw field, which is what a gone object's controller reads.
 func (g *Game) knowAs(id ObjectID, c characteristics) {
-	if z := g.objects[id].zone; z == zoneBattlefield {
-		g.objects[id].controller = g.controller(id)
+	if z := g.objects.byID[id].zone; z == zoneBattlefield {
+		g.objects.byID[id].controller = g.controller(id)
 	} else if z == zonePhasedOut {
-		g.objects[id].controller = g.phasedOutController(id)
+		g.objects.byID[id].controller = g.phasedOutController(id)
 	}
-	g.objects[id].lastKnown = g.keepLastKnown(c)
+	g.objects.byID[id].lastKnown = g.objects.keepLastKnown(c)
 }
 
 // knowTogether keeps the last known information of objects that leave together, as each was with all of them still there (608.2h, 603.10a): before the first leaves,
@@ -943,7 +889,7 @@ func (g *Game) knowTogether(ids []ObjectID) {
 	var eachRoom, tabledRoom [4]ObjectID // most batches are a few objects: no allocation for them
 	each, tabled := eachRoom[:0], tabledRoom[:0]
 	for _, id := range ids {
-		if o := &g.objects[id]; o.ability == nil && o.zone != zoneNone && o.lastKnown == nil {
+		if o := &g.objects.byID[id]; o.ability == nil && o.zone != zoneNone && o.lastKnown == nil {
 			if o.zone == zoneBattlefield || g.alone(id, o.objectState) {
 				each = append(each, id)
 			} else {
@@ -967,79 +913,15 @@ func (g *Game) knowTogether(ids []ObjectID) {
 	}
 }
 
-// forgetThoseThatStayed drops the last known information [Game.knowTogether] kept of those of the objects that didn't leave their zones after all: an Aura put onto
-// the battlefield with nothing it can enchant stays where it is (303.4g), the object it was, which the effects that apply to it go on changing.
-// It holds for objects outside the battlefield, the only ones that can stay today: of a permanent, [Game.knowAs] has also written the controller the layers gave it
-// to the raw field, which this doesn't put back, so that a permanent whose zone change a replacement skips (614.6) would keep it once the effect that gave it ends.
-func (g *Game) forgetThoseThatStayed(ids []ObjectID) {
-	for _, id := range ids {
-		if o := &g.objects[id]; !o.gone {
-			o.lastKnown = nil
-		}
-	}
-}
-
-// lastKnownBlock is how many objects' last known information a game allocates room for at once: objects cease to exist at every zone change.
-const lastKnownBlock = 64
-
-// keepLastKnown returns where the characteristics are kept as the last known information of an object that ceases to exist, which nothing changes afterwards.
-func (g *Game) keepLastKnown(c characteristics) *characteristics {
-	if len(g.lastKnownFree) == 0 {
-		g.lastKnownFree = make([]characteristics, lastKnownBlock)
-	}
-	kept := &g.lastKnownFree[0]
-	*kept = c
-	g.lastKnownFree = g.lastKnownFree[1:]
-	return kept
-}
-
-// listedByOwner reports whether the game keeps a list of the zone for each player, of the objects they own, which [Game.zoneList] returns:
-// the zones each player has their own of (400.1), and the command zone, which all players share but which the game keeps by owner.
-// The phased-out permanents are one list for all players ([zonePhasedOut]).
-func listedByOwner(z zone) bool { return z != zonePhasedOut && (!z.IsShared() || z == zoneCommand) }
-
-// zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [listedByOwner]), the owner's.
-func (g *Game) zoneList(z zone, owner PlayerID) *[]ObjectID {
-	pl := &g.players[owner]
-	switch z {
-	case zoneLibrary:
-		return &pl.library
-	case zoneHand:
-		return &pl.hand
-	case zoneGraveyard:
-		return &pl.graveyard
-	case zoneCommand:
-		return &pl.commandZone
-	case zoneBattlefield:
-		return &g.battlefield
-	case zoneStack:
-		return &g.stack
-	case zoneExile:
-		return &g.exile
-	case zonePhasedOut:
-		return &g.phasedOut
-	default:
-		return nil
-	}
-}
-
 // setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
 func (g *Game) setTapped(id ObjectID, tapped bool) {
 	defer g.changingLayers()() // an effect's filter may read it
-	g.objects[id].tapped = tapped
-}
-
-// permanent returns the permanent with the ID, or nil if no object with that ID is on the battlefield.
-func (g *Game) permanent(id ObjectID) *object {
-	if !g.exists(id) || g.objects[id].zone != zoneBattlefield {
-		return nil
-	}
-	return &g.objects[id]
+	g.objects.byID[id].tapped = tapped
 }
 
 // permanentControlledBy returns the permanent with the ID if player p controls it, or nil.
 func (g *Game) permanentControlledBy(p PlayerID, id ObjectID) *object {
-	if perm := g.permanent(id); perm != nil && g.controller(id) == p {
+	if perm := g.objects.permanent(id); perm != nil && g.controller(id) == p {
 		return perm
 	}
 	return nil
@@ -1048,7 +930,7 @@ func (g *Game) permanentControlledBy(p PlayerID, id ObjectID) *object {
 // permanentsControlledBy returns the permanents player p controls, in the order they entered the battlefield.
 func (g *Game) permanentsControlledBy(p PlayerID) []ObjectID {
 	var ids []ObjectID
-	for _, id := range g.battlefield {
+	for _, id := range g.objects.battlefield {
 		if g.controller(id) == p {
 			ids = append(ids, id)
 		}

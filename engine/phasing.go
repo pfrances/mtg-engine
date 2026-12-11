@@ -6,10 +6,10 @@ import "slices"
 // the zone is how the engine says that the permanent is treated as though it doesn't exist (702.26b), as [zoneNone] says it of a token being created.
 // The glossary recalls that "Phased-out" was a zone in older versions of the rules. The permanent is still on the battlefield, as the same object, with its counters,
 // its status and what is attached to it (702.26d), but what reads the battlefield, its list or the zone of an object, doesn't see it, whichever rule or effect looks:
-// [Game.permanent] is nil for it, [Game.kind] says it is a card, and [Game.controller] reads no layer for it, as no effect applies to a phased-out permanent (702.26b).
+// [objectTable.permanent] is nil for it, [objectTable.kind] says it is a card, and [Game.controller] reads no layer for it, as no effect applies to a phased-out permanent (702.26b).
 // No [model.ZoneSet] holds it, as 1<<8 overflows the set's uint8, so that no reader of a set of zones, such as the zones an ability functions in (113.6), sees it either;
 // and it never reaches a card: [seenZone] reports it as no zone.
-// Only the rules that mention phased-out permanents, and the game's state (clone, fingerprint), read [Game.phasedOut]: phasing in (502.1, 702.26n), the cleanup step (514.2),
+// Only the rules that mention phased-out permanents, and the game's state (clone, fingerprint), read [objectTable.phasedOut]: phasing in (502.1, 702.26n), the cleanup step (514.2),
 // a player leaving the game (702.26k, 800.4a), and the control effects noted as the game settles ([Game.noteControlChanges]). Besides them, only the referee's reads name it,
 // [Game.IsPhasedOut] and [Game.Object], which reads the permanent on the battlefield, under the control it phases in under (702.26d).
 // Phasing moves a permanent between the two with no zone change (702.26d): it records no event, so nothing triggers on it leaving or entering.
@@ -38,7 +38,7 @@ type phasedOutStatus struct {
 // IsPhasedOut reports whether the permanent is phased out (702.26b, 110.5); false for an object that isn't on the battlefield and for an ID no object has had,
 // and for a phased-out permanent that has ceased to exist, as when its owner left the game (702.26k), which [Game.Object] reads as it last was, phased out.
 func (g *Game) IsPhasedOut(id ObjectID) bool {
-	return g.exists(id) && g.objects[id].zone == zonePhasedOut
+	return g.objects.exists(id) && g.objects.byID[id].zone == zonePhasedOut
 }
 
 // PhaseOut has the permanents among the objects phase out at once (702.26b); see [Game.phaseOut].
@@ -49,7 +49,7 @@ func (r *resolution) PhaseOut(ids ...ObjectID) { r.g.phaseOut(ids) }
 func (g *Game) phaseOut(ids []ObjectID) {
 	var out []ObjectID
 	for _, id := range ids {
-		if g.permanent(id) != nil && !slices.Contains(out, id) {
+		if g.objects.permanent(id) != nil && !slices.Contains(out, id) {
 			out = append(out, id)
 		}
 	}
@@ -57,8 +57,8 @@ func (g *Game) phaseOut(ids []ObjectID) {
 		return
 	}
 	for i := 0; i < len(out); i++ {
-		for _, a := range g.battlefield {
-			if g.objects[a].attachedTo == out[i] && !slices.Contains(out, a) {
+		for _, a := range g.objects.battlefield {
+			if g.objects.byID[a].attachedTo == out[i] && !slices.Contains(out, a) {
 				out = append(out, a)
 			}
 		}
@@ -68,13 +68,11 @@ func (g *Game) phaseOut(ids []ObjectID) {
 		under[i] = g.controller(id)
 	}
 	defer g.changingLayers()()
-	g.battlefield = slices.DeleteFunc(g.battlefield, func(id ObjectID) bool { return slices.Contains(out, id) })
+	g.objects.phaseOut(out)
 	for i, id := range out {
-		o := &g.objects[id]
+		o := &g.objects.byID[id]
 		o.phased = phasedOutStatus{under: under[i], inUntapStepOf: under[i], indirectly: slices.Contains(out, o.attachedTo)}
-		o.zone = zonePhasedOut
 		g.combat.removeFromCombat(id)
-		g.phasedOut = append(g.phasedOut, id)
 	}
 }
 
@@ -84,23 +82,19 @@ func (g *Game) phaseOut(ids []ObjectID) {
 func (g *Game) phaseIn(ids []ObjectID) {
 	in := slices.Clone(ids)
 	for i := 0; i < len(in); i++ {
-		for _, a := range g.phasedOut {
-			if o := &g.objects[a]; o.phased.indirectly && o.attachedTo == in[i] {
+		for _, a := range g.objects.phasedOut {
+			if o := &g.objects.byID[a]; o.phased.indirectly && o.attachedTo == in[i] {
 				in = append(in, a)
 			}
 		}
 	}
 	defer g.changingLayers()()
-	g.phasedOut = slices.DeleteFunc(g.phasedOut, func(id ObjectID) bool { return slices.Contains(in, id) })
+	g.objects.phaseIn(in)
 	for _, id := range in {
-		o := &g.objects[id]
-		o.phased = phasedOutStatus{}
-		o.zone = zoneBattlefield
-		at, _ := slices.BinarySearch(g.battlefield, id) // the order the permanents entered the battlefield in is that of their IDs, as each enters as a new object
-		g.battlefield = slices.Insert(g.battlefield, at, id)
+		g.objects.byID[id].phased = phasedOutStatus{}
 	}
 	for _, id := range in {
-		if host := g.objects[id].attachedTo; host != 0 && !g.exists(host) {
+		if host := g.objects.byID[id].attachedTo; host != 0 && !g.objects.exists(host) {
 			g.unattach(id)
 		}
 	}
@@ -111,35 +105,12 @@ func (g *Game) phaseIn(ids []ObjectID) {
 // TODO(702.26a): the permanents with phasing p controls phase out at the same time; no card of the catalog has phasing.
 func (g *Game) phaseInUnder(p PlayerID) {
 	var in []ObjectID
-	for _, id := range g.phasedOut {
-		if o := &g.objects[id]; o.phased.inUntapStepOf == p && !o.phased.indirectly {
+	for _, id := range g.objects.phasedOut {
+		if o := &g.objects.byID[id]; o.phased.inUntapStepOf == p && !o.phased.indirectly {
 			in = append(in, id)
 		}
 	}
 	if len(in) > 0 {
 		g.phaseIn(in)
 	}
-}
-
-// phaseInAfterLeft has the permanents phased out under the control of player left, who has left the game, phase in during the untap step of player next,
-// which is the next one after left's turn would have begun (702.26n).
-func (g *Game) phaseInAfterLeft(left, next PlayerID) {
-	for _, id := range g.phasedOut {
-		if o := &g.objects[id]; o.phased.inUntapStepOf == left {
-			o.phased.inUntapStepOf = next
-		}
-	}
-}
-
-// phasedOutOf returns the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own left,
-// which [Game.leave] exiles (800.4a, 702.26n): those that phased out under their control and that they control by default, the player they entered the battlefield under. One that
-// phased out under another player's control, such as one a third player's Control Magic gave them and that phased out with it, isn't theirs.
-func (g *Game) phasedOutOf(p PlayerID) []ObjectID {
-	var ids []ObjectID
-	for _, id := range g.phasedOut {
-		if o := &g.objects[id]; o.phased.under == p && o.controller == p { // raw on purpose: a phased-out permanent is under no effect's control (702.26d)
-			ids = append(ids, id)
-		}
-	}
-	return ids
 }

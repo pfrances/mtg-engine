@@ -67,21 +67,22 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.b = append(w.b, ' ')
 	for p := range g.players {
 		w.lineOf("players", p)
+		w.ownedZones(&g.objects.byOwner[p])
 		w.player(&g.players[p])
 	}
-	for c := range g.cards {
+	for c := range g.objects.cards {
 		w.lineOf("cards", c)
-		w.card(&g.cards[c])
+		w.card(&g.objects.cards[c])
 	}
-	for id := range g.objects {
+	for id := range g.objects.byID {
 		w.lineOf("objects", id)
-		w.object(ObjectID(id), &g.objects[id])
+		w.object(ObjectID(id), &g.objects.byID[id])
 	}
 	w.line("zones")
-	ints(&w, g.battlefield)
-	ints(&w, g.phasedOut)
-	ints(&w, g.stack)
-	ints(&w, g.exile)
+	ints(&w, g.objects.battlefield)
+	ints(&w, g.objects.phasedOut)
+	ints(&w, g.objects.stack)
+	ints(&w, g.objects.exile)
 	ints(&w, g.leftHosts)
 	w.line("combat")
 	w.combat(&g.combat)
@@ -203,11 +204,15 @@ func (w *writer) counters(c model.Counters) {
 	w.close()
 }
 
+// ownedZones writes the lists of the zones the game keeps for a player.
+func (w *writer) ownedZones(own *ownedZones) {
+	ints(w, own.library)
+	ints(w, own.hand)
+	ints(w, own.graveyard)
+	ints(w, own.commandZone)
+}
+
 func (w *writer) player(p *player) {
-	ints(w, p.library)
-	ints(w, p.hand)
-	ints(w, p.graveyard)
-	ints(w, p.commandZone)
 	w.num(p.landsPlayed)
 	ints(w, p.pool[:])
 	w.num(p.life)

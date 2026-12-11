@@ -46,7 +46,7 @@ func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 			}
 			return
 		}
-		for _, id := range g.battlefield {
+		for _, id := range g.objects.battlefield {
 			c := g.characteristics(id)
 			if !yield(permanentInForce{id: id, abilities: c.abilities, keywords: c.keywords}) {
 				return

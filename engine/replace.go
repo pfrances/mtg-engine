@@ -96,19 +96,19 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	id := m.id
 	before := g.beforeEvent()
 	var rs []replacementOf[model.ProposedMove]
-	st := g.objects[id].objectState
+	st := g.objects.byID[id].objectState
 	if m.enters.zone == zoneBattlefield {
 		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
-	if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
+	if g.objects.byID[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
 		rs = appendOwnOf(rs, before, id)
 	} else if g.copiable(id, st.form).WatchesItself {
 		c := g.characteristicsIn(id, st)
 		rs = appendOwn(rs, &c, st.zone, id, st.controller)
 	}
-	rs = append(rs, g.objects[id].replacements...)
-	if g.isCommander(id) {
-		rs = append(rs, replacementOf[model.ProposedMove]{r: commandZoneInstead(), source: id, you: g.owner(id)}) // 903.9b
+	rs = append(rs, g.objects.byID[id].replacements...)
+	if g.objects.isCommander(id) {
+		rs = append(rs, replacementOf[model.ProposedMove]{r: commandZoneInstead(), source: id, you: g.objects.owner(id)}) // 903.9b
 	}
 	return appendInForceOf(rs, before, id, 0)
 }
@@ -128,7 +128,7 @@ func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
 	case affected == 0:
 	case slices.Contains(before.battlefield, affected):
 		rs = appendOwnOf(rs, before, affected)
-	case g.objects[affected].zone == zoneBattlefield && g.copiable(affected, g.objects[affected].form).WatchesItself:
+	case g.objects.byID[affected].zone == zoneBattlefield && g.copiable(affected, g.objects.byID[affected].form).WatchesItself:
 		c := g.characteristics(affected)
 		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
 	}
@@ -197,7 +197,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	if g.before != nil {
 		return g.before
 	}
-	b := &beforeEvent{battlefield: slices.Clone(g.battlefield)}
+	b := &beforeEvent{battlefield: slices.Clone(g.objects.battlefield)}
 	for s := range g.staticsInForce() {
 		for _, r := range s.s.Replacements {
 			x := inForce{effect: r, source: s.holder, you: g.controller(s.holder)}
@@ -435,7 +435,7 @@ func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model
 	var among []ObjectID
 	chooser := a.g.viewValue(a.source, p)
 	for _, id := range a.g.beforeEvent().battlefield { // 614.12a: what is already there, not what enters with it
-		if a.g.permanent(id) != nil && chooser.matches(&f, id) {
+		if a.g.objects.permanent(id) != nil && chooser.matches(&f, id) {
 			among = append(among, id)
 		}
 	}

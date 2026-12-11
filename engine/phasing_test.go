@@ -76,6 +76,24 @@ func TestRule502_1_PhasedOutPermanentPhasesInDuringItsControllersUntapStep(t *te
 	}
 }
 
+// TestRule502_1_PhasedInPermanentDoesntPhaseInAgain checks 502.1, 702.26c: a permanent that phased in during its controller's untap step is no longer phased out,
+// so nothing phases in during the untap step of player 0, under whom nothing phased out, and the battlefield lists it once.
+func TestRule502_1_PhasedInPermanentDoesntPhaseInAgain(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
+	mustPhaseOut(t, g, bears)
+	mustPassUntil(t, g, 3, engine.StepUpkeep) // player 2's turn: the Grizzly Bears phase in
+
+	mustPassUntil(t, g, 5, engine.StepUpkeep) // player 0's turn
+
+	if got, want := g.Permanents(2), []engine.ObjectID{bears, giant}; !slices.Equal(got, want) {
+		t.Errorf("on player 0's next turn, Permanents(2) = %q, want Grizzly Bears once, then Hill Giant", names(g, got))
+	}
+}
+
 // TestRule506_4_PhasedOutAttackerIsRemovedFromCombat checks 506.4, 702.26b: an attacking creature that phases out is removed from combat, and deals no combat damage.
 func TestRule506_4_PhasedOutAttackerIsRemovedFromCombat(t *testing.T) {
 	t.Parallel()

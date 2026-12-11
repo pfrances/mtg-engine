@@ -51,8 +51,8 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 	permanent, _ := d.To.Object()
 	g.record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat})
 	pl := &g.players[player]
-	if toPlayer && d.Combat && g.isCommander(d.Source) {
-		pl.addCommanderDamage(g.objects[d.Source].card, d.Amount) // 903.10a
+	if toPlayer && d.Combat && g.objects.isCommander(d.Source) {
+		pl.addCommanderDamage(g.objects.byID[d.Source].card, d.Amount) // 903.10a
 	}
 	source := g.characteristics(d.Source)
 	keywords := source.keywords
@@ -61,13 +61,13 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 		g.giveCounters(g.controller(d.Source), player, model.CountersOf(CounterKindPoison, source.totalToxic())) // 702.164c, 120.3g
 	}
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
-		g.objects[permanent].deathtouched = true // 702.2b
+		g.objects.byID[permanent].deathtouched = true // 702.2b
 	}
 	if gainer := g.controller(d.Source); keywords.Has(KeywordLifelink) && g.inGame(gainer) {
 		g.gainLife(gainer, d.Amount) // 702.15b, 120.3f
 	}
 	if !toPlayer && g.characteristics(permanent).types.Has(CardTypePlaneswalker) {
-		g.removeCounters(permanent, CounterKindLoyalty, min(d.Amount, g.objects[permanent].counters.Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
+		g.removeCounters(permanent, CounterKindLoyalty, min(d.Amount, g.objects.byID[permanent].counters.Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
 		if !g.isCreature(permanent) {
 			return
 		}
@@ -80,7 +80,7 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 	case infect:
 		g.putCountersOn(g.controller(d.Source), permanent, model.CountersOf(CounterKindMinusOneMinusOne, d.Amount)) // 120.3d, 702.90c
 	default:
-		g.permanent(permanent).damage += d.Amount // 120.3e
+		g.objects.permanent(permanent).damage += d.Amount // 120.3e
 	}
 }
 

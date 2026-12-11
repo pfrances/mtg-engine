@@ -181,11 +181,11 @@ func activatedAt(c characteristics, i int) *cardtext.ActivatedDef {
 func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment, choices CastChoices) {
 	id := g.putAbility(source, a, p)
 	if a.Loyalty {
-		g.objects[source].loyaltyActivatedTurn = g.turn // 606.3
+		g.objects.byID[source].loyaltyActivatedTurn = g.turn // 606.3
 	}
 	g.setChoices(id, choices.Modes, choices.Targets)
-	g.objects[id].x = choices.X // 107.3a
-	g.objects[id].paid = choices.Paid
+	g.objects.byID[id].x = choices.X // 107.3a
+	g.objects.byID[id].paid = choices.Paid
 	if a.Cost.TapUntapped != nil {
 		for _, tapped := range choices.Paid {
 			g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
@@ -204,7 +204,7 @@ func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *cardtext.ActivatedDef)
 	if (a.SorcerySpeed || a.Loyalty) && !g.canActAtSorcerySpeed(p) {
 		return false
 	}
-	return !a.Loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
+	return !a.Loyalty || g.objects.byID[id].loyaltyActivatedTurn != g.turn
 }
 
 // tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
@@ -212,7 +212,7 @@ func (g *Game) tapCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
 	if c.TapUntapped == nil {
 		return nil
 	}
-	return g.view(source, p).matching(slices.DeleteFunc(g.permanentsControlledBy(p), func(id ObjectID) bool { return g.objects[id].tapped }), c.TapUntapped)
+	return g.view(source, p).matching(slices.DeleteFunc(g.permanentsControlledBy(p), func(id ObjectID) bool { return g.objects.byID[id].tapped }), c.TapUntapped)
 }
 
 // sacrificeCandidates returns the permanents player p controls that match what the cost has them sacrifice (701.21a), for the ability of the source; none for a cost that sacrifices none.
@@ -228,7 +228,7 @@ func (g *Game) sacrificable(p PlayerID, source ObjectID, c Cost) iter.Seq[Object
 			return
 		}
 		v := g.viewValue(source, p)
-		for _, id := range g.battlefield {
+		for _, id := range g.objects.battlefield {
 			if g.controller(id) == p && v.matches(c.SacrificeN.Filter, id) && !yield(id) {
 				return
 			}
@@ -278,7 +278,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []ma
 	if c.paysLife(x) && !canPayPhyrexian(pool, c, x, g.payableLife(p), sources) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
-	if rc := c.RemoveCounters; rc.N > 0 && g.objects[id].counters.Of(rc.Kind) < rc.N {
+	if rc := c.RemoveCounters; rc.N > 0 && g.objects.byID[id].counters.Of(rc.Kind) < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
 	if pc := c.PutCounters; pc.N > 0 && g.puttable(model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(pc.Kind, pc.N)}).IsZero() {
@@ -299,14 +299,14 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []ma
 // countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
 // that is on them, which is every counter they could name.
 func (g *Game) countersAmong(p PlayerID, source ObjectID, c model.CountersAmongCost) []Option {
-	return g.counterOptions(g.view(source, p).matching(g.battlefield, c.Filter)...)
+	return g.counterOptions(g.view(source, p).matching(g.objects.battlefield, c.Filter)...)
 }
 
 // counterOptions returns one option of [OptionKindCounter] for each counter on the objects.
 func (g *Game) counterOptions(ids ...ObjectID) []Option {
 	var options []Option
 	for _, id := range ids {
-		for kind, n := range g.objects[id].counters.All() {
+		for kind, n := range g.objects.byID[id].counters.All() {
 			for range n {
 				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: kind})
 			}
