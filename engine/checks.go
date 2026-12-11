@@ -63,14 +63,14 @@ func (g *Game) checkAct() {
 // to another choice waited for, or to the last act refused. The copy runs no checks: done as they were, the acts make the reads the game checked as it made them, and a read only the copy makes
 // is one of acts that came to something else, which is told.
 func (g *Game) replay() {
-	j := &g.journal
+	j := &g.driver.journal
 	if j.kept == nil {
 		return
 	}
 	again := &Game{}
 	j.kept.game.copyTo(again)
 	again.checks, again.chooser = Checks{}, unanswering{}
-	again.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
+	again.driver.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
 	if err := again.redo(); err != nil {
 		if !errors.Is(err, ErrNotDeterministic) { // the last act refused as it is done again, which the game accepted: it came to something else
 			err = fmt.Errorf("doing the last act again: %w: %w", ErrNotDeterministic, err)

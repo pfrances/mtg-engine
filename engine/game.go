@@ -97,16 +97,10 @@ type Game struct {
 	pcg          *rand.PCG  // the state of rng, which Clone copies
 	rng          *rand.Rand // the game's only random source, seeded from the Config
 
-	// unreplayable reports whether the game keeps nothing to do its acts again from; see [Config.Unreplayable]. If it doesn't, it keeps itself every so many acts.
-	unreplayable bool
-	actsKept     int
-	journal      journal
-	checks       Checks
+	driver driver
+	checks Checks
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
-	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
-	acting, stopping bool
-	diverged         error
 	// resolving reports whether a spell or ability is resolving.
 	resolving bool
 }
@@ -200,9 +194,8 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		catalog: cfg.Catalog,
 		pcg:     pcg,
 
-		unreplayable: cfg.Unreplayable,
-		actsKept:     actsKept,
-		checks:       cfg.Checks,
+		driver: driver{unreplayable: cfg.Unreplayable, actsKept: actsKept},
+		checks: cfg.Checks,
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}
@@ -242,7 +235,7 @@ func (g *Game) Clone() *Game {
 	c := &Game{}
 	g.copyTo(c)
 	c.waiting = g.waiting // which nothing changes
-	c.journal = g.journal.lend()
+	c.driver.journal = g.driver.journal.lend()
 	return c
 }
 
@@ -289,7 +282,7 @@ func (g *Game) copyTo(c *Game) {
 		c.rng = rand.New(c.pcg) //nolint:gosec // the copy continues the original's reproducible random sequence
 	}
 	*c.pcg = *g.pcg
-	c.journal, c.waiting, c.acting, c.stopping, c.diverged = journal{}, nil, false, false, nil
+	c.driver, c.waiting = g.driver.forCopy(), nil
 }
 
 // refill returns a copy of the slice, in the one given if it is large enough.

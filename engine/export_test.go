@@ -24,7 +24,7 @@ func CheckKind(err error) string {
 // Scenario setup for the black-box tests: these put a game in a given state without playing up to it.
 
 // setUp has the game be set up as it is about to be, by no act of a player: the acts before can't be done again from there.
-func setUp(g *Game) { g.journal = journal{} }
+func setUp(g *Game) { g.driver.journal = journal{} }
 
 // settled has the game settle, as it does once any act changes what the layers read: a helper that puts a permanent by hand calls it, so that the game is settled as the test's acts begin.
 func settled(g *Game) {
@@ -319,7 +319,7 @@ func AtOnce(ctx model.Ctx, do func()) {
 }
 
 // KeepEvery has the game keep itself every so many acts.
-func KeepEvery(g *Game, acts int) { g.actsKept = acts }
+func KeepEvery(g *Game, acts int) { g.driver.actsKept = acts }
 
 // CostLife returns the life the cost has its controller pay with X at 0.
 func CostLife(c Cost) int { return c.Life.withX(0) }
