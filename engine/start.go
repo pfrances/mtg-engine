@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 
 	"mtg-engine/model"
@@ -11,6 +12,7 @@ import (
 // no designation (701.15), no combat, nothing done earlier in the turn (lands played 305.2, spells cast, loyalty abilities activated 606.3), no mana in a pool (500.5),
 // no player who has left the game (800.4a), no object as it was before it last changed zones (400.7), and no card in exile that an effect keeps a permission or a link for,
 // such as a warped card (702.185b).
+// A start can't state what a timestamp it doesn't hold would make: a keyword counter put on a permanent after a later one entered, or a host that transformed after an Aura became attached to it.
 type Start struct {
 	// Turn is the turn's number, from 1. The active player of turn 1 is the starting player, who skips the draw step of a two-player game (103.8a).
 	Turn int
@@ -21,6 +23,9 @@ type Start struct {
 	// Players are the players in the game, in turn order (101.4): Players[i] is player i; at least two.
 	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, in the order they list them.
 	Players []PlayerStart
+	// Battlefield lists the permanents in their timestamp order (613.7): each entered the battlefield, or last became attached or transformed, after the ones before it
+	// (613.7d, 613.7e, 613.7g). The permanents are the game's first objects: Battlefield[i] is object i+1. A phased-out permanent is listed too (702.26d).
+	Battlefield []Permanent
 }
 
 // PlayerStart is what a player of a [Start] has.
@@ -38,6 +43,36 @@ type PlayerStart struct {
 	Graveyard []string
 	// Exile names the cards the player owns in exile, face up (406.3), in the order they were exiled. [Game.Exile] lists each player's in turn.
 	Exile []string
+}
+
+// Permanent is a permanent of a [Start] (110.1): a card or a token on the battlefield, with its status (110.5) and what is marked on it.
+type Permanent struct {
+	// Card names the card it is or, for a token, the card it is a copy of (111.1, 707.2).
+	// TODO(#262): a token a card creates, such as a Treasure, can't be stated until the catalog names its tokens.
+	Card string
+	// Owner is the player who owns it (108.3). A token is owned by the player it entered the battlefield under (111.2).
+	Owner PlayerID
+	// EnteredUnder is the player it entered the battlefield under. That player controls it, unless a control-changing effect of a static ability in the start,
+	// such as Control Magic's, gives it to another (110.2, 613.1b). A permanent an effect gave a player for the rest of the game, such as Aura Graft's, is stated as entered under that player.
+	// Layer 2 then gives the same result, except for that effect's timestamp against a static one. A token can't be: it entered under its owner (111.2).
+	EnteredUnder PlayerID
+	// Token reports whether it is a token (111.1).
+	Token bool
+	// BackFaceUp reports whether it is a double-faced permanent with its back face up (712.6d, 712.6e): transformed, or put onto the battlefield that way, with the timestamp it took
+	// as it turned that face up (613.7g). The face up can't be an instant or sorcery face (110.4).
+	BackFaceUp bool
+	// Tapped reports whether it is tapped (110.5). The untap step untaps the active player's permanents as it begins (502.3): a tapped permanent of theirs at their upkeep
+	// is one their untap step left so, as an effect kept it tapped or the step was skipped.
+	Tapped bool
+	// SummoningSick reports that its controller hasn't controlled it continuously since their most recent turn began (302.6).
+	// It is true for every permanent of a player who has had no turn, which at turn 1 is every player but the active one.
+	// It is false for every permanent of the active player at the untap or upkeep step: their turn begins with the untap step, and nothing comes under their control before the upkeep's priority (502.4).
+	SummoningSick bool
+	// Counters are the counters on it (122.1). A planeswalker's loyalty is its loyalty counters (306.5b), so a start states them.
+	// Its keyword counters take their timestamps just after its own (613.7c).
+	Counters model.Counters
+	// Damage is the damage marked on it (120.6), 0 or more. It is 0 at the untap and upkeep steps: the cleanup step before them removed all damage (514.2), and nothing deals damage in the untap step (502.4).
+	Damage int
 }
 
 // NewGameAt starts a game at the start, as configured.
@@ -84,6 +119,9 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
+	if err := noteSummoningSickness(g, s); err != nil {
+		return nil, fmt.Errorf("starting a game: %w", err)
+	}
 	return g, nil
 }
 
@@ -99,17 +137,102 @@ func (s Start) check() error {
 	case s.Step == StepDeclareBlockers || s.Step == StepCombatDamage:
 		return fmt.Errorf("step %v: a turn without attacking creatures skips it (508.8)", s.Step)
 	}
+	for i, perm := range s.Battlefield {
+		if err := s.checkPermanent(perm); err != nil {
+			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
+		}
+	}
+	return nil
+}
+
+// checkPermanent returns why the permanent breaks the docs of its fields, nil if it doesn't, for what can be told without the catalog or the game.
+func (s Start) checkPermanent(perm Permanent) error {
+	switch {
+	case !s.isPlayer(perm.Owner):
+		return fmt.Errorf("owner %d: no such player", perm.Owner)
+	case !s.isPlayer(perm.EnteredUnder):
+		return fmt.Errorf("entered under player %d: no such player", perm.EnteredUnder)
+	case perm.Token && perm.Owner != perm.EnteredUnder:
+		return fmt.Errorf("a token owned by player %d entered under player %d: a token is owned by the player it entered under (111.2)", perm.Owner, perm.EnteredUnder)
+	case perm.Damage < 0:
+		return fmt.Errorf("damage %d: damage is marked, or not (120.6)", perm.Damage)
+	case perm.Damage > 0 && (s.Step == StepUntap || s.Step == StepUpkeep):
+		return fmt.Errorf("damage %d at the %v step: the cleanup step removed it (514.2)", perm.Damage, s.Step)
+	}
 	return nil
 }
 
 // isPlayer reports whether a player of the start has the ID.
 func (s Start) isPlayer(p PlayerID) bool { return p >= 0 && int(p) < len(s.Players) }
 
+// permanentID returns the object that the permanent at index i of [Start.Battlefield] is in the game: the permanents are its first objects.
+func permanentID(i int) ObjectID { return ObjectID(i + 1) }
+
 // putStart puts the objects of the start in their zones, in the order the start gives them.
 func putStart(g *Game, s Start) error {
+	for i, perm := range s.Battlefield {
+		if err := putPermanent(g, perm); err != nil {
+			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
+		}
+	}
 	for p, ps := range s.Players {
 		if err := putPlayer(g, PlayerID(p), ps); err != nil {
 			return fmt.Errorf("player %d: %w", p, err)
+		}
+	}
+	return nil
+}
+
+// putPermanent puts the permanent onto the battlefield, as a new object under the control of the player it entered under (110.2), then turns its back face up (613.7g)
+// and puts its counters on it (613.7c), each taking its timestamp: what the layers read goes through the paths a game takes. Its status and its damage are marks, which the layers don't read.
+func putPermanent(g *Game, perm Permanent) error {
+	def, ok := g.catalog.lookup(perm.Card)
+	if !ok {
+		return fmt.Errorf("card %s: %w", perm.Card, ErrUnknownCard)
+	}
+	c := g.newCard(def, perm.Owner, false)
+	g.cards[c].token = perm.Token
+	face := model.FormNormal
+	if perm.BackFaceUp {
+		face = model.FormBackFace
+		if _, ok := def.form(face); !ok {
+			return errors.New("its back face is up, and it has none (712.1)")
+		}
+	}
+	if t := g.faceOf(c, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
+	}
+	id := g.putCard(c, zoneBattlefield, perm.EnteredUnder)
+	if perm.BackFaceUp {
+		g.setFace(id, face)
+	}
+	for kind, n := range perm.Counters.All() {
+		g.addCounters(id, kind, n)
+	}
+	o := &g.objects[id]
+	o.tapped, o.damage = perm.Tapped, perm.Damage
+	return nil
+}
+
+// noteSummoningSickness has each permanent of the start under its controller's control since the turn its SummoningSick says (302.6): the start's turn, or before that player's
+// most recent turn began; and the active player's most recent turn begun at the start's turn once its untap step, which begins it, is past.
+// It returns why a permanent can't be as the start says, the control of each read as the layers make it.
+func noteSummoningSickness(g *Game, s Start) error {
+	if s.Step > StepUntap {
+		g.players[s.Active].turnBegan = s.Turn
+	}
+	for i, perm := range s.Battlefield {
+		id := permanentID(i)
+		o, _ := g.Object(id)
+		switch {
+		case perm.SummoningSick && o.Controller == s.Active && (s.Step == StepUntap || s.Step == StepUpkeep):
+			return fmt.Errorf("battlefield %d (%s): summoning sick under the active player at the %v step, whose turn began with nothing new under their control (502.4)", i, perm.Card, s.Step)
+		case !perm.SummoningSick && o.Controller != s.Active && s.Turn == 1:
+			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, perm.Card, o.Controller)
+		}
+		g.objects[id].enteredTurn = 0
+		if perm.SummoningSick {
+			g.objects[id].enteredTurn = s.Turn
 		}
 	}
 	return nil
@@ -138,7 +261,15 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 
 // beginNextTurn begins the next player's turn in place of the start's, which doesn't begin: its active player left the game before it began (800.4k).
 // The turn before the start's was the last to begin, so the next player's takes the start's number.
+// What the start says came under the next player's control in its turn came under it before their turn began (302.6). Another player's permanent keeps its turn:
+// at turn 1 the one before is 0, which no player who has had no turn controls a permanent since.
 func beginNextTurn(g *Game) {
+	next := g.nextInGame(g.active)
+	for id := ObjectID(1); int(id) < len(g.objects); id++ { // object 0 is none
+		if o := &g.objects[id]; o.zone == zoneBattlefield && o.enteredTurn == g.turn && g.controller(id) == next {
+			o.enteredTurn = g.turn - 1
+		}
+	}
 	g.turn--
 	g.beginStep(StepCleanup + 1)
 }

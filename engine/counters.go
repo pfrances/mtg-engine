@@ -123,7 +123,7 @@ func (g *Game) puttable(p model.ProposedCounters) model.Counters {
 	return c
 }
 
-// addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects: only [Game.putCounters] and the setup of a test call it.
+// addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects: only [Game.putCounters], [NewGameAt]'s build and the setup of a test call it.
 // It puts none for n at 0 or less (107.1b), which gives no counter a timestamp.
 func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 	if n <= 0 {

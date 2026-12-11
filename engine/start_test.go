@@ -272,6 +272,7 @@ func TestNewGameAtRefusesWithTheSentinel(t *testing.T) {
 		{name: "unknown_hand_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[1].Hand = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_graveyard_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[0].Graveyard = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_exile_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[0].Exile = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
+		{name: "unknown_permanent", mutate: func(_ *engine.Config, s *engine.Start) { s.Battlefield = []engine.Permanent{{Card: "Nonesuch"}} }, wantErr: engine.ErrUnknownCard},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

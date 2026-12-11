@@ -696,14 +696,14 @@ type player struct {
 	counters    model.Counters
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
 	commanderDamage []commanderDamage
-	turnBegan       int // the turn number of their most recent turn; 0 before their first turn (302.6)
+	turnBegan       int // the turn number of their most recent turn; 0 before their first turn, and in a game begun at a start ([NewGameAt]) before their first turn after it (302.6)
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	left          bool // has left the game (800.4), as a player does who loses it (104.3)
 }
 
 // controlledSinceTurnBegan reports whether the player has controlled the permanent continuously since their most recent turn began (302.6).
-// A permanent set up as there since before the game began counts as controlled since before any turn began.
+// A permanent set up as there since before the game began, or that a start ([NewGameAt]) says isn't summoning sick, counts as controlled since before any turn began.
 func (pl *player) controlledSinceTurnBegan(perm *object) bool {
 	return perm.enteredTurn == 0 || perm.enteredTurn < pl.turnBegan
 }
