@@ -252,7 +252,7 @@ type summary struct {
 	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
 	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Game.characteristicsIn]): only what applies to an object
 	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; [Checks.RecomputeEvery] compares it with the table.
-	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
+	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine (in ./sim since #248) -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
 	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
 	layered model.ZoneSet
 	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield

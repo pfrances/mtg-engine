@@ -1,6 +1,6 @@
 name: Simulation
 
-# Plays simulated Commander games of new seeds every day (TestSimulatedGames in engine/simulation_test.go), and opens an issue per fault found, or comments on the open one (cmd/simulation-report).
+# Plays simulated Commander games of new seeds every day (TestSimulatedGames in sim/simulation_test.go), and opens an issue per fault found, or comments on the open one (cmd/simulation-report).
 # Random seeds find faults that have nothing to do with the change at hand, so they are played here rather than in the CI of each pull request.
 # Every Monday at 04:00, a second run plays BenchmarkGame on main and compares it to the previous week's, to watch the trend, as pull requests run scripts/bench.sh only when their purpose is speed (docs/engine.md).
 
@@ -49,7 +49,7 @@ jobs:
         run: |
           echo "Playing $SEEDS games from seed $FIRST_SEED"
           MTG_SIMULATION_SEEDS="$SEEDS" MTG_SIMULATION_FIRST_SEED="$FIRST_SEED" \
-            go test -json -timeout 45m -run '^TestSimulatedGames$' ./engine > simulation.json
+            go test -json -timeout 45m -run '^TestSimulatedGames$' ./sim > simulation.json
       - name: Print the games' output
         if: always()
         run: jq -j 'select(.Output) | .Output' simulation.json

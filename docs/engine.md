@@ -24,8 +24,10 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 
 `engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` imports it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
+`sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
+
 ## Benchmark
 
-`scripts/bench.sh origin/main HEAD` plays `BenchmarkGame` (`engine/bench_test.go`), whole simulated games, on both sides and prints a verdict per variant. It runs for a change whose purpose is speed.
+`scripts/bench.sh origin/main HEAD` plays `BenchmarkGame` (`sim/bench_test.go`), whole simulated games, on both sides and prints a verdict per variant. It runs for a change whose purpose is speed.
 
 The weekly benchmark on main (`.github/workflows/simulation.yml`) watches the trend: it opens an issue when allocations rise past the gate of `scripts/bench.sh` from one week to the next, and each run's numbers are the next week's base, so a rise is reported once. A creep under 1% a week passes it, and so does a week whose merges changed the games.

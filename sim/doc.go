@@ -1,0 +1,3 @@
+// Package sim plays whole games of Magic through package engine's public API, as a simulator that judges decks does (#106): a small agent plays every player,
+// its choices random but those of its seed, so that a game played again with the same seed is the same game, and clones of the game can be played ahead of it.
+package sim

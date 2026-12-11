@@ -172,8 +172,8 @@ func TestPlan(t *testing.T) {
 		repro  string
 		line   string
 	}{
-		{0, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=3 go test -timeout 30m -run 'TestSimulatedGames/seed=3$' ./engine -v", "the cached characteristics of object 412 (Serra Angel)"},
-		{1, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=5 go test -timeout 30m -run 'TestSimulatedGames/seed=5$' ./engine -v", "came to another game than alone on turn 17"},
+		{0, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=3 go test -timeout 30m -run 'TestSimulatedGames/seed=3$' ./sim -v", "the cached characteristics of object 412 (Serra Angel)"},
+		{1, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=5 go test -timeout 30m -run 'TestSimulatedGames/seed=5$' ./sim -v", "came to another game than alone on turn 17"},
 	} {
 		body := actions[test.action].Body
 		for _, want := range []string{test.repro, test.line, runURL} {

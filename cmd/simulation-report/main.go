@@ -1,4 +1,4 @@
-// Command simulation-report reads the `go test -json` output of the daily simulation (.github/workflows/simulation.yml), which plays TestSimulatedGames of package engine,
+// Command simulation-report reads the `go test -json` output of the daily simulation (.github/workflows/simulation.yml), which plays TestSimulatedGames of package sim,
 // and writes as JSON what to tell GitHub about the seeds whose games failed: one action per fault title, a comment on the open issue of that title or a new issue.
 // A fault's title is its kind, the first word of the test's message, and the rest of the message's first line, its numbers made N so that the same fault in other games has the same title.
 // A seed whose game was still played when `go test -timeout` stopped the test has a fault of kind timeout, and a seed that failed without a message, as on a panic the test didn't recover,
@@ -255,7 +255,7 @@ func body(f failure, seeds []uint64, runURL string) string {
 
 // repro returns the command that plays the game of the seed again, alone, as docs/testing.md gives it: with a timeout longer than go test's 10 minutes, as a game of four players may take minutes.
 func repro(seed uint64) string {
-	return fmt.Sprintf("MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=%d go test -timeout 30m -run 'TestSimulatedGames/seed=%d$' ./engine -v", seed, seed)
+	return fmt.Sprintf("MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=%d go test -timeout 30m -run 'TestSimulatedGames/seed=%d$' ./sim -v", seed, seed)
 }
 
 // cut returns the text cut short to its first n bytes, if it is longer, which "..." then ends.
