@@ -32,53 +32,72 @@ type layerSet uint16
 //
 //sumtype:decl
 type mod interface {
-	layer() layer
+	Layer() layer
+	isMod()
 }
 
 // copyOf gives the copiable values of the face, which replace those the object had (613.2a, 707.2).
 type copyOf struct{ values *face }
 
-func (copyOf) layer() layer { return layerCopy }
+func (copyOf) Layer() layer { return layerCopy }
+
+func (copyOf) isMod() {}
 
 // control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which [appliedBy] says. It is the one place layer 2 sets a controller.
 type control struct{}
 
-func (control) layer() layer { return layerControl }
+func (control) Layer() layer { return layerControl }
+
+func (control) isMod() {}
 
 // setTypes is [model.SetTypes].
 type setTypes struct{ types model.TypeLine }
 
-func (setTypes) layer() layer { return layerType }
+func (setTypes) Layer() layer { return layerType }
+
+func (setTypes) isMod() {}
 
 // setCreatureTypes is [model.SetCreatureTypes].
 type setCreatureTypes struct{ types model.List[string] }
 
-func (setCreatureTypes) layer() layer { return layerType }
+func (setCreatureTypes) Layer() layer { return layerType }
+
+func (setCreatureTypes) isMod() {}
 
 // addTypes is [model.AddTypes].
 type addTypes struct{ types model.TypeSet }
 
-func (addTypes) layer() layer { return layerType }
+func (addTypes) Layer() layer { return layerType }
+
+func (addTypes) isMod() {}
 
 // addSubtypes is [model.AddSubtypes].
 type addSubtypes struct{ subtypes model.List[string] }
 
-func (addSubtypes) layer() layer { return layerType }
+func (addSubtypes) Layer() layer { return layerType }
+
+func (addSubtypes) isMod() {}
 
 // loseAll is [model.LoseAll].
 type loseAll struct{}
 
-func (loseAll) layer() layer { return layerAbility }
+func (loseAll) Layer() layer { return layerAbility }
+
+func (loseAll) isMod() {}
 
 // addKeywords is [model.AddKeywords].
 type addKeywords struct{ keywords model.KeywordSet }
 
-func (addKeywords) layer() layer { return layerAbility }
+func (addKeywords) Layer() layer { return layerAbility }
+
+func (addKeywords) isMod() {}
 
 // loseKeywords is [model.LoseKeywords].
 type loseKeywords struct{ keywords model.KeywordSet }
 
-func (loseKeywords) layer() layer { return layerAbility }
+func (loseKeywords) Layer() layer { return layerAbility }
+
+func (loseKeywords) isMod() {}
 
 // grant is [model.GrantAbility]: it adds the ability to the object's, keyed on who grants it and on index, its place among
 // the modifications of the effect (607.5).
@@ -87,12 +106,16 @@ type grant struct {
 	index int
 }
 
-func (grant) layer() layer { return layerAbility }
+func (grant) Layer() layer { return layerAbility }
+
+func (grant) isMod() {}
 
 // addEnchant is [model.AddEnchant], whose filter is the same one in every table of the layers.
 type addEnchant struct{ enchants *model.ObjectFilter }
 
-func (addEnchant) layer() layer { return layerAbility }
+func (addEnchant) Layer() layer { return layerAbility }
+
+func (addEnchant) isMod() {}
 
 // setPT is [model.SetPT]. reads is whether its value is [model.Dynamic]: it reads the game for each object it applies to (613.8a), which is the one thing that lets an effect
 // depend on another once it has started. A setPT that reads is applied once bound ([bound]), to the value read for the object.
@@ -102,17 +125,21 @@ type setPT struct {
 	reads, defining bool
 }
 
-func (s setPT) layer() layer {
+func (s setPT) Layer() layer {
 	if s.defining {
 		return layerPTDefining
 	}
 	return layerPTSet
 }
 
+func (setPT) isMod() {}
+
 // modifyPT is [model.ModifyPT].
 type modifyPT struct{ pt model.PT }
 
-func (modifyPT) layer() layer { return layerPTModify }
+func (modifyPT) Layer() layer { return layerPTModify }
+
+func (modifyPT) isMod() {}
 
 // compile returns the modification the layers apply, once for the ability or the resolution it is of; ok is false for none.
 // index is its place among the modifications of its effect.
@@ -176,9 +203,9 @@ type parts struct {
 func newParts(mods ...mod) parts {
 	p := parts{mods: mods}
 	for _, m := range mods {
-		p.layers |= 1 << m.layer()
+		p.layers |= 1 << m.Layer()
 		if s, ok := m.(setPT); ok && s.reads {
-			p.reads |= 1 << m.layer()
+			p.reads |= 1 << m.Layer()
 		}
 		_, loses := m.(loseAll)
 		g, grants := m.(grant)

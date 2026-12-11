@@ -268,7 +268,7 @@ func TestFingerprintKnowsEveryVariant(t *testing.T) {
 	// each implementing [model.Proposed]'s Affected. It replaces the exhaustiveness linter, which doesn't see a generic type's instantiations, for the fingerprint's switch over them.
 	sealed := map[reflect.Type]struct{ dir, method, of string }{
 		reflect.TypeFor[model.Event]():             {dir: "../model", method: "kind"},
-		reflect.TypeFor[mod]():                     {dir: ".", method: "layer"},
+		reflect.TypeFor[mod]():                     {dir: ".", method: "isMod"},
 		reflect.TypeFor[model.Scope]():             {dir: "../model", method: "isScope"},
 		reflect.TypeFor[model.RulesMod]():          {dir: "../model", method: "isRulesMod"},
 		reflect.TypeFor[model.ReplacementEffect](): {dir: "../model", method: "isReplacementEffect", of: "Affected"},

@@ -561,7 +561,7 @@ func (g *Game) dependsOn(a, b *layeredEffect, l layer, table, hypothetical []lay
 	}
 	for _, m := range a.parts.mods {
 		s, ok := m.(setPT)
-		if !ok || !s.reads || m.layer() != l {
+		if !ok || !s.reads || m.Layer() != l {
 			continue
 		}
 		before, after := g.readValues(a, s, table, affected), g.readValues(a, s, hypothetical, affected)
@@ -626,7 +626,7 @@ func (g *Game) applyPart(e *layeredEffect, l layer, table []layeredRow) {
 func (g *Game) modify(e *layeredEffect, l layer, table, target []layeredRow, affected []bool) {
 	by := e.appliedBy(table)
 	for _, m := range e.parts.mods {
-		if m.layer() != l {
+		if m.Layer() != l {
 			continue
 		}
 		var read []model.PT
@@ -668,7 +668,7 @@ func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 // applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).
 func applyEffect(e *effect, l layer, table []layeredRow) {
 	for _, m := range e.parts.mods {
-		if m.layer() != l {
+		if m.Layer() != l {
 			continue
 		}
 		for i := range table {
