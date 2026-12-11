@@ -139,12 +139,12 @@ func (g *Game) canAffordCast(cc *castCtx, cand candidate, total Cost, sources []
 // canAfford reports whether player p could pay the cost of the object, with X at x: that there is something to tap, sacrifice or choose for what the cost has them name (118.3, 118.8),
 // as many to sacrifice as it has them, and the mana in their pool and that of the sources, which they could tap for mana first,
 // except the object itself when the cost taps it (see [withoutTapped]): the one payment [Game.payWithManaAbilities] makes.
-func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) bool {
-	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c)) == 0 {
+func (g *Game) canAfford(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) bool {
+	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c.Cost)) == 0 {
 		return false
 	}
 	if n := 0; c.SacrificeN.N > 0 {
-		for range g.sacrificable(p, id, c) {
+		for range g.sacrificable(p, id, c.Cost) {
 			if n++; n == c.SacrificeN.N {
 				break
 			}
@@ -153,14 +153,14 @@ func (g *Game) canAfford(p PlayerID, id ObjectID, c Cost, x int, sources []manaS
 			return false
 		}
 	}
-	sources = withoutTapped(sources, id, c) // the payment never taps what its cost taps
+	sources = withoutTapped(sources, id, c.Cost) // the payment never taps what its cost taps
 	if g.checkCost(p, id, c, x, sources) != nil {
 		return false
 	}
 	if c.Choose == nil {
 		return true
 	}
-	for range g.choosable(p, id, c) { // a spell's additional cost that chooses needs something to choose (118.8, 601.2b); it comes last, as it allocates the view the filter reads
+	for range g.choosable(p, id, c.Cost) { // a spell's additional cost that chooses needs something to choose (118.8, 601.2b); it comes last, as it allocates the view the filter reads
 		return true
 	}
 	return false

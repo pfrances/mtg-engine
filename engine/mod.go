@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -26,58 +27,77 @@ const (
 // layerSet is a set of layers.
 type layerSet uint16
 
-// mod is a modification of the characteristics of an object, or of who controls it, as [applyMod] applies it, in the one layer it is in (613.1-613.4): a [model.Mod] once compiled,
+// mod is a modification of the characteristics of an object, or of who controls it, as the layers apply it, in the one layer it is in (613.1-613.4): a [model.Mod] once compiled,
 // or one only the engine makes, as a copy effect's, whose copiable values are a face (613.2a), or the control of a permanent a resolution gives (613.1b).
 //
 //sumtype:decl
 type mod interface {
-	layer() layer
+	Layer() layer
+	isMod()
 }
 
 // copyOf gives the copiable values of the face, which replace those the object had (613.2a, 707.2).
 type copyOf struct{ values *face }
 
-func (copyOf) layer() layer { return layerCopy }
+func (copyOf) Layer() layer { return layerCopy }
 
-// control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which [appliedBy] says. It is the one place layer 2 sets a controller.
+func (copyOf) isMod() {}
+
+// control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which the effect that applies it says. It is the one place layer 2 sets a controller.
 type control struct{}
 
-func (control) layer() layer { return layerControl }
+func (control) Layer() layer { return layerControl }
+
+func (control) isMod() {}
 
 // setTypes is [model.SetTypes].
 type setTypes struct{ types model.TypeLine }
 
-func (setTypes) layer() layer { return layerType }
+func (setTypes) Layer() layer { return layerType }
+
+func (setTypes) isMod() {}
 
 // setCreatureTypes is [model.SetCreatureTypes].
 type setCreatureTypes struct{ types model.List[string] }
 
-func (setCreatureTypes) layer() layer { return layerType }
+func (setCreatureTypes) Layer() layer { return layerType }
+
+func (setCreatureTypes) isMod() {}
 
 // addTypes is [model.AddTypes].
-type addTypes struct{ types TypeSet }
+type addTypes struct{ types model.TypeSet }
 
-func (addTypes) layer() layer { return layerType }
+func (addTypes) Layer() layer { return layerType }
+
+func (addTypes) isMod() {}
 
 // addSubtypes is [model.AddSubtypes].
 type addSubtypes struct{ subtypes model.List[string] }
 
-func (addSubtypes) layer() layer { return layerType }
+func (addSubtypes) Layer() layer { return layerType }
+
+func (addSubtypes) isMod() {}
 
 // loseAll is [model.LoseAll].
 type loseAll struct{}
 
-func (loseAll) layer() layer { return layerAbility }
+func (loseAll) Layer() layer { return layerAbility }
+
+func (loseAll) isMod() {}
 
 // addKeywords is [model.AddKeywords].
-type addKeywords struct{ keywords KeywordSet }
+type addKeywords struct{ keywords model.KeywordSet }
 
-func (addKeywords) layer() layer { return layerAbility }
+func (addKeywords) Layer() layer { return layerAbility }
+
+func (addKeywords) isMod() {}
 
 // loseKeywords is [model.LoseKeywords].
-type loseKeywords struct{ keywords KeywordSet }
+type loseKeywords struct{ keywords model.KeywordSet }
 
-func (loseKeywords) layer() layer { return layerAbility }
+func (loseKeywords) Layer() layer { return layerAbility }
+
+func (loseKeywords) isMod() {}
 
 // grant is [model.GrantAbility]: it adds the ability to the object's, keyed on who grants it and on index, its place among
 // the modifications of the effect (607.5).
@@ -86,12 +106,16 @@ type grant struct {
 	index int
 }
 
-func (grant) layer() layer { return layerAbility }
+func (grant) Layer() layer { return layerAbility }
+
+func (grant) isMod() {}
 
 // addEnchant is [model.AddEnchant], whose filter is the same one in every table of the layers.
-type addEnchant struct{ enchants *ObjectFilter }
+type addEnchant struct{ enchants *model.ObjectFilter }
 
-func (addEnchant) layer() layer { return layerAbility }
+func (addEnchant) Layer() layer { return layerAbility }
+
+func (addEnchant) isMod() {}
 
 // setPT is [model.SetPT]. reads is whether its value is [model.Dynamic]: it reads the game for each object it applies to (613.8a), which is the one thing that lets an effect
 // depend on another once it has started. A setPT that reads is applied once bound ([bound]), to the value read for the object.
@@ -101,17 +125,21 @@ type setPT struct {
 	reads, defining bool
 }
 
-func (s setPT) layer() layer {
+func (s setPT) Layer() layer {
 	if s.defining {
 		return layerPTDefining
 	}
 	return layerPTSet
 }
 
+func (setPT) isMod() {}
+
 // modifyPT is [model.ModifyPT].
 type modifyPT struct{ pt model.PT }
 
-func (modifyPT) layer() layer { return layerPTModify }
+func (modifyPT) Layer() layer { return layerPTModify }
+
+func (modifyPT) isMod() {}
 
 // compile returns the modification the layers apply, once for the ability or the resolution it is of; ok is false for none.
 // index is its place among the modifications of its effect.
@@ -134,7 +162,7 @@ func compile(m model.Mod, index int) (compiled mod, ok bool) {
 	case model.LoseKeywords:
 		return loseKeywords{m.Keywords.WithVariants()}, true // 702.11e
 	case model.GrantAbility:
-		return grant{def: compileAbility(m.Ability, model.NewZoneSet(zoneBattlefield)), index: index}, true
+		return grant{def: compileAbility(m.Ability, model.NewZoneSet(model.ZoneBattlefield)), index: index}, true
 	case model.AddEnchant:
 		return addEnchant{&m.Enchants}, true
 	case model.SetPT:
@@ -165,7 +193,7 @@ type parts struct {
 	reads layerSet
 	// loses reports whether a modification has the objects lose all abilities (613.1f), and grants whether one grants them an ability.
 	loses, grants bool
-	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained ([Game.applyLayer]).
+	// grantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained.
 	grantsStatics bool
 	// grantsTriggers are the kinds of events the triggered abilities it grants can trigger on.
 	grantsTriggers model.EventKinds
@@ -175,9 +203,9 @@ type parts struct {
 func newParts(mods ...mod) parts {
 	p := parts{mods: mods}
 	for _, m := range mods {
-		p.layers |= 1 << m.layer()
+		p.layers |= 1 << m.Layer()
 		if s, ok := m.(setPT); ok && s.reads {
-			p.reads |= 1 << m.layer()
+			p.reads |= 1 << m.Layer()
 		}
 		_, loses := m.(loseAll)
 		g, grants := m.(grant)
@@ -332,4 +360,13 @@ func objectsOf(scope model.Scope) (objects func(v model.View, o model.Object) bo
 		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }, reaches
 	}
 	return func(model.View, model.Object) bool { return false }, 0
+}
+
+// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,
+// which it is in whatever zone the ability functions (113.6).
+func zonesOf(m model.Matching) model.ZoneSet {
+	if m.Filter.This {
+		return model.EveryZone
+	}
+	return cmp.Or(m.Zones, model.NewZoneSet(model.ZoneBattlefield))
 }

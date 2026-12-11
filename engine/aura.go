@@ -30,11 +30,11 @@ func targetingIn(c characteristics) onStack {
 // enchantTargets is an Aura spell's enchant ability, as what the spell targets (303.4a): one permanent the filter matches.
 type enchantTargets struct{ filter *ObjectFilter }
 
-func (e enchantTargets) announcement(*model.Triggering) model.Announcement {
+func (e enchantTargets) Announcement(*model.Triggering) model.Announcement {
 	return model.NotModal(model.OneTarget(TargetSpec{Kind: TargetKindPermanent, Filter: *e.filter}))
 }
 
-func (enchantTargets) effect() *model.Effect { return nil }
+func (enchantTargets) Effect() *model.Effect { return nil }
 
 // isAura reports whether an object with the characteristics is an Aura with an enchant ability (303.4, 702.5a).
 func isAura(c characteristics) bool { return c.subtypes.Has(model.SubtypeAura) && c.enchant != nil }

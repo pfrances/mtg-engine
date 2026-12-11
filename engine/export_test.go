@@ -322,7 +322,7 @@ func AtOnce(ctx model.Ctx, do func()) {
 func KeepEvery(g *Game, acts int) { g.actsKept = acts }
 
 // CostLife returns the life the cost has its controller pay with X at 0.
-func CostLife(c Cost) int { return c.life(0) }
+func CostLife(c Cost) int { return c.Life.withX(0) }
 
 // ColorIdentity returns the color identity of the named card (903.4).
 func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity() }

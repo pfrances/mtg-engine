@@ -19,29 +19,28 @@ type face struct {
 	abilities []held
 	// keywords are the keyword abilities it has an instance of (702.1): those of [model.CopiableValues].Keywords, and those its abilities are ([keywordsOf]),
 	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]).
-	keywords KeywordSet
+	keywords model.KeywordSet
 	// watchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's events ([model.Replacement].This), of any type:
-	// what an event of an object that wasn't on the battlefield before the event reads its characteristics for (614.12), its zone change ([Game.replacements])
-	// or the counters it enters with ([replacementsOf]).
+	// what an event of an object that wasn't on the battlefield before the event reads its characteristics for (614.12), its zone change or the counters it enters with.
 	watchesItself bool
 	// additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	additional Cost // the engine's own Cost, which the embedded AdditionalCost (a model.Cost) is read into
 	// layeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent has one
-	// that reaches that zone ([summary].layered), has its characteristics computed alone ([Game.characteristicsIn]).
+	// that reaches that zone, has its characteristics computed alone.
 	layeredIn model.ZoneSet
 	// layeredReach are the zones of the objects its static abilities that apply in a layer on the battlefield may affect ([staticEffect].reaches), the battlefield included,
-	// or every zone if one of them grants a static ability, which may affect any: which the [summary] counts.
+	// or every zone if one of them grants a static ability, which may affect any: which the game's summary counts.
 	layeredReach model.ZoneSet
-	// controls reports whether one of its static abilities changes the controller of a permanent on the battlefield (613.1b), which the [summary] counts.
+	// controls reports whether one of its static abilities changes the controller of a permanent on the battlefield (613.1b), which the game's summary counts.
 	controls bool
-	// grantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield grant can trigger on, which the [summary] counts.
+	// grantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield grant can trigger on, which the game's summary counts.
 	grantsTriggers model.EventKinds
 	// becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost.Becomes]), in the order of [model.CopiableValues].AlternativeCosts;
 	// nil for one that makes it nothing. Each is the same effect in every table of the layers.
 	becomes []*parts
 }
 
-// entry is a card of a [Catalog] or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.
+// entry is a card of a catalog or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.
 type entry struct {
 	face
 

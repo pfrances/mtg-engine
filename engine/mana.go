@@ -330,7 +330,7 @@ func canPayWith(pool Mana, cost ManaCost, sources []manaSource) bool {
 // canPayPhyrexian reports whether a player who can pay that much life can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
 // the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
-func canPayPhyrexian(pool Mana, c Cost, x, life int, sources []manaSource) bool {
+func canPayPhyrexian(pool Mana, c payment, x, life int, sources []manaSource) bool {
 	for color, n := range c.Mana.Phyrexian {
 		if n > 0 {
 			return canPayPhyrexian(pool, c.payingWithMana(Color(color)), x, life, sources) || canPayPhyrexian(pool, c.payingWithLife(Color(color)), x, life, sources)
@@ -340,48 +340,12 @@ func canPayPhyrexian(pool Mana, c Cost, x, life int, sources []manaSource) bool 
 	return (due <= 0 || life >= due) && canPayWith(pool, c.Mana.WithX(x), sources)
 }
 
-// payingWithMana returns the cost with one of its Phyrexian mana symbols of the color paid with one mana of that color (107.4f), or with any mana if the cost can be so paid (609.4b).
-func (c Cost) payingWithMana(color Color) Cost {
-	c.Mana.Phyrexian[color]--
-	if c.spend.AnyManaPays(color) {
-		c.Mana.Generic++
-	} else {
-		c.Mana.Symbols[color]++
-	}
-	return c
-}
-
-// spentAsThough returns the cost as its controller pays it when they may spend mana so (609.4b): each mana symbol any mana may then pay is paid as generic mana is,
-// and a Phyrexian one paid with mana will be too ([Cost.payingWithMana]). It is what the payment reads, from the check that the player can afford it to the mana they pay;
-// the cost itself doesn't change (609.4b), which [Action.Cost] and [Game.CastCost] show. Only the symbols [model.SpendAsThough.AnyManaPays] names are converted:
-// never {S} (107.4h), and a restriction on how mana may be spent would still apply to the generic mana (Mycosynth Lattice's ruling of 2004-12-01).
-func (c Cost) spentAsThough(s model.SpendAsThough) Cost {
-	if s == 0 {
-		return c
-	}
-	for color, n := range c.Mana.Symbols {
-		if n > 0 && s.AnyManaPays(Color(color)) {
-			c.Mana.Generic += n
-			c.Mana.Symbols[color] = 0
-		}
-	}
-	c.spend = s
-	return c
-}
-
-// payingWithLife returns the cost with one of its Phyrexian mana symbols of the color paid with 2 life (107.4f).
-func (c Cost) payingWithLife(color Color) Cost {
-	c.Mana.Phyrexian[color]--
-	c.phyrexianLife += phyrexianLife
-	return c
-}
-
 // announcePhyrexian has player p announce, for each Phyrexian mana symbol of the cost, whether they intend to pay 2 life or one mana of its color (601.2b, 602.2b, 107.4f),
-// before the total cost is determined (601.2f) and paid (601.2h), and returns the cost as they announced it: the mana as colored mana symbols, the life with the life the cost has them pay.
+// before the total cost is determined (601.2f) and paid (601.2h), and returns the payment as they announced it: the mana as colored mana symbols, the life with the life the cost has them pay.
 // Both ways are offered for every symbol, whatever the player can pay: an announcement the player can't pay is an illegal one (601.2h), which [Game.checkCost] finds.
 // Mana comes first when the player can pay the cost that way, and life first otherwise, so that the [DefaultChooser] announces the legal way if there is one.
 // The sources are the mana abilities the player may still activate to pay (601.2g).
-func (g *Game) announcePhyrexian(p PlayerID, id ObjectID, c Cost, x int, sources []manaSource) Cost {
+func (g *Game) announcePhyrexian(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) payment {
 	if c.Mana.Phyrexian == (Mana{}) {
 		return c
 	}
@@ -437,19 +401,19 @@ func (g *Game) helpfulMana(cost ManaCost, pool Mana, sources []manaSource) []Opt
 
 // checkAffordable returns the [CastError] with which the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [Game.canAfford] counts them (601.2g-h).
-func (g *Game) checkAffordable(p PlayerID, id ObjectID, cost Cost, x int) error {
-	return g.checkCostAtStage(p, id, cost, x, withoutTapped(g.manaAvailable(p), id, cost))
+func (g *Game) checkAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
+	return g.checkCostAtStage(p, id, cost, x, withoutTapped(g.manaAvailable(p), id, cost.Cost))
 }
 
 // payWithManaAbilities has player p pay for the object, a spell or an ability with this cost, with the value x announced for X (601.2b, 601.2g-h): they announce the Phyrexian mana symbols,
-// then activate mana abilities while the mana in their pool doesn't pay the cost, and the cost is checked. It returns the cost as announced, and, if they can't pay it,
+// then activate mana abilities while the mana in their pool doesn't pay the cost, and the cost is checked. It returns the payment as announced, and, if they can't pay it,
 // the reason as a [CastError]. It is the one payment of a spell cast with priority or as another resolves, of an activated ability, and of a cost an effect asks for as it resolves
 // ([Game.payDuringResolution]); the caller then pays the cost returned ([Game.payCost]).
 // Only a payment that is never undone, the one during a resolution, has irreversibleToo: the player may activate [irreversible] mana abilities for it, and the mana abilities activated
 // stay activated if they can't pay. For any other, a cast or an activation that may turn out illegal, the game is as it was before they activated any mana ability if they can't pay.
 // The caller has checked that the cost is affordable ([Game.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
-func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost Cost, x int, irreversibleToo bool) (Cost, error) {
-	cost = g.announcePhyrexian(p, id, cost, x, withoutTapped(g.manaSources(p, irreversibleToo), id, cost))
+func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
+	cost = g.announcePhyrexian(p, id, cost, x, withoutTapped(g.manaSources(p, irreversibleToo), id, cost.Cost))
 	undo := g.activateManaAbilities(p, id, cost, x, irreversibleToo)
 	if err := g.checkCostAtStage(p, id, cost, x, nil); err != nil {
 		if !irreversibleToo {
@@ -467,7 +431,7 @@ func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost Cost, x int, i
 // but the catalog has none.
 // An [irreversible] ability can't have its effect undone: the player is offered one only if irreversibleToo, for a payment that is never undone ([Game.payDuringResolution]).
 // The permanent whose ability the cost taps isn't offered ([withoutTapped]).
-func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x int, irreversibleToo bool) (undo func()) {
+func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost payment, x int, irreversibleToo bool) (undo func()) {
 	pool := g.players[p].pool
 	pending := len(g.pending)
 	var tapped []ObjectID
@@ -480,7 +444,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 	}
 	// Its one caller, [Game.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([Game.announcePhyrexian]), so none is left (107.4f): Pool.CanPay doesn't look at them.
 	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
-		sources := withoutTapped(g.manaSources(p, irreversibleToo), spell, cost)
+		sources := withoutTapped(g.manaSources(p, irreversibleToo), spell, cost.Cost)
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(want, g.players[p].pool, sources), Most: 1}
 		chosen := g.choose(c)
 		if len(chosen) == 0 {
@@ -499,7 +463,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost Cost, x in
 // X being 0, then activate any mana abilities they can (605.3a), irreversible ones too, and pay it as a cast does ([Game.payWithManaAbilities], [Game.payCost]). It reports whether they paid:
 // they don't if they stop activating mana abilities before their pool can pay it, and nothing is undone then, the mana they added staying in their pool (106.4).
 // The object is the one resolving.
-func (g *Game) payDuringResolution(p PlayerID, id ObjectID, cost Cost) bool {
+func (g *Game) payDuringResolution(p PlayerID, id ObjectID, cost payment) bool {
 	cost, err := g.payWithManaAbilities(p, id, cost, 0, true)
 	if err != nil {
 		return false

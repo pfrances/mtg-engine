@@ -62,6 +62,9 @@ func (*staticDef) isAbilityDef()        {}
 func (*spellDef) isAbilityDef()         {}
 func (*parameterizedDef) isAbilityDef() {}
 
+// effectID names a continuous effect a resolution created (611.2), for what refers to it: an ability it grants ([abilityKey].effect), or a permission it holds.
+type effectID int
+
 // abilityKey identifies an instance of an ability (113.2c, 607.5): an object may have the same ability twice, printed and granted, or granted by two sources, each an ability of its own.
 // It is comparable, and the same for the same instance in every table of the layers; an index in an object's list of abilities isn't, as the list changes with the face
 // that is up (607.1b) and with what grants abilities (613.7e).
@@ -69,13 +72,16 @@ type abilityKey struct {
 	// face is the face it is printed on; nil for one granted.
 	face *face
 	// grantor is the permanent whose static ability grants it, and effect the resolution's effect that does; 0 otherwise.
-	grantor ObjectID
+	grantor model.ObjectID
 	effect  effectID
 	// part is its place in the face's list of abilities, or that of the grantor's static ability in the grantor's face; 0 for an effect's.
 	part int
 	// mod is the place of the grant among the modifications of the effect that grants it (607.5); 0 for one printed.
 	mod int
 }
+
+// timestamp is a place in the game's one order of timestamps (613.7). 0 is earlier than every timestamp given: the grant of a printed ability ([held].grantedAt).
+type timestamp int
 
 // held is an ability an object has: what it does, and which instance it is. Every reader of an object's abilities iterates a list of them, the characteristics' (113.1a).
 type held struct {
@@ -104,9 +110,9 @@ func compileAbility(a model.Ability, usual model.ZoneSet) abilityDef {
 	return nil
 }
 
-// keywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords ([characteristics].keywords).
+// keywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords, in its characteristics.
 // It is empty for an ability that is no keyword.
-func keywordsOf(def abilityDef) KeywordSet {
+func keywordsOf(def abilityDef) model.KeywordSet {
 	switch d := def.(type) {
 	case *activatedDef:
 		if d.keyword != 0 {
@@ -205,37 +211,37 @@ func (g *Game) staticsInForce() iter.Seq[staticInForce] {
 // onStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does
 // as it resolves (608.2). An activated, triggered or spell ability is one, as are an Aura spell's enchant ability ([enchantTargets]) and [noAbility].
 type onStack interface {
-	// announcement returns what is chosen of it as it is put on the stack (601.2b-c, 603.3c-d), the triggering being the time it triggered, for a triggered ability.
-	announcement(t *model.Triggering) model.Announcement
-	// effect returns what it does as it resolves; nil for what does nothing the engine doesn't do itself, or for a triggered ability, whose triggering has its effect.
-	effect() *model.Effect
+	// Announcement returns what is chosen of it as it is put on the stack (601.2b-c, 603.3c-d), the triggering being the time it triggered, for a triggered ability.
+	Announcement(t *model.Triggering) model.Announcement
+	// Effect returns what it does as it resolves; nil for what does nothing the engine doesn't do itself, or for a triggered ability, whose triggering has its effect.
+	Effect() *model.Effect
 }
 
 // noAbility is what a triggered ability that isn't an ability of its source is on the stack, a reflexive (603.12) or a delayed (603.7) one, whose triggering is all of it;
 // and what a spell without a spell ability or an enchant ability targets as it is cast: nothing.
 type noAbility struct{}
 
-func (noAbility) announcement(t *model.Triggering) model.Announcement {
+func (noAbility) Announcement(t *model.Triggering) model.Announcement {
 	if t != nil {
 		return t.Effect().Announcement()
 	}
 	return model.NotModal()
 }
 
-func (noAbility) effect() *model.Effect { return nil }
+func (noAbility) Effect() *model.Effect { return nil }
 
-func (a *activatedDef) announcement(*model.Triggering) model.Announcement {
+func (a *activatedDef) Announcement(*model.Triggering) model.Announcement {
 	return a.does.Announcement()
 }
 
-func (a *activatedDef) effect() *model.Effect { return a.does }
+func (a *activatedDef) Effect() *model.Effect { return a.does }
 
-func (*triggeredDef) announcement(t *model.Triggering) model.Announcement {
+func (*triggeredDef) Announcement(t *model.Triggering) model.Announcement {
 	return t.Effect().Announcement()
 }
 
-func (*triggeredDef) effect() *model.Effect { return nil }
+func (*triggeredDef) Effect() *model.Effect { return nil }
 
-func (a *spellDef) announcement(*model.Triggering) model.Announcement { return a.does.Announcement() }
+func (a *spellDef) Announcement(*model.Triggering) model.Announcement { return a.does.Announcement() }
 
-func (a *spellDef) effect() *model.Effect { return a.does }
+func (a *spellDef) Effect() *model.Effect { return a.does }
