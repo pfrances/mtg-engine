@@ -11,7 +11,7 @@ The open issues are the backlog. Deferred work goes in a new issue; a PR closes 
 One branch and one PR per rule or seam where the design allows, a feature taking several, built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest.
 
 0. **Design review**, for a new seam or public API: the brief asks the `designer` for the design first; it writes the design file and reports; `reviewer-rules` + `reviewer-standards` read it, the brief giving its path; decide before any code, and resume the designer with the decisions.
-1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table, benchmark when the diff touches a hot path (`docs/engine.md`), every commit green under `scripts/percommit.sh`. An incomplete report goes back before review.
+1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table, benchmark for a perf change (`docs/engine.md`), every commit green under `scripts/percommit.sh`. An incomplete report goes back before review.
 2. **Review**, in parallel, scaled to the change:
 
    | Change | Reviews |
@@ -32,7 +32,7 @@ The PR body describes the architecture: merged PR bodies and issues are the desi
 
 Decide design questions yourself and give the reasoning in the PR body. Judge a design only by how clean, readable and maintainable it is and how closely it follows the Comprehensive Rules and their glossary. Ask the user, with a recommendation, only when the rules leave the answer open.
 
-A benchmark above the gate of `scripts/bench.sh` ships only with an Allocations section in the PR body naming the cause, from a profile diff, and why it is worth it; decide from that section.
+Structure weighs above allocations (`docs/engine.md`). A perf change ships only with a Speed section in the PR body: what it targets, from a profile, and the whole-game numbers of `scripts/bench.sh` that justify the code it adds; decide from that section, and keep the simpler code for a small gain.
 
 ## Agent docs
 
