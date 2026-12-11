@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -38,5 +39,31 @@ func TestPlayKeepsWhatWasCountedBeforeAPanic(t *testing.T) {
 	}()
 	if stats.Acts == 0 {
 		t.Errorf("after Play panicked on turn %d, stats = %+v, want the agent's acts before the panic kept", g.Turn(), stats)
+	}
+}
+
+// TestPlayStopsAfterTheDefaultTurnWithNoTurnGiven checks that a game played with no turn to stop after (PlayOptions.StopAfter 0) is left as the turn after sim.DefaultStopAfter begins (#248):
+// a game of two players with nothing but Islands, in libraries that last them past it, which no one can win before they run out (121.4), is played until then and no further.
+func TestPlayStopsAfterTheDefaultTurnWithNoTurnGiven(t *testing.T) {
+	t.Parallel()
+
+	// The game checks what the simulated games do (simulationCheckEvery), as one with every check takes tens of seconds to play this long.
+	cfg := engine.Config{
+		Format: engine.FormatNoCommander, Catalog: mustCatalog(t),
+		Checks: engine.Checks{Cards: true, RecomputeEvery: simulationCheckEvery, Report: testReport(t)},
+	}
+	islands := slices.Repeat([]string{"Island"}, sim.DefaultStopAfter)
+	g, err := engine.NewGameAt(cfg, engine.Start{
+		Turn: 1, Active: 0, Step: engine.StepUpkeep,
+		Players: []engine.PlayerStart{{Life: 20, Library: islands}, {Life: 20, Library: islands}},
+	})
+	if err != nil {
+		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
+	}
+	if err := sim.Play(g, sim.PlayOptions{Seed: 1}, nil); err != nil {
+		t.Fatalf("Play() returned unexpected error: %v", err)
+	}
+	if got, want := g.Turn(), sim.DefaultStopAfter+1; got != want || alive(g) != 2 {
+		t.Errorf("after Play(no turn given), turn %d with %d players in the game, want turn %d with both", got, alive(g), want)
 	}
 }

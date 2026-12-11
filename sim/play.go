@@ -1,16 +1,23 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 
 	"mtg-engine/engine"
 )
 
+// DefaultStopAfter is the turn after which [Play] leaves a game when it is given none: far beyond the turns decks need to kill each other,
+// so that a game that reaches it points at a game that doesn't come to an end (an engine limit, or a loop).
+// A game need not come to an end: a loop with an optional action in it isn't a draw (104.4b), and a player who skips their draws or puts cards back into their library
+// needn't lose by drawing (704.5b), so a game played with no turn to stop after might never return.
+const DefaultStopAfter = 80
+
 // PlayOptions are how [Play] plays a game.
 type PlayOptions struct {
 	// Seed makes the agent's choices, apart from the game's own randomness ([engine.Config.Seed]): the same game played with the same seed is the same game each time.
 	Seed uint64
-	// StopAfter is the turn after which the game is left as it is.
+	// StopAfter is the turn after which the game is left as it is; 0 for DefaultStopAfter.
 	StopAfter int
 	// RolloutEvery has the game cloned as every turn that many begins, and the clone played to the end of the turn by a copy of the agent, as a simulator that looks ahead does; 0 for never.
 	RolloutEvery int
@@ -19,7 +26,7 @@ type PlayOptions struct {
 // Play has the agent play every player of the game until it ends or a turn after StopAfter begins, answering as [engine.DefaultChooser] would the choices the game waits for,
 // and adds to stats what the agent did, up to an error or a panic of the game too; a nil stats counts nothing. A game that neither ends nor lets a player act is an error, in a clone as in the game.
 func Play(g *engine.Game, o PlayOptions, stats *Stats) error {
-	s := newSimulation(o.Seed, o.StopAfter, o.RolloutEvery)
+	s := newSimulation(o.Seed, cmp.Or(o.StopAfter, DefaultStopAfter), o.RolloutEvery)
 	defer func() { // as the game panics too, what was done before is kept
 		if stats != nil {
 			stats.Add(s.stats)

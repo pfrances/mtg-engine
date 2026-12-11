@@ -26,10 +26,6 @@ import (
 // #218: a spell whose additional cost sacrifices or chooses an object, as Embrace Oblivion's and Close Encounter's, was listed payable when there was none to name; it is fixed, and was most of refusedCasts.
 // #222 was the agent's: it chose targets whose total cost it couldn't pay, as Charix, the Raging Isle, which a spell targeting costs {2} more, and the game rightly refused the cast; it now asks [engine.Game.CastCost] first.
 
-// simulationTurnCap is the turn at which a simulated game that nobody has won is given up: far beyond the turns the decks need to kill each other,
-// so that a game that reaches it points at a game that doesn't come to an end (an engine limit, or a loop), which the benchmark reports.
-const simulationTurnCap = 80
-
 // mustNewSimulatedGame starts the Commander game of the seed between players with the decks, checked as given, whose chooser is the default one, or waits for every choice.
 func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits bool, checks engine.Checks) *engine.Game {
 	tb.Helper()
@@ -55,7 +51,7 @@ const (
 	faultPanic         = "panic"          // the play panicked; the fault holds the stack
 	faultCheck         = "check"          // a check of the game told of something during the play ([engine.Checks.Report]); the fault holds the stack it was told from
 	faultError         = "error"          // play returned an error
-	faultUnfinished    = "unfinished"     // more than one player is still in the game at simulationTurnCap: a loop, or an engine limit
+	faultUnfinished    = "unfinished"     // more than one player is still in the game after sim.DefaultStopAfter: a loop, or an engine limit
 	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
 	faultDiverged      = "diverged"       // the game with clones played ahead came to another game than without them
 )
@@ -103,7 +99,7 @@ func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEve
 		var stats sim.Stats
 		stopped := checkedPlay(tb, variant, checkEvery, func(checks engine.Checks) error {
 			g = mustNewSimulatedGame(tb, seed, decks, true, checks)
-			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: simulationTurnCap, RolloutEvery: rolloutEvery}, &stats)
+			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: sim.DefaultStopAfter, RolloutEvery: rolloutEvery}, &stats)
 		})
 		return simulatedRun{game: g, stats: stats, stopped: stopped}
 	}
