@@ -8,7 +8,7 @@ import (
 // the front one, [model.FormNormal], if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d).
 func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 	o := &g.objects[id]
-	if _, ok := g.cards[o.card].entry.form(model.FormBackFace); !ok {
+	if _, ok := g.cards[o.card].entry.Form(model.FormBackFace); !ok {
 		return model.FormNormal, false
 	}
 	switch o.form {

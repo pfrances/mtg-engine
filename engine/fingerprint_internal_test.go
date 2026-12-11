@@ -14,6 +14,7 @@ import (
 	"unsafe"
 
 	"mtg-engine/cards"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -32,8 +33,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.counter":              "kind n",
 	"engine.counterStamp":        "kind at",
 	"engine.card":                "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
-	"engine.entry":               "face -forms -layout",
-	"engine.face":                "CopiableValues -abilities -keywords watchesItself -additional -layeredIn -layeredReach -controls -grantsTriggers -becomes",
+	"cardtext.Entry":             "Face -Forms -Layout",
+	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -Controls -GrantsTriggers -Becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
 	"model.ManaAbility":          "-Cost Kind Mana Damage",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
@@ -55,7 +56,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.phasedOutStatus": "under inUntapStepOf indirectly",
 	"engine.objectState":     "zone form controller becomes copiedFace",
 	"engine.controlled":      "id by",
-	"engine.parts":           "mods layers reads loses grants grantsStatics grantsTriggers",
+	"cardtext.Parts":         "Mods Layers Reads Loses Grants GrantsStatics GrantsTriggers",
 	"engine.castRecord":      "modes targets x alternativeCost paid lifeSymbols replacements",
 	"model.Target":           "Object Player",
 	"engine.replacementOf[mtg-engine/model.ProposedMove]":     "r source you from",
@@ -86,7 +87,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
 		"AttachedTo",
 	"engine.ruleRef":                   "origin source effect key index form",
-	"engine.abilityKey":                "face grantor effect part mod",
+	"cardtext.AbilityKey":              "Face Grantor Effect Part Mod",
 	"rand.PCG":                         "hi lo",
 	"engine.Choice":                    "Player Object Purpose Text Options Least Most MoreThanOnce Ordered",
 	"model.Purpose":                    "Action Counter",
@@ -105,22 +106,22 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Surveilled":                 "Player",
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
-	"engine.copyOf":                    "values",
-	"engine.control":                   "",
-	"engine.setTypes":                  "types",
+	"cardtext.CopyOf":                  "Values",
+	"cardtext.Control":                 "",
+	"cardtext.SetTypes":                "Types",
 	"model.TypeLine":                   "Types Subtypes",
-	"engine.setCreatureTypes":          "types",
-	"engine.addTypes":                  "types",
-	"engine.addSubtypes":               "subtypes",
-	"engine.loseAll":                   "",
-	"engine.addKeywords":               "keywords",
-	"engine.loseKeywords":              "keywords",
-	"engine.grant":                     "-def index",
-	"engine.addEnchant":                "enchants",
-	"engine.setPT":                     "pt reads defining",
+	"cardtext.SetCreatureTypes":        "Types",
+	"cardtext.AddTypes":                "Types",
+	"cardtext.AddSubtypes":             "Subtypes",
+	"cardtext.LoseAll":                 "",
+	"cardtext.AddKeywords":             "Keywords",
+	"cardtext.LoseKeywords":            "Keywords",
+	"cardtext.Grant":                   "-Def Index",
+	"cardtext.AddEnchant":              "Enchants",
+	"cardtext.SetPT":                   "PT Reads Defining",
 	"model.Value[mtg-engine/model.PT]": "fixed -of",
 	"model.PT":                         "Power Toughness",
-	"engine.modifyPT":                  "pt",
+	"cardtext.ModifyPT":                "PT",
 	"model.Matching":                   "Zones Filter",
 	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn Spend ExileInstead Tax AfterTurn Transformed",
 	"model.AlternativeCost":            "kind -of becomes",
@@ -179,10 +180,10 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](),
 	},
-	reflect.TypeFor[mod](): {
-		reflect.TypeFor[copyOf](), reflect.TypeFor[control](), reflect.TypeFor[setTypes](), reflect.TypeFor[setCreatureTypes](), reflect.TypeFor[addTypes](), reflect.TypeFor[addSubtypes](), reflect.TypeFor[loseKeywords](),
-		reflect.TypeFor[loseAll](), reflect.TypeFor[addKeywords](), reflect.TypeFor[grant](),
-		reflect.TypeFor[addEnchant](), reflect.TypeFor[setPT](), reflect.TypeFor[modifyPT](),
+	reflect.TypeFor[cardtext.Mod](): {
+		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.LoseKeywords](),
+		reflect.TypeFor[cardtext.LoseAll](), reflect.TypeFor[cardtext.AddKeywords](), reflect.TypeFor[cardtext.Grant](),
+		reflect.TypeFor[cardtext.AddEnchant](), reflect.TypeFor[cardtext.SetPT](), reflect.TypeFor[cardtext.ModifyPT](),
 	},
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
@@ -268,7 +269,7 @@ func TestFingerprintKnowsEveryVariant(t *testing.T) {
 	// each implementing [model.Proposed]'s Affected. It replaces the exhaustiveness linter, which doesn't see a generic type's instantiations, for the fingerprint's switch over them.
 	sealed := map[reflect.Type]struct{ dir, method, of string }{
 		reflect.TypeFor[model.Event]():             {dir: "../model", method: "kind"},
-		reflect.TypeFor[mod]():                     {dir: ".", method: "isMod"},
+		reflect.TypeFor[cardtext.Mod]():            {dir: "../internal/cardtext", method: "isMod"},
 		reflect.TypeFor[model.Scope]():             {dir: "../model", method: "isScope"},
 		reflect.TypeFor[model.RulesMod]():          {dir: "../model", method: "isRulesMod"},
 		reflect.TypeFor[model.ReplacementEffect](): {dir: "../model", method: "isReplacementEffect", of: "Affected"},

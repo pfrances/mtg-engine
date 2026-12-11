@@ -194,7 +194,7 @@ func (g *Game) ActivationOptions(p PlayerID, id ObjectID, ability int, choices C
 	v := g.view(id, p)
 	v.x = choices.X
 	o := g.options(a.Announcement(nil), v, 0)
-	o.Paid = slices.Concat(g.tapCandidates(p, id, a.cost), g.sacrificeCandidates(p, id, a.cost))
+	o.Paid = slices.Concat(g.tapCandidates(p, id, a.Cost), g.sacrificeCandidates(p, id, a.Cost))
 	return o
 }
 

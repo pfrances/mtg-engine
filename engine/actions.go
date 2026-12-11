@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -108,7 +109,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	}
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, h := range g.characteristics(id).abilities {
-			a, ok := h.def.(*activatedDef)
+			a, ok := h.Def.(*cardtext.ActivatedDef)
 			if !ok || !g.canActivateNow(p, id, a) || !rules.allows(id) {
 				continue
 			}

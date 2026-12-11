@@ -1,6 +1,9 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
 
 // A permanent may enter the battlefield as a copy of another (614.1c, 707.5): "You may have Chameleon enter as a copy of a creature you control". It becomes a copy
 // as it enters, not after: its controller chooses what it copies as the replacement effect applies, and the copiable values it acquires (707.2) are those of the permanent
@@ -13,12 +16,12 @@ import "mtg-engine/model"
 
 // copiedFace returns the copiable values a permanent entering as a copy acquires (707.5), which the player it enters under the control of chose before it entered
 // (614.12a, [model.MayEnterAsCopy]): those of the permanent copied, with the exception the effect makes.
-func (g *Game) copiedFace(as *model.EntersAsCopy) *face {
+func (g *Game) copiedFace(as *model.EntersAsCopy) *cardtext.Face {
 	values := g.characteristics(as.Of).values.CopiableValues // after layer 1 (613.2c), so the copy of a copy has the values copied (707.3)
 	if as.Except != nil {
 		as.Except(&values)
 	}
-	return newFace(values)
+	return cardtext.NewFace(values)
 }
 
 // copyCard creates a copy of the card in the zone the card is in, which the card doesn't leave (707.12), owned by the card's owner, and returns the object it is; 0 if the card isn't in a zone

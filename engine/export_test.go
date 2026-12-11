@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -33,7 +34,7 @@ func settled(g *Game) {
 }
 
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
-func mustLookupCard(g *Game, name string) *entry {
+func mustLookupCard(g *Game, name string) *cardtext.Entry {
 	def, ok := g.catalog.lookup(name)
 	if !ok {
 		panic("test names a card the catalog doesn't hold: " + name) //nolint:forbidigo // a static-arg Must helper of the test bridges: a misspelt card name is a bug in the test
@@ -67,11 +68,11 @@ func PutCardInHand(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 
 // mustCheck returns the entry of a card a test puts into the game without the catalog, and panics if it is malformed ([model.OracleCard.Check]) or has a triggered ability
 // that functions in a hand or library, as a catalog would reject it: the helpers that take one have no [testing.TB] to fail.
-func mustCheck(card *model.OracleCard) *entry {
+func mustCheck(card *model.OracleCard) *cardtext.Entry {
 	if _, err := NewCatalog(card); err != nil {
 		panic("malformed test card: " + err.Error()) //nolint:forbidigo // a Must helper of the tests: a malformed test card is a bug in the test
 	}
-	return newEntry(card)
+	return cardtext.Compile(card)
 }
 
 // PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
@@ -282,7 +283,7 @@ func ReturnToHand(g *Game, id ObjectID) {
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
-	ability := spellAbilityIn(valuesAs(&mustLookupCard(g, name).face, mvOwn))
+	ability := spellAbilityIn(valuesAs(&mustLookupCard(g, name).Face, mvOwn))
 	source, n := g.battlefield[0], len(g.objects)
 	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects = g.objects[:n] // the object it was is forgotten, so that the game doesn't grow
@@ -322,7 +323,7 @@ func AtOnce(ctx model.Ctx, do func()) {
 func KeepEvery(g *Game, acts int) { g.driver.actsKept = acts }
 
 // CostLife returns the life the cost has its controller pay with X at 0.
-func CostLife(c Cost) int { return c.Life.withX(0) }
+func CostLife(c Cost) int { return c.Life.WithX(0) }
 
 // ColorIdentity returns the color identity of the named card (903.4).
 func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity() }
@@ -446,13 +447,13 @@ func Goads(g *Game, id ObjectID) []PlayerID {
 	return by
 }
 
-// ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (abilityKey) they are (113.2c, 607.5).
+// ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (cardtext.AbilityKey) they are (113.2c, 607.5).
 func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
-	keys := map[abilityKey]bool{}
+	keys := map[cardtext.AbilityKey]bool{}
 	for _, h := range g.characteristics(id).abilities {
-		if _, ok := h.def.(*manaDef); ok {
+		if _, ok := h.Def.(*cardtext.ManaDef); ok {
 			total++
-			keys[h.key] = true
+			keys[h.Key] = true
 		}
 	}
 	return total, len(keys)

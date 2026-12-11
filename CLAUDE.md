@@ -12,7 +12,7 @@ Talk with the user in French, naming issues and PRs by their content; write code
 |---|---|
 | writing code or tests | `docs/testing.md`, `docs/go-style-guide/README.md` |
 | writing or changing a card | also `docs/cards.md` |
-| changing `engine/` or `model/` | also `docs/engine.md` |
+| changing `engine/`, `internal/` or `model/` | also `docs/engine.md` |
 | reviewing standards | `docs/go-style-guide/README.md`, `docs/engine.md`, `docs/testing.md` |
 | reviewing rules | `docs/testing.md`, `docs/cards.md`, `docs/engine.md` |
 | the main agent (plans, PRs, merges, subagents) | `docs/workflow.md` |

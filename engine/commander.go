@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -73,7 +74,7 @@ func CheckCommanders(f Format, commanders []string, catalog *Catalog) error {
 	}
 
 	var errs []error
-	var known []*entry
+	var known []*cardtext.Entry
 	var broken []string
 	var rule string // every card that can't be a commander breaks the same rule ([model.CopiableValues.CommanderRuleBroken])
 	reason := ErrCantBeCommander

@@ -4,13 +4,14 @@ import (
 	"cmp"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
 // counterStamp is the timestamp of the counters of a kind on an object: the time the last one was put on it (613.7c).
 type counterStamp struct {
 	kind CounterKind
-	at   timestamp
+	at   cardtext.Timestamp
 }
 
 // hasKeywordCounters reports whether the object has a keyword counter on it (122.1b), whose effect is one of the layers (613.1f).
@@ -21,7 +22,7 @@ func (o *object) hasKeywordCounters() bool { return len(o.keywordStamps) > 0 }
 func (o *object) keywordCounterEffects(row, rows int) (effects []layeredEffect) {
 	for _, s := range o.keywordStamps {
 		keyword, _ := s.kind.Keyword()
-		p := newParts(addKeywords{model.NewKeywordSet(keyword)})
+		p := cardtext.NewParts(cardtext.AddKeywords{Keywords: model.NewKeywordSet(keyword)})
 		effects = append(effects, becoming(&p, s.at, row, rows))
 	}
 	return effects

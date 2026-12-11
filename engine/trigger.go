@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -160,12 +161,12 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 	b := batch{events: events, kinds: model.KindsOf(events...)}
 	for _, s := range g.possibleSources(&b) {
 		for i, h := range g.characteristics(s.id).abilities {
-			a, ok := h.def.(*triggeredDef)
-			if !ok || !a.zones.Has(s.zone) || a.t.Kinds()&b.kinds == 0 { // 113.6
+			a, ok := h.Def.(*cardtext.TriggeredDef)
+			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: g.controller(s.id), ability: a}
-			found = append(found, g.triggers(&b, s, t, a.t)...)
+			found = append(found, g.triggers(&b, s, t, a.Ability)...)
 		}
 	}
 	found = append(found, g.triggerDelayed(&b)...)
@@ -350,8 +351,8 @@ func (g *Game) lastKnownTriggerKinds(id ObjectID) model.EventKinds {
 	var kinds model.EventKinds
 	if c := g.objects[id].lastKnown; c != nil {
 		for _, h := range c.abilities {
-			if a, ok := h.def.(*triggeredDef); ok {
-				kinds |= a.t.Kinds()
+			if a, ok := h.Def.(*cardtext.TriggeredDef); ok {
+				kinds |= a.Ability.Kinds()
 			}
 		}
 	}

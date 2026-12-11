@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -132,7 +133,7 @@ func (v *view) canBeAttachedAs(c *characteristics, types TypeSet, to ObjectID) b
 // the stack, as it is, until it ends: bestow's Aura (702.103b). It affects that row only, so it has started, as a resolution's. The card's alternative cost
 // holds the effect, so that its enchant ability is the same filter in every table of the layers.
 // A keyword counter's effect is another that affects its object alone ([object.keywordCounterEffects]).
-func becoming(p *parts, at timestamp, row, rows int) layeredEffect {
+func becoming(p *cardtext.Parts, at cardtext.Timestamp, row, rows int) layeredEffect {
 	affected := make([]bool, rows)
 	affected[row] = true
 	return layeredEffect{stamp: madeStamp(at), source: row, parts: p, started: true, exists: true, affected: affected}

@@ -20,6 +20,10 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 - **Structure before speed.** Module boundaries, cohesion and the size of types and packages weigh above allocations: clean code performs, and an optimization waits for a whole-game measurement that shows the need. A field or method lands on `Game` only when it is the game's own state or act; any other concern is its own type in its own file, owning its state, which `Game` holds as one field (a free function taking `*Game` still reaches every field). Code that needs no engine internals lives outside `engine/`.
 - **An optimization ships with its measurement.** A cache or fast path is a change whose purpose is speed: it says, from a profile, what it targets, and ships with the whole-game measurement of `scripts/bench.sh` that justifies it, a gain worth the code it adds. It also ships with its comparison to the full computation, which `Checks.RecomputeEvery` samples (`engine/checks.go`).
 
+## Packages
+
+`engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` imports it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
+
 ## Benchmark
 
 `scripts/bench.sh origin/main HEAD` plays `BenchmarkGame` (`engine/bench_test.go`), whole simulated games, on both sides and prints a verdict per variant. It runs for a change whose purpose is speed.

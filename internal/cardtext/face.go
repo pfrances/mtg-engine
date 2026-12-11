@@ -1,0 +1,135 @@
+package cardtext
+
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// Face is a face of a card as the engine plays it: the copiable values printed on it (707.2), read as they are, and what the engine makes of them once, as the catalog is built.
+// Nothing modifies a face afterward: every copy of the card shares it.
+type Face struct {
+	model.CopiableValues
+
+	// Abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed, as the engine plays them.
+	// A basic land's intrinsic mana ability counts (305.6). It shadows the promoted [model.CopiableValues].Abilities, which reads through CopiableValues.
+	Abilities []Held
+	// Keywords are the keyword abilities it has an instance of (702.1): those of [model.CopiableValues].Keywords, and those its abilities are ([KeywordsOf]),
+	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]). It shadows the promoted [model.CopiableValues].Keywords, which reads through CopiableValues.
+	Keywords model.KeywordSet
+	// WatchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's events ([model.Replacement].This), of any type:
+	// what an event of an object that wasn't on the battlefield before the event reads its characteristics for (614.12), its zone change or the counters it enters with.
+	WatchesItself bool
+	// Additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
+	Additional Cost // the compiled Cost, which the embedded AdditionalCost (a model.Cost) is read into
+	// LayeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent has one
+	// that reaches that zone, has its characteristics computed alone.
+	LayeredIn model.ZoneSet
+	// LayeredReach are the zones of the objects its static abilities that apply in a layer on the battlefield may affect, the battlefield included,
+	// or every zone if one of them grants a static ability, which may affect any: which the game's summary counts.
+	LayeredReach model.ZoneSet
+	// Controls reports whether one of its static abilities changes the controller of a permanent on the battlefield (613.1b), which the game's summary counts.
+	Controls bool
+	// GrantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield grant can trigger on, which the game's summary counts.
+	GrantsTriggers model.EventKinds
+	// Becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost.Becomes]), in the order of [model.CopiableValues].AlternativeCosts;
+	// nil for one that makes it nothing. Each is the same effect in every table of the layers.
+	Becomes []*Parts
+}
+
+// NewFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.
+func NewFace(v model.CopiableValues) *Face {
+	f := &Face{}
+	f.build(v)
+	return f
+}
+
+// build makes the face the one with the copiable values, as [NewFace] returns it. The keys of its abilities name it where it is, which nothing moves afterward.
+func (f *Face) build(v model.CopiableValues) {
+	f.CopiableValues = v
+	f.Additional = costOf(v.AdditionalCost)
+	f.Keywords = v.Keywords
+	for _, a := range v.Abilities {
+		h := f.add(compileAbility(a, v.UsualZones()))
+		f.Keywords |= KeywordsOf(h.Def)
+		s, ok := h.Def.(*StaticDef)
+		if !ok {
+			continue
+		}
+		if len(s.Effect.Parts.Mods) > 0 {
+			f.LayeredIn |= s.Zones
+			if s.Zones.Has(model.ZoneBattlefield) {
+				f.LayeredReach |= model.NewZoneSet(model.ZoneBattlefield) | s.Effect.reaches
+				if s.Effect.Parts.GrantsStatics {
+					f.LayeredReach = model.EveryZone
+				}
+			}
+		}
+		f.Controls = f.Controls || s.Zones.Has(model.ZoneBattlefield) && s.Effect.Parts.In(LayerControl)
+		if s.Zones.Has(model.ZoneBattlefield) {
+			f.GrantsTriggers |= s.Effect.Parts.GrantsTriggers
+		}
+		f.WatchesItself = f.WatchesItself || slices.ContainsFunc(s.Replacements, model.ReplacementEffect.WatchesItself)
+	}
+	f.Becomes = make([]*Parts, len(v.AlternativeCosts))
+	for i, a := range v.AlternativeCosts {
+		if mods := a.Becomes(); mods != nil {
+			p := CompileMods(mods)
+			f.Becomes[i] = &p
+		}
+	}
+}
+
+// add adds the ability to those printed on the face, and returns its entry.
+func (f *Face) add(def AbilityDef) Held {
+	h := Held{Def: def, Key: AbilityKey{Face: f, Part: len(f.Abilities)}}
+	f.Abilities = append(f.Abilities, h)
+	return h
+}
+
+// Entry is a card of a catalog or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.
+type Entry struct {
+	Face
+
+	// Forms are the forms it may have besides its own characteristics (601.3e, 712.6), and Layout is the kind of card it is, which says whether it may be cast as itself too,
+	// which a split card may not (709.3).
+	Forms  []FormFace
+	Layout model.Layout
+}
+
+// Compile returns the entry of the card. It doesn't check the card: [model.OracleCard.Check] does, which the engine's catalog calls first.
+func Compile(card *model.OracleCard) *Entry {
+	e := &Entry{Layout: card.Layout()}
+	e.Face.build(card.Front()) // its abilities are keyed on the face in the entry
+	for _, f := range card.Forms() {
+		e.Forms = append(e.Forms, FormFace{Form: f.Form, Face: NewFace(f.Values)})
+	}
+	return e
+}
+
+// Faces returns the faces the card may have up, its own and those of its forms.
+func (e *Entry) Faces() []*Face {
+	faces := []*Face{&e.Face}
+	for i := range e.Forms {
+		faces = append(faces, e.Forms[i].Face)
+	}
+	return faces
+}
+
+// Form returns the face the card has in the form; ok is false for [model.FormNormal], the card's own, and a form it has none of.
+func (e *Entry) Form(form model.Form) (f FormFace, ok bool) {
+	for _, f := range e.Forms {
+		if f.Form == form {
+			return f, true
+		}
+	}
+	return FormFace{}, false
+}
+
+// FormFace is a form a card may have besides its own characteristics, with the face it has in it: a half of a split card (709.3), alternative
+// characteristics it may be cast with (601.3e, 716.2, 719.2), which the spell and the permanent it becomes then have (709.3b, 716.3b, 719.3b),
+// or the back face of a double-faced card (712.1), which it has up (712.6), cast or not.
+type FormFace struct {
+	Form model.Form
+	Face *Face
+}

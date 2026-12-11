@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -94,16 +95,16 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 
 // manaAt returns the mana ability that is the one of the index among the abilities of an object with the characteristics (605.1a); nil if that one isn't, or there is none.
 // The index is valid as long as the abilities are the same, within one decision.
-func manaAt(c characteristics, i int) *manaDef {
+func manaAt(c characteristics, i int) *cardtext.ManaDef {
 	if i < 0 || i >= len(c.abilities) {
 		return nil
 	}
-	a, _ := c.abilities[i].def.(*manaDef)
+	a, _ := c.abilities[i].Def.(*cardtext.ManaDef)
 	return a
 }
 
 // manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func (g *Game) manaAdded(p PlayerID, ability *manaDef, choice ManaChoice) (Mana, error) {
+func (g *Game) manaAdded(p PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (Mana, error) {
 	switch ability.Kind {
 	case model.ManaAbilityKindFixed:
 		return ability.Mana, nil
@@ -151,7 +152,7 @@ func oneOf(colors colorSet, chosen Color) (Mana, error) {
 func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 	var colors colorSet
 	for _, h := range g.characteristics(id).abilities {
-		a, ok := h.def.(*manaDef)
+		a, ok := h.Def.(*cardtext.ManaDef)
 		if !ok {
 			continue
 		}
@@ -198,7 +199,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 // activateManaAbility taps the permanent player p controls if the ability's cost says so, sacrifices it if the cost says so (701.21a), and adds the mana to their pool (605.3b),
 // as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
-func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *manaDef) {
+func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *cardtext.ManaDef) {
 	g.beginSimultaneous() // it is tapped and the event is recorded as one
 	if ability.Cost.Tap {
 		g.setTapped(id, true)
@@ -235,7 +236,7 @@ type manaOption struct {
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
 // The game never activates one for a cast that may turn out illegal (see [Game.manaAvailable]), but does for a payment as a spell or ability resolves (see [Game.payDuringResolution]).
-func irreversible(a *manaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
+func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
 
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
 // [Game.manaSources] without the irreversible abilities. Neither damage, such as Ancient Tomb's, nor a sacrifice, such as a Treasure's, can be undone, so the game never activates
@@ -259,7 +260,7 @@ func (g *Game) manaSourcesWith(p PlayerID, irreversibleToo bool, rules *activati
 		}
 		var options []manaOption
 		for i, h := range g.characteristics(id).abilities {
-			a, ok := h.def.(*manaDef)
+			a, ok := h.Def.(*cardtext.ManaDef)
 			if !ok || !irreversibleToo && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}

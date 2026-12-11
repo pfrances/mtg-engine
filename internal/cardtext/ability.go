@@ -1,0 +1,166 @@
+package cardtext
+
+import (
+	"cmp"
+
+	"mtg-engine/model"
+)
+
+// AbilityDef is what an ability does (113.3), as the engine plays it: compiled once, for a face as the catalog is built, for a static ability's grant,
+// or for a resolution's effect as it is created. Nothing changes it afterward, so every object that has the ability shares it. Its variants are pointers.
+//
+//sumtype:decl
+type AbilityDef interface {
+	isAbilityDef()
+}
+
+// ManaDef is a mana ability (605.1a): [model.ManaAbility], whose Cost is all it costs, {T} and sacrificing its permanent the only parts it may have yet.
+type ManaDef struct{ model.ManaAbility }
+
+// ActivatedDef is an activated ability that isn't a mana ability (602.1).
+type ActivatedDef struct {
+	// Cost is its activation cost (602.1a), which may be {0}, its zero value.
+	Cost Cost
+	// SorcerySpeed reports whether it reads "Activate only as a sorcery" (602.5d); Loyalty whether it is a loyalty ability (606.2), which its controller activates as a sorcery
+	// and only if none of its permanent's loyalty abilities has been activated this turn (606.3).
+	SorcerySpeed, Loyalty bool
+	// keyword is the keyword ability it is (702.1); 0 for none.
+	keyword model.Keyword
+	// does is what it does as it resolves.
+	does *model.Effect
+}
+
+// Announcement and Effect make an activated ability what the engine puts on the stack (113.1c): what is chosen of it as it is activated (602.2b),
+// and what it does as it resolves (608.2).
+func (a *ActivatedDef) Announcement(*model.Triggering) model.Announcement {
+	return a.does.Announcement()
+}
+
+func (a *ActivatedDef) Effect() *model.Effect { return a.does }
+
+// TriggeredDef is a triggered ability (603) and the zones it functions in (113.6).
+type TriggeredDef struct {
+	Ability *model.TriggeredAbility
+	Zones   model.ZoneSet
+}
+
+// Announcement and Effect make a triggered ability what the engine puts on the stack (113.1c): what is chosen of it as it is put there (603.3c-d),
+// read from the triggering t, the time it triggered. Its effect is its triggering's too, so Effect returns nil.
+func (*TriggeredDef) Announcement(t *model.Triggering) model.Announcement {
+	return t.Effect().Announcement()
+}
+
+func (*TriggeredDef) Effect() *model.Effect { return nil }
+
+// StaticDef is a static ability (604): what the continuous effect it generates does, and the zones it functions in (113.6).
+type StaticDef struct {
+	// Effect is what it does to the characteristics of objects in the layers; its parts are empty for one that does nothing there.
+	Effect StaticEffect
+	// Rules are its modifications of the rules of the game (613.11), every one without a scope; Replacements are its replacement effects (614.1).
+	Rules        []model.ScopedRulesMod
+	Replacements []model.ReplacementEffect
+	Zones        model.ZoneSet
+	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3): its effect applies first in its layer (613.3), and depends on no other effect but such a one's (613.8a(c)).
+	CharacteristicDefining bool
+}
+
+// SpellDef is the spell ability of an instant or sorcery (113.3a).
+type SpellDef struct{ does *model.Effect }
+
+// Announcement and Effect make a spell ability what the engine casts (113.3a): what is chosen of it as it is cast (601.2b-c), and what it does as it resolves (608.2).
+func (a *SpellDef) Announcement(*model.Triggering) model.Announcement { return a.does.Announcement() }
+
+func (a *SpellDef) Effect() *model.Effect { return a.does }
+
+// ParameterizedDef is a static keyword ability with a parameter (702.1): toxic N, hexproof from [quality]. Rules read it on the battlefield; no layer applies it.
+type ParameterizedDef struct{ model.ParameterizedKeyword }
+
+func (*ManaDef) isAbilityDef()          {}
+func (*ActivatedDef) isAbilityDef()     {}
+func (*TriggeredDef) isAbilityDef()     {}
+func (*StaticDef) isAbilityDef()        {}
+func (*SpellDef) isAbilityDef()         {}
+func (*ParameterizedDef) isAbilityDef() {}
+
+// EffectID names a continuous effect a resolution created (611.2), for what refers to it: an ability it grants ([AbilityKey].Effect), or a permission it holds.
+type EffectID int
+
+// AbilityKey identifies an instance of an ability (113.2c, 607.5): an object may have the same ability twice, printed and granted, or granted by two sources, each an ability of its own.
+// It is comparable, and the same for the same instance in every table of the layers; an index in an object's list of abilities isn't, as the list changes with the face
+// that is up (607.1b) and with what grants abilities (613.7e).
+type AbilityKey struct {
+	// Face is the face it is printed on; nil for one granted.
+	Face *Face
+	// Grantor is the permanent whose static ability grants it, and Effect the resolution's effect that does; 0 otherwise.
+	Grantor model.ObjectID
+	Effect  EffectID
+	// Part is its place in the face's list of abilities, or that of the grantor's static ability in the grantor's face; 0 for an effect's.
+	Part int
+	// Mod is the place of the grant among the modifications of the effect that grants it (607.5); 0 for one printed.
+	Mod int
+}
+
+// Timestamp is a place in the game's one order of timestamps (613.7). 0 is earlier than every timestamp given: the grant of a printed ability ([Held].GrantedAt).
+type Timestamp int
+
+// Held is an ability an object has: what it does, and which instance it is. Every reader of an object's abilities iterates a list of them, the characteristics' (113.1a).
+type Held struct {
+	Def AbilityDef
+	Key AbilityKey
+	// GrantedAt is the timestamp of the effect that grants it (613.7a); 0 for one printed.
+	GrantedAt Timestamp
+}
+
+// compileAbility returns what the ability does, an ability of a face whose abilities usually function in the zones (113.6).
+func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
+	switch a := a.(type) {
+	case model.ManaAbility:
+		return &ManaDef{a}
+	case model.ActivatedAbility:
+		return &ActivatedDef{Cost: costOf(a.Cost), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
+	case model.TriggeredAbility:
+		return &TriggeredDef{Ability: &a, Zones: cmp.Or(a.Zones(), usual)}
+	case model.Static:
+		return compileStaticAbility(a, usual)
+	case model.SpellAbility:
+		return &SpellDef{does: &a.Effect}
+	case model.ParameterizedKeyword:
+		return &ParameterizedDef{a}
+	}
+	return nil
+}
+
+// KeywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords, in its characteristics.
+// It is empty for an ability that is no keyword.
+func KeywordsOf(def AbilityDef) model.KeywordSet {
+	switch d := def.(type) {
+	case *ActivatedDef:
+		if d.keyword != 0 {
+			return model.NewKeywordSet(d.keyword)
+		}
+	case *TriggeredDef:
+		if k := d.Ability.Keyword(); k != 0 {
+			return model.NewKeywordSet(k)
+		}
+	case *ParameterizedDef:
+		return model.NewKeywordSet(d.Keyword)
+	case *ManaDef, *StaticDef, *SpellDef:
+	}
+	return 0
+}
+
+// compileStaticAbility returns the static ability, which functions in the zones it says, or the usual ones (113.6), or everywhere if it is characteristic-defining (113.6a).
+func compileStaticAbility(a model.Static, usual model.ZoneSet) *StaticDef {
+	c := a.Effect
+	s := &StaticDef{Rules: c.Rules, Zones: cmp.Or(a.Zones, usual), CharacteristicDefining: a.CharacteristicDefining}
+	for _, r := range c.Replacements {
+		s.Replacements = append(s.Replacements, r.Effect)
+	}
+	if s.CharacteristicDefining {
+		s.Zones = model.EveryZone
+	}
+	if len(c.Mods) > 0 {
+		s.Effect = compileStatic(c.Objects, c.Mods, s.CharacteristicDefining)
+	}
+	return s
+}

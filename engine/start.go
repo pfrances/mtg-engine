@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -300,7 +301,7 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 
 // listedObject returns the object of the card of the definition that player p owns that the start has put in a zone, a token aside; 0 for none.
 // It returns an error for two, as a commander is one card (903.3).
-func listedObject(g *Game, p PlayerID, def *entry) (ObjectID, error) {
+func listedObject(g *Game, p PlayerID, def *cardtext.Entry) (ObjectID, error) {
 	var found ObjectID
 	for id := range ObjectID(len(g.objects)) { // object 0 is of no card, whose entry is none
 		if c := &g.cards[g.objects[id].card]; c.entry != def || c.owner != p || c.token {
@@ -326,7 +327,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	face := model.FormNormal
 	if perm.BackFaceUp {
 		face = model.FormBackFace
-		if _, ok := def.form(face); !ok {
+		if _, ok := def.Form(face); !ok {
 			return errors.New("its back face is up, and it has none (712.1)")
 		}
 	}

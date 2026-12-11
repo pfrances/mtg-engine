@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -228,7 +229,7 @@ func (w *writer) card(c *card) {
 	case absent(w, c.entry):
 	case c.token:
 		w.seenBy(0, c.owner)
-		w.face(&c.entry.face)
+		w.face(&c.entry.Face)
 	default:
 		w.text(c.entry.Name)
 	}
@@ -298,7 +299,7 @@ func (w *writer) targets(targets []Target) {
 }
 
 // face writes the face as its copiable values and whether it watches itself, but not its costs and rules of casting, nor their code: see [Game.fingerprint].
-func (w *writer) face(f *face) {
+func (w *writer) face(f *cardtext.Face) {
 	if absent(w, f) {
 		return
 	}
@@ -316,7 +317,7 @@ func (w *writer) face(f *face) {
 	}
 	w.close()
 	w.filter(v.Enchant)
-	w.flag(f.watchesItself)
+	w.flag(f.WatchesItself)
 }
 
 // ability writes the ability as its kind, what is chosen for its effect as it is put on the stack and what its kind has besides, but not its cost nor its code.
@@ -472,70 +473,70 @@ func (w *writer) filter(f *model.ObjectFilter) {
 }
 
 // parts writes the modifications of an effect.
-func (w *writer) parts(p *parts) {
+func (w *writer) parts(p *cardtext.Parts) {
 	if absent(w, p) {
 		return
 	}
 	w.open()
-	for _, m := range p.mods {
+	for _, m := range p.Mods {
 		w.mod(m)
 	}
 	w.close()
-	w.bits(uint64(p.layers))
-	w.bits(uint64(p.reads))
-	w.flag(p.loses)
-	w.flag(p.grants)
-	w.flag(p.grantsStatics)
-	w.bits(uint64(p.grantsTriggers))
+	w.bits(uint64(p.Layers))
+	w.bits(uint64(p.Reads))
+	w.flag(p.Loses)
+	w.flag(p.Grants)
+	w.flag(p.GrantsStatics)
+	w.bits(uint64(p.GrantsTriggers))
 }
 
 // mod writes the modification, a grant as its place among the modifications of its effect: see [Game.fingerprint].
-func (w *writer) mod(m mod) {
+func (w *writer) mod(m cardtext.Mod) {
 	switch m := m.(type) {
-	case copyOf:
+	case cardtext.CopyOf:
 		w.text("copy")
-		w.face(m.values)
-	case control:
+		w.face(m.Values)
+	case cardtext.Control:
 		w.text("control")
-	case setTypes:
+	case cardtext.SetTypes:
 		w.text("setTypes")
-		w.bits(uint64(m.types.Types))
-		w.list(m.types.Subtypes)
-	case setCreatureTypes:
+		w.bits(uint64(m.Types.Types))
+		w.list(m.Types.Subtypes)
+	case cardtext.SetCreatureTypes:
 		w.text("setCreatureTypes")
-		w.list(m.types)
-	case addTypes:
+		w.list(m.Types)
+	case cardtext.AddTypes:
 		w.text("addTypes")
-		w.bits(uint64(m.types))
-	case addSubtypes:
+		w.bits(uint64(m.Types))
+	case cardtext.AddSubtypes:
 		w.text("addSubtypes")
-		w.list(m.subtypes)
-	case loseAll:
+		w.list(m.Subtypes)
+	case cardtext.LoseAll:
 		w.text("loseAll")
-	case addKeywords:
+	case cardtext.AddKeywords:
 		w.text("addKeywords")
-		w.bits(uint64(m.keywords))
-	case loseKeywords:
+		w.bits(uint64(m.Keywords))
+	case cardtext.LoseKeywords:
 		w.text("loseKeywords")
-		w.bits(uint64(m.keywords))
-	case grant:
+		w.bits(uint64(m.Keywords))
+	case cardtext.Grant:
 		w.text("grant")
-		w.num(m.index)
-	case addEnchant:
+		w.num(m.Index)
+	case cardtext.AddEnchant:
 		w.text("addEnchant")
-		w.filter(m.enchants)
-	case setPT:
+		w.filter(m.Enchants)
+	case cardtext.SetPT:
 		w.text("setPT")
-		pt, fixed := m.pt.Fixed()
+		pt, fixed := m.PT.Fixed()
 		w.flag(fixed)
 		w.num(pt.Power)
 		w.num(pt.Toughness)
-		w.flag(m.reads)
-		w.flag(m.defining)
-	case modifyPT:
+		w.flag(m.Reads)
+		w.flag(m.Defining)
+	case cardtext.ModifyPT:
 		w.text("modifyPT")
-		w.num(m.pt.Power)
-		w.num(m.pt.Toughness)
+		w.num(m.PT.Power)
+		w.num(m.PT.Toughness)
 	}
 }
 
@@ -976,11 +977,11 @@ func (w *writer) spellCast(s *spellCast) {
 	w.num(int(r.origin))
 	w.num(int(r.source))
 	w.num(int(r.effect))
-	w.face(r.key.face)
-	w.num(int(r.key.grantor))
-	w.num(int(r.key.effect))
-	w.num(r.key.part)
-	w.num(r.key.mod)
+	w.face(r.key.Face)
+	w.num(int(r.key.Grantor))
+	w.num(int(r.key.Effect))
+	w.num(r.key.Part)
+	w.num(r.key.Mod)
 	w.num(r.index)
 	w.num(int(r.form))
 }

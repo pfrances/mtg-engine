@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -13,7 +14,7 @@ func TestSameCharacteristicsComparesEveryField(t *testing.T) {
 	t.Parallel()
 
 	changes := map[string]func(c *characteristics){
-		"values":         func(c *characteristics) { c.values = &face{} },
+		"values":         func(c *characteristics) { c.values = &cardtext.Face{} },
 		"mv":             func(c *characteristics) { c.mv = mvFront },
 		"name":           func(c *characteristics) { c.name = "Grizzly Bears" },
 		"cost":           func(c *characteristics) { c.cost.Generic = 1 },
@@ -22,7 +23,7 @@ func TestSameCharacteristicsComparesEveryField(t *testing.T) {
 		"subtypes":       func(c *characteristics) { c.subtypes = model.ListOf("Bear") },
 		"keywords":       func(c *characteristics) { c.keywords = model.NewKeywordSet(model.KeywordFlying) },
 		"restrictions":   func(c *characteristics) { c.restrictions = 1 },
-		"abilities":      func(c *characteristics) { c.abilities = []held{{grantedAt: 1}} },
+		"abilities":      func(c *characteristics) { c.abilities = []cardtext.Held{{GrantedAt: 1}} },
 		"power":          func(c *characteristics) { c.power = 2 },
 		"toughness":      func(c *characteristics) { c.toughness = 2 },
 		"colorIndicator": func(c *characteristics) { c.colorIndicator = model.NewColors(model.ColorGreen) },
@@ -78,7 +79,7 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	bears := g.Permanents(0)[0]
 	formula := PutOntoBattlefield(g, 0, "Infinity Formula")
-	g.faceUp(formula).grantsTriggers = 0
+	g.faceUp(formula).GrantsTriggers = 0
 	Attach(g, formula, bears)
 	told.reset() // what the summary cached before the face was changed by hand told
 
@@ -96,7 +97,7 @@ func gameUnderAMissedControlMagic(t *testing.T) (*Game, *reports) {
 	told := &reports{}
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	magic := PutOntoBattlefield(g, 0, "Control Magic")
-	g.faceUp(magic).controls = false
+	g.faceUp(magic).Controls = false
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
 	Attach(g, magic, bears)
 	told.reset() // what the summary cached before the face was changed by hand told

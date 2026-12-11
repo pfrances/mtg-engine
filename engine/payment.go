@@ -57,4 +57,4 @@ func (pay payment) payingWithLife(color Color) payment {
 func (pay payment) paysLife(x int) bool { return pay.life(x) > 0 || pay.Mana.Phyrexian != (Mana{}) }
 
 // life returns the life the payment has its controller pay, with the value x announced for X (119.4).
-func (pay payment) life(x int) int { return pay.Life.withX(x) + pay.phyrexianLife }
+func (pay payment) life(x int) int { return pay.Life.WithX(x) + pay.phyrexianLife }

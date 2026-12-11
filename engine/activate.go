@@ -7,38 +7,13 @@ import (
 	"math"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// Cost is a cost (118.1): an activated ability's activation cost (602.1a), everything before the colon, a spell's additional cost (118.8) or total cost (601.2f),
-// or a cost an effect asks for as it resolves, "unless [a player] pays" (118.12a); its zero value is {0}, a cost paid by doing nothing (118.5).
-// A spell's additional cost "Sacrifice a [filter]" is SacrificeN with N 1, and "Choose a [filter]" is Choose.
-// What the cost has its controller name, they name as they activate the ability or cast the spell (601.2b, 602.2b): what to tap (TapUntapped), to sacrifice (SacrificeN),
-// to choose (Choose) or to remove counters from (RemoveCountersAmong).
-type Cost struct {
-	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
-	Mana model.ManaCost
-	// Tap reports whether the cost has the tap symbol {T}: tapping the permanent whose ability it is (107.5).
-	Tap bool
-	// SacrificeSelf reports whether the cost has its controller sacrifice the permanent whose ability it is: "Sacrifice [this]" (701.21a).
-	SacrificeSelf bool
-	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a).
-	Life Amount
-	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
-	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
-	TapUntapped *model.ObjectFilter
-	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
-	RemoveCounters model.CounterCost
-	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6), and which can't be paid if a rule in force lets none be put (614.17b).
-	PutCounters model.CounterCost
-	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
-	SacrificeN model.SacrificeCost
-	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
-	RemoveCountersAmong model.CountersAmongCost
-	// Choose is, for the additional cost of a spell, "choose a [filter]" (118.8, [model.Cost.Choose]): the one permanent or card in exile its caster names, which isn't sacrificed. nil for none.
-	// The spell can be cast only if there is one to choose, and the one named must match; nothing pays it, there being nothing to pay.
-	Choose *model.ObjectFilter
-}
+// Cost is a cost (118.1): an activation cost (602.1a), a spell's additional cost (118.8) or total cost (601.2f), or a cost an effect asks for as it resolves (118.12a).
+// Its zero value is {0}, a cost paid by doing nothing (118.5). [cardtext.Cost] documents its fields and HasX.
+type Cost = cardtext.Cost
 
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
 // or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
@@ -93,14 +68,14 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if !rules.allows(id) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
 	}
-	if !legalX(a.cost, choices.X) {
+	if !legalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
 	choices, err := g.announce(id, a, choices, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
-	if err := g.checkNamed(p, id, a.cost, choices.Paid); err != nil {
+	if err := g.checkNamed(p, id, a.Cost, choices.Paid); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
@@ -170,8 +145,8 @@ func (r *activationRules) allows(source ObjectID) bool {
 
 // cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
 // cover the source add and take (Suppression Field, Training Grounds), in the order [costEffects] says, X being generic mana while they apply.
-// TODO(#158): a mana ability's cost has no mana until then, so no effect changes it, and this is asked for an [activatedDef] only.
-func (r *activationRules) cost(source ObjectID, a *activatedDef, x int) Cost {
+// TODO(#158): a mana ability's cost has no mana until then, so no effect changes it, and this is asked for a [cardtext.ActivatedDef] only.
+func (r *activationRules) cost(source ObjectID, a *cardtext.ActivatedDef, x int) Cost {
 	var effects costEffects
 	obj := r.about(source)
 	for i := range r.costs {
@@ -180,9 +155,9 @@ func (r *activationRules) cost(source ObjectID, a *activatedDef, x int) Cost {
 		}
 	}
 	if effects.none() {
-		return a.cost
+		return a.Cost
 	}
-	cost := a.cost
+	cost := a.Cost
 	cost.Mana = leavingX(effects.apply(countingX(cost.Mana, x)), x)
 	return cost
 }
@@ -193,31 +168,31 @@ func (r *activationRules) payable(c Cost) payment { return paying(c, r.spend) }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
 // nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
-func activatedAt(c characteristics, i int) *activatedDef {
+func activatedAt(c characteristics, i int) *cardtext.ActivatedDef {
 	if i < 0 || i >= len(c.abilities) {
 		return nil
 	}
-	a, _ := c.abilities[i].def.(*activatedDef)
+	a, _ := c.abilities[i].Def.(*cardtext.ActivatedDef)
 	return a
 }
 
 // activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
 // they then receive priority again (117.3c). The permanent is its source, which has it, granted or not (113.7).
-func (g *Game) activate(p PlayerID, source ObjectID, a *activatedDef, cost payment, choices CastChoices) {
+func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment, choices CastChoices) {
 	id := g.putAbility(source, a, p)
-	if a.loyalty {
+	if a.Loyalty {
 		g.objects[source].loyaltyActivatedTurn = g.turn // 606.3
 	}
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects[id].x = choices.X // 107.3a
 	g.objects[id].paid = choices.Paid
-	if a.cost.TapUntapped != nil {
+	if a.Cost.TapUntapped != nil {
 		for _, tapped := range choices.Paid {
 			g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
 		}
 	}
 	g.payCost(p, source, cost, choices.X)
-	if a.cost.SacrificeN.N > 0 {
+	if a.Cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...)
 	}
 	g.retainPriority()
@@ -225,11 +200,11 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *activatedDef, cost payme
 
 // canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
 // and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
-func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *activatedDef) bool {
-	if (a.sorcerySpeed || a.loyalty) && !g.canActAtSorcerySpeed(p) {
+func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *cardtext.ActivatedDef) bool {
+	if (a.SorcerySpeed || a.Loyalty) && !g.canActAtSorcerySpeed(p) {
 		return false
 	}
-	return !a.loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
+	return !a.Loyalty || g.objects[id].loyaltyActivatedTurn != g.turn
 }
 
 // tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
@@ -280,9 +255,6 @@ func (g *Game) checkNamed(p PlayerID, source ObjectID, c Cost, paid []ObjectID) 
 	}
 	return nil
 }
-
-// HasX reports whether the cost has X in it, whose value its controller announces (107.3a): {X} in its mana, or X life to pay.
-func (c Cost) HasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 
 // legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
