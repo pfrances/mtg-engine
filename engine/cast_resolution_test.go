@@ -270,21 +270,33 @@ func TestRule601_2b_AFormOptionSaysItsFormAndName(t *testing.T) {
 	}
 }
 
-// TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid checks 601.2b, 601.2h, 118.8: Embrace Oblivion, cast by cascade without paying its mana cost,
-// still has its additional cost paid: the player sacrifices a creature, which they must have.
+// TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid checks 601.2b, 601.2h, 118.8, 701.21a: Embrace Oblivion, cast by cascade without paying its mana cost,
+// still has its additional cost paid: the player sacrifices a creature, which they must have, chosen among their own creatures as a sacrifice.
 func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testing.T) {
 	t.Parallel()
 
-	var mine engine.ObjectID
-	g := cascadeFrom(t, nil, func(g *engine.Game) {
+	var mine, theirs engine.ObjectID
+	var purposes []model.Purpose // of the choices of what to sacrifice: player 0's creatures, without player 1's, which Embrace Oblivion may target
+	sacrificing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if at := indexes(c, mine, theirs); at[0] >= 0 && at[1] < 0 {
+			purposes = append(purposes, c.Purpose)
+			return at[:1]
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, sacrificing, func(g *engine.Game) {
 		mine = engine.PutOntoBattlefield(g, 0, bears)
-		engine.PutOntoBattlefield(g, 1, bears)
+		engine.PutOntoBattlefield(g, 0, "Hill Giant")
+		theirs = engine.PutOntoBattlefield(g, 1, bears)
 	}, "Embrace Oblivion")
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Embrace Oblivion"}) {
 		t.Fatalf("Stack() = %q, want Embrace Oblivion above Bloodbraid Elf", got)
 	}
 	if slices.Contains(g.Permanents(0), mine) {
 		t.Errorf("Permanents(0) = %q, want the creature sacrificed for the additional cost gone", names(g, g.Permanents(0)))
+	}
+	if want := []model.Purpose{{Action: model.ActionSacrifice}}; !slices.Equal(purposes, want) {
+		t.Errorf("the purposes of the choices of what to sacrifice = %+v, want %+v: the additional cost is a sacrifice", purposes, want)
 	}
 
 	g = cascadeFrom(t, nil, func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, bears) }, "Embrace Oblivion")
