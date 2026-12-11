@@ -77,6 +77,10 @@ type Permanent struct {
 	// after that one's timestamp (613.7e).
 	// The start doesn't check that it can be attached there: the game performs state-based actions before the step begins (704.5m, 704.5n).
 	AttachedTo ObjectID
+	// PhasedOut reports whether it is phased out (702.26b). It phased out under the player who controls it as the start is otherwise, during whose untap step it phases in (502.1, 702.26d):
+	// a phased-out permanent of the active player at their upkeep is one their untap step left so, as it has phasing (502.1) or the step was skipped.
+	// What is attached to a phased-out permanent is phased out with it, indirectly (702.26g). An Aura that phased out directly before its host phased out can't be stated (702.26i).
+	PhasedOut bool
 }
 
 // NewGameAt starts a game at the start, as configured.
@@ -123,6 +127,7 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
+	g.phaseOut(s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
 	if err := noteSummoningSickness(g, s); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
@@ -157,6 +162,9 @@ func (s Start) checkHost(i int, perm Permanent) error {
 	if perm.AttachedTo < 0 || perm.AttachedTo >= permanentID(i) {
 		return fmt.Errorf("attached to object %d, which isn't a permanent listed before it: it became attached after its host's timestamp (613.7e)", perm.AttachedTo)
 	}
+	if perm.AttachedTo != 0 && !perm.PhasedOut && s.permanent(perm.AttachedTo).PhasedOut {
+		return fmt.Errorf("phased in, attached to object %d, which is phased out: it phased out with it (702.26g)", perm.AttachedTo)
+	}
 	return nil
 }
 
@@ -177,11 +185,25 @@ func (s Start) checkPermanent(perm Permanent) error {
 	return nil
 }
 
+// phasingOut returns the phased-out permanents of the start, as the game's objects: [Game.phaseOut] has those attached to another of them phase out with it, indirectly (702.26g).
+func (s Start) phasingOut() []ObjectID {
+	var ids []ObjectID
+	for i, perm := range s.Battlefield {
+		if perm.PhasedOut {
+			ids = append(ids, permanentID(i))
+		}
+	}
+	return ids
+}
+
 // isPlayer reports whether a player of the start has the ID.
 func (s Start) isPlayer(p PlayerID) bool { return p >= 0 && int(p) < len(s.Players) }
 
 // permanentID returns the object that the permanent at index i of [Start.Battlefield] is in the game: the permanents are its first objects.
 func permanentID(i int) ObjectID { return ObjectID(i + 1) }
+
+// permanent returns the permanent of the start that the object id of the game is, as [permanentID] gives it.
+func (s Start) permanent(id ObjectID) Permanent { return s.Battlefield[id-1] }
 
 // putStart puts the objects of the start in their zones, in the order the start gives them.
 func putStart(g *Game, s Start) error {
