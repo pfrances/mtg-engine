@@ -15,7 +15,7 @@ import (
 // which [Game.canAfford] and [Game.checkNamed] check, a spell's additional cost sacrificing one permanent as "Sacrifice N [filter]" does (SacrificeN), or choosing one (Choose).
 type Cost struct {
 	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
-	Mana ManaCost
+	Mana model.ManaCost
 	// Tap reports whether the cost has the tap symbol {T}: tapping the permanent whose ability it is (107.5).
 	Tap bool
 	// SacrificeSelf reports whether the cost has its controller sacrifice the permanent whose ability it is: "Sacrifice [this]" (701.21a).
@@ -24,7 +24,7 @@ type Cost struct {
 	Life Amount
 	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
 	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
-	TapUntapped *ObjectFilter
+	TapUntapped *model.ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
 	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6), and which can't be paid if a rule in force lets none be put (614.17b).
@@ -35,7 +35,7 @@ type Cost struct {
 	RemoveCountersAmong model.CountersAmongCost
 	// Choose is, for the additional cost of a spell, "choose a [filter]" (118.8, [model.Cost.Choose]): the one permanent or card in exile its caster names, which isn't sacrificed. nil for none.
 	// [Game.canAfford] checks that there is one, and [Game.checkPaid] that the one named is legal; nothing pays it, there being nothing to pay.
-	Choose *ObjectFilter
+	Choose *model.ObjectFilter
 
 	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [OptionKindCounter] each.
 	removed []Option

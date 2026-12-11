@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -128,15 +127,6 @@ func canBeUsedUp(c model.Continuous) bool {
 		}
 	}
 	return true
-}
-
-// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,
-// which it is in whatever zone the ability functions (113.6).
-func zonesOf(m model.Matching) model.ZoneSet {
-	if m.Filter.This {
-		return model.EveryZone
-	}
-	return cmp.Or(m.Zones, model.NewZoneSet(zoneBattlefield))
 }
 
 // affectedAtStart returns the objects that a scope says an effect that modifies the characteristics or control of objects affects as it begins (611.2c).

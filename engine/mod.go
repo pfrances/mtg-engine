@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"mtg-engine/model"
@@ -55,7 +56,7 @@ type setCreatureTypes struct{ types model.List[string] }
 func (setCreatureTypes) layer() layer { return layerType }
 
 // addTypes is [model.AddTypes].
-type addTypes struct{ types TypeSet }
+type addTypes struct{ types model.TypeSet }
 
 func (addTypes) layer() layer { return layerType }
 
@@ -70,12 +71,12 @@ type loseAll struct{}
 func (loseAll) layer() layer { return layerAbility }
 
 // addKeywords is [model.AddKeywords].
-type addKeywords struct{ keywords KeywordSet }
+type addKeywords struct{ keywords model.KeywordSet }
 
 func (addKeywords) layer() layer { return layerAbility }
 
 // loseKeywords is [model.LoseKeywords].
-type loseKeywords struct{ keywords KeywordSet }
+type loseKeywords struct{ keywords model.KeywordSet }
 
 func (loseKeywords) layer() layer { return layerAbility }
 
@@ -89,7 +90,7 @@ type grant struct {
 func (grant) layer() layer { return layerAbility }
 
 // addEnchant is [model.AddEnchant], whose filter is the same one in every table of the layers.
-type addEnchant struct{ enchants *ObjectFilter }
+type addEnchant struct{ enchants *model.ObjectFilter }
 
 func (addEnchant) layer() layer { return layerAbility }
 
@@ -134,7 +135,7 @@ func compile(m model.Mod, index int) (compiled mod, ok bool) {
 	case model.LoseKeywords:
 		return loseKeywords{m.Keywords.WithVariants()}, true // 702.11e
 	case model.GrantAbility:
-		return grant{def: compileAbility(m.Ability, model.NewZoneSet(zoneBattlefield)), index: index}, true
+		return grant{def: compileAbility(m.Ability, model.NewZoneSet(model.ZoneBattlefield)), index: index}, true
 	case model.AddEnchant:
 		return addEnchant{&m.Enchants}, true
 	case model.SetPT:
@@ -332,4 +333,13 @@ func objectsOf(scope model.Scope) (objects func(v model.View, o model.Object) bo
 		return func(v model.View, o model.Object) bool { return zones.Has(o.Zone) && s.Filter.Matches(v, o) }, reaches
 	}
 	return func(model.View, model.Object) bool { return false }, 0
+}
+
+// zonesOf returns the zones a [model.Matching] is about: the battlefield if it has none (611.3a), and every zone if it is the source itself,
+// which it is in whatever zone the ability functions (113.6).
+func zonesOf(m model.Matching) model.ZoneSet {
+	if m.Filter.This {
+		return model.EveryZone
+	}
+	return cmp.Or(m.Zones, model.NewZoneSet(model.ZoneBattlefield))
 }

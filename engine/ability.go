@@ -72,7 +72,7 @@ type abilityKey struct {
 	// face is the face it is printed on; nil for one granted.
 	face *face
 	// grantor is the permanent whose static ability grants it, and effect the resolution's effect that does; 0 otherwise.
-	grantor ObjectID
+	grantor model.ObjectID
 	effect  effectID
 	// part is its place in the face's list of abilities, or that of the grantor's static ability in the grantor's face; 0 for an effect's.
 	part int
@@ -112,7 +112,7 @@ func compileAbility(a model.Ability, usual model.ZoneSet) abilityDef {
 
 // keywordsOf returns the keyword ability the ability is (702.1), as a set: what it adds to the index of its object's keywords ([characteristics].keywords).
 // It is empty for an ability that is no keyword.
-func keywordsOf(def abilityDef) KeywordSet {
+func keywordsOf(def abilityDef) model.KeywordSet {
 	switch d := def.(type) {
 	case *activatedDef:
 		if d.keyword != 0 {

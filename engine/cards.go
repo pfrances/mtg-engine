@@ -19,7 +19,7 @@ type face struct {
 	abilities []held
 	// keywords are the keyword abilities it has an instance of (702.1): those of [model.CopiableValues].Keywords, and those its abilities are ([keywordsOf]),
 	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]).
-	keywords KeywordSet
+	keywords model.KeywordSet
 	// watchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's events ([model.Replacement].This), of any type:
 	// what an event of an object that wasn't on the battlefield before the event reads its characteristics for (614.12), its zone change ([Game.replacements])
 	// or the counters it enters with ([replacementsOf]).
