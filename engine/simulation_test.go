@@ -1323,65 +1323,101 @@ func simulationSeeds(seeds, first string) (n, from uint64, err error) {
 // agentSeeds is how many seeds the tests of the agent's chances play a position under: each from a clone of the position, so that only the agent's choices differ.
 const agentSeeds = 40
 
+// agentStart returns the start of a four-player game on turn 5, player 0's, as the step begins, each player at 20 life with Islands to draw and an empty hand,
+// with the permanents on the battlefield: each under its owner's control since their turn began, so none is summoning sick.
+func agentStart(step engine.Step, battlefield ...engine.Permanent) engine.Start {
+	players := make([]engine.PlayerStart, 4)
+	for p := range players {
+		players[p] = engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island", "Island", "Island"}}
+	}
+	return engine.Start{Turn: 5, Active: 0, Step: step, Players: players, Battlefield: battlefield}
+}
+
+// agentGame starts the game at the start, with every check.
+func agentGame(t *testing.T, s engine.Start) *engine.Game {
+	t.Helper()
+
+	return mustStartAt(t, engine.Config{}, s)
+}
+
+// owned returns the permanents of the cards, owned by player p, who controls them.
+func owned(p engine.PlayerID, names ...string) []engine.Permanent {
+	permanents := make([]engine.Permanent, len(names))
+	for i, name := range names {
+		permanents[i] = engine.Permanent{Card: name, Owner: p, EnteredUnder: p}
+	}
+	return permanents
+}
+
+// times returns the name n times.
+func times(n int, name string) []string { return slices.Repeat([]string{name}, n) }
+
+// castAction returns the action of player 0 that casts the card of their hand with the name, and stops the test unless it is payable.
+func castAction(t *testing.T, g *engine.Game, name string) engine.Action {
+	t.Helper()
+
+	for _, act := range g.Actions(0) {
+		if o, _ := g.Object(act.Object); act.Kind == engine.ActionKindCast && o.Name == name && act.Payable {
+			return act
+		}
+	}
+	t.Fatalf("Actions(0) = %+v, want a cast of %s that is payable", g.Actions(0), name)
+	return engine.Action{}
+}
+
+// playTurn has the agent of the seed play the game to the end of its turn, and returns what it did.
+func playTurn(t *testing.T, g *engine.Game, seed uint64) playStats {
+	t.Helper()
+
+	s := newSimulation(seed, g.Turn(), 0)
+	if err := s.play(g); err != nil {
+		t.Fatalf("seed %d: play() returned unexpected error: %v", seed, err)
+	}
+	return s.stats
+}
+
 // TestAgentRespondsToAnotherPlayersSpell checks that player 1, who has priority with another player's Grizzly Bears on the stack and holds a Counterspell they can pay for, responds
-// far more often than the one in so many times they would act at any other time they have priority (actAtInstantSpeed), as the policy has it (#199).
+// far more often than the one in so many times they would act at any other time they have priority (actAtInstantSpeed), as the policy has it (#199):
+// the turn played on from there gives them that one chance to respond.
 func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, "Forest", "Forest"), owned(1, "Island", "Island"))...)
+	s.Players[0].Hand = []string{"Grizzly Bears"}
+	s.Players[1].Hand = []string{"Counterspell"}
+	g := agentGame(t, s)
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
+	}
 	g.PassPriority()
-	engine.PutInHand(g, 1, "Counterspell")
-	engine.AddMana(g, 1, engine.ColorBlue)
-	engine.AddMana(g, 1, engine.ColorBlue)
 	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
 		t.Fatalf("PriorityPlayer() = %d, %t, want player 1 with priority", p, ok)
 	}
 
 	responded := 0
 	for seed := range uint64(agentSeeds) {
-		var stats playStats
-		if !newAgent(seed, &stats).act(g.Clone()) {
-			t.Fatalf("act() with seed %d = false, want the agent to have acted", seed)
-		}
-		responded += stats.responses
+		responded += playTurn(t, g.Clone(), seed).responses
 	}
 	if responded <= agentSeeds/4 {
 		t.Errorf("responses of the agent over %d seeds = %d, want more than a quarter of them", agentSeeds, responded)
 	}
 }
 
-// TestAgentChoosesModesPastTheFirst checks that player 0, who casts Archmage's Charm with no spell to counter on the stack, chooses its second mode, Target player draws two cards, in some games,
+// TestAgentChoosesModesPastTheFirst checks that player 0, who holds Archmage's Charm and three Islands with no spell to counter on the stack, chooses its second mode, Target player draws two cards, in some games,
 // and its third, to gain control of a permanent with mana value 1 or less, in others, and that the game accepts what it chooses (#199).
 func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
-	charm := engine.PutInHand(g, 0, "Archmage's Charm")[0]
-	for range 3 {
-		engine.AddMana(g, 0, engine.ColorBlue)
-	}
-	var cast engine.Action
-	for _, act := range g.Actions(0) {
-		if act.Kind == engine.ActionKindCast && act.Object == charm {
-			cast = act
-		}
-	}
-	if !cast.Payable {
-		t.Fatalf("Actions(0) = %+v, want a cast of Archmage's Charm that is payable", g.Actions(0))
-	}
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(3, "Island")...), owned(1, "Llanowar Elves"))...)
+	s.Players[0].Hand = []string{"Archmage's Charm"}
+	g := agentGame(t, s)
 
 	var total playStats
 	for seed := range uint64(agentSeeds) {
-		var stats playStats
-		if !newAgent(seed, &stats).cast(g.Clone(), 0, cast) {
-			t.Fatalf("cast() with seed %d = false, want Archmage's Charm cast, refusing %v", seed, stats.firstRefusal)
-		}
-		total.add(stats)
+		total.add(playTurn(t, g.Clone(), seed))
 	}
-	if total.casts != agentSeeds || total.refusedCasts != 0 {
-		t.Errorf("casts over %d seeds = %d with %d refused, want all cast and none refused", agentSeeds, total.casts, total.refusedCasts)
+	if total.casts == 0 || total.refusedCasts != 0 {
+		t.Errorf("casts over %d seeds = %d with %d refused, want some cast and none refused, refusing %v", agentSeeds, total.casts, total.refusedCasts, total.firstRefusal)
 	}
 	if total.otherModes == 0 {
 		t.Errorf("modes past the first over %d seeds = %d, want some", agentSeeds, total.otherModes)
@@ -1390,6 +1426,7 @@ func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 
 // TestAgentChoosesTargetsItCanPayFor checks that player 0, who casts Diplomatic Relations with three lands, listed payable at {2}{G}, targets another creature of player 1
 // rather than Charix, the Raging Isle, at which it would cost {4}{G}, and gives the cast up, with no refusal of the game counted, when Charix is the only one (#222).
+// The agent casts it once for each seed, as a turn played on would cast it again in each step.
 func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 	t.Parallel()
 
@@ -1406,25 +1443,14 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhase(t)
-			engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-			engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
+			battlefield := slices.Concat(owned(0, "Grizzly Bears", "Forest", "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))
 			if tc.bears {
-				engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+				battlefield = append(battlefield, owned(1, "Grizzly Bears")...)
 			}
-			for _, land := range []string{"Forest", "Mountain", "Mountain"} {
-				engine.PutOntoBattlefield(g, 0, land)
-			}
-			relations := engine.PutInHand(g, 0, "Diplomatic Relations")[0]
-			var cast engine.Action
-			for _, act := range g.Actions(0) {
-				if act.Kind == engine.ActionKindCast && act.Object == relations {
-					cast = act
-				}
-			}
-			if !cast.Payable {
-				t.Fatalf("Actions(0) = %+v, want a cast of Diplomatic Relations that is payable", g.Actions(0))
-			}
+			s := agentStart(engine.StepPrecombatMain, battlefield...)
+			s.Players[0].Hand = []string{"Diplomatic Relations"}
+			g := agentGame(t, s)
+			cast := castAction(t, g, "Diplomatic Relations")
 
 			var total playStats
 			for seed := range uint64(agentSeeds) {
@@ -1446,27 +1472,14 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 
 // TestAgentMakesAsManyChoicesWhateverTheX checks that player 0, who casts Shatterskull Smashing, {X}{R}{R}, with two Mountains and six creatures at Charix, the Raging Isle, the only creature of player 1,
 // at which it costs {2} more whatever X, drops chooseTries choices in each game, the X it chose first counted among them, and casts nothing (#222).
+// The agent casts it once for each seed, as a turn played on would cast it again in each main phase.
 func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	for range 6 {
-		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	}
-	for range 2 {
-		engine.PutOntoBattlefield(g, 0, "Mountain")
-	}
-	engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
-	smashing := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
-	var cast engine.Action
-	for _, act := range g.Actions(0) {
-		if act.Kind == engine.ActionKindCast && act.Object == smashing {
-			cast = act
-		}
-	}
-	if !cast.Payable {
-		t.Fatalf("Actions(0) = %+v, want a cast of Shatterskull Smashing that is payable", g.Actions(0))
-	}
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(6, "Grizzly Bears")...), owned(0, "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Shatterskull Smashing"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Shatterskull Smashing")
 
 	var total playStats
 	for seed := range uint64(agentSeeds) {
@@ -1482,35 +1495,20 @@ func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 	}
 }
 
-// TestAgentChoosesALargerX checks that player 0, who has Toxic Deluge in hand with mana and six creatures, casts it with an X above 0 in some games, and that the game accepts it (#199).
+// TestAgentChoosesALargerX checks that player 0, who has Toxic Deluge in hand with three Swamps and six creatures, casts it with an X above 0 in some games, and that the game accepts it (#199).
 func TestAgentChoosesALargerX(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	for range 6 {
-		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	}
-	deluge := engine.PutInHand(g, 0, "Toxic Deluge")[0]
-	for range 3 {
-		engine.AddMana(g, 0, engine.ColorBlack)
-	}
-	var cast engine.Action
-	for _, act := range g.Actions(0) {
-		if act.Kind == engine.ActionKindCast && act.Object == deluge {
-			cast = act
-		}
-	}
-	if !cast.Payable {
-		t.Fatalf("Actions(0) = %+v, want a cast of Toxic Deluge that is payable", g.Actions(0))
-	}
+	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Swamp"))...)...)
+	s.Players[0].Hand = []string{"Toxic Deluge"}
+	g := agentGame(t, s)
 
 	var total playStats
 	for seed := range uint64(agentSeeds) {
-		var stats playStats
-		if !newAgent(seed, &stats).cast(g.Clone(), 0, cast) {
-			t.Fatalf("cast() with seed %d = false, want Toxic Deluge cast, refusing %v", seed, stats.firstRefusal)
-		}
-		total.add(stats)
+		total.add(playTurn(t, g.Clone(), seed))
+	}
+	if total.refusedCasts != 0 || total.refusedLargerX != 0 {
+		t.Errorf("casts refused over %d seeds = %d, with X above 0 = %d, want none, refusing %v", agentSeeds, total.refusedCasts, total.refusedLargerX, total.firstRefusal)
 	}
 	if total.largerX == 0 {
 		t.Errorf("casts with X above 0 over %d seeds = %d, want some", agentSeeds, total.largerX)
@@ -1519,26 +1517,14 @@ func TestAgentChoosesALargerX(t *testing.T) {
 
 // TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor checks that player 0, who has Stroke of Genius in hand with three Islands and six creatures, casts it in every game,
 // at X = 0 where the X it chose first is more than the Islands pay, with no refusal of the game counted (#222).
+// The agent casts it once for each seed, as a turn played on might not cast it in every game.
 func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	for range 6 {
-		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	}
-	for range 3 {
-		engine.PutOntoBattlefield(g, 0, "Island")
-	}
-	stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
-	var cast engine.Action
-	for _, act := range g.Actions(0) {
-		if act.Kind == engine.ActionKindCast && act.Object == stroke {
-			cast = act
-		}
-	}
-	if !cast.Payable {
-		t.Fatalf("Actions(0) = %+v, want a cast of Stroke of Genius that is payable", g.Actions(0))
-	}
+	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Island"))...)...)
+	s.Players[0].Hand = []string{"Stroke of Genius"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Stroke of Genius")
 
 	var total playStats
 	for seed := range uint64(agentSeeds) {
@@ -1559,21 +1545,12 @@ func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 func TestAgentAttacksAPlaneswalker(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	putWalker(g, 1, "Liliana, the Last Hope", 3)
-	mustReachDeclareAttackers(t, g)
+	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 1, EnteredUnder: 1, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
+	g := agentGame(t, agentStart(engine.StepDeclareAttackers, engine.Permanent{Card: "Grizzly Bears"}, liliana))
 
 	var total playStats
 	for seed := range uint64(agentSeeds) {
-		var stats playStats
-		a := newAgent(seed, &stats)
-		c := g.Clone()
-		a.beginTurn(c)
-		if !a.act(c) {
-			t.Fatalf("act() with seed %d = false, want the agent to have declared", seed)
-		}
-		total.add(stats)
+		total.add(playTurn(t, g.Clone(), seed))
 	}
 	if total.refusedAttacks != 0 {
 		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.refusedAttacks, total.firstRefusal)
@@ -1583,31 +1560,29 @@ func TestAgentAttacksAPlaneswalker(t *testing.T) {
 	}
 }
 
-// TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn checks 302.6, 508.1a: player 0, whose turn began with player 1's Grenzo, Havoc Raiser on the battlefield,
-// takes it with Control Magic, so it is summoning sick for them; the agent declares attackers with their Grizzly Bears alone, and the game refuses none of its declarations,
+// TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn checks 302.6, 508.1a: on turn 5, player 0 takes player 1's Grenzo, Havoc Raiser, which player 1 has controlled since their turn,
+// with Control Magic, so it is summoning sick for player 0; the agent declares attackers with their Grizzly Bears alone, and the game refuses none of its declarations,
 // where seed 2005 of the daily simulation attacked with a Grenzo taken so.
 func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testing.T) {
 	t.Parallel()
 
-	g, grenzo := newSettleGame(t, "Grenzo, Havoc Raiser")
-	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(1, "Grenzo, Havoc Raiser"), owned(0, "Grizzly Bears"), owned(0, times(4, "Island")...))...)
+	s.Players[0].Hand = []string{"Control Magic"}
+	g := agentGame(t, s)
+	grenzo := engine.ObjectID(1) // the first permanent of the start
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]engine.Target{{engine.TargetObject(grenzo)}}}); err != nil {
+		t.Fatalf("CastSpell(0, Control Magic at Grenzo) returned unexpected error: %v", err)
+	}
+	for g.Step() != engine.StepDeclareAttackers { // Control Magic resolves, then the players pass in the main phase and the beginning of combat
+		g.PassPriority()
+	}
+	if o, _ := g.Object(grenzo); o.Controller != 0 {
+		t.Fatalf("Object(Grenzo).Controller = %d, want player 0", o.Controller)
+	}
 
 	var total playStats
 	for seed := range uint64(agentSeeds) {
-		var stats playStats
-		a, c := newAgent(seed, &stats), g.Clone()
-		a.beginTurn(c)
-		blue := engine.ColorBlue
-		mustCastWith(t, c, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(grenzo))}, blue, blue, blue, blue)
-		passAll(c)
-		if !controls(c, 0, grenzo) {
-			t.Fatalf("Permanents(0) = %q, want Grenzo, Havoc Raiser under player 0", permanentNames(c, 0))
-		}
-		mustReachDeclareAttackers(t, c)
-		if !a.act(c) {
-			t.Fatalf("act() with seed %d = false, want the agent to have declared", seed)
-		}
-		total.add(stats)
+		total.add(playTurn(t, g.Clone(), seed))
 	}
 	if total.refusedAttacks != 0 {
 		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.refusedAttacks, total.firstRefusal)
@@ -1632,24 +1607,24 @@ func lostByDamage(g *engine.Game) bool {
 func TestSimulatedGameFaults(t *testing.T) {
 	t.Parallel()
 
-	// won is a game that player 0 has won, the other players having no life left; won again is the same game, and another one that player 0 has won with a creature more.
-	won := func(t *testing.T) *engine.Game {
+	// going is a game that goes on; won is a game that player 0 has won, the other players having no life left; won again is the same game, and another one that player 0 has won with a creature more.
+	going := func(t *testing.T) *engine.Game {
 		t.Helper()
 
-		g := mustNewGameInMainPhase(t)
-		for p := engine.PlayerID(1); p < engine.PlayerID(g.PlayerCount()); p++ {
-			engine.SetLife(g, p, 0)
+		return agentGame(t, agentStart(engine.StepPrecombatMain))
+	}
+	wonWith := func(battlefield ...engine.Permanent) func(*testing.T) *engine.Game {
+		return func(t *testing.T) *engine.Game {
+			t.Helper()
+
+			s := agentStart(engine.StepPrecombatMain, battlefield...)
+			for p := 1; p < len(s.Players); p++ {
+				s.Players[p].Life = 0
+			}
+			return agentGame(t, s)
 		}
-		engine.PerformStateBasedActions(g)
-		return g
 	}
-	wonWithACreature := func(t *testing.T) *engine.Game {
-		t.Helper()
-
-		g := won(t)
-		engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-		return g
-	}
+	won, wonWithACreature := wonWith(), wonWith(engine.Permanent{Card: "Grizzly Bears"})
 	stopped := &simulationFault{kind: faultError, detail: "playing the game: refused"}
 
 	for _, test := range []struct {
@@ -1662,14 +1637,14 @@ func TestSimulatedGameFaults(t *testing.T) {
 		want              []string
 	}{
 		{name: "sound", alone: won, withClones: won},
-		{name: "unfinished", alone: mustNewGameInMainPhase, withClones: mustNewGameInMainPhase, want: []string{faultUnfinished}},
+		{name: "unfinished", alone: going, withClones: going, want: []string{faultUnfinished}},
 		{name: "refused_attack_alone", alone: won, withClones: won, aloneStats: playStats{refusedAttacks: 1}, want: []string{faultRefusedAttack}},
 		{name: "refused_attack_with_clones", alone: won, withClones: won, clonesStats: playStats{refusedAttacks: 2}, want: []string{faultRefusedAttack}},
 		{name: "refused_blocks", alone: won, withClones: won, aloneStats: playStats{refusedBlocks: 1}},
 		{name: "diverged", alone: won, withClones: wonWithACreature, want: []string{faultDiverged}},
-		{name: "unfinished_and_diverged", alone: mustNewGameInMainPhase, withClones: won, want: []string{faultUnfinished, faultDiverged}},
-		{name: "stopped_alone", alone: mustNewGameInMainPhase, withClones: won, aloneStopped: stopped, want: []string{faultError}},
-		{name: "stopped_with_clones", alone: mustNewGameInMainPhase, withClones: won, clonesStopped: stopped, want: []string{faultError}},
+		{name: "unfinished_and_diverged", alone: going, withClones: won, want: []string{faultUnfinished, faultDiverged}},
+		{name: "stopped_alone", alone: going, withClones: won, aloneStopped: stopped, want: []string{faultError}},
+		{name: "stopped_with_clones", alone: going, withClones: won, clonesStopped: stopped, want: []string{faultError}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

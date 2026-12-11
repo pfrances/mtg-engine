@@ -379,8 +379,8 @@ func BenchmarkActionsMidGame(b *testing.B) {
 				break
 			}
 			g.PassPriority()
-			if err := s.answerAll(g); err != nil {
-				b.Fatalf("seed %d: answerAll() returned unexpected error: %v", seed, err)
+			if _, waits := g.Waiting(); waits {
+				b.Fatalf("seed %d: the game waits for a choice, which its default chooser makes at once", seed)
 			}
 		}
 		if p, ok := g.PriorityPlayer(); !ok || p != g.ActivePlayer() || g.Step() != engine.StepPrecombatMain {
