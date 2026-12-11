@@ -47,7 +47,7 @@ func (g *Game) resolve(id ObjectID, ability onStack) {
 	if !resolves {
 		return
 	}
-	effect := ability.effect()
+	effect := ability.Effect()
 	if o.triggering != nil {
 		effect = o.triggering.Effect()
 	}
@@ -62,7 +62,7 @@ func (g *Game) resolve(id ObjectID, ability onStack) {
 // resolves is false if it has targets and none is.
 func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Target, resolves bool) {
 	o := &g.objects[id]
-	instances := targetInstances(ability.announcement(o.triggering), o.modes)
+	instances := targetInstances(ability.Announcement(o.triggering), o.modes)
 	legal = make([][]Target, len(o.targets))
 	chosen, left := 0, 0
 	for i, targets := range o.targets {

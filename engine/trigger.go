@@ -85,7 +85,7 @@ func (g *Game) putTrigger(t pendingTrigger, controller PlayerID) {
 	id := g.putAbility(t.Source, t.ability, controller)
 	g.objects[id].triggering = t.triggering
 	g.objects[id].x = g.xAsEntered(t)
-	modes, targets, ok := g.chooseAnnounced(id, g.options(t.ability.announcement(t.triggering), g.viewOf(id), id), controller)
+	modes, targets, ok := g.chooseAnnounced(id, g.options(t.ability.Announcement(t.triggering), g.viewOf(id), id), controller)
 	if !ok {
 		g.removeObject(id) // 603.3c-d
 		return

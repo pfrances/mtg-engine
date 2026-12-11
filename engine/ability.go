@@ -211,37 +211,37 @@ func (g *Game) staticsInForce() iter.Seq[staticInForce] {
 // onStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does
 // as it resolves (608.2). An activated, triggered or spell ability is one, as are an Aura spell's enchant ability ([enchantTargets]) and [noAbility].
 type onStack interface {
-	// announcement returns what is chosen of it as it is put on the stack (601.2b-c, 603.3c-d), the triggering being the time it triggered, for a triggered ability.
-	announcement(t *model.Triggering) model.Announcement
-	// effect returns what it does as it resolves; nil for what does nothing the engine doesn't do itself, or for a triggered ability, whose triggering has its effect.
-	effect() *model.Effect
+	// Announcement returns what is chosen of it as it is put on the stack (601.2b-c, 603.3c-d), the triggering being the time it triggered, for a triggered ability.
+	Announcement(t *model.Triggering) model.Announcement
+	// Effect returns what it does as it resolves; nil for what does nothing the engine doesn't do itself, or for a triggered ability, whose triggering has its effect.
+	Effect() *model.Effect
 }
 
 // noAbility is what a triggered ability that isn't an ability of its source is on the stack, a reflexive (603.12) or a delayed (603.7) one, whose triggering is all of it;
 // and what a spell without a spell ability or an enchant ability targets as it is cast: nothing.
 type noAbility struct{}
 
-func (noAbility) announcement(t *model.Triggering) model.Announcement {
+func (noAbility) Announcement(t *model.Triggering) model.Announcement {
 	if t != nil {
 		return t.Effect().Announcement()
 	}
 	return model.NotModal()
 }
 
-func (noAbility) effect() *model.Effect { return nil }
+func (noAbility) Effect() *model.Effect { return nil }
 
-func (a *activatedDef) announcement(*model.Triggering) model.Announcement {
+func (a *activatedDef) Announcement(*model.Triggering) model.Announcement {
 	return a.does.Announcement()
 }
 
-func (a *activatedDef) effect() *model.Effect { return a.does }
+func (a *activatedDef) Effect() *model.Effect { return a.does }
 
-func (*triggeredDef) announcement(t *model.Triggering) model.Announcement {
+func (*triggeredDef) Announcement(t *model.Triggering) model.Announcement {
 	return t.Effect().Announcement()
 }
 
-func (*triggeredDef) effect() *model.Effect { return nil }
+func (*triggeredDef) Effect() *model.Effect { return nil }
 
-func (a *spellDef) announcement(*model.Triggering) model.Announcement { return a.does.Announcement() }
+func (a *spellDef) Announcement(*model.Triggering) model.Announcement { return a.does.Announcement() }
 
-func (a *spellDef) effect() *model.Effect { return a.does }
+func (a *spellDef) Effect() *model.Effect { return a.does }

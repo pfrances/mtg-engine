@@ -31,7 +31,7 @@ var ErrIllegalModes = errors.New("illegal choice of modes")
 func (g *Game) announce(source ObjectID, ability onStack, choices CastChoices, p PlayerID) (CastChoices, error) {
 	v := g.view(source, p)
 	v.x = choices.X
-	announcement := ability.announcement(nil)
+	announcement := ability.Announcement(nil)
 	if !announcement.Modal && len(choices.Modes) == 0 {
 		choices.Modes = []int{0}
 	} else if !announcement.Modal || !legalModes(announcement, choices.Modes, v) {
@@ -174,7 +174,7 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options
 	ability := targetingIn(g.castAs(newCastCtx(p, id), choices.Way))
 	v := g.view(id, p)
 	v.x = choices.X
-	o := g.options(ability.announcement(nil), v, 0)
+	o := g.options(ability.Announcement(nil), v, 0)
 	o.Paid = g.paidCandidates(p, id, choices.Way.Form)
 	return o
 }
@@ -193,7 +193,7 @@ func (g *Game) ActivationOptions(p PlayerID, id ObjectID, ability int, choices C
 	}
 	v := g.view(id, p)
 	v.x = choices.X
-	o := g.options(a.announcement(nil), v, 0)
+	o := g.options(a.Announcement(nil), v, 0)
 	o.Paid = slices.Concat(g.tapCandidates(p, id, a.cost), g.sacrificeCandidates(p, id, a.cost))
 	return o
 }
@@ -269,7 +269,7 @@ func (g *Game) Modes(id ObjectID) []int {
 	if ability == nil {
 		ability = targetingIn(g.characteristics(id))
 	}
-	if !ability.announcement(g.objects[id].triggering).Modal {
+	if !ability.Announcement(g.objects[id].triggering).Modal {
 		return nil
 	}
 	return slices.Clone(g.objects[id].modes)
