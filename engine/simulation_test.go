@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"bytes"
 	"cmp"
 	"errors"
 	"fmt"
@@ -611,7 +612,8 @@ func alive(g *engine.Game) (n int) {
 
 // The kinds of what goes wrong in a simulated game, each the first word of its fault: the daily simulation's reporter (cmd/simulation-report) titles its issues with it.
 const (
-	faultPanic         = "panic"          // the play panicked, as the game's report does on what a check tells (playSimulatedGame); the fault holds the stack
+	faultPanic         = "panic"          // the play panicked; the fault holds the stack
+	faultCheck         = "check"          // a check of the game told of something during the play ([engine.Checks.Report]); the fault holds the stack it was told from
 	faultError         = "error"          // play returned an error
 	faultUnfinished    = "unfinished"     // more than one player is still in the game at simulationTurnCap: a loop, or an engine limit
 	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
@@ -637,7 +639,7 @@ type simulationFault struct {
 
 func (f simulationFault) String() string { return f.kind + ": " + f.detail }
 
-// simulatedRun is a play of a simulated game: the game as the play left it, what was done in it, and the panic or error that stopped the play, nil if it went to its end.
+// simulatedRun is a play of a simulated game: the game as the play left it, what was done in it, and what its checks told, or else the panic or error that stopped the play, nil if neither.
 type simulatedRun struct {
 	game    *engine.Game
 	stats   playStats
@@ -652,15 +654,17 @@ type simulatedGame struct {
 // playSimulatedGame plays the game of the seed between players with the decks, alone and then with clones, checking one read in checkEvery from each cache and fast path
 // ([engine.Checks.RecomputeEvery]), and the cards' data as their abilities create it, of which a game that doesn't check it leaves out what can't be created without a word ([engine.Checks.Cards]);
 // the game with clones isn't played if the game alone was stopped.
-// What a check tells stops the play as a panic, with its stack: the fault is a panic, as when the checks were the tests' own (#248).
+// What a check tells is the fault of the play, of kind check, with the stack it was told from, logged as it is told; the game goes on as it would unchecked (#248).
 func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEvery int) simulatedGame {
 	tb.Helper()
 
 	run := func(variant string, rolloutEvery int) simulatedRun {
-		// TODO(#248): PR 4 replaces the panic as the harness moves into sim/.
-		g := mustNewSimulatedGame(tb, seed, decks, true, engine.Checks{Cards: true, RecomputeEvery: checkEvery, Report: func(err error) { panic(err) }}) //nolint:forbidigo // the play stops on what a check tells, as a fault of kind panic with its stack
+		var g *engine.Game
 		s := newSimulation(seed, simulationTurnCap, rolloutEvery)
-		stopped := played(variant, func() error { return s.play(g) })
+		stopped := checkedPlay(tb, variant, checkEvery, func(checks engine.Checks) error {
+			g = mustNewSimulatedGame(tb, seed, decks, true, checks)
+			return s.play(g)
+		})
 		return simulatedRun{game: g, stats: s.stats, stopped: stopped}
 	}
 	game := simulatedGame{alone: run("alone", 0)}
@@ -668,6 +672,49 @@ func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEve
 		game.withClones = run(fmt.Sprintf("with a clone every %d turns", simulationRolloutEvery), simulationRolloutEvery)
 	}
 	return game
+}
+
+// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, and one read in checkEvery
+// from each cache and fast path ([engine.Checks.RecomputeEvery]); and returns what stopped it, what the checks told first, as a fault of kind check, ahead of a panic or an error after it,
+// nil if the play went to its end with nothing told.
+func checkedPlay(tb testing.TB, variant string, checkEvery int, play func(engine.Checks) error) *simulationFault {
+	tb.Helper()
+
+	told := &finding{tb: tb}
+	checks := engine.Checks{Cards: true, RecomputeEvery: checkEvery, Report: told.report}
+	return told.stoppedBy(variant, played(variant, func() error { return play(checks) }))
+}
+
+// finding is what the checks of a simulated game tell ([engine.Checks.Report]): the first, with the stack it was told from, which the test's log shows as it is told,
+// so that a game that hangs after it doesn't lose it. What they tell after it is dropped, as the game goes on as it would unchecked.
+// Its report is safe for the clones of the game, which share it.
+type finding struct {
+	tb    testing.TB
+	mu    sync.Mutex
+	err   error
+	stack []byte
+}
+
+// report keeps the first of what the checks tell, with its stack, and logs it, the stack first.
+func (f *finding) report(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return
+	}
+	f.err, f.stack = err, debug.Stack()
+	f.tb.Logf("%s\na check of the game told: %v", bytes.TrimSuffix(f.stack, []byte("\n")), err) // the error last, which the end of the log the daily simulation's issues give keeps
+}
+
+// stoppedBy returns what stopped the play of the game variant, which stopped, if it did, as the stop says: what the checks told, as a fault of kind check, if they told of something,
+// as a panic or an error after it most likely follows from it; the stop otherwise. What the checks tell after it is called is not in what it returns.
+func (f *finding) stoppedBy(variant string, stopped *simulationFault) *simulationFault {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err == nil {
+		return stopped
+	}
+	return &simulationFault{kind: faultCheck, detail: fmt.Sprintf("playing the game %s: %v\n%s", variant, f.err, f.stack)}
 }
 
 // played runs the play of the game, and returns what stopped it: a panic, recovered and reported with its stack, or the error the play returned; nil if it went to its end.
@@ -1671,6 +1718,92 @@ func TestRecoveredStops(t *testing.T) {
 	want := []simulationFault{{kind: faultUnfinished, detail: "on turn 40"}}
 	if got := recovered(func() []simulationFault { return want }); !slices.Equal(got, want) {
 		t.Errorf("recovered(a simulation with faults) = %+v, want %+v", got, want)
+	}
+}
+
+// TestFindingKeepsTheFirst checks what is kept of what a simulated game's checks tell ([engine.Checks.Report], #248): the first, with the stack of the function that told it,
+// logged as it is told, the report after the stack, so that a game that hangs after it doesn't lose it from the end of its log; and not what they tell after it, as the game goes on as it would unchecked.
+func TestFindingKeepsTheFirst(t *testing.T) {
+	t.Parallel()
+
+	log := &loggingTB{TB: t}
+	told := &finding{tb: log}
+	tellStale := func() { told.report(errors.New("a stale table")) }
+	tellStale()
+	told.report(errors.New("a second stale table"))
+
+	got := told.stoppedBy("alone", nil)
+	if got == nil || got.kind != faultCheck || !strings.Contains(got.detail, "a stale table") || strings.Contains(got.detail, "a second") || !strings.Contains(got.detail, "TestFindingKeepsTheFirst") {
+		t.Errorf("stoppedBy(alone, nil) after two reports = %+v, want a fault of kind %q of the first, with the stack of TestFindingKeepsTheFirst", got, faultCheck)
+	}
+	if len(log.logs) != 1 || !strings.Contains(log.logs[0], "TestFindingKeepsTheFirst") || !strings.HasSuffix(log.logs[0], "a check of the game told: a stale table") {
+		t.Errorf("logged %q, want the first report alone, with its stack, the report last", log.logs)
+	}
+}
+
+// loggingTB keeps what is logged to it.
+type loggingTB struct {
+	testing.TB
+
+	logs []string
+}
+
+func (l *loggingTB) Logf(format string, args ...any) {
+	l.logs = append(l.logs, fmt.Sprintf(format, args...))
+}
+
+// TestFindingStopsThePlay checks what stopped the play of a simulated game (#248): what its checks told during it, if they told of something, rather than a panic or an error after it,
+// which most likely follows from it; the panic or error otherwise, and nothing for a play that went to its end with nothing told.
+func TestFindingStopsThePlay(t *testing.T) {
+	t.Parallel()
+
+	stopped := &simulationFault{kind: faultError, detail: "playing the game alone: the game neither ended nor let a player act"}
+	for _, test := range []struct {
+		name     string
+		told     bool
+		stopped  *simulationFault
+		wantKind string // "" for nothing
+	}{
+		{name: "nothing"},
+		{name: "stopped", stopped: stopped, wantKind: faultError},
+		{name: "told", told: true, wantKind: faultCheck},
+		{name: "told_then_stopped", told: true, stopped: stopped, wantKind: faultCheck},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			told := &finding{tb: t}
+			if test.told {
+				told.report(errors.New("a stale table"))
+			}
+			got := told.stoppedBy("alone", test.stopped)
+			var kind string
+			if got != nil {
+				kind = got.kind
+			}
+			if kind != test.wantKind {
+				t.Errorf("stoppedBy(alone, %+v) = %+v, want kind %q (\"\" for none)", test.stopped, got, test.wantKind)
+			}
+		})
+	}
+}
+
+// TestCheckedPlayStopsOnWhatTheChecksTell checks that a simulated game is played with the cards' data checked and one read in checkEvery from each cache and fast path,
+// and that what its checks tell during the play is its fault, of kind check, so that the daily simulation reports it (#248, #261).
+func TestCheckedPlayStopsOnWhatTheChecksTell(t *testing.T) {
+	t.Parallel()
+
+	var given engine.Checks
+	got := checkedPlay(t, "alone", simulationCheckEvery, func(checks engine.Checks) error {
+		given = checks
+		checks.Report(errors.New("a stale table"))
+		return nil
+	})
+	if !given.Cards || given.RecomputeEvery != simulationCheckEvery || given.Replay {
+		t.Errorf("checkedPlay(every %d) played with %+v, want the cards and one read in %d checked", simulationCheckEvery, given, simulationCheckEvery)
+	}
+	if got == nil || got.kind != faultCheck || !strings.Contains(got.detail, "a stale table") {
+		t.Errorf("checkedPlay(a play whose checks tell of a stale table) = %+v, want a fault of kind %q", got, faultCheck)
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// The titles of the faults of testdata/failures.json, recorded from `go test -json` on a test that fails as TestSimulatedGames does:
+// The titles of the faults of testdata/failures.json, recorded from `go test -json` on a test whose seeds fail as simulated games can:
 // seeds 3 and 7 panic on the same line but for the object and the powers, 5 diverges, 9 is unfinished, 12 stops on a fatal error of its setup, and 13 is unfinished and diverges.
 const (
 	panicTitle      = "Simulated game: panic: playing the game alone: the cached characteristics of object N (Serra Angel) are {power:N}, want {power:N}"
