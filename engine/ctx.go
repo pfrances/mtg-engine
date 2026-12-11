@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -163,7 +164,7 @@ var _ model.Ctx = (*resolution)(nil)
 
 // end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
 func (r *resolution) end() {
-	r.g = &Game{cards: []card{{entry: &entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
+	r.g = &Game{cards: []card{{entry: &cardtext.Entry{}}}, objects: make([]object, 1), chooser: DefaultChooser{}}
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
@@ -280,7 +281,7 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 	if token.Check() != nil {
 		return nil
 	}
-	def := newEntry(token)
+	def := cardtext.Compile(token)
 	var created []ObjectID
 	r.g.beginSimultaneous()
 	for range max(n, 0) {

@@ -5,6 +5,7 @@ import (
 	"math/bits"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -37,8 +38,8 @@ func (g *Game) rulesEffects() iter.Seq[rulesEffect] {
 			at := g.objects[p.id].timestamp
 			for i := range p.abilities {
 				h := &p.abilities[i]
-				if s, ok := h.def.(*staticDef); ok && s.zones.Has(zoneBattlefield) && len(s.rules) > 0 &&
-					!yield(rulesEffect{ref: ruleRef{origin: originStatic, source: p.id, key: h.key}, you: g.controller(p.id), stamp: staticStamp(at, h.grantedAt, false), mods: s.rules}) {
+				if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(zoneBattlefield) && len(s.Rules) > 0 &&
+					!yield(rulesEffect{ref: ruleRef{origin: originStatic, source: p.id, key: h.Key}, you: g.controller(p.id), stamp: staticStamp(at, h.GrantedAt, false), mods: s.Rules}) {
 					return
 				}
 			}
@@ -112,7 +113,7 @@ func (g *Game) lazyObject(id ObjectID) lazyObject { return lazyObject{g: g, id: 
 func builtObject(o model.Object) lazyObject { return lazyObject{id: o.ID, obj: o, built: true} }
 
 // covers reports whether the scope of a rule, as the view of the rule's source reads it, covers the object (611.2c, third sentence; 611.3a): every object for a nil scope,
-// the objects of a [model.TheseObjects], and for a [model.Matching] the objects in its zones ([zonesOf]) that match its filter, seen from the source of the view, for its "you".
+// the objects of a [model.TheseObjects], and for a [model.Matching] the objects in its zones ([cardtext.ZonesOf]) that match its filter, seen from the source of the view, for its "you".
 func (l *lazyObject) covers(v *view, scope model.Scope) bool {
 	switch s := scope.(type) {
 	case nil:
@@ -120,7 +121,7 @@ func (l *lazyObject) covers(v *view, scope model.Scope) bool {
 	case model.TheseObjects:
 		return slices.Contains(s, l.id)
 	case model.Matching:
-		if !zonesOf(s).Has(l.zone()) {
+		if !cardtext.ZonesOf(s).Has(l.zone()) {
 			return false
 		}
 		if !l.built {

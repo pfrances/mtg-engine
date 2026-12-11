@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -13,7 +14,7 @@ type replacementOf[E model.Proposed] struct {
 	source ObjectID
 	you    PlayerID
 	// from is the resolution's effect it comes from, which may end while the events of a batch are replaced (615.3); 0 for a static ability's.
-	from effectID
+	from cardtext.EffectID
 }
 
 // inForce is a replacement effect in force (614.1) of whatever type of event, with its source and its "you" as [replacementOf] has them: [appendOf] takes those of one type.
@@ -21,7 +22,7 @@ type inForce struct {
 	effect model.ReplacementEffect
 	source ObjectID
 	you    PlayerID
-	from   effectID // as [replacementOf] has it
+	from   cardtext.EffectID // as [replacementOf] has it
 }
 
 // resolutionReplacement is a resolution's replacement effect in force (611.2, 614.1), with the objects and players whose events it watches ([model.ScopedReplacement]).
@@ -84,7 +85,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 //
 // A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:
 // under Humility, Chameleon has no "enter as a copy" to apply. Its static abilities' replacement effects that watch other objects don't apply to its own entering.
-// A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([face].watchesItself):
+// A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([cardtext.Face].WatchesItself):
 // [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
 // With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's ([Game.replacingMove]).
@@ -101,7 +102,7 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	}
 	if g.objects[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
 		rs = appendOwnOf(rs, before, id)
-	} else if g.copiable(id, st.form).watchesItself {
+	} else if g.copiable(id, st.form).WatchesItself {
 		c := g.characteristicsIn(id, st)
 		rs = appendOwn(rs, &c, st.zone, id, st.controller)
 	}
@@ -127,7 +128,7 @@ func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
 	case affected == 0:
 	case slices.Contains(before.battlefield, affected):
 		rs = appendOwnOf(rs, before, affected)
-	case g.objects[affected].zone == zoneBattlefield && g.copiable(affected, g.objects[affected].form).watchesItself:
+	case g.objects[affected].zone == zoneBattlefield && g.copiable(affected, g.objects[affected].form).WatchesItself:
 		c := g.characteristics(affected)
 		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
 	}
@@ -198,7 +199,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	}
 	b := &beforeEvent{battlefield: slices.Clone(g.battlefield)}
 	for s := range g.staticsInForce() {
-		for _, r := range s.s.replacements {
+		for _, r := range s.s.Replacements {
 			x := inForce{effect: r, source: s.holder, you: g.controller(s.holder)}
 			if r.WatchesItself() {
 				b.own = append(b.own, x)
@@ -449,7 +450,7 @@ func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model
 // an object with the characteristics, controlled by you.
 func appendOwn[E model.Proposed](rs []replacementOf[E], c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf[E] {
 	for _, s := range staticsIn(c, z) {
-		for _, r := range s.replacements {
+		for _, r := range s.Replacements {
 			if r, ok := r.(model.Replacement[E]); ok && r.This {
 				rs = append(rs, replacementOf[E]{r: r, source: id, you: you})
 			}

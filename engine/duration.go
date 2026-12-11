@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -60,7 +61,7 @@ type moment struct {
 	// turn is the number of the turn whose cleanup step it is, at momentCleanup.
 	turn int
 	// effect is the effect used, at momentUsedUp.
-	effect effectID
+	effect cardtext.EffectID
 	// objects are, at momentUsedUp, the objects the occurrence used the effect for, of the [model.TheseObjects] of its rules: an untap step uses it for the permanents of its active player (502.3).
 	// nil is the whole effect, as a spell uses it (611.2f).
 	objects []ObjectID
@@ -102,10 +103,10 @@ func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p
 func batchCloses() moment { return moment{kind: momentBatchCloses} }
 
 // usedUp is the effect e having applied to the occurrence it is for, which uses all of it (611.2f).
-func usedUp(e effectID) moment { return moment{kind: momentUsedUp, effect: e} }
+func usedUp(e cardtext.EffectID) moment { return moment{kind: momentUsedUp, effect: e} }
 
 // usedUpFor is the effect e having applied to the occurrence it is for, which uses it for the objects alone (502.3).
-func usedUpFor(e effectID, objects []ObjectID) moment {
+func usedUpFor(e cardtext.EffectID, objects []ObjectID) moment {
 	return moment{kind: momentUsedUp, effect: e, objects: objects}
 }
 
@@ -195,7 +196,7 @@ func (g *Game) endAt(m moment) {
 		case m.kind == momentUsedUp:
 			return e.id == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
 		case m.kind == momentLeftGame:
-			return e.parts.in(layerControl) && e.you == m.player // 800.4a
+			return e.parts.In(cardtext.LayerControl) && e.you == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:
 			if table == nil {
 				table = g.battlefieldLayers()
@@ -212,13 +213,13 @@ func (g *Game) endAt(m moment) {
 
 // useUpFor ends the effect for the next occurrence only that has the id, for the objects an occurrence used it for, and reports whether something is left of it:
 // it then puts what is left of it ([effect.restOf]) in its place, as a new effect with an id of its own, and the layers are told. It reports false, and changes nothing, if nothing is left, which [Game.endAt] then ends whole.
-func (g *Game) useUpFor(id effectID, used []ObjectID) bool {
+func (g *Game) useUpFor(id cardtext.EffectID, used []ObjectID) bool {
 	for i := range g.effects {
 		if e := &g.effects[i]; e.id == id && e.until.next {
 			rest, ok := e.restOf(used)
 			if ok {
 				g.effectsMade++
-				rest.id = effectID(g.effectsMade)
+				rest.id = cardtext.EffectID(g.effectsMade)
 				g.effects[i] = rest
 				g.layersChanged()
 			}

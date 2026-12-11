@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -79,7 +80,7 @@ type Game struct {
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
 	// clock is the last timestamp given ([Game.tick]).
-	clock timestamp
+	clock cardtext.Timestamp
 	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Game.keepLastKnown]): slots of a block no object points to yet,
 	// which only this game hands out, so a copy of the game starts with none of them.
 	lastKnownFree []characteristics
@@ -188,7 +189,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		format:  cfg.Format,
 		players: make([]player, n),
 		turn:    1,
-		cards:   []card{{entry: &entry{}}},
+		cards:   []card{{entry: &cardtext.Entry{}}},
 		objects: make([]object, 1),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
@@ -207,7 +208,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 
 // setUpPlayer puts player p's commanders in their command zone (903.6) and the rest of their deck in their library, which it shuffles (103.3).
 func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
-	commanders := make([]*entry, len(deck.Commanders))
+	commanders := make([]*cardtext.Entry, len(deck.Commanders))
 	for i, name := range deck.Commanders {
 		commanders[i], _ = g.catalog.lookup(name) // newGame has checked the commanders, which includes that the catalog holds them (ADR 0001)
 	}
@@ -753,12 +754,12 @@ func (g *Game) inAPNAPOrder() []PlayerID {
 
 // effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.
 type effectUse struct {
-	effect  effectID
+	effect  cardtext.EffectID
 	objects []ObjectID
 }
 
 // usedOn returns the uses with the effect used for the permanent too.
-func usedOn(used []effectUse, e effectID, id ObjectID) []effectUse {
+func usedOn(used []effectUse, e cardtext.EffectID, id ObjectID) []effectUse {
 	i := slices.IndexFunc(used, func(u effectUse) bool { return u.effect == e })
 	if i < 0 {
 		return append(used, effectUse{effect: e, objects: []ObjectID{id}})

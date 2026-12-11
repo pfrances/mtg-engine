@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -180,7 +181,7 @@ func (g *Game) recomputeSummary(cached summary) {
 }
 
 // recomputeAlone compares the characteristics of the object computed alone in the state with its row of the table computed with the whole battlefield (613.1):
-// a static ability of a permanent that reaches the object's zone, which the summary doesn't count ([face].layeredReach), leaves them different.
+// a static ability of a permanent that reaches the object's zone, which the summary doesn't count ([cardtext.Face].LayeredReach), leaves them different.
 func (g *Game) recomputeAlone(id ObjectID, st objectState, alone characteristics) {
 	if r := rowOf(g.tableIn(id, st), id); !sameCharacteristics(alone, *r.c) {
 		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) computed alone in zone %v are %+v, want %+v", errRecomputed, id, r.c.name, st.zone, alone, *r.c))
@@ -196,7 +197,7 @@ func (g *Game) recomputeTogether(id ObjectID, together characteristics) {
 }
 
 // recomputeControl compares the controller of each permanent, while the summary says no continuous effect changes one ([summary].control), with the controller layer 2
-// makes it (613.1b): a static ability that gives control the catalog doesn't count ([face].controls) leaves them different. [Game.controller] reads the former,
+// makes it (613.1b): a static ability that gives control the catalog doesn't count ([cardtext.Face].Controls) leaves them different. [Game.controller] reads the former,
 // and [Game.noteControlChanges] doesn't look for what came under another's control (302.6, 506.4); what is said names which of the two is told.
 func (g *Game) recomputeControl(what string) {
 	for _, r := range g.table(nil, g.ownState) {
@@ -209,14 +210,14 @@ func (g *Game) recomputeControl(what string) {
 
 // recomputeSources compares the possible sources of a batch's triggered abilities, which [Game.possibleSources] looks for among the permanents only where the catalog or the summary
 // counts an ability on the batch's kinds of events, with every permanent that has one functioning on the battlefield, as the layers give them (603.2, 613.1f): a static ability
-// that grants a triggered ability the catalog doesn't count ([face].grantsTriggers) leaves a permanent out.
+// that grants a triggered ability the catalog doesn't count ([cardtext.Face].GrantsTriggers) leaves a permanent out.
 func (g *Game) recomputeSources(b *batch, sources []possibleSource) {
 	for _, r := range g.table(nil, g.ownState) {
 		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.id }) {
 			continue
 		}
 		for _, h := range r.c.abilities {
-			if a, ok := h.def.(*triggeredDef); ok && a.zones.Has(zoneBattlefield) && a.t.Kinds()&b.kinds != 0 {
+			if a, ok := h.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(zoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
 				g.checks.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", errRecomputed, r.id, r.c.name))
 				return
 			}
@@ -239,13 +240,13 @@ func listedKeywords() KeywordSet {
 func abilitiesKeywords(c *characteristics) KeywordSet {
 	var s KeywordSet
 	for _, h := range c.abilities {
-		s |= keywordsOf(h.def)
+		s |= cardtext.KeywordsOf(h.Def)
 	}
 	return s
 }
 
 // sameCharacteristics reports whether two objects have the same characteristics: the same abilities, by what they do and which instance each is, which a layer that grants one
-// gives the same in every table, and their enchant abilities the same filter, a [face]'s or a layered effect's, or none.
+// gives the same in every table, and their enchant abilities the same filter, a [cardtext.Face]'s or a layered effect's, or none.
 // Every field of them is compared, the copiable values too, those of a face or of a copy effect, and the rule of the mana value.
 func sameCharacteristics(a, b characteristics) bool {
 	return slices.Equal(a.abilities, b.abilities) && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&

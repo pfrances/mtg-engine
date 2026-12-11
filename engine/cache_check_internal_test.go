@@ -1,9 +1,11 @@
 package engine
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/cards"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -152,7 +154,7 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 	var told reports
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	teferi := PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
-	g.faceUp(teferi).layeredReach = model.NewZoneSet(zoneBattlefield)
+	g.faceUp(teferi).LayeredReach = model.NewZoneSet(zoneBattlefield)
 	g.derived.generation++ // the summary is deduced again with the face as it is now
 	bears := PutInHand(g, 0, "Grizzly Bears")[0]
 	told.reset()
@@ -165,8 +167,8 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 
 // TestChecksCompareCharacteristicsReadTogether checks that the checks compare the characteristics of an object, read from the table it shares with the others leaving
 // together, with the row computed for it alone (608.2h, 800.4a) (#248): player 1's Teferi, Mage of Zhalfir reaches their graveyard, which holds
-// a Grizzly Bears card and Biotransference. Biotransference's face, told by hand that its static ability functions in the graveyard too, which model.Check refuses (113.6b),
-// as a catalog that let it through would, makes the Bears card an artifact in the table they share as player 1 leaves the game, and not in the Bears' own, which the read is told of.
+// a Grizzly Bears card and Biotransference. Biotransference's card, compiled with its static ability functioning in the graveyard too, which model.Check refuses (113.6b),
+// as a catalog that let it through would compile it, makes the Bears card an artifact in the table they share as player 1 leaves the game, and not in the Bears' own, which the read is told of.
 func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	t.Parallel()
 
@@ -175,9 +177,12 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	PutOntoBattlefield(g, 1, "Teferi, Mage of Zhalfir")
 	PutInGraveyard(g, 1, "Biotransference")
 	biotransference := g.Graveyard(1)[len(g.Graveyard(1))-1]
-	edited := g.faceUp(biotransference)
-	edited.abilities[0].def.(*staticDef).zones |= model.NewZoneSet(zoneGraveyard)
-	edited.layeredIn |= model.NewZoneSet(zoneGraveyard) // as the catalog derives it from the zones
+	forged, _ := g.catalog.Card("Biotransference")
+	forged.Abilities = slices.Clone(forged.Abilities)
+	static := forged.Abilities[0].(model.Static)
+	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
+	forged.Abilities[0] = static
+	g.cards[g.objects[biotransference].card].entry = cardtext.Compile(model.Permanent(forged))
 	SetLife(g, 1, 0)
 	told.reset()
 

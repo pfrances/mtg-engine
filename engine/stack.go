@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -258,12 +259,12 @@ func (g *Game) asPermanent(id ObjectID) zoneMove {
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
 // nil for one without one, and for a permanent spell, which has none (113.3a).
-func spellAbilityIn(c characteristics) *spellDef {
+func spellAbilityIn(c characteristics) *cardtext.SpellDef {
 	if !c.types.Has(CardTypeInstant) && !c.types.Has(CardTypeSorcery) {
 		return nil
 	}
 	for _, h := range c.abilities {
-		if a, ok := h.def.(*spellDef); ok {
+		if a, ok := h.Def.(*cardtext.SpellDef); ok {
 			return a
 		}
 	}

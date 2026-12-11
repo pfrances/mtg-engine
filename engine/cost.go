@@ -5,6 +5,7 @@ import (
 	"iter"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -75,13 +76,13 @@ func (c *costEffects) apply(mana model.ManaCost) model.ManaCost {
 // appliedEffects are the effects of resolutions whose cost effect applied to a casting (601.2f), which casting the spell uses up if they are for the next spell only ([Game.endAt]).
 // It is a value, the first four in an array and a slice past that, as [costEffects] is: a caller that lists or costs and doesn't cast allocates nothing.
 type appliedEffects struct {
-	first [4]effectID
+	first [4]cardtext.EffectID
 	n     int
-	more  []effectID
+	more  []cardtext.EffectID
 }
 
 // add gathers the effect.
-func (a *appliedEffects) add(e effectID) {
+func (a *appliedEffects) add(e cardtext.EffectID) {
 	if a.n < len(a.first) {
 		a.first[a.n] = e
 		a.n++
@@ -91,8 +92,8 @@ func (a *appliedEffects) add(e effectID) {
 }
 
 // ids returns the effects in the order added.
-func (a *appliedEffects) ids() iter.Seq[effectID] {
-	return func(yield func(effectID) bool) {
+func (a *appliedEffects) ids() iter.Seq[cardtext.EffectID] {
+	return func(yield func(cardtext.EffectID) bool) {
 		for _, e := range a.first[:a.n] {
 			if !yield(e) {
 				return

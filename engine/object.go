@@ -4,12 +4,13 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
 // card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in [Game.cards].
 type card struct {
-	entry     *entry
+	entry     *cardtext.Entry
 	owner     PlayerID // the player who owns it (108.3)
 	commander bool     // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1), which an effect creates ([Game.createToken]) and which ceases to exist anywhere but on the battlefield (704.5d).
@@ -37,12 +38,12 @@ type objectState struct {
 	controller PlayerID
 	// becomes is what the alternative cost the spell was cast for makes it ([model.AlternativeCost.Becomes]), from the time it is put on the stack,
 	// which the permanent it becomes keeps (400.7a), until the effect ends (702.103e-f); nil for none.
-	becomes *parts
+	becomes *cardtext.Parts
 	// copiedFace is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
 	// nil for a permanent that isn't a copy. The rule that made it is not an effect that is stored: the layers apply it in layer 1 to the characteristics of the object like any other,
 	// with the timestamp of the object (613.7d).
 	// TODO(707.4): a permanent that becomes a copy of another while it stays on the battlefield, with the copy effects after the first.
-	copiedFace *face
+	copiedFace *cardtext.Face
 }
 
 // castRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
@@ -99,7 +100,7 @@ type object struct {
 	enteredTurn int
 	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
-	timestamp timestamp
+	timestamp cardtext.Timestamp
 	// lastKnown is what the object was as it left its zone, its last known information (608.2h, 113.7a); nil for an object that hasn't left it, and for an ability on the stack,
 	// which has no characteristics of its own.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
@@ -149,12 +150,12 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 }
 
 // characteristics holds what an object is (109.3): the characteristics printed on its card, as modified by what applies to it.
-// Its abilities are the slice of the card's [face], which every copy of the card shares: it is read-only, so copy it before modifying it.
+// Its abilities are the slice of the card's [cardtext.Face], which every copy of the card shares: it is read-only, so copy it before modifying it.
 // They are every ability it has (113.1a), static ones included: one that removes them all leaves none (613.1f), and the effects of its static abilities exist only while it has them (604.2).
 type characteristics struct {
 	// values are the copiable values the object starts from: those of the face that is up (613.1, 712.6), then copy effects (613.2a) and the back face of a face-down one (708.2) would replace.
 	// The layers don't touch them: what an object lost to layer 6 (613.1f) it still has copiable (707.2).
-	values *face
+	values *cardtext.Face
 	// mv is how its mana value is calculated (202.3).
 	mv         mvRule
 	name       string
@@ -162,10 +163,10 @@ type characteristics struct {
 	supertypes SupertypeSet
 	types      TypeSet
 	subtypes   model.List[string]
-	// keywords are the keyword abilities it has an instance of (702.1): a bit of the set itself, or one of its abilities ([keywordsOf]).
+	// keywords are the keyword abilities it has an instance of (702.1): a bit of the set itself, or one of its abilities ([cardtext.KeywordsOf]).
 	keywords     KeywordSet
 	restrictions RestrictionSet
-	abilities    []held
+	abilities    []cardtext.Held
 	power        int
 	toughness    int
 	// colorIndicator is the colors of its color indicator (204.2).
@@ -217,7 +218,7 @@ func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
 // alone reports whether the object's characteristics in the state are computed alone ([Game.characteristicsIn]): no static ability of a permanent applies in a layer
 // in its zone ([summary].layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (g *Game) alone(id ObjectID, st objectState) bool {
-	return !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).layeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters()
+	return !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects[id].hasKeywordCounters()
 }
 
 // rowOf returns the object's row of the table, which has one.
@@ -248,14 +249,14 @@ type derived struct {
 // is counted as what it is now, and nothing keeps a count by hand.
 type summary struct {
 	// layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield may affect,
-	// as the faces they have up give them after layer 1 (613.2) ([face].layeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
+	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
 	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Game.characteristicsIn]): only what applies to an object
 	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; [Checks.RecomputeEvery] compares it with the table.
 	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
 	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
 	layered model.ZoneSet
 	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
-	// ([face].controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
+	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
 	control bool
 	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
 	// while neither does nor layered has the battlefield, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
@@ -285,21 +286,21 @@ func (g *Game) summarize() summary {
 	var s summary
 	for i := range g.effects {
 		p := &g.effects[i].parts
-		if p.grantsStatics {
+		if p.GrantsStatics {
 			s.layered = model.EveryZone
 		}
-		s.control = s.control || p.in(layerControl)
-		s.abilities = s.abilities || p.loses || p.grants
-		s.grantedTriggers |= p.grantsTriggers
+		s.control = s.control || p.In(cardtext.LayerControl)
+		s.abilities = s.abilities || p.Loses || p.Grants
+		s.grantedTriggers |= p.GrantsTriggers
 	}
 	for _, id := range g.battlefield {
 		f := g.faceUp(id)
-		s.layered |= f.layeredReach
-		s.control = s.control || f.controls
-		s.grantedTriggers |= f.grantsTriggers
+		s.layered |= f.LayeredReach
+		s.control = s.control || f.Controls
+		s.grantedTriggers |= f.GrantsTriggers
 		if p := g.objects[id].becomes; p != nil {
-			s.abilities = s.abilities || p.loses || p.grants
-			s.grantedTriggers |= p.grantsTriggers
+			s.abilities = s.abilities || p.Loses || p.Grants
+			s.grantedTriggers |= p.GrantsTriggers
 		}
 	}
 	return s
@@ -390,7 +391,7 @@ func (g *Game) table(others []ObjectID, stateOf func(ObjectID) objectState) []la
 // copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
 // or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
-func (g *Game) copiable(id ObjectID, form model.Form) *face {
+func (g *Game) copiable(id ObjectID, form model.Form) *cardtext.Face {
 	if o := &g.objects[id]; o.copiedFace != nil && form == o.form {
 		return o.copiedFace
 	}
@@ -399,15 +400,15 @@ func (g *Game) copiable(id ObjectID, form model.Form) *face {
 
 // faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
-func (g *Game) faceUp(id ObjectID) *face { return g.copiable(id, g.objects[id].form) }
+func (g *Game) faceUp(id ObjectID) *cardtext.Face { return g.copiable(id, g.objects[id].form) }
 
 // faceOf returns the face the card has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
-func (g *Game) faceOf(card CardID, form model.Form) *face {
+func (g *Game) faceOf(card CardID, form model.Form) *cardtext.Face {
 	e := g.cards[card].entry
-	if f, ok := e.form(form); ok {
-		return f.face
+	if f, ok := e.Form(form); ok {
+		return f.Face
 	}
-	return &e.face
+	return &e.Face
 }
 
 // mvRule is how an object's mana value is calculated (202.3).
@@ -426,7 +427,7 @@ const (
 // mvRuleOf returns how the mana value of the card is calculated in the form: its front face is the one a nonmodal double-faced card's back face
 // has the mana value of (202.3b).
 func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
-	if form == model.FormBackFace && g.cards[card].entry.layout.BackFaceTransformedOnly() {
+	if form == model.FormBackFace && g.cards[card].entry.Layout.BackFaceTransformedOnly() {
 		return mvFront // 712.6b, 712.6d
 	}
 	return mvOwn
@@ -438,7 +439,7 @@ func (g *Game) printed(id ObjectID, form model.Form) characteristics {
 }
 
 // valuesAs returns the characteristics that are the copiable values of the face (707.2), with the mana value calculated as mv says.
-func valuesAs(def *face, mv mvRule) characteristics {
+func valuesAs(def *cardtext.Face, mv mvRule) characteristics {
 	c := characteristics{
 		values:       def,
 		mv:           mv,
@@ -447,9 +448,9 @@ func valuesAs(def *face, mv mvRule) characteristics {
 		supertypes:   def.Supertypes,
 		types:        def.Types,
 		subtypes:     def.Subtypes,
-		keywords:     def.keywords,
+		keywords:     def.Keywords,
 		restrictions: def.Restrictions,
-		abilities:    def.abilities,
+		abilities:    def.Abilities,
 		power:        def.Power,
 		toughness:    def.Toughness,
 		enchant:      def.Enchant,
@@ -529,7 +530,7 @@ func (c *characteristics) totalToxic() int {
 	}
 	total := 0
 	for _, h := range c.abilities {
-		if k, ok := h.def.(*parameterizedDef); ok && k.Keyword == KeywordToxic {
+		if k, ok := h.Def.(*cardtext.ParameterizedDef); ok && k.Keyword == KeywordToxic {
 			total += k.N
 		}
 	}
@@ -541,8 +542,8 @@ func (c *characteristics) hexproofFrom(colors model.Colors) bool {
 	if !c.keywords.Has(KeywordHexproofFrom) {
 		return false
 	}
-	return slices.ContainsFunc(c.abilities, func(h held) bool {
-		k, ok := h.def.(*parameterizedDef)
+	return slices.ContainsFunc(c.abilities, func(h cardtext.Held) bool {
+		k, ok := h.Def.(*cardtext.ParameterizedDef)
 		return ok && k.Keyword == KeywordHexproofFrom && k.From&colors != 0
 	})
 }
@@ -626,9 +627,9 @@ func (g *Game) inZone(id ObjectID, z zone, p PlayerID) bool {
 }
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
-func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
+func (g *Game) newCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
 	c := card{entry: def, owner: owner, commander: commander}
-	for _, f := range def.faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
+	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
 		g.noteTriggers(&c, f)
 	}
 	g.cards = append(g.cards, c)
@@ -637,13 +638,13 @@ func (g *Game) newCard(def *entry, owner PlayerID, commander bool) CardID {
 
 // noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
 // Those an effect grants a permanent are counted by the [summary] of each generation instead.
-func (g *Game) noteTriggers(c *card, f *face) {
-	for _, h := range f.abilities {
-		a, ok := h.def.(*triggeredDef)
+func (g *Game) noteTriggers(c *card, f *cardtext.Face) {
+	for _, h := range f.Abilities {
+		a, ok := h.Def.(*cardtext.TriggeredDef)
 		if !ok {
 			continue
 		}
-		zones, kinds := a.zones, a.t.Kinds()
+		zones, kinds := a.Zones, a.Ability.Kinds()
 		c.triggerZones |= zones
 		c.triggerKinds |= kinds
 		for z := range model.Zone(len(g.triggerKinds)) {
@@ -685,7 +686,7 @@ const zoneNone zone = 0
 // createToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter
 // (111.5, 614.1). The token enters the battlefield as an object does, through [Game.move], so that the replacement effects that apply to its entering do (614.16)
 // and what triggers on it entering sees it so (603.6a). Made between [Game.beginSimultaneous] and [Game.endSimultaneous], several tokens are created at once.
-func (g *Game) createToken(def *entry, controller PlayerID) ObjectID {
+func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.cards[c].token = true
 	g.objects = append(g.objects, object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.tick()})

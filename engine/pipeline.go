@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strings"
 
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -140,11 +141,11 @@ const (
 // ruleRef names a rule in force, of any kind: who holds it, and which of the rules of that kind its source has it is.
 type ruleRef struct {
 	origin origin
-	source ObjectID   // the card or the permanent it is on, or what created it; 0 for the rules
-	effect effectID   // the id of the continuous effect it is in
-	key    abilityKey // the static ability it is of, which its permanent has (113.2c): two of them that hold the same rule hold two
-	index  int        // its place among the rules of its kind its source has, in the static ability for a permanent
-	form   model.Form // for the card's own, the form it counts for: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
+	source ObjectID            // the card or the permanent it is on, or what created it; 0 for the rules
+	effect cardtext.EffectID   // the id of the continuous effect it is in
+	key    cardtext.AbilityKey // the static ability it is of, which its permanent has (113.2c): two of them that hold the same rule hold two
+	index  int                 // its place among the rules of its kind its source has, in the static ability for a permanent
+	form   model.Form          // for the card's own, the form it counts for: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
 
 // ofOtherFace reports whether the rule is a card's own, of a face other than the form as the card is cast in (712.8c).
@@ -255,7 +256,7 @@ func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
 	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
 	// (the check of [model.OracleCard]); lifting that limit must make the way name the cost by more than its kind.
 	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Kind() == way.AlternativeCost }); way.AlternativeCost != 0 && i >= 0 {
-		st.becomes = def.becomes[i]
+		st.becomes = def.Becomes[i]
 	}
 	return st
 }
@@ -285,8 +286,8 @@ func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 		addHeldRules(&in, g.viewValue(id, p), ruleRef{origin: originOwn, source: id, form: form}, &g.copiable(id, form).Own) // its "you" is who would cast it (109.5)
 	}
 	addOwn(model.FormNormal)
-	for _, f := range g.cards[g.objects[id].card].entry.forms {
-		addOwn(f.form)
+	for _, f := range g.cards[g.objects[id].card].entry.Forms {
+		addOwn(f.Form)
 	}
 	card := g.lazyObject(id)
 	shared := cc.shared
@@ -407,13 +408,13 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 func (g *Game) formsFrom(id ObjectID) []model.Form {
 	e := g.cards[g.objects[id].card].entry
 	var forms []model.Form
-	if e.layout.CastAsItself() {
+	if e.Layout.CastAsItself() {
 		forms = append(forms, model.FormNormal)
 	}
-	for _, f := range e.forms {
-		castTransformedOnly := f.form == model.FormBackFace && e.layout.BackFaceTransformedOnly() // 712.8a
-		if !castTransformedOnly && (f.form != model.FormFused || g.objects[id].zone == zoneHand) {
-			forms = append(forms, f.form)
+	for _, f := range e.Forms {
+		castTransformedOnly := f.Form == model.FormBackFace && e.Layout.BackFaceTransformedOnly() // 712.8a
+		if !castTransformedOnly && (f.Form != model.FormFused || g.objects[id].zone == zoneHand) {
+			forms = append(forms, f.Form)
 		}
 	}
 	return forms
@@ -433,7 +434,7 @@ func (g *Game) spellForms(cc *castCtx) []model.Form {
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (g *Game) transformedForms(cc *castCtx) []model.Form {
 	e := g.cards[g.objects[cc.id].card].entry
-	if !e.layout.BackFaceTransformedOnly() || g.castAs(cc, CastWay{Form: model.FormBackFace}).types.Has(CardTypeLand) {
+	if !e.Layout.BackFaceTransformedOnly() || g.castAs(cc, CastWay{Form: model.FormBackFace}).types.Has(CardTypeLand) {
 		return nil
 	}
 	return []model.Form{model.FormBackFace}
@@ -529,7 +530,7 @@ func timing(c model.Casting, asThoughFlash bool) bool {
 
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
-func asThoughFlash(p PlayerID, cand candidate, def *face, c model.Casting, flash []rule[model.AsThoughFlash]) bool {
+func asThoughFlash(p PlayerID, cand candidate, def *cardtext.Face, c model.Casting, flash []rule[model.AsThoughFlash]) bool {
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
@@ -810,10 +811,10 @@ func (g *Game) costToCast(cc *castCtx, cand candidate) (Cost, appliedEffects) {
 	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
 	base = totalCostEffects(in, c, base)
 	base.Mana = leavingX(base.Mana, cand.x)
-	total := def.additional // with its X life, if it has one, which the cost's life adds to
+	total := def.Additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
-		total.Life = Fixed(total.Life.withX(0) + base.Life)
+		total.Life = Fixed(total.Life.WithX(0) + base.Life)
 	}
 	return total, fromResolutions
 }

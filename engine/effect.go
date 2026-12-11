@@ -1,38 +1,18 @@
 package engine
 
 import (
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// amountKind is how an [Amount] is worked out.
-type amountKind int
-
-const (
-	// amountFixed is a number given; it is the zero value, so that the zero Amount is the number 0.
-	amountFixed amountKind = iota
-	// amountX is the value of X announced for the spell (107.3a).
-	amountX
-)
-
 // Amount is a number a cost uses (107.1), worked out as the cost is paid; its zero value is the number 0.
-type Amount struct {
-	kind amountKind
-	n    int // a fixed amount's number
-}
+type Amount = cardtext.Amount
 
 // Fixed returns the amount n, the same each time.
-func Fixed(n int) Amount { return Amount{kind: amountFixed, n: n} }
+func Fixed(n int) Amount { return cardtext.Fixed(n) }
 
 // ValueOfX returns the value announced for X (107.3a).
-func ValueOfX() Amount { return Amount{kind: amountX} }
-
-// withX returns the number the amount is with the value x announced for X (107.3a).
-func (a Amount) withX(x int) int {
-	if a.kind == amountX {
-		return x
-	}
-	return a.n
-}
+func ValueOfX() Amount { return cardtext.ValueOfX() }
 
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
