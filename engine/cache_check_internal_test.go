@@ -162,3 +162,30 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 		t.Errorf("reading the Bears in hand under Teferi, as its reach isn't counted, told %v, want the characteristics computed alone told, and nothing else", told.all())
 	}
 }
+
+// TestChecksCompareCharacteristicsReadTogether checks that the checks compare the characteristics of an object, read from the table it shares with the others leaving
+// together, with the row computed for it alone (608.2h, 800.4a) (#248): player 1's Teferi, Mage of Zhalfir reaches their graveyard, which holds
+// a Grizzly Bears card and Biotransference. Biotransference's face, told by hand that its static ability functions in the graveyard too, which model.Check refuses (113.6b),
+// as a catalog that let it through would, makes the Bears card an artifact in the table they share as player 1 leaves the game, and not in the Bears' own, which the read is told of.
+func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
+	t.Parallel()
+
+	var told reports
+	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add}) // player 1's Grizzly Bears card is in their graveyard
+	PutOntoBattlefield(g, 1, "Teferi, Mage of Zhalfir")
+	PutInGraveyard(g, 1, "Biotransference")
+	biotransference := g.Graveyard(1)[len(g.Graveyard(1))-1]
+	edited := g.faceUp(biotransference)
+	edited.abilities[0].def.(*staticDef).zones |= model.NewZoneSet(zoneGraveyard)
+	edited.layeredIn |= model.NewZoneSet(zoneGraveyard) // as the catalog derives it from the zones
+	SetLife(g, 1, 0)
+	told.reset()
+
+	PerformStateBasedActions(g)
+	if !g.HasLost(1) {
+		t.Fatalf("HasLost(1) at 0 life = false, want true")
+	}
+	if !told.recomputed() {
+		t.Errorf("player 1 leaving the game with Biotransference functioning in their graveyard told %v, want the Bears card read together told, and nothing else", told.all())
+	}
+}
