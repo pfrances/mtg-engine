@@ -62,6 +62,9 @@ func (*staticDef) isAbilityDef()        {}
 func (*spellDef) isAbilityDef()         {}
 func (*parameterizedDef) isAbilityDef() {}
 
+// effectID names a continuous effect a resolution created (611.2), for what refers to it: an ability it grants ([abilityKey].effect), or a permission it holds.
+type effectID int
+
 // abilityKey identifies an instance of an ability (113.2c, 607.5): an object may have the same ability twice, printed and granted, or granted by two sources, each an ability of its own.
 // It is comparable, and the same for the same instance in every table of the layers; an index in an object's list of abilities isn't, as the list changes with the face
 // that is up (607.1b) and with what grants abilities (613.7e).
@@ -76,6 +79,9 @@ type abilityKey struct {
 	// mod is the place of the grant among the modifications of the effect that grants it (607.5); 0 for one printed.
 	mod int
 }
+
+// timestamp is a place in the game's one order of timestamps (613.7). 0 is earlier than every timestamp given: the grant of a printed ability ([held].grantedAt).
+type timestamp int
 
 // held is an ability an object has: what it does, and which instance it is. Every reader of an object's abilities iterates a list of them, the characteristics' (113.1a).
 type held struct {

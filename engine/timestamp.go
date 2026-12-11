@@ -2,13 +2,9 @@ package engine
 
 import "cmp"
 
-// timestamp is a place in the game's one order of timestamps (613.7), which [Game.tick] gives: an object receives one as it enters a zone (613.7d)
+// tick returns a new timestamp, later than every one given before: the one clock of the game. An object receives one as it enters a zone (613.7d)
 // and a new one as it becomes attached (613.7e) or transforms (613.7g) ([Game.restamp]), and will as it turns face up or face down (613.7f) once face-down exists (#125);
-// a counter as it is put on an object (613.7c); a continuous effect as a resolution creates it (613.7b). 0 is earlier than every timestamp given:
-// the grant of a printed ability ([held].grantedAt).
-type timestamp int
-
-// tick returns a new timestamp, later than every one given before: the one clock of the game.
+// a counter as it is put on an object (613.7c); a continuous effect as a resolution creates it (613.7b).
 func (g *Game) tick() timestamp {
 	g.clock++
 	return g.clock
