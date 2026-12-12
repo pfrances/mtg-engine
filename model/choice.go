@@ -87,4 +87,8 @@ const (
 	// ActionOrderTimestamps is ordering the objects a player controls, or owns if they have no controller, that receive a timestamp at the same time (613.7m):
 	// the options are the objects, which receive their timestamps in the order chosen, the first one the earliest.
 	ActionOrderTimestamps
+	// ActionPreventDamage is choosing which damage a prevention shield prevents (615.7), when damage from two or more sources is dealt at once to what it is around and
+	// is more than what is left of it: each option is one damage, an object that is its source with a number that is its amount, and each damage chosen is 1 of it prevented,
+	// so that the choice is as many as what is left of the shield, an option chosen no more times than its amount.
+	ActionPreventDamage
 )

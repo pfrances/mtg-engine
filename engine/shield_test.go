@@ -91,6 +91,172 @@ func TestRule615_7_TheShieldCountsOnlyTheDamageDealtAtOnce(t *testing.T) {
 	}
 }
 
+// preventingDamage returns a chooser that records the choices of which damage a shield prevents, and has each prevent, from the damage of the option of each index,
+// the amount of the same index among amounts; with no amounts, it makes the default choice.
+func preventingDamage(asked *[]engine.Choice, amounts ...int) engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionPreventDamage {
+			return nil
+		}
+		*asked = append(*asked, c)
+		var chosen []int
+		for i, n := range amounts {
+			chosen = append(chosen, slices.Repeat([]int{i}, n)...)
+		}
+		return chosen
+	}}
+}
+
+// shieldedGiantBlockedByRatsAndAGiant has player 0 cast Shieldmate's Blessing at their Hill Giant, which attacks player 1, who blocks it with Typhoid Rats (1, deathtouch)
+// and a Hill Giant (3), and returns the game once combat damage is dealt, with the Giant of player 0: it is dealt 4 at once, more than the shield prevents.
+func shieldedGiantBlockedByRatsAndAGiant(t *testing.T, chooser engine.Chooser) (*engine.Game, engine.ObjectID) {
+	t.Helper()
+
+	g := newThreePlayerGame(t, chooser)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	blocker := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	castShieldmatesBlessing(t, g, engine.TargetObject(giant))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: giant}, engine.Block{Blocker: blocker, Attacker: giant})
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	return g, giant
+}
+
+// shieldedPlayerAttackedByBears has player 0 cast Shieldmate's Blessing at themselves on player 1's turn, and player 1 attack them with Grizzly Bears (2)
+// and the other creature (2 or less), declared in that order. It returns the game once combat damage is dealt.
+func shieldedPlayerAttackedByBears(t *testing.T, chooser engine.Chooser, other string) *engine.Game {
+	t.Helper()
+
+	g := newThreePlayerGame(t, chooser)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	second := engine.PutOntoBattlefield(g, 1, other)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: second, Defender: 0})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	return g
+}
+
+// TestRule615_7_TheShieldedControllerChoosesWhichDamageTheShieldPrevents checks 615.7, 616.1, 702.2b: player 0's Hill Giant, shielded for 3, is blocked by Typhoid Rats
+// (1 damage, deathtouch) and a Hill Giant (3 damage), which would deal it 4 at once. Player 0 chooses which damage the shield prevents: the Rats' 1 and 2 of the Giant's
+// leaves 1 damage, which the Giant survives; the Giant's 3 leaves the Rats' deathtouch damage, which destroys it.
+func TestRule615_7_TheShieldedControllerChoosesWhichDamageTheShieldPrevents(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		amounts []int // the Rats', then the Giant's
+		lives   bool
+	}{
+		{name: "the_rats_and_part_of_the_giants", amounts: []int{1, 2}, lives: true},
+		{name: "all_the_giants", amounts: []int{0, 3}, lives: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []engine.Choice
+			g, giant := shieldedGiantBlockedByRatsAndAGiant(t, preventingDamage(&asked, tt.amounts...))
+
+			if len(asked) != 1 || asked[0].Player != 0 || asked[0].Object != giant || asked[0].Least != 3 || asked[0].Most != 3 || !asked[0].MoreThanOnce {
+				t.Fatalf("choices asked = %+v, want one for player 0 about their Giant, of 3 damage, an option chosen more than once", asked)
+			}
+			if got := []int{asked[0].Options[0].Number, asked[0].Options[1].Number}; !slices.Equal(got, []int{1, 3}) {
+				t.Errorf("amounts of the options = %v, want [1 3]: the Rats' damage, the Giant's", got)
+			}
+			if got := controls(g, 0, giant); got != tt.lives {
+				t.Errorf("Hill Giant on the battlefield = %v, want %v", got, tt.lives)
+			}
+			if got := g.Damage(giant); tt.lives && got != 1 {
+				t.Errorf("Damage(Hill Giant) = %d, want 1", got)
+			}
+		})
+	}
+}
+
+// TestRule615_7_TheShieldedPlayerChoosesWhichDamageTheShieldPrevents checks 615.7, 702.15b: player 0, shielded for 3, is attacked by Grizzly Bears (2) and Vampire Nighthawk
+// (2, lifelink), which would deal 4 at once. Without a choice, the shield prevents the Bears' damage and 1 of the Nighthawk's, which gains player 1 1 life; player 0
+// choosing to prevent the Nighthawk's damage and 1 of the Bears' denies it.
+func TestRule615_7_TheShieldedPlayerChoosesWhichDamageTheShieldPrevents(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		amounts []int // the Bears', then the Nighthawk's
+		gained  int
+	}{
+		{name: "default", gained: 1},
+		{name: "the_nighthawks", amounts: []int{1, 2}, gained: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []engine.Choice
+			g := shieldedPlayerAttackedByBears(t, preventingDamage(&asked, tt.amounts...), "Vampire Nighthawk")
+
+			if len(asked) != 1 || asked[0].Player != 0 || asked[0].Object != 0 {
+				t.Fatalf("choices asked = %+v, want one for player 0 about themself", asked)
+			}
+			if got, want := [2]int{g.Life(0), g.Life(1)}, [2]int{40 - 1, 40 + tt.gained}; got != want {
+				t.Errorf("Life(0), Life(1) = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// TestRule615_7_NoChoiceIsAskedWhenTheShieldCoversTheDamage checks 615.7: a shield of 3 asks nothing for 2 damage and 1 dealt at once, which it prevents whole.
+func TestRule615_7_NoChoiceIsAskedWhenTheShieldCoversTheDamage(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := shieldedPlayerAttackedByBears(t, preventingDamage(&asked), "Typhoid Rats")
+
+	if got := g.Life(0); len(asked) != 0 || got != 40 {
+		t.Errorf("choices asked = %+v, Life(0) = %d, want none and 40: the shield prevents the 3 damage", asked, got)
+	}
+}
+
+// TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource checks 615.7: the damage of one source dealt at once, exceeding the shield, leaves nothing to choose between.
+func TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, preventingDamage(&asked))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Life(0); len(asked) != 0 || got != 40 {
+		t.Errorf("choices asked = %+v, Life(0) = %d, want none and 40", asked, got)
+	}
+}
+
+// TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault checks 615.7: the Rats' 1 damage can't be prevented 3 times, so the answer is illegal and
+// the default one is made, the Rats' 1 and 2 of the Giant's: the Giant is dealt 1 damage and survives.
+func TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g, giant := shieldedGiantBlockedByRatsAndAGiant(t, preventingDamage(&asked, 3))
+
+	if got := g.Damage(giant); !controls(g, 0, giant) || got != 1 {
+		t.Errorf("Hill Giant on the battlefield = %v with %d damage, want there with 1", controls(g, 0, giant), got)
+	}
+}
+
 // TestRule616_1e_ThePlayerOrdersTheShieldAndTheDoubling checks 616.1, 616.1e, 615.7, 616.1f: on player 1's turn, player 0 casts Shieldmate's Blessing at themselves,
 // and player 1's Twinflame Tyrant (3/5) attacks them. Player 0 chooses the order of the two effects: the shield first prevents the 3 damage, and there is nothing to double;
 // the doubling first makes it 6, of which the shield prevents 3.

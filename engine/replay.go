@@ -212,12 +212,25 @@ func (g *Game) Answer(chosen []int) error {
 }
 
 // legalAnswer reports whether the options of the indexes can be chosen: [Choice.legal], and for a rule that depends on the game, which a choice alone can't tell,
-// the division of combat damage (702.19b).
+// the division of combat damage (702.19b), and the damage a shield prevents, no more of one than its amount (615.7).
 func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 	if !c.legal(chosen) {
 		return false
 	}
+	if c.Purpose.Action == model.ActionPreventDamage {
+		return legalPrevention(c, chosen)
+	}
 	return c.Purpose.Action != model.ActionAssignDamage || g.legalDivision(c, chosen)
+}
+
+// legalPrevention reports whether the options of the indexes, the damage a shield prevents, prevent no more of a damage than its amount (615.7).
+func legalPrevention(c *Choice, chosen []int) bool {
+	for i, o := range c.Options {
+		if timesChosen(chosen, i) > o.Number {
+			return false
+		}
+	}
+	return true
 }
 
 // redo does the acts of the journal again, with the answers given, in the game kept.
