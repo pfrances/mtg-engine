@@ -9,7 +9,7 @@ import (
 // Choice is a choice a player makes while the game does something, as opposed to the decisions the game waits on them for, which they make through the methods of [Game]
 // (what they do with priority, the declarations of attackers and blockers): as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
 // as it is put on the stack (603.3c-d), of the order of those (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
-// whether a commander goes to the command zone (903.9a), or which legendary permanent stays (704.5j).
+// whether a commander goes to the command zone (903.9a), which legendary permanent stays (704.5j), or which damage a shield prevents (615.7).
 type Choice struct {
 	Player PlayerID // who chooses
 	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the attacking creature or the commander;
@@ -76,6 +76,17 @@ func (c *Choice) is(other *Choice) bool {
 // forced reports whether there is only one way to choose, which no player is asked about.
 func (c *Choice) forced() bool {
 	return c.Most == 0 || (c.Least == len(c.Options) && !c.MoreThanOnce && (!c.Ordered || c.Least == 1)) || (c.Least == c.Most && len(c.Options) == 1)
+}
+
+// timesChosen returns how many times the option of the index is among those chosen, by index.
+func timesChosen(chosen []int, option int) int {
+	n := 0
+	for _, i := range chosen {
+		if i == option {
+			n++
+		}
+	}
+	return n
 }
 
 func objectOptions(ids []ObjectID) []Option {

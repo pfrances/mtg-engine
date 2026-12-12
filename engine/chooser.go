@@ -23,7 +23,7 @@ type DefaultChooser struct{}
 var _ Chooser = DefaultChooser{}
 
 // Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
-// no card to put on the bottom or into the graveyard when scrying or surveilling, and no mulligan; lethal damage to each blocker in turn, then the rest to the player attacked; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
+// no card to put on the bottom or into the graveyard when scrying or surveilling, and no mulligan; lethal damage to each blocker in turn, then the rest to the player attacked; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
 // and otherwise the first options, one if it may, or else as few as it must.
 func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
@@ -36,6 +36,8 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 		return nil, true // keeps the hand, which is what choosing none does
 	case c.Purpose.Action == model.ActionAssignDamage:
 		return d.assignDamage(g, c), true
+	case c.Purpose.Action == model.ActionPreventDamage:
+		return d.preventDamage(c), true
 	case c.Purpose.Action == model.ActionTarget && c.Most == 1 && len(c.Options) > 1 && c.Options[0] == (Option{Kind: OptionKindPlayer, Player: c.Player}):
 		return []int{1}, true
 	}
@@ -56,6 +58,15 @@ func (DefaultChooser) assignDamage(g *Game, c Choice) []int {
 			n = min(n, g.lethalDamage(c.Object, o.Object))
 		}
 		chosen = append(chosen, slices.Repeat([]int{i}, n)...)
+	}
+	return chosen
+}
+
+// preventDamage has the shield prevent each damage in turn, the options in order, as much of it as the shield has left.
+func (DefaultChooser) preventDamage(c Choice) []int {
+	var chosen []int
+	for i, o := range c.Options {
+		chosen = append(chosen, slices.Repeat([]int{i}, min(o.Number, c.Most-len(chosen)))...)
 	}
 	return chosen
 }
