@@ -14,7 +14,7 @@ import (
 // So a game keeps itself as it was some acts ago, the acts since and the answers. An act is what a player does through a method of [Game] that changes it, and all that follows until the game waits for a player:
 // nothing the engine does is outside one, so that there is no list to keep of what can ask for a choice.
 // A game that waits for a choice stops the act where it is, by unwinding it, and stays as it is there to be looked at; answering it does the acts again from the game kept.
-// What was in progress as the act was unwound, such as a batch of events, is so never gone on with.
+// What was in progress as the act was unwound, such as a batch of events, is so never gone on with: closing a batch does nothing while the act is unwound.
 
 // ErrNoChoice is returned when a choice is answered that the game doesn't wait for, or can't go on from: see [Game.SetUnreplayable].
 var ErrNoChoice = errors.New("no choice to answer")
@@ -96,16 +96,21 @@ func (d *driver) run(g *Game, do act) error {
 		d.acting = false
 		if d.stopping {
 			d.stopping = false
-			_ = recover() // from what stop panics with
+			if r := recover(); r != unwinding { // only what stop panics with: anything else is a failure
+				panic(r) //nolint:forbidigo // raises again what isn't stop's
+			}
 		}
 	}()
 	return do(g)
 }
 
+// unwinding is what stop panics with, and run recovers alone.
+const unwinding = "unwinding an act"
+
 // stop unwinds the act being done, which run ends.
 func (d *driver) stop() {
 	d.stopping = true
-	panic("unwinding an act") //nolint:forbidigo // not a failure: run recovers it, and nothing else unwinds code of the cards that waits for a choice
+	panic(unwinding) //nolint:forbidigo // not a failure: run recovers it, and nothing else unwinds code of the cards that waits for a choice
 }
 
 // act does the act: every exported method that changes the game does what it does through it.
