@@ -12,10 +12,10 @@ import (
 // that no timing restriction applies, and that none is passed after it. The choices the sequence needs aren't given beforehand, as the player's act gives them:
 // the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734).
 // Casting a copy of a card (707.12) goes through the same sequence in this mode: the copy is created in the zone the card is in ([Game.copyCard]) and cast from there, as the card would be.
-// TODO(707.10c): "You may choose new targets" for a copy of a spell, which is the copy of a spell on the stack and not a card; the copy of a card has its targets chosen as it is cast (601.2c).
-// TODO(707.12a): an effect that creates several copies and says "may cast" has the player choose for each one whether to cast it; the effects written so far make one.
-// TODO(707.13, 707.14): the copy of a card defined by name, or as it last existed in a graveyard (Garth One-Eye, Magar of the Magic Strings).
-// TODO(707.10): the copy of a card that another player owns is owned by that player here, and not by the player who casts it, as the copy of a spell is.
+// TODO(#125, 707.10c): "You may choose new targets" for a copy of a spell, which is the copy of a spell on the stack and not a card; the copy of a card has its targets chosen as it is cast (601.2c).
+// TODO(#125, 707.12a): an effect that creates several copies and says "may cast" has the player choose for each one whether to cast it; the effects written so far make one.
+// TODO(#125, 707.13, 707.14): the copy of a card defined by name, or as it last existed in a graveyard (Garth One-Eye, Magar of the Magic Strings).
+// TODO(#125, 707.10): the copy of a card that another player owns is owned by that player here, and not by the player who casts it, as the copy of a spell is.
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {

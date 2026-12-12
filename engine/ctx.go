@@ -235,7 +235,7 @@ func first[T any](s []T) (e T, ok bool) {
 
 // whoChooses returns the player who makes a choice required of the player: for one who has left the game, the next opponent of the controller in turn order,
 // or else the controller (800.4g); ok is false if there is none.
-// TODO: let the controller choose which player does.
+// TODO(#169): let the controller choose which player does.
 func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 	switch {
 	case r.g.inGame(p):
@@ -457,7 +457,7 @@ func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.Left
 
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // ([Game.closeBatch]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
-// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it ([Game.replacements] has the TODO):
+// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [Game.replacements]):
 // the engine reads a permanent as it would exist for its own replacement effects alone, which an effect of a type, Liliana, Death's Majesty's, neither adds nor removes.
 func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID) []model.LeftZone {
 	r.g.beginSimultaneous()

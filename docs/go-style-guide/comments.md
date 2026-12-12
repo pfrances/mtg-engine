@@ -58,7 +58,7 @@ Some breaks are [godoc grammar](https://go.dev/doc/comment#syntax), so they hold
 
 ## TODO
 
-**A TODO carries the issue that tracks it:** `// TODO(#123): drop the fallback once the parser lands.` A TODO marks either work deferred because its scope is too big for here, or something unrelated spotted in passing. Both want an issue (or a PR), so both get one. A bare `// TODO:` with no reference rots and is not used. (The `MARKER(uid)` note form is godoc's; here the `uid` is the issue number.)
+**A TODO carries the issue that tracks it:** `// TODO(#123): drop the fallback once the parser lands.` A TODO marks either work deferred because its scope is too big for here, or something unrelated spotted in passing. Both want an issue (or a PR), so both get one. A bare `// TODO:` with no reference rots and is not used; `TestTodosCiteAnIssue` in `scripts` fails on one, but does not see an issue that has since closed. (The `MARKER(uid)` note form is godoc's; here the `uid` is the issue number.)
 
 ## Deprecated
 

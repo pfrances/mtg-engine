@@ -168,7 +168,7 @@ func checkAbility(a Ability, usual ZoneSet) error {
 
 // check returns why the mana ability can't be played, if it can't: it adds no mana, or its cost is more than {T} and sacrificing its permanent,
 // the only parts the engine pays for a mana ability yet.
-// TODO(#108): Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
+// TODO(#158): Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
 func (a ManaAbility) check() error {
 	if a.Kind == 0 {
 		return errors.New("a mana ability that adds no mana") // 605.1a

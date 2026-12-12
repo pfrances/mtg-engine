@@ -90,7 +90,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
 // With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's ([Game.replacingMove]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e, [resolution.PutOntoBattlefieldThatIs]), which is created once it has entered.
-// TODO(614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
+// TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
 func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	id := m.id
@@ -240,7 +240,7 @@ func replace[E model.Proposed](g *Game, r replacementProcess[E]) E {
 // The choices an effect's Modify makes as it applies (614.12a: paying life as a land enters, what a permanent enters as a copy of) are made as it applies, in the order of the events.
 // No batch reaches it with those of several players: no caller of [Game.moveAll] puts permanents onto the battlefield, the actions that put those of several players
 // move them one at a time in APNAP order ([resolution.putOntoBattlefieldUnderEach]), and no replacement of counters put chooses in Modify.
-// TODO(101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
+// TODO(#279, 101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
 func replaceAll[E model.Proposed](g *Game, rs []replacementProcess[E]) {
 	for i := range rs {
 		rs[i].next(g)
