@@ -690,6 +690,37 @@ func TestRule800_4c_PermanentsExiledAsTheEffectsThatGaveThemEndAreKnownTogether(
 	}
 }
 
+// TestRule800_4a_AStaticAbilitysControlEffectEndsAsItsPlayerLeaves checks 800.4a: player 2's Myr Galvanizer ("Other Myr creatures you control get +1/+1") is player 1's through
+// player 0's Control Magic, which entered under player 1. Player 1 loses: the effect that gives them the Galvanizer ends, so it goes back to player 2 and only Control Magic is exiled,
+// and the Darksteel Myr that left the game with them is last a 1/2, without the Galvanizer's bonus (608.2h).
+func TestRule800_4a_AStaticAbilitysControlEffectEndsAsItsPlayerLeaves(t *testing.T) {
+	t.Parallel()
+
+	for _, alone := range []bool{true, false} {
+		g := mustNewGameInMainPhase(t)
+		engine.EmptyLibrary(g, 1)
+		if !alone {
+			engine.PutInGraveyard(g, 1, "Island")
+		}
+		galvanizer := engine.PutOntoBattlefield(g, 2, "Myr Galvanizer")
+		controlMagic := engine.PutOntoBattlefieldOwnedBy(g, 0, 1, "Control Magic")
+		mustAttach(t, g, controlMagic, galvanizer)
+		myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
+		if !controls(g, 1, galvanizer) || g.Power(myr) != 1 {
+			t.Fatalf("Permanents(1) = %q, Power(Myr) = %d, want the Galvanizer player 1's and the Myr 1/2", permanentNames(g, 1), g.Power(myr))
+		}
+		engine.SetLife(g, 1, 0)
+		engine.PerformStateBasedActions(g)
+
+		if got, want := []int{g.Power(myr), g.Toughness(myr)}, []int{1, 2}; !slices.Equal(got, want) {
+			t.Errorf("alone %t: the Darksteel Myr that left the game is last %v, want %v", alone, got, want)
+		}
+		if !controls(g, 2, galvanizer) {
+			t.Errorf("alone %t: Permanents(2) = %q, Exile() = %q, want the Galvanizer back with player 2", alone, permanentNames(g, 2), names(g, g.Exile()))
+		}
+	}
+}
+
 // TestUnknownPlayerCantAct checks that a player ID no player has is refused with ErrUnknownPlayer, not a panic, by every call that takes a player to act:
 // the entry points reject invalid input (docs/adr/0001).
 func TestUnknownPlayerCantAct(t *testing.T) {
