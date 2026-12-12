@@ -58,3 +58,45 @@ func TestRule506_4c_AnAttackedPlaneswalkerThatChangedControllersIsNotAttackedWhe
 		t.Errorf("loyalty counters on Grist, the Plague Swarm = %d, want 3: it left combat, so it isn't attacked when it comes back", got)
 	}
 }
+
+// becomeAgain has an effect later than [becomeTreasure]'s give the permanent the type line it has, so that it is a creature, or a planeswalker, again.
+func becomeAgain(g *engine.Game, id engine.ObjectID, types model.TypeLine) {
+	engine.Create(g, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.SetTypes{Types: types}}})
+}
+
+// TestRule506_4_ABlockerThatStoppedBeingACreatureStaysOutOfCombatWhenItIsOneAgain checks 506.4, 510.1d: the Typhoid Rats blocking the Grizzly Bears stops being a creature, then is one
+// again before combat damage, but it left combat: it deals no combat damage, so deathtouch doesn't destroy the Grizzly Bears.
+func TestRule506_4_ABlockerThatStoppedBeingACreatureStaysOutOfCombatWhenItIsOneAgain(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: bears})
+	engine.Create(g, rats, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{rats}, Mods: []model.Mod{model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})
+	becomeAgain(g, rats, model.TypeLine{Types: model.NewTypeSet(model.CardTypeCreature)})
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears alive: the blocker left combat and dealt no combat damage", permanentNames(g, 0))
+	}
+}
+
+// TestRule506_4_AnAttackedPlaneswalkerThatStoppedBeingOneIsNotAttackedWhenItIsOneAgain checks 506.4, 506.4c, 510.1b: the Jace Beleren player 1 attacks stops being a planeswalker, then is one
+// again before combat damage, but it left combat: the Grizzly Bears deals it no combat damage.
+func TestRule506_4_AnAttackedPlaneswalkerThatStoppedBeingOneIsNotAttackedWhenItIsOneAgain(t *testing.T) {
+	t.Parallel()
+
+	g, bears, walker := attackJace(t, 5)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})
+	becomeAgain(g, walker, model.TypeLine{Types: model.NewTypeSet(model.CardTypePlaneswalker)})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 5 {
+		t.Errorf("loyalty counters on Jace Beleren = %d, want 5: it left combat, so it isn't attacked when it is a planeswalker again", got)
+	}
+}

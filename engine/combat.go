@@ -77,7 +77,7 @@ type combat struct {
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it,
 // and so it does a blocker that is still on the battlefield but was removed ([combat.removed]).
 func (c *combat) removeFromCombat(id ObjectID) {
-	if slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Blocker == id }) || slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Planeswalker == id }) {
+	if !slices.Contains(c.removed, id) && (slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Blocker == id }) || slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Planeswalker == id })) {
 		c.removed = append(c.removed, id)
 	}
 	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
@@ -86,6 +86,7 @@ func (c *combat) removeFromCombat(id ObjectID) {
 
 // removeWhatStoppedBeing removes from combat the attacking and blocking creatures that stopped being creatures, and the attacked planeswalkers that stopped being planeswalkers (506.4).
 // A permanent that is both a blocking creature and an attacked planeswalker is removed if it stops being either: 506.4d, which keeps it for the other, isn't implemented.
+// TODO(#293): keep it for the type it keeps.
 func (g *Game) removeWhatStoppedBeing() {
 	for _, a := range slices.Clone(g.combat.attacks) {
 		if !g.isCreature(a.Attacker) {
