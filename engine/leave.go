@@ -5,8 +5,8 @@ import "slices"
 // leave has player p leave the game (800.4), as soon as they lose it (104.3). Following 800.4a:
 //   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
 //     control of objects end ([leftGame]), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
-//     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, still gives them the permanent, which
-//     is exiled with what they control, where 800.4a ends that effect too (TODO(#258));
+//     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, gives nothing once they have left
+//     ([Game.modify]), so the permanent goes back too;
 //   - then every object on the stack they control that isn't a card, an ability, ceases to exist;
 //   - then every object they still control is exiled, all together: the permanents and spells they control but don't own (Hostage Taker's card, cast from exile),
 //     phased-out ones too (702.26n, [objectTable.phasedOutOf]).
