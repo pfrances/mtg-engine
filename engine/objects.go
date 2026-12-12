@@ -232,19 +232,6 @@ func (t *objectTable) arrangeTop(p PlayerID, ids []ObjectID) {
 	}
 }
 
-// phasedOutOf returns the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own left,
-// which [Game.leave] exiles (800.4a, 702.26n): those that phased out under their control and that they control by default, the player they entered the battlefield under. One that
-// phased out under another player's control, such as one a third player's Control Magic gave them and that phased out with it, isn't theirs.
-func (t *objectTable) phasedOutOf(p PlayerID) []ObjectID {
-	var ids []ObjectID
-	for _, id := range t.phasedOut {
-		if o := &t.byID[id]; o.phased.under == p && o.controller == p { // raw on purpose: a phased-out permanent is under no effect's control (702.26d)
-			ids = append(ids, id)
-		}
-	}
-	return ids
-}
-
 // phaseInAfterLeft has the permanents phased out under the control of player left, who has left the game, phase in during the untap step of player next,
 // which is the next one after left's turn would have begun (702.26n).
 func (t *objectTable) phaseInAfterLeft(left, next PlayerID) {

@@ -266,17 +266,24 @@ func (g *Game) phasedOutController(id ObjectID) PlayerID {
 // exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),
 // that a player who has left the game controls now (800.4c): the effect that gave it ended, none other gives it to a player in the game, and the player it entered the battlefield under has left.
 // 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
-// with that player until their effect ends. They are exiled together, once each is found.
+// with that player until their effect ends. A phased-out one it ends for is exiled too if it would phase in under that player (702.26n). They are exiled together, once each is found.
 func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
-	var exiled []ObjectID
+	var exiled, phasedOut []ObjectID
 	for _, c := range was {
-		if o := &g.objects.byID[c.id]; o.zone == zoneBattlefield && !o.gone && g.players[g.controller(c.id)].left {
+		switch o := &g.objects.byID[c.id]; {
+		case o.gone:
+		case o.zone == zoneBattlefield && g.players[g.controller(c.id)].left:
 			exiled = append(exiled, c.id)
+		case o.zone == zonePhasedOut && g.players[g.phasedOutController(c.id)].left: // it would phase in under the player who left (702.26n)
+			phasedOut = append(phasedOut, c.id)
 		}
 	}
-	g.knowTogether(exiled) // 608.2h
+	g.knowTogether(slices.Concat(exiled, phasedOut)) // 608.2h
 	for _, id := range exiled {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}}) // 800.4c
+	}
+	for _, id := range phasedOut {
+		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true}) // 800.4c, as [Game.leave] does
 	}
 }
 
