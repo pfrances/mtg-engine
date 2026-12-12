@@ -244,6 +244,38 @@ func TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource(t *testing.T) {
 	}
 }
 
+// TestRule101_4_TheShieldedPlayersChooseWhichDamageTheirShieldsPreventInAPNAPOrder checks 101.4, 615.7: on player 1's turn, player 0 casts Shieldmate's Blessing at
+// themselves, then at player 2, and player 1 attacks each with two creatures that deal 4 at once. The players choose in APNAP order, player 2 before player 0,
+// whatever the order of the shields.
+func TestRule101_4_TheShieldedPlayersChooseWhichDamageTheirShieldsPreventInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, preventingDamage(&asked))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	nighthawk := engine.PutOntoBattlefield(g, 1, "Vampire Nighthawk")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(2))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: nighthawk, Defender: 0},
+		engine.Attack{Attacker: giant, Defender: 2}, engine.Attack{Attacker: rats, Defender: 2})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	var got []engine.PlayerID
+	for _, c := range asked {
+		got = append(got, c.Player)
+	}
+	if want := []engine.PlayerID{2, 0}; !slices.Equal(got, want) {
+		t.Errorf("players asked which damage the shield prevents = %v, want %v", got, want)
+	}
+}
+
 // TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault checks 615.7: the Rats' 1 damage can't be prevented 3 times, so the answer is illegal and
 // the default one is made, the Rats' 1 and 2 of the Giant's: the Giant is dealt 1 damage and survives.
 func TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault(t *testing.T) {
