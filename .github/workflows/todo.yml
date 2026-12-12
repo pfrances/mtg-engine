@@ -1,0 +1,29 @@
+name: TODOs
+
+# Fails when a TODO in a Go file cites an issue that has closed (TestTodosCiteAnOpenIssue in scripts/todo_test.go, #283).
+# The test asks the tracker through gh, so `task test` skips it and this daily run does it.
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  open-issues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      MTG_CHECK_TRACKER: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Check the issues the TODOs cite
+        run: go test -run '^TestTodosCiteAnOpenIssue$' ./scripts
