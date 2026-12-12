@@ -35,7 +35,12 @@ func (g *Game) endSimultaneous() {
 // the controllers from before it, where 603.2 reads them after. TODO(#155): no catalog card reaches it.
 // The battlefield as the batch's replacement effects read it ([Game.beforeEvent]) is the batch's own: a later event reads the battlefield as it is then (614.4).
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
+//
+// It does nothing while an act is unwound ([driver.stop]): what was in progress is never gone on with, and a close could ask a choice nobody waits for.
 func (g *Game) closeBatch() {
+	if g.driver.stopping {
+		return
+	}
 	g.simultaneousDepth++
 	for len(g.events) > 0 || len(g.leftHosts) > 0 || g.unsettled {
 		g.before = nil
