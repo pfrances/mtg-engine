@@ -799,8 +799,8 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	if to == zoneBattlefield {
 		g.entersWithCounters(moved, p.Counters)
 	}
-	if to == zoneBattlefield && m.attachTo != 0 {
-		g.attach(moved, m.attachTo) // 303.4b, 701.3a; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
+	if m.attachTo != 0 {
+		g.attach(moved, m.attachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: seen, To: to}
 	if from != zoneNone {
