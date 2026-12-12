@@ -140,7 +140,7 @@ func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return ni
 // so that what one game changes in place the other doesn't see. Neither does the game its journal keeps, the other copy [Game.copyTo] makes. A three-player Commander game is cloned after each act and at each choice, in states that have every other such field hold memory:
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
-// in which a planeswalker changes controllers while the Youthful Knight attacks it the Youthful Knight attacks, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
+// in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
