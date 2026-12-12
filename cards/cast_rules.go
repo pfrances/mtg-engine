@@ -7,14 +7,6 @@ import (
 	"mtg-engine/model"
 )
 
-func mana(generic int, colors ...model.Color) model.ManaCost {
-	m := model.ManaCost{Generic: generic}
-	for _, c := range colors {
-		m.Symbols[c]++
-	}
-	return m
-}
-
 func yourOpponentCasts(v model.View, c model.Casting) bool {
 	return model.AnOpponent().Matches(v, c.Player)
 }
@@ -158,7 +150,7 @@ func teferiMageOfZhalfir() *model.OracleCard {
 
 func rout() *model.OracleCard {
 	return model.Sorcery(face("Rout", model.CopiableValues{
-		OptionalCosts: []model.OptionalCost{{Extra: mana(2), AsThoughFlash: true}},
+		OptionalCosts: []model.OptionalCost{{Extra: cost(2), AsThoughFlash: true}},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Destroy(ctx.Permanents(creature())...) })},
 		},

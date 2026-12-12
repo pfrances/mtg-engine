@@ -6,7 +6,7 @@ import "mtg-engine/model"
 
 func lunarchVeteran() *model.OracleCard {
 	veteran := model.Permanent(face("Lunarch Veteran", model.CopiableValues{
-		Own: model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: mana(1, model.ColorWhite)})}},
+		Own: model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: cost(1, model.ColorWhite)})}},
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.A(another(creatureYouControl()))), gainOneLife()).Paragraph(1),
 		},
