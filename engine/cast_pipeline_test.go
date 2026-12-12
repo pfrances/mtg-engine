@@ -241,6 +241,32 @@ func TestRule118_9_PermissionGivesARequiredAlternativeCost(t *testing.T) {
 	wantOffers(t, g, "Lashwhip Predator") // 101.2: "can't" wins
 }
 
+// TestRule601_2f_AlternativeCostAndAnAdditionalCostWithXLifeAddUp checks 601.2f, 118.9, 107.3a: Toxic Deluge ("pay X life") cast from the top of the library through
+// Bolas's Citadel, whose life replaces the mana cost: the total is 3 + X life, so X = 2 costs 5.
+func TestRule601_2f_AlternativeCostAndAnAdditionalCostWithXLifeAddUp(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
+	engine.PutOnTopOfLibrary(g, 0, "Toxic Deluge")
+	library := g.Library(0)
+	deluge := library[len(library)-1]
+	choices := engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, X: 2}
+	total, err := g.CastCost(0, deluge, choices)
+	if err != nil {
+		t.Fatalf("CastCost(Toxic Deluge, X 2) returned unexpected error: %v", err)
+	}
+	if got := total.Cost.Life.WithX(choices.X); got != 5 {
+		t.Errorf("CastCost(Toxic Deluge, X 2) life = %d, want 5", got)
+	}
+	if err := g.CastSpell(0, deluge, choices); err != nil {
+		t.Fatalf("CastSpell(Toxic Deluge, X 2) returned unexpected error: %v", err)
+	}
+	if got := g.Life(0); got != 35 {
+		t.Errorf("life after casting Toxic Deluge with X 2 = %d, want 35", got)
+	}
+}
+
 // TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost checks 118.9, 601.2f: Omniscience: an optional alternative cost from the hand, then the cost stage.
 func TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost(t *testing.T) {
 	t.Parallel()

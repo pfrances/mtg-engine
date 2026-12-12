@@ -814,7 +814,7 @@ func (g *Game) costToCast(cc *castCtx, cand candidate) (Cost, appliedEffects) {
 	total := def.Additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
-		total.Life = Fixed(total.Life.WithX(0) + base.Life)
+		total.Life = total.Life.Plus(base.Life) // 601.2f: X life, if it has it, and the life of the cost, 118.9
 	}
 	return total, fromResolutions
 }

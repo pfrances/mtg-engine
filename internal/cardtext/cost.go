@@ -62,7 +62,7 @@ const (
 // Amount is a number a cost uses (107.1), worked out as the cost is paid; its zero value is the number 0.
 type Amount struct {
 	kind amountKind
-	n    int // a fixed amount's number
+	n    int // a fixed amount's number, or what an X amount has added to it
 }
 
 // Fixed returns the amount n, the same each time.
@@ -74,7 +74,13 @@ func ValueOfX() Amount { return Amount{kind: amountX} }
 // WithX returns the number the amount is with the value x announced for X (107.3a).
 func (a Amount) WithX(x int) int {
 	if a.kind == amountX {
-		return x
+		return x + a.n
 	}
 	return a.n
+}
+
+// Plus returns the amount with n added to it: X plus n for an X amount (118.9, 601.2f: the life an alternative cost has paid, on top of X life paid as an additional cost).
+func (a Amount) Plus(n int) Amount {
+	a.n += n
+	return a
 }
