@@ -241,29 +241,52 @@ func TestRule118_9_PermissionGivesARequiredAlternativeCost(t *testing.T) {
 	wantOffers(t, g, "Lashwhip Predator") // 101.2: "can't" wins
 }
 
-// TestRule601_2f_AlternativeCostAndAnAdditionalCostWithXLifeAddUp checks 601.2f, 118.9, 107.3a: Toxic Deluge ("pay X life") cast from the top of the library through
-// Bolas's Citadel, whose life replaces the mana cost: the total is 3 + X life, so X = 2 costs 5.
+// TestRule601_2f_AlternativeCostAndAnAdditionalCostWithXLifeAddUp checks 601.2f, 118.9, 107.3a, 119.4: Toxic Deluge ("pay X life") cast from the top of the library
+// through Bolas's Citadel, whose life replaces the mana cost: the total is 3 + X life, and a player with less life can't cast it.
 func TestRule601_2f_AlternativeCostAndAnAdditionalCostWithXLifeAddUp(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
-	engine.PutOnTopOfLibrary(g, 0, "Toxic Deluge")
-	library := g.Library(0)
-	deluge := library[len(library)-1]
-	choices := engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, X: 2}
-	total, err := g.CastCost(0, deluge, choices)
-	if err != nil {
-		t.Fatalf("CastCost(Toxic Deluge, X 2) returned unexpected error: %v", err)
-	}
-	if got := total.Cost.Life.WithX(choices.X); got != 5 {
-		t.Errorf("CastCost(Toxic Deluge, X 2) life = %d, want 5", got)
-	}
-	if err := g.CastSpell(0, deluge, choices); err != nil {
-		t.Fatalf("CastSpell(Toxic Deluge, X 2) returned unexpected error: %v", err)
-	}
-	if got := g.Life(0); got != 35 {
-		t.Errorf("life after casting Toxic Deluge with X 2 = %d, want 35", got)
+	for _, tc := range []struct {
+		name     string
+		x, life  int
+		wantLife int // the life paid; the cast is refused if the player has less
+	}{
+		{name: "X 0", x: 0, life: 40, wantLife: 3},
+		{name: "X 2", x: 2, life: 40, wantLife: 5},
+		{name: "exactly enough", x: 2, life: 5, wantLife: 5},
+		{name: "one short", x: 2, life: 4, wantLife: 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
+			engine.PutOnTopOfLibrary(g, 0, "Toxic Deluge")
+			library := g.Library(0)
+			deluge := library[len(library)-1]
+			engine.SetLife(g, 0, tc.life)
+			choices := engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, X: tc.x}
+			total, err := g.CastCost(0, deluge, choices)
+			if err != nil {
+				t.Fatalf("CastCost(Toxic Deluge, X %d) returned unexpected error: %v", tc.x, err)
+			}
+			if got := total.Cost.Life.WithX(tc.x); got != tc.wantLife {
+				t.Errorf("CastCost(Toxic Deluge, X %d) life = %d, want %d", tc.x, got, tc.wantLife)
+			}
+			err = g.CastSpell(0, deluge, choices)
+			if tc.life < tc.wantLife {
+				if !errors.Is(err, engine.ErrNotEnoughLife) {
+					t.Errorf("CastSpell(Toxic Deluge, X %d) with %d life error = %v, want %v", tc.x, tc.life, err, engine.ErrNotEnoughLife)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("CastSpell(Toxic Deluge, X %d) returned unexpected error: %v", tc.x, err)
+			}
+			if got := g.Life(0); got != tc.life-tc.wantLife {
+				t.Errorf("life after casting Toxic Deluge with X %d = %d, want %d", tc.x, got, tc.life-tc.wantLife)
+			}
+		})
 	}
 }
 
