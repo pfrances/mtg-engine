@@ -100,3 +100,48 @@ func TestRule506_4_AnAttackedPlaneswalkerThatStoppedBeingOneIsNotAttackedWhenItI
 		t.Errorf("loyalty counters on Jace Beleren = %d, want 5: it left combat, so it isn't attacked when it is a planeswalker again", got)
 	}
 }
+
+// attackJaceAndBlockWithIt has player 1's two Grizzly Bears attack the Jace Beleren player 0 controls, which becomes a 3/3 creature in addition to being a planeswalker and blocks the second:
+// it is both an attacked planeswalker and a blocking creature (506.4d).
+func attackJaceAndBlockWithIt(t *testing.T) (g *engine.Game, blocked, walker engine.ObjectID) {
+	t.Helper()
+
+	g, attacker, walker := attackJace(t, 5)
+	blocked = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 0, Planeswalker: walker}, engine.Attack{Attacker: blocked, Defender: 0, Planeswalker: walker})
+	engine.Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{
+		model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)},
+		model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})},
+	}})
+	passAll(g)
+	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: blocked})
+	return g, blocked, walker
+}
+
+// TestRule506_4d_ABlockingPlaneswalkerThatStopsBeingACreatureIsStillAttacked checks 506.4d, 510.1b: the Jace Beleren blocking one of the Grizzly Bears that attack it stops being a creature
+// but is still a planeswalker, so it is still attacked: the other Grizzly Bears deals it 2 combat damage.
+func TestRule506_4d_ABlockingPlaneswalkerThatStopsBeingACreatureIsStillAttacked(t *testing.T) {
+	t.Parallel()
+
+	g, _, walker := attackJaceAndBlockWithIt(t)
+	becomeAgain(g, walker, model.TypeLine{Types: model.NewTypeSet(model.CardTypePlaneswalker)})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 3 {
+		t.Errorf("loyalty counters on Jace Beleren = %d, want 3: it stopped being a creature but is still an attacked planeswalker", got)
+	}
+}
+
+// TestRule506_4d_AnAttackedPlaneswalkerThatStopsBeingOneIsStillABlockingCreature checks 506.4d, 510.1d: the Jace Beleren blocking one of the Grizzly Bears that attack it stops being a
+// planeswalker but is still a creature, so it is still a blocking creature: it deals its 3 combat damage to the Grizzly Bears it blocks.
+func TestRule506_4d_AnAttackedPlaneswalkerThatStopsBeingOneIsStillABlockingCreature(t *testing.T) {
+	t.Parallel()
+
+	g, blocked, walker := attackJaceAndBlockWithIt(t)
+	becomeAgain(g, walker, model.TypeLine{Types: model.NewTypeSet(model.CardTypeCreature)})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if controls(g, 1, blocked) {
+		t.Errorf("Permanents(1) = %q, want the blocked Grizzly Bears dead: the blocker is still a creature in combat", permanentNames(g, 1))
+	}
+}
