@@ -10,9 +10,36 @@ import (
 )
 
 var (
-	todoWord   = regexp.MustCompile(`\bTODO\b`)
+	todoWord   = regexp.MustCompile(`(?i)\btodo\b`)
 	todoCiting = regexp.MustCompile(`\bTODO\(#[0-9]+[,)]`)
 )
+
+// uncitedTodo reports whether the line holds a TODO, in any case, that does not cite the issue that tracks it.
+func uncitedTodo(line string) bool {
+	return todoWord.MatchString(line) && !todoCiting.MatchString(line)
+}
+
+// TestUncitedTodo checks which lines uncitedTodo refuses.
+func TestUncitedTodo(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		line string
+		want bool
+	}{
+		{"// TODO: x", true},
+		{"// TODO(707.5): x", true},
+		{"// TODO(#): x", true},
+		{"// TODO(#12)", false},
+		{"// todo: x", true},
+		{"// TODO(#12, 707.5): x", false},
+		{"// no marker here", false},
+	}
+	for _, tt := range tests {
+		if got := uncitedTodo(tt.line); got != tt.want {
+			t.Errorf("uncitedTodo(%q) = %v, want %v", tt.line, got, tt.want)
+		}
+	}
+}
 
 // TestTodosCiteAnIssue fails on a TODO in a Go file that does not name the issue that tracks it,
 // `TODO(#123): ...` or `TODO(#123, 707.5): ...`, as docs/go-style-guide/comments.md asks (#227).
@@ -39,7 +66,7 @@ func TestTodosCiteAnIssue(t *testing.T) {
 			return err
 		}
 		for i, line := range strings.Split(string(src), "\n") {
-			if todoWord.MatchString(line) && !todoCiting.MatchString(line) {
+			if uncitedTodo(line) {
 				t.Errorf("%s:%d: a TODO must cite the issue that tracks it, TODO(#123): %s", path, i+1, strings.TrimSpace(line))
 			}
 		}
