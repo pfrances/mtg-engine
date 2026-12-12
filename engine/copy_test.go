@@ -561,6 +561,39 @@ func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
 	}
 }
 
+// TestRule614_12a_ItCantCopyWhatEntersWithItAfterAnotherPermanentLeft checks 614.12, 614.12a: in the batch of the test before it, a Grizzly Bears also leaves the battlefield
+// before Chameleon and the Hybrid return from exile. The Hybrid, which enters in the Bears' place on the battlefield, still isn't offered, and the Hill Giant that stayed is.
+// Whether the Bears that left is offered is not claimed.
+func TestRule614_12a_ItCantCopyWhatEntersWithItAfterAnotherPermanentLeft(t *testing.T) {
+	t.Parallel()
+
+	var options []engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCopy {
+			for _, o := range c.Options {
+				options = append(options, o.Object)
+			}
+		}
+		return nil
+	}})
+	bears := engine.PutOntoBattlefield(g, 0, bearsName)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, voidwing))
+	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, chameleon))
+	exiled := g.Exile()
+
+	engine.Simultaneously(g, func() {
+		engine.ExilePermanent(g, bears)
+		for _, id := range exiled[len(exiled)-2:] {
+			engine.ReturnFromExile(g, id)
+		}
+	})
+
+	if !slices.Contains(options, giant) || slices.ContainsFunc(options, func(id engine.ObjectID) bool { return g.Name(id) == voidwing }) {
+		t.Errorf("options to copy = %v, want the Hill Giant %d and not the Hybrid, which enters with Chameleon", options, giant)
+	}
+}
+
 // TestRule107_3m_ThePermanentsXIsZero checks 107.3m, 202.3e: Walking Ballista cast with X 2 is a permanent whose X is 0, with mana value 0,
 // though it still had its costs paid (400.7d).
 func TestRule107_3m_ThePermanentsXIsZero(t *testing.T) {
