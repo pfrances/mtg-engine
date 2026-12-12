@@ -61,7 +61,8 @@ type combat struct {
 	declaring []PlayerID
 	attacks   []Attack // the attacking creatures, in the order they were declared
 	blocks    []Block  // the blocking creatures, in the order they were declared
-	// removed lists the blocking creatures removed from combat while they stayed on the battlefield (506.4): those that changed controllers.
+	// removed lists the blocking creatures and the attacked planeswalkers removed from combat while they stayed on the battlefield (506.4): those that changed controllers
+	// or stopped being a creature or a planeswalker. A planeswalker removed isn't attacked again if it returns to its first controller (506.4c).
 	removed []ObjectID
 	// damageStep is the combat damage step under way, or the last one begun in this combat (510.4).
 	damageStep DamageStep
@@ -71,16 +72,34 @@ type combat struct {
 	struckFirst []ObjectID
 }
 
-// removeFromCombat removes a creature that left the battlefield, or phased out, from combat (506.4).
+// removeFromCombat removes a permanent that left the battlefield, phased out, changed controllers or stopped being what it was in combat from it (506.4).
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it,
 // and so it does a blocker that is still on the battlefield but was removed ([combat.removed]).
 func (c *combat) removeFromCombat(id ObjectID) {
-	if slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Blocker == id }) {
+	if slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Blocker == id }) || slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Planeswalker == id }) {
 		c.removed = append(c.removed, id)
 	}
 	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
 	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
+}
+
+// removeWhatStoppedBeing removes from combat the attacking and blocking creatures that stopped being creatures, and the attacked planeswalkers that stopped being planeswalkers (506.4).
+// A permanent that is both a blocking creature and an attacked planeswalker is removed if it stops being either: 506.4d, which keeps it for the other, isn't implemented.
+func (g *Game) removeWhatStoppedBeing() {
+	for _, a := range slices.Clone(g.combat.attacks) {
+		if !g.isCreature(a.Attacker) {
+			g.combat.removeFromCombat(a.Attacker)
+		}
+		if a.Planeswalker != 0 && g.objects.permanent(a.Planeswalker) != nil && !g.characteristics(a.Planeswalker).types.Has(CardTypePlaneswalker) {
+			g.combat.removeFromCombat(a.Planeswalker)
+		}
+	}
+	for _, b := range slices.Clone(g.combat.blocks) {
+		if g.blocking(b) && !g.isCreature(b.Blocker) {
+			g.combat.removeFromCombat(b.Blocker)
+		}
+	}
 }
 
 // Attack is a creature declared as an attacker, with the player or planeswalker it attacks (508.1b).
@@ -164,12 +183,11 @@ func (g *Game) isPlaneswalkerOf(p PlayerID, id ObjectID) bool {
 
 // attacked returns what the attack is on, as an option to assign combat damage to (510.1b, 702.19b): the player, or the planeswalker while it is still on the battlefield under its controller's
 // control, still a planeswalker. ok is false for an attack whose planeswalker has left combat: the creature keeps attacking but it isn't attacking anything (506.4, 506.4c).
-// TODO(#99): a permanent that stops being a creature or a planeswalker leaves combat too (506.4); only leaving the battlefield and a change of control remove it today.
 func (g *Game) attacked(a Attack) (to Option, ok bool) {
 	switch {
 	case a.Planeswalker == 0:
 		return Option{Kind: OptionKindPlayer, Player: a.Defender}, true
-	case g.isPlaneswalkerOf(a.Defender, a.Planeswalker):
+	case g.isPlaneswalkerOf(a.Defender, a.Planeswalker) && !slices.Contains(g.combat.removed, a.Planeswalker):
 		return Option{Kind: OptionKindObject, Object: a.Planeswalker}, true
 	}
 	return Option{}, false
