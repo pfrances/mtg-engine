@@ -15,7 +15,7 @@ func infinityFormula() *model.OracleCard {
 					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.GainLife(2, ctx.You()) }))},
 				},
 			}},
-			model.Equip(model.Cost{Mana: mana(2)}),
+			model.Equip(model.Cost{Mana: cost(2)}),
 		},
 	}))
 }

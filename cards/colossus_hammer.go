@@ -9,7 +9,7 @@ func colossusHammer() *model.OracleCard {
 				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 10, Toughness: 10}}, model.LoseKeywords{Keywords: keywords(model.KeywordFlying)}},
 			}},
-			model.Equip(model.Cost{Mana: mana(8)}),
+			model.Equip(model.Cost{Mana: cost(8)}),
 		},
 	}))
 }
