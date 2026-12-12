@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"mtg-engine/cards"
+	"mtg-engine/model"
 )
 
 // TestCloneMidBatchKeepsItsOwnLeftHosts checks #103: a game cloned while a batch is open, after permanents left the battlefield, keeps its own list of them
@@ -139,7 +140,7 @@ func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return ni
 // so that what one game changes in place the other doesn't see. Neither does the game its journal keeps, the other copy [Game.copyTo] makes. A three-player Commander game is cloned after each act and at each choice, in states that have every other such field hold memory:
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
-// in which Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
+// in which a planeswalker changes controllers while the Youthful Knight attacks it the Youthful Knight attacks, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
@@ -168,6 +169,8 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	controlled, blocker, stolen := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Hill Giant")
 	PutOntoBattlefield(g, 1, "Giant Spider")
+	walker := PutOntoBattlefield(g, 1, "Liliana, the Last Hope") // which the Knight attacks until player 0 gains control of it
+	PutCounters(g, walker, CounterKindLoyalty, 3)
 	ExilePermanent(g, PutOntoBattlefield(g, 0, "Voidwing Hybrid"))
 	ExilePermanent(g, PutOntoBattlefield(g, 0, "Chameleon, Master of Disguise"))
 	elves, exiled := PutOntoBattlefield(g, 2, "Llanowar Elves"), g.Exile()
@@ -189,9 +192,10 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 		g.PassPriority()
 	}
 	compare("declaring attackers")
-	if err := g.DeclareAttackers(0, []Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1}, {Attacker: stolen, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1, Planeswalker: walker}, {Attacker: stolen, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
+	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
 	for g.step != StepDeclareBlockers {
 		g.PassPriority()
 	}

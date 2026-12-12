@@ -247,12 +247,13 @@ func (g *Game) copyTo(c *Game) {
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.controlledByEffects = refill(old.controlledByEffects, g.controlledByEffects)
 	c.combat = combat{
-		declaring:   refill(old.combat.declaring, g.combat.declaring),
-		attacks:     refill(old.combat.attacks, g.combat.attacks),
-		blocks:      refill(old.combat.blocks, g.combat.blocks),
-		removed:     refill(old.combat.removed, g.combat.removed),
-		damageStep:  g.combat.damageStep,
-		struckFirst: refill(old.combat.struckFirst, g.combat.struckFirst),
+		declaring:       refill(old.combat.declaring, g.combat.declaring),
+		attacks:         refill(old.combat.attacks, g.combat.attacks),
+		blocks:          refill(old.combat.blocks, g.combat.blocks),
+		removedBlockers: refill(old.combat.removedBlockers, g.combat.removedBlockers),
+		removedAttacked: refill(old.combat.removedAttacked, g.combat.removedAttacked),
+		damageStep:      g.combat.damageStep,
+		struckFirst:     refill(old.combat.struckFirst, g.combat.struckFirst),
 	}
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {

@@ -723,7 +723,8 @@ func (w *writer) combat(c *combat) {
 		w.num(int(b.Attacker))
 	}
 	w.close()
-	ints(w, c.removed)
+	ints(w, c.removedBlockers)
+	ints(w, c.removedAttacked)
 	w.num(int(c.damageStep))
 	ints(w, c.struckFirst)
 }

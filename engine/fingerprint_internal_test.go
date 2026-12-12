@@ -71,7 +71,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.characteristics": "values mv name cost supertypes types subtypes keywords restrictions -abilities power toughness colorIndicator enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
-	"engine.combat":                  "declaring attacks blocks removed damageStep struckFirst",
+	"engine.combat":                  "declaring attacks blocks removedBlockers removedAttacked damageStep struckFirst",
 	"engine.Attack":                  "Attacker Defender Planeswalker",
 	"engine.Block":                   "Blocker Attacker",
 	"engine.beforeEvent":             "statics own resolutions battlefield",
