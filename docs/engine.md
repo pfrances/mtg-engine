@@ -30,4 +30,6 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 
 `scripts/bench.sh origin/main HEAD` plays `BenchmarkGame` (`sim/bench_test.go`), whole simulated games, on both sides and prints a verdict per variant. It runs for a change whose purpose is speed.
 
+`task bench-stat` plays the same run in this checkout and compares it to the baseline, `sim/bench-baseline.txt`, with `benchstat`; paste its table in the PR. `task bench-baseline` refreshes the baseline, and the commit that says "the numbers restart" is the one that does. Neither is a CI gate: whole games are too slow and noisy, and ns/op differs between machines, so read allocs/op and the games, and rerun the baseline's commit for time.
+
 The weekly benchmark on main (`.github/workflows/simulation.yml`) watches the trend: it opens an issue when allocations rise past the gate of `scripts/bench.sh` from one week to the next, and each run's numbers are the next week's base, so a rise is reported once. A creep under 1% a week passes it, and so does a week whose merges changed the games.

@@ -94,3 +94,22 @@ tasks:
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
       - '{{.TASKFILE_DIR}}/scripts/bench.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
+
+  bench-run:
+    summary: "Plays BenchmarkGame as bench.sh does and writes the result to .cache/bench.txt, or to the file given: task bench-run -- [file] (scripts/bench.sh --run)"
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - mkdir -p {{.TASKFILE_DIR}}/.cache
+      - '{{.TASKFILE_DIR}}/scripts/bench.sh --run {{.CLI_ARGS | default (printf "%s/.cache/bench.txt" .TASKFILE_DIR)}}'
+
+  bench-stat:
+    summary: Runs bench-run, then compares it to the baseline, sim/bench-baseline.txt, with benchstat (go install golang.org/x/perf/cmd/benchstat@latest)
+    cmds:
+      - task: bench-run
+      - benchstat {{.TASKFILE_DIR}}/sim/bench-baseline.txt {{.TASKFILE_DIR}}/.cache/bench.txt
+
+  bench-baseline:
+    summary: Refreshes the baseline, sim/bench-baseline.txt, with a run of bench-run
+    cmds:
+      - task: bench-run
+        vars: {CLI_ARGS: "{{.TASKFILE_DIR}}/sim/bench-baseline.txt"}
