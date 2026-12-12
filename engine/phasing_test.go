@@ -475,3 +475,67 @@ func TestRule800_4a_PhasedOutPermanentAnotherPlayerControlsStaysAsAPlayerLeaves(
 		t.Errorf("Permanents(1) = %q, want the Grizzly Bears phased in under Control Magic", permanentNames(g, 1))
 	}
 }
+
+// TestRule800_4c_PhasedOutPermanentWhoseDefaultControllerLeftIsExiledOnceTheEffectEnds checks 800.4c, 702.26n: player 0 casts player 2's Grizzly Bears through Hostage Taker,
+// player 1 takes them with Act of Treason and phases them out, and player 0 leaves the game: the Bears stay phased out under Act of Treason, which ends in the cleanup step,
+// and as nothing gives them to a player in the game, they are exiled rather than phasing in under the player who left.
+func TestRule800_4c_PhasedOutPermanentWhoseDefaultControllerLeftIsExiledOnceTheEffectEnds(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlack)
+	resolveStack(t, g)
+	mustCastID(t, g, 0, g.Exile()[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	resolveStack(t, g)
+	bears := permanentNamed(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	castActOfTreason(t, g, 1, bears)
+	resolveStack(t, g)
+	mustCastWith(t, g, 1, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, brokersPhasesOut}, Targets: oneEach(engine.TargetObject(bears))},
+		engine.ColorColorless, engine.ColorColorless, engine.ColorGreen, engine.ColorWhite, engine.ColorBlue)
+	resolveStack(t, g)
+	engine.SetLife(g, 0, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(0) || !g.IsPhasedOut(bears) {
+		t.Fatalf("HasLost(0) = %t, IsPhasedOut(Grizzly Bears) = %t, want player 0 gone and the Grizzly Bears still phased out", g.HasLost(0), g.IsPhasedOut(bears))
+	}
+
+	mustPassUntil(t, g, 3, engine.StepUpkeep) // Act of Treason ended in the cleanup step of turn 2
+
+	if got := names(g, g.Exile()); g.IsPhasedOut(bears) || !slices.Equal(got, []string{"Grizzly Bears"}) {
+		t.Errorf("IsPhasedOut(Grizzly Bears) = %t, Exile() = %q, want the Grizzly Bears exiled", g.IsPhasedOut(bears), got)
+	}
+}
+
+// TestRule800_4a_PhasedOutPermanentWhoseControlEffectEndedIsExiledAsItsDefaultControllerLeaves checks 800.4a, 702.26n: player 0 casts player 2's Grizzly Bears through
+// Hostage Taker, player 1 takes them with Act of Treason and phases them out, and Act of Treason ends in the cleanup step while the Bears are phased out: when player 0 then
+// leaves the game, no effect gives the Bears to another player, so player 0 still controls them by default and they are exiled, though they phased out under player 1.
+func TestRule800_4a_PhasedOutPermanentWhoseControlEffectEndedIsExiledAsItsDefaultControllerLeaves(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlack)
+	resolveStack(t, g)
+	mustCastID(t, g, 0, g.Exile()[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	resolveStack(t, g)
+	bears := permanentNamed(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	castActOfTreason(t, g, 1, bears)
+	resolveStack(t, g)
+	mustCastWith(t, g, 1, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, brokersPhasesOut}, Targets: oneEach(engine.TargetObject(bears))},
+		engine.ColorColorless, engine.ColorColorless, engine.ColorGreen, engine.ColorWhite, engine.ColorBlue)
+	resolveStack(t, g)
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	if !g.IsPhasedOut(bears) {
+		t.Fatalf("IsPhasedOut(Grizzly Bears) = false, want them still phased out under player 1, whose untap step is over")
+	}
+
+	engine.SetLife(g, 0, 0)
+	engine.PerformStateBasedActions(g)
+
+	if got := names(g, g.Exile()); !g.HasLost(0) || g.IsPhasedOut(bears) || !slices.Equal(got, []string{"Grizzly Bears"}) {
+		t.Errorf("HasLost(0) = %t, IsPhasedOut(Grizzly Bears) = %t, Exile() = %q, want player 0 gone and the Grizzly Bears exiled", g.HasLost(0), g.IsPhasedOut(bears), got)
+	}
+}
