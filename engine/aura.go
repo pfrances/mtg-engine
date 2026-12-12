@@ -98,7 +98,7 @@ func (g *Game) attach(id, to ObjectID) bool {
 // unless it is also a creature (303.4d); an Equipment to a creature, unless it is also one (301.5, 301.5c); neither to itself (303.4d, 301.5c).
 // Anything else can't be attached (701.3b). It reads the object in whatever zone it is, so that an Aura about to enter the battlefield attached is checked as it is there.
 // "You" in an enchant ability is the controller of the Aura as the layers make it (109.5, 613.1b): a permanent's is that of layer 2, as a control effect changes it.
-// TODO: a player as what an Aura enchants (303.4b), and reconfigure (702.151), once a card needs them.
+// A player as what an Aura enchants (303.4b) and reconfigure (702.151) are not supported: no card of the catalog needs them.
 func (g *Game) canBeAttached(id, to ObjectID) bool {
 	return g.canBeAttachedIn(id, g.objects.byID[id].objectState, g.controller(id), to)
 }
@@ -146,7 +146,7 @@ func becoming(p *cardtext.Parts, at cardtext.Timestamp, row, rows int) layeredEf
 // This is a rule of the zone change, not a replacement effect (614.1): [Game.move] runs it once the replacements have settled where the object goes and under
 // whose control, so that no choice is made for a move a replacement sends elsewhere. The Aura is read as it would exist on the battlefield (614.12):
 // a bestowed spell that ceased to be bestowed as it resolves enters as the creature it then is (702.103e).
-// TODO: an Aura token isn't created (303.4g), once it matters.
+// An Aura token is not created (303.4g).
 func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters bool) {
 	if m.enters.zone != zoneBattlefield || !isAura(g.characteristicsIn(m.id, m.enters)) {
 		return model.LeftZone{}, true

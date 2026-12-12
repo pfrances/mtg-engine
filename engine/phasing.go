@@ -102,7 +102,7 @@ func (g *Game) phaseIn(ids []ObjectID) {
 
 // phaseInUnder has the permanents that phase in during player p's untap step, as it begins (502.1), phase in: those that phased out directly under their control, or that a player
 // who left the game passed on to them (702.26n), with what phased out indirectly with them.
-// TODO(702.26a): the permanents with phasing p controls phase out at the same time; no card of the catalog has phasing.
+// The permanents with phasing p controls are not made to phase out at the same time (702.26a): no card of the catalog has phasing.
 func (g *Game) phaseInUnder(p PlayerID) {
 	var in []ObjectID
 	for _, id := range g.objects.phasedOut {

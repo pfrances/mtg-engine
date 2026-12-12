@@ -23,7 +23,7 @@ func (s Colors) Count() int { return bits.OnesCount8(uint8(s)) }
 func (s Colors) Has(c Color) bool { return c != ColorColorless && s&(1<<c) != 0 }
 
 // Colors returns the object's colors: those of the mana symbols in its mana cost (202.2) and those its color indicator denotes (204.2).
-// TODO: effects that change an object's color (105.3, 613.1e).
+// TODO(#136): effects that change an object's color (105.3, 613.1e).
 func (o Object) Colors() Colors {
 	return o.ColorIndicator | o.ManaCost.Colors()
 }

@@ -11,8 +11,8 @@ import (
 // ([objectState].copiedFace, made by a rule, for what reads its abilities and for layer 1a, which gives it the values (613.2a) and applies them to its characteristics like any other).
 // What isn't copiable values isn't copied: counters, status, what is attached to it, the effects of other layers, a bestowed permanent's being an Aura (707.2, 702.103b).
 //
-// TODO(707.2c, 613.8a): a copy effect that a static ability generates, whose copiable values are determined as it starts to apply, and may depend on another effect of layer 1.
-// TODO(707.4): a copy effect that has a permanent copy another, and the copy effects that apply to it in timestamp order (613.7).
+// TODO(#125, 707.2c, 613.8a): a copy effect that a static ability generates, whose copiable values are determined as it starts to apply, and may depend on another effect of layer 1.
+// TODO(#125, 707.4): a copy effect that has a permanent copy another, and the copy effects that apply to it in timestamp order (613.7).
 
 // copiedFace returns the copiable values a permanent entering as a copy acquires (707.5), which the player it enters under the control of chose before it entered
 // (614.12a, [model.MayEnterAsCopy]): those of the permanent copied, with the exception the effect makes.

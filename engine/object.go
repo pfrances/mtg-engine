@@ -42,7 +42,7 @@ type objectState struct {
 	// copiedFace is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
 	// nil for a permanent that isn't a copy. The rule that made it is not an effect that is stored: the layers apply it in layer 1 to the characteristics of the object like any other,
 	// with the timestamp of the object (613.7d).
-	// TODO(707.4): a permanent that becomes a copy of another while it stays on the battlefield, with the copy effects after the first.
+	// TODO(#125, 707.4): a permanent that becomes a copy of another while it stays on the battlefield, with the copy effects after the first.
 	copiedFace *cardtext.Face
 }
 
