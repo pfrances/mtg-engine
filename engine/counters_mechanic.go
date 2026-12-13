@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -90,8 +91,8 @@ type proliferateReplacing interface {
 
 // countersRuling is what counters ask of the rules in force (613.11).
 type countersRuling interface {
-	CantGetCountersRules() []rule[model.CantGetCounters]
-	CantHaveCountersPutRules() []rule[model.CantHaveCountersPut]
+	CantGetCountersRules() []rules.Rule[model.CantGetCounters]
+	CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut]
 	// Object returns the object as a card sees it, which the rules in force match.
 	Object(id ObjectID) model.Object
 }
@@ -219,22 +220,22 @@ func (counters) puttable(g countersRuling, p model.ProposedCounters) model.Count
 		return c
 	}
 	if p.Object != 0 {
-		rules := g.CantHaveCountersPutRules()
-		if len(rules) == 0 {
+		cant := g.CantHaveCountersPutRules()
+		if len(cant) == 0 {
 			return c
 		}
 		obj := g.Object(p.Object)
-		for i := range rules {
-			if r := &rules[i]; r.view.inScope(r.scope, obj) {
-				c = c.With(r.mod.Kind, 0)
+		for i := range cant {
+			if r := &cant[i]; r.Covers(obj) {
+				c = c.With(r.Mod.Kind, 0)
 			}
 		}
 		return c
 	}
-	rules := g.CantGetCountersRules()
-	for i := range rules {
-		if r := &rules[i]; r.mod.About(&r.view, p.Player) {
-			c = c.With(r.mod.Kind, 0)
+	cant := g.CantGetCountersRules()
+	for i := range cant {
+		if r := &cant[i]; r.Mod.About(r.View, p.Player) {
+			c = c.With(r.Mod.Kind, 0)
 		}
 	}
 	return c

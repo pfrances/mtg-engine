@@ -89,7 +89,7 @@ func (g *Game) landFaces(cc *castCtx) []model.Form {
 			Player: cc.p, Spell: land, From: o.Zone, Active: g.turn.Active(), Turn: g.turn.Number(), Step: g.turn.Step(), SorceryTiming: g.turn.CanActAtSorcerySpeed((*turnPort)(g), cc.p),
 		}
 		for i := range in.lands {
-			if perm := &in.lands[i]; perm.mod.From == o.Zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.mod.Lands(&perm.view, c) {
+			if perm := &in.lands[i]; perm.Mod.From == o.Zone && perm.View.You() == cc.p && !perm.Ref.OfOtherFace(face) && perm.Mod.Lands(perm.View, c) {
 				return false
 			}
 		}

@@ -3,6 +3,8 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/rules"
+
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
@@ -65,8 +67,8 @@ func appendIfOf[E model.Proposed](rs []replacementOf[E], x *inForce) []replaceme
 // permissionReplacements returns the replacement effects that come with the permission a spell is cast through, which apply to the spell for as long as it is that object:
 // Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
 // Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
-func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replacementOf[model.ProposedMove] {
-	if !perm.mod.ExileInstead {
+func (g *Game) permissionReplacements(perm *rules.Rule[model.CastPermission]) []replacementOf[model.ProposedMove] {
+	if !perm.Mod.ExileInstead {
 		return nil
 	}
 	exile := model.Replacement[model.ProposedMove]{
@@ -77,7 +79,7 @@ func (g *Game) permissionReplacements(perm *rule[model.CastPermission]) []replac
 			return m
 		},
 	}
-	return []replacementOf[model.ProposedMove]{{r: exile, source: perm.view.source, you: perm.view.you}}
+	return []replacementOf[model.ProposedMove]{{r: exile, source: perm.View.Source(), you: perm.View.You()}}
 }
 
 // replacements returns the replacement effects that may apply to the move, in the order [DefaultChooser] would apply them, if it chooses (616.1e):

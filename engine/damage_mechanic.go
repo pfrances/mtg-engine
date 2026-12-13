@@ -3,6 +3,8 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/rules"
+
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -69,7 +71,7 @@ type damageReplacingAll interface {
 
 // damageRuling is what damage asks of the rules in force (613.11).
 type damageRuling interface {
-	CantBePreventedRules() []rule[model.DamageCantBePrevented]
+	CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented]
 }
 
 // damageShieldChoices is how players choose which damage their shields prevent (615.7).

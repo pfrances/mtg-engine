@@ -94,7 +94,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.spellCast":               "player spell via",
 	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
 		"AttachedTo",
-	"engine.ruleRef":                   "origin source effect key index form",
+	"rules.Ref":                        "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":              "Face Grantor Effect Part Mod",
 	"rand.PCG":                         "hi lo",
 	"choosing.Choice":                  "Player Object Purpose Text Options Least Most MoreThanOnce Ordered",

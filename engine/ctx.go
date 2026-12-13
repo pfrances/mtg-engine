@@ -27,7 +27,7 @@ func (g *Game) view(source ObjectID, you PlayerID) *view {
 	return &v
 }
 
-// viewValue is [Game.view] as a value, for what keeps many of them and allocates none (the rules in force, [rule]).
+// viewValue is [Game.view] as a value, for what holds the view within itself.
 func (g *Game) viewValue(source ObjectID, you PlayerID) view {
 	return view{g: g, source: source, you: you}
 }
@@ -124,12 +124,6 @@ func (v *view) Object(id ObjectID) model.Object {
 
 // objectOf returns the object as a card sees it, with the characteristics it has.
 func (g *Game) objectOf(id ObjectID) model.Object { return g.objectWith(id, g.characteristics(id)) }
-
-// inScope reports whether the scope of a rule, as the view reads it, covers the object ([lazyObject.covers]).
-func (v *view) inScope(s model.Scope, o model.Object) bool {
-	l := builtObject(o)
-	return l.covers(v, s)
-}
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
 func (g *Game) objectWith(id ObjectID, c layers.Characteristics) model.Object {

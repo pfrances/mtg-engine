@@ -11,6 +11,8 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/engine/internal/rules"
+
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/players"
@@ -362,16 +364,16 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 // The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
 // The step then uses up the effects of resolutions that kept one of them from untapping ([Game.endAt], momentUsedUp).
 func (g *Game) untap(p PlayerID) {
-	var buf [32]rulesEffect
-	rules := rulesOf[model.DoesntUntap](g, g.rulesEffectsInto(buf[:0]))
+	var buf [32]rules.Effect
+	keeping := rules.Of[model.DoesntUntap]((*rulesPort)(g), g.rulesEffectsInto(buf[:0]))
 	var untapping []ObjectID
 	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
 	for _, id := range g.permanentsControlledBy(p) {
 		untaps := true
-		for r := range g.keepingTapped(rules, id, p) {
+		for r := range g.keepingTapped(keeping, id, p) {
 			untaps = false
-			if r.ref.origin == originEffect {
-				used = usedOn(used, r.ref.effect, id)
+			if r.Ref.Origin == rules.OriginEffect {
+				used = usedOn(used, r.Ref.Effect, id)
 			}
 		}
 		if untaps {
@@ -397,14 +399,14 @@ func (g *Game) untap(p PlayerID) {
 // It allocates nothing only while it and its closure are inlined into [Game.untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game:
 // if a change makes it too large to inline, the allocs/game of BenchmarkGame go up.
 // TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
-func (g *Game) keepingTapped(rules []rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rule[model.DoesntUntap]] {
-	return func(yield func(*rule[model.DoesntUntap]) bool) {
+func (g *Game) keepingTapped(keeping []rules.Rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
+	return func(yield func(*rules.Rule[model.DoesntUntap]) bool) {
 		if step != g.controller(id) {
 			return
 		}
 		obj := g.lazyObject(id)
-		for i := range rules {
-			if r := &rules[i]; obj.covers(&r.view, r.scope) && !yield(r) {
+		for i := range keeping {
+			if r := &keeping[i]; obj.CoveredBy(r.View, r.Scope) && !yield(r) {
 				return
 			}
 		}

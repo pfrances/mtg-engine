@@ -933,16 +933,16 @@ func (w *writer) spellCast(s *spellCast) {
 	w.manaCost(&o.FrontCost)
 	w.num(int(o.AttachedTo))
 	r := &s.via
-	w.num(int(r.origin))
-	w.num(int(r.source))
-	w.num(int(r.effect))
-	w.face(r.key.Face)
-	w.num(int(r.key.Grantor))
-	w.num(int(r.key.Effect))
-	w.num(r.key.Part)
-	w.num(r.key.Mod)
-	w.num(r.index)
-	w.num(int(r.form))
+	w.num(int(r.Origin))
+	w.num(int(r.Source))
+	w.num(int(r.Effect))
+	w.face(r.Key.Face)
+	w.num(int(r.Key.Grantor))
+	w.num(int(r.Key.Effect))
+	w.num(r.Key.Part)
+	w.num(r.Key.Mod)
+	w.num(r.Index)
+	w.num(int(r.Form))
 }
 
 func (w *writer) choice(c *Choice) {

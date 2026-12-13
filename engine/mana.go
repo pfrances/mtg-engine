@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/rules"
+
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -37,7 +39,7 @@ var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
 var ErrNoPriority = errors.New("player doesn't have priority")
 
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
-var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
+var ErrNoSuchPermanent = rules.ErrNoSuchPermanent
 
 // ErrNoManaAbility is returned when a player taps for mana a permanent that has no "{T}: Add ..." mana ability (605.1a).
 var ErrNoManaAbility = errors.New("permanent has no mana ability")
@@ -191,7 +193,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if g.permanentControlledBy(p, id) == nil {
 		return ErrNoSuchPermanent
 	}
-	if rules := g.activationRulesNow(p); !rules.allows(id) {
+	if activations := g.activationRulesNow(p); !activations.allows(id) {
 		return ErrCantActivate // 602.5, 605.3
 	}
 	return nil
@@ -247,16 +249,16 @@ func (g *Game) manaAvailable(p PlayerID) []manaSource { return g.manaSources(p, 
 // manaSources returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g, 605.3a): those that can be tapped for mana,
 // with each way of activating their mana abilities, the [irreversible] ones only if irreversibleToo.
 func (g *Game) manaSources(p PlayerID, irreversibleToo bool) []manaSource {
-	rules := g.activationRulesNow(p)
-	return g.manaSourcesWith(p, irreversibleToo, &rules)
+	activations := g.activationRulesNow(p)
+	return g.manaSourcesWith(p, irreversibleToo, &activations)
 }
 
 // manaSourcesWith is [Game.manaSources] with the rules about player p's activations, which a caller that has walked the rules in force already has:
 // a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
-func (g *Game) manaSourcesWith(p PlayerID, irreversibleToo bool, rules *activationRules) []manaSource {
+func (g *Game) manaSourcesWith(p PlayerID, irreversibleToo bool, activations *activationRules) []manaSource {
 	var sources []manaSource
 	for _, id := range g.permanentsControlledBy(p) {
-		if !g.canTapForMana(id) || !rules.allows(id) {
+		if !g.canTapForMana(id) || !activations.allows(id) {
 			continue
 		}
 		var options []manaOption

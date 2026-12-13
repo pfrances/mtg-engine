@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/rules"
+
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -119,8 +121,8 @@ func (g *Game) checkDelayed(source ObjectID, a model.TriggeredAbility) bool {
 // checkCasting reports whether the rule the source creates as it resolves can be applied, which no catalog could check: one about casting may not be (601.3),
 // and the game leaves it out of the effect, checked or not, and creates the rest; if the game checks cards ([Checks.Cards]), it tells why it can't.
 func (g *Game) checkCasting(source ObjectID, r model.ScopedRulesMod) bool {
-	rules := g.castingRulesIn([]rulesEffect{{mods: []model.ScopedRulesMod{r}}}).castRules() // the rule alone, if it is one about casting; none if it isn't
-	err := rules.Check()
+	about := g.castingRulesIn([]rules.Effect{{Mods: []model.ScopedRulesMod{r}}}).castRules() // the rule alone, if it is one about casting; none if it isn't
+	err := about.Check()
 	if err != nil && g.checks.Cards {
 		g.checks.Report(fmt.Errorf("creating rules about casting of %s: %w", g.Name(source), err))
 	}

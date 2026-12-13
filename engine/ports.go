@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -18,6 +19,15 @@ func (g *playersPort) CantGainLife(p PlayerID) bool {
 func (g *playersPort) CantLoseLife(p PlayerID) bool {
 	return isRuledFor[model.CantLoseLife]((*Game)(g), p)
 }
+
+// rulesPort is the game as the rules in force are read from it.
+type rulesPort Game
+
+func (g *rulesPort) View(source ObjectID, you PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
+func (g *rulesPort) Zone(id ObjectID) model.Zone     { return g.objects.byID[id].Zone }
+func (g *rulesPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 
 // mechanicWriter is the fingerprint's writer as the mechanics write their state in it, a method for each kind of value.
 type mechanicWriter writer
@@ -128,20 +138,20 @@ func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 }
 func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 
-func (g *combatPort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
+func (g *combatPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
 	return (*Game)(g).rulesEffectsInto(dst)
 }
 
-func (g *combatPort) CantBeBlockedRules(effects []rulesEffect) []rule[model.CantBeBlocked] {
-	return rulesOf[model.CantBeBlocked]((*Game)(g), effects)
+func (g *combatPort) CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked] {
+	return rules.Of[model.CantBeBlocked]((*rulesPort)(g), effects)
 }
 
-func (g *combatPort) CantBlockRules(effects []rulesEffect) []rule[model.CantBlock] {
-	return rulesOf[model.CantBlock]((*Game)(g), effects)
+func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {
+	return rules.Of[model.CantBlock]((*rulesPort)(g), effects)
 }
 
-func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.MinimumBlockers] {
-	return rulesOf[model.MinimumBlockers]((*Game)(g), effects)
+func (g *combatPort) MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers] {
+	return rules.Of[model.MinimumBlockers]((*rulesPort)(g), effects)
 }
 
 // countersPort is the game as its counters ask it.
@@ -195,11 +205,11 @@ func (g *countersPort) ReplaceProliferate(r replacementProcess[model.ProposedPro
 	return replace((*Game)(g), r)
 }
 
-func (g *countersPort) CantGetCountersRules() []rule[model.CantGetCounters] {
+func (g *countersPort) CantGetCountersRules() []rules.Rule[model.CantGetCounters] {
 	return rulesInForceOf[model.CantGetCounters]((*Game)(g))
 }
 
-func (g *countersPort) CantHaveCountersPutRules() []rule[model.CantHaveCountersPut] {
+func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut] {
 	return rulesInForceOf[model.CantHaveCountersPut]((*Game)(g))
 }
 
@@ -264,7 +274,7 @@ func (g *damagePort) ReplaceAll(rs []replacementProcess[model.ProposedDamage]) {
 	replaceAll((*Game)(g), rs)
 }
 
-func (g *damagePort) CantBePreventedRules() []rule[model.DamageCantBePrevented] {
+func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented] {
 	return rulesInForceOf[model.DamageCantBePrevented]((*Game)(g))
 }
 
