@@ -84,7 +84,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	ints(&w, g.objects.exile)
 	ints(&w, g.leftHosts)
 	w.line("combat")
-	w.combat(&g.combat)
+	g.combat.fingerprint((*mechanicWriter)(&w))
 	w.line("events")
 	for _, e := range g.events {
 		w.event(e)
@@ -689,27 +689,6 @@ func (w *writer) recipient(r model.Recipient) {
 	w.flag(isPlayer)
 	w.num(int(p))
 	w.num(int(id))
-}
-
-func (w *writer) combat(c *combat) {
-	ints(w, c.declaring)
-	w.open()
-	for _, a := range c.attacks {
-		w.num(int(a.Attacker))
-		w.num(int(a.Defender))
-		w.num(int(a.Planeswalker))
-	}
-	w.close()
-	w.open()
-	for _, b := range c.blocks {
-		w.num(int(b.Blocker))
-		w.num(int(b.Attacker))
-	}
-	w.close()
-	ints(w, c.removedBlockers)
-	ints(w, c.removedAttacked)
-	w.num(int(c.damageStep))
-	ints(w, c.struckFirst)
 }
 
 func (w *writer) before(b *beforeEvent) {

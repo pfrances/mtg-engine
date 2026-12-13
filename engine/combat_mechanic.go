@@ -98,6 +98,14 @@ type combatRuling interface {
 	MinimumBlockerRules(effects []rulesEffect) []rule[model.MinimumBlockers]
 }
 
+// combatWriter is what combat writes its state in, for the game's fingerprint.
+type combatWriter interface {
+	Num(n int)
+	// Open and Close bracket a list.
+	Open()
+	Close()
+}
+
 // combatBlocking is what checking the blocks a player may declare asks.
 type combatBlocking interface {
 	combatBoard
@@ -123,6 +131,50 @@ type combat struct {
 	// from creatures that gain or lose first strike between the two steps: one that gains it after the first still assigns combat damage in the regular one,
 	// and one that loses it after assigning combat damage in the first doesn't, unless it has double strike (702.7c).
 	struckFirst []ObjectID
+}
+
+// copyInto returns a copy of the combat that shares with it no memory changed in place, made in what into holds where it is large enough.
+func (c *combat) copyInto(into combat) combat {
+	return combat{
+		declaring:       refill(into.declaring, c.declaring),
+		attacks:         refill(into.attacks, c.attacks),
+		blocks:          refill(into.blocks, c.blocks),
+		removedBlockers: refill(into.removedBlockers, c.removedBlockers),
+		removedAttacked: refill(into.removedAttacked, c.removedAttacked),
+		damageStep:      c.damageStep,
+		struckFirst:     refill(into.struckFirst, c.struckFirst),
+	}
+}
+
+// fingerprint writes all the combat has come to.
+func (c *combat) fingerprint(w combatWriter) {
+	writeList(w, c.declaring)
+	w.Open()
+	for _, a := range c.attacks {
+		w.Num(int(a.Attacker))
+		w.Num(int(a.Defender))
+		w.Num(int(a.Planeswalker))
+	}
+	w.Close()
+	w.Open()
+	for _, b := range c.blocks {
+		w.Num(int(b.Blocker))
+		w.Num(int(b.Attacker))
+	}
+	w.Close()
+	writeList(w, c.removedBlockers)
+	writeList(w, c.removedAttacked)
+	w.Num(int(c.damageStep))
+	writeList(w, c.struckFirst)
+}
+
+// writeList writes the numbers, as a list.
+func writeList[T ~int](w combatWriter, s []T) {
+	w.Open()
+	for _, n := range s {
+		w.Num(int(n))
+	}
+	w.Close()
 }
 
 // awaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
