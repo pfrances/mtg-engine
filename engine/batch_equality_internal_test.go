@@ -195,20 +195,16 @@ func settlingCalls() []batchCall {
 		},
 		{
 			name: "settling after every creature died",
-			oldCode: func(g *Game) any {
-				g.simultaneousDepth++ // so that what dies is settled by this call alone
-				defer func() { g.simultaneousDepth-- }()
+			oldCode: insideABatch(func(g *Game) any {
 				killEveryCreature(g)
 				g.settle()
 				return afterOnePass(g) // before the batch that closes next settles again
-			},
-			newCode: func(g *Game) any {
-				g.simultaneousDepth++
-				defer func() { g.simultaneousDepth-- }()
+			}),
+			newCode: insideABatch(func(g *Game) any {
 				killEveryCreature(g)
 				g.settling.settle((*settlingPort)(g))
 				return afterOnePass(g)
-			},
+			}),
 		},
 		{
 			name: "a change bracketed",
@@ -225,8 +221,8 @@ func settlingCalls() []batchCall {
 		},
 		{
 			name:    "settling after every effect ended",
-			oldCode: func(g *Game) any { endEveryEffect(g); g.settle(); return nil },
-			newCode: func(g *Game) any { endEveryEffect(g); g.settling.settle((*settlingPort)(g)); return nil },
+			oldCode: insideABatch(func(g *Game) any { endEveryEffect(g); g.settle(); return nil }),
+			newCode: insideABatch(func(g *Game) any { endEveryEffect(g); g.settling.settle((*settlingPort)(g)); return nil }),
 		},
 		{
 			name: "noting the control changes",
@@ -243,18 +239,18 @@ func settlingCalls() []batchCall {
 		},
 		{
 			name: "exiling what left players control",
-			oldCode: func(g *Game) any {
+			oldCode: insideABatch(func(g *Game) any {
 				was := g.controlledByEffects
 				endEveryEffect(g)
 				g.exileWhatLeftPlayersControl(was)
 				return nil
-			},
-			newCode: func(g *Game) any {
+			}),
+			newCode: insideABatch(func(g *Game) any {
 				was := g.controlledByEffects
 				endEveryEffect(g)
 				g.settling.exileWhatLeftPlayersControl((*settlingPort)(g), was)
 				return nil
-			},
+			}),
 		},
 	}
 	for i := range calls {
@@ -277,6 +273,15 @@ func killEveryCreature(g *Game) {
 		if g.objects.permanent(id) != nil && g.isCreature(id) {
 			g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
 		}
+	}
+}
+
+// insideABatch returns the call made with a batch open that nothing closes, so that what it moves closes none by the old code in the middle of the call.
+func insideABatch(call func(g *Game) any) func(g *Game) any {
+	return func(g *Game) any {
+		g.simultaneousDepth++
+		defer func() { g.simultaneousDepth-- }()
+		return call(g)
 	}
 }
 
