@@ -10,19 +10,27 @@ import (
 
 // countersObjects is what counters ask of the objects, which keep the counters on them (122.1).
 type countersObjects interface {
-	Battlefield() []ObjectID // in the order they entered it
 	CountersOn(id ObjectID) model.Counters
 	SetCounters(id ObjectID, kind CounterKind, n int)                          // none of the kind for n at 0 or less
 	StampKeywordCounters(id ObjectID, kind CounterKind, at cardtext.Timestamp) // the timestamp of the kind's counters (613.7c)
 	UnstampKeywordCounters(id ObjectID, kind CounterKind)
 }
 
-// countersPlayers is what counters ask of the players, who keep their own (122.1).
+// countersBattlefield is where the permanents a player may proliferate are (701.34a).
+type countersBattlefield interface {
+	Battlefield() []ObjectID // in the order they entered it
+}
+
+// countersPlayers is how a player gets the counters they keep (122.1).
 type countersPlayers interface {
+	AddCounters(p PlayerID, kind CounterKind, n int)
+}
+
+// countersSeats is what tells the players who may be proliferated, and their counters (701.34a).
+type countersSeats interface {
 	Count() PlayerID
 	InGame(p PlayerID) bool
 	Counters(p PlayerID) model.Counters
-	AddCounters(p PlayerID, kind CounterKind, n int)
 }
 
 // countersClock is what counters ask for a timestamp (613.7).
@@ -30,23 +38,36 @@ type countersClock interface {
 	Tick() cardtext.Timestamp
 }
 
-// countersChanges brackets a change of counters, which the layers read (613.1f, 613.4c): the function it returns ends it.
-type countersChanges interface {
-	ChangingLayers() func()
-}
-
-// countersEvents is how counters record what happens, and what happens at once (603.2).
-type countersEvents interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+// countersBatch is how what happens at once is bracketed (603.2).
+type countersBatch interface {
 	BeginSimultaneous()
 	EndSimultaneous()
+}
+
+// countersChanges is how a change of counters, which the layers read (613.1f, 613.4c), is told to them as it happens.
+type countersChanges interface {
+	countersBatch
+	LayersChanged()
+}
+
+// countersRecording is how counters record what happens (603.2).
+type countersRecording interface {
 	Record(e model.Event)
 }
 
-// countersReplacing is how the counters that would be put are replaced (614.1a, 616.1).
-type countersReplacing interface {
+// countersReplacements is what may replace the counters that would be put (614.1a).
+type countersReplacements interface {
 	Replacements(p model.ProposedCounters) []replacementOf[model.ProposedCounters]
+}
+
+// countersReplacing is how the counters that would be put on one permanent or player are replaced (616.1).
+type countersReplacing interface {
 	Replace(r replacementProcess[model.ProposedCounters]) model.ProposedCounters
-	ReplaceAll(rs []replacementProcess[model.ProposedCounters]) // the choices for all of them in APNAP order (101.4)
+}
+
+// countersReplacingAll is how the counters that would be put on several at once are replaced, the choices for all of them in APNAP order (616.1, 101.4).
+type countersReplacingAll interface {
+	ReplaceAll(rs []replacementProcess[model.ProposedCounters])
 }
 
 // proliferateReplacing is how a proliferating that would happen is replaced (614.1a).
@@ -57,9 +78,8 @@ type proliferateReplacing interface {
 
 // countersRuling is what counters ask of the rules in force (613.11).
 type countersRuling interface {
-	RulesEffectsInto(dst []rulesEffect) []rulesEffect
-	CantGetCountersRules(effects []rulesEffect) []rule[model.CantGetCounters]
-	CantHaveCountersPutRules(effects []rulesEffect) []rule[model.CantHaveCountersPut]
+	CantGetCountersRules() []rule[model.CantGetCounters]
+	CantHaveCountersPutRules() []rule[model.CantHaveCountersPut]
 	// Object returns the object as a card sees it, which the rules in force match.
 	Object(id ObjectID) model.Object
 }
@@ -82,22 +102,31 @@ type countersAdding interface {
 	countersClock
 }
 
-// countersPutting is what putting counters asks, from what would be put.
-type countersPutting interface {
+// countersFiltering is what finding what of the counters can be put, and what may replace them, asks before they are put.
+type countersFiltering interface {
 	countersAdding
-	countersReplacing
 	countersRuling
+	countersReplacements
+}
+
+// countersPutting is what putting counters on one permanent or player asks, from what would be put.
+type countersPutting interface {
+	countersFiltering
+	countersReplacing
 }
 
 // countersPuttingAtOnce is what putting counters on several objects and players at once asks.
 type countersPuttingAtOnce interface {
-	countersPutting
-	countersEvents
+	countersFiltering
+	countersReplacingAll
 }
 
 // countersProliferating is what a proliferating asks.
 type countersProliferating interface {
 	countersPuttingAtOnce
+	countersBattlefield
+	countersSeats
+	countersRecording
 	countersChoosing
 }
 
@@ -161,10 +190,8 @@ func (counters) puttable(g countersRuling, p model.ProposedCounters) model.Count
 	if c.IsZero() {
 		return c
 	}
-	// The list grows in the heap: a buffer of this method, passed through the interface, would be moved there whole, on a board with no rule in force too.
-	effects := g.RulesEffectsInto(nil)
 	if p.Object != 0 {
-		rules := g.CantHaveCountersPutRules(effects)
+		rules := g.CantHaveCountersPutRules()
 		if len(rules) == 0 {
 			return c
 		}
@@ -176,7 +203,7 @@ func (counters) puttable(g countersRuling, p model.ProposedCounters) model.Count
 		}
 		return c
 	}
-	rules := g.CantGetCountersRules(effects)
+	rules := g.CantGetCountersRules()
 	for i := range rules {
 		if r := &rules[i]; r.mod.About(&r.view, p.Player) {
 			c = c.With(r.mod.Kind, 0)
@@ -194,7 +221,9 @@ func (counters) addCounters(g interface {
 	if n <= 0 {
 		return
 	}
-	defer g.ChangingLayers()() // 613.4c, 613.1f
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
+	defer g.LayersChanged() // 613.4c, 613.1f: before the batch closes
 	g.SetCounters(id, kind, g.CountersOn(id).Of(kind)+n)
 	at := g.Tick()
 	if _, ok := kind.Keyword(); ok {
@@ -205,7 +234,9 @@ func (counters) addCounters(g interface {
 // removeCounters removes n counters of the kind from the object (122.1, 704.5q); every removal goes through it.
 // A kind of keyword counter none is left of takes its timestamp with it, and its keyword (122.1b).
 func (counters) removeCounters(g countersChanging, id ObjectID, kind CounterKind, n int) {
-	defer g.ChangingLayers()() // 613.4c, 613.1f
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
+	defer g.LayersChanged() // 613.4c, 613.1f: before the batch closes
 	g.SetCounters(id, kind, g.CountersOn(id).Of(kind)-n)
 	if g.CountersOn(id).Of(kind) == 0 {
 		g.UnstampKeywordCounters(id, kind)

@@ -161,7 +161,7 @@ func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
 }
 
 func (g *countersPort) Tick() cardtext.Timestamp { return (*Game)(g).tick() }
-func (g *countersPort) ChangingLayers() func()   { return (*Game)(g).changingLayers() }
+func (g *countersPort) LayersChanged()           { (*Game)(g).layersChanged() }
 
 func (g *countersPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
 func (g *countersPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
@@ -187,16 +187,12 @@ func (g *countersPort) ReplaceProliferate(r replacementProcess[model.ProposedPro
 	return replace((*Game)(g), r)
 }
 
-func (g *countersPort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
-	return (*Game)(g).rulesEffectsInto(dst)
+func (g *countersPort) CantGetCountersRules() []rule[model.CantGetCounters] {
+	return rulesInForceOf[model.CantGetCounters]((*Game)(g))
 }
 
-func (g *countersPort) CantGetCountersRules(effects []rulesEffect) []rule[model.CantGetCounters] {
-	return rulesOf[model.CantGetCounters]((*Game)(g), effects)
-}
-
-func (g *countersPort) CantHaveCountersPutRules(effects []rulesEffect) []rule[model.CantHaveCountersPut] {
-	return rulesOf[model.CantHaveCountersPut]((*Game)(g), effects)
+func (g *countersPort) CantHaveCountersPutRules() []rule[model.CantHaveCountersPut] {
+	return rulesInForceOf[model.CantHaveCountersPut]((*Game)(g))
 }
 
 func (g *countersPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
@@ -253,18 +249,15 @@ func (g *damagePort) Replacements(d model.ProposedDamage) []replacementOf[model.
 	return replacementsOf((*Game)(g), d)
 }
 
-func (g *damagePort) Preventing(limit damageLimit) damagePrevention { return preventingBy(limit) }
+func (g *damagePort) Preventing() damagePrevention        { return preventByShield }
+func (g *damagePort) PreventingNothing() damagePrevention { return preventNone }
 
 func (g *damagePort) ReplaceAll(rs []replacementProcess[model.ProposedDamage]) {
 	replaceAll((*Game)(g), rs)
 }
 
-func (g *damagePort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
-	return (*Game)(g).rulesEffectsInto(dst)
-}
-
-func (g *damagePort) CantBePreventedRules(effects []rulesEffect) []rule[model.DamageCantBePrevented] {
-	return rulesOf[model.DamageCantBePrevented]((*Game)(g), effects)
+func (g *damagePort) CantBePreventedRules() []rule[model.DamageCantBePrevented] {
+	return rulesInForceOf[model.DamageCantBePrevented]((*Game)(g))
 }
 
 func (g *damagePort) ChooseShielded(events []replacementProcess[model.ProposedDamage]) {
@@ -276,11 +269,14 @@ func (g *damagePort) ReduceShield(from cardtext.EffectID, n int) {
 	(*Game)(g).reduceShieldOf(from, n)
 }
 
-// preventingBy has a replacement process, which is still given the game, limit a prevention effect as damage does, which asks the game through its port.
-func preventingBy(limit damageLimit) damagePrevention {
-	return func(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
-		return limit((*damagePort)(g), x, before, after)
-	}
+// preventByShield and preventNone are damage's limits on a prevention effect as a replacement process, which is still given the game, asks them:
+// each asks the game through damage's port, and captures nothing, so that a damage event allocates none.
+func preventByShield(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	return damage{}.prevented((*damagePort)(g), x, before, after)
+}
+
+func preventNone(_ *Game, _ *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	return damage{}.preventsNothing(before, after)
 }
 
 // layerInput is the game as its layers ask it ([layerGame]).

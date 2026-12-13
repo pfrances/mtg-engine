@@ -10,9 +10,13 @@ import (
 // Damage is dealt as the replacement and prevention effects make it, and has its results (120, 615). The mechanic keeps nothing.
 // It asks the game for each thing that is another's, through the interfaces below.
 
+// damageDepartures is what tells that damage to a player is no event (800.4e).
+type damageDepartures interface {
+	HasLeft(p PlayerID) bool
+}
+
 // damagePlayers is what damage asks of the players it is dealt to, or that gain life from it (120.3).
 type damagePlayers interface {
-	HasLeft(p PlayerID) bool
 	InGame(p PlayerID) bool
 	GainLife(p PlayerID, n int)
 	LoseLife(p PlayerID, n int)
@@ -51,18 +55,21 @@ type damageEvents interface { //nolint:iface // each mechanic declares what it a
 	Record(e model.Event)
 }
 
-// damageReplacing is how the damage that would be dealt is replaced and prevented (615, 616.1).
+// damageReplacing is how the replacement of the damage that would be dealt starts (615, 616.1).
 type damageReplacing interface {
 	Replacements(d model.ProposedDamage) []replacementOf[model.ProposedDamage]
-	// Preventing has a replacement process limit what a prevention effect prevents as given.
-	Preventing(limit damageLimit) damagePrevention
+	Preventing() damagePrevention        // [damage.prevented], as a replacement process asks it
+	PreventingNothing() damagePrevention // [damage.preventsNothing], as a replacement process asks it
+}
+
+// damageReplacingAll is how the damage dealt at once is replaced and prevented (616.1).
+type damageReplacingAll interface {
 	ReplaceAll(rs []replacementProcess[model.ProposedDamage]) // the choices for all of them in APNAP order (101.4)
 }
 
 // damageRuling is what damage asks of the rules in force (613.11).
 type damageRuling interface {
-	RulesEffectsInto(dst []rulesEffect) []rulesEffect
-	CantBePreventedRules(effects []rulesEffect) []rule[model.DamageCantBePrevented]
+	CantBePreventedRules() []rule[model.DamageCantBePrevented]
 }
 
 // damageShieldChoices is how players choose which damage their shields prevent (615.7).
@@ -78,8 +85,10 @@ type damageShields interface {
 
 // damageDealing is what dealing damage asks, before and after each damage is dealt.
 type damageDealing interface {
+	damageDepartures
 	damageResults
 	damageReplacing
+	damageReplacingAll
 	damageRuling
 	damageShieldChoices
 }
@@ -92,9 +101,6 @@ type damageResults interface {
 	damageCounters
 	damageEvents
 }
-
-// damageLimit returns the damage as the prevention effect x has modified it, after, with only what the rules let the effect prevent taken off what it was, before (615.1).
-type damageLimit = func(g damageShields, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage
 
 // damage is the dealing of damage.
 type damage struct{}
@@ -126,7 +132,7 @@ func (dm damage) dealDamage(g damageDealing, dealt []model.ProposedDamage) {
 }
 
 // isDamageEvent reports whether the damage would be an event: dealt ([isDealt], 120.8), and not to a player who has left the game (800.4e).
-func (damage) isDamageEvent(g damagePlayers, d model.ProposedDamage) bool {
+func (damage) isDamageEvent(g damageDepartures, d model.ProposedDamage) bool {
 	p, toPlayer := d.To.Player()
 	return isDealt(d) && (!toPlayer || !g.HasLeft(p))
 }
@@ -180,8 +186,7 @@ func (damage) dealOne(g damageResults, d model.ProposedDamage) {
 
 // cantBePrevented reports whether a rule in force says damage can't be prevented ([model.DamageCantBePrevented], 615.12): all damage, as no such rule has a scope.
 func (damage) cantBePrevented(g damageRuling) bool {
-	// The list grows in the heap: a buffer of this method, passed through the interface, would be moved there whole, on a board with no rule in force too.
-	return len(g.CantBePreventedRules(g.RulesEffectsInto(nil))) > 0
+	return len(g.CantBePreventedRules()) > 0
 }
 
 // replacingDamage starts the replacement of the damage by the replacement and prevention effects that may apply to it: the process stops once
@@ -190,11 +195,11 @@ func (damage) cantBePrevented(g damageRuling) bool {
 func (dm damage) replacingDamage(g damageReplacing, d model.ProposedDamage, unpreventable bool) replacementProcess[model.ProposedDamage] {
 	r := newReplacementProcess(d, g.Replacements(d))
 	r.happens = isDealt
-	limit := dm.prevented
 	if unpreventable {
-		limit = dm.preventsNothing
+		r.prevent = g.PreventingNothing()
+	} else {
+		r.prevent = g.Preventing()
 	}
-	r.prevent = g.Preventing(limit)
 	return r
 }
 
@@ -214,7 +219,7 @@ func (damage) prevented(g damageShields, x *replacementOf[model.ProposedDamage],
 
 // preventsNothing returns the damage as a prevention effect has modified it, after, with all of it as it was before, as the effect prevents none of damage that can't be prevented,
 // having applied to it all the same (615.12, 615.12a). It is the one place the rules limit what a prevention effect prevents of such damage, whatever its Modify does.
-func (damage) preventsNothing(_ damageShields, _ *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+func (damage) preventsNothing(before, after model.ProposedDamage) model.ProposedDamage {
 	after.Amount = before.Amount
 	return after
 }
