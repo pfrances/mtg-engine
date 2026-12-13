@@ -143,8 +143,9 @@ func TestRule601_2c_TheLastSeatIsATargetOnceAPlayerBeforeItLeft(t *testing.T) {
 	}
 }
 
-// TestRule603_6_TheLastSeatsGraveyardTriggersOnceAPlayerBeforeItLeft checks 603.6, 701.34a: an ability that triggers from player 3's graveyard still triggers once player 1 has left.
-func TestRule603_6_TheLastSeatsGraveyardTriggersOnceAPlayerBeforeItLeft(t *testing.T) {
+// TestRule113_6m_TheLastSeatsAbilityFunctionsInTheGraveyardOnceAPlayerBeforeItLeft checks 113.6m, 701.34a: Voidwing Hybrid, whose ability returns it from its owner's graveyard,
+// still triggers in player 3's once player 1 has left.
+func TestRule113_6m_TheLastSeatsAbilityFunctionsInTheGraveyardOnceAPlayerBeforeItLeft(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameWithoutPlayer1(t)
@@ -161,62 +162,115 @@ func TestRule603_6_TheLastSeatsGraveyardTriggersOnceAPlayerBeforeItLeft(t *testi
 	}
 }
 
-// TestRule800_4_AResolutionDoesNothingToAPlayerWhoLeft checks 800.4a, 800.4b, 800.4i, 702.15b: what a resolution does to player 1, who left, does nothing,
-// and what it asks of the actions they took is still found.
-func TestRule800_4_AResolutionDoesNothingToAPlayerWhoLeft(t *testing.T) {
+// TestRule800_4a_AResolutionDoesNothingToAPlayerWhoLeft checks 800.4a, 702.15b: of what a resolution of player 0's does to player 1, who left, or with the lifelinker they took with them,
+// only the damage to a player still in the game happens. Player 0's Watcher would gain them 100 life for a scry or a surveil.
+func TestRule800_4a_AResolutionDoesNothingToAPlayerWhoLeft(t *testing.T) {
 	t.Parallel()
 
-	var lifelinker, card engine.ObjectID
+	tests := []struct {
+		name string
+		do   func(ctx model.Ctx, lifelinker engine.ObjectID)
+		want []int // the life players 0, 1 and 2 lose
+	}{
+		{name: "scry", do: func(ctx model.Ctx, _ engine.ObjectID) { ctx.Scry(1, 1) }, want: []int{0, 0, 0}},
+		{name: "surveil", do: func(ctx model.Ctx, _ engine.ObjectID) { ctx.Surveil(1, 1) }, want: []int{0, 0, 0}},
+		{name: "damage_to_them", do: func(ctx model.Ctx, lifelinker engine.ObjectID) { ctx.Damage(lifelinker, 1, model.RecipientPlayer(1)) }, want: []int{0, 0, 0}},
+		{name: "lifelink", do: func(ctx model.Ctx, lifelinker engine.ObjectID) { ctx.Damage(lifelinker, 1, model.RecipientPlayer(2)) }, want: []int{0, 0, 1}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var lifelinker engine.ObjectID
+			g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { tc.do(ctx, lifelinker) })
+			lifelinker = engine.PutOntoBattlefield(g, 1, "Linker")
+			mustLose(t, g, 1)
+			before := []int{g.Life(0), g.Life(1), g.Life(2)}
+
+			mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+			resolveStack(t, g)
+
+			if got := []int{before[0] - g.Life(0), before[1] - g.Life(1), before[2] - g.Life(2)}; !slices.Equal(got, tc.want) {
+				t.Errorf("life players 0, 1 and 2 lost = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule800_4a_AResolutionSeesThatAPlayerWhoLeftIsNotInTheGame checks 800.4a: a card's effect is told that player 1, who left, isn't in the game.
+func TestRule800_4a_AResolutionSeesThatAPlayerWhoLeftIsNotInTheGame(t *testing.T) {
+	t.Parallel()
+
+	var inGame bool
+	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { inGame = ctx.InGame(1) })
+	mustLose(t, g, 1)
+
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	resolveStack(t, g)
+
+	if inGame {
+		t.Errorf("InGame(1) of a player who left = true, want false")
+	}
+}
+
+// TestRule800_4b_ACardPutOntoTheBattlefieldUnderAPlayerWhoLeftStaysWhereItIs checks 800.4b: a card a resolution would put onto the battlefield under player 1's control,
+// who left, stays in the graveyard it is in.
+func TestRule800_4b_ACardPutOntoTheBattlefieldUnderAPlayerWhoLeftStaysWhereItIs(t *testing.T) {
+	t.Parallel()
+
+	var card engine.ObjectID
+	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, card) })
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	card = g.Graveyard(0)[0]
+	mustLose(t, g, 1)
+
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	resolveStack(t, g)
+
+	if got := g.Graveyard(0); !slices.Contains(got, card) {
+		t.Errorf("Graveyard(0) = %v, want it to still hold the card %d", got, card)
+	}
+}
+
+// TestRule800_4i_TheSpellsAPlayerWhoLeftCastAreStillCounted checks 800.4i: a card's effect still finds the spell player 1 cast before they left.
+func TestRule800_4i_TheSpellsAPlayerWhoLeftCastAreStillCounted(t *testing.T) {
+	t.Parallel()
+
 	var cast int
-	var inGame, moved bool
-	probe := instant("Probe", model.Do(func(ctx model.Ctx) {
-		cast, inGame = ctx.SpellsCast(1), ctx.InGame(1)
-		ctx.Scry(1, 1)
-		ctx.Surveil(1, 1)
-		ctx.Damage(lifelinker, 1, model.RecipientPlayer(1), model.RecipientPlayer(2))
-		moved = len(ctx.PutOntoBattlefieldUnder(1, false, card)) > 0
-	}))
+	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { cast = ctx.SpellsCast(1) })
+	mustPassToPlayer(t, g, 1)
+	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
+	resolveStack(t, g)
+	mustLose(t, g, 1)
+
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	resolveStack(t, g)
+
+	if cast != 1 {
+		t.Errorf("SpellsCast(1) of a player who left = %d, want 1", cast)
+	}
+}
+
+// mustNewGameToProbePlayer1 starts a four-player game and moves it to player 0's first main phase, with Probe, an instant of that effect, in its catalog, Linker, a creature
+// with lifelink, and player 0's Watcher, which gains them 100 life for each scry and surveil.
+func mustNewGameToProbePlayer1(t *testing.T, effect func(ctx model.Ctx)) *engine.Game {
+	t.Helper()
+
 	watcher := testCreature("Watcher",
 		model.WheneverThat(model.Each(func(model.View, model.Scried) bool { return true }), model.DoThat(func(ctx model.Ctx, _ model.Scried) { ctx.GainLife(100, ctx.You()) })),
 		model.WheneverThat(model.Each(func(model.View, model.Surveilled) bool { return true }), model.DoThat(func(ctx model.Ctx, _ model.Surveilled) { ctx.GainLife(100, ctx.You()) })),
 	)
 	linker := model.Permanent(model.CopiableValues{Name: "Linker", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Keywords: model.NewKeywordSet(model.KeywordLifelink)})
-	cfg, decks := testConfig(t, probe, watcher, linker)
+	cfg, decks := testConfig(t, instant("Probe", model.Do(effect)), watcher, linker)
 	decks = append(decks, decks[0], decks[0])
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Watcher")
-	lifelinker = engine.PutOntoBattlefield(g, 1, "Linker")
-	engine.PutInGraveyard(g, 0, "Grizzly Bears")
-	card = g.Graveyard(0)[0]
-	mustPassToPlayer(t, g, 1)
-	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
-	resolveStack(t, g)
-	mustLose(t, g, 1)
-	left, life0, life2 := g.Life(1), g.Life(0), g.Life(2)
-
-	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
-	resolveStack(t, g)
-
-	if cast != 1 || inGame {
-		t.Errorf("SpellsCast(1), InGame(1) of a player who left = %d, %t, want 1, false", cast, inGame)
-	}
-	if moved || !slices.Contains(g.Graveyard(0), card) {
-		t.Errorf("Grizzly Bears put onto the battlefield under a player who left = %t, want it to stay in the graveyard (800.4b)", moved)
-	}
-	if got := g.Life(1); got != left {
-		t.Errorf("Life(1) after damage from their own lifelinker = %d, want %d", got, left)
-	}
-	if got := g.Life(2); got != life2-1 {
-		t.Errorf("Life(2) = %d, want %d", got, life2-1)
-	}
-	if got := g.Life(0); got != life0 {
-		t.Errorf("Life(0) = %d, want %d: a player who left neither scries nor surveils", got, life0)
-	}
+	return g
 }
 
-// TestPublicReadsTellWhatAPlayerWhoLeftHad checks #277: the reads of the public API answer for any player the game has, one who left included.
+// TestPublicReadsTellWhatAPlayerWhoLeftHad checks that the reads of the public API answer for any player the game has, one who left included.
 func TestPublicReadsTellWhatAPlayerWhoLeftHad(t *testing.T) {
 	t.Parallel()
 

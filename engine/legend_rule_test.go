@@ -205,6 +205,32 @@ func TestRule704_5j_PermanentsThatAreNotLegendaryStay(t *testing.T) {
 	}
 }
 
+// TestRule101_4_PlayersChooseWhichLegendToKeepInAPNAPOrder checks 101.4, 704.5j: in player 2's turn, player 2 chooses which of their two legendary permanents stays
+// before player 0, who has priority.
+func TestRule101_4_PlayersChooseWhichLegendToKeepInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.PlayerID
+	g := newStockedGameWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionKeepLegendary {
+			asked = append(asked, c.Player)
+		}
+		return nil
+	}})
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	for _, p := range []engine.PlayerID{0, 2} {
+		engine.PutOntoBattlefield(g, p, tobias)
+		engine.PutOntoBattlefield(g, p, tobias)
+	}
+
+	engine.PerformStateBasedActions(g)
+
+	if want := []engine.PlayerID{2, 0}; !slices.Equal(asked, want) {
+		t.Errorf("players who chose the legend to keep = %v, want %v", asked, want)
+	}
+}
+
 // TestRule704_3_ALegendaryCreatureTheLegendRuleAndToughnessZeroBothPutIntoTheGraveyardGoesOnce checks 704.3, 704.5j, 704.5f: player 0 controls two Tobias Andrion (4/4),
 // each with four -1/-1 counters, as the state-based actions are checked. Both have toughness 0, and the legend rule puts one of them into the graveyard too: one event,
 // in which that one is put into its owner's graveyard once, so the graveyard holds the two cards.

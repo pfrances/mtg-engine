@@ -682,7 +682,8 @@ func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing
 	}
 }
 
-// TestRule101_4_CommandersReturnInAPNAPOrder checks 101.4, 903.9a: the owners of commanders exiled at once choose in APNAP order whether to put them into the command zone.
+// TestRule101_4_CommandersReturnInAPNAPOrder checks 101.4, 903.9a: the owners of commanders exiled at once choose in APNAP order whether to put them into the command zone,
+// from player 1, the active player, though player 0 has priority.
 func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
@@ -697,11 +698,12 @@ func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
 	}
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn
+	mustPassToPlayer(t, g, 0)
 	for p := range engine.PlayerID(3) {
 		engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, p, p))
 	}
 
-	g.PassPriority()
+	engine.PerformStateBasedActions(g)
 
 	if want := []engine.PlayerID{1, 2, 0}; !slices.Equal(asked, want) {
 		t.Errorf("players who choose = %v, want %v", asked, want)

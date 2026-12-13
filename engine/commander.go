@@ -163,8 +163,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
-	for i := range g.players.count() {
-		p := (g.active + i) % g.players.count() // APNAP order (101.4)
+	for _, p := range g.players.inAPNAPOrder(g.active) {
 		for _, id := range slices.Concat(g.objects.byOwner[p].graveyard, g.objects.exile) {
 			o := &g.objects.byID[id]
 			if !g.objects.isCommander(id) || g.objects.owner(id) != p || o.stayedOutOfCommandZone {
