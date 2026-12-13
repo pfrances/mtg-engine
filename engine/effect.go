@@ -62,7 +62,7 @@ func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Ta
 // and, for a spell, no rule in force has it in its scope, Destiny Spinner's "Creature and enchantment spells you control can't be countered" (101.2: the "can't" wins).
 // Such a rule is about spells (701.6a), which an ability on the stack isn't, whatever its scope's filter matches, so it reads the rules in force only for a spell without the restriction.
 func (g *Game) canBeCountered(id ObjectID) bool {
-	if g.objects.byID[id].zone != zoneStack || g.characteristics(id).restrictions.Has(model.RestrictionCantBeCountered) {
+	if g.objects.byID[id].Zone != zoneStack || g.characteristics(id).Restrictions.Has(model.RestrictionCantBeCountered) {
 		return false
 	}
 	if g.objects.isAbility(id) {
@@ -117,7 +117,7 @@ func (g *Game) proliferate(p PlayerID, resolving ObjectID) {
 func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
 	for _, id := range g.objects.battlefield {
-		if !g.objects.byID[id].counters.IsZero() {
+		if !g.objects.byID[id].Counters.IsZero() {
 			c.Options = append(c.Options, Option{Kind: OptionKindObject, Object: id})
 		}
 	}
@@ -133,7 +133,7 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 		if o.Kind == OptionKindPlayer {
 			proposed[i] = model.ProposedCounters{Putter: p, Player: o.Player, Counters: g.players.Counters(o.Player).OneOfEach()}
 		} else {
-			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.objects.byID[o.Object].counters.OneOfEach()}
+			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.objects.byID[o.Object].Counters.OneOfEach()}
 		}
 	}
 	g.beginSimultaneous()

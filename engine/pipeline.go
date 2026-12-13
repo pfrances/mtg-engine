@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strings"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -210,8 +211,8 @@ type castMode struct {
 
 // spellAs is the characteristics of a card in a state it would be cast in (601.3d-e, 702.103d).
 type spellAs struct {
-	st objectState
-	c  characteristics
+	st layers.ObjectState
+	c  layers.Characteristics
 }
 
 func newCastCtx(p PlayerID, id ObjectID) *castCtx { return &castCtx{p: p, id: id} }
@@ -238,7 +239,7 @@ func (g *Game) rules(cc *castCtx) *castingRules {
 }
 
 // castAs returns the card's characteristics as the spell it would be, cast that way ([Game.castState]), computed once.
-func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
+func (g *Game) castAs(cc *castCtx, way CastWay) layers.Characteristics {
 	st := g.castState(cc.id, cc.p, way)
 	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.st == st }); i >= 0 {
 		return cc.spells[i].c
@@ -250,13 +251,13 @@ func (g *Game) castAs(cc *castCtx, way CastWay) characteristics {
 
 // castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
 // and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Game.putOnStack]).
-func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) objectState {
-	st := objectState{zone: zoneStack, form: way.Form, controller: p}
+func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) layers.ObjectState {
+	st := layers.ObjectState{Zone: zoneStack, Form: way.Form, Controller: p}
 	def := g.layers.Copiable((*layerInput)(g), id, way.Form)
 	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
 	// (the check of [model.OracleCard]); lifting that limit must make the way name the cost by more than its kind.
 	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Kind() == way.AlternativeCost }); way.AlternativeCost != 0 && i >= 0 {
-		st.becomes = def.Becomes[i]
+		st.Becomes = def.Becomes[i]
 	}
 	return st
 }
@@ -382,7 +383,7 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 	var cands []candidate
 	for i := range in.perms {
 		perm := &in.perms[i]
-		if perm.mod.From != o.zone || perm.view.you != p || !g.availableTo(id, p) {
+		if perm.mod.From != o.Zone || perm.view.you != p || !g.availableTo(id, p) {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
 		faces := forms
@@ -413,7 +414,7 @@ func (g *Game) formsFrom(id ObjectID) []model.Form {
 	}
 	for _, f := range e.Forms {
 		castTransformedOnly := f.Form == model.FormBackFace && e.Layout.BackFaceTransformedOnly() // 712.8a
-		if !castTransformedOnly && (f.Form != model.FormFused || g.objects.byID[id].zone == zoneHand) {
+		if !castTransformedOnly && (f.Form != model.FormFused || g.objects.byID[id].Zone == zoneHand) {
 			forms = append(forms, f.Form)
 		}
 	}
@@ -425,7 +426,7 @@ func (g *Game) formsFrom(id ObjectID) []model.Form {
 // They are read once for the context, which [Game.canBegin] and [Game.castCandidates] both ask.
 func (g *Game) spellForms(cc *castCtx) []model.Form {
 	if !cc.formsRead {
-		cc.forms = slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).types.Has(CardTypeLand) })
+		cc.forms = slices.DeleteFunc(g.formsFrom(cc.id), func(form model.Form) bool { return g.castAs(cc, CastWay{Form: form}).Types.Has(CardTypeLand) })
 		cc.formsRead = true
 	}
 	return cc.forms
@@ -434,7 +435,7 @@ func (g *Game) spellForms(cc *castCtx) []model.Form {
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (g *Game) transformedForms(cc *castCtx) []model.Form {
 	e := g.objects.cards[g.objects.byID[cc.id].card].entry
-	if !e.Layout.BackFaceTransformedOnly() || g.castAs(cc, CastWay{Form: model.FormBackFace}).types.Has(CardTypeLand) {
+	if !e.Layout.BackFaceTransformedOnly() || g.castAs(cc, CastWay{Form: model.FormBackFace}).Types.Has(CardTypeLand) {
 		return nil
 	}
 	return []model.Form{model.FormBackFace}
@@ -443,7 +444,7 @@ func (g *Game) transformedForms(cc *castCtx) []model.Form {
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
 // ("your hand", "your graveyard", "your library": a card is in its owner's, 400.3), and of the library it is the top card, "from the top of your library".
 func (g *Game) availableTo(id ObjectID, p PlayerID) bool {
-	z := g.objects.byID[id].zone
+	z := g.objects.byID[id].Zone
 	return (z.IsShared() || g.objects.owner(id) == p) && (z != zoneLibrary || g.objects.onTopOfLibrary(id))
 }
 
@@ -715,9 +716,9 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	}
 	way := choices.Way
 	if way.fromWhereItIs() {
-		way.From = g.objects.byID[cc.id].zone
+		way.From = g.objects.byID[cc.id].Zone
 	}
-	if g.castAs(cc, CastWay{Form: way.Form}).types.Has(CardTypeLand) {
+	if g.castAs(cc, CastWay{Form: way.Form}).Types.Has(CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
 	var err error

@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -67,7 +68,7 @@ func (g *Game) drawStartingHand(p PlayerID) {
 func (g *Game) takeMulligan(p PlayerID, n int) {
 	g.beginSimultaneous()
 	for _, id := range slices.Clone(g.objects.byOwner[p].hand) {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneLibrary}})
+		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}})
 	}
 	g.endSimultaneous()
 	g.shuffle(p)

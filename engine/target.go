@@ -110,7 +110,7 @@ func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	case model.TargetKindAbility:
 		return g.objects.inZone(t.Object, zoneStack, 0) && g.objects.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	case model.TargetKindCard:
-		return g.objects.exists(t.Object) && g.objects.byID[t.Object].zone == spec.Zone && v.matches(&spec.Filter, t.Object)
+		return g.objects.exists(t.Object) && g.objects.byID[t.Object].Zone == spec.Zone && v.matches(&spec.Filter, t.Object)
 	default:
 		return false
 	}
@@ -121,12 +121,12 @@ func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 func (g *Game) canBeTargetedBy(id, source ObjectID, you PlayerID) bool {
 	c := g.characteristics(id)
 	switch {
-	case c.keywords.Has(KeywordShroud):
+	case c.Keywords.Has(KeywordShroud):
 		return false
 	case g.controller(id) == you:
 		return true
 	}
-	return !c.keywords.Has(KeywordHexproof) && !c.hexproofFrom(g.colorsOf(source))
+	return !c.Keywords.Has(KeywordHexproof) && !c.HexproofFrom(g.colorsOf(source))
 }
 
 // playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),

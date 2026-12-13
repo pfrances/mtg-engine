@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -131,11 +132,11 @@ func (d duration) at(m moment) bool {
 }
 
 // holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
-func (g *Game) holds(e *effect, table []layeredRow) bool {
+func (g *Game) holds(e *effect, table []layers.Row) bool {
 	if e.until.asLongAs == nil {
 		return true
 	}
-	v := g.view(e.source, e.you)
+	v := g.view(e.Source, e.You)
 	v.table = table
 	return e.until.asLongAs(v)
 }
@@ -157,10 +158,10 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
 // every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
-// It runs before anything else of [Game.settle] reads the table of the battlefield ([layerState.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
+// It runs before anything else of [Game.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
 //   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
-//     That can't leave what [layerState.Summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
+//     That can't leave what [layers.Layers.Summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
 //     a Matching included (611.2c), so only an effect that combines modifications with such a rule or replacement and lasts until the end of the game could. No catalog card does.
 //   - It drops an effect whole, never a part of one: a part whose objects have all ceased to exist applies to nothing, so it may stay with the parts that still apply (611.2c).
 //     Only being used up ends a part by itself, and what is left of the effect is then a new effect with an id of its own, whose rules may have other places among its rules:
@@ -187,16 +188,16 @@ func (g *Game) endAt(m moment) {
 		}
 		g.designations, _ = compact(g.designations, func(d *designation) bool { return !g.objects.exists(d.holder) })
 	}
-	var table []layeredRow // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
+	var table []layers.Row // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
 	var ended bool
 	g.effects, ended = compact(g.effects, func(e *effect) bool {
 		switch {
 		case e.until.at(m):
 			return true
 		case m.kind == momentUsedUp:
-			return e.id == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
+			return e.ID == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
 		case m.kind == momentLeftGame:
-			return e.parts.In(cardtext.LayerControl) && e.you == m.player // 800.4a
+			return e.Parts.In(cardtext.LayerControl) && e.You == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:
 			if table == nil {
 				table = g.layers.BattlefieldLayers((*layerInput)(g))
@@ -215,11 +216,11 @@ func (g *Game) endAt(m moment) {
 // it then puts what is left of it ([effect.restOf]) in its place, as a new effect with an id of its own, and the layers are told. It reports false, and changes nothing, if nothing is left, which [Game.endAt] then ends whole.
 func (g *Game) useUpFor(id cardtext.EffectID, used []ObjectID) bool {
 	for i := range g.effects {
-		if e := &g.effects[i]; e.id == id && e.until.next {
+		if e := &g.effects[i]; e.ID == id && e.until.next {
 			rest, ok := e.restOf(used)
 			if ok {
 				g.effectsMade++
-				rest.id = cardtext.EffectID(g.effectsMade)
+				rest.ID = cardtext.EffectID(g.effectsMade)
 				g.effects[i] = rest
 				g.layersChanged()
 			}
@@ -249,14 +250,14 @@ func (e *effect) restOf(used []ObjectID) (rest effect, ok bool) {
 	if len(rules) == 0 {
 		return effect{}, false
 	}
-	return effect{timestamp: e.timestamp, source: e.source, you: e.you, rules: rules, until: e.until}, true
+	return effect{Timestamp: e.Timestamp, Source: e.Source, You: e.You, rules: rules, until: e.until}, true
 }
 
 // noneLeft reports whether nothing is left of the effect: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, every rule is about objects that have,
 // a [model.TheseObjects] of them, and so is every replacement effect, whose Affected is. A rule that has no scope, or a [model.Matching] one, and a replacement effect with no Affected,
 // are about objects that may come to exist, so something is left. [Game.create] asks it of the effect it has built, and [Game.endAt] of those it stores, so that the two agree.
 func (g *Game) noneLeft(e *effect) bool {
-	if slices.ContainsFunc(e.objects, g.objects.exists) {
+	if slices.ContainsFunc(e.Objects, g.objects.exists) {
 		return false
 	}
 	for _, r := range e.rules {

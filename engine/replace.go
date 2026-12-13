@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -97,15 +98,15 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	id := m.id
 	before := g.beforeEvent()
 	var rs []replacementOf[model.ProposedMove]
-	st := g.objects.byID[id].objectState
-	if m.enters.zone == zoneBattlefield {
+	st := g.objects.byID[id].ObjectState
+	if m.enters.Zone == zoneBattlefield {
 		st = m.enters // 614.12: the permanent as it would exist on the battlefield
 	}
-	if g.objects.byID[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
+	if g.objects.byID[id].Zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
 		rs = appendOwnOf(rs, before, id)
-	} else if g.layers.Copiable((*layerInput)(g), id, st.form).WatchesItself {
+	} else if g.layers.Copiable((*layerInput)(g), id, st.Form).WatchesItself {
 		c := g.characteristicsIn(id, st)
-		rs = appendOwn(rs, &c, st.zone, id, st.controller)
+		rs = appendOwn(rs, &c, st.Zone, id, st.Controller)
 	}
 	rs = append(rs, g.objects.byID[id].replacements...)
 	if g.objects.isCommander(id) {
@@ -129,7 +130,7 @@ func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
 	case affected == 0:
 	case slices.Contains(before.battlefield, affected):
 		rs = appendOwnOf(rs, before, affected)
-	case g.objects.byID[affected].zone == zoneBattlefield && g.layers.Copiable((*layerInput)(g), affected, g.objects.byID[affected].form).WatchesItself:
+	case g.objects.byID[affected].Zone == zoneBattlefield && g.layers.Copiable((*layerInput)(g), affected, g.objects.byID[affected].Form).WatchesItself:
 		c := g.characteristics(affected)
 		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
 	}
@@ -150,7 +151,7 @@ func (g *Game) replacingMove(m zoneMove, e model.ProposedMove) replacementProces
 			return nil, false
 		}
 		st := enters
-		st.controller, st.copiedFace = now.Controller, g.copiedFace(now.AsCopy)
+		st.Controller, st.CopiedFace = now.Controller, g.copiedFace(now.AsCopy)
 		c := g.characteristicsIn(now.Object, st)
 		return appendOwn[model.ProposedMove](nil, &c, zoneBattlefield, now.Object, now.Controller), true
 	}
@@ -212,7 +213,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 	for i := range g.effects {
 		e := &g.effects[i]
 		for _, r := range e.replacements {
-			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, players: r.Players, r: inForce{effect: r.Effect, source: e.source, you: e.you, from: e.id}})
+			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, players: r.Players, r: inForce{effect: r.Effect, source: e.Source, you: e.You, from: e.ID}})
 		}
 	}
 	if g.simultaneousDepth > 0 {
@@ -264,7 +265,7 @@ func replaceAll[E model.Proposed](g *Game, rs []replacementProcess[E]) {
 // replacementProcess is the replacement of one event under way, in the order of 616.1: of the effects that apply, a self-replacement effect first (616.1a), then one that changes
 // under whose control the object enters (616.1b), one that has it enter as a copy (616.1c), one that has it enter with its back face up (616.1d), then any other (616.1e).
 // The affected object's controller, or its owner if it has no controller, or the affected player ([model.Proposed]) chooses among those of the first step that has some (616.1);
-// [layerState.Controller] returns the owner of a card that is neither a spell nor a permanent (108.4a). An optional one's controller then chooses whether it applies; one they decline
+// [layers.Layers.Controller] returns the owner of a card that is neither a spell nor a permanent (108.4a). An optional one's controller then chooses whether it applies; one they decline
 // leaves the event as it is. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2), each one applied once at most (614.5).
 //
 // It goes on by itself until a player has a choice to make ([replacementProcess.next]), which [replacementProcess.choose] has them make: [replaceAll] interleaves the choices of several events.
@@ -449,8 +450,8 @@ func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model
 
 // appendOwn appends to the replacement effects of type E those of the object's abilities that function in the zone (113.6b, 113.6h) and watch for its own events only,
 // an object with the characteristics, controlled by you.
-func appendOwn[E model.Proposed](rs []replacementOf[E], c *characteristics, z zone, id ObjectID, you PlayerID) []replacementOf[E] {
-	for _, s := range staticsIn(c, z) {
+func appendOwn[E model.Proposed](rs []replacementOf[E], c *layers.Characteristics, z zone, id ObjectID, you PlayerID) []replacementOf[E] {
+	for _, s := range layers.StaticsIn(c, z) {
 		for _, r := range s.Replacements {
 			if r, ok := r.(model.Replacement[E]); ok && r.This {
 				rs = append(rs, replacementOf[E]{r: r, source: id, you: you})

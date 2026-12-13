@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -25,13 +26,13 @@ type objectTable struct {
 	byOwner []ownedZones
 	// lastKnownFree is where the next objects to cease to exist keep their last known information ([objectTable.keepLastKnown]): slots of a block no object points to yet,
 	// which only this table hands out, so a copy of the table starts with none of them.
-	lastKnownFree []characteristics
+	lastKnownFree []layers.Characteristics
 }
 
 // newObjectTable returns the table of a game of n players that has no card yet.
 func newObjectTable(n int) objectTable {
 	none := &cardtext.Entry{}
-	return objectTable{cards: []card{{entry: none}}, byID: []object{{entry: none}}, byOwner: make([]ownedZones, n)}
+	return objectTable{cards: []card{{entry: none}}, byID: []object{{Entry: none}}, byOwner: make([]ownedZones, n)}
 }
 
 // copyInto returns a copy of the table, in the memory of the one given where it is large enough.
@@ -65,10 +66,10 @@ func (t *objectTable) addCard(c card) CardID {
 
 // add adds the new object to the table, on top of the list of its zone, and returns its ID. A token being created is in no zone ([zoneNone]), so in no list.
 func (t *objectTable) add(o object) ObjectID {
-	o.entry, o.isAbility = t.cards[o.card].entry, o.ability != nil
+	o.Entry, o.IsAbility = t.cards[o.card].entry, o.ability != nil
 	t.byID = append(t.byID, o)
 	id := ObjectID(len(t.byID) - 1)
-	if list := t.zoneList(o.zone, t.owner(id)); list != nil {
+	if list := t.zoneList(o.Zone, t.owner(id)); list != nil {
 		*list = append(*list, id)
 	}
 	return id
@@ -77,10 +78,10 @@ func (t *objectTable) add(o object) ObjectID {
 // remove takes the object out of the list of its zone, so that it has ceased to exist (400.7): it stays in the table as it last was.
 func (t *objectTable) remove(id ObjectID) {
 	o := &t.byID[id]
-	if list := t.zoneList(o.zone, t.owner(id)); list != nil {
+	if list := t.zoneList(o.Zone, t.owner(id)); list != nil {
 		*list = slices.DeleteFunc(*list, func(b ObjectID) bool { return b == id })
 	}
-	o.gone = true
+	o.Gone = true
 }
 
 // putOnBottom moves the card just put on top of its owner's library to the bottom of it (401.4).
@@ -94,7 +95,7 @@ func (t *objectTable) putOnBottom(id ObjectID) {
 func (t *objectTable) phaseOut(ids []ObjectID) {
 	t.battlefield = slices.DeleteFunc(t.battlefield, func(id ObjectID) bool { return slices.Contains(ids, id) })
 	for _, id := range ids {
-		t.byID[id].zone = zonePhasedOut
+		t.byID[id].Zone = zonePhasedOut
 		t.phasedOut = append(t.phasedOut, id)
 	}
 }
@@ -103,7 +104,7 @@ func (t *objectTable) phaseOut(ids []ObjectID) {
 func (t *objectTable) phaseIn(ids []ObjectID) {
 	t.phasedOut = slices.DeleteFunc(t.phasedOut, func(id ObjectID) bool { return slices.Contains(ids, id) })
 	for _, id := range ids {
-		t.byID[id].zone = zoneBattlefield
+		t.byID[id].Zone = zoneBattlefield
 		at, _ := slices.BinarySearch(t.battlefield, id) // the order the permanents entered the battlefield in is that of their IDs, as each enters as a new object
 		t.battlefield = slices.Insert(t.battlefield, at, id)
 	}
@@ -111,7 +112,7 @@ func (t *objectTable) phaseIn(ids []ObjectID) {
 
 // inZone reports whether the object exists in the zone; for a zone each player has their own of (400.1), in player p's.
 func (t *objectTable) inZone(id ObjectID, z zone, p PlayerID) bool {
-	if !t.exists(id) || t.byID[id].zone != z {
+	if !t.exists(id) || t.byID[id].Zone != z {
 		return false
 	}
 	return z.IsShared() || t.owner(id) == p
@@ -119,41 +120,41 @@ func (t *objectTable) inZone(id ObjectID, z zone, p PlayerID) bool {
 
 // permanent returns the permanent with the ID, or nil if no object with that ID is on the battlefield.
 func (t *objectTable) permanent(id ObjectID) *object {
-	if !t.exists(id) || t.byID[id].zone != zoneBattlefield {
+	if !t.exists(id) || t.byID[id].Zone != zoneBattlefield {
 		return nil
 	}
 	return &t.byID[id]
 }
 
 // exists reports whether an object with the ID exists, that is is in a zone.
-func (t *objectTable) exists(id ObjectID) bool { return t.known(id) && !t.byID[id].gone }
+func (t *objectTable) exists(id ObjectID) bool { return t.known(id) && !t.byID[id].Gone }
 
 // known reports whether an object has had the ID, whether it still exists or has ceased to (608.2h).
 func (t *objectTable) known(id ObjectID) bool { return id > 0 && int(id) < len(t.byID) }
 
 // objectIn returns the object as a card sees it, with those characteristics, in the state it is, or would be, in: its zone, its controller, and its form,
 // the face that's up of a double-faced card (712.6b-e). Its mana value is calculated as c.mv says: the back face of a nonmodal one has that of its front face (202.3b), a copy of it 0.
-func (t *objectTable) objectIn(id ObjectID, c *characteristics, st objectState) model.Object {
+func (t *objectTable) objectIn(id ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object {
 	o := &t.byID[id]
 	obj := model.Object{
-		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
-		Keywords: c.keywords, Restrictions: c.restrictions, Power: c.power, Toughness: c.toughness, ColorIndicator: c.colorIndicator,
-		ID: id, Kind: t.kind(id), Token: t.cards[o.card].token, Zone: seenZone(st.zone),
-		Owner: t.owner(id), Controller: st.controller, Counters: o.counters, Tapped: o.tapped, X: o.x, Warped: o.warped,
-		AlternativeCost: o.alternativeCost, AttachedTo: o.attachedTo, Form: st.form, Commander: t.cards[o.card].commander,
+		Name: c.Name, ManaCost: c.Cost, Supertypes: c.Supertypes, Types: c.Types, Subtypes: c.Subtypes,
+		Keywords: c.Keywords, Restrictions: c.Restrictions, Power: c.Power, Toughness: c.Toughness, ColorIndicator: c.ColorIndicator,
+		ID: id, Kind: t.kind(id), Token: t.cards[o.card].token, Zone: seenZone(st.Zone),
+		Owner: t.owner(id), Controller: st.Controller, Counters: o.Counters, Tapped: o.tapped, X: o.x, Warped: o.warped,
+		AlternativeCost: o.alternativeCost, AttachedTo: o.AttachedTo, Form: st.Form, Commander: t.cards[o.card].commander,
 	}
-	switch c.mv {
-	case mvFront:
+	switch c.MV {
+	case layers.MVFront:
 		obj.Transformed, obj.FrontCost = true, t.cards[o.card].entry.ManaCost
-	case mvZero:
+	case layers.MVZero:
 		obj.Transformed = true // with no mana cost to calculate it from
-	case mvOwn:
+	case layers.MVOwn:
 	}
 	return obj
 }
 
 // indicates reports whether the filter matches the object as a card sees it, with those characteristics, in the state ([objectTable.objectIn]).
-func (t *objectTable) indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *characteristics, st objectState) bool {
+func (t *objectTable) indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *layers.Characteristics, st layers.ObjectState) bool {
 	return filter(v, t.objectIn(id, c, st))
 }
 
@@ -162,9 +163,9 @@ func (t *objectTable) kind(id ObjectID) model.ObjectKind {
 	switch o := &t.byID[id]; {
 	case o.ability != nil:
 		return model.ObjectKindAbility
-	case o.zone == zoneBattlefield:
+	case o.Zone == zoneBattlefield:
 		return model.ObjectKindPermanent
-	case o.zone == zoneStack:
+	case o.Zone == zoneStack:
 		return model.ObjectKindSpell
 	default:
 		return model.ObjectKindCard
@@ -183,7 +184,7 @@ func (t *objectTable) onTopOfLibrary(id ObjectID) bool {
 func (t *objectTable) owner(id ObjectID) PlayerID {
 	o := &t.byID[id]
 	if o.ability != nil {
-		return o.controller // raw on purpose: an ability is never on the battlefield, so no layer changes its controller
+		return o.Controller // raw on purpose: an ability is never on the battlefield, so no layer changes its controller
 	}
 	return t.cards[o.card].owner
 }
@@ -264,7 +265,7 @@ func (t *objectTable) phaseInAfterLeft(left, next PlayerID) {
 // enteredATurnEarlier has each permanent of player p's that entered at the turn count as having entered at the one before it (302.6).
 func (t *objectTable) enteredATurnEarlier(turn int, p PlayerID, controller func(ObjectID) PlayerID) {
 	for id := ObjectID(1); int(id) < len(t.byID); id++ { // object 0 is none
-		if o := &t.byID[id]; o.zone == zoneBattlefield && o.enteredTurn == turn && controller(id) == p {
+		if o := &t.byID[id]; o.Zone == zoneBattlefield && o.enteredTurn == turn && controller(id) == p {
 			o.enteredTurn = turn - 1
 		}
 	}
@@ -274,9 +275,9 @@ func (t *objectTable) enteredATurnEarlier(turn int, p PlayerID, controller func(
 const lastKnownBlock = 64
 
 // keepLastKnown returns where the characteristics are kept as the last known information of an object that ceases to exist, which nothing changes afterwards.
-func (t *objectTable) keepLastKnown(c characteristics) *characteristics {
+func (t *objectTable) keepLastKnown(c layers.Characteristics) *layers.Characteristics {
 	if len(t.lastKnownFree) == 0 {
-		t.lastKnownFree = make([]characteristics, lastKnownBlock)
+		t.lastKnownFree = make([]layers.Characteristics, lastKnownBlock)
 	}
 	kept := &t.lastKnownFree[0]
 	*kept = c
@@ -290,8 +291,8 @@ func (t *objectTable) keepLastKnown(c characteristics) *characteristics {
 // to the raw field, which this doesn't put back, so that a permanent whose zone change a replacement skips (614.6) would keep it once the effect that gave it ends.
 func (t *objectTable) forgetThoseThatStayed(ids []ObjectID) {
 	for _, id := range ids {
-		if o := &t.byID[id]; !o.gone {
-			o.lastKnown = nil
+		if o := &t.byID[id]; !o.Gone {
+			o.LastKnown = nil
 		}
 	}
 }

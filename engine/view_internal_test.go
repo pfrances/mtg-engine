@@ -3,6 +3,8 @@ package engine
 import (
 	"slices"
 	"testing"
+
+	"mtg-engine/engine/internal/layers"
 )
 
 // TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable checks 701.3a, 109.5: while the layers apply, a view answers from the table of the objects as the layers have made them so far,
@@ -16,8 +18,8 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
 	fireWhip := PutOntoBattlefield(g, 1, "Fire Whip")
 	table := slices.Clone(g.layers.BattlefieldLayers((*layerInput)(g)))
-	i := slices.IndexFunc(table, func(r layeredRow) bool { return r.id == fireWhip })
-	table[i].st.controller = 0 // as a control effect of an earlier layer made it
+	i := slices.IndexFunc(table, func(r layers.Row) bool { return r.ID == fireWhip })
+	table[i].State.Controller = 0 // as a control effect of an earlier layer made it
 	v := g.view(fireWhip, 1)
 	v.table = table
 

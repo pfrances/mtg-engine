@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -16,7 +17,7 @@ type view struct {
 	x      int // the value of X (107.3)
 	paid   []ObjectID
 	// table is, while the layers apply, the objects as they have made them so far, which the view reads rather than compute them again.
-	table []layeredRow
+	table []layers.Row
 }
 
 var _ model.View = (*view)(nil)
@@ -33,7 +34,7 @@ func (g *Game) viewValue(source ObjectID, you PlayerID) view {
 
 // viewOfTable returns the game as the source sees it for the player while the layers apply to the table ([view.table]), in the view given, one this returned before,
 // or in a new one for nil.
-func (g *Game) viewOfTable(into model.View, source ObjectID, you PlayerID, table []layeredRow) model.View {
+func (g *Game) viewOfTable(into model.View, source ObjectID, you PlayerID, table []layers.Row) model.View {
 	v, ok := into.(*view)
 	if !ok {
 		v = &view{}
@@ -73,8 +74,8 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 	if v.table == nil {
 		return v.g.canBeAttached(attachment, to)
 	}
-	rows := func(id ObjectID) *layeredRow {
-		if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
+	rows := func(id ObjectID) *layers.Row {
+		if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
 			return &v.table[i]
 		}
 		return nil
@@ -85,10 +86,10 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 	}
 	if a == nil {
 		c := v.g.characteristicsIn(attachment, v.g.layers.OwnState((*layerInput)(v.g), attachment))
-		a = &layeredRow{id: attachment, st: v.g.layers.OwnState((*layerInput)(v.g), attachment), c: &c}
+		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layerInput)(v.g), attachment), Characteristics: &c}
 	}
-	as := &view{g: v.g, source: attachment, you: a.st.controller, table: v.table}
-	return as.canBeAttachedAs(a.c, on.c.types, to)
+	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table}
+	return as.canBeAttachedAs(a.Characteristics, on.Characteristics.Types, to)
 }
 
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
@@ -115,8 +116,8 @@ func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.objects.known(id) {
 		return model.Object{}
 	}
-	if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
-		return v.g.objects.objectIn(id, v.table[i].c, v.table[i].st) // the row in the state it is computed in
+	if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
+		return v.g.objects.objectIn(id, v.table[i].Characteristics, v.table[i].State) // the row in the state it is computed in
 	}
 	return v.g.objectOf(id)
 }
@@ -131,9 +132,9 @@ func (v *view) inScope(s model.Scope, o model.Object) bool {
 }
 
 // objectWith returns the object as a card sees it, with those characteristics: its own, or those the layers have made so far (613.1).
-func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
-	st := g.objects.byID[id].objectState
-	st.controller = g.controller(id) // layer 2 may have changed the controller (613.1b)
+func (g *Game) objectWith(id ObjectID, c layers.Characteristics) model.Object {
+	st := g.objects.byID[id].ObjectState
+	st.Controller = g.controller(id) // layer 2 may have changed the controller (613.1b)
 	return g.objects.objectIn(id, &c, st)
 }
 
@@ -408,7 +409,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 	}
 	var done []ObjectID
 	r.together(r.inPlayersOrder(ids, r.g.controller, model.ActionOrderTimestamps), func(id ObjectID) {
-		if o := &r.g.objects.byID[r.object]; o.ability != nil && o.source == id && o.sourceTurnedOver != r.g.objects.byID[id].turnedOver {
+		if o := &r.g.objects.byID[r.object]; o.ability != nil && o.Source == id && o.sourceTurnedOver != r.g.objects.byID[id].turnedOver {
 			return // 701.27g: it has transformed since the ability was put on the stack
 		}
 		if r.g.transform(id) {
@@ -494,7 +495,7 @@ func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped 
 // (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [Game.moveAll] would ask the counters' choices only once every move has been replaced.
 func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
 	cannot := func(id ObjectID) bool {
-		return !r.g.objects.exists(id) || r.g.objects.byID[id].zone == zoneBattlefield || !r.g.characteristics(id).types.IsPermanent()
+		return !r.g.objects.exists(id) || r.g.objects.byID[id].Zone == zoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
 	}
 	if slices.ContainsFunc(ids, cannot) {
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
@@ -505,7 +506,7 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 	r.g.knowTogether(ordered) // they leave their zones together (608.2h, 603.10a)
 	moved := make([]model.LeftZone, len(ordered))
 	for i, id := range ordered {
-		moved[i] = r.g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: under(id)}, tapped: tapped})
+		moved[i] = r.g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, tapped: tapped})
 	}
 	r.g.objects.forgetThoseThatStayed(ordered)
 	return moved
@@ -574,11 +575,11 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 			continue // gone already, or not moved by this action
 		}
 		if r.g.objects.isAbility(id) {
-			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects.byID[id].zone})
+			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects.byID[id].Zone})
 			r.g.removeObject(id)
 			continue
 		}
-		ms = append(ms, zoneMove{id: id, enters: objectState{zone: to}})
+		ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: to}})
 	}
 	return append(moved, r.g.moveAll(ms)...)
 }

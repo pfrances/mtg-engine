@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -95,11 +96,11 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 
 // manaAt returns the mana ability that is the one of the index among the abilities of an object with the characteristics (605.1a); nil if that one isn't, or there is none.
 // The index is valid as long as the abilities are the same, within one decision.
-func manaAt(c characteristics, i int) *cardtext.ManaDef {
-	if i < 0 || i >= len(c.abilities) {
+func manaAt(c layers.Characteristics, i int) *cardtext.ManaDef {
+	if i < 0 || i >= len(c.Abilities) {
 		return nil
 	}
-	a, _ := c.abilities[i].Def.(*cardtext.ManaDef)
+	a, _ := c.Abilities[i].Def.(*cardtext.ManaDef)
 	return a
 }
 
@@ -122,7 +123,7 @@ func (g *Game) manaAdded(p PlayerID, ability *cardtext.ManaDef, choice ManaChoic
 	case model.ManaAbilityKindOpponentLandColor:
 		var colors colorSet
 		for _, id := range g.objects.battlefield {
-			if g.controller(id) != p && g.characteristics(id).types.Has(CardTypeLand) {
+			if g.controller(id) != p && g.characteristics(id).Types.Has(CardTypeLand) {
 				colors |= g.colorsCouldProduce(id)
 			}
 		}
@@ -151,7 +152,7 @@ func oneOf(colors colorSet, chosen Color) (Mana, error) {
 // An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
 func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 	var colors colorSet
-	for _, h := range g.characteristics(id).abilities {
+	for _, h := range g.characteristics(id).Abilities {
 		a, ok := h.Def.(*cardtext.ManaDef)
 		if !ok {
 			continue
@@ -259,7 +260,7 @@ func (g *Game) manaSourcesWith(p PlayerID, irreversibleToo bool, rules *activati
 			continue
 		}
 		var options []manaOption
-		for i, h := range g.characteristics(id).abilities {
+		for i, h := range g.characteristics(id).Abilities {
 			a, ok := h.Def.(*cardtext.ManaDef)
 			if !ok || !irreversibleToo && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -224,7 +225,7 @@ func (g *Game) resolveTop() {
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.isAuraSpell(top):
 		g.resolveAura(top) // 608.3b-c
-	case g.characteristics(top).types.IsPermanent():
+	case g.characteristics(top).Types.IsPermanent():
 		perm := g.move(g.asPermanent(top)).Became // 608.3a
 		if g.objects.byID[perm].alternativeCost == model.AlternativeCostKindWarp {
 			g.createDelayed(perm, g.controller(perm), warpExile(perm)) // 702.185a
@@ -233,13 +234,13 @@ func (g *Game) resolveTop() {
 		g.resolve(top, ability)
 		switch {
 		case g.isAdventure(top):
-			card := g.move(zoneMove{id: top, enters: objectState{zone: zoneExile}}).Became
+			card := g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneExile}}).Became
 			g.create(top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
 			}}})
 		default:
-			g.move(zoneMove{id: top, enters: objectState{zone: zoneGraveyard}}) // 608.2n
+			g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2n
 		}
 	}
 	g.resolving = false
@@ -251,18 +252,18 @@ func (g *Game) resolveTop() {
 // The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
 func (g *Game) asPermanent(id ObjectID) zoneMove {
 	o := &g.objects.byID[id]
-	st := o.objectState
-	st.zone = zoneBattlefield
+	st := o.ObjectState
+	st.Zone = zoneBattlefield
 	return zoneMove{id: id, enters: st, cast: castRecord{alternativeCost: o.alternativeCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
 // nil for one without one, and for a permanent spell, which has none (113.3a).
-func spellAbilityIn(c characteristics) *cardtext.SpellDef {
-	if !c.types.Has(CardTypeInstant) && !c.types.Has(CardTypeSorcery) {
+func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
+	if !c.Types.Has(CardTypeInstant) && !c.Types.Has(CardTypeSorcery) {
 		return nil
 	}
-	for _, h := range c.abilities {
+	for _, h := range c.Abilities {
 		if a, ok := h.Def.(*cardtext.SpellDef); ok {
 			return a
 		}
@@ -272,7 +273,7 @@ func spellAbilityIn(c characteristics) *cardtext.SpellDef {
 
 // isAdventure reports whether the spell was cast as an Adventure (716.3).
 func (g *Game) isAdventure(id ObjectID) bool {
-	return g.objects.byID[id].form == model.FormAdventure
+	return g.objects.byID[id].Form == model.FormAdventure
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
@@ -286,7 +287,7 @@ func (g *Game) Source(id ObjectID) ObjectID {
 		return 0
 	}
 	if g.objects.isAbility(id) {
-		return g.objects.byID[id].source
+		return g.objects.byID[id].Source
 	}
 	return id
 }

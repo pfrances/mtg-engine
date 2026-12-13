@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -30,9 +31,9 @@ func TestChecksAreEachGamesOwn(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.recompute, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.layers.BattlefieldLayers((*layerInput)(g))
-			g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			g.objects.byID[bears].Counters = g.objects.byID[bears].Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
-			power := rowOf(g.layers.BattlefieldLayers((*layerInput)(g)), bears).c.power
+			power := layers.RowOf(g.layers.BattlefieldLayers((*layerInput)(g)), bears).Characteristics.Power
 			if got := told.count(errRecomputed) > 0; got != tt.want {
 				t.Errorf("with RecomputeEvery %d, told of the stale table: %t (%v), want %t", tt.recompute, got, told.all(), tt.want)
 			}
@@ -64,13 +65,15 @@ func TestChecksSampleOneReadInEvery(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.every, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.layers.BattlefieldLayers((*layerInput)(g))
-			g.layers.derived.reads = reads{}                                                                         // the sample counts from here
-			g.layers.BattlefieldLayers((*layerInput)(g))                                                             // a read of the cache as it is right: the first of the sample
-			g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			g.objects.byID[bears].Counters = g.objects.byID[bears].Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			if got := staleRead(g, &told, tt.every); got == 0 {                                                      // the sample counts from the read told
+				t.Fatalf("one cached read in %d checked: none of the first %d reads of the stale table told", tt.every, tt.every)
+			}
+			g.layers.BattlefieldLayers((*layerInput)(g)) // the first of the sample
 			clone := g.Clone()
 
 			for name, game := range map[string]*Game{"the game": g, "its clone": clone} {
-				if got := staleRead(game, &told); got != tt.want {
+				if got := staleRead(game, &told, 10); got != tt.want {
 					t.Errorf("in %s, one cached read in %d checked: read %d of the stale table told, want read %d", name, tt.every, got, tt.want)
 				}
 			}
@@ -108,18 +111,20 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	g.layers.BattlefieldLayers((*layerInput)(g))
-	g.layers.derived.reads = reads{}
-	g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+	g.objects.byID[bears].Counters = g.objects.byID[bears].Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
-	if got := staleRead(g, &told); got != 0 {
+	if staleRead(g, &told, 1000) == 0 { // the sample counts from the read told
+		t.Fatalf("one cached read in 1000 checked: none of the first 1000 reads of the stale table told")
+	}
+	if got := staleRead(g, &told, 10); got != 0 {
 		t.Errorf("one cached read in 1000 checked: read %d of the stale table told, want none of the first 10", got)
 	}
 }
 
-// staleRead reads the table of the battlefield from the cache until a read is told of, and returns that read's number, from 1; 0 if none of the first 10 is.
-func staleRead(g *Game, told *reports) int {
+// staleRead reads the table of the battlefield from the cache until a read is told of, and returns that read's number, from 1; 0 if none of the first reads is.
+func staleRead(g *Game, told *reports, reads int) int {
 	before := told.count(errRecomputed)
-	for n := 1; n <= 10; n++ {
+	for n := 1; n <= reads; n++ {
 		g.layers.BattlefieldLayers((*layerInput)(g))
 		if told.count(errRecomputed) > before {
 			return n
@@ -129,14 +134,14 @@ func staleRead(g *Game, told *reports) int {
 }
 
 // TestChecksCompareTheCachedSummary checks that the checks compare the summary read from its cache with the one deduced again (#248): a summary left stale,
-// by a change it isn't told of, is told as it is read. The white-box test changes the cached summary, which no act of a game does.
+// by a change it isn't told of, is told as it is read. The white-box test changes a face by hand without telling the cache, which no act of a game does.
 func TestChecksCompareTheCachedSummary(t *testing.T) {
 	t.Parallel()
 
 	var told reports
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	g.layers.Summary((*layerInput)(g))
-	g.layers.derived.summary.control = !g.layers.derived.summary.control
+	g.layers.FaceUp((*layerInput)(g), g.Permanents(0)[0]).Controls = true // without telling the cache
 	told.reset()
 
 	g.layers.Summary((*layerInput)(g))
@@ -155,7 +160,7 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	teferi := PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
 	g.layers.FaceUp((*layerInput)(g), teferi).LayeredReach = model.NewZoneSet(zoneBattlefield)
-	g.layers.derived.generation++ // the summary is deduced again with the face as it is now
+	g.layers.Changed() // the summary is deduced again with the face as it is now
 	bears := PutInHand(g, 0, "Grizzly Bears")[0]
 	told.reset()
 
@@ -183,7 +188,7 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
 	entry, o := cardtext.Compile(model.Permanent(forged)), &g.objects.byID[biotransference]
-	g.objects.cards[o.card].entry, o.entry = entry, entry
+	g.objects.cards[o.card].entry, o.Entry = entry, entry
 	SetLife(g, 1, 0)
 	told.reset()
 

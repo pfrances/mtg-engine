@@ -1,4 +1,4 @@
-package engine
+package layers
 
 import (
 	"slices"
@@ -9,39 +9,39 @@ import (
 
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
 // A [cardtext.SetPT] that reads must be [cardtext.Bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of.
-func applyMod(m cardtext.Mod, st *objectState, c *characteristics, by appliedBy) {
+func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy) {
 	switch m := m.(type) {
 	case cardtext.CopyOf:
-		*c = valuesAs(m.Values, mvOwn)
+		*c = ValuesAs(m.Values, MVOwn)
 	case cardtext.Control:
-		st.controller = by.you
+		st.Controller = by.you
 	case cardtext.SetTypes:
-		c.types, c.subtypes = m.Types.Types, m.Types.Subtypes
+		c.Types, c.Subtypes = m.Types.Types, m.Types.Subtypes
 	case cardtext.SetCreatureTypes:
-		c.subtypes = creatureTypesAs(c.subtypes, m.Types)
+		c.Subtypes = creatureTypesAs(c.Subtypes, m.Types)
 	case cardtext.AddTypes:
-		c.types |= m.Types
+		c.Types |= m.Types
 	case cardtext.AddSubtypes:
-		c.subtypes = subtypesWith(c.subtypes, m.Subtypes)
+		c.Subtypes = subtypesWith(c.Subtypes, m.Subtypes)
 	case cardtext.LoseAll:
 		c.loseAll()
 	case cardtext.AddKeywords:
-		c.keywords |= m.Keywords
+		c.Keywords |= m.Keywords
 	case cardtext.LoseKeywords:
 		c.loseKeywords(m.Keywords)
 	case cardtext.Grant:
 		key := by.key
 		key.Mod = m.Index
-		c.abilities = append(slices.Clip(c.abilities), cardtext.Held{Def: m.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
-		c.keywords |= cardtext.KeywordsOf(m.Def)
+		c.Abilities = append(slices.Clip(c.Abilities), cardtext.Held{Def: m.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
+		c.Keywords |= cardtext.KeywordsOf(m.Def)
 	case cardtext.AddEnchant:
-		c.enchant = m.Enchants
+		c.Enchant = m.Enchants
 	case cardtext.SetPT:
 		fixed, _ := m.PT.Fixed()
-		c.power, c.toughness = fixed.Power, fixed.Toughness
+		c.Power, c.Toughness = fixed.Power, fixed.Toughness
 	case cardtext.ModifyPT:
-		c.power += m.PT.Power
-		c.toughness += m.PT.Toughness
+		c.Power += m.PT.Power
+		c.Toughness += m.PT.Toughness
 	}
 }
 
@@ -71,17 +71,17 @@ func subtypesWith(subtypes, added model.List[string]) model.List[string] {
 }
 
 // loseAll has the object lose all its abilities (613.1f).
-func (c *characteristics) loseAll() {
-	c.keywords, c.restrictions, c.abilities = 0, 0, nil
+func (c *Characteristics) loseAll() {
+	c.Keywords, c.Restrictions, c.Abilities = 0, 0, nil
 }
 
 // loseKeywords has the object lose every instance of the keyword abilities (113.10b): those of its set, and those that are abilities of their own, as equip and toxic.
 // The index of its keywords loses them all, so it stays the keywords of what is left.
-func (c *characteristics) loseKeywords(keywords KeywordSet) {
-	c.keywords &^= keywords
+func (c *Characteristics) loseKeywords(keywords model.KeywordSet) {
+	c.Keywords &^= keywords
 	lost := func(h cardtext.Held) bool { return cardtext.KeywordsOf(h.Def)&keywords != 0 }
-	if slices.ContainsFunc(c.abilities, lost) {
-		c.abilities = slices.DeleteFunc(slices.Clone(c.abilities), lost) // the face's own slice, which every object of the card shares, isn't ours to write in
+	if slices.ContainsFunc(c.Abilities, lost) {
+		c.Abilities = slices.DeleteFunc(slices.Clone(c.Abilities), lost) // the face's own slice, which every object of the card shares, isn't ours to write in
 	}
 }
 
@@ -90,5 +90,5 @@ func (c *characteristics) loseKeywords(keywords KeywordSet) {
 type appliedBy struct {
 	key cardtext.AbilityKey
 	at  cardtext.Timestamp
-	you PlayerID
+	you model.PlayerID
 }

@@ -5,6 +5,7 @@ import (
 	"math/bits"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -15,7 +16,7 @@ import (
 type rulesEffect struct {
 	ref   ruleRef // who has it: the origin, the source, the effect or the static ability; casting adds the index and the form
 	you   PlayerID
-	stamp stamp // its place in timestamp order (613.7), which orders the rules other than those of costs, which 601.2f orders (613.11)
+	stamp layers.Stamp // its place in timestamp order (613.7), which orders the rules other than those of costs, which 601.2f orders (613.11)
 	mods  []model.ScopedRulesMod
 }
 
@@ -30,22 +31,22 @@ func (g *Game) rulesEffects() iter.Seq[rulesEffect] {
 	return func(yield func(rulesEffect) bool) {
 		for i := range g.effects {
 			e := &g.effects[i]
-			if len(e.rules) > 0 && !yield(rulesEffect{ref: ruleRef{origin: originEffect, source: e.source, effect: e.id}, you: e.you, stamp: effectStamp(e.timestamp), mods: e.rules}) {
+			if len(e.rules) > 0 && !yield(rulesEffect{ref: ruleRef{origin: originEffect, source: e.Source, effect: e.ID}, you: e.You, stamp: layers.EffectStamp(e.Timestamp), mods: e.rules}) {
 				return
 			}
 		}
 		for p := range g.permanentsInForce() {
-			at := g.objects.byID[p.id].timestamp
+			at := g.objects.byID[p.id].Timestamp
 			for i := range p.abilities {
 				h := &p.abilities[i]
 				if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(zoneBattlefield) && len(s.Rules) > 0 &&
-					!yield(rulesEffect{ref: ruleRef{origin: originStatic, source: p.id, key: h.Key}, you: g.controller(p.id), stamp: staticStamp(at, h.GrantedAt, false), mods: s.Rules}) {
+					!yield(rulesEffect{ref: ruleRef{origin: originStatic, source: p.id, key: h.Key}, you: g.controller(p.id), stamp: layers.StaticStamp(at, h.GrantedAt, false), mods: s.Rules}) {
 					return
 				}
 			}
 			for rest := p.keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
 				k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
-				if !yield(rulesEffect{ref: ruleRef{origin: originKeyword, source: p.id}, you: g.controller(p.id), stamp: staticStamp(at, 0, false), mods: k.Rules()}) {
+				if !yield(rulesEffect{ref: ruleRef{origin: originKeyword, source: p.id}, you: g.controller(p.id), stamp: layers.StaticStamp(at, 0, false), mods: k.Rules()}) {
 					return
 				}
 			}
@@ -71,7 +72,7 @@ func (g *Game) rulesEffectsInto(dst []rulesEffect) []rulesEffect {
 type rule[T any] struct {
 	ref   ruleRef
 	view  view
-	stamp stamp // its effect's place in timestamp order (613.7)
+	stamp layers.Stamp // its effect's place in timestamp order (613.7)
 	scope model.Scope
 	mod   T
 }
@@ -98,7 +99,7 @@ func rulesOf[T model.RulesMod](g *Game, effects []rulesEffect) []rule[T] {
 
 // lazyObject is an object as a scope reads it (611.2c), built when a rule in force first has to be told whether the filter of its scope matches it:
 // a call that finds no such rule builds nothing. What a scope reads of the object before its filter, its ID and its zone, which no layer changes, needs no characteristics,
-// which off the battlefield may be computed with the whole battlefield's (see [layerState.CharacteristicsIn]).
+// which off the battlefield may be computed with the whole battlefield's (see [layers.Layers.CharacteristicsIn]).
 type lazyObject struct {
 	g     *Game
 	id    ObjectID
@@ -137,5 +138,5 @@ func (l *lazyObject) zone() model.Zone {
 	if l.built {
 		return l.obj.Zone
 	}
-	return l.g.objects.byID[l.id].zone
+	return l.g.objects.byID[l.id].Zone
 }

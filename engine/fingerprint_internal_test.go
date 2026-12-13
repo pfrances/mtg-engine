@@ -27,7 +27,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.Game": "format players turn over winner objects layers combat events simultaneousDepth before leftHosts " +
 		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade unsettled controlledByEffects " +
 		"castThisTurn -chooser pcg -rng -driver -checks -sampled waiting resolving",
-	"engine.layerState":          "clock -derived",
+	"layers.Layers":              "clock -derived",
 	"turn.Turn":                  "active priority passes step number",
 	"engine.objectTable":         "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
 	"engine.ownedZones":          "library hand graveyard commandZone",
@@ -35,7 +35,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"players.commanderDamage":    "commander amount",
 	"model.Counters":             "s",
 	"model.counter":              "kind n",
-	"engine.counterStamp":        "kind at",
+	"layers.CounterStamp":        "Kind At",
 	"engine.card":                "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout",
 	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -Controls -GrantsTriggers -Becomes",
@@ -55,11 +55,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Generic X",
 	"model.List[string]":         "elems",
-	"engine.object": "layerObject castRecord card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
+	"engine.object": "Object castRecord card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
 		"stayedOutOfCommandZone enteredTurn turnedOver sourceTurnedOver phased",
-	"engine.layerObject":     "objectState -entry -isAbility source gone lastKnown timestamp keywordStamps counters attachedTo",
+	"layers.Object":          "ObjectState -Entry -IsAbility Source Gone LastKnown Timestamp KeywordStamps Counters AttachedTo",
 	"engine.phasedOutStatus": "under inUntapStepOf indirectly",
-	"engine.objectState":     "zone form controller becomes copiedFace",
+	"layers.ObjectState":     "Zone Form Controller Becomes CopiedFace",
 	"engine.controlled":      "id by",
 	"cardtext.Parts":         "Mods Layers Reads Loses Grants GrantsStatics GrantsTriggers",
 	"engine.castRecord":      "modes targets x alternativeCost paid lifeSymbols replacements",
@@ -71,7 +71,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
 	"engine.inForce":         "effect source you from",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
-	"engine.characteristics": "values mv name cost supertypes types subtypes keywords restrictions -abilities power toughness colorIndicator enchant",
+	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
 	"engine.combat":                  "declaring attacks blocks removedBlockers removedAttacked damageStep struckFirst",
@@ -82,8 +82,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
 	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"engine.effect":                  "layeredPart rules replacements shield until",
-	"engine.layeredPart":             "id timestamp source you objects parts",
+	"engine.effect":                  "Effect rules replacements shield until",
+	"layers.Effect":                  "ID Timestamp Source You Objects Parts",
 	"engine.duration":                "point player turn -asLongAs next",
 	"engine.designation":             "kind holder by until",
 	"model.ScopedRulesMod":           "Scope Mod",

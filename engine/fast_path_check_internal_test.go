@@ -1,47 +1,10 @@
 package engine
 
 import (
-	"reflect"
 	"testing"
 
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// TestSameCharacteristicsComparesEveryField checks that the comparison the checks make of a cached object with one computed again sees each field of its characteristics (#248):
-// a field it left out, as the copiable values a copy reads (707.2), would let a stale cache through.
-func TestSameCharacteristicsComparesEveryField(t *testing.T) {
-	t.Parallel()
-
-	changes := map[string]func(c *characteristics){
-		"values":         func(c *characteristics) { c.values = &cardtext.Face{} },
-		"mv":             func(c *characteristics) { c.mv = mvFront },
-		"name":           func(c *characteristics) { c.name = "Grizzly Bears" },
-		"cost":           func(c *characteristics) { c.cost.Generic = 1 },
-		"supertypes":     func(c *characteristics) { c.supertypes = model.NewSupertypeSet(model.SupertypeLegendary) },
-		"types":          func(c *characteristics) { c.types = model.NewTypeSet(model.CardTypeCreature) },
-		"subtypes":       func(c *characteristics) { c.subtypes = model.ListOf("Bear") },
-		"keywords":       func(c *characteristics) { c.keywords = model.NewKeywordSet(model.KeywordFlying) },
-		"restrictions":   func(c *characteristics) { c.restrictions = 1 },
-		"abilities":      func(c *characteristics) { c.abilities = []cardtext.Held{{GrantedAt: 1}} },
-		"power":          func(c *characteristics) { c.power = 2 },
-		"toughness":      func(c *characteristics) { c.toughness = 2 },
-		"colorIndicator": func(c *characteristics) { c.colorIndicator = model.NewColors(model.ColorGreen) },
-		"enchant":        func(c *characteristics) { c.enchant = &ObjectFilter{} },
-	}
-	for _, f := range reflect.VisibleFields(reflect.TypeFor[characteristics]()) {
-		change, ok := changes[f.Name]
-		if !ok {
-			t.Errorf("characteristics.%s has no change in the test: add one, and compare it in sameCharacteristics", f.Name)
-			continue
-		}
-		var a, b characteristics
-		change(&b)
-		if sameCharacteristics(a, b) {
-			t.Errorf("sameCharacteristics(characteristics that differ in %s) = true, want false", f.Name)
-		}
-	}
-}
 
 // TestChecksCompareTheControllerFastPath checks that the checks compare the controller of a permanent read without the layers, while the summary says no effect changes control,
 // with the controller layer 2 gives it (613.1b) (#248): Control Magic's face, told by hand that it changes no controller, as a catalog that missed it would,

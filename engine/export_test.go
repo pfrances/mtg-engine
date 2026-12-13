@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -152,7 +153,7 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 	setUp(g)
 	commander := g.objects.byOwner[owner].commandZone[0]
-	id := g.move(zoneMove{id: commander, enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
+	id := g.move(zoneMove{id: commander, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
 	g.objects.byID[id].enteredTurn = 0
 	return id
 }
@@ -220,7 +221,7 @@ func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
 	setUp(g)
-	g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
+	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})
 }
 
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
@@ -234,7 +235,7 @@ func PerformStateBasedActions(g *Game) {
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
 func ReturnFromExile(g *Game, id ObjectID) ObjectID {
 	setUp(g)
-	return g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: g.objects.owner(id)}}).Became
+	return g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: g.objects.owner(id)}}).Became
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
@@ -253,7 +254,7 @@ func BeginUpkeep(g *Game) {
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
 func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 	setUp(g)
-	left := g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+	left := g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	return func() {
 		g.pending = g.pending[:0]
 		g.beginSimultaneous()
@@ -280,12 +281,12 @@ func Draw(g *Game, p PlayerID) {
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) {
 	setUp(g)
-	g.move(zoneMove{id: id, enters: objectState{zone: zoneHand}})
+	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneHand}})
 }
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
-	ability := spellAbilityIn(valuesAs(&mustLookupCard(g, name).Face, mvOwn))
+	ability := spellAbilityIn(layers.ValuesAs(&mustLookupCard(g, name).Face, layers.MVOwn))
 	source, n := g.objects.battlefield[0], len(g.objects.byID)
 	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects.byID = g.objects.byID[:n] // the object it was is forgotten, so that the game doesn't grow
@@ -421,7 +422,7 @@ func Create(g *Game, source ObjectID, you PlayerID, until model.Duration, c mode
 func EffectsAbout(g *Game, id ObjectID) int {
 	n := 0
 	for _, e := range g.effects {
-		about := slices.Contains(e.objects, id)
+		about := slices.Contains(e.Objects, id)
 		for _, r := range e.rules {
 			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
 				about = true
@@ -454,7 +455,7 @@ func Goads(g *Game, id ObjectID) []PlayerID {
 // ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (cardtext.AbilityKey) they are (113.2c, 607.5).
 func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
 	keys := map[cardtext.AbilityKey]bool{}
-	for _, h := range g.characteristics(id).abilities {
+	for _, h := range g.characteristics(id).Abilities {
 		if _, ok := h.Def.(*cardtext.ManaDef); ok {
 			total++
 			keys[h.Key] = true

@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
-	"mtg-engine/internal/cardtext"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -14,19 +14,19 @@ func (g *Game) AttachedTo(id ObjectID) ObjectID {
 	if g.objects.permanent(id) == nil {
 		return 0
 	}
-	return g.objects.byID[id].attachedTo
+	return g.objects.byID[id].AttachedTo
 }
 
 // targetingIn returns what an object with the characteristics targets as it is cast (601.2c): the spell ability of an instant or sorcery ([spellAbilityIn]),
 // or, for an Aura spell, its enchant ability (303.4a); [noAbility] for another spell.
-func targetingIn(c characteristics) onStack {
+func targetingIn(c layers.Characteristics) onStack {
 	if a := spellAbilityIn(c); a != nil {
 		return a
 	}
 	if !isAura(c) {
 		return noAbility{}
 	}
-	return enchantTargets{filter: c.enchant}
+	return enchantTargets{filter: c.Enchant}
 }
 
 // enchantTargets is an Aura spell's enchant ability, as what the spell targets (303.4a): one permanent the filter matches.
@@ -39,7 +39,9 @@ func (e enchantTargets) Announcement(*model.Triggering) model.Announcement {
 func (enchantTargets) Effect() *model.Effect { return nil }
 
 // isAura reports whether an object with the characteristics is an Aura with an enchant ability (303.4, 702.5a).
-func isAura(c characteristics) bool { return c.subtypes.Has(model.SubtypeAura) && c.enchant != nil }
+func isAura(c layers.Characteristics) bool {
+	return c.Subtypes.Has(model.SubtypeAura) && c.Enchant != nil
+}
 
 // isAuraSpell reports whether the spell on the stack is an Aura spell (303.4a).
 func (g *Game) isAuraSpell(id ObjectID) bool { return isAura(g.characteristics(id)) }
@@ -51,11 +53,11 @@ func (g *Game) resolveAura(id ObjectID) {
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
 		if g.bestowed(id) {
 			m := g.asPermanent(id)
-			m.enters.becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
+			m.enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
 			g.move(m)
 			return
 		}
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 		return
 	}
 	m := g.asPermanent(id)
@@ -70,7 +72,7 @@ func (g *Game) illegalAttachments() (graveyard, unattached []ObjectID) {
 	for _, id := range g.objects.battlefield {
 		o := &g.objects.byID[id]
 		aura := isAura(g.characteristics(id))
-		if o.attachedTo == 0 && !aura || o.attachedTo != 0 && g.canBeAttached(id, o.attachedTo) {
+		if o.AttachedTo == 0 && !aura || o.AttachedTo != 0 && g.canBeAttached(id, o.AttachedTo) {
 			continue
 		}
 		if aura && !g.bestowed(id) {
@@ -86,11 +88,11 @@ func (g *Game) illegalAttachments() (graveyard, unattached []ObjectID) {
 // nor if it is already attached to it, the effect then doing nothing (701.3b). Attached to a new object, it receives a new timestamp (701.3c, 613.7e).
 func (g *Game) attach(id, to ObjectID) bool {
 	o := g.objects.permanent(id)
-	if o == nil || o.attachedTo == to || !g.canBeAttached(id, to) {
+	if o == nil || o.AttachedTo == to || !g.canBeAttached(id, to) {
 		return false
 	}
 	defer g.changingLayers()()
-	o.attachedTo = to
+	o.AttachedTo = to
 	g.restamp(id)
 	return true
 }
@@ -101,43 +103,33 @@ func (g *Game) attach(id, to ObjectID) bool {
 // "You" in an enchant ability is the controller of the Aura as the layers make it (109.5, 613.1b): a permanent's is that of layer 2, as a control effect changes it.
 // A player as what an Aura enchants (303.4b) and reconfigure (702.151) are not supported: no card of the catalog needs them.
 func (g *Game) canBeAttached(id, to ObjectID) bool {
-	return g.canBeAttachedIn(id, g.objects.byID[id].objectState, g.controller(id), to)
+	return g.canBeAttachedIn(id, g.objects.byID[id].ObjectState, g.controller(id), to)
 }
 
 // canBeAttachedIn reports whether the object, in the state, could be attached to the permanent, as [Game.canBeAttached] does, if player you controlled it: an Aura about to enter
 // the battlefield is read as it would exist there (614.12), under the control of the player who would control it, which no effect has changed yet.
-func (g *Game) canBeAttachedIn(id ObjectID, st objectState, you PlayerID, to ObjectID) bool {
+func (g *Game) canBeAttachedIn(id ObjectID, st layers.ObjectState, you PlayerID, to ObjectID) bool {
 	if id == to || g.objects.permanent(to) == nil {
 		return false
 	}
 	c := g.characteristicsIn(id, st)
-	return g.view(id, you).canBeAttachedAs(&c, g.characteristics(to).types, to)
+	return g.view(id, you).canBeAttachedAs(&c, g.characteristics(to).Types, to)
 }
 
 // canBeAttachedAs reports whether the attachment, which is as c and which the view is of, can be attached to the permanent to, which has the types: the one decision (701.3a),
 // whichever the state the attachment and the permanent are read in, the game's or the table of the layers'.
-func (v *view) canBeAttachedAs(c *characteristics, types TypeSet, to ObjectID) bool {
-	if c.types.Has(CardTypeCreature) {
+func (v *view) canBeAttachedAs(c *layers.Characteristics, types TypeSet, to ObjectID) bool {
+	if c.Types.Has(CardTypeCreature) {
 		return false // 303.4d, 301.5c
 	}
 	switch {
 	case isAura(*c):
-		return v.matches(c.enchant, to)
-	case c.subtypes.Has(model.SubtypeEquipment):
+		return v.matches(c.Enchant, to)
+	case c.Subtypes.Has(model.SubtypeEquipment):
 		return types.Has(CardTypeCreature) // 301.5
 	default:
 		return false
 	}
-}
-
-// becoming returns the effect what its cast made the spell or permanent on the row of the table ([objectState].becomes), from the time it was put onto
-// the stack, as it is, until it ends: bestow's Aura (702.103b). It affects that row only, so it has started, as a resolution's. The card's alternative cost
-// holds the effect, so that its enchant ability is the same filter in every table of the layers.
-// A keyword counter's effect is another that affects its object alone ([keywordCounterEffects]).
-func becoming(p *cardtext.Parts, at cardtext.Timestamp, row, rows int) layeredEffect {
-	affected := make([]bool, rows)
-	affected[row] = true
-	return layeredEffect{stamp: madeStamp(at), source: row, parts: p, started: true, exists: true, affected: affected}
 }
 
 // attachingAsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,
@@ -149,26 +141,26 @@ func becoming(p *cardtext.Parts, at cardtext.Timestamp, row, rows int) layeredEf
 // a bestowed spell that ceased to be bestowed as it resolves enters as the creature it then is (702.103e).
 // An Aura token is not created (303.4g).
 func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters bool) {
-	if m.enters.zone != zoneBattlefield || !isAura(g.characteristicsIn(m.id, m.enters)) {
+	if m.enters.Zone != zoneBattlefield || !isAura(g.characteristicsIn(m.id, m.enters)) {
 		return model.LeftZone{}, true
 	}
 	if m.attachTo == 0 {
 		var can []ObjectID
 		for _, to := range g.beforeEvent().battlefield { // 303.4f: not what enters with it; canBeAttachedIn leaves out what has left
-			if g.canBeAttachedIn(m.id, m.enters, m.enters.controller, to) {
+			if g.canBeAttachedIn(m.id, m.enters, m.enters.Controller, to) {
 				can = append(can, to)
 			}
 		}
 		if len(can) > 0 {
-			chose := Choice{Player: m.enters.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
+			chose := Choice{Player: m.enters.Controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
 			m.attachTo = g.choose(chose)[0].Object
 		}
 	}
-	if m.attachTo != 0 && g.canBeAttachedIn(m.id, m.enters, m.enters.controller, m.attachTo) {
+	if m.attachTo != 0 && g.canBeAttachedIn(m.id, m.enters, m.enters.Controller, m.attachTo) {
 		return model.LeftZone{}, true
 	}
-	if g.objects.byID[m.id].zone == zoneStack {
-		return g.move(zoneMove{id: m.id, enters: objectState{zone: zoneGraveyard}}), false
+	if g.objects.byID[m.id].Zone == zoneStack {
+		return g.move(zoneMove{id: m.id, enters: layers.ObjectState{Zone: zoneGraveyard}}), false
 	}
 	return model.LeftZone{}, false
 }
@@ -176,10 +168,10 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 // unattach has the permanent become unattached (701.3d); a bestowed Aura ceases to be bestowed as it does, and the effect that made it an Aura ends (702.103f).
 func (g *Game) unattach(id ObjectID) {
 	if g.bestowed(id) {
-		g.objects.byID[id].becomes = nil
+		g.objects.byID[id].Becomes = nil
 	}
 	defer g.changingLayers()()
-	g.objects.byID[id].attachedTo = 0
+	g.objects.byID[id].AttachedTo = 0
 }
 
 // unattachFromLeft has what is attached to the permanents that left the battlefield in the batch of events that just closed become unattached (701.3d):
@@ -189,7 +181,7 @@ func (g *Game) unattachFromLeft() {
 	hosts := g.leftHosts
 	g.leftHosts = nil
 	for _, a := range g.objects.battlefield {
-		if slices.Contains(hosts, g.objects.byID[a].attachedTo) {
+		if slices.Contains(hosts, g.objects.byID[a].AttachedTo) {
 			g.unattach(a)
 		}
 	}
@@ -199,5 +191,5 @@ func (g *Game) unattachFromLeft() {
 // (400.7d), and its state still has the effect that made it an Aura, until it ceases to be bestowed (702.103e-f).
 func (g *Game) bestowed(id ObjectID) bool {
 	o := &g.objects.byID[id]
-	return o.alternativeCost == model.AlternativeCostKindBestow && o.becomes != nil
+	return o.alternativeCost == model.AlternativeCostKindBestow && o.Becomes != nil
 }

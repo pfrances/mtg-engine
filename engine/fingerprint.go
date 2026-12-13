@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -229,12 +230,12 @@ func (w *writer) card(c *card) {
 
 // object writes the object, but not the ability it is on the stack, which its source's abilities, or its triggering, tell.
 func (w *writer) object(id ObjectID, o *object) {
-	w.seenBy(id, o.controller)
-	w.num(int(o.zone))
-	w.num(int(o.form))
-	w.num(int(o.controller))
-	w.parts(o.becomes)
-	w.face(o.copiedFace)
+	w.seenBy(id, o.Controller)
+	w.num(int(o.Zone))
+	w.num(int(o.Form))
+	w.num(int(o.Controller))
+	w.parts(o.Becomes)
+	w.face(o.CopiedFace)
 	ints(w, o.modes)
 	w.open()
 	for _, targets := range o.targets {
@@ -247,26 +248,26 @@ func (w *writer) object(id ObjectID, o *object) {
 	w.num(o.lifeSymbols)
 	w.moveReplacements(o.replacements)
 	w.num(int(o.card))
-	w.num(int(o.source))
+	w.num(int(o.Source))
 	w.triggering(o.triggering)
 	w.flag(o.warped)
-	w.flag(o.gone)
+	w.flag(o.Gone)
 	w.flag(o.tapped)
 	w.num(o.loyaltyActivatedTurn)
 	w.num(o.damage)
 	w.flag(o.deathtouched)
-	w.counters(o.counters)
+	w.counters(o.Counters)
 	w.open()
-	for _, s := range o.keywordStamps {
-		w.num(int(s.kind))
-		w.num(int(s.at))
+	for _, s := range o.KeywordStamps {
+		w.num(int(s.Kind))
+		w.num(int(s.At))
 	}
 	w.close()
 	w.flag(o.stayedOutOfCommandZone)
 	w.num(o.enteredTurn)
-	w.num(int(o.timestamp))
-	w.characteristics(o.lastKnown)
-	w.num(int(o.attachedTo))
+	w.num(int(o.Timestamp))
+	w.characteristics(o.LastKnown)
+	w.num(int(o.AttachedTo))
 	w.num(o.turnedOver)
 	w.num(o.sourceTurnedOver)
 	w.num(int(o.phased.under))
@@ -416,23 +417,23 @@ func (w *writer) list(l model.List[string]) {
 }
 
 // characteristics writes the characteristics the layers computed, as an object's last known information holds them, but not its abilities: see [Game.fingerprint].
-func (w *writer) characteristics(c *characteristics) {
+func (w *writer) characteristics(c *layers.Characteristics) {
 	if absent(w, c) {
 		return
 	}
-	w.face(c.values)
-	w.num(int(c.mv))
-	w.text(c.name)
-	w.manaCost(&c.cost)
-	w.bits(uint64(c.supertypes))
-	w.bits(uint64(c.types))
-	w.list(c.subtypes)
-	w.bits(uint64(c.keywords))
-	w.bits(uint64(c.restrictions))
-	w.num(c.power)
-	w.num(c.toughness)
-	w.bits(uint64(c.colorIndicator))
-	w.filter(c.enchant)
+	w.face(c.Values)
+	w.num(int(c.MV))
+	w.text(c.Name)
+	w.manaCost(&c.Cost)
+	w.bits(uint64(c.Supertypes))
+	w.bits(uint64(c.Types))
+	w.list(c.Subtypes)
+	w.bits(uint64(c.Keywords))
+	w.bits(uint64(c.Restrictions))
+	w.num(c.Power)
+	w.num(c.Toughness)
+	w.bits(uint64(c.ColorIndicator))
+	w.filter(c.Enchant)
 }
 
 // filter writes what the filter matches, but not the condition its code adds.
@@ -738,13 +739,13 @@ func (w *writer) delayed(d *delayedTriggeredAbility) {
 }
 
 func (w *writer) effect(e *effect) {
-	w.seenBy(e.source, e.you)
-	w.num(int(e.id))
-	w.num(int(e.timestamp))
-	w.num(int(e.source))
-	w.num(int(e.you))
-	ints(w, e.objects)
-	w.parts(&e.parts)
+	w.seenBy(e.Source, e.You)
+	w.num(int(e.ID))
+	w.num(int(e.Timestamp))
+	w.num(int(e.Source))
+	w.num(int(e.You))
+	ints(w, e.Objects)
+	w.parts(&e.Parts)
 	w.rules(e.rules)
 	w.scopedReplacements(e.replacements)
 	w.num(e.shield)
