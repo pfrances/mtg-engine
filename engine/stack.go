@@ -96,7 +96,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.label(id), err)
 	}
-	if !mode.duringResolution && !g.hasPriority(p) {
+	if !mode.duringResolution && !g.turn.HasPriority((*turnPort)(g), p) {
 		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1; 608.2g needs none
 	}
 	if !g.objects.exists(id) {
@@ -167,7 +167,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	}
 	g.record(model.SpellCast{Spell: spell}) // 601.2i
 	if !mode.duringResolution {
-		g.retainPriority() // 608.2g: no player receives priority as a spell is cast as another resolves
+		g.turn.RetainPriority((*turnPort)(g)) // 608.2g: no player receives priority as a spell is cast as another resolves
 	}
 }
 
@@ -243,8 +243,7 @@ func (g *Game) resolveTop() {
 		}
 	}
 	g.resolving = false
-	g.passes = 0
-	g.givePriority(g.active) // 117.3b
+	g.turn.AfterResolving((*turnPort)(g)) // 117.3b
 }
 
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its

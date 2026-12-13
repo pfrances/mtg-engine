@@ -50,7 +50,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), err)
 	}
-	if !g.hasPriority(p) {
+	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoPriority) // 602.2, 117.1b
 	}
 	if g.permanentControlledBy(p, id) == nil {
@@ -107,7 +107,7 @@ type activationRules struct {
 // activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
 func (g *Game) activationRules(effects []rulesEffect, p PlayerID) activationRules {
 	prohibs := rulesOf[model.ActivationProhibition](g, effects)
-	a := model.Activation{Player: p, Active: g.active}
+	a := model.Activation{Player: p, Active: g.turn.Active()}
 	kept := prohibs[:0]
 	for i := range prohibs {
 		if r := &prohibs[i]; r.mod.Activations == nil || r.mod.Activations(&r.view, a) {
@@ -181,7 +181,7 @@ func activatedAt(c characteristics, i int) *cardtext.ActivatedDef {
 func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment, choices CastChoices) {
 	id := g.putAbility(source, a, p)
 	if a.Loyalty {
-		g.objects.byID[source].loyaltyActivatedTurn = g.turn // 606.3
+		g.objects.byID[source].loyaltyActivatedTurn = g.turn.Number() // 606.3
 	}
 	g.setChoices(id, choices.Modes, choices.Targets)
 	g.objects.byID[id].x = choices.X // 107.3a
@@ -195,16 +195,16 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, c
 	if a.Cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...)
 	}
-	g.retainPriority()
+	g.turn.RetainPriority((*turnPort)(g))
 }
 
 // canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
 // and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
 func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *cardtext.ActivatedDef) bool {
-	if (a.SorcerySpeed || a.Loyalty) && !g.canActAtSorcerySpeed(p) {
+	if (a.SorcerySpeed || a.Loyalty) && !g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) {
 		return false
 	}
-	return !a.Loyalty || g.objects.byID[id].loyaltyActivatedTurn != g.turn
+	return !a.Loyalty || g.objects.byID[id].loyaltyActivatedTurn != g.turn.Number()
 }
 
 // tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
@@ -386,7 +386,7 @@ func (g *Game) sacrificeAsCost(ids ...ObjectID) {
 // A player who controls fewer such permanents sacrifices each of them.
 func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
 	var chosen []ObjectID
-	for _, p := range g.players.APNAP(g.active, players) {
+	for _, p := range g.players.APNAP(g.turn.Active(), players) {
 		var candidates []ObjectID
 		for _, id := range g.permanentsControlledBy(p) {
 			if matches(p, id) {

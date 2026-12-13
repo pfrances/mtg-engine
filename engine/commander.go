@@ -150,7 +150,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("casting commander: %w", err)
 	}
-	if !g.hasPriority(p) {
+	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
 	}
 	if !g.objects.inZone(id, zoneCommand, p) || !g.objects.isCommander(id) || g.objects.owner(id) != p { // 903.8: a commander they own
@@ -163,7 +163,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
-	for _, p := range g.players.InAPNAPOrder(g.active) {
+	for _, p := range g.players.InAPNAPOrder(g.turn.Active()) {
 		for _, id := range slices.Concat(g.objects.byOwner[p].graveyard, g.objects.exile) {
 			o := &g.objects.byID[id]
 			if !g.objects.isCommander(id) || g.objects.owner(id) != p || o.stayedOutOfCommandZone {

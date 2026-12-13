@@ -123,7 +123,7 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 		case s.Step <= StepUpkeep && !g.players.InGame(s.Active):
 			beginNextTurn(g)
 		default:
-			g.beginStep(s.Step)
+			g.turn.BeginStep((*turnPort)(g), s.Step)
 		}
 		return nil
 	})
@@ -138,7 +138,7 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err := s.check(); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
-	g.turn, g.active, g.step = s.Turn, s.Active, s.Step
+	g.turn.StartAt(s.Turn, s.Active, s.Step)
 	g.beginSimultaneous() // one batch, so that the game settles once everything is in place
 	err = putStart(g, s)
 	g.endSimultaneous()
@@ -397,12 +397,8 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 // What the start says came under the next player's control in its turn came under it before their turn began (302.6). Another player's permanent keeps its turn:
 // at turn 1 the one before is 0, which no player who has had no turn controls a permanent since.
 func beginNextTurn(g *Game) {
-	next := g.players.NextInGame(g.active)
-	for id := ObjectID(1); int(id) < len(g.objects.byID); id++ { // object 0 is none
-		if o := &g.objects.byID[id]; o.zone == zoneBattlefield && o.enteredTurn == g.turn && g.controller(id) == next {
-			o.enteredTurn = g.turn - 1
-		}
-	}
-	g.turn--
-	g.beginStep(StepCleanup + 1)
+	next := g.players.NextInGame(g.turn.Active())
+	g.objects.enteredATurnEarlier(g.turn.Number(), next, g.controller)
+	g.turn.StepBack()
+	g.turn.BeginStep((*turnPort)(g), StepCleanup+1)
 }

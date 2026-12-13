@@ -97,7 +97,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 		replacements[i] = r
 	}
 	e := effect{
-		source: source, you: you, objects: objects, parts: p, rules: rules, replacements: replacements, shield: shield, until: durationOf(you, g.turn, until),
+		source: source, you: you, objects: objects, parts: p, rules: rules, replacements: replacements, shield: shield, until: durationOf(you, g.turn.Number(), until),
 	}
 	e.until.next = e.until.next || shield > 0
 	if g.noneLeft(&e) {
@@ -221,7 +221,7 @@ func (g *Game) noteControlChanges() {
 			continue
 		}
 		if was, is := by(g.controlledByEffects, c.id), by(now, c.id); was != is {
-			o.enteredTurn = g.turn          // 302.6
+			o.enteredTurn = g.turn.Number() // 302.6
 			g.combat.removeFromCombat(c.id) // 506.4
 		}
 	}

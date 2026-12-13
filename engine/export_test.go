@@ -106,7 +106,7 @@ func NewGameWithoutOpeningHands(cfg Config, decks []Deck) (*Game, error) {
 		return nil, err
 	}
 	return g, g.act(func(g *Game) error {
-		g.beginStep(StepUntap)
+		g.turn.BeginStep((*turnPort)(g), StepUntap)
 		return nil
 	})
 }
@@ -400,7 +400,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 		if g.transform(id) {
 			transformed = []ObjectID{id}
 		}
-		g.retainPriority() // the abilities that triggered go on the stack
+		g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack
 		return nil
 	})
 	return transformed

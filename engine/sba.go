@@ -145,7 +145,7 @@ func (g *Game) legendRuleLosers() []ObjectID {
 		return nil
 	}
 	var losers []ObjectID
-	for _, p := range g.players.InAPNAPOrder(g.active) {
+	for _, p := range g.players.InAPNAPOrder(g.turn.Active()) {
 		for _, group := range groups {
 			if group.controller != p {
 				continue

@@ -41,7 +41,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("playing %s: %w", g.label(id), err)
 	}
-	if !g.hasPriority(p) || !g.canActAtSorcerySpeed(p) {
+	if !g.turn.HasPriority((*turnPort)(g), p) || !g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrCantPlayLandNow)
 	}
 	if g.players.LandsPlayed(p) > 0 {
@@ -55,7 +55,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	}
 	g.players.PlayedLand(p)
 	g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: p, form: face}}) // it enters with the face up it was played as (712.9)
-	g.retainPriority()                                                                              // 117.3c: playing a land is a special action (116.2a)
+	g.turn.RetainPriority((*turnPort)(g))                                                           // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 
@@ -85,7 +85,7 @@ func (g *Game) landFaces(cc *castCtx) []model.Form {
 		land := g.objectWith(cc.id, g.castAs(cc, CastWay{Form: face}))
 		land.Form = face
 		c := model.Casting{
-			Player: cc.p, Spell: land, From: o.zone, Active: g.active, Turn: g.turn, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(cc.p),
+			Player: cc.p, Spell: land, From: o.zone, Active: g.turn.Active(), Turn: g.turn.Number(), Step: g.turn.Step(), SorceryTiming: g.turn.CanActAtSorcerySpeed((*turnPort)(g), cc.p),
 		}
 		for i := range in.lands {
 			if perm := &in.lands[i]; perm.mod.From == o.zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.mod.Lands(&perm.view, c) {

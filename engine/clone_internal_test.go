@@ -220,7 +220,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
 	PutCounters(g, knight, CounterKindFlying, 1) // which Brokers Confluence proliferates twice
 
-	for g.step != StepDeclareAttackers {
+	for g.turn.Step() != StepDeclareAttackers {
 		g.PassPriority()
 	}
 	compare("declaring attackers")
@@ -228,7 +228,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
-	for g.step != StepDeclareBlockers {
+	for g.turn.Step() != StepDeclareBlockers {
 		g.PassPriority()
 	}
 	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
@@ -241,9 +241,9 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		}
 	}
 	cast("Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]Target{{{Object: blocker}}}}, ColorWhite, ColorBlue, ColorGreen, ColorGreen, ColorGreen)
-	for g.step != StepPostcombatMain {
+	for g.turn.Step() != StepPostcombatMain {
 		g.PassPriority()
-		compare(g.step.String())
+		compare(g.turn.Step().String())
 	}
 	cast("Swords to Plowshares", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorWhite)
 }
@@ -269,7 +269,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
-	for g.step != StepPrecombatMain {
+	for g.turn.Step() != StepPrecombatMain {
 		g.PassPriority()
 	}
 	return g

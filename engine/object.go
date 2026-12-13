@@ -333,11 +333,11 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
-// whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([Game.beginTurn]).
+// whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([turnState.beginTurn]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 // What follows from the change that the rules make at once is applied as the batch closes ([Game.settle]), which [Game.unsettled] says is left to do.
 // A mutator that has no event to record calls it through [Game.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
-// [Game.beginTurn] call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
+// [turnState.beginTurn] call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
 func (g *Game) layersChanged() {
 	g.derived.generation++
 	g.unsettled = true
@@ -612,13 +612,13 @@ func (g *Game) noteTriggers(c *card, f *cardtext.Face) {
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
 // For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.move].
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
-	return g.putObject(object{zone: z, controller: controller, card: c, enteredTurn: g.turn})
+	return g.putObject(object{zone: z, controller: controller, card: c, enteredTurn: g.turn.Number()})
 }
 
 // putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 // The source is the object that has the ability, which granted it or not (113.7).
 func (g *Game) putAbility(source ObjectID, ability onStack, controller PlayerID) ObjectID {
-	return g.putObject(object{zone: zoneStack, controller: controller, source: source, ability: ability, enteredTurn: g.turn, sourceTurnedOver: g.objects.byID[source].turnedOver})
+	return g.putObject(object{zone: zoneStack, controller: controller, source: source, ability: ability, enteredTurn: g.turn.Number(), sourceTurnedOver: g.objects.byID[source].turnedOver})
 }
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
@@ -640,7 +640,7 @@ const zoneNone zone = 0
 func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.objects.cards[c].token = true
-	id := g.objects.add(object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn, timestamp: g.tick()})
+	id := g.objects.add(object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn.Number(), timestamp: g.tick()})
 	return g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
 }
 
@@ -785,7 +785,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
 	}
-	o := object{objectState: m.enters, castRecord: m.cast, card: g.objects.byID[id].card, enteredTurn: g.turn}
+	o := object{objectState: m.enters, castRecord: m.cast, card: g.objects.byID[id].card, enteredTurn: g.turn.Number()}
 	if to == zoneBattlefield {
 		o.tapped = p.Tapped
 	}

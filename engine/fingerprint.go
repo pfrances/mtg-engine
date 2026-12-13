@@ -45,11 +45,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w := writer{b: b, g: g}
 	w.line("game")
 	w.num(int(g.format))
-	w.num(int(g.active))
-	w.num(int(g.priority))
-	w.num(g.passes)
-	w.num(int(g.step))
-	w.num(g.turn)
+	g.turn.Fingerprint((*mechanicWriter)(&w))
 	w.flag(g.over)
 	w.num(int(g.winner))
 	w.num(g.simultaneousDepth)
