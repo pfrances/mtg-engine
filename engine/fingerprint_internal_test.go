@@ -24,9 +24,10 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "format players turn over winner objects combat events simultaneousDepth before leftHosts " +
-		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade clock -derived unsettled controlledByEffects " +
+	"engine.Game": "layerState format players turn over winner objects combat events simultaneousDepth before leftHosts " +
+		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade unsettled controlledByEffects " +
 		"castThisTurn -chooser pcg -rng -driver -checks waiting resolving",
+	"engine.layerState":          "clock -derived",
 	"turn.Turn":                  "active priority passes step number",
 	"engine.objectTable":         "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
 	"engine.ownedZones":          "library hand graveyard commandZone",
@@ -80,7 +81,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
 	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"engine.effect":                  "id timestamp source you objects parts rules replacements shield until",
+	"engine.effect":                  "layeredPart rules replacements shield until",
+	"engine.layeredPart":             "id timestamp source you objects parts",
 	"engine.duration":                "point player turn -asLongAs next",
 	"engine.designation":             "kind holder by until",
 	"model.ScopedRulesMod":           "Scope Mod",

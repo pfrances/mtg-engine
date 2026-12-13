@@ -37,6 +37,9 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
+	// layerState is what the layers keep of the game (613), embedded while their old code, methods of Game, stands beside them.
+	layerState
+
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -69,10 +72,6 @@ type Game struct {
 	designations []designation
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
-	// clock is the last timestamp given ([Game.tick]).
-	clock cardtext.Timestamp
-	// derived is what the game deduces of what the layers read, for the generation it was deduced at.
-	derived derived
 	// unsettled reports that something the layers read changed since the game last settled ([Game.settle]), which the batch that closes next does, whether or not it has an event.
 	// Between acts it is false: the act that changed it closed a batch.
 	unsettled bool

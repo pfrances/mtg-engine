@@ -150,6 +150,15 @@ func (t *objectTable) objectIn(id ObjectID, c characteristics, st objectState) m
 	return obj
 }
 
+// layerObject returns what the layers read of the object, as it is.
+func (t *objectTable) layerObject(id ObjectID) layerObject {
+	o := &t.byID[id]
+	return layerObject{
+		objectState: o.objectState, entry: t.cards[o.card].entry, isAbility: o.ability != nil, source: o.source, gone: o.gone,
+		lastKnown: o.lastKnown, timestamp: o.timestamp, keywordStamps: o.keywordStamps, counters: o.counters, attachedTo: o.attachedTo,
+	}
+}
+
 // kind returns what the object is (109.1), or last was.
 func (t *objectTable) kind(id ObjectID) model.ObjectKind {
 	switch o := &t.byID[id]; {

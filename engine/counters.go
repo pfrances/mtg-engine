@@ -17,10 +17,10 @@ type counterStamp struct {
 // hasKeywordCounters reports whether the object has a keyword counter on it (122.1b), whose effect is one of the layers (613.1f).
 func (o *object) hasKeywordCounters() bool { return len(o.keywordStamps) > 0 }
 
-// keywordCounterEffects returns the effects of the keyword counters on the object, the row of the table: each kind of counter gives its keyword to the object alone
+// keywordCounterEffects returns the effects of the keyword counters with the stamps on the object on the row of the table: each kind of counter gives its keyword to the object alone
 // in layer 6 (122.1b, 613.1f), with the timestamp of its counters (613.7c). The effects have started, as a resolution's have.
-func (o *object) keywordCounterEffects(row, rows int) (effects []layeredEffect) {
-	for _, s := range o.keywordStamps {
+func keywordCounterEffects(stamps []counterStamp, row, rows int) (effects []layeredEffect) {
+	for _, s := range stamps {
 		keyword, _ := s.kind.Keyword()
 		p := cardtext.NewParts(cardtext.AddKeywords{Keywords: model.NewKeywordSet(keyword)})
 		effects = append(effects, becoming(&p, s.at, row, rows))

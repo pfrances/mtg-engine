@@ -11,16 +11,8 @@ import (
 // Static abilities generate no effect: what they apply follows from the battlefield each time characteristics are computed (611.3).
 // A closure in it captures nothing that varies between resolutions: what one resolution works out is in its objects and in the scopes of its rules.
 type effect struct {
-	id        cardtext.EffectID
-	timestamp cardtext.Timestamp // its timestamp (613.7b)
-	source    ObjectID
-	// you is the player its text calls "you" (109.5): the controller of what created it.
-	you PlayerID
-	// objects is its scope: the objects whose characteristics or control it modifies, determined as it began (611.2c): an object that enters the battlefield later isn't one,
-	// and an object that leaves becomes a new object (400.7), which isn't one either.
-	objects []ObjectID
-	// parts are its modifications of the characteristics and control of those objects, with a part in each layer some are in (613.6): the one effect, with one timestamp.
-	parts cardtext.Parts
+	layeredPart
+
 	// rules are its modifications of the rules of the game (613.11), each with its own scope. They apply in no layer, so an effect that removes abilities doesn't end them:
 	// the pipeline reads those about casting (601.3), and the declaration of blockers those about blocking (509.1b).
 	rules []model.ScopedRulesMod
@@ -316,7 +308,7 @@ func (g *Game) applyResolutionLayers(table []layeredRow) {
 	for l := cardtext.LayerCopy; l <= cardtext.LayerPTSwitch; l++ {
 		for i := range g.effects {
 			if e := &g.effects[i]; e.parts.In(l) {
-				applyEffect(e, l, table)
+				applyEffect(&e.layeredPart, l, table)
 			}
 		}
 		if l == cardtext.LayerPTModify {
@@ -384,7 +376,7 @@ func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
 			p := cardtext.NewParts(cardtext.CopyOf{Values: r.st.copiedFace}) // 613.2a, 707.5
 			effects = append(effects, becoming(&p, o.timestamp, i, len(table)))
 		}
-		effects = append(effects, o.keywordCounterEffects(i, len(table))...)
+		effects = append(effects, keywordCounterEffects(o.keywordStamps, i, len(table))...)
 	}
 	slices.SortStableFunc(effects, byStamp)
 	return effects
@@ -678,7 +670,7 @@ func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
 }
 
 // applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).
-func applyEffect(e *effect, l cardtext.Layer, table []layeredRow) {
+func applyEffect(e *layeredPart, l cardtext.Layer, table []layeredRow) {
 	for _, m := range e.parts.Mods {
 		if m.Layer() != l {
 			continue

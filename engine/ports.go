@@ -77,3 +77,23 @@ func (g *turnPort) Untap(p PlayerID)             { (*Game)(g).untap(p) }
 func (g *turnPort) Draw(p PlayerID)              { (*Game)(g).draw(p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) { (*Game)(g).discardToMaximumHandSize(p) }
 func (g *turnPort) RemoveDamage()                { g.objects.removeDamage() }
+
+// layerInput is the game as its layers ask it ([layerGame]).
+type layerInput Game
+
+func (g *layerInput) Battlefield() []ObjectID        { return g.objects.battlefield }
+func (g *layerInput) PhasedOut() []ObjectID          { return g.objects.phasedOut }
+func (g *layerInput) Object(id ObjectID) layerObject { return g.objects.layerObject(id) }
+func (g *layerInput) Owner(id ObjectID) PlayerID     { return g.objects.owner(id) }
+func (g *layerInput) EffectCount() int               { return len(g.effects) }
+func (g *layerInput) Effect(i int) *layeredPart      { return &g.effects[i].layeredPart }
+func (g *layerInput) InGame(p PlayerID) bool         { return g.players.InGame(p) }
+func (g *layerInput) Checks() (int, func(err error)) { return g.checks.RecomputeEvery, g.checks.Report }
+
+func (g *layerInput) ObjectIn(id ObjectID, c characteristics, st objectState) model.Object {
+	return g.objects.objectIn(id, c, st)
+}
+
+func (g *layerInput) View(source ObjectID, you PlayerID, table []layeredRow) model.View {
+	return (*Game)(g).viewOfTable(source, you, table)
+}

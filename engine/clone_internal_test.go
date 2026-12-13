@@ -305,8 +305,8 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"engine.castRecord.paid":                 "chosen as the spell was cast, read-only then ([castRecord])",
 	"engine.castRecord.replacements":         "of the permission the spell was cast through, read-only then ([castRecord])",
 	"engine.spellCast.spell":                 "what the spell was as it became cast",
-	"engine.effect.objects":                  "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
-	"engine.effect.parts":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"engine.layeredPart.objects":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"engine.layeredPart.parts":               "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	// What changes replaces.
