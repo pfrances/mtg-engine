@@ -180,6 +180,11 @@ func (g *Game) unattach(id ObjectID) {
 func (g *Game) unattachFromLeft() {
 	hosts := g.leftHosts
 	g.leftHosts = nil
+	g.unattachFrom(hosts)
+}
+
+// unattachFrom has what is attached to one of the hosts, which have left the battlefield, become unattached.
+func (g *Game) unattachFrom(hosts []ObjectID) {
 	for _, a := range g.objects.battlefield {
 		if slices.Contains(hosts, g.objects.byID[a].AttachedTo) {
 			g.unattach(a)
