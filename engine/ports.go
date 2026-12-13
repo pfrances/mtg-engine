@@ -269,6 +269,67 @@ func (g *damagePort) ReduceShield(from cardtext.EffectID, n int) {
 	(*Game)(g).reduceShieldOf(from, n)
 }
 
+// batchPort is the game as its batch of events asks it.
+type batchPort Game
+
+func (g *batchPort) Unwinding() bool                       { return g.driver.stopping }
+func (g *batchPort) CollectTriggered(events []model.Event) { (*Game)(g).collectTriggered(events) }
+func (g *batchPort) UnattachFrom(hosts []ObjectID)         { (*Game)(g).unattachFrom(hosts) }
+func (g *batchPort) Unsettled() bool                       { return g.isUnsettled() }
+func (g *batchPort) Settle()                               { g.settling.settle((*settlingPort)(g)) }
+
+// settlingPort is the game as settling asks it.
+type settlingPort Game
+
+func (g *settlingPort) BeginSimultaneous() { g.eventBatch.begin() }
+func (g *settlingPort) EndSimultaneous()   { g.eventBatch.end((*batchPort)(g)) }
+
+func (g *settlingPort) Changed()     { g.layers.Changed() }
+func (g *settlingPort) BatchCloses() { (*Game)(g).endAt(batchCloses()) }
+
+func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layerInput)(g)).control }
+func (g *settlingPort) RecomputeControl(what string) {
+	g.layers.RecomputeControl((*layerInput)(g), what)
+}
+
+func (g *settlingPort) BattlefieldLayers() []layeredRow {
+	return g.layers.BattlefieldLayers((*layerInput)(g))
+}
+
+func (g *settlingPort) GivenWhilePhasedOut(id ObjectID) (PlayerID, bool) {
+	return g.layers.GivenWhilePhasedOut((*layerInput)(g), id)
+}
+
+func (g *settlingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *settlingPort) PhasedOutController(id ObjectID) PlayerID {
+	return g.layers.PhasedOutController((*layerInput)(g), id)
+}
+
+func (g *settlingPort) IsPermanent(id ObjectID) bool       { return g.objects.permanent(id) != nil }
+func (g *settlingPort) IsPhasedOut(id ObjectID) bool       { return g.objects.isPhasedOut(id) }
+func (g *settlingPort) RawController(id ObjectID) PlayerID { return g.objects.byID[id].controller }
+func (g *settlingPort) SetEnteredTurn(id ObjectID, turn int) {
+	g.objects.setEnteredTurn(id, turn)
+}
+
+func (g *settlingPort) HasLeft(p PlayerID) bool      { return g.players.HasLeft(p) }
+func (g *settlingPort) Number() int                  { return g.turn.Number() }
+func (g *settlingPort) RemoveFromCombat(id ObjectID) { g.combat.removeFromCombat(id) }
+func (g *settlingPort) RemoveWhatStoppedBeing()      { (*Game)(g).removeWhatStoppedBeing() }
+
+func (g *settlingPort) RecomputesControlChanges() bool {
+	return (*Game)(g).recomputes(&g.sampled.controlChanges)
+}
+
+func (g *settlingPort) KnowTogether(ids []ObjectID) { (*Game)(g).knowTogether(ids) }
+func (g *settlingPort) Exile(id ObjectID) {
+	(*Game)(g).move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
+}
+
+func (g *settlingPort) ExilePhasedOut(id ObjectID) {
+	(*Game)(g).move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true})
+}
+
 // preventByShield and preventNone are damage's limits on a prevention effect as a replacement process, which is still given the game, asks them:
 // each asks the game through damage's port, and captures nothing, so that a damage event allocates none.
 func preventByShield(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {

@@ -125,6 +125,11 @@ func (t *objectTable) permanent(id ObjectID) *object {
 	return &t.byID[id]
 }
 
+// isPhasedOut reports whether the object is a phased-out permanent (702.26b).
+func (t *objectTable) isPhasedOut(id ObjectID) bool {
+	return t.exists(id) && t.byID[id].zone == zonePhasedOut
+}
+
 // exists reports whether an object with the ID exists, that is is in a zone.
 func (t *objectTable) exists(id ObjectID) bool { return t.known(id) && !t.byID[id].gone }
 
@@ -214,6 +219,9 @@ func (t *objectTable) unstampCounters(id ObjectID, kind CounterKind) {
 
 // markDamage marks n more damage on the permanent (120.3e).
 func (t *objectTable) markDamage(id ObjectID, n int) { t.permanent(id).damage += n }
+
+// setEnteredTurn notes the turn since which the permanent has been under its controller's control (302.6).
+func (t *objectTable) setEnteredTurn(id ObjectID, turn int) { t.byID[id].enteredTurn = turn }
 
 // markDeathtouched marks the permanent as dealt damage by a source with deathtouch (702.2b).
 func (t *objectTable) markDeathtouched(id ObjectID) { t.byID[id].deathtouched = true }

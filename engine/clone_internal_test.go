@@ -287,8 +287,8 @@ var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only
 // nothing changes it in place once it is made, so that a change makes new memory. The walk of [TestCloneSharesNoMemoryWithItsOriginal] marks what they reach as shared,
 // which a copy may reach too, but which reaches none of the memory a game doesn't share.
 var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game.waiting": "the choice waited for, which nothing changes",
-	"engine.Game.before":  "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([Game.beforeEvent])",
+	"engine.Game.waiting":      "the choice waited for, which nothing changes",
+	"engine.eventBatch.before": "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([Game.beforeEvent])",
 	// The game's derived data, from the layers.
 	"engine.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([derived])",
 	// The cards' data, and what their abilities and resolutions made of it.

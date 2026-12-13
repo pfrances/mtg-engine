@@ -25,6 +25,11 @@ func (g *Game) endSimultaneous() {
 	}
 }
 
+// collectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3).
+func (g *Game) collectTriggered(events []model.Event) {
+	g.pending = append(g.pending, g.triggered(events)...)
+}
+
 // closeBatch closes the batch of events that just happened: it checks them for the triggered abilities they trigger (603.2), which wait to be put on the stack, then forgets them;
 // what was attached to a permanent that left then becomes unattached ([Game.unattachFromLeft]); then the game settles ([Game.settle]), which may make another batch of events:
 // the batch is closed again until no event is left to check and nothing is left to settle. It closes when the outermost bracket ends: the bracket of an action,
@@ -46,7 +51,7 @@ func (g *Game) closeBatch() {
 		g.before = nil
 		events := g.events
 		g.events = nil // a batch of its own for what triggered, which keeps the events
-		g.pending = append(g.pending, g.triggered(events)...)
+		g.collectTriggered(events)
 		if len(g.leftHosts) > 0 {
 			g.unattachFromLeft()
 		}

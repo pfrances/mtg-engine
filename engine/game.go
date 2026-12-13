@@ -37,6 +37,10 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
+	// eventBatch is what happens at once, and settling what settles as it closes, embedded until their callers use their own methods (#277).
+	eventBatch
+	settling
+
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -50,14 +54,6 @@ type Game struct {
 	counters counters
 	// damage keeps nothing either.
 	damage damage
-	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
-	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
-	events            []model.Event
-	simultaneousDepth int
-	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([Game.beforeEvent]); nil before any.
-	before *beforeEvent
-	// leftHosts are the permanents that left the battlefield in the batch, from which what is attached becomes unattached as the batch closes ([Game.unattachFromLeft]).
-	leftHosts []ObjectID
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
@@ -75,12 +71,6 @@ type Game struct {
 	designations []designation
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
-	// unsettled reports that something the layers read changed since the game last settled ([Game.settle]), which the batch that closes next does, whether or not it has an event.
-	// Between acts it is false: the act that changed it closed a batch.
-	unsettled bool
-	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under
-	// ([object.controller]), with that player: what [Game.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
-	controlledByEffects []controlled
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn turnSpells
 	chooser      Chooser

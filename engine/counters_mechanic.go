@@ -39,7 +39,7 @@ type countersClock interface {
 }
 
 // countersBatch is how what happens at once is bracketed (603.2).
-type countersBatch interface {
+type countersBatch interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	BeginSimultaneous()
 	EndSimultaneous()
 }
