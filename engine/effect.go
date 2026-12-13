@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -87,7 +88,7 @@ func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
 			found = append(found, id)
 		}
 	}
-	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: objectOptions(found), Least: min(len(found), 1), Most: min(len(found), 1)}
+	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(found), Least: min(len(found), 1), Most: min(len(found), 1)}
 	if !f.IsZero() {
 		c.Least = 0
 	}

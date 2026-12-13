@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync/atomic"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -147,7 +148,7 @@ func (g *Game) ask(c Choice) []int {
 	j := &g.driver.journal
 	if j.next < len(j.answers) {
 		a := &j.answers[j.next]
-		if !a.choice.is(&c) {
+		if !choosing.Same(&a.choice, &c) {
 			g.driver.diverged = fmt.Errorf("choice %+v instead of %+v: %w", c, a.choice, ErrNotDeterministic)
 			g.driver.stop()
 		}
@@ -211,10 +212,10 @@ func (g *Game) Answer(chosen []int) error {
 	return nil
 }
 
-// legalAnswer reports whether the options of the indexes can be chosen: [Choice.legal], and for a rule that depends on the game, which a choice alone can't tell,
+// legalAnswer reports whether the options of the indexes can be chosen: [choosing.Legal], and for a rule that depends on the game, which a choice alone can't tell,
 // the division of combat damage (702.19b), and the damage a shield prevents, no more of one than its amount (615.7).
 func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
-	if !c.legal(chosen) {
+	if !choosing.Legal(c, chosen) {
 		return false
 	}
 	if c.Purpose.Action == model.ActionPreventDamage {
@@ -226,7 +227,7 @@ func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 // legalPrevention reports whether the options of the indexes, the damage a shield prevents, prevent no more of a damage than its amount (615.7).
 func legalPrevention(c *Choice, chosen []int) bool {
 	for i, o := range c.Options {
-		if timesChosen(chosen, i) > o.Number {
+		if choosing.TimesChosen(chosen, i) > o.Number {
 			return false
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -222,7 +223,7 @@ func (g *Game) attacked(a Attack) (to Option, ok bool) {
 
 // damageTo returns the combat damage the source would deal the option, a player or a permanent.
 func damageTo(source ObjectID, amount int, to Option) model.ProposedDamage {
-	return model.ProposedDamage{Source: source, Amount: amount, To: to.recipient(), Combat: true}
+	return model.ProposedDamage{Source: source, Amount: amount, To: choosing.RecipientOf(to), Combat: true}
 }
 
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
@@ -504,7 +505,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 	}
 	c := Choice{
 		Player: g.controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
-		Options: objectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
+		Options: choosing.ObjectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
 	}
 	if to, ok := g.attacked(a); ok && g.hasKeyword(a.Attacker, KeywordTrample) {
 		c.Options = append(c.Options, to) // 702.19b

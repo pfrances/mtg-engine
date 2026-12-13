@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -156,7 +157,7 @@ func (r *resolution) MayChoose(p PlayerID, purpose model.Purpose, among []Object
 
 func (r *resolution) ChooseSome(p PlayerID, purpose model.Purpose, least, most int, among []ObjectID) []ObjectID {
 	var objects []ObjectID
-	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: objectOptions(among), Least: least, Most: most}) {
+	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: choosing.ObjectOptions(among), Least: least, Most: most}) {
 		objects = append(objects, o.Object)
 	}
 	return objects
@@ -193,13 +194,13 @@ func (r *resolution) ChooseColor(p PlayerID, purpose model.Purpose) Color {
 }
 
 func (r *resolution) ChooseOption(p PlayerID, purpose model.Purpose, options ...string) int {
-	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: textOptions(options), Least: 1, Most: 1}))
+	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
 	return o.Number
 }
 
 func (r *resolution) Order(p PlayerID, purpose model.Purpose, ids []ObjectID) []ObjectID {
 	var objects []ObjectID
-	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: objectOptions(ids), Least: len(ids), Most: len(ids), Ordered: true}) {
+	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: choosing.ObjectOptions(ids), Least: len(ids), Most: len(ids), Ordered: true}) {
 		objects = append(objects, o.Object)
 	}
 	return objects

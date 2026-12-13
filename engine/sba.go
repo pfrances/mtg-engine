@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -150,7 +151,7 @@ func (g *Game) legendRuleLosers() []ObjectID {
 			if group.controller != p {
 				continue
 			}
-			keep := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: objectOptions(group.ids), Least: 1, Most: 1}
+			keep := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
 			kept := g.choose(keep)[0].Object
 			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id ObjectID) bool { return id == kept }))
 		}
