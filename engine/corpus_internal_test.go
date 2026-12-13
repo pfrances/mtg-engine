@@ -257,7 +257,128 @@ func mustCorpus(t *testing.T) []state {
 	}})
 	add("life ruled", ruled)
 
+	// What a turn reads as its steps and the next one begin: a hand over its maximum size (514.1), damage, on a phased-out permanent too (514.2), mana left unspent (500.5),
+	// lands the next player has played (305.2), and an ability that works during its controller's turn alone.
+	full := mustFingerprintedGame(t)
+	PutInHand(full, 0, slices.Repeat([]string{"Island"}, 8)...)
+	PutOntoBattlefield(full, 0, "Bedrock Tortoise")
+	AddMana(full, 0, ColorWhite)
+	full.players.PlayedLand(1)
+	out := PutOntoBattlefield(full, 0, "Grizzly Bears")
+	full.objects.byID[full.Permanents(0)[0]].damage = 1
+	full.objects.byID[full.Permanents(0)[1]].damage = 1
+	full.objects.byID[out].damage = 1
+	Simultaneously(full, func() { full.phaseOut([]ObjectID{out}) })
+	pump(full, full.Permanents(0)[0], 0, model.UntilEndOfYourNextTurn) // not at this turn's cleanup step, as it began during it
+	add("a turn with much to end", full)
+
+	// Player 1 has left before their turn comes, with effects of theirs that last until it (800.4k, 800.4m) and a permanent that phased out under their control (702.26n);
+	// effects of player 2's last until their own turn, which comes next (611.2a).
+	gone := mustCorpusGame(t, DefaultChooser{}, 3)
+	taken, pumped := PutOntoBattlefield(gone, 0, "Grizzly Bears"), PutOntoBattlefield(gone, 0, "Grizzly Bears")
+	Create(gone, taken, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{taken}, Mods: []model.Mod{model.GainControl{}}})
+	Simultaneously(gone, func() { gone.phaseOut([]ObjectID{taken}) })
+	for _, p := range []PlayerID{1, 2} {
+		pump(gone, pumped, p, model.UntilYourNextTurn)
+		pump(gone, pumped, p, model.UntilEndOfYourNextTurn)
+	}
+	SetLife(gone, 1, 0)
+	gone.PassPriority()
+	if !gone.HasLost(1) {
+		t.Fatal("player 1 is still in the game of the state built without them")
+	}
+	add("a player gone before their turn", gone)
+
+	// A combat with a single attacker, whose blockers are declared next (508.8).
+	lone := mustCorpusGame(t, DefaultChooser{}, 2)
+	attacker := PutOntoBattlefield(lone, 0, "Grizzly Bears")
+	for lone.step != StepDeclareAttackers {
+		lone.PassPriority()
+	}
+	if err := lone.DeclareAttackers(0, []Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
+	add("a lone attacker", lone)
+
+	// A cleanup step of the second turn in which players receive priority, as a state-based action was performed in it (514.3a).
+	cleanup := mustCorpusGame(t, DefaultChooser{}, 2)
+	for cleanup.turn != 2 || cleanup.step != StepEnd {
+		cleanup.PassPriority() // before any creature is there to attack with
+	}
+	cutthroat := PutOntoBattlefield(cleanup, 0, "Zulaport Cutthroat")
+	cleanup.PassPriority()
+	PutCounters(cleanup, cutthroat, CounterKindMinusOneMinusOne, 1) // after the last check before the cleanup step
+	cleanup.PassPriority()
+	if cleanup.step != StepCleanup {
+		t.Fatalf("the state built in a cleanup step is at %v", cleanup.step)
+	}
+	add("priority in a cleanup step", cleanup)
+
+	// The same step once its stack is empty, with damage and an effect of this turn to end: another cleanup step follows it (514.3a).
+	cleanup.PassPriority()
+	cleanup.PassPriority()
+	if cleanup.step != StepCleanup || len(cleanup.objects.stack) > 0 {
+		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.step, len(cleanup.objects.stack))
+	}
+	damaged := PutOntoBattlefield(cleanup, 0, "Grizzly Bears")
+	cleanup.objects.byID[damaged].damage = 1
+	pump(cleanup, damaged, 0, model.UntilEndOfTurn)
+	add("another cleanup step to come", cleanup)
+
+	// An end step with a state-based action to perform and nothing to trigger on it: it has the cleanup step give priority (514.3a), and leaves the passes counted (117.4).
+	unnoticed := mustCorpusGame(t, DefaultChooser{}, 3)
+	dying := PutOntoBattlefield(unnoticed, 0, "Grizzly Bears")
+	mustPassToEndStep(unnoticed)
+	PutCounters(unnoticed, dying, CounterKindMinusOneMinusOne, 2)
+	add("a state-based action alone", unnoticed)
+
+	// A control effect that ends as the next turn begins, which is noted as of that turn (611.2a, 302.6).
+	lent := mustCorpusGame(t, DefaultChooser{}, 2)
+	loan := PutOntoBattlefield(lent, 0, "Grizzly Bears")
+	Create(lent, loan, 1, model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects{loan}, Mods: []model.Mod{model.GainControl{}}})
+	mustPassToEndStep(lent)
+	add("control lent until the next turn", lent)
+
+	// A tapped permanent of the active player that is phased out: it phases in, then untaps, in their untap step (502.1, 502.3).
+	away := mustCorpusGame(t, DefaultChooser{}, 2)
+	sleeper := PutOntoBattlefield(away, 0, "Grizzly Bears")
+	Tap(away, sleeper)
+	Simultaneously(away, func() { away.phaseOut([]ObjectID{sleeper}) })
+	add("tapped and phased out", away)
+
+	// A hand over its maximum size, which it has none of until the turn ends: it is discarded from before that effect ends (514.1, 514.2).
+	allowed := mustCorpusGame(t, DefaultChooser{}, 2)
+	PutInHand(allowed, 0, slices.Repeat([]string{"Island"}, 8)...)
+	keeper := PutOntoBattlefield(allowed, 0, "Grizzly Bears")
+	Create(allowed, keeper, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}})
+	add("no maximum hand size this turn", allowed)
+
+	// The player with priority has lost, which ends the game (104.2a): the one left never received it.
+	over := mustFingerprintedGame(t)
+	SetLife(over, 0, 0)
+	over.PassPriority()
+	if !over.over {
+		t.Fatal("the game goes on in the state built over")
+	}
+	add("the game over", over)
+
 	return states
+}
+
+// mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.
+func mustPassToEndStep(g *Game) {
+	for g.step != StepEnd {
+		if p, ok := g.DeclaringPlayer(); ok {
+			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
+			continue
+		}
+		g.PassPriority()
+	}
+}
+
+// pump has the object get +1/+1 for the duration, by an effect of player you's.
+func pump(g *Game, id ObjectID, you PlayerID, until model.Duration) {
+	Create(g, id, you, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
 }
 
 // cloningStates chooses as [DefaultChooser] does, once it has added the game, as it is then, to the states.
