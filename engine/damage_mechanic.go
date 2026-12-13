@@ -3,9 +3,8 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
-
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -59,14 +58,12 @@ type damageEvents interface { //nolint:iface // each mechanic declares what it a
 
 // damageReplacing is how the replacement of the damage that would be dealt starts (615, 616.1).
 type damageReplacing interface {
-	Replacements(d model.ProposedDamage) []replacementOf[model.ProposedDamage]
-	Preventing() damagePrevention        // [damage.prevented], as a replacement process asks it
-	PreventingNothing() damagePrevention // [damage.preventsNothing], as a replacement process asks it
+	Replacements(d model.ProposedDamage) []replacement.Of[model.ProposedDamage]
 }
 
 // damageReplacingAll is how the damage dealt at once is replaced and prevented (616.1).
 type damageReplacingAll interface {
-	ReplaceAll(rs []replacementProcess[model.ProposedDamage]) // the choices for all of them in APNAP order (101.4)
+	ReplaceAll(rs []replacement.Process[model.ProposedDamage]) // the choices for all of them in APNAP order (101.4)
 }
 
 // damageRuling is what damage asks of the rules in force (613.11).
@@ -76,13 +73,7 @@ type damageRuling interface {
 
 // damageShieldChoices is how players choose which damage their shields prevent (615.7).
 type damageShieldChoices interface {
-	ChooseShielded(events []replacementProcess[model.ProposedDamage])
-}
-
-// damageShields is what damage asks of the shields it uses up (615.7).
-type damageShields interface {
-	ShieldLeft(from cardtext.EffectID) int // 0 for an effect that is no shield
-	ReduceShield(from cardtext.EffectID, n int)
+	ChooseShielded(events []replacement.Process[model.ProposedDamage])
 }
 
 // damageDealing is what dealing damage asks, before and after each damage is dealt.
@@ -117,7 +108,7 @@ func (dm damage) dealDamage(g damageDealing, dealt []model.ProposedDamage) {
 	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	events := make([]replacementProcess[model.ProposedDamage], 0, len(dealt))
+	events := make([]replacement.Process[model.ProposedDamage], 0, len(dealt))
 	unpreventable := dm.cantBePrevented(g)
 	for _, d := range dealt {
 		if dm.isDamageEvent(g, d) {
@@ -129,7 +120,7 @@ func (dm damage) dealDamage(g damageDealing, dealt []model.ProposedDamage) {
 	}
 	g.ReplaceAll(events)
 	for i := range events {
-		dm.dealOne(g, events[i].e)
+		dm.dealOne(g, events[i].Event)
 	}
 }
 
@@ -194,13 +185,13 @@ func (damage) cantBePrevented(g damageRuling) bool {
 // replacingDamage starts the replacement of the damage by the replacement and prevention effects that may apply to it: the process stops once
 // none of the damage is dealt ([isDealt]), and a prevention effect prevents none of damage that can't be prevented ([damage.preventsNothing]).
 // Otherwise it prevents no more than what is left of its shield, if it is one ([damage.prevented]).
-func (dm damage) replacingDamage(g damageReplacing, d model.ProposedDamage, unpreventable bool) replacementProcess[model.ProposedDamage] {
-	r := newReplacementProcess(d, g.Replacements(d))
-	r.happens = isDealt
+func (dm damage) replacingDamage(g damageReplacing, d model.ProposedDamage, unpreventable bool) replacement.Process[model.ProposedDamage] {
+	r := replacement.NewProcess(d, g.Replacements(d))
+	r.Happens = isDealt
 	if unpreventable {
-		r.prevent = g.PreventingNothing()
+		r.Prevent = preventNone
 	} else {
-		r.prevent = g.Preventing()
+		r.Prevent = preventByShield
 	}
 	return r
 }
@@ -208,13 +199,13 @@ func (dm damage) replacingDamage(g damageReplacing, d model.ProposedDamage, unpr
 // prevented returns the damage as the prevention effect x has modified it, after, with no more taken off what it was, before, than what is left of its shield,
 // if it is one, which the damage it prevents then reduces (615.7). It is the one place the rules limit what a prevention effect prevents of damage that can be prevented.
 // It prevents that of the events as they are replaced, within what the player chose for each.
-func (damage) prevented(g damageShields, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
-	left := g.ShieldLeft(x.from)
+func (damage) prevented(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	left := g.ShieldLeft(x.From)
 	if left == 0 {
 		return after
 	}
 	n := min(before.Amount-after.Amount, left)
-	g.ReduceShield(x.from, n)
+	g.ReduceShield(x.From, n)
 	after.Amount = before.Amount - n
 	return after
 }
@@ -224,4 +215,13 @@ func (damage) prevented(g damageShields, x *replacementOf[model.ProposedDamage],
 func (damage) preventsNothing(before, after model.ProposedDamage) model.ProposedDamage {
 	after.Amount = before.Amount
 	return after
+}
+
+// preventByShield and preventNone are [damage.prevented] and [damage.preventsNothing] as a replacement process asks them: neither captures anything, so that a damage event allocates none.
+func preventByShield(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	return damage{}.prevented(g, x, before, after)
+}
+
+func preventNone(_ replacement.Shields, _ *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	return damage{}.preventsNothing(before, after)
 }

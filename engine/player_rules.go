@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/rules"
-
 	"mtg-engine/model"
 )
 

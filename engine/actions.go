@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/rules"
-
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )

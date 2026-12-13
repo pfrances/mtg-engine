@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -43,7 +44,7 @@ type castRecord struct {
 	// lifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	lifeSymbols int
 	// replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
-	replacements []replacementOf[model.ProposedMove]
+	replacements []replacement.Of[model.ProposedMove]
 }
 
 // object is an object in the game (109.1), indexed by its ID in [objectTable.byID].
@@ -296,7 +297,7 @@ type zoneMove struct {
 	ofPhasedOut bool
 }
 
-// move makes the zone change, as the replacement effects that apply to it make it ([replace]), and returns what really happened (400.7): the object that left,
+// move makes the zone change, as the replacement effects that apply to it make it ([replacement.Replace]), and returns what really happened (400.7): the object that left,
 // the new object it became, the zone it came from, and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put
 // into a graveyard from anywhere, exile it instead", or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a).
 // Every zone change goes through it or [Game.moveAll]; an object that ceases to exist without moving goes through [Game.removeObject].
@@ -308,7 +309,7 @@ type zoneMove struct {
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
 // ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([Game.createToken], 614.16): it records only the entering.
-// It is the lone-move form of [Game.moveAll], with its steps: proposed ([Game.proposeMove]), replaced through the one replacement process ([replace]), then made
+// It is the lone-move form of [Game.moveAll], with its steps: proposed ([Game.proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
 // ([Game.performMove]), in one batch as [Game.moveAll] makes them; it saves the allocations of a batch of one.
 func (g *Game) move(m zoneMove) model.LeftZone {
 	p, ok := g.proposeMove(m)
@@ -317,12 +318,12 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	}
 	g.batch.begin()
 	defer g.batch.end((*batchPort)(g))
-	p.event = replace(g, g.replacingMove(m, p.event))
+	p.event = replacement.Replace((*replacementPort)(g), g.replacingMove(m, p.event))
 	return g.performMove(p)
 }
 
 // moveAll makes the zone changes at once, as one event (608.2f, 603.10a), each as [Game.move] makes it, and returns what really happened, in their order.
-// The replacement effects of all of them are applied before any is made, the choices players make for them in APNAP order (616.1, 101.4, [replaceAll]):
+// The replacement effects of all of them are applied before any is made, the choices players make for them in APNAP order (616.1, 101.4, [replacement.ReplaceAll]):
 // when a spell returns the commanders of several players to their owners' hands, the active player chooses first whether theirs goes to the command zone (903.9b).
 // An object given more than once moves once, with one LeftZone: once it has moved it is a new object, and the one given is gone (400.7), as a permanent
 // both the legend rule and its toughness of 0 put into the graveyard (704.3).
@@ -339,20 +340,20 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 	g.batch.begin()
 	defer g.batch.end((*batchPort)(g))
 	proposed := make([]proposedMove, len(ms))
-	events := make([]replacementProcess[model.ProposedMove], len(ms))
+	events := make([]replacement.Process[model.ProposedMove], len(ms))
 	for i, m := range ms {
 		if p, ok := g.proposeMove(m); ok && !given(i) {
 			proposed[i], events[i] = p, g.replacingMove(m, p.event)
 		}
 	}
-	replaceAll(g, events)
+	replacement.ReplaceAll((*replacementPort)(g), events)
 	together := movingTogether(proposed)
 	g.knowTogether(together)
 	moved := make([]model.LeftZone, 0, len(ms))
 	for i := range proposed {
 		switch {
 		case proposed[i].m.id != 0:
-			proposed[i].event = events[i].e
+			proposed[i].event = events[i].Event
 			moved = append(moved, g.performMove(proposed[i]))
 		case !given(i):
 			moved = append(moved, model.LeftZone{})

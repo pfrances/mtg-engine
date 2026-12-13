@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -70,23 +71,23 @@ type countersRecording interface {
 
 // countersReplacements is what may replace the counters that would be put (614.1a).
 type countersReplacements interface {
-	Replacements(p model.ProposedCounters) []replacementOf[model.ProposedCounters]
+	Replacements(p model.ProposedCounters) []replacement.Of[model.ProposedCounters]
 }
 
 // countersReplacing is how the counters that would be put on one permanent or player are replaced (616.1).
 type countersReplacing interface {
-	Replace(r replacementProcess[model.ProposedCounters]) model.ProposedCounters
+	Replace(r replacement.Process[model.ProposedCounters]) model.ProposedCounters
 }
 
 // countersReplacingAll is how the counters that would be put on several at once are replaced, the choices for all of them in APNAP order (616.1, 101.4).
 type countersReplacingAll interface {
-	ReplaceAll(rs []replacementProcess[model.ProposedCounters])
+	ReplaceAll(rs []replacement.Process[model.ProposedCounters])
 }
 
 // proliferateReplacing is how a proliferating that would happen is replaced (614.1a).
 type proliferateReplacing interface {
-	ProliferateReplacements(p model.ProposedProliferate) []replacementOf[model.ProposedProliferate]
-	ReplaceProliferate(r replacementProcess[model.ProposedProliferate]) model.ProposedProliferate
+	ProliferateReplacements(p model.ProposedProliferate) []replacement.Of[model.ProposedProliferate]
+	ReplaceProliferate(r replacement.Process[model.ProposedProliferate]) model.ProposedProliferate
 }
 
 // countersRuling is what counters ask of the rules in force (613.11).
@@ -174,13 +175,13 @@ func (cs counters) giveCounters(g countersPutting, putter, p PlayerID, c model.C
 	cs.putCounters(g, model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }
 
-// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4, [replacementsOf]).
+// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4, [replacement.For]).
 // The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
 // The counters of a kind a rule in force says the player can't get, or the permanent can't have put on it, aren't put (122.1, 122.6): no replacement effect sees them (614.17c).
 // It is the lone-event form of [counters.putCountersAll], with its steps: the counters that can be put, replaced, then put; it saves the allocations of a batch of one.
 func (cs counters) putCounters(g countersPutting, p model.ProposedCounters) {
 	if p.Counters = cs.puttable(g, p); !p.Counters.IsZero() {
-		cs.addProposedCounters(g, g.Replace(newReplacementProcess(p, g.Replacements(p))))
+		cs.addProposedCounters(g, g.Replace(replacement.NewProcess(p, g.Replacements(p))))
 	}
 }
 
@@ -189,15 +190,15 @@ func (cs counters) putCounters(g countersPutting, p model.ProposedCounters) {
 func (cs counters) putCountersAll(g countersPuttingAtOnce, ps []model.ProposedCounters) {
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	events := make([]replacementProcess[model.ProposedCounters], 0, len(ps))
+	events := make([]replacement.Process[model.ProposedCounters], 0, len(ps))
 	for _, p := range ps {
 		if p.Counters = cs.puttable(g, p); !p.Counters.IsZero() {
-			events = append(events, newReplacementProcess(p, g.Replacements(p)))
+			events = append(events, replacement.NewProcess(p, g.Replacements(p)))
 		}
 	}
 	g.ReplaceAll(events)
 	for i := range events {
-		cs.addProposedCounters(g, events[i].e)
+		cs.addProposedCounters(g, events[i].Event)
 	}
 }
 
@@ -280,7 +281,7 @@ func (cs counters) proliferate(g interface {
 	proliferateReplacing
 }, p PlayerID, resolving ObjectID) {
 	proliferating := model.ProposedProliferate{Player: p, Times: 1}
-	e := g.ReplaceProliferate(newReplacementProcess(proliferating, g.ProliferateReplacements(proliferating)))
+	e := g.ReplaceProliferate(replacement.NewProcess(proliferating, g.ProliferateReplacements(proliferating)))
 	for range e.Times {
 		cs.proliferateOnce(g, p, resolving)
 	}

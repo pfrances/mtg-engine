@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"mtg-engine/engine/internal/rules"
-
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 

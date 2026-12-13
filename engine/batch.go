@@ -1,6 +1,9 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/model"
+)
 
 // The batch is what happens at once (603.2, 704.3): its events, checked for triggered abilities together as it closes, after which the game settles.
 // It asks the game for each thing that is another's, through the interfaces below.
@@ -42,7 +45,7 @@ type batchWriter interface {
 	Close()
 	Line(part string)
 	Event(e model.Event)
-	Before(b *beforeEvent)
+	Before(b *replacement.Before)
 }
 
 // eventBatch is the batch of events happening now.
@@ -52,7 +55,7 @@ type eventBatch struct {
 	events            []model.Event
 	simultaneousDepth int
 	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([Game.beforeEvent]); nil before any.
-	before *beforeEvent
+	before *replacement.Before
 	// leftHosts are the permanents that left the battlefield in the batch, from which what is attached becomes unattached as the batch closes (701.3d).
 	leftHosts []ObjectID
 }
@@ -141,11 +144,11 @@ func (b *eventBatch) close(g batchClosing) {
 func (b *eventBatch) hostLeft(id ObjectID) { b.leftHosts = append(b.leftHosts, id) }
 
 // readBefore returns the battlefield as it was before the batch's event, as [eventBatch.keepBefore] kept it, or nil.
-func (b *eventBatch) readBefore() *beforeEvent { return b.before }
+func (b *eventBatch) readBefore() *replacement.Before { return b.before }
 
 // keepBefore keeps the battlefield as the first replacement effects of the batch read it, for those of its later zone changes to read the same (614.4).
 // An event outside a batch keeps nothing: the next one reads the battlefield as it is then.
-func (b *eventBatch) keepBefore(x *beforeEvent) {
+func (b *eventBatch) keepBefore(x *replacement.Before) {
 	if b.simultaneousDepth > 0 {
 		b.before = x
 	}

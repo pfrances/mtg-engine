@@ -11,11 +11,10 @@ import (
 	"math/rand/v2"
 	"slices"
 
-	"mtg-engine/engine/internal/rules"
-
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/players"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/turn"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
