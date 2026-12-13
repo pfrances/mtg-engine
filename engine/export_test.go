@@ -167,9 +167,9 @@ func AddMana(g *Game, p PlayerID, c Color) {
 func SetLife(g *Game, p PlayerID, life int) {
 	setUp(g)
 	if delta := life - g.players[p].life; delta >= 0 {
-		g.gainLife(p, delta)
+		g.players.gainLife((*playersPort)(g), p, delta)
 	} else {
-		g.loseLife(p, -delta)
+		g.players.loseLife((*playersPort)(g), p, -delta)
 	}
 }
 
@@ -188,7 +188,7 @@ func Untap(g *Game, id ObjectID) {
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p PlayerID, n int) {
 	setUp(g)
-	g.addPlayerCounters(p, CounterKindPoison, n)
+	g.players.addCounters(p, CounterKindPoison, n)
 }
 
 // GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.

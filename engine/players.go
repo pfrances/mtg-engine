@@ -70,7 +70,7 @@ func (ps players) apnapRank(active, p PlayerID) int {
 	return int((p - active + ps.count()) % ps.count())
 }
 
-// gainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c).
+// gainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it.
 func (ps players) gainLife(g lifeRules, p PlayerID, n int) int {
 	if n <= 0 || g.cantGainLife(p) {
 		return 0
@@ -79,7 +79,7 @@ func (ps players) gainLife(g lifeRules, p PlayerID, n int) int {
 	return n
 }
 
-// loseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8).
+// loseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8). Every loss of life goes through it.
 func (ps players) loseLife(g lifeRules, p PlayerID, n int) int {
 	if n <= 0 || g.cantLoseLife(p) {
 		return 0

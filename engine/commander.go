@@ -116,7 +116,7 @@ func distinct(names []string) []string {
 
 // CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.
 func (g *Game) CommandZone(p PlayerID) []ObjectID {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].commandZone)
@@ -163,8 +163,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
-	for i := range g.playerCount() {
-		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
+	for _, p := range g.players.inAPNAPOrder(g.active) {
 		for _, id := range slices.Concat(g.objects.byOwner[p].graveyard, g.objects.exile) {
 			o := &g.objects.byID[id]
 			if !g.objects.isCommander(id) || g.objects.owner(id) != p || o.stayedOutOfCommandZone {
@@ -201,7 +200,7 @@ func commandZoneInstead() model.Replacement[model.ProposedMove] {
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.
 func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return 0
 	}
 	return g.players[p].commanderDamageFrom(commander)

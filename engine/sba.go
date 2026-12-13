@@ -27,13 +27,13 @@ func (g *Game) beforePriority() (acted, restart bool) {
 
 // endIfDecided ends the game if one player or none is left in it (104.2a, 104.4a), and reports whether it is over.
 func (g *Game) endIfDecided() bool {
-	switch g.playersInGame() {
+	switch g.players.inGameCount() {
 	case 0: // 104.4a: everyone left lost at once
 		g.over, g.winner = true, -1
 	case 1: // 104.2a
 		g.over = true
-		for p := range g.playerCount() {
-			if g.inGame(p) {
+		for p := range g.players.count() {
+			if g.players.inGame(p) {
 				g.winner = p
 			}
 		}
@@ -75,7 +75,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	ceasing := g.tokensOffBattlefield()
 	auras, unattached := g.illegalAttachments()
 	var losing []PlayerID
-	for p := range g.playerCount() {
+	for p := range g.players.count() {
 		pl := &g.players[p]
 		if pl.left {
 			continue
@@ -125,7 +125,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 func (g *Game) tokensOffBattlefield() []ObjectID {
 	var tokens []ObjectID
 	zones := slices.Concat(g.objects.exile, g.Stack())
-	for p := range g.playerCount() {
+	for p := range g.players.count() {
 		own := &g.objects.byOwner[p]
 		zones = slices.Concat(zones, own.library, own.hand, own.graveyard, own.commandZone)
 	}
@@ -146,8 +146,7 @@ func (g *Game) legendRuleLosers() []ObjectID {
 		return nil
 	}
 	var losers []ObjectID
-	for i := range g.playerCount() {
-		p := (g.active + i) % g.playerCount() // APNAP order (101.4)
+	for _, p := range g.players.inAPNAPOrder(g.active) {
 		for _, group := range groups {
 			if group.controller != p {
 				continue

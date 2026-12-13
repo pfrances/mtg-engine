@@ -90,8 +90,8 @@ func mustDeclare(t *testing.T, g *Game, p PlayerID) {
 		}
 		return
 	}
-	defender := g.nextInGame(p)
-	if last := g.playerCount() - 1; p != last && g.inGame(last) {
+	defender := g.players.nextInGame(p)
+	if last := g.players.count() - 1; p != last && g.players.inGame(last) {
 		defender = last
 	}
 	var attacks []Attack

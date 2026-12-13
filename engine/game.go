@@ -149,7 +149,7 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
-	for p := range g.playerCount() {
+	for p := range g.players.count() {
 		g.players[p].life = cfg.Format.startingLife(len(decks))
 		if err := g.setUpPlayer(p, decks[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
@@ -291,7 +291,7 @@ func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
 func (g *Game) LibrarySize(p PlayerID) int {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return 0
 	}
 	return len(g.objects.byOwner[p].library)
@@ -300,7 +300,7 @@ func (g *Game) LibrarySize(p PlayerID) int {
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
 func (g *Game) Library(p PlayerID) []ObjectID {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].library)
@@ -308,7 +308,7 @@ func (g *Game) Library(p PlayerID) []ObjectID {
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.
 func (g *Game) Hand(p PlayerID) []ObjectID {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].hand)
@@ -316,7 +316,7 @@ func (g *Game) Hand(p PlayerID) []ObjectID {
 
 // Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
 func (g *Game) Graveyard(p PlayerID) []ObjectID {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].graveyard)
@@ -327,14 +327,14 @@ func (g *Game) Exile() []ObjectID { return slices.Clone(g.objects.exile) }
 
 // Life returns the player's life total; 0 for an ID no player has.
 func (g *Game) Life(p PlayerID) int {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return 0
 	}
 	return g.players[p].life
 }
 
 // HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
-func (g *Game) HasLost(p PlayerID) bool { return g.isPlayer(p) && g.players[p].left }
+func (g *Game) HasLost(p PlayerID) bool { return g.players.isPlayer(p) && g.players[p].left }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p PlayerID, ok bool) {
@@ -359,8 +359,8 @@ func (g *Game) passPriority() {
 		return
 	}
 	g.passes++
-	if g.passes < g.playersInGame() {
-		g.givePriority(g.nextInGame(g.priority)) // 117.3d
+	if g.passes < g.players.inGameCount() {
+		g.givePriority(g.players.nextInGame(g.priority)) // 117.3d
 		return
 	}
 	if len(g.objects.stack) > 0 {
@@ -378,20 +378,10 @@ func (g *Game) passPriority() {
 	}
 }
 
-func (g *Game) playersInGame() int {
-	n := 0
-	for _, pl := range g.players {
-		if !pl.left {
-			n++
-		}
-	}
-	return n
-}
-
 // beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects and designations that last until it begins end
 // (611.2a, 701.15a). The turns of the players who have left the game between the two don't begin, and what lasts until them ends where they would have (800.4m).
 func (g *Game) beginTurn() {
-	next := g.nextInGame(g.active)
+	next := g.players.nextInGame(g.active)
 	from := g.active
 	g.active = next   // 800.4k
 	g.layersChanged() // a view lists the players from the active one
@@ -400,10 +390,10 @@ func (g *Game) beginTurn() {
 	g.castThisTurn = g.castThisTurn[:0]
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then
 	// ([Game.noteControlChanges]).
-	// Every seat strictly between the two has left the game, as [Game.nextInGame] skips those alone, and the turn of each would have begun there (800.4m).
+	// Every seat strictly between the two has left the game, as [players.nextInGame] skips those alone, and the turn of each would have begun there (800.4m).
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
 	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
-	for q := g.seatAfter(from); q != next; q = g.seatAfter(q) {
+	for q := g.players.seatAfter(from); q != next; q = g.players.seatAfter(q) {
 		g.endAt(turnWouldHaveBegun(q))
 		g.objects.phaseInAfterLeft(q, next) // 702.26n
 	}
@@ -522,8 +512,8 @@ func (g *Game) givePriority(p PlayerID) {
 		return
 	}
 	g.priority = p
-	if !g.inGame(p) {
-		g.priority = g.nextInGame(p)
+	if !g.players.inGame(p) {
+		g.priority = g.players.nextInGame(p)
 	}
 }
 
@@ -553,12 +543,6 @@ func (g *Game) stepEnds() {
 		g.combat = combat{}
 	}
 }
-
-// isPlayer reports whether a player has the ID.
-func (g *Game) isPlayer(p PlayerID) bool { return p >= 0 && p < g.playerCount() }
-
-// playerCount returns the number of players the game started with, as the PlayerID one past the last player's.
-func (g *Game) playerCount() PlayerID { return PlayerID(len(g.players)) }
 
 // untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
 // The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
@@ -593,9 +577,6 @@ func (g *Game) untap(p PlayerID) {
 	}
 }
 
-// seatAfter returns the player after p in turn order, whether or not they have left the game.
-func (g *Game) seatAfter(p PlayerID) PlayerID { return (p + 1) % g.playerCount() }
-
 // keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of player step (502.3): every one whose scope covers it, in their order,
 // whether or not it is tapped, and none in a step that isn't its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
 // The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
@@ -616,29 +597,15 @@ func (g *Game) keepingTapped(rules []rule[model.DoesntUntap], id ObjectID, step 
 	}
 }
 
-// nextInGame returns the player after p in turn order who hasn't left the game.
-func (g *Game) nextInGame(p PlayerID) PlayerID {
-	for range g.players {
-		p = (p + 1) % g.playerCount()
-		if g.inGame(p) {
-			return p
-		}
-	}
-	return p
-}
-
-// inGame reports whether player p is one, still in the game: they haven't left it (800.4).
-func (g *Game) inGame(p PlayerID) bool { return g.isPlayer(p) && !g.players[p].left }
-
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
 func (g *Game) checkInGame(p PlayerID) error {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return ErrUnknownPlayer
 	}
 	if g.over {
 		return ErrGameOver
 	}
-	if !g.inGame(p) {
+	if !g.players.inGame(p) {
 		return ErrLeftGame
 	}
 	return nil
@@ -653,27 +620,6 @@ func (g *Game) hasPriority(p PlayerID) bool {
 // canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
 func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
 	return p == g.active && g.step.IsMain() && len(g.objects.stack) == 0
-}
-
-// apnap returns the players, those among them still in the game, in APNAP order (101.4): the active player first, then the others in turn order.
-func (g *Game) apnap(players []PlayerID) []PlayerID {
-	return slices.DeleteFunc(g.inAPNAPOrder(), func(p PlayerID) bool { return !slices.Contains(players, p) })
-}
-
-// apnapRank returns the place of player p in APNAP order (101.4), the active player's 0: the earlier the player chooses.
-func (g *Game) apnapRank(p PlayerID) int {
-	return int((p - g.active + g.playerCount()) % g.playerCount())
-}
-
-// inAPNAPOrder returns the players still in the game in APNAP order (101.4).
-func (g *Game) inAPNAPOrder() []PlayerID {
-	players := make([]PlayerID, 0, len(g.players))
-	for i := range g.playerCount() {
-		if p := (g.active + i) % g.playerCount(); g.inGame(p) {
-			players = append(players, p)
-		}
-	}
-	return players
 }
 
 // effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.
