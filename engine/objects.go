@@ -205,6 +205,12 @@ func (t *objectTable) unstampCounters(id ObjectID, kind CounterKind) {
 	o.keywordStamps = unstamped(o.keywordStamps, kind)
 }
 
+// markDamage marks n more damage on the permanent (120.3e).
+func (t *objectTable) markDamage(id ObjectID, n int) { t.permanent(id).damage += n }
+
+// markDeathtouched marks the permanent as dealt damage by a source with deathtouch (702.2b).
+func (t *objectTable) markDeathtouched(id ObjectID) { t.byID[id].deathtouched = true }
+
 // zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [listedByOwner]), the owner's.
 func (t *objectTable) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	own := &t.byOwner[owner]
