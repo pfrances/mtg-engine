@@ -638,7 +638,7 @@ func (g *Game) modify(e *layeredEffect, l cardtext.Layer, table, target []layere
 		if m.Layer() != l {
 			continue
 		}
-		if _, gives := m.(cardtext.Control); gives && !g.inGame(by.you) {
+		if _, gives := m.(cardtext.Control); gives && !g.players.inGame(by.you) {
 			continue // a control effect of a player who has left the game gives nothing (800.4a, 800.4b)
 		}
 		var read []model.PT

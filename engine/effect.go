@@ -120,8 +120,8 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 			c.Options = append(c.Options, Option{Kind: OptionKindObject, Object: id})
 		}
 	}
-	for q := range g.playerCount() {
-		if g.inGame(q) && !g.players[q].counters.IsZero() {
+	for q := range g.players.count() {
+		if g.players.inGame(q) && !g.players[q].counters.IsZero() {
 			c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: q})
 		}
 	}

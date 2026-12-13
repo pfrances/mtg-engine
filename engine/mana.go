@@ -215,7 +215,7 @@ func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
 func (g *Game) ManaInPool(p PlayerID, c Color) int {
-	if !g.isPlayer(p) {
+	if !g.players.isPlayer(p) {
 		return 0
 	}
 	return g.players[p].pool[c]
@@ -350,7 +350,7 @@ func (g *Game) announcePhyrexian(p PlayerID, id ObjectID, c payment, x int, sour
 	if c.Mana.Phyrexian == (Mana{}) {
 		return c
 	}
-	pool, life := g.players[p].pool, g.payableLife(p)
+	pool, life := g.players[p].pool, g.players.payableLife((*playersPort)(g), p)
 	for color := ColorWhite; color <= ColorGreen; color++ {
 		for c.Mana.Phyrexian[color] > 0 {
 			withMana, withLife := c.payingWithMana(color), c.payingWithLife(color)

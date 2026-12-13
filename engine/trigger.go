@@ -59,7 +59,7 @@ func (g *Game) putTriggersOnStack() (put bool) {
 		return false
 	}
 	triggered := g.triggerings // those with a later ID trigger meanwhile
-	for _, p := range g.inAPNAPOrder() {
+	for _, p := range g.players.inAPNAPOrder(g.active) {
 		c := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
 		for _, t := range g.pending {
 			if t.controller == p && t.ID <= triggered {
@@ -76,7 +76,7 @@ func (g *Game) putTriggersOnStack() (put bool) {
 		}
 	}
 	// 800.4a: an ability its controller would control after leaving the game ceases to exist.
-	g.pending = slices.DeleteFunc(g.pending, func(t pendingTrigger) bool { return !g.inGame(t.controller) })
+	g.pending = slices.DeleteFunc(g.pending, func(t pendingTrigger) bool { return !g.players.inGame(t.controller) })
 	return put
 }
 
@@ -313,7 +313,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		}
 		owners := PlayerID(1) // any owner stands for all in a zone all players share
 		if listedByOwner(z) {
-			owners = g.playerCount()
+			owners = g.players.count()
 		}
 		for p := range owners {
 			for _, id := range *g.objects.zoneList(z, p) {
