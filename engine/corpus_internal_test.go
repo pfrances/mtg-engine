@@ -266,6 +266,7 @@ func mustCorpus(t *testing.T) []state {
 	full.players.PlayedLand(1)
 	out := PutOntoBattlefield(full, 0, "Grizzly Bears")
 	full.objects.byID[full.Permanents(0)[0]].damage = 1
+	full.objects.byID[full.Permanents(0)[1]].damage = 1
 	full.objects.byID[out].damage = 1
 	Simultaneously(full, func() { full.phaseOut([]ObjectID{out}) })
 	pump(full, full.Permanents(0)[0], 0, model.UntilEndOfYourNextTurn) // not at this turn's cleanup step, as it began during it
@@ -324,6 +325,34 @@ func mustCorpus(t *testing.T) []state {
 	pump(cleanup, damaged, 0, model.UntilEndOfTurn)
 	add("another cleanup step to come", cleanup)
 
+	// An end step with a state-based action to perform and nothing to trigger on it: it has the cleanup step give priority (514.3a), and leaves the passes counted (117.4).
+	unnoticed := mustCorpusGame(t, DefaultChooser{}, 3)
+	dying := PutOntoBattlefield(unnoticed, 0, "Grizzly Bears")
+	mustPassToEndStep(unnoticed)
+	PutCounters(unnoticed, dying, CounterKindMinusOneMinusOne, 2)
+	add("a state-based action alone", unnoticed)
+
+	// A control effect that ends as the next turn begins, which is noted as of that turn (611.2a, 302.6).
+	lent := mustCorpusGame(t, DefaultChooser{}, 2)
+	loan := PutOntoBattlefield(lent, 0, "Grizzly Bears")
+	Create(lent, loan, 1, model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects{loan}, Mods: []model.Mod{model.GainControl{}}})
+	mustPassToEndStep(lent)
+	add("control lent until the next turn", lent)
+
+	// A tapped permanent of the active player that is phased out: it phases in, then untaps, in their untap step (502.1, 502.3).
+	away := mustCorpusGame(t, DefaultChooser{}, 2)
+	sleeper := PutOntoBattlefield(away, 0, "Grizzly Bears")
+	Tap(away, sleeper)
+	Simultaneously(away, func() { away.phaseOut([]ObjectID{sleeper}) })
+	add("tapped and phased out", away)
+
+	// A hand over its maximum size, which it has none of until the turn ends: it is discarded from before that effect ends (514.1, 514.2).
+	allowed := mustCorpusGame(t, DefaultChooser{}, 2)
+	PutInHand(allowed, 0, slices.Repeat([]string{"Island"}, 8)...)
+	keeper := PutOntoBattlefield(allowed, 0, "Grizzly Bears")
+	Create(allowed, keeper, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}})
+	add("no maximum hand size this turn", allowed)
+
 	// The player with priority has lost, which ends the game (104.2a): the one left never received it.
 	over := mustFingerprintedGame(t)
 	SetLife(over, 0, 0)
@@ -334,6 +363,17 @@ func mustCorpus(t *testing.T) []state {
 	add("the game over", over)
 
 	return states
+}
+
+// mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.
+func mustPassToEndStep(g *Game) {
+	for g.step != StepEnd {
+		if p, ok := g.DeclaringPlayer(); ok {
+			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
+			continue
+		}
+		g.PassPriority()
+	}
 }
 
 // pump has the object get +1/+1 for the duration, by an effect of player you's.
