@@ -31,6 +31,8 @@ type shieldedDamage struct {
 // Each event then prevents no more with the shield than what was chosen for it ([damage.prevented]).
 // Damage that can't be prevented asks nothing (615.12), as the shield prevents none of it ([damage.preventsNothing]), which its caller sees to.
 // TODO(#297, 615.7): the choice is made from the amounts the events propose as the batch starts, so that damage a doubling applied before the shield makes bigger is limited to the amount chosen.
+//
+//nolint:dupl // the old copy, deleted by the contract
 func (g *Game) chooseShielded(events []replacement.Process[model.ProposedDamage]) {
 	var shielded []shieldedDamage
 	for k := range g.effects {
@@ -62,6 +64,8 @@ func (g *Game) chooseShielded(events []replacement.Process[model.ProposedDamage]
 }
 
 // shieldedDamage returns the events the shield of the effect, by index, applies to, if it is one that prevents damage from two or more of them, more than what is left of it.
+//
+//nolint:dupl // the old copy, deleted by the contract
 func (g *Game) shieldedDamage(k int, events []replacement.Process[model.ProposedDamage]) (shieldedDamage, bool) {
 	e := &g.effects[k]
 	s := shieldedDamage{k: k}

@@ -526,6 +526,9 @@ linters:
           - goconst
           - gosec
           - noctx
+      # The new copy beside the old, until the contract.
+      - path: 'engine/effects_mechanic\.go'
+        linters: [dupl]
       # Functional-options constructors intentionally return an unexported option type.
       - text: 'unexported-return'
         linters: [revive]
