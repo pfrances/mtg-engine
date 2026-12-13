@@ -81,6 +81,63 @@ func (g *turnPort) Draw(p PlayerID)              { (*Game)(g).draw(p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) { (*Game)(g).discardToMaximumHandSize(p) }
 func (g *turnPort) RemoveDamage()                { g.objects.removeDamage() }
 
+// combatPort is the game as its combat asks it ([combatGame]).
+type combatPort Game
+
+func (g *combatPort) Object(id ObjectID) model.Object        { return (*Game)(g).objectOf(id) }
+func (g *combatPort) Types(id ObjectID) TypeSet              { return (*Game)(g).characteristics(id).types }
+func (g *combatPort) IsCreature(id ObjectID) bool            { return (*Game)(g).isCreature(id) }
+func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool { return (*Game)(g).hasKeyword(id, k) }
+func (g *combatPort) Power(id ObjectID) int                  { return (*Game)(g).characteristics(id).power }
+func (g *combatPort) Toughness(id ObjectID) int              { return (*Game)(g).characteristics(id).toughness }
+func (g *combatPort) Controller(id ObjectID) PlayerID        { return (*Game)(g).controller(id) }
+func (g *combatPort) Name(id ObjectID) string                { return (*Game)(g).Name(id) }
+
+func (g *combatPort) ControlledBy(p PlayerID) []ObjectID { return (*Game)(g).permanentsControlledBy(p) }
+func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
+	return (*Game)(g).permanentControlledBy(p, id) != nil
+}
+func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.permanent(id) != nil }
+func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.byID[id].tapped }
+func (g *combatPort) Damage(id ObjectID) int         { return g.objects.byID[id].damage }
+func (g *combatPort) SummoningSick(id ObjectID) bool { return (*Game)(g).isSummoningSick(id) }
+
+func (g *combatPort) Active() PlayerID        { return g.turn.Active() }
+func (g *combatPort) Step() Step              { return g.turn.Step() }
+func (g *combatPort) GivePriority(p PlayerID) { g.turn.GivePriority((*turnPort)(g), p) }
+
+func (g *combatPort) Count() PlayerID        { return g.players.Count() }
+func (g *combatPort) InGame(p PlayerID) bool { return g.players.InGame(p) }
+
+func (g *combatPort) Over() bool                   { return g.over }
+func (g *combatPort) Waiting() bool                { return g.waiting != nil }
+func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
+
+func (g *combatPort) Tap(id ObjectID) { (*Game)(g).setTapped(id, true) }
+
+func (g *combatPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
+func (g *combatPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
+func (g *combatPort) Record(e model.Event) { (*Game)(g).record(e) }
+
+func (g *combatPort) DealDamage(dealt []model.ProposedDamage) { (*Game)(g).dealDamage(dealt) }
+func (g *combatPort) Chosen(c Choice) []int                   { return (*Game)(g).chosen(c) }
+
+func (g *combatPort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
+	return (*Game)(g).rulesEffectsInto(dst)
+}
+
+func (g *combatPort) CantBeBlockedRules(effects []rulesEffect) []rule[model.CantBeBlocked] {
+	return rulesOf[model.CantBeBlocked]((*Game)(g), effects)
+}
+
+func (g *combatPort) CantBlockRules(effects []rulesEffect) []rule[model.CantBlock] {
+	return rulesOf[model.CantBlock]((*Game)(g), effects)
+}
+
+func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.MinimumBlockers] {
+	return rulesOf[model.MinimumBlockers]((*Game)(g), effects)
+}
+
 // layerInput is the game as its layers ask it ([layerGame]).
 type layerInput Game
 
