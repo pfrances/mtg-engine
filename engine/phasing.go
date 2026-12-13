@@ -72,7 +72,7 @@ func (g *Game) phaseOut(ids []ObjectID) {
 	for i, id := range out {
 		o := &g.objects.byID[id]
 		o.phased = phasedOutStatus{under: under[i], inUntapStepOf: under[i], indirectly: slices.Contains(out, o.AttachedTo)}
-		g.combat.removeFromCombat(id)
+		g.combat.RemoveFromCombat(id)
 	}
 }
 

@@ -49,13 +49,13 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 }
 
 // assignDamage assigns lethal damage to each blocker in turn, and the rest to the player for an attacker with trample (702.19b), or else to the last blocker;
-// lethal damage is as [combat.lethalDamage] says.
+// lethal damage is as [combat.Combat.LethalDamage] says.
 func (DefaultChooser) assignDamage(g *Game, c Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		n := c.Most - len(chosen)
 		if i < len(c.Options)-1 {
-			n = min(n, g.combat.lethalDamage((*combatPort)(g), c.Object, o.Object))
+			n = min(n, g.combat.LethalDamage((*combatPort)(g), c.Object, o.Object))
 		}
 		chosen = append(chosen, slices.Repeat([]int{i}, n)...)
 	}

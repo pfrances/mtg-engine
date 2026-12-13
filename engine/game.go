@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/rules"
@@ -50,7 +51,7 @@ type Game struct {
 	settling settling
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layers.Layers
-	combat combat
+	combat combat.Combat
 	// counters keeps nothing: what it changes is the objects' or the players'.
 	counters counters
 	// damage keeps nothing either.
@@ -234,7 +235,7 @@ func (g *Game) copyTo(c *Game) {
 	c.designations = refill(old.designations, g.designations)
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.settling = g.settling.copyInto(old.settling)
-	c.combat = g.combat.copyInto(old.combat)
+	c.combat = g.combat.CopyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
 		c.pcg = &rand.PCG{}
@@ -260,7 +261,7 @@ func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
 func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
-	return g.combat.declaringPlayer((*combatPort)(g))
+	return g.combat.DeclaringPlayer((*combatPort)(g))
 }
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.

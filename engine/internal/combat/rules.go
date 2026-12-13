@@ -1,11 +1,11 @@
-package engine
+package combat
 
 import (
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 
-// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([combat.rulesInForce]).
+// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([Combat.rulesInForce]).
 // A declaration of blockers reads those about blocking (509.1b); those about attacking (508.1c) are fields of their own to come (#170).
 type combatRules struct {
 	cantBeBlocked []rules.Rule[model.CantBeBlocked]

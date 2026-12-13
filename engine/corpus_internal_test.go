@@ -97,7 +97,7 @@ func mustDeclare(t *testing.T, g *Game, p PlayerID) {
 	}
 	var attacks []Attack
 	for _, id := range g.Permanents(p) {
-		if g.combat.canAttack((*combatPort)(g), id) {
+		if g.CanAttack(id) {
 			attacks = append(attacks, Attack{Attacker: id, Defender: defender})
 		}
 	}
@@ -544,9 +544,9 @@ func combatStates(t *testing.T) []state {
 
 	// Creatures and a planeswalker that left the battlefield or were removed from combat (506.4), an attacker with trample whose blockers all were (702.19d).
 	removed := g.Clone()
-	removed.combat.removeBlocker(spider)
-	removed.combat.removeBlocker(first)
-	removed.combat.removeAttacked(walker)
+	removed.combat.RemoveFromCombat(spider)
+	removed.combat.RemoveFromCombat(first)
+	removed.combat.RemoveFromCombat(walker)
 	PutIntoGraveyard(removed, third)
 	add("removed from combat", removed)
 
@@ -555,13 +555,14 @@ func combatStates(t *testing.T) []state {
 	Create(stolen, walker, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	add("an attacked planeswalker stolen", stolen)
 
-	// Attackers and blockers listed that are no creatures, or no permanent, and an attacked permanent that is no planeswalker, before the game settles (506.4).
+	// Attackers, blockers and an attacked planeswalker that stopped being what they were, before the game settles (506.4).
 	stopped := g.Clone()
-	island, forest := PutOntoBattlefield(stopped, 0, "Island"), PutOntoBattlefield(stopped, 1, "Forest")
-	stopped.combat.attacks = append(stopped.combat.attacks, Attack{Attacker: island, Defender: 1, Planeswalker: first})
-	PutInGraveyard(stopped, 1, "Grizzly Bears")
-	stopped.combat.blocks = append(stopped.combat.blocks, Block{Blocker: forest, Attacker: bears}, Block{Blocker: stopped.Graveyard(1)[0], Attacker: bears})
-	stopped.combat.attacks[0].Planeswalker = spider
+	stopped.batch.begin()
+	for _, id := range []ObjectID{bears, spider, walker} {
+		Create(stopped, id, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{
+			model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}},
+		}})
+	}
 	add("what stopped being in combat", stopped)
 
 	// A player who left, attacked as they were: they declare no blockers (800.4a).

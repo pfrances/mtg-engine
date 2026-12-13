@@ -487,7 +487,7 @@ func (g *Game) takeOut(id ObjectID) {
 	}
 	g.objects.remove(id)
 	if g.objects.byID[id].Zone == zoneBattlefield {
-		g.combat.removeFromCombat(id)
+		g.combat.RemoveFromCombat(id)
 		g.batch.hostLeft(id)
 		g.settling.layersChanged((*settlingPort)(g))
 	}

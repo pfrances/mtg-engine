@@ -14,7 +14,13 @@ func TestRule506_4_APlaneswalkerThatStaysRemovedFromCombatIsListedOnceHoweverOft
 	g := mustFingerprintedGame(t)
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
-	g.combat.attacks = []Attack{{Attacker: bears, Defender: 1, Planeswalker: walker}}
+	PutCounters(g, walker, CounterKindLoyalty, 5) // one with none goes to its owner's graveyard (704.5i)
+	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
+		g.PassPriority()
+	}
+	if err := g.DeclareAttackers(0, []Attack{{Attacker: bears, Defender: 1, Planeswalker: walker}}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
 	Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{
 		model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}},
 	}})
