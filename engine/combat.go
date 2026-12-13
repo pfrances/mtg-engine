@@ -10,25 +10,29 @@ import (
 var (
 	// ErrCantDeclareNow is returned when a player declares attackers or blockers while the game doesn't wait on them to (508.1, 509.1).
 	ErrCantDeclareNow = combat.ErrCantDeclareNow
-	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack (508.1a).
+	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, or that's declared twice (508.1a).
 	ErrCantAttack = combat.ErrCantAttack
 	// ErrNotDefending is returned when an attacker is declared attacking a player who isn't a defending player (802.2, 800.4a).
 	ErrNotDefending = combat.ErrNotDefending
-	// ErrCantBlock is returned when a declaration of blockers names a permanent that can't block, or blocks an attacker as it may not (509.1a-b, 802.4a).
+	// ErrCantBlock is returned when a declaration of blockers names a permanent that can't block: one that isn't an untapped creature, or that's declared twice,
+	// or when it blocks a creature that isn't attacking the declaring player (509.1a, 802.4a) or that a restriction in force keeps it from blocking (509.1b), such as flying (702.9b),
+	// or too few creatures block an attacker with a minimum, such as menace (702.111b).
 	ErrCantBlock = combat.ErrCantBlock
 )
 
 // The values of [DamageStep].
 const (
-	DamageStepNone        = combat.DamageStepNone
-	DamageStepFirstStrike = combat.DamageStepFirstStrike
-	DamageStepRegular     = combat.DamageStepRegular
+	DamageStepNone        = combat.DamageStepNone        // not in a combat damage step
+	DamageStepFirstStrike = combat.DamageStepFirstStrike // the first of two, for creatures with first strike or double strike (702.7b, 702.4b)
+	DamageStepRegular     = combat.DamageStepRegular     // the only one, or the second of two
 )
 
 type (
-	// DamageStep tells the combat damage steps apart (510.4).
+	// DamageStep tells the combat damage steps apart: when an attacking or blocking creature has first strike or double strike as the combat damage step begins,
+	// a first one is for those creatures only, and a regular one for the others follows (510.4); otherwise the only one is regular.
 	DamageStep = combat.DamageStep
 	// Attack is a creature declared as an attacker, with the player or planeswalker it attacks (508.1b).
+	// In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
 	Attack = combat.Attack
 	// Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
 	Block = combat.Block
