@@ -346,6 +346,8 @@ type layeredEffect struct {
 	exists   bool
 	affected []bool // by row of the table
 	v        view   // the game as the static ability sees it, which [Game.tableView] sets for each table it reads
+	// cardView is what v is to [layerState], which holds it as a card's view, made by the first table it reads and filled again for each one.
+	cardView model.View
 	// seen is what [Game.reachOn] found of the table as it is, until a part applies to it, once looked reports it did.
 	seen   reach
 	looked bool

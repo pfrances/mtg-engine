@@ -32,28 +32,15 @@ type layeredPart struct {
 	parts cardtext.Parts
 }
 
-// layerObject is what the layers read of an object, as it is when they ask (613.1).
-type layerObject struct {
-	objectState
-
-	entry     *cardtext.Entry // its card's; an empty one for an ability on the stack, which has no card (405.1)
-	isAbility bool            // it is an ability on the stack
-	source    ObjectID        // the object an ability on the stack comes from (113.7)
-	gone      bool            // it has ceased to exist
-	lastKnown *characteristics
-	timestamp cardtext.Timestamp // 613.7d, 613.7e, 613.7g
-	// keywordStamps are the timestamps of its keyword counters (613.7c), a kind each.
-	keywordStamps []counterStamp
-	counters      model.Counters
-	attachedTo    ObjectID
-}
-
 // layerBoard is what the layers ask of the objects of the game.
 type layerBoard interface {
 	// Battlefield lists the permanents in the order they entered the battlefield, and PhasedOut the phased-out ones (702.26b).
 	Battlefield() []ObjectID
 	PhasedOut() []ObjectID
-	Object(id ObjectID) layerObject
+	Object(id ObjectID) *layerObject // read only
+	// Entry returns the entry of the object's card; an empty one for an ability on the stack, which has no card (405.1).
+	Entry(id ObjectID) *cardtext.Entry
+	IsAbility(id ObjectID) bool // it is an ability on the stack
 	Owner(id ObjectID) PlayerID
 	// ObjectIn returns the object as a card sees it, with the characteristics, in the state.
 	ObjectIn(id ObjectID, c characteristics, st objectState) model.Object
@@ -74,8 +61,8 @@ type layerSeats interface {
 // layerViews is what the layers ask of the game as a card's text sees it.
 type layerViews interface {
 	// View returns the game as the source sees it for the player while the layers apply to the table: its objects are as the layers have made them so far,
-	// read in place (613.8a).
-	View(source ObjectID, you PlayerID, table []layeredRow) model.View
+	// read in place (613.8a). It fills again the view it returned before, if it is given one, rather than make another.
+	View(v model.View, source ObjectID, you PlayerID, table []layeredRow) model.View
 }
 
 // layerChecks is what the layers ask of the game's checks.
@@ -114,7 +101,7 @@ func (l *layerState) changed() { l.derived.generation++ }
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
 func (l *layerState) characteristics(g layerGame, id ObjectID) characteristics {
 	o := g.Object(id)
-	if o.isAbility {
+	if g.IsAbility(id) {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return characteristics{name: l.characteristics(g, o.source).name}
 	}
@@ -329,7 +316,7 @@ func (l *layerState) copiable(g layerBoard, id ObjectID, form model.Form) *cardt
 	if o.copiedFace != nil && form == o.form {
 		return o.copiedFace
 	}
-	return faceIn(o.entry, form)
+	return faceIn(g.Entry(id), form)
 }
 
 // faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
@@ -357,7 +344,7 @@ func mvRuleIn(e *cardtext.Entry, form model.Form) mvRule {
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
 func (l *layerState) printed(g layerBoard, id ObjectID, form model.Form) characteristics {
-	e := g.Object(id).entry
+	e := g.Entry(id)
 	return valuesAs(faceIn(e, form), mvRuleIn(e, form))
 }
 
@@ -429,7 +416,7 @@ func (l *layerState) layeredEffects(g interface {
 	}
 	for i, r := range table {
 		o := g.Object(r.id)
-		if o.gone || o.isAbility {
+		if o.gone || g.IsAbility(r.id) {
 			continue
 		}
 		if r.st.becomes != nil {
@@ -455,7 +442,7 @@ func (l *layerState) addStatics(g layerBoard, table []layeredRow, effects []laye
 			continue
 		}
 		o := g.Object(r.id)
-		if o.gone || o.isAbility {
+		if o.gone || g.IsAbility(r.id) {
 			continue
 		}
 		for h, s := range staticsIn(r.c, r.st.zone) {
@@ -654,10 +641,10 @@ func (l *layerState) reach(g interface {
 	}
 	// "you" is the controller of the effect's object as the layers have made it so far (613.1b, 613.8a(b), 109.5): the controller of a permanent or a spell,
 	// the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
-	v := g.View(table[e.source].id, table[e.source].st.controller, table)
+	e.cardView = g.View(e.cardView, table[e.source].id, table[e.source].st.controller, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
-		affected[i] = e.objects(v, g.ObjectIn(r.id, *r.c, r.st))
+		affected[i] = e.objects(e.cardView, g.ObjectIn(r.id, *r.c, r.st))
 	}
 	return reach{true, affected}
 }
@@ -668,11 +655,11 @@ func (l *layerState) readValues(g interface {
 	layerBoard
 	layerViews
 }, e *layeredEffect, s cardtext.SetPT, table []layeredRow, affected []bool) []model.PT {
-	v := g.View(table[e.source].id, table[e.source].st.controller, table)
+	e.cardView = g.View(e.cardView, table[e.source].id, table[e.source].st.controller, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = s.PT.At(v, g.ObjectIn(r.id, *r.c, r.st))
+			values[i] = s.PT.At(e.cardView, g.ObjectIn(r.id, *r.c, r.st))
 		}
 	}
 	return values

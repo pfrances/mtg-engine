@@ -310,9 +310,9 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"engine.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	// What changes replaces.
-	"engine.object.lastKnown":     "nothing changes it once it is taken ([object])",
-	"engine.object.keywordStamps": "a change replaces the slice ([Game.Clone])",
-	"model.Counters.s":            "a change returns a new value ([model.Counters])",
+	"engine.layerObject.lastKnown":     "nothing changes it once it is taken ([object])",
+	"engine.layerObject.keywordStamps": "a change replaces the slice ([Game.Clone])",
+	"model.Counters.s":                 "a change returns a new value ([model.Counters])",
 }
 
 // cloningChooser makes each choice as [DefaultChooser] does, once it has compared the game with a clone of it, as the game is then.
