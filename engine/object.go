@@ -28,7 +28,7 @@ type card struct {
 // objectState is what the layers read of an object besides its card (613.1): the zone it is in, the face it has up or the form it was cast in
 // (712.6, 601.3e), who controls it, whom its text calls "you" (109.5), and what the way it was cast makes it (601.2a), as bestow does (702.103b).
 // Every object has one. The spell a player would cast, or a permanent as it would exist on the battlefield (601.3d-e, 614.12), is a state too,
-// which the layers compute the same way ([Game.characteristicsIn]). It is comparable, so that it keys what was computed for it.
+// which the layers compute the same way ([layerState.CharacteristicsIn]). It is comparable, so that it keys what was computed for it.
 type objectState struct {
 	zone zone // the zone it is in, or was last in once gone; [zonePhasedOut] for a phased-out permanent (702.26b)
 	// form is, for a spell or a permanent, the form it has the characteristics of: the alternative characteristics it was cast with (601.3e),
@@ -70,6 +70,10 @@ type castRecord struct {
 type layerObject struct {
 	objectState
 
+	// entry is the entry of the object's card, an empty one for an ability on the stack, which has no card (405.1), and isAbility reports whether it is such an ability (113.1c):
+	// what [object.card] and [object.ability] say, kept here so that the layers read them in place. The table sets both as it adds the object ([objectTable.add]).
+	entry     *cardtext.Entry
+	isAbility bool
 	// source is the object an ability on the stack comes from (113.7); 0 for a card.
 	source ObjectID
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
@@ -181,50 +185,14 @@ type characteristics struct {
 	enchant *ObjectFilter
 }
 
-// characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
-// modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Game.applyLayers].
-// An object that has ceased to exist keeps the ones it last had (608.2h).
-//
-// A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield
-// has one that applies in a layer to an object in the zone of this one ([summary].layered), the characteristics are computed with those of the whole battlefield, in one table (613.1), which
-// [Game.battlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
-// the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
+// characteristics returns the object's characteristics, the only way the engine reads them ([layerState.Characteristics]).
 func (g *Game) characteristics(id ObjectID) characteristics {
-	o := &g.objects.byID[id]
-	if o.ability != nil {
-		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
-		return characteristics{name: g.characteristics(o.source).name}
-	}
-	if o.lastKnown != nil {
-		return *o.lastKnown
-	}
-	return g.characteristicsIn(id, o.objectState)
+	return g.layers.Characteristics((*layerInput)(g), id)
 }
 
-// characteristicsIn returns the characteristics the object has in the state, in layers: its own, or those it would have in another (613.1):
-// as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
-// The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
-// and its keyword counters ([Game.layeredEffects]), and those of the static abilities it has in that zone ([Game.addStatics]).
+// characteristicsIn returns the characteristics the object has in the state, or would have ([layerState.CharacteristicsIn]).
 func (g *Game) characteristicsIn(id ObjectID, st objectState) characteristics {
-	if g.alone(id, st) {
-		c := g.printed(id, st.form)
-		table := [1]layeredRow{{id: id, st: st, c: &c}}
-		g.applyResolutionLayers(table[:])
-		if g.recomputes(&g.derived.reads.alone) {
-			g.recomputeAlone(id, st, c)
-		}
-		return c
-	}
-	if o := &g.objects.byID[id]; o.zone == zoneBattlefield && !o.gone && st == o.objectState {
-		return *rowOf(g.battlefieldLayers(), id).c
-	}
-	return *rowOf(g.tableIn(id, st), id).c
-}
-
-// alone reports whether the object's characteristics in the state are computed alone ([Game.characteristicsIn]): no static ability of a permanent applies in a layer
-// in its zone ([summary].layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
-func (g *Game) alone(id ObjectID, st objectState) bool {
-	return !g.summary().layered.Has(st.zone) && !g.copiable(id, st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && !g.objects.byID[id].hasKeywordCounters()
+	return g.layers.CharacteristicsIn((*layerInput)(g), id, st)
 }
 
 // rowOf returns the object's row of the table, which has one.
@@ -232,110 +200,7 @@ func rowOf(table []layeredRow, id ObjectID) layeredRow {
 	return table[slices.IndexFunc(table, func(r layeredRow) bool { return r.id == id })]
 }
 
-// derived is what the game deduces of what the layers read of it, each part at a generation of the game: a part deduced at another generation is stale.
-// It is a value: a clone of the game copies it, and deduces nothing again until something changes. What it points at is never modified once deduced,
-// so a clone shares it, and a table computed while another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
-// None of it is what the game has come to: the fingerprint leaves it out.
-type derived struct {
-	// generation counts the changes to what the layers read of the battlefield ([Game.layersChanged]).
-	generation int
-	// layersAt is the generation plus one at which layers, the table of the battlefield, was computed ([Game.battlefieldLayers]); 0 before the first.
-	layersAt int
-	layers   []layeredRow
-	// summaryAt is the generation plus one at which summary was deduced ([Game.summary]); 0 before the first.
-	summaryAt int
-	summary   summary
-	// reads counts the reads from the caches above, and of the fast paths, that [Checks.RecomputeEvery] samples.
-	// A clone copies it, so that it checks the reads its original would.
-	reads reads
-}
-
-// summary tells, for a generation of the game, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
-// Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
-// is counted as what it is now, and nothing keeps a count by hand.
-type summary struct {
-	// layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield may affect,
-	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
-	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Game.characteristicsIn]): only what applies to an object
-	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; [Checks.RecomputeEvery] compares it with the table.
-	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine (in ./sim since #248) -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
-	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
-	layered model.ZoneSet
-	// control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
-	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Game.controller] reads no layer.
-	control bool
-	// abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
-	// while neither does nor layered has the battlefield, each permanent has the static abilities of the face it has up ([Game.staticsInForce]).
-	abilities bool
-	// grantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
-	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for ([Game.possibleSources]).
-	grantedTriggers model.EventKinds
-}
-
-// summary returns the summary of the game's generation ([summary]), deduced once for each generation ([Game.layersChanged]).
-// What it reads changes only where the table of [Game.battlefieldLayers] does ([Game.layersChanged]); [Checks.RecomputeEvery] compares each summary read from the cache with the one deduced again.
-func (g *Game) summary() summary {
-	d := &g.derived
-	if d.summaryAt == d.generation+1 {
-		if g.recomputes(&d.reads.summaries) {
-			g.recomputeSummary(d.summary)
-		}
-		return d.summary
-	}
-	s := g.summarize()
-	d.summary, d.summaryAt = s, d.generation+1
-	return s
-}
-
-// summarize deduces the summary of the game as it is.
-func (g *Game) summarize() summary {
-	var s summary
-	for i := range g.effects {
-		p := &g.effects[i].parts
-		if p.GrantsStatics {
-			s.layered = model.EveryZone
-		}
-		s.control = s.control || p.In(cardtext.LayerControl)
-		s.abilities = s.abilities || p.Loses || p.Grants
-		s.grantedTriggers |= p.GrantsTriggers
-	}
-	for _, id := range g.objects.battlefield {
-		f := g.faceUp(id)
-		s.layered |= f.LayeredReach
-		s.control = s.control || f.Controls
-		s.grantedTriggers |= f.GrantsTriggers
-		if p := g.objects.byID[id].becomes; p != nil {
-			s.abilities = s.abilities || p.Loses || p.Grants
-			s.grantedTriggers |= p.GrantsTriggers
-		}
-	}
-	return s
-}
-
-// battlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
-// (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
-//
-// It is computed once for each generation of the game, that is until something the layers read of the battlefield changes ([Game.layersChanged]):
-// what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
-// them so far (TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn), which a table finished for the battlefield no longer shows.
-// The cache pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), per op:
-// BenchmarkCharacteristicsUnderDressDownAfterAChange, whose 120 reads follow a permanent tapped, went from ~745 µs, 1,702,155 B and 610 allocs
-// to ~9.6 µs, 14,080 B and 7 allocs, computing one table instead of 120; BenchmarkActionsUnderDressDown, from ~2,110 µs, 4,555,710 B and 3,265 allocs
-// to ~331 µs, 626,654 B and 1,373 allocs; BenchmarkCastSpellUnderDressDown, from ~572 µs, 1,197,963 B and 778 allocs to ~66 µs, 145,985 B and 208.
-func (g *Game) battlefieldLayers() []layeredRow {
-	d := &g.derived
-	if d.layersAt == d.generation+1 {
-		if g.recomputes(&d.reads.tables) {
-			g.recomputeTable(d.layers)
-		}
-		return d.layers
-	}
-	rows := g.table(nil, g.ownState)
-	d.layers, d.layersAt = rows, d.generation+1
-	return rows
-}
-
-// layersChanged starts a new generation of the game: something [Game.battlefieldLayers] reads has changed, and its table and its summary must be computed again.
+// layersChanged starts a new generation of the game: something [layerState.BattlefieldLayers] reads has changed, and its table and its summary must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
 // in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
 // a continuous effect created or ended, a player leaving the game,
@@ -345,7 +210,7 @@ func (g *Game) battlefieldLayers() []layeredRow {
 // A mutator that has no event to record calls it through [Game.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
 // a turn beginning call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
 func (g *Game) layersChanged() {
-	g.derived.generation++
+	g.layers.Changed()
 	g.unsettled = true
 }
 
@@ -360,63 +225,6 @@ func (g *Game) changingLayers() func() {
 	}
 }
 
-// ownState returns the state the object is in.
-func (g *Game) ownState(id ObjectID) objectState { return g.objects.byID[id].objectState }
-
-// tableIn returns the table of the characteristics of the permanents on the battlefield, then of the object id in the state, with the layers applied (613.1),
-// computed afresh.
-func (g *Game) tableIn(id ObjectID, st objectState) []layeredRow {
-	return g.table([]ObjectID{id}, func(o ObjectID) objectState {
-		if o == id {
-			return st
-		}
-		return g.objects.byID[o].objectState
-	})
-}
-
-// table returns the table of the characteristics of the permanents on the battlefield and the other objects, each in the state stateOf gives it,
-// with the layers applied (613.1).
-func (g *Game) table(others []ObjectID, stateOf func(ObjectID) objectState) []layeredRow {
-	ids := slices.Clone(g.objects.battlefield)
-	for _, id := range others {
-		if !slices.Contains(ids, id) {
-			ids = append(ids, id)
-		}
-	}
-	table := make([]layeredRow, len(ids))
-	cs := make([]characteristics, len(ids))
-	for i, id := range ids {
-		st := stateOf(id)
-		cs[i] = g.printed(id, st.form)
-		table[i] = layeredRow{id: id, st: st, c: &cs[i]}
-	}
-	g.applyLayers(table)
-	return table
-}
-
-// copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
-// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
-// What reads the abilities of an object reads these, which the other layers don't change (613.1f).
-func (g *Game) copiable(id ObjectID, form model.Form) *cardtext.Face {
-	if o := &g.objects.byID[id]; o.copiedFace != nil && form == o.form {
-		return o.copiedFace
-	}
-	return g.faceOf(g.objects.byID[id].card, form)
-}
-
-// faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
-// on the stack or the battlefield, reads this, not its card's front face.
-func (g *Game) faceUp(id ObjectID) *cardtext.Face { return g.copiable(id, g.objects.byID[id].form) }
-
-// faceOf returns the face the card has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
-func (g *Game) faceOf(card CardID, form model.Form) *cardtext.Face {
-	e := g.objects.cards[card].entry
-	if f, ok := e.Form(form); ok {
-		return f.Face
-	}
-	return &e.Face
-}
-
 // mvRule is how an object's mana value is calculated (202.3).
 type mvRule int
 
@@ -429,20 +237,6 @@ const (
 	// A copy has the mana cost of the face it copies, which that back face has none of, so the copy is mvOwn and 0 (707.2); nothing gives mvZero yet.
 	mvZero
 )
-
-// mvRuleOf returns how the mana value of the card is calculated in the form: its front face is the one a nonmodal double-faced card's back face
-// has the mana value of (202.3b).
-func (g *Game) mvRuleOf(card CardID, form model.Form) mvRule {
-	if form == model.FormBackFace && g.objects.cards[card].entry.Layout.BackFaceTransformedOnly() {
-		return mvFront // 712.6b, 712.6d
-	}
-	return mvOwn
-}
-
-// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
-func (g *Game) printed(id ObjectID, form model.Form) characteristics {
-	return valuesAs(g.faceOf(g.objects.byID[id].card, form), g.mvRuleOf(g.objects.byID[id].card, form))
-}
 
 // valuesAs returns the characteristics that are the copiable values of the face (707.2), with the mana value calculated as mv says.
 func valuesAs(def *cardtext.Face, mv mvRule) characteristics {
@@ -465,21 +259,8 @@ func valuesAs(def *cardtext.Face, mv mvRule) characteristics {
 	return c
 }
 
-// controller returns the player who controls the object (108.4), the only way the engine reads it.
-// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
-func (g *Game) controller(id ObjectID) PlayerID {
-	o := &g.objects.byID[id]
-	if o.zone != zoneBattlefield || o.gone {
-		return o.controller // raw on purpose: this is where the raw field is read for everything but a permanent under a control effect
-	}
-	if !g.summary().control {
-		if g.recomputes(&g.derived.reads.controllers) {
-			g.recomputeControl("the controller read without the layers")
-		}
-		return o.controller // raw on purpose, as above
-	}
-	return rowOf(g.battlefieldLayers(), id).st.controller
-}
+// controller returns the player who controls the object (108.4), the only way the engine reads it ([layerState.Controller]).
+func (g *Game) controller(id ObjectID) PlayerID { return g.layers.Controller((*layerInput)(g), id) }
 
 // IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
 // The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
@@ -496,7 +277,9 @@ func (g *Game) IsGoaded(id ObjectID) bool {
 }
 
 // hasKeyword reports whether the object has the keyword ability (702).
-func (g *Game) hasKeyword(id ObjectID, k Keyword) bool { return g.characteristics(id).keywords.Has(k) }
+func (g *Game) hasKeyword(id ObjectID, k Keyword) bool {
+	return g.layers.HasKeyword((*layerInput)(g), id, k)
+}
 
 // totalToxic returns the total toxic value of an object with the characteristics: the sum of the N of its toxic abilities (702.164b).
 func (c *characteristics) totalToxic() int {
@@ -629,7 +412,7 @@ func (g *Game) putAbility(source ObjectID, ability onStack, controller PlayerID)
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
 func (g *Game) putObject(o object) ObjectID {
-	o.timestamp = g.tick()
+	o.timestamp = g.layers.Tick()
 	id := g.objects.add(o)
 	if o.zone == zoneBattlefield {
 		g.layersChanged()
@@ -646,7 +429,7 @@ const zoneNone zone = 0
 func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.objects.cards[c].token = true
-	id := g.objects.add(object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn.Number(), timestamp: g.tick()})
+	id := g.objects.add(object{zone: zoneNone, controller: controller, card: c, enteredTurn: g.turn.Number(), timestamp: g.layers.Tick()})
 	return g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: controller}}).Became
 }
 
@@ -765,7 +548,7 @@ func (g *Game) proposeMove(m zoneMove) (proposedMove, bool) {
 	if from != zoneNone && from != zoneBattlefield && g.objects.cards[g.objects.byID[id].card].token {
 		return proposedMove{}, false
 	}
-	event := model.ProposedMove{Object: id, From: seenZone(from), To: m.enters.zone, Controller: g.controllerIn(id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
+	event := model.ProposedMove{Object: id, From: seenZone(from), To: m.enters.zone, Controller: g.layers.ControllerIn((*layerInput)(g), id, m.enters.zone, m.enters.controller), Tapped: m.tapped, Bottom: m.bottom}
 	return proposedMove{m: m, from: from, event: event}, true
 }
 
@@ -820,7 +603,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 // to counters put on it (122.6a): its controller puts them. They are those the replacement effects of its entering gave it, and, for a planeswalker, as many loyalty counters
 // as its printed loyalty (306.5b); with compleated, two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
 func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
-	if f := g.faceUp(id); f.Types.Has(CardTypePlaneswalker) {
+	if f := g.layers.FaceUp((*layerInput)(g), id); f.Types.Has(CardTypePlaneswalker) {
 		n := f.Loyalty
 		if g.hasKeyword(id, KeywordCompleated) {
 			n -= compleatedLoyalty * g.objects.byID[id].lifeSymbols
@@ -834,14 +617,6 @@ func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
 
 // compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
 const compleatedLoyalty = 2
-
-// controllerIn returns who controls the object put into the zone: the player given on the battlefield or the stack (108.4, 110.2), its owner elsewhere (108.4a, 400.3).
-func (g *Game) controllerIn(id ObjectID, z zone, controller PlayerID) PlayerID {
-	if z != zoneBattlefield && z != zoneStack {
-		return g.objects.owner(id)
-	}
-	return controller
-}
 
 // removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
 // It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
@@ -882,7 +657,7 @@ func (g *Game) knowAs(id ObjectID, c characteristics) {
 	if z := g.objects.byID[id].zone; z == zoneBattlefield {
 		g.objects.byID[id].controller = g.controller(id)
 	} else if z == zonePhasedOut {
-		g.objects.byID[id].controller = g.phasedOutController(id)
+		g.objects.byID[id].controller = g.layers.PhasedOutController((*layerInput)(g), id)
 	}
 	g.objects.byID[id].lastKnown = g.objects.keepLastKnown(c)
 }
@@ -896,7 +671,7 @@ func (g *Game) knowTogether(ids []ObjectID) {
 	each, tabled := eachRoom[:0], tabledRoom[:0]
 	for _, id := range ids {
 		if o := &g.objects.byID[id]; o.ability == nil && o.zone != zoneNone && o.lastKnown == nil {
-			if o.zone == zoneBattlefield || g.alone(id, o.objectState) {
+			if o.zone == zoneBattlefield || g.layers.Alone((*layerInput)(g), id, o.objectState) {
 				each = append(each, id)
 			} else {
 				tabled = append(tabled, id)
@@ -905,14 +680,14 @@ func (g *Game) knowTogether(ids []ObjectID) {
 	}
 	var table []layeredRow
 	if len(tabled) > 0 {
-		table = g.table(tabled, g.ownState) // before a permanent's controller is written down
+		table = g.layers.Table((*layerInput)(g), tabled) // before a permanent's controller is written down
 	}
 	for _, id := range each {
 		g.know(id)
 	}
 	for _, id := range tabled {
 		c := *rowOf(table, id).c
-		if g.recomputes(&g.derived.reads.together) {
+		if g.recomputes(&g.sampled.together) {
 			g.recomputeTogether(id, c)
 		}
 		g.knowAs(id, c)

@@ -6,17 +6,9 @@ import (
 	"mtg-engine/internal/cardtext"
 )
 
-// tick returns a new timestamp, later than every one given before: the one clock of the game. An object receives one as it enters a zone (613.7d)
-// and a new one as it becomes attached (613.7e) or transforms (613.7g) ([Game.restamp]), and will as it turns face up or face down (613.7f) once face-down exists (#125);
-// a counter as it is put on an object (613.7c); a continuous effect as a resolution creates it (613.7b).
-func (g *Game) tick() cardtext.Timestamp {
-	g.clock++
-	return g.clock
-}
-
 // restamp has the permanent receive a new timestamp (613.7e, 613.7g; 613.7f once face-down exists, #125). The effects of its static abilities have it as well, or keep the later one of the effect that granted
 // each, in the same relative order (613.7a): see [staticStamp]. Its caller opens the bracket of a change of what the layers read ([Game.changingLayers]).
-func (g *Game) restamp(id ObjectID) { g.objects.byID[id].timestamp = g.tick() }
+func (g *Game) restamp(id ObjectID) { g.objects.byID[id].timestamp = g.layers.Tick() }
 
 // stamp is an effect's place in the order its layer applies the effects in (613.7). The effects of characteristic-defining abilities apply first (613.3, 613.4a),
 // then the others by timestamp, then, for a static ability's effect, by the timestamp of the effect that granted the ability, 0 if it is printed. A static ability's effect

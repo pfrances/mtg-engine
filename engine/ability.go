@@ -35,11 +35,11 @@ type permanentInForce struct {
 
 // permanentsInForce returns the permanents on the battlefield in the order they entered, each with what it has once the layers are applied: the one walk over them that what has
 // abilities in force reads, the static abilities and the keyword abilities alike (604.2, 113.3d). The characteristics are the table's rows while a permanent has a static ability that applies
-// in a layer or an effect adds or removes abilities (see [Game.characteristics]), and are each read alone otherwise.
+// in a layer or an effect adds or removes abilities (see [layerState.Characteristics]), and are each read alone otherwise.
 func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 	return func(yield func(permanentInForce) bool) {
-		if sum := g.summary(); sum.layered.Has(zoneBattlefield) || sum.abilities {
-			for _, r := range g.battlefieldLayers() {
+		if sum := g.layers.Summary((*layerInput)(g)); sum.layered.Has(zoneBattlefield) || sum.abilities {
+			for _, r := range g.layers.BattlefieldLayers((*layerInput)(g)) {
 				if !yield(permanentInForce{id: r.id, abilities: r.c.abilities, keywords: r.c.keywords}) {
 					return
 				}

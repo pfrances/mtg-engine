@@ -157,10 +157,10 @@ func (g *Game) holds(e *effect, table []layeredRow) bool {
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
 // every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
-// It runs before anything else of [Game.settle] reads the table of the battlefield ([Game.battlefieldLayers]): a creature that dies under an effect that lasts until end of turn
+// It runs before anything else of [Game.settle] reads the table of the battlefield ([layerState.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
 //   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
-//     That can't leave what [Game.summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
+//     That can't leave what [layerState.Summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
 //     a Matching included (611.2c), so only an effect that combines modifications with such a rule or replacement and lasts until the end of the game could. No catalog card does.
 //   - It drops an effect whole, never a part of one: a part whose objects have all ceased to exist applies to nothing, so it may stay with the parts that still apply (611.2c).
 //     Only being used up ends a part by itself, and what is left of the effect is then a new effect with an id of its own, whose rules may have other places among its rules:
@@ -199,7 +199,7 @@ func (g *Game) endAt(m moment) {
 			return e.parts.In(cardtext.LayerControl) && e.you == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:
 			if table == nil {
-				table = g.battlefieldLayers()
+				table = g.layers.BattlefieldLayers((*layerInput)(g))
 			}
 			return !g.holds(e, table) // an effect doesn't begin again once it has ended, even if its condition holds again later
 		}

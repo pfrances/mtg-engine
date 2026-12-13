@@ -6,7 +6,7 @@ import "slices"
 // the zone is how the engine says that the permanent is treated as though it doesn't exist (702.26b), as [zoneNone] says it of a token being created.
 // The glossary recalls that "Phased-out" was a zone in older versions of the rules. The permanent is still on the battlefield, as the same object, with its counters,
 // its status and what is attached to it (702.26d), but what reads the battlefield, its list or the zone of an object, doesn't see it, whichever rule or effect looks:
-// [objectTable.permanent] is nil for it, [objectTable.kind] says it is a card, and [Game.controller] reads no layer for it, as no effect applies to a phased-out permanent (702.26b).
+// [objectTable.permanent] is nil for it, [objectTable.kind] says it is a card, and [layerState.Controller] reads no layer for it, as no effect applies to a phased-out permanent (702.26b).
 // No [model.ZoneSet] holds it, as 1<<8 overflows the set's uint8, so that no reader of a set of zones, such as the zones an ability functions in (113.6), sees it either;
 // and it never reaches a card: [seenZone] reports it as no zone.
 // Only the rules that mention phased-out permanents, and the game's state (clone, fingerprint), read [objectTable.phasedOut]: phasing in (502.1, 702.26n), the cleanup step (514.2),

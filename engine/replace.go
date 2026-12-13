@@ -103,7 +103,7 @@ func (g *Game) replacements(m zoneMove) []replacementOf[model.ProposedMove] {
 	}
 	if g.objects.byID[id].zone == zoneBattlefield && slices.Contains(before.battlefield, id) {
 		rs = appendOwnOf(rs, before, id)
-	} else if g.copiable(id, st.form).WatchesItself {
+	} else if g.layers.Copiable((*layerInput)(g), id, st.form).WatchesItself {
 		c := g.characteristicsIn(id, st)
 		rs = appendOwn(rs, &c, st.zone, id, st.controller)
 	}
@@ -129,7 +129,7 @@ func replacementsOf[E model.Proposed](g *Game, e E) []replacementOf[E] {
 	case affected == 0:
 	case slices.Contains(before.battlefield, affected):
 		rs = appendOwnOf(rs, before, affected)
-	case g.objects.byID[affected].zone == zoneBattlefield && g.copiable(affected, g.objects.byID[affected].form).WatchesItself:
+	case g.objects.byID[affected].zone == zoneBattlefield && g.layers.Copiable((*layerInput)(g), affected, g.objects.byID[affected].form).WatchesItself:
 		c := g.characteristics(affected)
 		rs = appendOwn(rs, &c, zoneBattlefield, affected, g.controller(affected))
 	}
@@ -264,7 +264,7 @@ func replaceAll[E model.Proposed](g *Game, rs []replacementProcess[E]) {
 // replacementProcess is the replacement of one event under way, in the order of 616.1: of the effects that apply, a self-replacement effect first (616.1a), then one that changes
 // under whose control the object enters (616.1b), one that has it enter as a copy (616.1c), one that has it enter with its back face up (616.1d), then any other (616.1e).
 // The affected object's controller, or its owner if it has no controller, or the affected player ([model.Proposed]) chooses among those of the first step that has some (616.1);
-// [Game.controller] returns the owner of a card that is neither a spell nor a permanent (108.4a). An optional one's controller then chooses whether it applies; one they decline
+// [layerState.Controller] returns the owner of a card that is neither a spell nor a permanent (108.4a). An optional one's controller then chooses whether it applies; one they decline
 // leaves the event as it is. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2), each one applied once at most (614.5).
 //
 // It goes on by itself until a player has a choice to make ([replacementProcess.next]), which [replacementProcess.choose] has them make: [replaceAll] interleaves the choices of several events.

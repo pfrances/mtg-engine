@@ -303,7 +303,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		default: // the other events move no object
 		}
 	}
-	granted := g.summary().grantedTriggers
+	granted := g.layers.Summary((*layerInput)(g)).grantedTriggers
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
 		kinds := g.triggerKinds[z]
 		if z == zoneBattlefield {
@@ -328,7 +328,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		sources[i].entered = sources[i].id >= entered
 	}
 	slices.SortFunc(sources, func(a, b possibleSource) int { return cmp.Compare(a.id, b.id) })
-	if g.recomputes(&g.derived.reads.sources) {
+	if g.recomputes(&g.sampled.sources) {
 		g.recomputeSources(b, sources)
 	}
 	return sources

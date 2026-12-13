@@ -6,7 +6,7 @@ import "slices"
 //   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
 //     control of objects end ([leftGame]), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
 //     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, gives nothing once they have left
-//     ([Game.modify]), so the permanent goes back too;
+//     ([layerState.modify]), so the permanent goes back too;
 //   - then every object on the stack they control that isn't a card, an ability, ceases to exist;
 //   - then every object they still control is exiled, all together: the permanents and spells they control but don't own (Hostage Taker's card, cast from exile),
 //     phased-out ones too (702.26n, [Game.phasedOutControlledBy]).
@@ -57,11 +57,11 @@ func (g *Game) leave(p PlayerID) {
 
 // phasedOutControlledBy returns the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own
 // left, which [Game.leave] exiles (800.4a, 702.26n): those that no effect in force gives to another player, so that they phase in under p, the player they entered the battlefield
-// under, whoever they phased out under. One that a third player's Control Magic, still in force, gave them and that phased out with it isn't theirs ([Game.phasedOutController]).
+// under, whoever they phased out under. One that a third player's Control Magic, still in force, gave them and that phased out with it isn't theirs ([layerState.PhasedOutController]).
 func (g *Game) phasedOutControlledBy(p PlayerID) []ObjectID {
 	var ids []ObjectID
 	for _, id := range g.objects.phasedOut {
-		if g.phasedOutController(id) == p {
+		if g.layers.PhasedOutController((*layerInput)(g), id) == p {
 			ids = append(ids, id)
 		}
 	}

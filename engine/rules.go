@@ -98,7 +98,7 @@ func rulesOf[T model.RulesMod](g *Game, effects []rulesEffect) []rule[T] {
 
 // lazyObject is an object as a scope reads it (611.2c), built when a rule in force first has to be told whether the filter of its scope matches it:
 // a call that finds no such rule builds nothing. What a scope reads of the object before its filter, its ID and its zone, which no layer changes, needs no characteristics,
-// which off the battlefield may be computed with the whole battlefield's (see [Game.characteristicsIn]).
+// which off the battlefield may be computed with the whole battlefield's (see [layerState.CharacteristicsIn]).
 type lazyObject struct {
 	g     *Game
 	id    ObjectID

@@ -38,7 +38,7 @@ type effect struct {
 //   - a [model.Duration] with Next is for an effect that has cost effects, or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
 //     before its point does ([Game.endAt], momentUsedUp): any other is a mistake in the card too. A shield is next by create, not by its Duration.
 //
-// A static ability it grants that applies in a layer has its effect generated as the ability is gained ([Game.applyLayer]), from then on (613.1f, 604.2).
+// A static ability it grants that applies in a layer has its effect generated as the ability is gained ([layerState.applyLayer]), from then on (613.1f, 604.2).
 // TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
 func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
 	if until.Next && !canBeUsedUp(c) {
@@ -96,7 +96,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 		return
 	}
 	g.effectsMade++
-	e.id, e.timestamp = cardtext.EffectID(g.effectsMade), g.tick()
+	e.id, e.timestamp = cardtext.EffectID(g.effectsMade), g.layers.Tick()
 	defer g.changingLayers()()
 	g.effects = append(g.effects, e)
 }
@@ -178,16 +178,16 @@ func (g *Game) settle() {
 // What it compares with is [Game.controlledByEffects]; the controller a permanent entered under, which no effect has changed and only its leaving the battlefield does,
 // is the raw one ([object.controller]). It does nothing while no effect changes a controller, and none did.
 func (g *Game) noteControlChanges() {
-	control := g.summary().control
+	control := g.layers.Summary((*layerInput)(g)).control
 	if !control && len(g.controlledByEffects) == 0 {
-		if g.recomputes(&g.derived.reads.controlChanges) {
-			g.recomputeControl("the control changes not looked for")
+		if g.recomputes(&g.sampled.controlChanges) {
+			g.layers.RecomputeControl((*layerInput)(g), "the control changes not looked for")
 		}
 		return
 	}
 	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
 	if control {
-		for _, r := range g.battlefieldLayers() {
+		for _, r := range g.layers.BattlefieldLayers((*layerInput)(g)) {
 			if r.st.controller != g.objects.byID[r.id].controller {
 				now = append(now, controlled{r.id, r.st.controller})
 			}
@@ -202,7 +202,7 @@ func (g *Game) noteControlChanges() {
 	}
 	for _, c := range g.controlledByEffects {
 		if o := &g.objects.byID[c.id]; o.zone == zonePhasedOut && !o.gone {
-			if by, ok := g.givenWhilePhasedOut(c.id); ok {
+			if by, ok := g.layers.GivenWhilePhasedOut((*layerInput)(g), c.id); ok {
 				now = append(now, controlled{c.id, by}) // 702.26d: phasing in under the effect that gives it is no change of control
 			}
 		}
@@ -220,42 +220,6 @@ func (g *Game) noteControlChanges() {
 	g.controlledByEffects = now
 }
 
-// givenWhilePhasedOut returns the player the control effects still in force give the phased-out permanent to, as layer 2 would once it phases in (613.1b, 613.7):
-// that of the latest of a resolution's that hasn't ended, which may end while the permanent is phased out (702.26f), and the static ability of what phased out with it
-// attached to it (702.26g), as Control Magic's, which gives it to the controller of the Aura. It reports false if none is in force. The permanent keeps its entry
-// in [Game.controlledByEffects], under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
-// it entered the battlefield under, which it has been controlled by, as far as its history goes, since the effect ended.
-// A phased-out Aura's control effect has its printed static ability's stamp: no catalog card grants an Aura one.
-func (g *Game) givenWhilePhasedOut(id ObjectID) (by PlayerID, ok bool) {
-	var latest stamp
-	give := func(s stamp, p PlayerID) {
-		if !ok || s.compare(latest) > 0 {
-			latest, by, ok = s, p, true
-		}
-	}
-	for i := range g.effects {
-		if e := &g.effects[i]; e.parts.In(cardtext.LayerControl) && slices.Contains(e.objects, id) {
-			give(effectStamp(e.timestamp), e.you)
-		}
-	}
-	for _, a := range g.objects.phasedOut {
-		if o := &g.objects.byID[a]; o.attachedTo == id && g.faceUp(a).Controls {
-			give(staticStamp(o.timestamp, 0, false), g.phasedOutController(a))
-		}
-	}
-	return by, ok
-}
-
-// phasedOutController returns the player the phased-out permanent phases in under, who controls it, as phasing changes no control (702.26d): the one the control effects
-// in force now give it to ([Game.givenWhilePhasedOut]), or else the player it entered the battlefield under. It reads the effects as they are, not as the game last settled:
-// an effect may end in the batch that reads it, as a player leaves (800.4a), and the controller of a phased-out Aura that gives it is read the same way.
-func (g *Game) phasedOutController(id ObjectID) PlayerID {
-	if by, ok := g.givenWhilePhasedOut(id); ok {
-		return by
-	}
-	return g.objects.byID[id].controller
-}
-
 // exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),
 // that a player who has left the game controls now (800.4c): the effect that gave it ended, none other gives it to a player in the game, and the player it entered the battlefield under has left.
 // 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
@@ -267,7 +231,7 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 		case o.gone:
 		case o.zone == zoneBattlefield && g.players.HasLeft(g.controller(c.id)):
 			exiled = append(exiled, c.id)
-		case o.zone == zonePhasedOut && g.players.HasLeft(g.phasedOutController(c.id)): // it would phase in under the player who left (702.26n)
+		case o.zone == zonePhasedOut && g.players.HasLeft(g.layers.PhasedOutController((*layerInput)(g), c.id)): // it would phase in under the player who left (702.26n)
 			phasedOut = append(phasedOut, c.id)
 		}
 	}
@@ -277,53 +241,6 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 	}
 	for _, id := range phasedOut {
 		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true}) // 800.4c, as [Game.leave] does
-	}
-}
-
-// applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
-// it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
-// The effects of a layer are those of resolutions, and those of the static abilities each object of the table has in its zone (604.2, 113.6), which are generated
-// once layer 1 has given it the abilities it copies (613.2); see [Game.applyLayer].
-func (g *Game) applyLayers(table []layeredRow) {
-	effects := g.layeredEffects(table)
-	g.applyLayer(cardtext.LayerCopy, table, &effects)
-	effects = g.addStatics(table, effects, nil)
-	slices.SortStableFunc(effects, byStamp)
-	for l := cardtext.LayerControl; l <= cardtext.LayerPTSwitch; l++ {
-		// The effects of the static abilities granted in layer 6 stay where it appended them: their parts in layer 7c add up in any order,
-		// and [model.OracleCard.Check] rejects a granted static ability with a part in layer 7a, 7b or 7d.
-		// TODO(#186): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
-		g.applyLayer(l, table, &effects)
-		if l == cardtext.LayerPTModify {
-			g.applyCounters(table)
-		}
-	}
-}
-
-// applyResolutionLayers is [Game.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply,
-// in the order they were created, which is their timestamp order (613.7b), and none depends on another: each affects the objects it was created for (611.2c).
-// Nothing it calls keeps the table, which may then be on the caller's stack. It pays for itself: through applyLayers, whose layers store the table in a view
-// on the heap, escape analysis moved the table to the heap, and BenchmarkCharacteristics went from 0 B/op to 24,960 B/op and 240 allocs/op, about 7× slower.
-func (g *Game) applyResolutionLayers(table []layeredRow) {
-	for l := cardtext.LayerCopy; l <= cardtext.LayerPTSwitch; l++ {
-		for i := range g.effects {
-			if e := &g.effects[i]; e.parts.In(l) {
-				applyEffect(&e.layeredPart, l, table)
-			}
-		}
-		if l == cardtext.LayerPTModify {
-			g.applyCounters(table)
-		}
-	}
-}
-
-// applyCounters applies the counters that modify power and toughness (613.4c).
-func (g *Game) applyCounters(table []layeredRow) {
-	for i := range table {
-		c := g.objects.byID[table[i].id].counters
-		n := c.Of(CounterKindPlusOnePlusOne) - c.Of(CounterKindMinusOneMinusOne)
-		table[i].c.power += n
-		table[i].c.toughness += n
 	}
 }
 
@@ -345,103 +262,9 @@ type layeredEffect struct {
 	started  bool
 	exists   bool
 	affected []bool // by row of the table
-	v        view   // the game as the static ability sees it, which [Game.tableView] sets for each table it reads
-	// cardView is what v is to [layerState], which holds it as a card's view, made by the first table it reads and filled again for each one.
-	cardView model.View
-	// seen is what [Game.reachOn] found of the table as it is, until a part applies to it, once looked reports it did.
+	// seen is what [layerState.reachOn] found of the table as it is, until a part applies to it, once looked reports it did.
 	seen   reach
 	looked bool
-}
-
-// layeredEffects returns the effects that apply to the table that come from no ability, in timestamp order (613.7): those of resolutions, and each row's own that its state
-// generates, what its cast made it (702.103b), what it copies (707.5), and its keyword counters (613.1f). Those of static abilities are added once layer 1 has applied ([Game.addStatics]).
-func (g *Game) layeredEffects(table []layeredRow) []layeredEffect {
-	var effects []layeredEffect
-	for i := range g.effects {
-		e := &g.effects[i]
-		// What a resolution's effect affects is fixed as it began (611.2c), so it has started.
-		affected := make([]bool, len(table))
-		for j, r := range table {
-			affected[j] = slices.Contains(e.objects, r.id)
-		}
-		effects = append(effects, layeredEffect{stamp: effectStamp(e.timestamp), parts: &e.parts, source: -1, you: e.you, effect: e.id, started: true, exists: true, affected: affected})
-	}
-	for i, r := range table {
-		o := &g.objects.byID[r.id]
-		if o.gone || o.ability != nil {
-			continue
-		}
-		if r.st.becomes != nil {
-			effects = append(effects, becoming(r.st.becomes, o.timestamp, i, len(table)))
-		}
-		if r.st.copiedFace != nil {
-			p := cardtext.NewParts(cardtext.CopyOf{Values: r.st.copiedFace}) // 613.2a, 707.5
-			effects = append(effects, becoming(&p, o.timestamp, i, len(table)))
-		}
-		effects = append(effects, keywordCounterEffects(o.keywordStamps, i, len(table))...)
-	}
-	slices.SortStableFunc(effects, byStamp)
-	return effects
-}
-
-// addStatics returns the effects with those the static abilities generate that each object of the table has, as the layers have made it so far, in the zone it is in
-// (604.2, 113.6): the abilities of the face it has up (712.6e), or the face a spell is cast as (712.8c), or those it copies (613.2), on the battlefield, and its grants to itself
-// on the stack, where the spell a player would cast is (113.6e, 601.3d); and those granted to it in layer 6 as they are (613.1f), each stamped with its grant (613.7a).
-// It reads the rows for which rows is true, every row if it is nil, and adds no effect that is already there; it leaves the order of the effects to its caller.
-func (g *Game) addStatics(table []layeredRow, effects []layeredEffect, rows []bool) []layeredEffect {
-	for i, r := range table {
-		if rows != nil && !rows[i] {
-			continue
-		}
-		o := &g.objects.byID[r.id]
-		if o.gone || o.ability != nil {
-			continue
-		}
-		for h, s := range staticsIn(r.c, r.st.zone) {
-			if len(s.Effect.Parts.Mods) == 0 || slices.ContainsFunc(effects, func(e layeredEffect) bool { return e.source == i && e.key == h.Key }) {
-				continue
-			}
-			at := staticStamp(o.timestamp, h.GrantedAt, s.CharacteristicDefining)
-			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.Key, parts: &s.Effect.Parts, objects: s.Effect.Objects})
-		}
-	}
-	return effects
-}
-
-// applyLayer applies the layer to the table: the part each effect has in it, in timestamp order (613.7), except that an effect waits for those it
-// depends on (613.8): see [Game.nextToApply]. In layer 6, the effects of the static abilities a part grants are generated as it applies (613.1f, 613.7a):
-// those of them with a part in layer 6 apply there too, in their place in timestamp order.
-// The effects are in timestamp order as it begins, but for those of the static abilities layer 6 granted, which it appends and which come after in layer 7c (see [Game.applyLayers]).
-func (g *Game) applyLayer(l cardtext.Layer, table []layeredRow, effects *[]layeredEffect) {
-	var small [8]int
-	pending := small[:0]
-	for i := range *effects {
-		(*effects)[i].looked = false // the previous layer changed the table
-		if (*effects)[i].parts.In(l) {
-			pending = append(pending, i)
-		}
-	}
-	for len(pending) > 0 {
-		k := 0
-		if len(pending) > 1 {
-			k = g.nextToApply(l, *effects, pending, table)
-		}
-		e := pending[k]
-		pending = slices.Delete(pending, k, k+1)
-		g.applyPart(&(*effects)[e], l, table)
-		if l == cardtext.LayerAbility && (*effects)[e].parts.GrantsStatics && (*effects)[e].exists {
-			n := len(*effects)
-			*effects = g.addStatics(table, *effects, (*effects)[e].affected)
-			for added := n; added < len(*effects); added++ {
-				if (*effects)[added].parts.In(l) {
-					pending = insertByStamp(*effects, pending, added)
-				}
-			}
-		}
-		for _, p := range pending {
-			(*effects)[p].looked = false // the table changed
-		}
-	}
 }
 
 // insertByStamp returns the pending effects with the effect at index added among them, after those whose stamps aren't later than its own (613.7).
@@ -453,65 +276,6 @@ func insertByStamp(effects []layeredEffect, pending []int, added int) []int {
 	return slices.Insert(pending, at, added)
 }
 
-// reachOn is [Game.reach] for the table as it is, which it keeps until a part applies to it.
-func (g *Game) reachOn(e *layeredEffect, table []layeredRow) reach {
-	if !e.looked {
-		e.seen, e.looked = g.reach(e, table), true
-	}
-	return e.seen
-}
-
-// nextToApply returns the index of the effect to apply of the pending ones, which are in timestamp order: the first that depends on none of the others,
-// which is evaluated again after each one applies (613.8b-c). It looks only as far as it must: an effect that can't depend on any is taken at once, and
-// the table with another's part applied is made once, and only if that part affects a row. When each depends on another, there is a dependency loop; the first of those in a loop
-// is the one that applies then, so that they apply in timestamp order (613.8b), the effects that depend on them waiting.
-func (g *Game) nextToApply(l cardtext.Layer, effects []layeredEffect, pending []int, table []layeredRow) int {
-	n := len(pending)
-	type applied struct {
-		done  bool
-		table []layeredRow // nil if the part changes nothing
-	}
-	hypotheticals := make([]applied, n)
-	depends := func(i, j int) bool {
-		if !hypotheticals[j].done {
-			hypotheticals[j] = applied{done: true, table: g.applied(&effects[pending[j]], l, table)}
-		}
-		return hypotheticals[j].table != nil && g.dependsOn(&effects[pending[i]], &effects[pending[j]], l, table, hypotheticals[j].table)
-	}
-	for i, k := range pending {
-		if !effects[k].canDepend(l) {
-			return i
-		}
-		waits := false
-		for j := 0; j < n && !waits; j++ {
-			waits = j != i && depends(i, j)
-		}
-		if !waits {
-			return i
-		}
-	}
-	// reaches[i*n+j]: pending[i] depends on pending[j], through others perhaps.
-	reaches := make([]bool, n*n)
-	for i := range n {
-		for j := range n {
-			reaches[i*n+j] = i != j && depends(i, j)
-		}
-	}
-	for k := range n {
-		for i := range n {
-			for j := range n {
-				reaches[i*n+j] = reaches[i*n+j] || reaches[i*n+k] && reaches[k*n+j]
-			}
-		}
-	}
-	for i := range pending {
-		if reaches[i*n+i] {
-			return i
-		}
-	}
-	return 0
-}
-
 // canDepend reports whether the effect may depend on another one in the layer: one that has started doesn't, which applies to
 // the same objects and exists as it did (613.6), unless what it does in the layer reads the game (613.8a), as the power and toughness a static ability sets
 // with a [model.Dynamic] value, in 7a or 7b.
@@ -519,137 +283,10 @@ func (e *layeredEffect) canDepend(l cardtext.Layer) bool {
 	return !e.started || e.exists && e.parts.Reads.Has(l)
 }
 
-// applied returns the table with the effect's part in the layer applied, to see what that changes (613.8a): the effect itself and the table stay as they are.
-// Only the rows the effect applies to are copied. It returns nil if there is none.
-func (g *Game) applied(e *layeredEffect, l cardtext.Layer, table []layeredRow) []layeredRow {
-	r := g.reachOn(e, table)
-	if !r.exists || !slices.Contains(r.affected, true) {
-		return nil
-	}
-	copied := slices.Clone(table)
-	rows := make([]characteristics, 0, countTrue(r.affected)) // one allocation, which no row of copied outgrows
-	for i := range copied {
-		if r.affected[i] {
-			rows = append(rows, *table[i].c)
-			copied[i].c = &rows[len(rows)-1]
-		}
-	}
-	g.modify(e, l, table, copied, r.affected)
-	return copied
-}
-
-// dependsOn reports whether the effect a depends on the effect b, both having a part in the layer (613.8a): applying b, which gives the hypothetical table,
-// would change the existence of a, what it applies to, or what it does to the things it applies to: for a static ability that gives control, who "you" is, its permanent's controller. An effect that has started applies to the same
-// objects and exists as it did (613.6): only what a [model.Dynamic] value returns may change then. An effect of a characteristic-defining ability depends
-// only on another such one, and another effect not on one (613.8a(c)).
-func (g *Game) dependsOn(a, b *layeredEffect, l cardtext.Layer, table, hypothetical []layeredRow) bool {
-	if !a.canDepend(l) || a.stamp.cda != b.stamp.cda {
-		return false
-	}
-	before := g.reachOn(a, table)
-	existed, affected := before.exists, before.affected
-	after := g.reach(a, hypothetical)
-	exists, affectedAfter := after.exists, after.affected
-	if existed != exists {
-		return true
-	}
-	if !exists {
-		return false
-	}
-	if !slices.Equal(affected, affectedAfter) {
-		return true
-	}
-	if l == cardtext.LayerControl && a.source >= 0 && a.parts.In(cardtext.LayerControl) && table[a.source].st.controller != hypothetical[a.source].st.controller {
-		return true // what it does: it gives control to its permanent's controller, "you" (613.8a(b), 109.5)
-	}
-	for _, m := range a.parts.Mods {
-		s, ok := m.(cardtext.SetPT)
-		if !ok || !s.Reads || m.Layer() != l {
-			continue
-		}
-		before, after := g.readValues(a, s, table, affected), g.readValues(a, s, hypothetical, affected)
-		for i := range affected {
-			if affected[i] && before[i] != after[i] {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // reach is whether an effect exists and, by row of the table, the objects it applies to.
 type reach struct {
 	exists   bool
 	affected []bool
-}
-
-// reach returns whether the effect exists and the objects it applies to, as the table is: those it started with once it has (613.6),
-// otherwise those its text indicates (611.3a), which a static ability's does while its permanent has the ability (604.2). It changes nothing.
-func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
-	if e.started {
-		return reach{e.exists, e.affected}
-	}
-	if !slices.ContainsFunc(table[e.source].c.abilities, func(h cardtext.Held) bool { return h.Key == e.key }) {
-		return reach{}
-	}
-	v := g.tableView(e, table)
-	affected := make([]bool, len(table))
-	for i, r := range table {
-		affected[i] = e.objects(v, g.objects.objectIn(r.id, *r.c, r.st))
-	}
-	return reach{true, affected}
-}
-
-// readValues returns by row of the table what the part reads for each object it applies to, the rows affected, as the table is: the power and toughness a [model.Dynamic] value gives.
-// The other rows are left zero, as nothing reads them, and a value may cost much to read: Harmonious Grovestrider's counts the lands on the battlefield each time.
-func (g *Game) readValues(e *layeredEffect, s cardtext.SetPT, table []layeredRow, affected []bool) []model.PT {
-	v := g.tableView(e, table)
-	values := make([]model.PT, len(table))
-	for i, r := range table {
-		if affected[i] {
-			values[i] = s.PT.At(v, g.objects.objectIn(r.id, *r.c, r.st))
-		}
-	}
-	return values
-}
-
-// applyPart applies the effect's part in the layer to the table, starting the effect if it hasn't (613.6).
-func (g *Game) applyPart(e *layeredEffect, l cardtext.Layer, table []layeredRow) {
-	if !e.started {
-		r := g.reachOn(e, table)
-		e.exists, e.affected, e.started = r.exists, r.affected, true
-	}
-	if e.exists {
-		g.modify(e, l, table, table, e.affected)
-	}
-}
-
-// modify applies the effect's parts in the layer to the rows of the target table that it applies to, as the rows of the table are (611.3a), one part after another
-// in the order given (613.6): a part reads the whole table before it modifies any row, so that what it does to a row changes none of the rows it affects.
-func (g *Game) modify(e *layeredEffect, l cardtext.Layer, table, target []layeredRow, affected []bool) {
-	by := e.appliedBy(table)
-	for _, m := range e.parts.Mods {
-		if m.Layer() != l {
-			continue
-		}
-		if _, gives := m.(cardtext.Control); gives && !g.players.InGame(by.you) {
-			continue // a control effect of a player who has left the game gives nothing (800.4a, 800.4b)
-		}
-		var read []model.PT
-		if s, ok := m.(cardtext.SetPT); ok && s.Reads {
-			read = g.readValues(e, s, table, affected)
-		}
-		for i := range target {
-			if !affected[i] {
-				continue
-			}
-			if read != nil {
-				applyMod(cardtext.Bound(m, read[i]), &target[i].st, target[i].c, by)
-			} else {
-				applyMod(m, &target[i].st, target[i].c, by)
-			}
-		}
-	}
 }
 
 // appliedBy returns the effect as what applies a modification: what grants an ability (607.5, 613.7a), the resolution's effect, or the object of the table whose static ability it is,
@@ -660,15 +297,6 @@ func (e *layeredEffect) appliedBy(table []layeredRow) appliedBy {
 		return appliedBy{key: cardtext.AbilityKey{Effect: e.effect}, at: e.stamp.at, you: e.you}
 	}
 	return appliedBy{key: cardtext.AbilityKey{Grantor: table[e.source].id, Part: e.key.Part}, at: e.stamp.at, you: table[e.source].st.controller}
-}
-
-// tableView returns the game as the static ability the effect is of sees it while the layers apply to the table: the objects of the table are as the layers
-// have made them so far, read in place, and "you" is its object's controller as they have made it, read on each table (613.1b, 613.8a(b), 109.5):
-// the controller of a permanent or a spell, the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
-func (g *Game) tableView(e *layeredEffect, table []layeredRow) *view {
-	e.v = g.viewValue(table[e.source].id, table[e.source].st.controller)
-	e.v.table = table
-	return &e.v
 }
 
 // applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).
@@ -685,7 +313,7 @@ func applyEffect(e *layeredPart, l cardtext.Layer, table []layeredRow) {
 	}
 }
 
-// layeredRow is an object's row of the table [Game.applyLayers] computes characteristics in.
+// layeredRow is an object's row of the table [layerState.applyLayers] computes characteristics in.
 type layeredRow struct {
 	id ObjectID
 	st objectState      // the state it is computed in: its own, or one it would be in
