@@ -29,6 +29,9 @@ func TestCorpusClonesPlayOnAlike(t *testing.T) {
 
 // mustCompare calls the old code on a clone of the state and the new on another, and returns where the two differ, empty if nowhere: in what they return, the choices they ask,
 // the game they come to and what its objects are then; then once each game has played on to the next turn, which shows what they recorded in the batch.
+//
+// Playing on is most of the cost, and most calls on a state come to a game another call on it has come to. It is left out once both codes have come to that game,
+// by its fingerprint, and played it on alike: a fingerprint leaves out of a clone only what the layers computed, which is checked at each read.
 func mustCompare(t *testing.T, s state, oldCode, newCode func(g *Game) any) string {
 	t.Helper()
 
@@ -41,12 +44,20 @@ func mustCompare(t *testing.T, s state, oldCode, newCode func(g *Game) any) stri
 	}
 	differ("results", oldCode(old.game), newCode(tip.game))
 	differ("choices", old.choices, tip.choices)
-	differ("game", old.fingerprint(), tip.fingerprint())
+	came := old.fingerprint()
+	differ("game", came, tip.fingerprint())
 	differ("objects", old.objects(), tip.objects())
+	key := strings.Join(came, "\n")
+	if diffs.Len() == 0 && s.playedOn[key] {
+		return ""
+	}
 	old.mustPlayOn(t)
 	tip.mustPlayOn(t)
 	differ("choices played on", old.choices, tip.choices)
 	differ("game played on", old.fingerprint(), tip.fingerprint())
+	if diffs.Len() == 0 {
+		s.playedOn[key] = true
+	}
 	return diffs.String()
 }
 

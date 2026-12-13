@@ -207,6 +207,8 @@ func mustCorpusConfig(t *testing.T, chooser Chooser) Config {
 type state struct {
 	name string
 	game *Game
+	// playedOn holds the fingerprints of the games the two codes compared have both come to from the state, and played on alike ([mustCompare]).
+	playedOn map[string]bool
 }
 
 // mustCorpus returns the states the old and the new code are compared on: each scenario's, at each change of what it tells and at each choice made in it,
@@ -218,7 +220,7 @@ func mustCorpus(t *testing.T) []state {
 	add := func(name string, g *Game) {
 		clone := g.Clone()
 		clone.waiting = nil // so that the code compared runs as it does in the middle of an act
-		states = append(states, state{name: fmt.Sprintf("%03d %s", len(states), name), game: clone})
+		states = append(states, state{name: fmt.Sprintf("%03d %s", len(states), name), game: clone, playedOn: map[string]bool{}})
 	}
 	for _, s := range scenarios() {
 		last := ""

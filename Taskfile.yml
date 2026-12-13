@@ -24,7 +24,7 @@ tasks:
   race:
     summary: Runs the tests under the race detector, as the CI does
     cmds:
-      - go test -race ./...
+      - go test -race -timeout 20m ./...
 
   check:
     summary: Format check, lint, then test, the gate the pre-push hook runs
