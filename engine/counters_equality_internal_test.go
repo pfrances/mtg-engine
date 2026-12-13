@@ -185,5 +185,5 @@ func counterStrings(counters []model.Counters) []string {
 
 // stampsOf returns the counters on the object and the timestamps of its keyword counters.
 func stampsOf(g *Game, id ObjectID) string {
-	return fmt.Sprintf("%d: %v %v", id, g.objects.byID[id].counters, g.objects.byID[id].keywordStamps)
+	return fmt.Sprintf("%d: %v %v", id, g.objects.byID[id].Counters, g.objects.byID[id].KeywordStamps)
 }

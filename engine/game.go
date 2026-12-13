@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/turn"
 	"mtg-engine/internal/cardtext"
@@ -44,7 +45,7 @@ type Game struct {
 	winner  PlayerID // meaningful only once over; -1 for a draw
 	objects objectTable
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
-	layers layerState
+	layers layers.Layers
 	combat combat
 	// counters keeps nothing: what it changes is the objects' or the players'.
 	counters counters
@@ -63,7 +64,7 @@ type Game struct {
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
 	delayed []delayedTriggeredAbility
 	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone;
-	// not those an effect grants a permanent, which the [summary] of each generation counts.
+	// not those an effect grants a permanent, which the [layers.Summary] of each generation counts.
 	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
@@ -364,7 +365,7 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.objects.byOwner[p].hand), Least: excess, Most: excess}
 	g.beginSimultaneous()
 	for _, o := range g.choose(discard) {
-		g.move(zoneMove{id: o.Object, enters: objectState{zone: zoneGraveyard}})
+		g.move(zoneMove{id: o.Object, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	g.endSimultaneous()
 }
@@ -377,7 +378,7 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 		return left, false
 	}
 	top := library[len(library)-1]
-	return g.move(zoneMove{id: top, enters: objectState{zone: zoneHand}}), true
+	return g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneHand}}), true
 }
 
 // untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.

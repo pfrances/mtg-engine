@@ -6,7 +6,7 @@ import "slices"
 // the zone is how the engine says that the permanent is treated as though it doesn't exist (702.26b), as [zoneNone] says it of a token being created.
 // The glossary recalls that "Phased-out" was a zone in older versions of the rules. The permanent is still on the battlefield, as the same object, with its counters,
 // its status and what is attached to it (702.26d), but what reads the battlefield, its list or the zone of an object, doesn't see it, whichever rule or effect looks:
-// [objectTable.permanent] is nil for it, [objectTable.kind] says it is a card, and [layerState.Controller] reads no layer for it, as no effect applies to a phased-out permanent (702.26b).
+// [objectTable.permanent] is nil for it, [objectTable.kind] says it is a card, and [layers.Layers.Controller] reads no layer for it, as no effect applies to a phased-out permanent (702.26b).
 // No [model.ZoneSet] holds it, as 1<<8 overflows the set's uint8, so that no reader of a set of zones, such as the zones an ability functions in (113.6), sees it either;
 // and it never reaches a card: [seenZone] reports it as no zone.
 // Only the rules that mention phased-out permanents, and the game's state (clone, fingerprint), read [objectTable.phasedOut]: phasing in (502.1, 702.26n), the cleanup step (514.2),
@@ -38,7 +38,7 @@ type phasedOutStatus struct {
 // IsPhasedOut reports whether the permanent is phased out (702.26b, 110.5); false for an object that isn't on the battlefield and for an ID no object has had,
 // and for a phased-out permanent that has ceased to exist, as when its owner left the game (702.26k), which [Game.Object] reads as it last was, phased out.
 func (g *Game) IsPhasedOut(id ObjectID) bool {
-	return g.objects.exists(id) && g.objects.byID[id].zone == zonePhasedOut
+	return g.objects.exists(id) && g.objects.byID[id].Zone == zonePhasedOut
 }
 
 // PhaseOut has the permanents among the objects phase out at once (702.26b); see [Game.phaseOut].
@@ -58,7 +58,7 @@ func (g *Game) phaseOut(ids []ObjectID) {
 	}
 	for i := 0; i < len(out); i++ {
 		for _, a := range g.objects.battlefield {
-			if g.objects.byID[a].attachedTo == out[i] && !slices.Contains(out, a) {
+			if g.objects.byID[a].AttachedTo == out[i] && !slices.Contains(out, a) {
 				out = append(out, a)
 			}
 		}
@@ -71,7 +71,7 @@ func (g *Game) phaseOut(ids []ObjectID) {
 	g.objects.phaseOut(out)
 	for i, id := range out {
 		o := &g.objects.byID[id]
-		o.phased = phasedOutStatus{under: under[i], inUntapStepOf: under[i], indirectly: slices.Contains(out, o.attachedTo)}
+		o.phased = phasedOutStatus{under: under[i], inUntapStepOf: under[i], indirectly: slices.Contains(out, o.AttachedTo)}
 		g.combat.removeFromCombat(id)
 	}
 }
@@ -83,7 +83,7 @@ func (g *Game) phaseIn(ids []ObjectID) {
 	in := slices.Clone(ids)
 	for i := 0; i < len(in); i++ {
 		for _, a := range g.objects.phasedOut {
-			if o := &g.objects.byID[a]; o.phased.indirectly && o.attachedTo == in[i] {
+			if o := &g.objects.byID[a]; o.phased.indirectly && o.AttachedTo == in[i] {
 				in = append(in, a)
 			}
 		}
@@ -94,7 +94,7 @@ func (g *Game) phaseIn(ids []ObjectID) {
 		g.objects.byID[id].phased = phasedOutStatus{}
 	}
 	for _, id := range in {
-		if host := g.objects.byID[id].attachedTo; host != 0 && !g.objects.exists(host) {
+		if host := g.objects.byID[id].AttachedTo; host != 0 && !g.objects.exists(host) {
 			g.unattach(id)
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -233,7 +234,7 @@ func mustCorpus(t *testing.T) []state {
 
 	batch := mustFingerprintedGame(t)
 	batch.beginSimultaneous()
-	batch.move(zoneMove{id: batch.Permanents(0)[0], enters: objectState{zone: zoneGraveyard}})
+	batch.move(zoneMove{id: batch.Permanents(0)[0], enters: layers.ObjectState{Zone: zoneGraveyard}})
 	add("a batch open", batch)
 
 	resolving := mustFingerprintedGame(t)
@@ -387,7 +388,7 @@ func layeredStates(t *testing.T) []state {
 	PutInGraveyard(granted, 0, "Nightmare")
 	// A permanent that entered under another player's control than its owner's, which no effect makes (110.2a).
 	PutInGraveyard(granted, 1, "Grizzly Bears")
-	granted.move(zoneMove{id: granted.Graveyard(1)[0], enters: objectState{zone: zoneBattlefield, controller: 0}})
+	granted.move(zoneMove{id: granted.Graveyard(1)[0], enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 0}})
 
 	// Effects that wait for those they depend on, which remove their abilities (613.8a-b).
 	removed := mustCorpusGame(t, DefaultChooser{}, 2)

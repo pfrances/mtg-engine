@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -54,26 +55,26 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
 	}
 	g.players.PlayedLand(p)
-	g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: p, form: face}}) // it enters with the face up it was played as (712.9)
-	g.turn.RetainPriority((*turnPort)(g))                                                           // 117.3c: playing a land is a special action (116.2a)
+	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
+	g.turn.RetainPriority((*turnPort)(g))                                                                  // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 
 // isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
 func (g *Game) isLandFace(id ObjectID, face model.Form) bool {
-	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, objectState{zone: g.objects.byID[id].zone, form: face, controller: g.controller(id)}).types.Has(CardTypeLand)
+	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, layers.ObjectState{Zone: g.objects.byID[id].Zone, Form: face, Controller: g.controller(id)}).Types.Has(CardTypeLand)
 }
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
 // when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
 func (g *Game) landFaces(cc *castCtx) []model.Form {
 	o := &g.objects.byID[cc.id]
-	if o.gone || o.ability != nil {
+	if o.Gone || o.ability != nil {
 		return nil
 	}
 	var faces []model.Form
 	for _, face := range g.formsFrom(cc.id) {
-		if g.castAs(cc, CastWay{Form: face}).types.Has(CardTypeLand) {
+		if g.castAs(cc, CastWay{Form: face}).Types.Has(CardTypeLand) {
 			faces = append(faces, face)
 		}
 	}
@@ -85,10 +86,10 @@ func (g *Game) landFaces(cc *castCtx) []model.Form {
 		land := g.objectWith(cc.id, g.castAs(cc, CastWay{Form: face}))
 		land.Form = face
 		c := model.Casting{
-			Player: cc.p, Spell: land, From: o.zone, Active: g.turn.Active(), Turn: g.turn.Number(), Step: g.turn.Step(), SorceryTiming: g.turn.CanActAtSorcerySpeed((*turnPort)(g), cc.p),
+			Player: cc.p, Spell: land, From: o.Zone, Active: g.turn.Active(), Turn: g.turn.Number(), Step: g.turn.Step(), SorceryTiming: g.turn.CanActAtSorcerySpeed((*turnPort)(g), cc.p),
 		}
 		for i := range in.lands {
-			if perm := &in.lands[i]; perm.mod.From == o.zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.mod.Lands(&perm.view, c) {
+			if perm := &in.lands[i]; perm.mod.From == o.Zone && perm.view.you == cc.p && !perm.ref.ofOtherFace(face) && perm.mod.Lands(&perm.view, c) {
 				return false
 			}
 		}

@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -68,7 +69,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		case g.isLethallyDamaged(id):
 			destroyed = append(destroyed, id)
 		}
-		if c := g.objects.byID[id].counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
+		if c := g.objects.byID[id].Counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
 		}
 		g.objects.byID[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
@@ -89,7 +90,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 
 	g.beginSimultaneous()
 	for _, id := range annihilating {
-		c := g.objects.byID[id].counters // 704.5q
+		c := g.objects.byID[id].Counters // 704.5q
 		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
 		g.removeCounters(id, CounterKindPlusOnePlusOne, n)
 		g.removeCounters(id, CounterKindMinusOneMinusOne, n)
@@ -103,11 +104,11 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
 	var ms []zoneMove
 	for _, id := range commanders {
-		ms = append(ms, zoneMove{id: id, enters: objectState{zone: zoneCommand}}) // 903.9a
+		ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneCommand}}) // 903.9a
 	}
 	for _, ids := range [][]ObjectID{auras, legendRule, noToughnessOrLoyalty} {
 		for _, id := range ids {
-			ms = append(ms, zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
+			ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
 	g.moveAll(g.destroying(ms, destroyed)) // 704.5g, 704.5h
@@ -131,7 +132,7 @@ func (g *Game) tokensOffBattlefield() []ObjectID {
 	}
 	for _, id := range zones {
 		c := g.objects.cards[g.objects.byID[id].card]
-		if (c.token || c.copy && g.objects.byID[id].zone != zoneStack) && !g.objects.isAbility(id) {
+		if (c.token || c.copy && g.objects.byID[id].Zone != zoneStack) && !g.objects.isAbility(id) {
 			tokens = append(tokens, id)
 		}
 	}
@@ -179,10 +180,10 @@ func (g *Game) sameNameLegends() []legends {
 	seen := buffer[:0]
 	for _, id := range g.objects.battlefield {
 		c := g.characteristics(id)
-		if !c.supertypes.Has(SupertypeLegendary) || c.name == "" {
+		if !c.Supertypes.Has(SupertypeLegendary) || c.Name == "" {
 			continue
 		}
-		seen = append(seen, legend{id: id, controller: g.controller(id), name: c.name})
+		seen = append(seen, legend{id: id, controller: g.controller(id), name: c.Name})
 	}
 	var groups []legends
 	for i := range seen {

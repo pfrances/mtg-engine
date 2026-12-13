@@ -59,10 +59,10 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 		g.players.AddCommanderDamage(player, g.objects.byID[d.Source].card, d.Amount) // 903.10a
 	}
 	source := g.characteristics(d.Source)
-	keywords := source.keywords
+	keywords := source.Keywords
 	infect := keywords.Has(KeywordInfect)
 	if toPlayer && d.Combat {
-		g.giveCounters(g.controller(d.Source), player, model.CountersOf(CounterKindPoison, source.totalToxic())) // 702.164c, 120.3g
+		g.giveCounters(g.controller(d.Source), player, model.CountersOf(CounterKindPoison, source.TotalToxic())) // 702.164c, 120.3g
 	}
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects.byID[permanent].deathtouched = true // 702.2b
@@ -70,8 +70,8 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 	if gainer := g.controller(d.Source); keywords.Has(KeywordLifelink) && g.players.InGame(gainer) {
 		g.players.GainLife((*playersPort)(g), gainer, d.Amount) // 702.15b, 120.3f
 	}
-	if !toPlayer && g.characteristics(permanent).types.Has(CardTypePlaneswalker) {
-		g.removeCounters(permanent, CounterKindLoyalty, min(d.Amount, g.objects.byID[permanent].counters.Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
+	if !toPlayer && g.characteristics(permanent).Types.Has(CardTypePlaneswalker) {
+		g.removeCounters(permanent, CounterKindLoyalty, min(d.Amount, g.objects.byID[permanent].Counters.Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
 		if !g.isCreature(permanent) {
 			return
 		}
@@ -166,7 +166,7 @@ func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage])
 		left := g.effects[s.k].shield
 		chosen := g.chosen(Choice{Player: s.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true})
 		for j, i := range s.events {
-			limits[i] = append(limits[i], shieldLimit{from: g.effects[s.k].id, most: choosing.TimesChosen(chosen, j)})
+			limits[i] = append(limits[i], shieldLimit{from: g.effects[s.k].ID, most: choosing.TimesChosen(chosen, j)})
 		}
 	}
 	for i := range events {
@@ -185,7 +185,7 @@ func (g *Game) shieldedDamage(k int, events []replacementProcess[model.ProposedD
 		return s, false
 	}
 	for i := range events {
-		j := slices.IndexFunc(events[i].rs, func(x replacementOf[model.ProposedDamage]) bool { return x.from == e.id })
+		j := slices.IndexFunc(events[i].rs, func(x replacementOf[model.ProposedDamage]) bool { return x.from == e.ID })
 		if j < 0 || !events[i].rs[j].r.Applies(g.view(events[i].rs[j].source, events[i].rs[j].you), events[i].e) {
 			continue
 		}
@@ -212,7 +212,7 @@ func limitedBy(limits []shieldLimit, prevent damagePrevention) damagePrevention 
 // reduceShield reduces the shield of the effect, by index, by the damage it has prevented (615.7): once nothing is left of it, it is used up, and ends ([Game.endAt], 615.3).
 func (g *Game) reduceShield(k, n int) {
 	if g.effects[k].shield -= n; g.effects[k].shield == 0 {
-		g.endAt(usedUp(g.effects[k].id))
+		g.endAt(usedUp(g.effects[k].ID))
 	}
 }
 

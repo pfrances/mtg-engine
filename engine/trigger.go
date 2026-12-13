@@ -161,7 +161,7 @@ func (g *Game) triggered(events []model.Event) []pendingTrigger {
 	var found []foundTrigger
 	b := batch{events: events, kinds: model.KindsOf(events...)}
 	for _, s := range g.possibleSources(&b) {
-		for i, h := range g.characteristics(s.id).abilities {
+		for i, h := range g.characteristics(s.id).Abilities {
 			a, ok := h.Def.(*cardtext.TriggeredDef)
 			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
 				continue
@@ -280,7 +280,7 @@ func looksBack(e model.LeftZone) bool {
 // possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
 // in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
 // and not through hands and libraries: [NewCatalog] rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
-// On the battlefield, it also looks through the permanents if an effect may grant one such an ability now, as the [summary] of the generation counts them (613.1f).
+// On the battlefield, it also looks through the permanents if an effect may grant one such an ability now, as the [layers.Summary] of the generation counts them (613.1f).
 //
 // TODO(#155): a permanent that stays on the battlefield doesn't look back at an ability that a permanent that left in the batch granted it, such as a "dies" ability (603.10a), for two reasons:
 // the summary is the one after the batch, so the pre-filter doesn't look for it, and [Game.triggered] reads the abilities such a source has after the batch, which no longer include it.
@@ -303,7 +303,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 		default: // the other events move no object
 		}
 	}
-	granted := g.layers.Summary((*layerInput)(g)).grantedTriggers
+	granted := g.layers.Summary((*layerInput)(g)).GrantedTriggers
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
 		kinds := g.triggerKinds[z]
 		if z == zoneBattlefield {
@@ -340,7 +340,7 @@ func (g *Game) possibleSources(b *batch) []possibleSource {
 func (g *Game) mayTrigger(id ObjectID, kinds, granted model.EventKinds) bool {
 	o := &g.objects.byID[id]
 	c := &g.objects.cards[o.card]
-	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.zone) || o.zone == zoneBattlefield && granted&kinds != 0
+	return c.triggerKinds&kinds != 0 && c.triggerZones.Has(o.Zone) || o.Zone == zoneBattlefield && granted&kinds != 0
 }
 
 // lastKnownTriggerKinds returns the kinds of events the triggered abilities the permanent had as it left the battlefield can trigger on, granted ones included (603.10a, 608.2h):
@@ -350,8 +350,8 @@ func (g *Game) mayTrigger(id ObjectID, kinds, granted model.EventKinds) bool {
 // last known information is taken (603.10a).
 func (g *Game) lastKnownTriggerKinds(id ObjectID) model.EventKinds {
 	var kinds model.EventKinds
-	if c := g.objects.byID[id].lastKnown; c != nil {
-		for _, h := range c.abilities {
+	if c := g.objects.byID[id].LastKnown; c != nil {
+		for _, h := range c.Abilities {
 			if a, ok := h.Def.(*cardtext.TriggeredDef); ok {
 				kinds |= a.Ability.Kinds()
 			}

@@ -4,26 +4,9 @@ import (
 	"cmp"
 	"slices"
 
-	"mtg-engine/internal/cardtext"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
-
-// counterStamp is the timestamp of the counters of a kind on an object: the time the last one was put on it (613.7c).
-type counterStamp struct {
-	kind CounterKind
-	at   cardtext.Timestamp
-}
-
-// keywordCounterEffects returns the effects of the keyword counters with the stamps on the object on the row of the table: each kind of counter gives its keyword to the object alone
-// in layer 6 (122.1b, 613.1f), with the timestamp of its counters (613.7c). The effects have started, as a resolution's have.
-func keywordCounterEffects(stamps []counterStamp, row, rows int) (effects []layeredEffect) {
-	for _, s := range stamps {
-		keyword, _ := s.kind.Keyword()
-		p := cardtext.NewParts(cardtext.AddKeywords{Keywords: model.NewKeywordSet(keyword)})
-		effects = append(effects, becoming(&p, s.at, row, rows))
-	}
-	return effects
-}
 
 // Counters returns the number of counters of the kind on the object (122.1); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
@@ -31,7 +14,7 @@ func (g *Game) Counters(id ObjectID, kind CounterKind) int {
 	if !g.objects.known(id) {
 		return 0
 	}
-	return g.objects.byID[id].counters.Of(kind)
+	return g.objects.byID[id].Counters.Of(kind)
 }
 
 // PoisonCounters returns the number of poison counters the player has (122.1f); 0 for an ID no player has.
@@ -129,10 +112,10 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 	}
 	defer g.changingLayers()() // 613.4c, 613.1f
 	o := &g.objects.byID[id]
-	o.counters = o.counters.With(kind, o.counters.Of(kind)+n)
+	o.Counters = o.Counters.With(kind, o.Counters.Of(kind)+n)
 	at := g.layers.Tick()
 	if _, ok := kind.Keyword(); ok {
-		o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, at}) // 613.7c: every counter of the kind has the timestamp of the new one
+		o.KeywordStamps = stamped(o.KeywordStamps, layers.CounterStamp{Kind: kind, At: at}) // 613.7c: every counter of the kind has the timestamp of the new one
 	}
 }
 
@@ -141,26 +124,26 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 func (g *Game) removeCounters(id ObjectID, kind CounterKind, n int) {
 	defer g.changingLayers()() // 613.4c, 613.1f
 	o := &g.objects.byID[id]
-	o.counters = o.counters.With(kind, o.counters.Of(kind)-n)
-	if o.counters.Of(kind) == 0 {
-		o.keywordStamps = unstamped(o.keywordStamps, kind)
+	o.Counters = o.Counters.With(kind, o.Counters.Of(kind)-n)
+	if o.Counters.Of(kind) == 0 {
+		o.KeywordStamps = unstamped(o.KeywordStamps, kind)
 	}
 }
 
 // stamped returns the timestamps with the one given in place of its kind's, by increasing kind as the counters are.
 // It returns a new slice, since the clones of a game share the objects' slices with it.
-func stamped(stamps []counterStamp, s counterStamp) []counterStamp {
-	i, ok := slices.BinarySearchFunc(stamps, s.kind, byKind)
+func stamped(stamps []layers.CounterStamp, s layers.CounterStamp) []layers.CounterStamp {
+	i, ok := slices.BinarySearchFunc(stamps, s.Kind, byKind)
 	if ok {
 		stamps = slices.Clone(stamps)
 		stamps[i] = s
 		return stamps
 	}
-	return slices.Concat(stamps[:i], []counterStamp{s}, stamps[i:])
+	return slices.Concat(stamps[:i], []layers.CounterStamp{s}, stamps[i:])
 }
 
 // unstamped returns the timestamps without the kind's, nil if none is left; a new slice, as [stamped]'s is.
-func unstamped(stamps []counterStamp, kind CounterKind) []counterStamp {
+func unstamped(stamps []layers.CounterStamp, kind CounterKind) []layers.CounterStamp {
 	i, ok := slices.BinarySearchFunc(stamps, kind, byKind)
 	switch {
 	case !ok:
@@ -171,6 +154,6 @@ func unstamped(stamps []counterStamp, kind CounterKind) []counterStamp {
 	return slices.Concat(stamps[:i], stamps[i+1:])
 }
 
-func byKind(s counterStamp, kind CounterKind) int { return cmp.Compare(s.kind, kind) }
+func byKind(s layers.CounterStamp, kind CounterKind) int { return cmp.Compare(s.Kind, kind) }
 
 func isCounterKind(kind CounterKind) bool { return kind > 0 && kind <= model.CounterKindSlime }

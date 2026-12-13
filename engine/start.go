@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -289,7 +290,7 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 		o := &g.objects.byID[id]
 		cd := &g.objects.cards[o.card]
 		cd.commander, cd.commandZoneCasts = true, c.Casts
-		o.stayedOutOfCommandZone = o.zone == zoneGraveyard || o.zone == zoneExile
+		o.stayedOutOfCommandZone = o.Zone == zoneGraveyard || o.Zone == zoneExile
 		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
 			if n > 0 { // a game notes only a commander that dealt the player damage
 				g.players.AddCommanderDamage(q, o.card, n)
@@ -331,7 +332,7 @@ func putPermanent(g *Game, perm Permanent) error {
 			return errors.New("its back face is up, and it has none (712.1)")
 		}
 	}
-	if t := faceIn(g.objects.cards[c].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := layers.FaceIn(g.objects.cards[c].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
 	id := g.putCard(c, zoneBattlefield, perm.EnteredUnder)
@@ -343,7 +344,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	}
 	o := &g.objects.byID[id]
 	o.tapped, o.damage = perm.Tapped, perm.Damage
-	o.attachedTo = perm.AttachedTo // its timestamp, after its host's, is that of its attachment (613.7e)
+	o.AttachedTo = perm.AttachedTo // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
 }
 

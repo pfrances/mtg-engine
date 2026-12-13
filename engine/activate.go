@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -169,11 +170,11 @@ func (r *activationRules) payable(c Cost) payment { return paying(c, r.spend) }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
 // nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
-func activatedAt(c characteristics, i int) *cardtext.ActivatedDef {
-	if i < 0 || i >= len(c.abilities) {
+func activatedAt(c layers.Characteristics, i int) *cardtext.ActivatedDef {
+	if i < 0 || i >= len(c.Abilities) {
 		return nil
 	}
-	a, _ := c.abilities[i].Def.(*cardtext.ActivatedDef)
+	a, _ := c.Abilities[i].Def.(*cardtext.ActivatedDef)
 	return a
 }
 
@@ -279,7 +280,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []ma
 	if c.paysLife(x) && !canPayPhyrexian(pool, c, x, g.players.PayableLife((*playersPort)(g), p), sources) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
-	if rc := c.RemoveCounters; rc.N > 0 && g.objects.byID[id].counters.Of(rc.Kind) < rc.N {
+	if rc := c.RemoveCounters; rc.N > 0 && g.objects.byID[id].Counters.Of(rc.Kind) < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
 	if pc := c.PutCounters; pc.N > 0 && g.puttable(model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(pc.Kind, pc.N)}).IsZero() {
@@ -307,7 +308,7 @@ func (g *Game) countersAmong(p PlayerID, source ObjectID, c model.CountersAmongC
 func (g *Game) counterOptions(ids ...ObjectID) []Option {
 	var options []Option
 	for _, id := range ids {
-		for kind, n := range g.objects.byID[id].counters.All() {
+		for kind, n := range g.objects.byID[id].Counters.All() {
 			for range n {
 				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: kind})
 			}
@@ -419,5 +420,5 @@ func (g *Game) sacrifice(id ObjectID) model.LeftZone { return g.move(sacrificing
 
 // sacrificing returns the move that sacrifices the permanent ([Game.sacrifice]).
 func sacrificing(id ObjectID) zoneMove {
-	return zoneMove{id: id, enters: objectState{zone: zoneGraveyard}}
+	return zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}
 }
