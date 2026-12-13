@@ -138,6 +138,70 @@ func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.Min
 	return rulesOf[model.MinimumBlockers]((*Game)(g), effects)
 }
 
+// countersPort is the game as its counters ask it.
+type countersPort Game
+
+func (g *countersPort) Battlefield() []ObjectID               { return g.objects.battlefield }
+func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].counters }
+func (g *countersPort) SetCounters(id ObjectID, kind CounterKind, n int) {
+	g.objects.setCounters(id, kind, n)
+}
+func (g *countersPort) StampKeywordCounters(id ObjectID, kind CounterKind, at cardtext.Timestamp) {
+	g.objects.stampCounters(id, kind, at)
+}
+func (g *countersPort) UnstampKeywordCounters(id ObjectID, kind CounterKind) {
+	g.objects.unstampCounters(id, kind)
+}
+
+func (g *countersPort) Count() PlayerID                    { return g.players.Count() }
+func (g *countersPort) InGame(p PlayerID) bool             { return g.players.InGame(p) }
+func (g *countersPort) Counters(p PlayerID) model.Counters { return g.players.Counters(p) }
+func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
+	g.players.AddCounters(p, kind, n)
+}
+
+func (g *countersPort) Tick() cardtext.Timestamp { return (*Game)(g).tick() }
+func (g *countersPort) ChangingLayers() func()   { return (*Game)(g).changingLayers() }
+
+func (g *countersPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
+func (g *countersPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
+func (g *countersPort) Record(e model.Event) { (*Game)(g).record(e) }
+
+func (g *countersPort) Replacements(p model.ProposedCounters) []replacementOf[model.ProposedCounters] {
+	return replacementsOf((*Game)(g), p)
+}
+
+func (g *countersPort) Replace(r replacementProcess[model.ProposedCounters]) model.ProposedCounters {
+	return replace((*Game)(g), r)
+}
+
+func (g *countersPort) ReplaceAll(rs []replacementProcess[model.ProposedCounters]) {
+	replaceAll((*Game)(g), rs)
+}
+
+func (g *countersPort) ProliferateReplacements(p model.ProposedProliferate) []replacementOf[model.ProposedProliferate] {
+	return replacementsOf((*Game)(g), p)
+}
+
+func (g *countersPort) ReplaceProliferate(r replacementProcess[model.ProposedProliferate]) model.ProposedProliferate {
+	return replace((*Game)(g), r)
+}
+
+func (g *countersPort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
+	return (*Game)(g).rulesEffectsInto(dst)
+}
+
+func (g *countersPort) CantGetCountersRules(effects []rulesEffect) []rule[model.CantGetCounters] {
+	return rulesOf[model.CantGetCounters]((*Game)(g), effects)
+}
+
+func (g *countersPort) CantHaveCountersPutRules(effects []rulesEffect) []rule[model.CantHaveCountersPut] {
+	return rulesOf[model.CantHaveCountersPut]((*Game)(g), effects)
+}
+
+func (g *countersPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
+func (g *countersPort) Choose(c Choice) []Option        { return (*Game)(g).choose(c) }
+
 // layerInput is the game as its layers ask it ([layerGame]).
 type layerInput Game
 

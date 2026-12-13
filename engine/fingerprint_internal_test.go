@@ -24,7 +24,7 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "layerState format players turn over winner objects combat events simultaneousDepth before leftHosts " +
+	"engine.Game": "layerState format players turn over winner objects combat -counters events simultaneousDepth before leftHosts " +
 		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade unsettled controlledByEffects " +
 		"castThisTurn -chooser pcg -rng -driver -checks waiting resolving",
 	"engine.layerState":          "clock -derived",
