@@ -294,9 +294,9 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlayer(t *testing.T) {
 	}
 }
 
-// TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer checks 702.19e, 506.4: a creature with trample whose blockers have all left combat
+// TestRule702_19d_TrampleWithNoBlockerLeftAssignsAllToThePlayer checks 702.19d, 506.4: a creature with trample whose blockers have all left combat
 // assigns all its combat damage to the player it attacks, while a blocked creature without trample assigns none (509.1h, 510.1c).
-func TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T) {
+func TestRule702_19d_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -316,9 +316,9 @@ func TestRule702_19e_TrampleWithNoBlockerLeftAssignsAllToThePlayer(t *testing.T)
 	}
 }
 
-// TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker checks 702.19c, 702.2c: for a creature with trample and deathtouch, 1 damage is lethal to each blocker,
+// TestRule702_19b_TrampleWithDeathtouchAssignsOneToEachBlocker checks 702.19b, 702.2c: for a creature with trample and deathtouch, 1 damage is lethal to each blocker,
 // so a 3/3 blocked by two Grizzly Bears assigns 1 to each and tramples over for 1.
-func TestRule702_19c_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) {
+func TestRule702_19b_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)

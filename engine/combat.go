@@ -54,64 +54,6 @@ func (g *Game) DamageStep() DamageStep {
 	return g.combat.damageStep
 }
 
-// combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat.
-// It's cleared as the end of combat step ends (511.3).
-type combat struct {
-	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
-	// No player has priority while it isn't empty.
-	declaring []PlayerID
-	attacks   []Attack // the attacking creatures, in the order they were declared
-	blocks    []Block  // the blocking creatures, in the order they were declared
-	// removedBlockers lists the blocking creatures removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a creature.
-	removedBlockers []ObjectID
-	// removedAttacked lists the attacked planeswalkers removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a planeswalker.
-	// One isn't attacked again if it returns to its first controller (506.4c).
-	removedAttacked []ObjectID
-	// damageStep is the combat damage step under way, or the last one begun in this combat (510.4).
-	damageStep DamageStep
-	// struckFirst lists the creatures that assigned combat damage in the first of two combat damage steps (510.4), so that the regular one tells them apart
-	// from creatures that gain or lose first strike between the two steps: one that gains it after the first still assigns combat damage in the regular one,
-	// and one that loses it after assigning combat damage in the first doesn't, unless it has double strike (702.7c).
-	struckFirst []ObjectID
-}
-
-// awaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
-func (c *combat) awaitsDeclaration() bool { return len(c.declaring) > 0 }
-
-// hasAttackers reports whether a creature was declared as an attacker this combat (508.8).
-func (c *combat) hasAttackers() bool { return len(c.attacks) > 0 }
-
-// inFirstDamageStep reports whether the combat damage step under way, or the last one, is the first of two (510.4).
-func (c *combat) inFirstDamageStep() bool { return c.damageStep == DamageStepFirstStrike }
-
-// end removes everything from combat, as the end of combat step ends (511.3).
-func (c *combat) end() { *c = combat{} }
-
-// removeFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
-// An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
-// A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it,
-// and so it does a blocker that is still on the battlefield but was removed ([combat.removedBlockers]).
-func (c *combat) removeFromCombat(id ObjectID) {
-	c.removeBlocker(id)
-	c.removeAttacked(id)
-	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
-	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
-}
-
-// removeBlocker removes the permanent from combat as a blocking creature, if it is one (506.4).
-func (c *combat) removeBlocker(id ObjectID) {
-	if !slices.Contains(c.removedBlockers, id) && slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Blocker == id }) {
-		c.removedBlockers = append(c.removedBlockers, id)
-	}
-}
-
-// removeAttacked removes the permanent from combat as an attacked planeswalker, if it is one (506.4).
-func (c *combat) removeAttacked(id ObjectID) {
-	if !slices.Contains(c.removedAttacked, id) && slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Planeswalker == id }) {
-		c.removedAttacked = append(c.removedAttacked, id)
-	}
-}
-
 // removeWhatStoppedBeing removes from combat the attacking and blocking creatures that stopped being creatures, and the attacked planeswalkers that stopped being planeswalkers (506.4).
 // A permanent that is both a blocking creature and an attacked planeswalker is removed only as the one it stopped being, and it stays the other (506.4d).
 func (g *Game) removeWhatStoppedBeing() {
@@ -485,7 +427,7 @@ func (g *Game) creaturesInCombat() []ObjectID {
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
 // and, for an attacker with trample, the player it attacks, once each blocker is assigned lethal damage (702.19b, [Game.legalDivision]);
-// the player is assigned all of it once no creature is blocking it anymore (702.19e).
+// the player is assigned all of it once no creature is blocking it anymore (702.19d).
 func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
@@ -497,7 +439,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 	switch {
 	case len(blockers) == 0 && g.hasKeyword(a.Attacker, KeywordTrample):
 		if to, ok := g.attacked(a); ok {
-			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19e
+			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19d
 		}
 		return nil
 	case len(blockers) == 0:
@@ -521,7 +463,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 }
 
 // lethalDamage returns the damage that is lethal to the creature for a source assigning combat damage to it: what its toughness leaves after the damage marked on it (120.6),
-// and 1 from a source with deathtouch if any is left (702.2c, 702.19c). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
+// and 1 from a source with deathtouch if any is left (702.2c, 702.19b). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
 // but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
 func (g *Game) lethalDamage(source, id ObjectID) int {
 	lethal := max(g.characteristics(id).toughness-g.objects.byID[id].damage, 0)

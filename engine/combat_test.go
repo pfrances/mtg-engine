@@ -592,9 +592,9 @@ func TestRule702_19b_TrampleAssignsLethalToEachBlockerBeforeAnyToThePlayer(t *te
 	}
 }
 
-// TestRule702_19c_TrampleWithDeathtouchNeedsOneDamageOnEachBlockerBeforeAnyToThePlayer checks 702.19c, 702.2c: a Hill Giant (3/3) with trample and deathtouch
+// TestRule702_19b_TrampleWithDeathtouchNeedsOneDamageOnEachBlockerBeforeAnyToThePlayer checks 702.19b, 702.2c: a Hill Giant (3/3) with trample and deathtouch
 // blocked by two Grizzly Bears (2/2) has assigned lethal damage to each with 1 damage, so it may assign the other 1 to the player, but not before it has assigned 1 to each.
-func TestRule702_19c_TrampleWithDeathtouchNeedsOneDamageOnEachBlockerBeforeAnyToThePlayer(t *testing.T) {
+func TestRule702_19b_TrampleWithDeathtouchNeedsOneDamageOnEachBlockerBeforeAnyToThePlayer(t *testing.T) {
 	t.Parallel()
 
 	// The options are the two Grizzly Bears, then the player.
