@@ -113,6 +113,12 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 		{name: "play_a_land", actor: 0, act: func(t *testing.T, g *engine.Game) error {
 			t.Helper()
 
+			// The active player has priority again with three passes made: player 1 acts, then everyone else passes.
+			g.PassPriority() // player 0
+			mustTapForMana(t, g, 1, engine.PutOntoBattlefield(g, 1, "Forest"))
+			for range 3 {
+				g.PassPriority() // players 1, 2 and 3
+			}
 			_, err := g.PlayLand(0, inHand(t, g, 0, "Island"))
 			return err
 		}},
