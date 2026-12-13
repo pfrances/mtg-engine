@@ -37,16 +37,15 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
-	// layerState is what the layers keep of the game (613), embedded while their old code, methods of Game, stands beside them.
-	layerState
-
 	format  Format
 	players players.Players
 	turn    turn.Turn
 	over    bool
 	winner  PlayerID // meaningful only once over; -1 for a draw
 	objects objectTable
-	combat  combat
+	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
+	layers layerState
+	combat combat
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
 	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
 	events            []model.Event
@@ -86,6 +85,8 @@ type Game struct {
 
 	driver driver
 	checks Checks
+	// sampled counts the reads of the game's own fast paths that [Checks.RecomputeEvery] samples.
+	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
 	// resolving reports whether a spell or ability is resolving.

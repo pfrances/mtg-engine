@@ -14,9 +14,6 @@ type counterStamp struct {
 	at   cardtext.Timestamp
 }
 
-// hasKeywordCounters reports whether the object has a keyword counter on it (122.1b), whose effect is one of the layers (613.1f).
-func (o *object) hasKeywordCounters() bool { return len(o.keywordStamps) > 0 }
-
 // keywordCounterEffects returns the effects of the keyword counters with the stamps on the object on the row of the table: each kind of counter gives its keyword to the object alone
 // in layer 6 (122.1b, 613.1f), with the timestamp of its counters (613.7c). The effects have started, as a resolution's have.
 func keywordCounterEffects(stamps []counterStamp, row, rows int) (effects []layeredEffect) {
@@ -133,7 +130,7 @@ func (g *Game) addCounters(id ObjectID, kind CounterKind, n int) {
 	defer g.changingLayers()() // 613.4c, 613.1f
 	o := &g.objects.byID[id]
 	o.counters = o.counters.With(kind, o.counters.Of(kind)+n)
-	at := g.tick()
+	at := g.layers.Tick()
 	if _, ok := kind.Keyword(); ok {
 		o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, at}) // 613.7c: every counter of the kind has the timestamp of the new one
 	}

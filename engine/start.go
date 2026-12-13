@@ -331,7 +331,7 @@ func putPermanent(g *Game, perm Permanent) error {
 			return errors.New("its back face is up, and it has none (712.1)")
 		}
 	}
-	if t := g.faceOf(c, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := faceIn(g.objects.cards[c].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
 	id := g.putCard(c, zoneBattlefield, perm.EnteredUnder)

@@ -40,7 +40,7 @@ func (g *Game) transform(id ObjectID) bool {
 	if !ok {
 		return false
 	}
-	if t := g.faceOf(g.objects.byID[id].card, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := faceIn(g.objects.cards[g.objects.byID[id].card].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return false
 	}
 	g.beginSimultaneous() // it transforms and the event is recorded as one
