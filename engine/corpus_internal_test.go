@@ -362,7 +362,7 @@ func mustCorpus(t *testing.T) []state {
 	}
 	add("the game over", over)
 
-	for _, built := range slices.Concat(layeredStates(t), combatStates(t), counterStates(t), damageStates(t)) {
+	for _, built := range slices.Concat(layeredStates(t), combatStates(t), counterStates(t), damageStates(t), settlingStates(t)) {
 		add(built.name, built.game)
 	}
 
@@ -660,6 +660,122 @@ func damageStates(t *testing.T) []state {
 		{name: "damage that can't be prevented", game: unpreventable},
 		{name: "a source of damage gone with its controller", game: gone},
 	}
+}
+
+// settlingStates returns the states built by hand in which what closing a batch and settling do shows.
+func settlingStates(t *testing.T) []state {
+	t.Helper()
+
+	// A batch open in which a creature with an Equipment and a bestowed Aura left, which become unattached as it closes (701.3d, 702.103f).
+	hosts := mustCorpusGame(t, DefaultChooser{}, 2)
+	host := PutOntoBattlefield(hosts, 0, "Grizzly Bears")
+	PutOntoBattlefield(hosts, 0, "Zulaport Cutthroat")
+	rollicker := PutInHand(hosts, 0, "Nyxborn Rollicker")[0]
+	AddMana(hosts, 0, ColorRed)
+	AddMana(hosts, 0, ColorRed)
+	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]Target{{{Object: host}}}}
+	if err := hosts.CastSpell(0, rollicker, choices); err != nil {
+		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
+	}
+	hosts.PassPriority()
+	hosts.PassPriority()
+	if !Attach(hosts, PutOntoBattlefield(hosts, 0, "Colossus Hammer"), host) {
+		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
+	}
+	hosts.beginSimultaneous()
+	hosts.move(zoneMove{id: host, enters: objectState{zone: zoneGraveyard}})
+
+	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,
+	// so that the permanents are exiled once the effects end (800.4c, 702.26n).
+	lent := mustCorpusGame(t, DefaultChooser{}, 3)
+	var given []ObjectID
+	for range 2 {
+		PutInGraveyard(lent, 0, "Grizzly Bears")
+		lent.move(zoneMove{id: lent.Graveyard(0)[0], enters: objectState{zone: zoneBattlefield, controller: 2}})
+		id := lent.objects.battlefield[len(lent.objects.battlefield)-1]
+		Create(lent, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+		given = append(given, id)
+	}
+	Simultaneously(lent, func() { lent.phaseOut(given[1:]) })
+	SetLife(lent, 2, 0)
+	lent.PassPriority()
+	if !lent.HasLost(2) || len(lent.controlledByEffects) != 2 {
+		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", len(lent.controlledByEffects))
+	}
+
+	// Creatures given by an effect of a player who left, which watch or are watched as they are exiled: one triggers on proliferating, another has an Equipment
+	// that triggers on it leaving; an enchantment would have what is exiled go to the graveyard instead, which it no longer does once it has left (614.4).
+	watched := mustCorpusGame(t, DefaultChooser{}, 3)
+	PutCardOntoBattlefield(watched, 0, exileToGraveyardCard())
+	var lentOut []ObjectID
+	// An anthem is exiled before the creatures it pumps, whose last known information is taken while it is still there (608.2h).
+	for _, id := range []ObjectID{PutInHand(watched, 0, "Glorious Anthem")[0], PutCardInHand(watched, 0, proliferationWatcherCard()), PutCardInHand(watched, 0, creatureCard("Watched", 2))} {
+		watched.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: 2}})
+		id := watched.objects.battlefield[len(watched.objects.battlefield)-1]
+		Create(watched, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+		lentOut = append(lentOut, id)
+	}
+	if !Attach(watched, PutCardOntoBattlefield(watched, 0, departureWatcherCard()), lentOut[2]) {
+		t.Fatal("the Equipment isn't attached in the state built for what watches the exiles")
+	}
+	SetLife(watched, 2, 0)
+	watched.PassPriority()
+	if !watched.HasLost(2) || len(watched.controlledByEffects) != 3 {
+		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", len(watched.controlledByEffects))
+	}
+
+	// The same effects ended, with the game not settled yet, nor any event recorded.
+	ended := lent.Clone()
+	ended.effects = nil
+	ended.layers.Changed()
+	ended.unsettled = true
+
+	// Control lent for as long as there is a creature: once every one has died, the effect ends as the batch closes, before the change of control is noted (611.2b, 302.6).
+	loaned := mustCorpusGame(t, DefaultChooser{}, 2)
+	rock := PutOntoBattlefield(loaned, 1, "Glorious Anthem")
+	PutOntoBattlefield(loaned, 0, "Grizzly Bears")
+	Create(loaned, rock, 0, model.ForAsLongAs(func(v model.View) bool {
+		return len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})) > 0
+	}), model.Continuous{Objects: model.TheseObjects{rock}, Mods: []model.Mod{model.GainControl{}}})
+
+	return []state{
+		{name: "control lent for as long as there is a creature", game: loaned},
+		{name: "hosts left in an open batch", game: hosts},
+		{name: "control given of a player who left", game: lent},
+		{name: "exiles watched", game: watched},
+		{name: "a change not settled", game: ended},
+	}
+}
+
+// proliferationWatcherCard returns a creature that has its controller gain life whenever a player proliferates.
+func proliferationWatcherCard() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Proliferation Watcher", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Whenever(model.Proliferate(model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+	})
+}
+
+// departureWatcherCard returns an Equipment that has its controller gain life whenever the equipped creature leaves the battlefield.
+func departureWatcherCard() *model.OracleCard {
+	equipped := model.A(model.ObjectFilter{AttachedToSource: true})
+	return model.Permanent(model.CopiableValues{
+		Name: "Departure Watcher", Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(model.SubtypeEquipment),
+		Abilities: []model.Ability{model.Whenever(model.LeavesTheBattlefield(equipped), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+	})
+}
+
+// exileToGraveyardCard returns an enchantment that puts a card that would be exiled into its owner's graveyard instead.
+func exileToGraveyardCard() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: "Grave Keeping", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+		model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+			Text:    "If a card would be exiled, put it into its owner's graveyard instead.",
+			Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneExile },
+			Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+				m.To = model.ZoneGraveyard
+				return m
+			},
+		}}}}},
+	}})
 }
 
 // creatureCard returns a creature of the power and toughness, which does nothing else.
