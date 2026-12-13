@@ -28,6 +28,8 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 
 `engine/internal/` holds the mechanics moved out of `engine`, a package each (`players`, `turn`). Each imports only `model`, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. A mechanic declares what it asks as unexported interfaces with exported methods, which `engine`'s ports implement.
 
+`engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`) and what reads or builds one without the game. It too imports only `model`, and `engine` aliases its types in its public API.
+
 `sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
 
 ## Benchmark

@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -442,7 +443,7 @@ func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model
 	if len(among) == 0 {
 		return 0, false
 	}
-	o, ok := first(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: objectOptions(among), Most: 1}))
+	o, ok := first(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.ObjectOptions(among), Most: 1}))
 	return o.Object, ok
 }
 

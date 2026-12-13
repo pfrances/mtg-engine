@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -127,11 +128,11 @@ func (g *Game) chooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int,
 func (g *Game) chooseTargets(id ObjectID, t TargetOptions, text string, p PlayerID) []Target {
 	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates))}
 	for _, candidate := range t.Candidates {
-		c.Options = append(c.Options, targetOption(candidate))
+		c.Options = append(c.Options, choosing.TargetOption(candidate))
 	}
 	var targets []Target
 	for _, o := range g.choose(c) {
-		targets = append(targets, o.target())
+		targets = append(targets, choosing.TargetOf(o))
 	}
 	return targets
 }

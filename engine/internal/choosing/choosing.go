@@ -1,0 +1,128 @@
+// Package choosing is what a player is asked to choose while the game does something, among which options, and which answers the choice itself allows.
+// The engine has the choices made, and aliases these types in its public API.
+package choosing
+
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// Choice is a choice a player makes while the game does something: engine.Choice, which says when.
+type Choice struct {
+	Player model.PlayerID // who chooses
+	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the attacking creature or the commander;
+	// 0 for an order of triggered abilities or for which legendary permanent stays. The engine's Game.Causes tells what caused a triggered ability on the stack to trigger,
+	// and its Game.Triggered those that wait to be put on it.
+	Object  model.ObjectID
+	Purpose model.Purpose
+	// Text is the mode whose targets are chosen; empty for any other choice.
+	Text    string
+	Options []Option
+	// Least and Most are how many of the options are chosen, each once unless MoreThanOnce.
+	Least, Most  int
+	MoreThanOnce bool
+	// Ordered reports whether the options are put in an order rather than chosen among.
+	Ordered bool
+}
+
+// Option is something a player can choose.
+type Option struct {
+	Kind    OptionKind
+	Object  model.ObjectID    // an object, the one a counter is on, or the source of a triggered ability
+	Player  model.PlayerID    // a player
+	Number  int               // a number; for a text, its index among those listed; for a triggered ability, its ID
+	Color   model.Color       // a color, or the type of a mana
+	Counter model.CounterKind // the kind of a counter
+	Form    model.Form        // the form a card may be cast in
+	Text    string            // a mode, or another option a text lists; for a form, the name it has in it; for a triggered ability, its condition
+}
+
+// OptionKind is what an option is, which decides which fields of it mean something.
+type OptionKind int
+
+// The kinds of option.
+const (
+	OptionKindObject OptionKind = iota + 1
+	OptionKindPlayer
+	OptionKindNumber
+	OptionKindColor
+	OptionKindCounter // one counter, of those on an object
+	OptionKindText
+	OptionKindMana      // one mana of a pool
+	OptionKindTriggered // a triggered ability that waits to be put on the stack
+	OptionKindDo        // doing what a player may do
+	OptionKindForm      // a form a card may be cast in: Form is which, Text the name it has in it
+)
+
+// Legal reports whether the options of the indexes can be chosen.
+func Legal(c *Choice, chosen []int) bool {
+	if len(chosen) < c.Least || len(chosen) > c.Most {
+		return false
+	}
+	for i, n := range chosen {
+		if n < 0 || n >= len(c.Options) || (!c.MoreThanOnce && slices.Contains(chosen[:i], n)) {
+			return false
+		}
+	}
+	return true
+}
+
+// Same reports whether the two are the same choice.
+func Same(c, other *Choice) bool {
+	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&
+		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered
+}
+
+// Forced reports whether there is only one way to choose, which no player is asked about.
+func Forced(c *Choice) bool {
+	return c.Most == 0 || (c.Least == len(c.Options) && !c.MoreThanOnce && (!c.Ordered || c.Least == 1)) || (c.Least == c.Most && len(c.Options) == 1)
+}
+
+// TimesChosen returns how many times the option of the index is among those chosen, by index.
+func TimesChosen(chosen []int, option int) int {
+	n := 0
+	for _, i := range chosen {
+		if i == option {
+			n++
+		}
+	}
+	return n
+}
+
+// ObjectOptions returns an option of each object, in their order.
+func ObjectOptions(ids []model.ObjectID) []Option {
+	options := make([]Option, len(ids))
+	for i, id := range ids {
+		options[i] = Option{Kind: OptionKindObject, Object: id}
+	}
+	return options
+}
+
+// TextOptions returns an option of each text, numbered as listed.
+func TextOptions(texts []string) []Option {
+	options := make([]Option, len(texts))
+	for i, text := range texts {
+		options[i] = Option{Kind: OptionKindText, Number: i, Text: text}
+	}
+	return options
+}
+
+// TargetOption returns the option of the target, an object or else a player.
+func TargetOption(t model.Target) Option {
+	if t.Object == 0 {
+		return Option{Kind: OptionKindPlayer, Player: t.Player}
+	}
+	return Option{Kind: OptionKindObject, Object: t.Object}
+}
+
+// TargetOf returns the target the option is of.
+func TargetOf(o Option) model.Target { return model.Target{Object: o.Object, Player: o.Player} }
+
+// RecipientOf returns the option, a permanent or else a player, as what damage is dealt to (120.1).
+func RecipientOf(o Option) model.Recipient {
+	if o.Object != 0 {
+		return model.RecipientObject(o.Object)
+	}
+	return model.RecipientPlayer(o.Player)
+}

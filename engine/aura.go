@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -159,7 +160,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 			}
 		}
 		if len(can) > 0 {
-			chose := Choice{Player: m.enters.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: objectOptions(can), Least: 1, Most: 1}
+			chose := Choice{Player: m.enters.controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
 			m.attachTo = g.choose(chose)[0].Object
 		}
 	}

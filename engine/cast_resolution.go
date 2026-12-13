@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -76,7 +77,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 		if g.copiable(id, choices.Way.Form).Additional.SacrificeN.N == 0 {
 			action = 0
 		}
-		for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: objectOptions(candidates), Least: 1, Most: 1}) {
+		for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: choosing.ObjectOptions(candidates), Least: 1, Most: 1}) {
 			choices.Paid = append(choices.Paid, o.Object)
 		}
 	}

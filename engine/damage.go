@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -165,7 +166,7 @@ func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage])
 		left := g.effects[s.k].shield
 		chosen := g.chosen(Choice{Player: s.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true})
 		for j, i := range s.events {
-			limits[i] = append(limits[i], shieldLimit{from: g.effects[s.k].id, most: timesChosen(chosen, j)})
+			limits[i] = append(limits[i], shieldLimit{from: g.effects[s.k].id, most: choosing.TimesChosen(chosen, j)})
 		}
 	}
 	for i := range events {

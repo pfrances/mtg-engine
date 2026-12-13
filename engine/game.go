@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/turn"
 	"mtg-engine/internal/cardtext"
@@ -356,7 +357,7 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 		return
 	}
 	excess := held - size.Cards
-	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: objectOptions(g.objects.byOwner[p].hand), Least: excess, Most: excess}
+	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.objects.byOwner[p].hand), Least: excess, Most: excess}
 	g.beginSimultaneous()
 	for _, o := range g.choose(discard) {
 		g.move(zoneMove{id: o.Object, enters: objectState{zone: zoneGraveyard}})

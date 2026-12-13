@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -406,7 +407,7 @@ func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID
 func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
 	n = min(n, len(candidates))
 	var chosen []ObjectID
-	for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: objectOptions(candidates), Least: n, Most: n}) {
+	for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: choosing.ObjectOptions(candidates), Least: n, Most: n}) {
 		chosen = append(chosen, o.Object)
 	}
 	return chosen

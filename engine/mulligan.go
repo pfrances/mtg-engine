@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -80,12 +81,12 @@ func (g *Game) putMulligansOnBottom(p PlayerID, n int) {
 	if n == 0 {
 		return
 	}
-	chosen := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: objectOptions(g.objects.byOwner[p].hand), Least: n, Most: n})
+	chosen := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: choosing.ObjectOptions(g.objects.byOwner[p].hand), Least: n, Most: n})
 	cards := make([]ObjectID, len(chosen))
 	for i, o := range chosen {
 		cards[i] = o.Object
 	}
-	ordered := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionPutOnBottom}, Options: objectOptions(cards), Least: n, Most: n, Ordered: true})
+	ordered := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionPutOnBottom}, Options: choosing.ObjectOptions(cards), Least: n, Most: n, Ordered: true})
 	for i, o := range ordered {
 		cards[i] = o.Object
 	}
