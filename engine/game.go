@@ -35,7 +35,7 @@ const commanderDamageToLose = 21
 
 type Game struct {
 	format   Format
-	players  []player
+	players  players
 	active   PlayerID
 	priority PlayerID
 	passes   int // consecutive passes since the last action
@@ -175,7 +175,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
 		format:  cfg.Format,
-		players: make([]player, n),
+		players: make(players, n),
 		turn:    1,
 		objects: newObjectTable(n),
 		chooser: cfg.Chooser,
@@ -653,54 +653,6 @@ func (g *Game) hasPriority(p PlayerID) bool {
 // canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
 func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
 	return p == g.active && g.step.IsMain() && len(g.objects.stack) == 0
-}
-
-type player struct {
-	landsPlayed int // lands played this turn
-	pool        Mana
-	life        int
-	counters    model.Counters
-	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
-	commanderDamage []commanderDamage
-	turnBegan       int // the turn number of their most recent turn; 0 before their first turn, and in a game begun at a start ([NewGameAt]) before their first turn after it (302.6)
-
-	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
-	left          bool // has left the game (800.4), as a player does who loses it (104.3)
-}
-
-// controlledSinceTurnBegan reports whether the player has controlled the permanent continuously since their most recent turn began (302.6).
-// A permanent set up as there since before the game began, or that a start ([NewGameAt]) says isn't summoning sick, counts as controlled since before any turn began.
-func (pl *player) controlledSinceTurnBegan(perm *object) bool {
-	return perm.enteredTurn == 0 || perm.enteredTurn < pl.turnBegan
-}
-
-// commanderDamageFrom returns the combat damage the commander has dealt the player over the course of the game (903.10a).
-func (pl *player) commanderDamageFrom(c CardID) int {
-	for _, d := range pl.commanderDamage {
-		if d.commander == c {
-			return d.amount
-		}
-	}
-	return 0
-}
-
-// addCommanderDamage records combat damage the commander dealt the player (903.10a).
-func (pl *player) addCommanderDamage(c CardID, amount int) {
-	for i := range pl.commanderDamage {
-		if pl.commanderDamage[i].commander == c {
-			pl.commanderDamage[i].amount += amount
-			return
-		}
-	}
-	pl.commanderDamage = append(pl.commanderDamage, commanderDamage{commander: c, amount: amount})
-}
-
-func (pl *player) emptyPool() { pl.pool = Mana{} }
-
-// commanderDamage is the combat damage a commander has dealt a player over the course of the game (903.10a).
-type commanderDamage struct {
-	commander CardID
-	amount    int
 }
 
 // apnap returns the players, those among them still in the game, in APNAP order (101.4): the active player first, then the others in turn order.
