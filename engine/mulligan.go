@@ -66,11 +66,11 @@ func (g *Game) drawStartingHand(p PlayerID) {
 
 // takeMulligan has player p shuffle their hand into their library, draw a new hand and put n cards of it on the bottom of their library (103.5).
 func (g *Game) takeMulligan(p PlayerID, n int) {
-	g.beginSimultaneous()
+	g.batch.begin()
 	for _, id := range slices.Clone(g.objects.byOwner[p].hand) {
 		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}})
 	}
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 	g.shuffle(p)
 	g.drawStartingHand(p)
 	g.putMulligansOnBottom(p, n)

@@ -38,7 +38,7 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 		}
 		auras = append(auras, aura)
 	}
-	g.beginSimultaneous()
+	g.batch.begin()
 	for _, id := range g.Permanents(1)[:3] {
 		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
@@ -46,8 +46,8 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 
 	g.move(zoneMove{id: hosts[0], enters: layers.ObjectState{Zone: zoneGraveyard}})
 	clone.move(zoneMove{id: hosts[1], enters: layers.ObjectState{Zone: zoneGraveyard}})
-	g.endSimultaneous()
-	clone.endSimultaneous()
+	g.batch.end((*batchPort)(g))
+	clone.batch.end((*batchPort)(clone))
 
 	if got := g.objects.byID[auras[0]].AttachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)

@@ -19,7 +19,7 @@ import (
 //
 // A permanent that leaves the battlefield leaves combat too (506.4).
 func (g *Game) leave(p PlayerID) {
-	defer g.changingLayers()() // all of it is one batch: the game settles once every object is gone, not between the effects ending and the objects leaving (800.4a, "then")
+	defer g.settling.changingLayers((*settlingPort)(g))() // all of it is one batch: the game settles once every object is gone, not between the effects ending and the objects leaving (800.4a, "then")
 	own := &g.objects.byOwner[p]
 	var owned []ObjectID
 	for _, id := range slices.Concat(own.library, own.hand, own.graveyard, own.commandZone, g.objects.battlefield, g.objects.phasedOut, g.Stack(), g.objects.exile) { // phased-out permanents too (702.26k)
@@ -30,7 +30,7 @@ func (g *Game) leave(p PlayerID) {
 	g.knowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
 	g.players.Leave(p)
 	g.endAt(leftGame(p))
-	g.layersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
+	g.settling.layersChanged((*settlingPort)(g)) // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
 	for _, id := range owned {
 		g.removeObject(id)
 	}

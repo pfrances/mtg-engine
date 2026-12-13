@@ -150,6 +150,11 @@ func (g *Game) xAsEntered(t pendingTrigger) int {
 	return 0
 }
 
+// collectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3).
+func (g *Game) collectTriggered(events []model.Event) {
+	g.pending = append(g.pending, g.triggered(events)...)
+}
+
 // triggered returns the triggered abilities the batch of events that just happened triggers, in the order the events happened, then by source.
 // The sources checked are the objects that exist immediately after the batch (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.

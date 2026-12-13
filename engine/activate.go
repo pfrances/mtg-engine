@@ -319,11 +319,11 @@ func (g *Game) counterOptions(ids ...ObjectID) []Option {
 
 // removeChosenCounters removes the counters of the options, one each, all at once (122.1, 603.10a).
 func (g *Game) removeChosenCounters(options []Option) {
-	g.beginSimultaneous()
+	g.batch.begin()
 	for _, o := range options {
 		g.counters.removeCounters((*countersPort)(g), o.Object, o.Counter, 1)
 	}
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 }
 
 // hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
@@ -376,11 +376,11 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
 
 // sacrificeAsCost has the permanents sacrificed all at once as a cost is paid (701.21a, 601.2h): the one path of "Sacrifice [this]", of a mana ability's, and of "Sacrifice N [filter]".
 func (g *Game) sacrificeAsCost(ids ...ObjectID) {
-	g.beginSimultaneous()
+	g.batch.begin()
 	for _, id := range ids {
 		g.sacrifice(id)
 	}
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:

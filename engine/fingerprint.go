@@ -51,12 +51,12 @@ func (g *Game) fingerprint(b []byte) []byte {
 	g.turn.Fingerprint((*mechanicWriter)(&w))
 	w.flag(g.over)
 	w.num(int(g.winner))
-	w.num(g.simultaneousDepth)
+	g.batch.fingerprintDepth((*mechanicWriter)(&w))
 	w.num(g.triggerings)
 	w.num(g.effectsMade)
 	g.layers.Fingerprint((*mechanicWriter)(&w))
 	w.flag(g.resolving)
-	w.flag(g.unsettled)
+	g.settling.fingerprintUnsettled((*mechanicWriter)(&w))
 	for _, kinds := range g.triggerKinds {
 		w.bits(uint64(kinds))
 	}
@@ -82,15 +82,10 @@ func (g *Game) fingerprint(b []byte) []byte {
 	ints(&w, g.objects.phasedOut)
 	ints(&w, g.objects.stack)
 	ints(&w, g.objects.exile)
-	ints(&w, g.leftHosts)
+	g.batch.fingerprintHosts((*mechanicWriter)(&w))
 	w.line("combat")
 	g.combat.fingerprint((*mechanicWriter)(&w))
-	w.line("events")
-	for _, e := range g.events {
-		w.event(e)
-	}
-	w.line("before")
-	w.before(g.before)
+	g.batch.fingerprintEvents((*mechanicWriter)(&w))
 	for i := range g.pending {
 		w.lineOf("pending", i)
 		w.pending(&g.pending[i])
@@ -107,11 +102,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for _, d := range sortedDesignations(g.designations) {
 		w.designation(&d)
 	}
-	w.line("controlledByEffects")
-	for _, c := range g.controlledByEffects {
-		w.num(int(c.id))
-		w.num(int(c.by))
-	}
+	g.settling.fingerprintControl((*mechanicWriter)(&w))
 	for i := range g.castThisTurn {
 		w.lineOf("castThisTurn", i)
 		w.spellCast(&g.castThisTurn[i])

@@ -276,13 +276,13 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 	}
 	def := cardtext.Compile(token)
 	var created []ObjectID
-	r.g.beginSimultaneous()
+	r.g.batch.begin()
 	for range max(n, 0) {
 		if id := r.g.createToken(def, r.you); id != 0 {
 			created = append(created, id)
 		}
 	}
-	r.g.endSimultaneous()
+	r.g.batch.end((*batchPort)(r.g))
 	return created
 }
 
@@ -305,8 +305,8 @@ func (r *resolution) Untap(ids ...ObjectID) { r.tapOrUntap(ids, false) } // 701.
 // tapOrUntap taps or untaps the permanents among the objects, all at once (608.2f): only an untapped permanent can be tapped, and only a tapped one untapped (701.26a-b),
 // so one that is already as wanted is left as it is, with no change to start a generation.
 func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
-	r.g.beginSimultaneous()
-	defer r.g.endSimultaneous()
+	r.g.batch.begin()
+	defer r.g.batch.end((*batchPort)(r.g))
 	for _, id := range ids {
 		if p := r.g.objects.permanent(id); p != nil && p.tapped != tapped {
 			r.g.setTapped(id, tapped)
@@ -470,12 +470,12 @@ func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.Left
 }
 
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
-// ([Game.closeBatch]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
+// ([eventBatch.close]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [Game.replacements]):
 // the engine reads a permanent as it would exist for its own replacement effects alone, which an effect of a type, Liliana, Death's Majesty's, neither adds nor removes.
 func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID) []model.LeftZone {
-	r.g.beginSimultaneous()
-	defer r.g.endSimultaneous()
+	r.g.batch.begin()
+	defer r.g.batch.end((*batchPort)(r.g))
 	put := r.putOntoBattlefield(ids, false)
 	r.g.create(r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
 	return put
@@ -501,8 +501,8 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
 	}
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
-	r.g.beginSimultaneous()
-	defer r.g.endSimultaneous()
+	r.g.batch.begin()
+	defer r.g.batch.end((*batchPort)(r.g))
 	r.g.knowTogether(ordered) // they leave their zones together (608.2h, 603.10a)
 	moved := make([]model.LeftZone, len(ordered))
 	for i, id := range ordered {
@@ -568,8 +568,8 @@ func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.objects.isAbil
 func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []model.LeftZone {
 	var moved []model.LeftZone
 	var ms []zoneMove
-	r.g.beginSimultaneous() // the abilities ceasing to exist and the moves are one event
-	defer r.g.endSimultaneous()
+	r.g.batch.begin() // the abilities ceasing to exist and the moves are one event
+	defer r.g.batch.end((*batchPort)(r.g))
 	for _, id := range ids {
 		if !r.g.objects.exists(id) || !can(id) {
 			continue // gone already, or not moved by this action
@@ -587,13 +587,13 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:
 // as many times as it is given an object, which can be a target twice (115.3).
 func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
-	r.g.beginSimultaneous()
+	r.g.batch.begin()
 	for _, id := range ids {
 		if r.g.objects.exists(id) {
 			act(id)
 		}
 	}
-	r.g.endSimultaneous()
+	r.g.batch.end((*batchPort)(r.g))
 }
 
 // inPlayersOrder returns the objects in the order the players make a choice they would make at the same time (101.4): grouped by the player playerOf gives for each,
@@ -622,11 +622,11 @@ func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) Play
 
 // each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.
 func (r *resolution) each(players []PlayerID, act func(PlayerID)) {
-	r.g.beginSimultaneous()
+	r.g.batch.begin()
 	for _, p := range players {
 		if r.g.players.InGame(p) {
 			act(p)
 		}
 	}
-	r.g.endSimultaneous()
+	r.g.batch.end((*batchPort)(r.g))
 }

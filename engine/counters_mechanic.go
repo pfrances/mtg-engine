@@ -241,7 +241,7 @@ func (counters) puttable(g countersRuling, p model.ProposedCounters) model.Count
 }
 
 // addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects:
-// only [counters.putCounters], [NewGameAt]'s build and the setup of a test call it.
+// only [counters.addProposedCounters], [NewGameAt]'s build and the setup of a test call it.
 // It puts none for n at 0 or less (107.1b), which gives no counter a timestamp.
 func (counters) addCounters(g interface {
 	countersChanging

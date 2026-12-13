@@ -26,7 +26,7 @@ func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do,
 // with the new timestamp the permanent receives (613.7g).
 func (g *Game) setFace(id ObjectID, face model.Form) {
-	defer g.changingLayers()()
+	defer g.settling.changingLayers((*settlingPort)(g))()
 	g.objects.byID[id].Form = face
 	g.restamp(id)
 }
@@ -44,10 +44,10 @@ func (g *Game) transform(id ObjectID) bool {
 	if t := layers.FaceIn(g.objects.cards[g.objects.byID[id].card].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return false
 	}
-	g.beginSimultaneous() // it transforms and the event is recorded as one
-	defer g.endSimultaneous()
+	g.batch.begin() // it transforms and the event is recorded as one
+	defer g.batch.end((*batchPort)(g))
 	g.setFace(id, face)
 	g.objects.byID[id].turnedOver++
-	g.record(model.Transformed{Object: id})
+	g.batch.record((*batchPort)(g), model.Transformed{Object: id})
 	return true
 }

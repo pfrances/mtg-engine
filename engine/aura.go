@@ -91,7 +91,7 @@ func (g *Game) attach(id, to ObjectID) bool {
 	if o == nil || o.AttachedTo == to || !g.canBeAttached(id, to) {
 		return false
 	}
-	defer g.changingLayers()()
+	defer g.settling.changingLayers((*settlingPort)(g))()
 	o.AttachedTo = to
 	g.restamp(id)
 	return true
@@ -170,20 +170,13 @@ func (g *Game) unattach(id ObjectID) {
 	if g.bestowed(id) {
 		g.objects.byID[id].Becomes = nil
 	}
-	defer g.changingLayers()()
+	defer g.settling.changingLayers((*settlingPort)(g))()
 	g.objects.byID[id].AttachedTo = 0
 }
 
-// unattachFromLeft has what is attached to the permanents that left the battlefield in the batch of events that just closed become unattached (701.3d):
+// unattachFrom has what is attached to one of the hosts, which have left the battlefield in the batch of events that just closed, become unattached (701.3d):
 // a bestowed Aura ceases to be bestowed (702.103f), and another Aura is then attached to nothing (704.5m). It happens as the event ends, once its triggered abilities
 // are found: one looking back sees what the Aura enchanted as the permanent left (603.10a), and an Aura that leaves in the same event leaves as the Aura it was.
-func (g *Game) unattachFromLeft() {
-	hosts := g.leftHosts
-	g.leftHosts = nil
-	g.unattachFrom(hosts)
-}
-
-// unattachFrom has what is attached to one of the hosts, which have left the battlefield, become unattached.
 func (g *Game) unattachFrom(hosts []ObjectID) {
 	for _, a := range g.objects.battlefield {
 		if slices.Contains(hosts, g.objects.byID[a].AttachedTo) {

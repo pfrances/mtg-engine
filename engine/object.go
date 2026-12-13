@@ -67,7 +67,7 @@ type object struct {
 	deathtouched bool
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
-	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
+	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([settling.noteControlChanges]);
 	// 0 for a permanent set up as there since before the game began, or that a start ([NewGameAt]) says isn't summoning sick.
 	enteredTurn int
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
@@ -120,31 +120,6 @@ func (g *Game) characteristics(id ObjectID) layers.Characteristics {
 // characteristicsIn returns the characteristics the object has in the state, or would have ([layers.Layers.CharacteristicsIn]).
 func (g *Game) characteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
 	return g.layers.CharacteristicsIn((*layerInput)(g), id, st)
-}
-
-// layersChanged starts a new generation of the game: something [layers.Layers.BattlefieldLayers] reads has changed, and its table and its summary must be computed again.
-// What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
-// a continuous effect created or ended, a player leaving the game,
-// whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([turn.Turn.BeginStep]).
-// A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
-// What follows from the change that the rules make at once is applied as the batch closes ([Game.settle]), which [Game.unsettled] says is left to do.
-// A mutator that has no event to record calls it through [Game.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
-// a turn beginning call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
-func (g *Game) layersChanged() {
-	g.layers.Changed()
-	g.unsettled = true
-}
-
-// changingLayers opens the bracket of a mutator of what the layers read, and returns the function that closes it: [Game.layersChanged], then [Game.endSimultaneous],
-// so that the batch of the change closes, and the game settles ([Game.settle]), once the mutator returns, whether or not it records an event, or an action's bracket around it closes it later.
-// A mutator that changes what the layers read defers it as it begins, `defer g.changingLayers()()`, so that none tells the layers without bracketing, or brackets without telling them.
-func (g *Game) changingLayers() func() {
-	g.beginSimultaneous()
-	return func() {
-		g.layersChanged()
-		g.endSimultaneous()
-	}
 }
 
 // controller returns the player who controls the object (108.4), the only way the engine reads it ([layers.Layers.Controller]).
@@ -284,7 +259,7 @@ func (g *Game) putObject(o object) ObjectID {
 	o.Timestamp = g.layers.Tick()
 	id := g.objects.add(o)
 	if o.Zone == zoneBattlefield {
-		g.layersChanged()
+		g.settling.layersChanged((*settlingPort)(g))
 	}
 	return id
 }
@@ -294,7 +269,7 @@ const zoneNone zone = 0
 
 // createToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter
 // (111.5, 614.1). The token enters the battlefield as an object does, through [Game.move], so that the replacement effects that apply to its entering do (614.16)
-// and what triggers on it entering sees it so (603.6a). Made between [Game.beginSimultaneous] and [Game.endSimultaneous], several tokens are created at once.
+// and what triggers on it entering sees it so (603.6a). Made between [eventBatch.begin] and [eventBatch.end], several tokens are created at once.
 func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.objects.cards[c].token = true
@@ -327,7 +302,7 @@ type zoneMove struct {
 // Every zone change goes through it or [Game.moveAll]; an object that ceases to exist without moving goes through [Game.removeObject].
 //
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
-// [Game.beginSimultaneous] and [Game.endSimultaneous] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
+// [eventBatch.begin] and [eventBatch.end] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
 //
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
@@ -340,8 +315,8 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	if !ok {
 		return model.LeftZone{}
 	}
-	g.beginSimultaneous()
-	defer g.endSimultaneous()
+	g.batch.begin()
+	defer g.batch.end((*batchPort)(g))
 	p.event = replace(g, g.replacingMove(m, p.event))
 	return g.performMove(p)
 }
@@ -361,8 +336,8 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 	given := func(i int) bool {
 		return slices.ContainsFunc(ms[:i], func(o zoneMove) bool { return o.id == ms[i].id })
 	}
-	g.beginSimultaneous()
-	defer g.endSimultaneous()
+	g.batch.begin()
+	defer g.batch.end((*batchPort)(g))
 	proposed := make([]proposedMove, len(ms))
 	events := make([]replacementProcess[model.ProposedMove], len(ms))
 	for i, m := range ms {
@@ -462,9 +437,9 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: seen, To: to}
 	if from != zoneNone {
-		g.record(left) // a token being created leaves nothing
+		g.batch.record((*batchPort)(g), left) // a token being created leaves nothing
 	}
-	g.record(model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
+	g.batch.record((*batchPort)(g), model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
 	return left
 }
 
@@ -492,15 +467,15 @@ const compleatedLoyalty = 2
 // A permanent leaves combat too (506.4).
 func (g *Game) removeObject(id ObjectID) {
 	from := g.objects.byID[id].Zone
-	g.beginSimultaneous() // it leaves and the event is recorded as one
-	defer g.endSimultaneous()
+	g.batch.begin() // it leaves and the event is recorded as one
+	defer g.batch.end((*batchPort)(g))
 	g.takeOut(id)
-	g.record(model.LeftZone{Object: id, From: seenZone(from)})
+	g.batch.record((*batchPort)(g), model.LeftZone{Object: id, From: seenZone(from)})
 }
 
 // takeOut takes the object out of its zone, so that it ceases to exist (400.7). What it was as it left, from whatever zone, is kept as its last known information (608.2h),
 // so that the effects that applied to it no longer change it once they end, and those that begin later never do. A permanent leaves combat too (506.4),
-// and what is attached to it becomes unattached as the event ends ([Game.unattachFromLeft], 701.3d).
+// and what is attached to it becomes unattached as the event ends ([Game.unattachFrom], 701.3d).
 func (g *Game) takeOut(id ObjectID) {
 	if g.objects.byID[id].Zone == zoneNone {
 		g.objects.remove(id)
@@ -512,8 +487,8 @@ func (g *Game) takeOut(id ObjectID) {
 	g.objects.remove(id)
 	if g.objects.byID[id].Zone == zoneBattlefield {
 		g.combat.removeFromCombat(id)
-		g.leftHosts = append(g.leftHosts, id)
-		g.layersChanged()
+		g.batch.hostLeft(id)
+		g.settling.layersChanged((*settlingPort)(g))
 	}
 }
 
@@ -565,7 +540,7 @@ func (g *Game) knowTogether(ids []ObjectID) {
 
 // setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
 func (g *Game) setTapped(id ObjectID, tapped bool) {
-	defer g.changingLayers()() // an effect's filter may read it
+	defer g.settling.changingLayers((*settlingPort)(g))() // an effect's filter may read it
 	g.objects.byID[id].tapped = tapped
 }
 

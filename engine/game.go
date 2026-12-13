@@ -38,16 +38,15 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
-	// eventBatch is what happens at once, and settling what settles as it closes, embedded until their callers use their own methods (#277).
-	eventBatch
-	settling
-
 	format  Format
 	players players.Players
 	turn    turn.Turn
 	over    bool
 	winner  PlayerID // meaningful only once over; -1 for a draw
 	objects objectTable
+	// batch is what happens at once (603.2), and settling what settles as it closes.
+	batch    eventBatch
+	settling settling
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layers.Layers
 	combat combat
@@ -227,14 +226,13 @@ func (g *Game) copyTo(c *Game) {
 	*c = *g
 	c.players = g.players.CopyInto(old.players)
 	c.objects = g.objects.copyInto(old.objects)
-	c.events = refill(old.events, g.events)
-	c.leftHosts = refill(old.leftHosts, g.leftHosts)
+	c.batch = g.batch.copyInto(old.batch)
 	c.pending = refill(old.pending, g.pending)
 	c.delayed = refill(old.delayed, g.delayed)
 	c.effects = refill(old.effects, g.effects) // their slices are shared, as nothing changes them once the effect is created: only what is left of a shield, a value, changes
 	c.designations = refill(old.designations, g.designations)
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
-	c.controlledByEffects = refill(old.controlledByEffects, g.controlledByEffects)
+	c.settling = g.settling.copyInto(old.settling)
 	c.combat = g.combat.copyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
@@ -342,11 +340,11 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 	}
 	excess := held - size.Cards
 	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.objects.byOwner[p].hand), Least: excess, Most: excess}
-	g.beginSimultaneous()
+	g.batch.begin()
 	for _, o := range g.choose(discard) {
 		g.move(zoneMove{id: o.Object, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 }
 
 // draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none.
@@ -380,8 +378,8 @@ func (g *Game) untap(p PlayerID) {
 			untapping = append(untapping, id)
 		}
 	}
-	g.beginSimultaneous() // they untap at once, and the step uses what kept the others tapped
-	defer g.endSimultaneous()
+	g.batch.begin() // they untap at once, and the step uses what kept the others tapped
+	defer g.batch.end((*batchPort)(g))
 	for _, id := range untapping {
 		g.setTapped(id, false)
 	}

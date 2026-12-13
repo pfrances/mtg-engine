@@ -196,8 +196,8 @@ type beforeEvent struct {
 // beforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first event of the batch that has replacement effects
 // to apply read, before a zone change took its object out of its zone. It reads the battlefield as it is for an event outside a batch.
 func (g *Game) beforeEvent() *beforeEvent {
-	if g.before != nil {
-		return g.before
+	if b := g.batch.readBefore(); b != nil {
+		return b
 	}
 	b := &beforeEvent{battlefield: slices.Clone(g.objects.battlefield)}
 	for s := range g.staticsInForce() {
@@ -216,9 +216,7 @@ func (g *Game) beforeEvent() *beforeEvent {
 			b.resolutions = append(b.resolutions, resolutionReplacement{affected: r.Affected, players: r.Players, r: inForce{effect: r.Effect, source: e.Source, you: e.You, from: e.ID}})
 		}
 	}
-	if g.simultaneousDepth > 0 {
-		g.before = b
-	}
+	g.batch.keepBefore(b)
 	return b
 }
 

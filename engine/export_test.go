@@ -30,8 +30,8 @@ func setUp(g *Game) { g.driver.journal = journal{} }
 
 // settled has the game settle, as it does once any act changes what the layers read: a helper that puts a permanent by hand calls it, so that the game is settled as the test's acts begin.
 func settled(g *Game) {
-	g.beginSimultaneous()
-	g.endSimultaneous()
+	g.batch.begin()
+	g.batch.end((*batchPort)(g))
 }
 
 // mustLookupCard returns the definition of the named card, which a test names by a constant.
@@ -144,7 +144,7 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 	c := g.newCard(mustLookupCard(g, name), p, false)
 	g.objects.cards[c].token = true
 	id := g.putCard(c, zoneBattlefield, p)
-	g.record(model.EnteredZone{Object: id, To: zoneBattlefield})
+	g.batch.record((*batchPort)(g), model.EnteredZone{Object: id, To: zoneBattlefield})
 	return id
 }
 
@@ -248,7 +248,7 @@ func PutInGraveyard(g *Game, p PlayerID, name string) {
 func BeginUpkeep(g *Game) {
 	setUp(g)
 	g.pending = g.pending[:0]
-	g.record(model.StepBegan{Step: StepUpkeep, Active: 0})
+	g.batch.record((*batchPort)(g), model.StepBegan{Step: StepUpkeep, Active: 0})
 }
 
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
@@ -257,19 +257,19 @@ func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 	left := g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	return func() {
 		g.pending = g.pending[:0]
-		g.beginSimultaneous()
-		g.record(left)
-		g.record(model.EnteredZone{Object: left.Became, Was: id, From: left.From, To: left.To})
-		g.endSimultaneous()
+		g.batch.begin()
+		g.batch.record((*batchPort)(g), left)
+		g.batch.record((*batchPort)(g), model.EnteredZone{Object: left.Became, Was: id, From: left.From, To: left.To})
+		g.batch.end((*batchPort)(g))
 	}
 }
 
 // Simultaneously has what the function does happen at once, as one event.
 func Simultaneously(g *Game, do func()) {
 	setUp(g)
-	g.beginSimultaneous()
+	g.batch.begin()
 	do()
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 }
 
 // Draw has the player draw a card.
@@ -317,9 +317,9 @@ func AtOnce(ctx model.Ctx, do func()) {
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
-	r.g.beginSimultaneous()
+	r.g.batch.begin()
 	do()
-	r.g.endSimultaneous()
+	r.g.batch.end((*batchPort)(r.g))
 }
 
 // KeepEvery has the game keep itself every so many acts.

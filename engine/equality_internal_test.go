@@ -92,8 +92,8 @@ func (s *side) mustPlayOn(t *testing.T) {
 	t.Helper()
 
 	g := s.game
-	for g.simultaneousDepth > 0 {
-		g.endSimultaneous()
+	for g.batch.simultaneousDepth > 0 {
+		g.batch.end((*batchPort)(g))
 	}
 	g.resolving = false
 	turn := g.turn.Number()

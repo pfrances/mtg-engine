@@ -60,11 +60,11 @@ func (r *resolution) Scry(p PlayerID, n int) {
 	bottom, top := r.lookAndChoose(p, n, model.ActionScry)
 	bottom = r.Order(p, model.Purpose{Action: model.ActionPutOnBottom}, bottom)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
-	r.g.beginSimultaneous() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
+	r.g.batch.begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
 	r.g.putInOrder(bottom, true)
 	r.g.objects.arrangeTop(p, top)
-	r.g.record(model.Scried{Player: p})
-	r.g.endSimultaneous()
+	r.g.batch.record((*batchPort)(r.g), model.Scried{Player: p})
+	r.g.batch.end((*batchPort)(r.g))
 }
 
 func (r *resolution) Surveil(p PlayerID, n int) {
@@ -73,11 +73,11 @@ func (r *resolution) Surveil(p PlayerID, n int) {
 	}
 	graveyard, top := r.lookAndChoose(p, n, model.ActionSurveil)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
-	r.g.beginSimultaneous() // what triggers on surveilling sees it complete (701.25d)
+	r.g.batch.begin() // what triggers on surveilling sees it complete (701.25d)
 	r.move(graveyard, zoneGraveyard, r.isNotAbility)
 	r.g.objects.arrangeTop(p, top)
-	r.g.record(model.Surveilled{Player: p})
-	r.g.endSimultaneous()
+	r.g.batch.record((*batchPort)(r.g), model.Surveilled{Player: p})
+	r.g.batch.end((*batchPort)(r.g))
 }
 
 // lookAndChoose has player p look at the top n cards of their library and choose any number of them for what the action does with those chosen, scrying or surveilling:
