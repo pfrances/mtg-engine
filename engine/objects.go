@@ -254,6 +254,15 @@ func (t *objectTable) phaseInAfterLeft(left, next PlayerID) {
 	}
 }
 
+// enteredATurnEarlier has each permanent of player p's that entered at the turn count as having entered at the one before it (302.6).
+func (t *objectTable) enteredATurnEarlier(turn int, p PlayerID, controller func(ObjectID) PlayerID) {
+	for id := ObjectID(1); int(id) < len(t.byID); id++ { // object 0 is none
+		if o := &t.byID[id]; o.zone == zoneBattlefield && o.enteredTurn == turn && controller(id) == p {
+			o.enteredTurn = turn - 1
+		}
+	}
+}
+
 // lastKnownBlock is how many objects' last known information a game allocates room for at once: objects cease to exist at every zone change.
 const lastKnownBlock = 64
 

@@ -38,7 +38,7 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 	t.Helper()
 
 	g := mustCorpusGame(t, chooser, 4)
-	told := func() { at(g, fmt.Sprintf("turn %d %v", g.turn, g.step)) }
+	told := func() { at(g, fmt.Sprintf("turn %d %v", g.turn.Number(), g.turn.Step())) }
 	for _, name := range []string{"Zulaport Cutthroat", "Grenzo, Havoc Raiser", "Hardened Berserker"} {
 		PutOntoBattlefield(g, 0, name)
 	}
@@ -61,9 +61,9 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 		t.Fatalf("CastSpell(Shieldmate's Blessing) returned unexpected error: %v", err)
 	}
 	told()
-	for turn := 1; g.turn <= 3 && !g.over; {
-		if g.turn != turn {
-			turn = g.turn
+	for turn := 1; g.turn.Number() <= 3 && !g.over; {
+		if g.turn.Number() != turn {
+			turn = g.turn.Number()
 			if turn == 2 {
 				SetLife(g, 3, 1)
 			}
@@ -84,7 +84,7 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 func mustDeclare(t *testing.T, g *Game, p PlayerID) {
 	t.Helper()
 
-	if g.step != StepDeclareAttackers {
+	if g.turn.Step() != StepDeclareAttackers {
 		if err := g.DeclareBlockers(p, nil); err != nil {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
 		}
@@ -111,9 +111,9 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 	t.Helper()
 
 	g := mustCorpusGame(t, chooser, 5)
-	told := func() { at(g, fmt.Sprintf("turn %d %v", g.turn, g.step)) }
+	told := func() { at(g, fmt.Sprintf("turn %d %v", g.turn.Number(), g.turn.Step())) }
 	passTo := func(turn int) {
-		for g.turn != turn || g.step != StepPrecombatMain {
+		for g.turn.Number() != turn || g.turn.Step() != StepPrecombatMain {
 			g.PassPriority()
 			told()
 		}
@@ -184,7 +184,7 @@ func mustCorpusGame(t *testing.T, chooser Chooser, n int) *Game {
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
-	for g.step != StepPrecombatMain {
+	for g.turn.Step() != StepPrecombatMain {
 		g.PassPriority()
 	}
 	return g
@@ -292,7 +292,7 @@ func mustCorpus(t *testing.T) []state {
 	// A combat with a single attacker, whose blockers are declared next (508.8).
 	lone := mustCorpusGame(t, DefaultChooser{}, 2)
 	attacker := PutOntoBattlefield(lone, 0, "Grizzly Bears")
-	for lone.step != StepDeclareAttackers {
+	for lone.turn.Step() != StepDeclareAttackers {
 		lone.PassPriority()
 	}
 	if err := lone.DeclareAttackers(0, []Attack{{Attacker: attacker, Defender: 1}}); err != nil {
@@ -302,23 +302,23 @@ func mustCorpus(t *testing.T) []state {
 
 	// A cleanup step of the second turn in which players receive priority, as a state-based action was performed in it (514.3a).
 	cleanup := mustCorpusGame(t, DefaultChooser{}, 2)
-	for cleanup.turn != 2 || cleanup.step != StepEnd {
+	for cleanup.turn.Number() != 2 || cleanup.turn.Step() != StepEnd {
 		cleanup.PassPriority() // before any creature is there to attack with
 	}
 	cutthroat := PutOntoBattlefield(cleanup, 0, "Zulaport Cutthroat")
 	cleanup.PassPriority()
 	PutCounters(cleanup, cutthroat, CounterKindMinusOneMinusOne, 1) // after the last check before the cleanup step
 	cleanup.PassPriority()
-	if cleanup.step != StepCleanup {
-		t.Fatalf("the state built in a cleanup step is at %v", cleanup.step)
+	if cleanup.turn.Step() != StepCleanup {
+		t.Fatalf("the state built in a cleanup step is at %v", cleanup.turn.Step())
 	}
 	add("priority in a cleanup step", cleanup)
 
 	// The same step once its stack is empty, with damage and an effect of this turn to end: another cleanup step follows it (514.3a).
 	cleanup.PassPriority()
 	cleanup.PassPriority()
-	if cleanup.step != StepCleanup || len(cleanup.objects.stack) > 0 {
-		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.step, len(cleanup.objects.stack))
+	if cleanup.turn.Step() != StepCleanup || len(cleanup.objects.stack) > 0 {
+		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.turn.Step(), len(cleanup.objects.stack))
 	}
 	damaged := PutOntoBattlefield(cleanup, 0, "Grizzly Bears")
 	cleanup.objects.byID[damaged].damage = 1
@@ -367,7 +367,7 @@ func mustCorpus(t *testing.T) []state {
 
 // mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.
 func mustPassToEndStep(g *Game) {
-	for g.step != StepEnd {
+	for g.turn.Step() != StepEnd {
 		if p, ok := g.DeclaringPlayer(); ok {
 			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
 			continue

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule504_1_ActivePlayerDrawsInDrawStep_EvenOnFirstTurn checks 504.1: the active player draws a card at the start of the draw step.
@@ -61,5 +62,23 @@ func TestRule103_8a_TwoPlayerStarterSkipsFirstDraw(t *testing.T) {
 	}
 	if got := names(g, g.Hand(0)); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty: the starting player skips the first draw", got)
+	}
+}
+
+// TestRule121_2c_TheActivePlayerDrawsFirst checks 121.2c, 101.4: on player 1's turn, a spell has players 0 and 1 each draw a card: player 1, the active player, draws theirs first,
+// so it is the older object.
+func TestRule121_2c_TheActivePlayerDrawsFirst(t *testing.T) {
+	t.Parallel()
+
+	each := model.Instant(model.CopiableValues{Name: "Test Windfall", Abilities: []model.Ability{
+		model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, 0, 1) })},
+	}})
+	g := newPlayerGame(t, 1, nil, each)
+	mustCastWith(t, g, 1, "Test Windfall", engine.CastChoices{})
+	resolveStack(t, g)
+
+	drawn := func(p engine.PlayerID) engine.ObjectID { return g.Hand(p)[len(g.Hand(p))-1] }
+	if active, other := drawn(1), drawn(0); active >= other {
+		t.Errorf("player 1 drew object %d and player 0 object %d, want the active player 1's the older", active, other)
 	}
 }

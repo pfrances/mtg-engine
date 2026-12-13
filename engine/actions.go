@@ -74,7 +74,7 @@ type Action struct {
 // and activate the abilities of their permanents. A card that can be cast in several ways is listed once for each.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 func (g *Game) Actions(p PlayerID) []Action {
-	if !g.hasPriority(p) {
+	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
@@ -89,7 +89,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for i, id := range ids {
 		ctxs[i] = castCtx{p: p, id: id, shared: shared}
 	}
-	if g.canActAtSorcerySpeed(p) && g.players.LandsPlayed(p) == 0 {
+	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.players.LandsPlayed(p) == 0 {
 		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.landFaces(&ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})

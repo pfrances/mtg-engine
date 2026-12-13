@@ -485,7 +485,7 @@ func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	spell.X = cand.x
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, AlternativeCost: cand.Way.AlternativeCost, Modes: cc.modes, Targets: cc.targets,
-		Active: g.active, Turn: g.turn, Step: g.step, SorceryTiming: g.canActAtSorcerySpeed(p),
+		Active: g.turn.Active(), Turn: g.turn.Number(), Step: g.turn.Step(), SorceryTiming: g.turn.CanActAtSorcerySpeed((*turnPort)(g), p),
 	}
 }
 

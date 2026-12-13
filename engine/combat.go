@@ -47,7 +47,7 @@ func (d DamageStep) String() string {
 
 // DamageStep reports which combat damage step the game is in (510.4), or DamageStepNone outside a combat damage step.
 func (g *Game) DamageStep() DamageStep {
-	if g.step != StepCombatDamage {
+	if g.turn.Step() != StepCombatDamage {
 		return DamageStepNone
 	}
 	return g.combat.damageStep
@@ -150,7 +150,7 @@ func (g *Game) declareAttackers(p PlayerID, attacks []Attack) error {
 	if err := g.checkInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
-	if q, ok := g.DeclaringPlayer(); !ok || q != p || g.step != StepDeclareAttackers {
+	if q, ok := g.DeclaringPlayer(); !ok || q != p || g.turn.Step() != StepDeclareAttackers {
 		return fmt.Errorf("declaring attackers: %w", ErrCantDeclareNow)
 	}
 	if err := g.checkAttacks(p, attacks); err != nil {
@@ -168,7 +168,7 @@ func (g *Game) declareAttackers(p PlayerID, attacks []Attack) error {
 		g.record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}
 	g.endSimultaneous()
-	g.givePriority(g.active) // 508.2
+	g.turn.GivePriority((*turnPort)(g), g.turn.Active()) // 508.2
 	return nil
 }
 
@@ -228,7 +228,7 @@ func damageTo(source ObjectID, amount int, to Option) model.ProposedDamage {
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
 // untapped (508.1a) and not summoning sick (302.6, 702.10b). A creature they gained control of this turn is summoning sick unless it has haste.
 func (g *Game) CanAttack(id ObjectID) bool {
-	return g.permanentControlledBy(g.active, id) != nil && g.canAttack(id)
+	return g.permanentControlledBy(g.turn.Active(), id) != nil && g.canAttack(id)
 }
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
@@ -238,13 +238,13 @@ func (g *Game) canAttack(id ObjectID) bool {
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
 func (g *Game) canDeclareAttackers() bool {
-	return g.players.InGame(g.active) && slices.ContainsFunc(g.permanentsControlledBy(g.active), g.canAttack)
+	return g.players.InGame(g.turn.Active()) && slices.ContainsFunc(g.permanentsControlledBy(g.turn.Active()), g.canAttack)
 }
 
 // beginAttackDeclaration has the game wait on the active player to declare attackers, if they have any to declare (508.1).
 func (g *Game) beginAttackDeclaration() {
 	if g.canDeclareAttackers() {
-		g.combat.declaring = []PlayerID{g.active}
+		g.combat.declaring = []PlayerID{g.turn.Active()}
 	}
 }
 
@@ -294,7 +294,7 @@ func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 	g.combat.blocks = append(g.combat.blocks, blocks...)
 	g.combat.declaring = g.combat.declaring[1:]
 	if len(g.combat.declaring) == 0 {
-		g.givePriority(g.active) // 509.2
+		g.turn.GivePriority((*turnPort)(g), g.turn.Active()) // 509.2
 	}
 	return nil
 }
@@ -302,7 +302,7 @@ func (g *Game) declareBlockers(p PlayerID, blocks []Block) error {
 // waitsOnBlockers reports whether the game waits on player p to declare blockers (509.1).
 func (g *Game) waitsOnBlockers(p PlayerID) bool {
 	q, ok := g.DeclaringPlayer()
-	return ok && q == p && g.step == StepDeclareBlockers
+	return ok && q == p && g.turn.Step() == StepDeclareBlockers
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
@@ -360,7 +360,7 @@ func (g *Game) blockingPlayers() []PlayerID {
 	var players []PlayerID
 	in := g.combatRulesInForce()
 	for i := PlayerID(1); i < g.players.Count(); i++ {
-		p := (g.active + i) % g.players.Count()
+		p := (g.turn.Active() + i) % g.players.Count()
 		if g.players.InGame(p) && g.canDeclareBlockers(&in, p) {
 			players = append(players, p)
 		}

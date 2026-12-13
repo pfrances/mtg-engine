@@ -128,7 +128,7 @@ func (v *view) Opponents() []PlayerID {
 	return slices.DeleteFunc(v.Players(), func(p PlayerID) bool { return p == v.you })
 }
 
-func (v *view) Players() []PlayerID { return v.g.players.InAPNAPOrder(v.g.active) }
+func (v *view) Players() []PlayerID { return v.g.players.InAPNAPOrder(v.g.turn.Active()) }
 
 func (v *view) InGame(p PlayerID) bool { return v.g.players.InGame(p) }
 
@@ -310,7 +310,7 @@ func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
 
 func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
 	var drawn []model.LeftZone
-	for _, p := range r.g.players.APNAP(r.g.active, players) {
+	for _, p := range r.g.players.APNAP(r.g.turn.Active(), players) {
 		for _, q := range players {
 			if q != p {
 				continue
@@ -370,7 +370,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 func (r *resolution) Goad(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects.permanent(id) != nil && r.g.isCreature(id) {
-			r.g.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn, model.UntilYourNextTurn)})
+			r.g.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn.Number(), model.UntilYourNextTurn)})
 		}
 	})
 }
@@ -594,7 +594,7 @@ func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) Play
 		players[i] = playerOf(id)
 	}
 	ordered := make([]ObjectID, 0, len(ids))
-	for _, p := range r.g.players.APNAP(r.g.active, players) {
+	for _, p := range r.g.players.APNAP(r.g.turn.Active(), players) {
 		theirs := make([]ObjectID, 0, len(ids))
 		for i, id := range ids {
 			if players[i] == p {

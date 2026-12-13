@@ -35,11 +35,9 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
-	// turnState is the turn under way, embedded until the turn's callers use its own methods (#277).
-	turnState
-
 	format  Format
 	players players.Players
+	turn    turnState
 	over    bool
 	winner  PlayerID // meaningful only once over; -1 for a draw
 	objects objectTable
@@ -132,7 +130,7 @@ func NewGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	return g, g.act(func(g *Game) error {
 		g.openingHands() // 103.5
-		g.beginStep(StepUntap)
+		g.turn.BeginStep((*turnPort)(g), StepUntap)
 		return nil
 	})
 }
@@ -175,7 +173,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 	g := &Game{
 		format:  cfg.Format,
 		players: players.New(n),
-		turn:    1,
+		turn:    turnState{number: 1},
 		objects: newObjectTable(n),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
@@ -262,16 +260,13 @@ func (g *Game) copyTo(c *Game) {
 func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 
 func (g *Game) PlayerCount() int       { return int(g.players.Count()) }
-func (g *Game) ActivePlayer() PlayerID { return g.active }
-func (g *Game) Step() Step             { return g.step }
-func (g *Game) Turn() int              { return g.turn }
+func (g *Game) ActivePlayer() PlayerID { return g.turn.Active() }
+func (g *Game) Step() Step             { return g.turn.Step() }
+func (g *Game) Turn() int              { return g.turn.Number() }
 
 // PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers, or on a choice ([Game.Waiting]).
 func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
-	if g.over || g.waiting != nil || len(g.combat.declaring) > 0 {
-		return 0, false
-	}
-	return g.priority, true
+	return g.turn.PriorityPlayer((*turnPort)(g))
 }
 
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
@@ -343,131 +338,9 @@ func (g *Game) Winner() (p PlayerID, ok bool) {
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
 	_ = g.act(func(g *Game) error { // it fails only when no player has priority
-		g.passPriority()
+		g.turn.PassPriority((*turnPort)(g))
 		return nil
 	})
-}
-
-func (g *Game) passPriority() {
-	if _, ok := g.PriorityPlayer(); !ok {
-		return
-	}
-	g.passes++
-	if g.passes < g.players.InGameCount() {
-		g.givePriority(g.players.NextInGame(g.priority)) // 117.3d
-		return
-	}
-	if len(g.objects.stack) > 0 {
-		g.resolveTop()
-		return
-	}
-	g.stepEnds()
-	switch {
-	case g.step == StepCleanup:
-		g.beginStep(StepCleanup) // 514.3a: another cleanup step
-	case g.step == StepCombatDamage && g.combat.damageStep == DamageStepFirstStrike:
-		g.beginStep(StepCombatDamage) // 510.4: the second combat damage step
-	default:
-		g.beginStep(g.step + 1)
-	}
-}
-
-// beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects and designations that last until it begins end
-// (611.2a, 701.15a). The turns of the players who have left the game between the two don't begin, and what lasts until them ends where they would have (800.4m).
-func (g *Game) beginTurn() {
-	next := g.players.NextInGame(g.active)
-	from := g.active
-	g.active = next   // 800.4k
-	g.layersChanged() // a view lists the players from the active one
-	g.turn++
-	g.players.ResetLandsPlayed(g.active)
-	g.castThisTurn = g.castThisTurn[:0]
-	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then
-	// ([Game.noteControlChanges]).
-	// Every seat strictly between the two has left the game, as [players.Players.NextInGame] skips those alone, and the turn of each would have begun there (800.4m).
-	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
-	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
-	for q := g.players.SeatAfter(from); q != next; q = g.players.SeatAfter(q) {
-		g.endAt(turnWouldHaveBegun(q))
-		g.objects.phaseInAfterLeft(q, next) // 702.26n
-	}
-	g.endAt(turnBegins(g.active))
-}
-
-func (g *Game) beginStep(s Step) {
-	if s > StepCleanup {
-		g.beginTurn()
-		s = StepUntap
-	}
-	if s == StepDeclareBlockers && len(g.combat.attacks) == 0 {
-		s = StepEndOfCombat // 508.8
-	}
-	g.step = s
-	g.passes = 0
-	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
-	if s == StepDraw && g.players.Count() == 2 && g.turn == 1 {
-		g.beginStep(StepPrecombatMain)
-		return
-	}
-	g.record(model.StepBegan{Step: s, Active: g.active})
-	g.turnBasedActions(s)
-	if len(g.combat.declaring) > 0 {
-		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority
-	}
-	// 502.4, 514.3: no player receives priority during the untap and cleanup steps; what happens during the untap step waits for the upkeep,
-	// but players receive priority during the cleanup step if state-based actions are performed or abilities trigger in it (514.3a).
-	if s == StepCleanup {
-		acted, _ := g.beforePriority()
-		switch {
-		case g.over:
-		case acted:
-			g.givePriority(g.active)
-		default:
-			g.stepEnds()
-			g.beginStep(StepCleanup + 1)
-		}
-		return
-	}
-	if s == StepUntap {
-		g.stepEnds()
-		g.beginStep(s + 1)
-		return
-	}
-	g.givePriority(g.active) // 117.3a
-}
-
-// turnBasedActions performs the turn-based actions of the step as it begins (703.4).
-func (g *Game) turnBasedActions(s Step) {
-	switch s {
-	case StepUntap:
-		g.players.TurnBegan(g.active, g.turn) // the active player's most recent turn is now this one (302.6)
-		g.phaseInUnder(g.active)              // 502.1
-		g.untap(g.active)                     // 502.3
-	case StepDraw:
-		g.draw(g.active) // 504.1
-	case StepDeclareAttackers:
-		if g.canDeclareAttackers() {
-			g.combat.declaring = []PlayerID{g.active} // 508.1
-		}
-	case StepDeclareBlockers:
-		g.combat.declaring = g.blockingPlayers() // 509.1, 802.4
-	case StepCombatDamage:
-		g.beginDamageStep()  // 510.4
-		g.dealCombatDamage() // 510.1, 510.2
-	case StepCleanup:
-		g.discardToMaximumHandSize(g.active) // 514.1
-		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
-		g.beginSimultaneous()
-		for _, permanents := range [...][]ObjectID{g.objects.battlefield, g.objects.phasedOut} { // phased-out permanents included (514.2)
-			for _, id := range permanents {
-				g.objects.byID[id].damage = 0
-			}
-		}
-		g.endAt(cleanupOf(g.active, g.turn))
-		g.endSimultaneous()
-	case StepUpkeep, StepPrecombatMain, StepBeginningOfCombat, StepEndOfCombat, StepPostcombatMain, StepEnd:
-		// none the engine performs
-	}
 }
 
 // discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
@@ -490,33 +363,6 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 	g.endSimultaneous()
 }
 
-// givePriority gives priority to player p once [Game.beforePriority] is done (117.5), or to the next player in turn order still in the game
-// if p has left it by then (800.4a, 800.4j). While a spell or ability resolves, no player receives priority, whatever its instructions have a player do (608.2g),
-// so it does nothing: what comes before priority, the state-based actions (704.4) and the triggered abilities (603.3), waits for the end of the resolution.
-func (g *Game) givePriority(p PlayerID) {
-	if g.resolving {
-		return
-	}
-	if _, restart := g.beforePriority(); restart {
-		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
-		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
-		g.passes = 0
-	}
-	if g.over {
-		return
-	}
-	g.priority = p
-	if !g.players.InGame(p) {
-		g.priority = g.players.NextInGame(p)
-	}
-}
-
-// retainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).
-func (g *Game) retainPriority() {
-	g.passes = 0
-	g.givePriority(g.priority)
-}
-
 // draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none.
 func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 	library := g.objects.byOwner[p].library
@@ -526,14 +372,6 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 	}
 	top := library[len(library)-1]
 	return g.move(zoneMove{id: top, enters: objectState{zone: zoneHand}}), true
-}
-
-// stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
-func (g *Game) stepEnds() {
-	g.players.EmptyPools()
-	if g.step == StepEndOfCombat {
-		g.combat = combat{}
-	}
 }
 
 // untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
@@ -601,17 +439,6 @@ func (g *Game) checkInGame(p PlayerID) error {
 		return ErrLeftGame
 	}
 	return nil
-}
-
-// hasPriority reports whether player p has priority.
-func (g *Game) hasPriority(p PlayerID) bool {
-	q, ok := g.PriorityPlayer()
-	return ok && q == p
-}
-
-// canActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
-func (g *Game) canActAtSorcerySpeed(p PlayerID) bool {
-	return p == g.active && g.step.IsMain() && len(g.objects.stack) == 0
 }
 
 // effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.

@@ -89,7 +89,7 @@ func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
 	}
 	g.activateManaAbility(p, id, mana, ability)
-	g.retainPriority() // 117.3c
+	g.turn.RetainPriority((*turnPort)(g)) // 117.3c
 	return nil
 }
 
@@ -184,7 +184,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 	if err := g.checkInGame(p); err != nil {
 		return err
 	}
-	if !g.hasPriority(p) {
+	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return ErrNoPriority // 605.3a
 	}
 	if g.permanentControlledBy(p, id) == nil {

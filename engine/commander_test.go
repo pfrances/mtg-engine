@@ -506,3 +506,29 @@ func TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone(t
 		t.Errorf("Permanents(1) after player 1 left = %q, want empty", got)
 	}
 }
+
+// TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority checks 903.8, 117.1a: player 1 casts Archangel Avacyn, their commander, which has flash, once they have priority
+// in player 0's turn; without priority they are refused for that first, whatever they name.
+func TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority(t *testing.T) {
+	t.Parallel()
+
+	decks := commanderDecks(atraxa, "Archangel Avacyn")
+	for p := range decks {
+		decks[p].Library = []string{"Plains", "Plains", "Plains", "Plains", "Plains"}
+	}
+	g := mustNewGameFrom(t, engine.Config{}, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	avacyn := g.CommandZone(1)[0]
+	island := engine.PutInHand(g, 1, "Island")[0]
+	for range 5 {
+		engine.AddMana(g, 1, engine.ColorWhite)
+	}
+
+	if err := g.CastCommander(1, island, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
+		t.Errorf("CastCommander(1, an Island in hand) without priority = %v, want %v", err, engine.ErrNoPriority)
+	}
+	g.PassPriority() // player 1 has priority
+	if err := g.CastCommander(1, avacyn, engine.CastChoices{}); err != nil {
+		t.Errorf("CastCommander(1, Archangel Avacyn) with priority in player 0's turn returned unexpected error: %v", err)
+	}
+}

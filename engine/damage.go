@@ -153,7 +153,7 @@ func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage])
 		}
 	}
 	slices.SortStableFunc(shielded, func(a, b shieldedDamage) int {
-		return g.players.APNAPRank(g.active, a.chooser) - g.players.APNAPRank(g.active, b.chooser)
+		return g.players.APNAPRank(g.turn.Active(), a.chooser) - g.players.APNAPRank(g.turn.Active(), b.chooser)
 	})
 	limits := make([][]shieldLimit, len(events))
 	for _, s := range shielded {

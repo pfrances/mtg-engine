@@ -96,7 +96,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 		g.endSimultaneous()
 	}
 	g.resolving = false
-	turn := g.turn
+	turn := g.turn.Number()
 	for range 200 {
 		if g.over {
 			return
@@ -104,11 +104,11 @@ func (s *side) mustPlayOn(t *testing.T) {
 		p, declaring := g.DeclaringPlayer()
 		var err error
 		switch {
-		case declaring && g.step == StepDeclareAttackers:
+		case declaring && g.turn.Step() == StepDeclareAttackers:
 			err = g.DeclareAttackers(p, nil)
 		case declaring:
 			err = g.DeclareBlockers(p, nil)
-		case g.turn != turn:
+		case g.turn.Number() != turn:
 			return
 		default:
 			g.PassPriority()

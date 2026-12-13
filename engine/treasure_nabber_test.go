@@ -100,3 +100,24 @@ func TestRule605_1a_TreasureNabberTriggersForAnArtifactLandTappedForMana(t *test
 		t.Errorf("blue mana in player 1's pool = %d, want 1", got)
 	}
 }
+
+// TestRule611_2a_TreasureNabberTriggeredRightBeforeItsControllersTurnEndsWithThatTurn checks 611.2a: triggered on the turn before its controller's, "until the end of your next turn"
+// is the end of the turn that follows at once.
+func TestRule611_2a_TreasureNabberTriggeredRightBeforeItsControllersTurnEndsWithThatTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Treasure Nabber")
+	ring := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	mustTapForMana(t, g, 0, ring)
+	passAll(g)
+	if !controls(g, 1, ring) {
+		t.Fatalf("Permanents(1) = %q, want Sol Ring player 1's", permanentNames(g, 1))
+	}
+
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+
+	if !controls(g, 0, ring) {
+		t.Errorf("Permanents(0) = %q, want Sol Ring back with player 0 once player 1's next turn, the one that followed, ended", permanentNames(g, 0))
+	}
+}

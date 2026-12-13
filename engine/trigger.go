@@ -59,7 +59,7 @@ func (g *Game) putTriggersOnStack() (put bool) {
 		return false
 	}
 	triggered := g.triggerings // those with a later ID trigger meanwhile
-	for _, p := range g.players.InAPNAPOrder(g.active) {
+	for _, p := range g.players.InAPNAPOrder(g.turn.Active()) {
 		c := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
 		for _, t := range g.pending {
 			if t.controller == p && t.ID <= triggered {
