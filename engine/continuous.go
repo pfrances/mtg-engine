@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -11,7 +12,7 @@ import (
 // Static abilities generate no effect: what they apply follows from the battlefield each time characteristics are computed (611.3).
 // A closure in it captures nothing that varies between resolutions: what one resolution works out is in its objects and in the scopes of its rules.
 type effect struct {
-	layeredPart
+	layers.Effect
 
 	// rules are its modifications of the rules of the game (613.11), each with its own scope. They apply in no layer, so an effect that removes abilities doesn't end them:
 	// the pipeline reads those about casting (601.3), and the declaration of blockers those about blocking (509.1b).
@@ -38,7 +39,7 @@ type effect struct {
 //   - a [model.Duration] with Next is for an effect that has cost effects, or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
 //     before its point does ([Game.endAt], momentUsedUp): any other is a mistake in the card too. A shield is next by create, not by its Duration.
 //
-// A static ability it grants that applies in a layer has its effect generated as the ability is gained ([layerState.applyLayer]), from then on (613.1f, 604.2).
+// A static ability it grants that applies in a layer has its effect generated as the ability is gained (the layers' applyLayer), from then on (613.1f, 604.2).
 // TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
 func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
 	if until.Next && !canBeUsedUp(c) {
@@ -89,14 +90,14 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 		replacements[i] = r
 	}
 	e := effect{
-		source: source, you: you, objects: objects, parts: p, rules: rules, replacements: replacements, shield: shield, until: durationOf(you, g.turn.Number(), until),
+		Source: source, You: you, Objects: objects, Parts: p, rules: rules, replacements: replacements, shield: shield, until: durationOf(you, g.turn.Number(), until),
 	}
 	e.until.next = e.until.next || shield > 0
 	if g.noneLeft(&e) {
 		return
 	}
 	g.effectsMade++
-	e.id, e.timestamp = cardtext.EffectID(g.effectsMade), g.layers.Tick()
+	e.ID, e.Timestamp = cardtext.EffectID(g.effectsMade), g.layers.Tick()
 	defer g.changingLayers()()
 	g.effects = append(g.effects, e)
 }
@@ -138,7 +139,7 @@ func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope)
 		zones := cardtext.ZonesOf(s)
 		var matching []ObjectID
 		for id := 1; id < len(g.objects.byID); id++ {
-			if o := &g.objects.byID[id]; !o.gone && zones.Has(o.zone) && v.matches(&s.Filter, ObjectID(id)) {
+			if o := &g.objects.byID[id]; !o.Gone && zones.Has(o.Zone) && v.matches(&s.Filter, ObjectID(id)) {
 				matching = append(matching, ObjectID(id))
 			}
 		}
@@ -178,7 +179,7 @@ func (g *Game) settle() {
 // What it compares with is [Game.controlledByEffects]; the controller a permanent entered under, which no effect has changed and only its leaving the battlefield does,
 // is the raw one ([object.controller]). It does nothing while no effect changes a controller, and none did.
 func (g *Game) noteControlChanges() {
-	control := g.layers.Summary((*layerInput)(g)).control
+	control := g.layers.Summary((*layerInput)(g)).Control
 	if !control && len(g.controlledByEffects) == 0 {
 		if g.recomputes(&g.sampled.controlChanges) {
 			g.layers.RecomputeControl((*layerInput)(g), "the control changes not looked for")
@@ -188,8 +189,8 @@ func (g *Game) noteControlChanges() {
 	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
 	if control {
 		for _, r := range g.layers.BattlefieldLayers((*layerInput)(g)) {
-			if r.st.controller != g.objects.byID[r.id].controller {
-				now = append(now, controlled{r.id, r.st.controller})
+			if r.State.Controller != g.objects.byID[r.ID].Controller {
+				now = append(now, controlled{r.ID, r.State.Controller})
 			}
 		}
 	}
@@ -198,10 +199,10 @@ func (g *Game) noteControlChanges() {
 		if i := slices.IndexFunc(list, func(c controlled) bool { return c.id == id }); i >= 0 {
 			return list[i].by
 		}
-		return g.objects.byID[id].controller
+		return g.objects.byID[id].Controller
 	}
 	for _, c := range g.controlledByEffects {
-		if o := &g.objects.byID[c.id]; o.zone == zonePhasedOut && !o.gone {
+		if o := &g.objects.byID[c.id]; o.Zone == zonePhasedOut && !o.Gone {
 			if by, ok := g.layers.GivenWhilePhasedOut((*layerInput)(g), c.id); ok {
 				now = append(now, controlled{c.id, by}) // 702.26d: phasing in under the effect that gives it is no change of control
 			}
@@ -209,7 +210,7 @@ func (g *Game) noteControlChanges() {
 	}
 	for _, c := range slices.Concat(g.controlledByEffects, now) {
 		o := &g.objects.byID[c.id]
-		if o.zone != zoneBattlefield || o.gone {
+		if o.Zone != zoneBattlefield || o.Gone {
 			continue
 		}
 		if was, is := by(g.controlledByEffects, c.id), by(now, c.id); was != is {
@@ -228,112 +229,25 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 	var exiled, phasedOut []ObjectID
 	for _, c := range was {
 		switch o := &g.objects.byID[c.id]; {
-		case o.gone:
-		case o.zone == zoneBattlefield && g.players.HasLeft(g.controller(c.id)):
+		case o.Gone:
+		case o.Zone == zoneBattlefield && g.players.HasLeft(g.controller(c.id)):
 			exiled = append(exiled, c.id)
-		case o.zone == zonePhasedOut && g.players.HasLeft(g.layers.PhasedOutController((*layerInput)(g), c.id)): // it would phase in under the player who left (702.26n)
+		case o.Zone == zonePhasedOut && g.players.HasLeft(g.layers.PhasedOutController((*layerInput)(g), c.id)): // it would phase in under the player who left (702.26n)
 			phasedOut = append(phasedOut, c.id)
 		}
 	}
 	g.knowTogether(slices.Concat(exiled, phasedOut)) // 608.2h
 	for _, id := range exiled {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}}) // 800.4c
+		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}}) // 800.4c
 	}
 	for _, id := range phasedOut {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true}) // 800.4c, as [Game.leave] does
+		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}, ofPhasedOut: true}) // 800.4c, as [Game.leave] does
 	}
-}
-
-// layeredEffect is a continuous effect that applies to a table: one a resolution generated, one a static ability of the permanent on a row of the table does,
-// what its cast made the object on a row, or a counter on it. It has a part in each layer some of its modifications are in (613.6).
-type layeredEffect struct {
-	stamp  stamp
-	parts  *cardtext.Parts
-	source int // the row of the object whose static ability it is, or that its cast made what it is; -1 for a resolution's
-	// you is the player the effect's text calls "you" (109.5): a resolution's controller; unset for another effect, which [layeredEffect.appliedBy] reads from its row instead.
-	// A static ability's is its object's controller as the layers have made it so far.
-	you PlayerID
-	// key is the static ability's, which its object has while it has the ability (604.2); effect is the resolution's effect it is, 0 for another.
-	key     cardtext.AbilityKey
-	effect  cardtext.EffectID
-	objects func(v model.View, o model.Object) bool // what a static ability's text indicates (611.3a); nil for one that has started
-	// started reports whether the effect has started to apply, in the first layer it has a part in. From then on it applies to the same objects,
-	// affected, even once its source has lost its abilities (613.6), and exists, as it was then, which a static ability's does while its permanent has it (604.2).
-	started  bool
-	exists   bool
-	affected []bool // by row of the table
-	// seen is what [layerState.reachOn] found of the table as it is, until a part applies to it, once looked reports it did.
-	seen   reach
-	looked bool
-}
-
-// insertByStamp returns the pending effects with the effect at index added among them, after those whose stamps aren't later than its own (613.7).
-func insertByStamp(effects []layeredEffect, pending []int, added int) []int {
-	at := len(pending)
-	for at > 0 && effects[pending[at-1]].stamp.compare(effects[added].stamp) > 0 {
-		at--
-	}
-	return slices.Insert(pending, at, added)
-}
-
-// canDepend reports whether the effect may depend on another one in the layer: one that has started doesn't, which applies to
-// the same objects and exists as it did (613.6), unless what it does in the layer reads the game (613.8a), as the power and toughness a static ability sets
-// with a [model.Dynamic] value, in 7a or 7b.
-func (e *layeredEffect) canDepend(l cardtext.Layer) bool {
-	return !e.started || e.exists && e.parts.Reads.Has(l)
-}
-
-// reach is whether an effect exists and, by row of the table, the objects it applies to.
-type reach struct {
-	exists   bool
-	affected []bool
-}
-
-// appliedBy returns the effect as what applies a modification: what grants an ability (607.5, 613.7a), the resolution's effect, or the object of the table whose static ability it is,
-// which grants it to the objects it applies to (113.7), with the effect's timestamp; and who is "you" (109.5): a resolution's controller, or for a static ability its object's
-// controller as the layers have made it so far (613.1b).
-func (e *layeredEffect) appliedBy(table []layeredRow) appliedBy {
-	if e.effect != 0 || e.source < 0 {
-		return appliedBy{key: cardtext.AbilityKey{Effect: e.effect}, at: e.stamp.at, you: e.you}
-	}
-	return appliedBy{key: cardtext.AbilityKey{Grantor: table[e.source].id, Part: e.key.Part}, at: e.stamp.at, you: table[e.source].st.controller}
-}
-
-// applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).
-func applyEffect(e *layeredPart, l cardtext.Layer, table []layeredRow) {
-	for _, m := range e.parts.Mods {
-		if m.Layer() != l {
-			continue
-		}
-		for i := range table {
-			if slices.Contains(e.objects, table[i].id) {
-				applyMod(m, &table[i].st, table[i].c, appliedBy{key: cardtext.AbilityKey{Effect: e.id}, at: e.timestamp, you: e.you})
-			}
-		}
-	}
-}
-
-// layeredRow is an object's row of the table [layerState.applyLayers] computes characteristics in.
-type layeredRow struct {
-	id ObjectID
-	st objectState      // the state it is computed in: its own, or one it would be in
-	c  *characteristics // the object's characteristics, which the layers modify in place
-}
-
-// countTrue returns how many of the flags are set.
-func countTrue(flags []bool) int {
-	n := 0
-	for _, f := range flags {
-		if f {
-			n++
-		}
-	}
-	return n
 }
 
 // effectIndex returns the index in [Game].effects of the effect that has the id, and false if there is none: it has ended.
 func (g *Game) effectIndex(id cardtext.EffectID) (int, bool) {
-	k := slices.IndexFunc(g.effects, func(e effect) bool { return e.id == id })
+	k := slices.IndexFunc(g.effects, func(e effect) bool { return e.ID == id })
 	return k, k >= 0
 }
 

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -85,11 +86,11 @@ func (g *turnPort) RemoveDamage()                { g.objects.removeDamage() }
 type combatPort Game
 
 func (g *combatPort) Object(id ObjectID) model.Object        { return (*Game)(g).objectOf(id) }
-func (g *combatPort) Types(id ObjectID) TypeSet              { return (*Game)(g).characteristics(id).types }
+func (g *combatPort) Types(id ObjectID) TypeSet              { return (*Game)(g).characteristics(id).Types }
 func (g *combatPort) IsCreature(id ObjectID) bool            { return (*Game)(g).isCreature(id) }
 func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool { return (*Game)(g).hasKeyword(id, k) }
-func (g *combatPort) Power(id ObjectID) int                  { return (*Game)(g).characteristics(id).power }
-func (g *combatPort) Toughness(id ObjectID) int              { return (*Game)(g).characteristics(id).toughness }
+func (g *combatPort) Power(id ObjectID) int                  { return (*Game)(g).characteristics(id).Power }
+func (g *combatPort) Toughness(id ObjectID) int              { return (*Game)(g).characteristics(id).Toughness }
 func (g *combatPort) Controller(id ObjectID) PlayerID        { return (*Game)(g).controller(id) }
 func (g *combatPort) Name(id ObjectID) string                { return (*Game)(g).Name(id) }
 
@@ -142,7 +143,7 @@ func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.Min
 type countersPort Game
 
 func (g *countersPort) Battlefield() []ObjectID               { return g.objects.battlefield }
-func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].counters }
+func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].Counters }
 func (g *countersPort) SetCounters(id ObjectID, kind CounterKind, n int) {
 	g.objects.setCounters(id, kind, n)
 }
@@ -217,16 +218,16 @@ func (g *damagePort) AddCommanderDamage(p PlayerID, commander CardID, n int) {
 
 func (g *damagePort) IsCommander(id ObjectID) bool          { return g.objects.isCommander(id) }
 func (g *damagePort) Card(id ObjectID) CardID               { return g.objects.byID[id].card }
-func (g *damagePort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].counters }
+func (g *damagePort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].Counters }
 func (g *damagePort) MarkDamage(id ObjectID, n int)         { g.objects.markDamage(id, n) }
 func (g *damagePort) MarkDeathtouched(id ObjectID)          { g.objects.markDeathtouched(id) }
 
 func (g *damagePort) Keywords(id ObjectID) model.KeywordSet {
-	return (*Game)(g).characteristics(id).keywords
+	return (*Game)(g).characteristics(id).Keywords
 }
 func (g *damagePort) Toxic(id ObjectID) int           { return (*Game)(g).totalToxic(id) }
 func (g *damagePort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
-func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).types }
+func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
 func (g *damagePort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
 
 func (g *damagePort) GiveCounters(putter, p PlayerID, c model.Counters) {
@@ -287,12 +288,12 @@ func (g *settlingPort) EndSimultaneous()   { g.eventBatch.end((*batchPort)(g)) }
 func (g *settlingPort) Changed()     { g.layers.Changed() }
 func (g *settlingPort) BatchCloses() { (*Game)(g).endAt(batchCloses()) }
 
-func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layerInput)(g)).control }
+func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layerInput)(g)).Control }
 func (g *settlingPort) RecomputeControl(what string) {
 	g.layers.RecomputeControl((*layerInput)(g), what)
 }
 
-func (g *settlingPort) BattlefieldLayers() []layeredRow {
+func (g *settlingPort) BattlefieldLayers() []layers.Row {
 	return g.layers.BattlefieldLayers((*layerInput)(g))
 }
 
@@ -307,7 +308,7 @@ func (g *settlingPort) PhasedOutController(id ObjectID) PlayerID {
 
 func (g *settlingPort) IsPermanent(id ObjectID) bool       { return g.objects.permanent(id) != nil }
 func (g *settlingPort) IsPhasedOut(id ObjectID) bool       { return g.objects.isPhasedOut(id) }
-func (g *settlingPort) RawController(id ObjectID) PlayerID { return g.objects.byID[id].controller }
+func (g *settlingPort) RawController(id ObjectID) PlayerID { return g.objects.byID[id].Controller }
 func (g *settlingPort) SetEnteredTurn(id ObjectID, turn int) {
 	g.objects.setEnteredTurn(id, turn)
 }
@@ -323,11 +324,11 @@ func (g *settlingPort) RecomputesControlChanges() bool {
 
 func (g *settlingPort) KnowTogether(ids []ObjectID) { (*Game)(g).knowTogether(ids) }
 func (g *settlingPort) Exile(id ObjectID) {
-	(*Game)(g).move(zoneMove{id: id, enters: objectState{zone: zoneExile}})
+	(*Game)(g).move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})
 }
 
 func (g *settlingPort) ExilePhasedOut(id ObjectID) {
-	(*Game)(g).move(zoneMove{id: id, enters: objectState{zone: zoneExile}, ofPhasedOut: true})
+	(*Game)(g).move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}, ofPhasedOut: true})
 }
 
 // preventByShield and preventNone are damage's limits on a prevention effect as a replacement process, which is still given the game, asks them:
@@ -340,26 +341,26 @@ func preventNone(_ *Game, _ *replacementOf[model.ProposedDamage], before, after 
 	return damage{}.preventsNothing(before, after)
 }
 
-// layerInput is the game as its layers ask it ([layerGame]).
+// layerInput is the game as its layers ask it.
 type layerInput Game
 
-func (g *layerInput) Battlefield() []ObjectID         { return g.objects.battlefield }
-func (g *layerInput) PhasedOut() []ObjectID           { return g.objects.phasedOut }
-func (g *layerInput) Object(id ObjectID) *layerObject { return &g.objects.byID[id].layerObject }
-func (g *layerInput) Owner(id ObjectID) PlayerID      { return g.objects.owner(id) }
-func (g *layerInput) EffectCount() int                { return len(g.effects) }
-func (g *layerInput) Effect(i int) *layeredPart       { return &g.effects[i].layeredPart }
-func (g *layerInput) InGame(p PlayerID) bool          { return g.players.InGame(p) }
-func (g *layerInput) Checks() (int, func(err error))  { return g.checks.RecomputeEvery, g.checks.Report }
+func (g *layerInput) Battlefield() []ObjectID           { return g.objects.battlefield }
+func (g *layerInput) PhasedOut() []ObjectID             { return g.objects.phasedOut }
+func (g *layerInput) Object(id ObjectID) *layers.Object { return &g.objects.byID[id].Object }
+func (g *layerInput) Owner(id ObjectID) PlayerID        { return g.objects.owner(id) }
+func (g *layerInput) EffectCount() int                  { return len(g.effects) }
+func (g *layerInput) Effect(i int) *layers.Effect       { return &g.effects[i].Effect }
+func (g *layerInput) InGame(p PlayerID) bool            { return g.players.InGame(p) }
+func (g *layerInput) Checks() (int, func(err error))    { return g.checks.RecomputeEvery, g.checks.Report }
 
-func (g *layerInput) ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object {
+func (g *layerInput) ObjectIn(id ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object {
 	return g.objects.objectIn(id, c, st)
 }
 
-func (g *layerInput) Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *characteristics, st objectState) bool {
+func (g *layerInput) Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *layers.Characteristics, st layers.ObjectState) bool {
 	return g.objects.indicates(filter, v, id, c, st)
 }
 
-func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layeredRow) model.View {
+func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layers.Row) model.View {
 	return (*Game)(g).viewOfTable(v, source, you, table)
 }

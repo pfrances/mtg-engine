@@ -249,6 +249,16 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/turn$
+        # The layers read the abilities of an object, which are the compiled card's.
+        "layers mechanic":
+          files:
+            - "${base-path}/engine/internal/layers/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/layers$
         # What the engine and the mechanics share of a choice, under the same terms as a mechanic.
         "choosing":
           files:

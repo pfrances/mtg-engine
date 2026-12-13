@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -61,7 +62,7 @@ func batchChanges() map[string]func(g *Game) {
 		"what is no creature leaving, then every effect ending": func(g *Game) {
 			for _, id := range slices.Clone(g.objects.battlefield) {
 				if g.objects.permanent(id) != nil && !g.isCreature(id) {
-					g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+					g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 				}
 			}
 			endEveryEffect(g)
@@ -271,7 +272,7 @@ func afterOnePass(g *Game) string {
 func killEveryCreature(g *Game) {
 	for _, id := range slices.Clone(g.objects.battlefield) {
 		if g.objects.permanent(id) != nil && g.isCreature(id) {
-			g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+			g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 		}
 	}
 }

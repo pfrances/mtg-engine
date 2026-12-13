@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"mtg-engine/engine/internal/layers"
+)
 
 // Settling is what the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes:
 // effects that end (611.2b), control that changed (302.6, 506.4) and what a player who left controls (800.4c).
@@ -26,7 +30,7 @@ type settlingEffects interface {
 type settlingControl interface {
 	ControlChanged() bool // whether an effect changes the control of anything
 	RecomputeControl(what string)
-	BattlefieldLayers() []layeredRow // read only
+	BattlefieldLayers() []layers.Row // read only
 	GivenWhilePhasedOut(id ObjectID) (PlayerID, bool)
 }
 
@@ -178,8 +182,8 @@ func (s *settling) noteControlChanges(g settlingNoting) {
 	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
 	if control {
 		for _, r := range g.BattlefieldLayers() {
-			if r.st.controller != g.RawController(r.id) {
-				now = append(now, controlled{r.id, r.st.controller})
+			if r.State.Controller != g.RawController(r.ID) {
+				now = append(now, controlled{r.ID, r.State.Controller})
 			}
 		}
 	}

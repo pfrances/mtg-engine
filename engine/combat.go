@@ -61,7 +61,7 @@ func (g *Game) removeWhatStoppedBeing() {
 		if !g.isCreature(a.Attacker) {
 			g.combat.removeFromCombat(a.Attacker)
 		}
-		if a.Planeswalker != 0 && g.objects.permanent(a.Planeswalker) != nil && !g.characteristics(a.Planeswalker).types.Has(CardTypePlaneswalker) {
+		if a.Planeswalker != 0 && g.objects.permanent(a.Planeswalker) != nil && !g.characteristics(a.Planeswalker).Types.Has(CardTypePlaneswalker) {
 			g.combat.removeAttacked(a.Planeswalker)
 		}
 	}
@@ -148,7 +148,7 @@ func (a Attack) recipient() model.Recipient {
 
 // isPlaneswalkerOf reports whether the object is a planeswalker on the battlefield that player p controls.
 func (g *Game) isPlaneswalkerOf(p PlayerID, id ObjectID) bool {
-	return g.permanentControlledBy(p, id) != nil && g.characteristics(id).types.Has(CardTypePlaneswalker)
+	return g.permanentControlledBy(p, id) != nil && g.characteristics(id).Types.Has(CardTypePlaneswalker)
 }
 
 // attacked returns what the attack is on, as an option to assign combat damage to (510.1b, 702.19b): the player, or the planeswalker while it is still on the battlefield under its controller's
@@ -369,7 +369,7 @@ func (g *Game) dealCombatDamage() {
 		}
 		if !slices.ContainsFunc(g.combat.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
 			if to, ok := g.attacked(a); ok {
-				dealt = append(dealt, damageTo(a.Attacker, g.characteristics(a.Attacker).power, to)) // 510.1b: no damage if it isn't attacking anything
+				dealt = append(dealt, damageTo(a.Attacker, g.characteristics(a.Attacker).Power, to)) // 510.1b: no damage if it isn't attacking anything
 			}
 			continue
 		}
@@ -379,7 +379,7 @@ func (g *Game) dealCombatDamage() {
 		if !g.blocking(b) || !g.assignsCombatDamage(b.Blocker) {
 			continue // 506.4, 510.1d: a blocker that left the battlefield assigns no damage
 		}
-		dealt = append(dealt, model.ProposedDamage{Source: b.Blocker, Amount: g.characteristics(b.Blocker).power, To: model.RecipientObject(b.Attacker), Combat: true}) // 510.1d: it blocks exactly one creature
+		dealt = append(dealt, model.ProposedDamage{Source: b.Blocker, Amount: g.characteristics(b.Blocker).Power, To: model.RecipientObject(b.Attacker), Combat: true}) // 510.1d: it blocks exactly one creature
 	}
 	if g.combat.damageStep == DamageStepFirstStrike {
 		g.combat.struckFirst = slices.DeleteFunc(g.creaturesInCombat(), func(id ObjectID) bool { return !g.assignsCombatDamage(id) })
@@ -435,7 +435,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 			blockers = append(blockers, b.Blocker)
 		}
 	}
-	power := g.characteristics(a.Attacker).power
+	power := g.characteristics(a.Attacker).Power
 	switch {
 	case len(blockers) == 0 && g.hasKeyword(a.Attacker, KeywordTrample):
 		if to, ok := g.attacked(a); ok {
@@ -466,7 +466,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 // and 1 from a source with deathtouch if any is left (702.2c, 702.19b). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
 // but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
 func (g *Game) lethalDamage(source, id ObjectID) int {
-	lethal := max(g.characteristics(id).toughness-g.objects.byID[id].damage, 0)
+	lethal := max(g.characteristics(id).Toughness-g.objects.byID[id].damage, 0)
 	if lethal > 0 && g.hasKeyword(source, KeywordDeathtouch) {
 		return 1
 	}

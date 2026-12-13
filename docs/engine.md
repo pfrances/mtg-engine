@@ -4,7 +4,7 @@
 
 A mechanic lives in one of three slots; generic code (`object`, `zoneMove`, function parameters, cache keys) stays the same for every mechanic.
 
-- **The object state** (`objectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `object`, outside the state.
+- **The object state** (`layers.ObjectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `object`, outside the state.
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
 - **The card's data**: carries the mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 
@@ -24,9 +24,9 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 
 ## Packages
 
-`engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` imports it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
+`engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
-`engine/internal/` holds the mechanics moved out of `engine`, a package each (`players`, `turn`). Each imports only `model`, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. A mechanic declares what it asks as unexported interfaces with exported methods, which `engine`'s ports implement.
+`engine/internal/` holds the mechanics moved out of `engine`, a package each (`layers`, `players`, `turn`). Each imports only `model`, and `layers` `internal/cardtext` too, whose abilities an object has, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. A mechanic declares what it asks as unexported interfaces with exported methods, which `engine`'s ports implement.
 
 `engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`) and what reads or builds one without the game. It too imports only `model`, and `engine` aliases its types in its public API.
 

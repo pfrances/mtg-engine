@@ -83,7 +83,7 @@ func (DefaultChooser) proliferate(g *Game, c Choice) []int {
 			}
 			continue
 		}
-		counters := g.objects.byID[o.Object].counters
+		counters := g.objects.byID[o.Object].Counters
 		plus, minus := counters.Of(CounterKindPlusOnePlusOne) > 0, counters.Of(CounterKindMinusOneMinusOne) > 0
 		if mine := g.controller(o.Object) == c.Player; (mine && plus && !minus) || (!mine && minus && !plus) {
 			chosen = append(chosen, i)

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -11,7 +12,7 @@ func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 	if _, ok := g.objects.cards[o.card].entry.Form(model.FormBackFace); !ok {
 		return model.FormNormal, false
 	}
-	switch o.form {
+	switch o.Form {
 	case model.FormNormal:
 		return model.FormBackFace, true
 	case model.FormBackFace:
@@ -26,7 +27,7 @@ func (g *Game) otherFace(id ObjectID) (face model.Form, ok bool) {
 // with the new timestamp the permanent receives (613.7g).
 func (g *Game) setFace(id ObjectID, face model.Form) {
 	defer g.changingLayers()()
-	g.objects.byID[id].form = face
+	g.objects.byID[id].Form = face
 	g.restamp(id)
 }
 
@@ -40,7 +41,7 @@ func (g *Game) transform(id ObjectID) bool {
 	if !ok {
 		return false
 	}
-	if t := faceIn(g.objects.cards[g.objects.byID[id].card].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := layers.FaceIn(g.objects.cards[g.objects.byID[id].card].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return false
 	}
 	g.beginSimultaneous() // it transforms and the event is recorded as one

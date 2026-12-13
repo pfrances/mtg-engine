@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -43,7 +44,7 @@ func (g *Game) putInOrder(ordered []ObjectID, bottom bool) []model.LeftZone {
 	}
 	ms := make([]zoneMove, len(ordered))
 	for i, id := range ordered {
-		ms[i] = zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: bottom}
+		ms[i] = zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}, bottom: bottom}
 	}
 	return g.moveAll(ms)
 }

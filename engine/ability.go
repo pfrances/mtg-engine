@@ -7,18 +7,6 @@ import (
 	"mtg-engine/model"
 )
 
-// staticsIn returns the static abilities an object with the characteristics has that function in the zone (113.6, 604.2).
-func staticsIn(c *characteristics, z zone) iter.Seq2[*cardtext.Held, *cardtext.StaticDef] {
-	return func(yield func(*cardtext.Held, *cardtext.StaticDef) bool) {
-		for i := range c.abilities {
-			h := &c.abilities[i]
-			if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(z) && !yield(h, s) {
-				return
-			}
-		}
-	}
-}
-
 // staticInForce is a static ability in force (604.2) and the permanent that has it, whose controller its "you" is (109.5), granted or not (113.7).
 type staticInForce struct {
 	holder ObjectID
@@ -35,12 +23,12 @@ type permanentInForce struct {
 
 // permanentsInForce returns the permanents on the battlefield in the order they entered, each with what it has once the layers are applied: the one walk over them that what has
 // abilities in force reads, the static abilities and the keyword abilities alike (604.2, 113.3d). The characteristics are the table's rows while a permanent has a static ability that applies
-// in a layer or an effect adds or removes abilities (see [layerState.Characteristics]), and are each read alone otherwise.
+// in a layer or an effect adds or removes abilities (see [layers.Layers.Characteristics]), and are each read alone otherwise.
 func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 	return func(yield func(permanentInForce) bool) {
-		if sum := g.layers.Summary((*layerInput)(g)); sum.layered.Has(zoneBattlefield) || sum.abilities {
+		if sum := g.layers.Summary((*layerInput)(g)); sum.Layered.Has(zoneBattlefield) || sum.Abilities {
 			for _, r := range g.layers.BattlefieldLayers((*layerInput)(g)) {
-				if !yield(permanentInForce{id: r.id, abilities: r.c.abilities, keywords: r.c.keywords}) {
+				if !yield(permanentInForce{id: r.ID, abilities: r.Characteristics.Abilities, keywords: r.Characteristics.Keywords}) {
 					return
 				}
 			}
@@ -48,7 +36,7 @@ func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 		}
 		for _, id := range g.objects.battlefield {
 			c := g.characteristics(id)
-			if !yield(permanentInForce{id: id, abilities: c.abilities, keywords: c.keywords}) {
+			if !yield(permanentInForce{id: id, abilities: c.Abilities, keywords: c.Keywords}) {
 				return
 			}
 		}

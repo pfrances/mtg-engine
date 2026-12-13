@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -39,7 +40,7 @@ func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.Cas
 		ref:  ruleRef{origin: originInstruction, source: r.object},
 		view: r.g.viewValue(r.source, r.you),
 		mod: model.CastPermission{
-			From: r.g.objects.byID[id].zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
+			From: r.g.objects.byID[id].Zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
 }
@@ -117,7 +118,7 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 	ms := make([]zoneMove, len(ids))
 	for i, id := range ids {
-		ms[i] = zoneMove{id: id, enters: objectState{zone: zoneLibrary}, bottom: true}
+		ms[i] = zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}, bottom: true}
 	}
 	return r.g.moveAll(ms)
 }

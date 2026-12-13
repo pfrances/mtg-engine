@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
 
@@ -39,25 +40,25 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 	}
 	g.beginSimultaneous()
 	for _, id := range g.Permanents(1)[:3] {
-		g.move(zoneMove{id: id, enters: objectState{zone: zoneGraveyard}})
+		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	g.move(zoneMove{id: hosts[0], enters: objectState{zone: zoneGraveyard}})
-	clone.move(zoneMove{id: hosts[1], enters: objectState{zone: zoneGraveyard}})
+	g.move(zoneMove{id: hosts[0], enters: layers.ObjectState{Zone: zoneGraveyard}})
+	clone.move(zoneMove{id: hosts[1], enters: layers.ObjectState{Zone: zoneGraveyard}})
 	g.endSimultaneous()
 	clone.endSimultaneous()
 
-	if got := g.objects.byID[auras[0]].attachedTo; got != 0 {
+	if got := g.objects.byID[auras[0]].AttachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := g.objects.byID[auras[1]].attachedTo; got != hosts[1] {
+	if got := g.objects.byID[auras[1]].AttachedTo; got != hosts[1] {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left in the clone is attached to %d, want %d: the clone's host leaving was seen by the original", got, hosts[1])
 	}
-	if got := clone.objects.byID[auras[1]].attachedTo; got != 0 {
+	if got := clone.objects.byID[auras[1]].AttachedTo; got != 0 {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := clone.objects.byID[auras[0]].attachedTo; got != hosts[0] {
+	if got := clone.objects.byID[auras[0]].AttachedTo; got != hosts[0] {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left in the original is attached to %d, want %d: the original's host leaving was seen by the clone", got, hosts[0])
 	}
 }
@@ -290,12 +291,12 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"engine.Game.waiting":      "the choice waited for, which nothing changes",
 	"engine.eventBatch.before": "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([Game.beforeEvent])",
 	// The game's derived data, from the layers.
-	"engine.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([derived])",
+	"layers.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([layers.Layers])",
 	// The cards' data, and what their abilities and resolutions made of it.
 	"engine.card.entry":                      "the card's entry in the catalog, or the one a token was created with, which nothing changes",
-	"engine.layerObject.entry":               "the entry of the object's card, as engine.card.entry",
-	"engine.objectState.becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
-	"engine.objectState.copiedFace":          "the face the permanent copied as it entered, made then ([Game.copiedFace])",
+	"layers.Object.Entry":                    "the entry of the object's card, as engine.card.entry",
+	"layers.ObjectState.Becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
+	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([Game.copiedFace])",
 	"engine.object.ability":                  "what an ability on the stack is, read-only ([object])",
 	"engine.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
 	"engine.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",
@@ -306,14 +307,14 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"engine.castRecord.paid":                 "chosen as the spell was cast, read-only then ([castRecord])",
 	"engine.castRecord.replacements":         "of the permission the spell was cast through, read-only then ([castRecord])",
 	"engine.spellCast.spell":                 "what the spell was as it became cast",
-	"engine.layeredPart.objects":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
-	"engine.layeredPart.parts":               "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"layers.Effect.Objects":                  "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"layers.Effect.Parts":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	// What changes replaces.
-	"engine.layerObject.lastKnown":     "nothing changes it once it is taken ([object])",
-	"engine.layerObject.keywordStamps": "a change replaces the slice ([Game.Clone])",
-	"model.Counters.s":                 "a change returns a new value ([model.Counters])",
+	"layers.Object.LastKnown":     "nothing changes it once it is taken ([object])",
+	"layers.Object.KeywordStamps": "a change replaces the slice ([Game.Clone])",
+	"model.Counters.s":            "a change returns a new value ([model.Counters])",
 }
 
 // cloningChooser makes each choice as [DefaultChooser] does, once it has compared the game with a clone of it, as the game is then.

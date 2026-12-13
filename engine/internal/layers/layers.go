@@ -1,0 +1,365 @@
+// Package layers computes the characteristics and controller of the objects of a game in layers (613), and keeps the order of timestamps they apply in (613.7)
+// and what it deduced of the game. It asks the game for what it reads of it through the interfaces it declares.
+package layers
+
+import (
+	"slices"
+
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// Layers is the layers of a game (613): what they keep of it, which is the clock of the timestamp order (613.7) and what was deduced of the game for a
+// generation of it, and the algorithm that computes characteristics. What they read of the game, they ask it through a [game]; the writer of anything
+// a card's view may read tells them ([Layers.Changed]).
+type Layers struct {
+	// clock is the last timestamp given ([Layers.Tick]).
+	clock cardtext.Timestamp
+	// derived is what the layers deduce of what they read, for the generation it was deduced at.
+	derived derived
+}
+
+// reads counts, from the game's start, the reads of each cache and fast path of the layers the game's checks sample (engine's Checks.RecomputeEvery): the table of the battlefield and the summary
+// read from their caches ([Layers.BattlefieldLayers], [Layers.Summary]), the characteristics computed alone ([Layers.CharacteristicsIn]), and a permanent's
+// controller read without the layers ([Layers.Controller]).
+type reads struct {
+	tables, summaries, alone, controllers int
+}
+
+// derived is what the layers deduce of what they read of the game, each part at a generation of it: a part deduced at another generation is stale.
+// It is a value: a clone of the game copies it, and deduces nothing again until something changes. What it points at is never modified once deduced,
+// so a clone shares it, and a table computed while another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
+// None of it is what the game has come to: the fingerprint leaves it out.
+type derived struct {
+	// generation counts the changes to what the layers read of the battlefield ([Layers.Changed]).
+	generation int
+	// layersAt is the generation plus one at which layers, the table of the battlefield, was computed ([Layers.BattlefieldLayers]); 0 before the first.
+	layersAt int
+	layers   []Row
+	// summaryAt is the generation plus one at which summary was deduced ([Layers.Summary]); 0 before the first.
+	summaryAt int
+	summary   Summary
+	// reads counts the reads from the caches above, and of the fast paths, that the game's checks sample.
+	// A clone copies it, so that it checks the reads its original would.
+	reads reads
+}
+
+// Summary tells, for a generation, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
+// Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
+// is counted as what it is now, and nothing keeps a count by hand.
+type Summary struct {
+	// Layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield may affect,
+	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
+	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Layers.CharacteristicsIn]): only what applies to an object
+	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; the game's checks compare it with the table.
+	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine (in ./sim since #248) -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
+	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
+	Layered model.ZoneSet
+	// Control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
+	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Layers.Controller] reads no layer.
+	Control bool
+	// Abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
+	// while neither does nor Layered has the battlefield, each permanent has the static abilities of the face it has up (the engine's staticsInForce).
+	Abilities bool
+	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
+	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for (the engine's possibleSources).
+	GrantedTriggers model.EventKinds
+}
+
+// Tick returns a new timestamp, later than every one given before: the one clock of the game. An object receives one as it enters a zone (613.7d)
+// and a new one as it becomes attached (613.7e) or transforms (613.7g), and will as it turns face up or face down (613.7f) once face-down exists (#125);
+// a counter as it is put on an object (613.7c); a continuous effect as a resolution creates it (613.7b).
+func (l *Layers) Tick() cardtext.Timestamp {
+	l.clock++
+	return l.clock
+}
+
+// Fingerprint writes what the layers keep of the game that the fingerprint tells: the clock. What they deduced is no part of what the game has come to.
+func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
+
+// Changed starts a new generation: something the layers read of the battlefield has changed, so its table and its summary must be computed again.
+func (l *Layers) Changed() { l.derived.generation++ }
+
+// Characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
+// modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Layers.applyLayers].
+// An object that has ceased to exist keeps the ones it last had (608.2h).
+//
+// A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield
+// has one that applies in a layer to an object in the zone of this one ([Summary].Layered), the characteristics are computed with those of the whole battlefield, in one table (613.1), which
+// [Layers.BattlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
+// the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
+func (l *Layers) Characteristics(g game, id model.ObjectID) (c Characteristics) {
+	o := g.Object(id)
+	if o.IsAbility {
+		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
+		return Characteristics{Name: l.Characteristics(g, o.Source).Name}
+	}
+	if o.LastKnown != nil {
+		return *o.LastKnown
+	}
+	l.compute(g, id, o, o.ObjectState, &c)
+	return c
+}
+
+// CharacteristicsIn returns the characteristics the object has in the state, in layers: its own, or those it would have in another (613.1):
+// as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
+// The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
+// and its keyword counters ([Layers.layeredEffects]), and those of the static abilities it has in that zone ([Layers.addStatics]).
+func (l *Layers) CharacteristicsIn(g game, id model.ObjectID, st ObjectState) (c Characteristics) {
+	l.compute(g, id, g.Object(id), st, &c)
+	return c
+}
+
+// compute is [Layers.CharacteristicsIn] of the object o, which has the ID, written into c. The struct is large: returned through one more frame than the reads of
+// the game passed it through, it was copied once more at each read, and BenchmarkCharacteristics took 19% longer than before the layers were a type, against 6% as it is
+// (the least of 40 runs of go test ./engine -run '^$' -bench '^BenchmarkCharacteristics$' -cpu 1 -benchtime 20ms each, interleaved).
+func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c *Characteristics) {
+	if l.computedAlone(g, o, st) {
+		*c = o.printed(st.Form)
+		table := [1]Row{{ID: id, State: st, Characteristics: c}}
+		l.applyResolutionLayers(g, table[:])
+		if l.sampled(g, &l.derived.reads.alone) {
+			l.recomputeAlone(g, id, st, *c)
+		}
+		return
+	}
+	if o.Zone == model.ZoneBattlefield && !o.Gone && st == o.ObjectState {
+		*c = *RowOf(l.BattlefieldLayers(g), id).Characteristics
+		return
+	}
+	*c = *RowOf(l.TableIn(g, id, st), id).Characteristics
+}
+
+// Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent applies in a layer
+// in its zone ([Summary].Layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
+func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
+	return l.computedAlone(g, g.Object(id), st)
+}
+
+// computedAlone is [Layers.Alone] of the object o.
+func (l *Layers) computedAlone(g summaryGame, o *Object, st ObjectState) bool {
+	return !l.Summary(g).Layered.Has(st.Zone) && !o.copiable(st.Form).LayeredIn.Has(st.Zone) && st.Becomes == nil && st.CopiedFace == nil && len(o.KeywordStamps) == 0
+}
+
+// HasKeyword reports whether the object has the keyword ability (702).
+func (l *Layers) HasKeyword(g game, id model.ObjectID, k model.Keyword) bool {
+	return l.Characteristics(g, id).Keywords.Has(k)
+}
+
+// Controller returns the player who controls the object (108.4), the only way the engine reads it.
+// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
+func (l *Layers) Controller(g game, id model.ObjectID) model.PlayerID {
+	o := g.Object(id)
+	if o.Zone != model.ZoneBattlefield || o.Gone {
+		return o.Controller // raw on purpose: this is where the raw controller is read for everything but a permanent under a control effect
+	}
+	if !l.Summary(g).Control {
+		if l.sampled(g, &l.derived.reads.controllers) {
+			l.RecomputeControl(g, "the controller read without the layers")
+		}
+		return o.Controller // raw on purpose, as above
+	}
+	return RowOf(l.BattlefieldLayers(g), id).State.Controller
+}
+
+// ControllerIn returns who controls the object put into the zone: the player given on the battlefield or the stack (108.4, 110.2), its owner elsewhere (108.4a, 400.3).
+func (l *Layers) ControllerIn(g board, id model.ObjectID, z model.Zone, controller model.PlayerID) model.PlayerID {
+	if z != model.ZoneBattlefield && z != model.ZoneStack {
+		return g.Owner(id)
+	}
+	return controller
+}
+
+// GivenWhilePhasedOut returns the player the control effects still in force give the phased-out permanent to, as layer 2 would once it phases in (613.1b, 613.7):
+// that of the latest of a resolution's that hasn't ended, which may end while the permanent is phased out (702.26f), and the static ability of what phased out with it
+// attached to it (702.26g), as Control Magic's, which gives it to the controller of the Aura. It reports false if none is in force. The permanent keeps its entry
+// in the engine's controlledByEffects, under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
+// it entered the battlefield under, which it has been controlled by, as far as its history goes, since the effect ended.
+// A phased-out Aura's control effect has its printed static ability's stamp: no catalog card grants an Aura one.
+func (l *Layers) GivenWhilePhasedOut(g interface {
+	board
+	resolutions
+}, id model.ObjectID) (by model.PlayerID, ok bool) {
+	var latest Stamp
+	give := func(s Stamp, p model.PlayerID) {
+		if !ok || s.Compare(latest) > 0 {
+			latest, by, ok = s, p, true
+		}
+	}
+	for i := range g.EffectCount() {
+		if e := g.Effect(i); e.Parts.In(cardtext.LayerControl) && slices.Contains(e.Objects, id) {
+			give(EffectStamp(e.Timestamp), e.You)
+		}
+	}
+	for _, a := range g.PhasedOut() {
+		if o := g.Object(a); o.AttachedTo == id && o.faceUp().Controls {
+			give(StaticStamp(o.Timestamp, 0, false), l.PhasedOutController(g, a))
+		}
+	}
+	return by, ok
+}
+
+// PhasedOutController returns the player the phased-out permanent phases in under, who controls it, as phasing changes no control (702.26d): the one the control effects
+// in force now give it to ([Layers.GivenWhilePhasedOut]), or else the player it entered the battlefield under. It reads the effects as they are, not as the game last settled:
+// an effect may end in the batch that reads it, as a player leaves (800.4a), and the controller of a phased-out Aura that gives it is read the same way.
+func (l *Layers) PhasedOutController(g interface {
+	board
+	resolutions
+}, id model.ObjectID) model.PlayerID {
+	if by, ok := l.GivenWhilePhasedOut(g, id); ok {
+		return by
+	}
+	return g.Object(id).Controller
+}
+
+// Summary returns the summary of the generation ([Summary]), deduced once for each generation ([Layers.Changed]).
+// What it reads changes only where the table of [Layers.BattlefieldLayers] does; the game's checks compare each summary read from the cache with the one deduced again.
+func (l *Layers) Summary(g summaryGame) Summary {
+	d := &l.derived
+	if d.summaryAt == d.generation+1 {
+		if l.sampled(g, &d.reads.summaries) {
+			l.recomputeSummary(g, d.summary)
+		}
+		return d.summary
+	}
+	s := l.summarize(g)
+	d.summary, d.summaryAt = s, d.generation+1
+	return s
+}
+
+// summarize deduces the summary of the game as it is.
+func (l *Layers) summarize(g interface {
+	board
+	resolutions
+}) Summary {
+	var s Summary
+	for i := range g.EffectCount() {
+		p := &g.Effect(i).Parts
+		if p.GrantsStatics {
+			s.Layered = model.EveryZone
+		}
+		s.Control = s.Control || p.In(cardtext.LayerControl)
+		s.Abilities = s.Abilities || p.Loses || p.Grants
+		s.GrantedTriggers |= p.GrantsTriggers
+	}
+	for _, id := range g.Battlefield() {
+		o := g.Object(id)
+		f := o.faceUp()
+		s.Layered |= f.LayeredReach
+		s.Control = s.Control || f.Controls
+		s.GrantedTriggers |= f.GrantsTriggers
+		if p := o.Becomes; p != nil {
+			s.Abilities = s.Abilities || p.Loses || p.Grants
+			s.GrantedTriggers |= p.GrantsTriggers
+		}
+	}
+	return s
+}
+
+// BattlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
+// (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
+//
+// It is computed once for each generation, that is until something the layers read of the battlefield changes ([Layers.Changed]):
+// what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
+// them so far (TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn), which a table finished for the battlefield no longer shows.
+// The cache pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), per op:
+// BenchmarkCharacteristicsUnderDressDownAfterAChange, whose 120 reads follow a permanent tapped, went from ~745 µs, 1,702,155 B and 610 allocs
+// to ~9.6 µs, 14,080 B and 7 allocs, computing one table instead of 120; BenchmarkActionsUnderDressDown, from ~2,110 µs, 4,555,710 B and 3,265 allocs
+// to ~331 µs, 626,654 B and 1,373 allocs; BenchmarkCastSpellUnderDressDown, from ~572 µs, 1,197,963 B and 778 allocs to ~66 µs, 145,985 B and 208.
+func (l *Layers) BattlefieldLayers(g game) []Row {
+	d := &l.derived
+	if d.layersAt == d.generation+1 {
+		if l.sampled(g, &d.reads.tables) {
+			l.recomputeTable(g, d.layers)
+		}
+		return d.layers
+	}
+	rows := l.Table(g, nil)
+	d.layers, d.layersAt = rows, d.generation+1
+	return rows
+}
+
+// OwnState returns the state the object is in.
+func (l *Layers) OwnState(g board, id model.ObjectID) ObjectState { return g.Object(id).ObjectState }
+
+// TableIn returns the table of the characteristics of the permanents on the battlefield, then of the object id in the state, with the layers applied (613.1),
+// computed afresh.
+func (l *Layers) TableIn(g tableGame, id model.ObjectID, st ObjectState) []Row {
+	return l.tableWith(g, []model.ObjectID{id}, func(o model.ObjectID) ObjectState {
+		if o == id {
+			return st
+		}
+		return l.OwnState(g, o)
+	})
+}
+
+// Table returns the table of the characteristics of the permanents on the battlefield and the other objects, each in the state it is in, with the layers applied (613.1),
+// computed afresh.
+func (l *Layers) Table(g tableGame, others []model.ObjectID) []Row {
+	return l.tableWith(g, others, func(id model.ObjectID) ObjectState { return l.OwnState(g, id) })
+}
+
+// tableWith is [Layers.Table] with each object in the state stateOf gives it.
+func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(model.ObjectID) ObjectState) []Row {
+	ids := slices.Clone(g.Battlefield())
+	for _, id := range others {
+		if !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	table := make([]Row, len(ids))
+	cs := make([]Characteristics, len(ids))
+	for i, id := range ids {
+		st := stateOf(id)
+		cs[i] = g.Object(id).printed(st.Form)
+		table[i] = Row{ID: id, State: st, Characteristics: &cs[i]}
+	}
+	l.applyLayers(g, table)
+	return table
+}
+
+// Copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
+// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
+// What reads the abilities of an object reads these, which the other layers don't change (613.1f).
+func (l *Layers) Copiable(g board, id model.ObjectID, form model.Form) *cardtext.Face {
+	return g.Object(id).copiable(form)
+}
+
+// copiable is [Layers.Copiable] of the object.
+func (o *Object) copiable(form model.Form) *cardtext.Face {
+	if o.CopiedFace != nil && form == o.Form {
+		return o.CopiedFace
+	}
+	return FaceIn(o.Entry, form)
+}
+
+// FaceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
+// on the stack or the battlefield, reads this, not its card's front face.
+func (l *Layers) FaceUp(g board, id model.ObjectID) *cardtext.Face {
+	return g.Object(id).faceUp()
+}
+
+// faceUp is [Layers.FaceUp] of the object.
+func (o *Object) faceUp() *cardtext.Face { return o.copiable(o.Form) }
+
+// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
+func (o *Object) printed(form model.Form) Characteristics {
+	return ValuesAs(FaceIn(o.Entry, form), mvRuleIn(o.Entry, form))
+}
+
+// FaceIn returns the face the card of the entry has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
+func FaceIn(e *cardtext.Entry, form model.Form) *cardtext.Face {
+	if f, ok := e.Form(form); ok {
+		return f.Face
+	}
+	return &e.Face
+}
+
+// mvRuleIn returns how the mana value of the card of the entry is calculated in the form: its front face is the one a nonmodal double-faced card's back face
+// has the mana value of (202.3b).
+func mvRuleIn(e *cardtext.Entry, form model.Form) MVRule {
+	if form == model.FormBackFace && e.Layout.BackFaceTransformedOnly() {
+		return MVFront // 712.6b, 712.6d
+	}
+	return MVOwn
+}

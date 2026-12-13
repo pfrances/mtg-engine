@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -43,8 +44,8 @@ func (c *Checks) checking() bool { return c.Replay || c.Cards || c.RecomputeEver
 // errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it ([Game.changingLayers]).
 var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
 
-// errRecomputed is what [Checks.Report] is told when a read from a cache or a fast path differs from what is computed again.
-var errRecomputed = errors.New("a cache or fast path differs from what is computed again")
+// errRecomputed is what [Checks.Report] is told when a read from a cache or a fast path differs from what is computed again: the layers' sentinel, which theirs wrap too.
+var errRecomputed = layers.ErrRecomputed
 
 // checkAct has the game's report told, as an act ends, if the game is unsettled, then, if the game replays, does the acts of the journal again, with the answers given,
 // and has it told if they come to another game, to another choice waited for, or to the last act refused.
@@ -131,7 +132,7 @@ type unanswering struct{}
 
 func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
 
-// sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which count theirs ([reads]):
+// sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving ([Game.knowTogether]);
 //   - the control changes not looked for ([Game.noteControlChanges]), and the permanents left out of the search for what triggers ([Game.possibleSources]).
 //
@@ -140,7 +141,7 @@ type sampleCounts struct {
 	together, controlChanges, sources int
 }
 
-// recomputes counts a read in n, one of the counts of [reads], and reports whether [Checks.RecomputeEvery] samples it.
+// recomputes counts a read in n, one of the counts of [sampleCounts], and reports whether [Checks.RecomputeEvery] samples it.
 func (g *Game) recomputes(n *int) bool {
 	every := g.checks.RecomputeEvery
 	if every < 1 {
@@ -152,9 +153,9 @@ func (g *Game) recomputes(n *int) bool {
 
 // recomputeTogether compares the characteristics of the object read from the table it shares with the others leaving together with its row of the table computed for it alone:
 // a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
-func (g *Game) recomputeTogether(id ObjectID, together characteristics) {
-	if r := rowOf(g.layers.TableIn((*layerInput)(g), id, g.layers.OwnState((*layerInput)(g), id)), id); !sameCharacteristics(together, *r.c) {
-		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.c.name, together, *r.c))
+func (g *Game) recomputeTogether(id ObjectID, together layers.Characteristics) {
+	if r := layers.RowOf(g.layers.TableIn((*layerInput)(g), id, g.layers.OwnState((*layerInput)(g), id)), id); !layers.SameCharacteristics(together, *r.Characteristics) {
+		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.Characteristics.Name, together, *r.Characteristics))
 	}
 }
 
@@ -163,45 +164,14 @@ func (g *Game) recomputeTogether(id ObjectID, together characteristics) {
 // that grants a triggered ability the catalog doesn't count ([cardtext.Face].GrantsTriggers) leaves a permanent out.
 func (g *Game) recomputeSources(b *batch, sources []possibleSource) {
 	for _, r := range g.layers.Table((*layerInput)(g), nil) {
-		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.id }) {
+		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.ID }) {
 			continue
 		}
-		for _, h := range r.c.abilities {
+		for _, h := range r.Characteristics.Abilities {
 			if a, ok := h.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(zoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
-				g.checks.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", errRecomputed, r.id, r.c.name))
+				g.checks.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", errRecomputed, r.ID, r.Characteristics.Name))
 				return
 			}
 		}
 	}
-}
-
-// listedKeywords returns the keywords each instance of which is an ability of its own ([model.Keyword.Listed]), rebuilt from Listed, as model's own set is unexported.
-func listedKeywords() KeywordSet {
-	var s KeywordSet
-	for k := range Keyword(64) {
-		if k.Listed() {
-			s |= model.NewKeywordSet(k)
-		}
-	}
-	return s
-}
-
-// abilitiesKeywords returns the keywords the object's abilities are: those its index of keywords holds a listed keyword for, and only those.
-func abilitiesKeywords(c *characteristics) KeywordSet {
-	var s KeywordSet
-	for _, h := range c.abilities {
-		s |= cardtext.KeywordsOf(h.Def)
-	}
-	return s
-}
-
-// sameCharacteristics reports whether two objects have the same characteristics: the same abilities, by what they do and which instance each is, which a layer that grants one
-// gives the same in every table, and their enchant abilities the same filter, a [cardtext.Face]'s or a layered effect's, or none.
-// Every field of them is compared, the copiable values too, those of a face or of a copy effect, and the rule of the mana value.
-func sameCharacteristics(a, b characteristics) bool {
-	return slices.Equal(a.abilities, b.abilities) && slices.Equal(slices.Collect(a.subtypes.All), slices.Collect(b.subtypes.All)) &&
-		a.values == b.values && a.mv == b.mv &&
-		a.name == b.name && a.cost == b.cost && a.supertypes == b.supertypes && a.types == b.types && a.keywords == b.keywords &&
-		a.restrictions == b.restrictions && a.power == b.power && a.toughness == b.toughness && a.colorIndicator == b.colorIndicator &&
-		a.enchant == b.enchant
 }
