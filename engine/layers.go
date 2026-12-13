@@ -71,6 +71,21 @@ type layerChecks interface {
 	Checks() (every int, report func(err error))
 }
 
+// layerSummary is what deducing and keeping the summary of a game asks.
+type layerSummary interface {
+	layerBoard
+	layerEffects
+	layerChecks
+}
+
+// layerTable is what computing a table asks.
+type layerTable interface {
+	layerBoard
+	layerEffects
+	layerSeats
+	layerViews
+}
+
 // layerGame is what the layers read of a game (613.1).
 type layerGame interface {
 	layerBoard
@@ -133,7 +148,7 @@ func (l *layerState) characteristicsIn(g layerGame, id ObjectID, st objectState)
 
 // alone reports whether the object's characteristics in the state are computed alone ([layerState.characteristicsIn]): no static ability of a permanent applies in a layer
 // in its zone ([summary].layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
-func (l *layerState) alone(g layerGame, id ObjectID, st objectState) bool {
+func (l *layerState) alone(g layerSummary, id ObjectID, st objectState) bool {
 	return !l.summary(g).layered.Has(st.zone) && !l.copiable(g, id, st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && len(g.Object(id).keywordStamps) == 0
 }
 
@@ -210,7 +225,7 @@ func (l *layerState) phasedOutController(g interface {
 
 // summary returns the summary of the generation ([summary]), deduced once for each generation ([layerState.changed]).
 // What it reads changes only where the table of [layerState.battlefieldLayers] does; [Checks.RecomputeEvery] compares each summary read from the cache with the one deduced again.
-func (l *layerState) summary(g layerGame) summary {
+func (l *layerState) summary(g layerSummary) summary {
 	d := &l.derived
 	if d.summaryAt == d.generation+1 {
 		if l.sampled(g, &d.reads.summaries) {
@@ -279,7 +294,7 @@ func (l *layerState) ownState(g layerBoard, id ObjectID) objectState { return g.
 
 // tableIn returns the table of the characteristics of the permanents on the battlefield, then of the object id in the state, with the layers applied (613.1),
 // computed afresh.
-func (l *layerState) tableIn(g layerGame, id ObjectID, st objectState) []layeredRow {
+func (l *layerState) tableIn(g layerTable, id ObjectID, st objectState) []layeredRow {
 	return l.table(g, []ObjectID{id}, func(o ObjectID) objectState {
 		if o == id {
 			return st
@@ -290,7 +305,7 @@ func (l *layerState) tableIn(g layerGame, id ObjectID, st objectState) []layered
 
 // table returns the table of the characteristics of the permanents on the battlefield and the other objects, each in the state stateOf gives it,
 // with the layers applied (613.1).
-func (l *layerState) table(g layerGame, others []ObjectID, stateOf func(ObjectID) objectState) []layeredRow {
+func (l *layerState) table(g layerTable, others []ObjectID, stateOf func(ObjectID) objectState) []layeredRow {
 	ids := slices.Clone(g.Battlefield())
 	for _, id := range others {
 		if !slices.Contains(ids, id) {
@@ -325,6 +340,12 @@ func (l *layerState) faceUp(g layerBoard, id ObjectID) *cardtext.Face {
 	return l.copiable(g, id, g.Object(id).form)
 }
 
+// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
+func (l *layerState) printed(g layerBoard, id ObjectID, form model.Form) characteristics {
+	e := g.Entry(id)
+	return valuesAs(faceIn(e, form), mvRuleIn(e, form))
+}
+
 // faceIn returns the face the card of the entry has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
 func faceIn(e *cardtext.Entry, form model.Form) *cardtext.Face {
 	if f, ok := e.Form(form); ok {
@@ -342,17 +363,11 @@ func mvRuleIn(e *cardtext.Entry, form model.Form) mvRule {
 	return mvOwn
 }
 
-// printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
-func (l *layerState) printed(g layerBoard, id ObjectID, form model.Form) characteristics {
-	e := g.Entry(id)
-	return valuesAs(faceIn(e, form), mvRuleIn(e, form))
-}
-
 // applyLayers modifies the characteristics of the objects, each row of the table one object's, from those printed on their cards (613.1):
 // it applies every layer in order, each to the whole table before the next one does, and in layer 7c, counters (613.4c).
 // The effects of a layer are those of resolutions, and those of the static abilities each object of the table has in its zone (604.2, 113.6), which are generated
 // once layer 1 has given it the abilities it copies (613.2); see [layerState.applyLayer].
-func (l *layerState) applyLayers(g layerGame, table []layeredRow) {
+func (l *layerState) applyLayers(g layerTable, table []layeredRow) {
 	effects := l.layeredEffects(g, table)
 	l.applyLayer(g, cardtext.LayerCopy, table, &effects)
 	effects = l.addStatics(g, table, effects, nil)
@@ -745,7 +760,7 @@ func (l *layerState) recomputeTable(g layerGame, cached []layeredRow) {
 }
 
 // recomputeSummary compares the summary of the generation, read from its cache, with the summary deduced again: the same changes that would leave the table stale leave it stale too.
-func (l *layerState) recomputeSummary(g layerGame, cached summary) {
+func (l *layerState) recomputeSummary(g layerSummary, cached summary) {
 	if fresh := l.summarize(g); cached != fresh {
 		_, report := g.Checks()
 		report(fmt.Errorf("%w: the summary is %+v, want %+v", errRecomputed, cached, fresh))
