@@ -29,10 +29,10 @@ func TestChecksAreEachGamesOwn(t *testing.T) {
 			var told reports
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.recompute, Report: told.add})
 			bears := g.Permanents(0)[0]
-			g.battlefieldLayers()
+			g.layers.BattlefieldLayers((*layerInput)(g))
 			g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
-			power := rowOf(g.battlefieldLayers(), bears).c.power
+			power := rowOf(g.layers.BattlefieldLayers((*layerInput)(g)), bears).c.power
 			if got := told.count(errRecomputed) > 0; got != tt.want {
 				t.Errorf("with RecomputeEvery %d, told of the stale table: %t (%v), want %t", tt.recompute, got, told.all(), tt.want)
 			}
@@ -63,9 +63,9 @@ func TestChecksSampleOneReadInEvery(t *testing.T) {
 			var told reports
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.every, Report: told.add})
 			bears := g.Permanents(0)[0]
-			g.battlefieldLayers()
-			g.derived.reads = reads{}                                                                                // the sample counts from here
-			g.battlefieldLayers()                                                                                    // a read of the cache as it is right: the first of the sample
+			g.layers.BattlefieldLayers((*layerInput)(g))
+			g.layers.derived.reads = reads{}                                                                         // the sample counts from here
+			g.layers.BattlefieldLayers((*layerInput)(g))                                                             // a read of the cache as it is right: the first of the sample
 			g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 			clone := g.Clone()
 
@@ -107,8 +107,8 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 		}
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	g.battlefieldLayers()
-	g.derived.reads = reads{}
+	g.layers.BattlefieldLayers((*layerInput)(g))
+	g.layers.derived.reads = reads{}
 	g.objects.byID[bears].counters = g.objects.byID[bears].counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
 	if got := staleRead(g, &told); got != 0 {
@@ -120,7 +120,7 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 func staleRead(g *Game, told *reports) int {
 	before := told.count(errRecomputed)
 	for n := 1; n <= 10; n++ {
-		g.battlefieldLayers()
+		g.layers.BattlefieldLayers((*layerInput)(g))
 		if told.count(errRecomputed) > before {
 			return n
 		}
@@ -135,11 +135,11 @@ func TestChecksCompareTheCachedSummary(t *testing.T) {
 
 	var told reports
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
-	g.summary()
-	g.derived.summary.control = !g.derived.summary.control
+	g.layers.Summary((*layerInput)(g))
+	g.layers.derived.summary.control = !g.layers.derived.summary.control
 	told.reset()
 
-	g.summary()
+	g.layers.Summary((*layerInput)(g))
 	if !told.recomputed() {
 		t.Errorf("reading a stale summary told %v, want it told as recomputed, and nothing else", told.all())
 	}
@@ -154,8 +154,8 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 	var told reports
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	teferi := PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
-	g.faceUp(teferi).LayeredReach = model.NewZoneSet(zoneBattlefield)
-	g.derived.generation++ // the summary is deduced again with the face as it is now
+	g.layers.FaceUp((*layerInput)(g), teferi).LayeredReach = model.NewZoneSet(zoneBattlefield)
+	g.layers.derived.generation++ // the summary is deduced again with the face as it is now
 	bears := PutInHand(g, 0, "Grizzly Bears")[0]
 	told.reset()
 
@@ -182,7 +182,8 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	static := forged.Abilities[0].(model.Static)
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	g.objects.cards[g.objects.byID[biotransference].card].entry = cardtext.Compile(model.Permanent(forged))
+	entry, o := cardtext.Compile(model.Permanent(forged)), &g.objects.byID[biotransference]
+	g.objects.cards[o.card].entry, o.entry = entry, entry
 	SetLife(g, 1, 0)
 	told.reset()
 

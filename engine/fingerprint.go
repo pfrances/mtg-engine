@@ -53,7 +53,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.num(g.simultaneousDepth)
 	w.num(g.triggerings)
 	w.num(g.effectsMade)
-	w.num(int(g.clock))
+	g.layers.Fingerprint((*mechanicWriter)(&w))
 	w.flag(g.resolving)
 	w.flag(g.unsettled)
 	for _, kinds := range g.triggerKinds {

@@ -160,7 +160,7 @@ func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
 	g.players.AddCounters(p, kind, n)
 }
 
-func (g *countersPort) Tick() cardtext.Timestamp { return (*Game)(g).tick() }
+func (g *countersPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *countersPort) LayersChanged()           { (*Game)(g).layersChanged() }
 
 func (g *countersPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
@@ -285,19 +285,18 @@ type layerInput Game
 func (g *layerInput) Battlefield() []ObjectID         { return g.objects.battlefield }
 func (g *layerInput) PhasedOut() []ObjectID           { return g.objects.phasedOut }
 func (g *layerInput) Object(id ObjectID) *layerObject { return &g.objects.byID[id].layerObject }
-func (g *layerInput) IsAbility(id ObjectID) bool      { return g.objects.isAbility(id) }
 func (g *layerInput) Owner(id ObjectID) PlayerID      { return g.objects.owner(id) }
 func (g *layerInput) EffectCount() int                { return len(g.effects) }
 func (g *layerInput) Effect(i int) *layeredPart       { return &g.effects[i].layeredPart }
 func (g *layerInput) InGame(p PlayerID) bool          { return g.players.InGame(p) }
 func (g *layerInput) Checks() (int, func(err error))  { return g.checks.RecomputeEvery, g.checks.Report }
 
-func (g *layerInput) Entry(id ObjectID) *cardtext.Entry {
-	return g.objects.cards[g.objects.byID[id].card].entry
+func (g *layerInput) ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object {
+	return g.objects.objectIn(id, c, st)
 }
 
-func (g *layerInput) ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object {
-	return g.objects.objectIn(id, *c, st)
+func (g *layerInput) Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *characteristics, st objectState) bool {
+	return g.objects.indicates(filter, v, id, c, st)
 }
 
 func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layeredRow) model.View {

@@ -30,7 +30,8 @@ type objectTable struct {
 
 // newObjectTable returns the table of a game of n players that has no card yet.
 func newObjectTable(n int) objectTable {
-	return objectTable{cards: []card{{entry: &cardtext.Entry{}}}, byID: make([]object, 1), byOwner: make([]ownedZones, n)}
+	none := &cardtext.Entry{}
+	return objectTable{cards: []card{{entry: none}}, byID: []object{{entry: none}}, byOwner: make([]ownedZones, n)}
 }
 
 // copyInto returns a copy of the table, in the memory of the one given where it is large enough.
@@ -64,6 +65,7 @@ func (t *objectTable) addCard(c card) CardID {
 
 // add adds the new object to the table, on top of the list of its zone, and returns its ID. A token being created is in no zone ([zoneNone]), so in no list.
 func (t *objectTable) add(o object) ObjectID {
+	o.entry, o.isAbility = t.cards[o.card].entry, o.ability != nil
 	t.byID = append(t.byID, o)
 	id := ObjectID(len(t.byID) - 1)
 	if list := t.zoneList(o.zone, t.owner(id)); list != nil {
@@ -131,7 +133,7 @@ func (t *objectTable) known(id ObjectID) bool { return id > 0 && int(id) < len(t
 
 // objectIn returns the object as a card sees it, with those characteristics, in the state it is, or would be, in: its zone, its controller, and its form,
 // the face that's up of a double-faced card (712.6b-e). Its mana value is calculated as c.mv says: the back face of a nonmodal one has that of its front face (202.3b), a copy of it 0.
-func (t *objectTable) objectIn(id ObjectID, c characteristics, st objectState) model.Object {
+func (t *objectTable) objectIn(id ObjectID, c *characteristics, st objectState) model.Object {
 	o := &t.byID[id]
 	obj := model.Object{
 		Name: c.name, ManaCost: c.cost, Supertypes: c.supertypes, Types: c.types, Subtypes: c.subtypes,
@@ -148,6 +150,11 @@ func (t *objectTable) objectIn(id ObjectID, c characteristics, st objectState) m
 	case mvOwn:
 	}
 	return obj
+}
+
+// indicates reports whether the filter matches the object as a card sees it, with those characteristics, in the state ([objectTable.objectIn]).
+func (t *objectTable) indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *characteristics, st objectState) bool {
+	return filter(v, t.objectIn(id, c, st))
 }
 
 // kind returns what the object is (109.1), or last was.

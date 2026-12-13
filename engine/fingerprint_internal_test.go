@@ -24,9 +24,9 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "layerState format players turn over winner objects combat -counters -damage events simultaneousDepth before leftHosts " +
+	"engine.Game": "format players turn over winner objects layers combat -counters -damage events simultaneousDepth before leftHosts " +
 		"pending delayed triggerKinds triggerings -catalog effects designations effectsMade unsettled controlledByEffects " +
-		"castThisTurn -chooser pcg -rng -driver -checks waiting resolving",
+		"castThisTurn -chooser pcg -rng -driver -checks -sampled waiting resolving",
 	"engine.layerState":          "clock -derived",
 	"turn.Turn":                  "active priority passes step number",
 	"engine.objectTable":         "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
@@ -57,7 +57,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.List[string]":         "elems",
 	"engine.object": "layerObject castRecord card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
 		"stayedOutOfCommandZone enteredTurn turnedOver sourceTurnedOver phased",
-	"engine.layerObject":     "objectState source gone lastKnown timestamp keywordStamps counters attachedTo",
+	"engine.layerObject":     "objectState -entry -isAbility source gone lastKnown timestamp keywordStamps counters attachedTo",
 	"engine.phasedOutStatus": "under inUntapStepOf indirectly",
 	"engine.objectState":     "zone form controller becomes copiedFace",
 	"engine.controlled":      "id by",

@@ -131,15 +131,13 @@ type unanswering struct{}
 
 func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
 
-// reads counts, from the game's start, the reads of each cache and fast path [Checks.RecomputeEvery] samples:
-//   - the table of the battlefield and the summary read from their caches ([Game.battlefieldLayers], [Game.summary]).
-//   - the characteristics computed alone ([Game.characteristicsIn]) or read together with others leaving ([Game.knowTogether]).
-//   - what is decided on the summary alone: a permanent's controller read without the layers ([Game.controller]), the control changes not looked for
-//     ([Game.noteControlChanges]), and the permanents left out of the search for what triggers ([Game.possibleSources]).
-type reads struct {
-	tables, summaries, alone, together int
-
-	controllers, controlChanges, sources int
+// sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which count theirs ([reads]):
+//   - the characteristics read together with others leaving ([Game.knowTogether]);
+//   - the control changes not looked for ([Game.noteControlChanges]), and the permanents left out of the search for what triggers ([Game.possibleSources]).
+//
+// A clone copies it, so that it checks the reads its original would.
+type sampleCounts struct {
+	together, controlChanges, sources int
 }
 
 // recomputes counts a read in n, one of the counts of [reads], and reports whether [Checks.RecomputeEvery] samples it.
@@ -152,59 +150,11 @@ func (g *Game) recomputes(n *int) bool {
 	return *n%every == 0
 }
 
-// recomputeTable compares the table of the battlefield read from the cache with the table computed again: a change to the game that the cache
-// isn't told of ([Game.layersChanged]), or a static ability's filter that reads what the cache doesn't follow, leaves them different.
-func (g *Game) recomputeTable(cached []layeredRow) {
-	fresh := g.table(nil, g.ownState)
-	if len(fresh) != len(cached) {
-		g.checks.Report(fmt.Errorf("%w: the cached battlefield has %d rows, want %d", errRecomputed, len(cached), len(fresh)))
-		return
-	}
-	listed := listedKeywords()
-	for i, r := range fresh {
-		if c := cached[i]; c.id != r.id || c.st.controller != r.st.controller || !sameCharacteristics(*c.c, *r.c) {
-			g.checks.Report(fmt.Errorf("%w: the cached characteristics of object %d (%s) are %+v, want %+v", errRecomputed, r.id, r.c.name, *c.c, *r.c))
-			return
-		}
-		if listed, want := r.c.keywords&listed, abilitiesKeywords(r.c); listed != want {
-			g.checks.Report(fmt.Errorf("%w: the keywords of object %d (%s) index %b of its abilities' keywords, want %b", errRecomputed, r.id, r.c.name, listed, want))
-			return
-		}
-	}
-}
-
-// recomputeSummary compares the summary of the generation, read from its cache, with the summary deduced again: the same changes that would leave the table stale leave it stale too.
-func (g *Game) recomputeSummary(cached summary) {
-	if fresh := g.summarize(); cached != fresh {
-		g.checks.Report(fmt.Errorf("%w: the summary is %+v, want %+v", errRecomputed, cached, fresh))
-	}
-}
-
-// recomputeAlone compares the characteristics of the object computed alone in the state with its row of the table computed with the whole battlefield (613.1):
-// a static ability of a permanent that reaches the object's zone, which the summary doesn't count ([cardtext.Face].LayeredReach), leaves them different.
-func (g *Game) recomputeAlone(id ObjectID, st objectState, alone characteristics) {
-	if r := rowOf(g.tableIn(id, st), id); !sameCharacteristics(alone, *r.c) {
-		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) computed alone in zone %v are %+v, want %+v", errRecomputed, id, r.c.name, st.zone, alone, *r.c))
-	}
-}
-
 // recomputeTogether compares the characteristics of the object read from the table it shares with the others leaving together with its row of the table computed for it alone:
 // a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
 func (g *Game) recomputeTogether(id ObjectID, together characteristics) {
-	if r := rowOf(g.tableIn(id, g.ownState(id)), id); !sameCharacteristics(together, *r.c) {
+	if r := rowOf(g.layers.TableIn((*layerInput)(g), id, g.layers.OwnState((*layerInput)(g), id)), id); !sameCharacteristics(together, *r.c) {
 		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.c.name, together, *r.c))
-	}
-}
-
-// recomputeControl compares the controller of each permanent, while the summary says no continuous effect changes one ([summary].control), with the controller layer 2
-// makes it (613.1b): a static ability that gives control the catalog doesn't count ([cardtext.Face].Controls) leaves them different. [Game.controller] reads the former,
-// and [Game.noteControlChanges] doesn't look for what came under another's control (302.6, 506.4); what is said names which of the two is told.
-func (g *Game) recomputeControl(what string) {
-	for _, r := range g.table(nil, g.ownState) {
-		if raw := g.objects.byID[r.id].controller; r.st.controller != raw {
-			g.checks.Report(fmt.Errorf("%w: %s: object %d (%s) is controlled by player %d with no control effect counted, want player %d", errRecomputed, what, r.id, r.c.name, raw, r.st.controller))
-			return
-		}
 	}
 }
 
@@ -212,7 +162,7 @@ func (g *Game) recomputeControl(what string) {
 // counts an ability on the batch's kinds of events, with every permanent that has one functioning on the battlefield, as the layers give them (603.2, 613.1f): a static ability
 // that grants a triggered ability the catalog doesn't count ([cardtext.Face].GrantsTriggers) leaves a permanent out.
 func (g *Game) recomputeSources(b *batch, sources []possibleSource) {
-	for _, r := range g.table(nil, g.ownState) {
+	for _, r := range g.layers.Table((*layerInput)(g), nil) {
 		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.id }) {
 			continue
 		}
