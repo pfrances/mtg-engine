@@ -241,6 +241,14 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/players$
+        "turn mechanic":
+          files:
+            - "${base-path}/engine/internal/turn/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/turn$
         # The simulation is a consumer of the engine, which the engine's tests don't depend on: docs/engine.md#packages.
         "simulation importers":
           files:

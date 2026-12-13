@@ -1,15 +1,16 @@
-package engine
+// Package turn keeps the structure of a turn and who has priority in it (117, 500-514): the order of the steps, what each begins with (703.4) and when a player receives priority.
+// It asks the game for each act that is another's, through the interfaces it declares.
+package turn
 
-// The turn is the structure of a turn and who has priority in it (117, 500-514): it keeps the order of the steps, what each begins with (703.4) and when a player receives priority,
-// and asks the game for each act that is another's, through the interfaces below.
+import "mtg-engine/model"
 
 // seats is what the turn asks of the players' places at the table (102.1, 800.4).
 type seats interface {
-	Count() PlayerID
-	InGame(p PlayerID) bool
+	Count() model.PlayerID
+	InGame(p model.PlayerID) bool
 	InGameCount() int
-	SeatAfter(p PlayerID) PlayerID
-	NextInGame(p PlayerID) PlayerID
+	SeatAfter(p model.PlayerID) model.PlayerID
+	NextInGame(p model.PlayerID) model.PlayerID
 }
 
 // gameEnd is whether the game is over (104.1).
@@ -47,8 +48,8 @@ type priorityCheck interface {
 
 // stepStart is what a step beginning asks, besides its turn-based actions.
 type stepStart interface {
-	HasAttackers() bool                // 508.8
-	StepBegan(s Step, active PlayerID) // 603.2
+	HasAttackers() bool                            // 508.8
+	StepBegan(s model.Step, active model.PlayerID) // 603.2
 }
 
 // stepEnding is what a step ending does (500.5, 511.3).
@@ -64,20 +65,20 @@ type damageSteps interface {
 
 // turnOpening is what a turn beginning asks of the rest of the game, about its active player and those whose turns don't begin (800.4k).
 type turnOpening interface {
-	LayersChanged()                       // a view lists the players from the active one
-	ResetLandsPlayed(p PlayerID)          // 305.2
-	ResetSpellsCast()                     // 601.2i
-	TurnWouldHaveBegun(p PlayerID)        // 800.4m
-	PhaseInAfterLeft(left, next PlayerID) // 702.26n
-	TurnBegins(p PlayerID)                // 611.2a
+	LayersChanged()                             // a view lists the players from the active one
+	ResetLandsPlayed(p model.PlayerID)          // 305.2
+	ResetSpellsCast()                           // 601.2i
+	TurnWouldHaveBegun(p model.PlayerID)        // 800.4m
+	PhaseInAfterLeft(left, next model.PlayerID) // 702.26n
+	TurnBegins(p model.PlayerID)                // 611.2a
 }
 
 // untapAndDraw are the turn-based actions of the untap and draw steps (703.4).
 type untapAndDraw interface {
-	TurnBegan(p PlayerID, turn int) // 302.6
-	PhaseInUnder(p PlayerID)        // 502.1
-	Untap(p PlayerID)               // 502.3
-	Draw(p PlayerID)                // 504.1
+	TurnBegan(p model.PlayerID, turn int) // 302.6
+	PhaseInUnder(p model.PlayerID)        // 502.1
+	Untap(p model.PlayerID)               // 502.3
+	Draw(p model.PlayerID)                // 504.1
 }
 
 // combatActs are the turn-based actions of the combat phase (703.4).
@@ -90,10 +91,10 @@ type combatActs interface {
 
 // cleanupActs are the turn-based actions of the cleanup step (703.4).
 type cleanupActs interface {
-	DiscardToHandSize(p PlayerID) // 514.1
+	DiscardToHandSize(p model.PlayerID) // 514.1
 	BeginSimultaneous()
-	RemoveDamage()                     // 514.2
-	Cleanup(active PlayerID, turn int) // 514.2
+	RemoveDamage()                           // 514.2
+	Cleanup(active model.PlayerID, turn int) // 514.2
 	EndSimultaneous()
 }
 
@@ -125,29 +126,32 @@ type turnGame interface {
 	damageSteps
 }
 
-// turnWriter is what the turn writes its state in, for the game's fingerprint.
-type turnWriter interface{ Num(n int) }
+// fingerprintWriter is what the turn writes its state in, for the game's fingerprint.
+type fingerprintWriter interface{ Num(n int) }
 
-// turnState is the turn under way.
-type turnState struct {
-	active   PlayerID
-	priority PlayerID
+// Turn is the turn under way.
+type Turn struct {
+	active   model.PlayerID
+	priority model.PlayerID
 	passes   int // consecutive passes since the last action
-	step     Step
+	step     model.Step
 	number   int // the turn's, the first one being 1
 }
 
+// New returns the turn of a new game, numbered 1 and at no step yet.
+func New() Turn { return Turn{number: 1} }
+
 // Number returns the number of the turn under way.
-func (t *turnState) Number() int { return t.number }
+func (t *Turn) Number() int { return t.number }
 
 // Active returns the active player (102.1).
-func (t *turnState) Active() PlayerID { return t.active }
+func (t *Turn) Active() model.PlayerID { return t.active }
 
 // Step returns the step under way (500.1).
-func (t *turnState) Step() Step { return t.step }
+func (t *Turn) Step() model.Step { return t.step }
 
 // Fingerprint writes the turn under way for the game's fingerprint.
-func (t *turnState) Fingerprint(w turnWriter) {
+func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(int(t.active))
 	w.Num(int(t.priority))
 	w.Num(t.passes)
@@ -155,16 +159,16 @@ func (t *turnState) Fingerprint(w turnWriter) {
 	w.Num(t.number)
 }
 
-// StartAt has the turn be the one a start states, at its step ([NewGameAt]).
-func (t *turnState) StartAt(turn int, active PlayerID, s Step) {
+// StartAt has the turn be the one a start states, at its step, as a game begun at a start does.
+func (t *Turn) StartAt(turn int, active model.PlayerID, s model.Step) {
 	t.number, t.active, t.step = turn, active, s
 }
 
 // StepBack numbers the turn as the one before it, so that the next one to begin takes its number, as it does in place of a turn that doesn't begin (800.4k).
-func (t *turnState) StepBack() { t.number-- }
+func (t *Turn) StepBack() { t.number-- }
 
 // PriorityPlayer reports the player who has priority; ok is false when nobody does.
-func (t *turnState) PriorityPlayer(g priorityStatus) (p PlayerID, ok bool) {
+func (t *Turn) PriorityPlayer(g priorityStatus) (p model.PlayerID, ok bool) {
 	if g.Over() || g.Waiting() || g.Declaring() {
 		return 0, false
 	}
@@ -172,19 +176,19 @@ func (t *turnState) PriorityPlayer(g priorityStatus) (p PlayerID, ok bool) {
 }
 
 // HasPriority reports whether player p has priority.
-func (t *turnState) HasPriority(g priorityStatus, p PlayerID) bool {
+func (t *Turn) HasPriority(g priorityStatus, p model.PlayerID) bool {
 	q, ok := t.PriorityPlayer(g)
 	return ok && q == p
 }
 
 // CanActAtSorcerySpeed reports whether it is a main phase of the player's turn and the stack is empty (117.1a, 305.1, 307.1).
-func (t *turnState) CanActAtSorcerySpeed(g stackZone, p PlayerID) bool {
+func (t *Turn) CanActAtSorcerySpeed(g stackZone, p model.PlayerID) bool {
 	return p == t.active && t.step.IsMain() && g.StackEmpty()
 }
 
 // PassPriority passes priority to the next player in turn order (117.3d); it does nothing when no player has priority.
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
-func (t *turnState) PassPriority(g turnGame) {
+func (t *Turn) PassPriority(g turnGame) {
 	if _, ok := t.PriorityPlayer(g); !ok {
 		return
 	}
@@ -199,29 +203,29 @@ func (t *turnState) PassPriority(g turnGame) {
 	}
 	t.stepEnds(g)
 	switch {
-	case t.step == StepCleanup:
-		t.BeginStep(g, StepCleanup) // 514.3a: another cleanup step
-	case t.step == StepCombatDamage && g.InFirstDamageStep():
-		t.BeginStep(g, StepCombatDamage) // 510.4: the second combat damage step
+	case t.step == model.StepCleanup:
+		t.BeginStep(g, model.StepCleanup) // 514.3a: another cleanup step
+	case t.step == model.StepCombatDamage && g.InFirstDamageStep():
+		t.BeginStep(g, model.StepCombatDamage) // 510.4: the second combat damage step
 	default:
 		t.BeginStep(g, t.step+1)
 	}
 }
 
 // BeginStep begins the step, or the next turn for a step past the cleanup step, performs its turn-based actions (703.4), then gives the active player priority if the step has any (117.3a).
-func (t *turnState) BeginStep(g stepGame, s Step) {
-	if s > StepCleanup {
+func (t *Turn) BeginStep(g stepGame, s model.Step) {
+	if s > model.StepCleanup {
 		t.beginTurn(g)
-		s = StepUntap
+		s = model.StepUntap
 	}
-	if s == StepDeclareBlockers && !g.HasAttackers() {
-		s = StepEndOfCombat // 508.8
+	if s == model.StepDeclareBlockers && !g.HasAttackers() {
+		s = model.StepEndOfCombat // 508.8
 	}
 	t.step = s
 	t.passes = 0
 	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
-	if s == StepDraw && g.Count() == 2 && t.number == 1 {
-		t.BeginStep(g, StepPrecombatMain)
+	if s == model.StepDraw && g.Count() == 2 && t.number == 1 {
+		t.BeginStep(g, model.StepPrecombatMain)
 		return
 	}
 	g.StepBegan(s, t.active)
@@ -231,7 +235,7 @@ func (t *turnState) BeginStep(g stepGame, s Step) {
 	}
 	// 502.4, 514.3: no player receives priority during the untap and cleanup steps; what happens during the untap step waits for the upkeep,
 	// but players receive priority during the cleanup step if state-based actions are performed or abilities trigger in it (514.3a).
-	if s == StepCleanup {
+	if s == model.StepCleanup {
 		acted, _ := g.BeforePriority()
 		switch {
 		case g.Over():
@@ -239,11 +243,11 @@ func (t *turnState) BeginStep(g stepGame, s Step) {
 			t.GivePriority(g, t.active)
 		default:
 			t.stepEnds(g)
-			t.BeginStep(g, StepCleanup+1)
+			t.BeginStep(g, model.StepCleanup+1)
 		}
 		return
 	}
-	if s == StepUntap {
+	if s == model.StepUntap {
 		t.stepEnds(g)
 		t.BeginStep(g, s+1)
 		return
@@ -253,7 +257,7 @@ func (t *turnState) BeginStep(g stepGame, s Step) {
 
 // beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects and designations that last until it begins end
 // (611.2a, 701.15a). The turns of the players who have left the game between the two don't begin, and what lasts until them ends where they would have (800.4m).
-func (t *turnState) beginTurn(g interface {
+func (t *Turn) beginTurn(g interface {
 	seats
 	turnOpening
 }) {
@@ -264,8 +268,7 @@ func (t *turnState) beginTurn(g interface {
 	t.number++
 	g.ResetLandsPlayed(t.active)
 	g.ResetSpellsCast()
-	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then
-	// ([Game.noteControlChanges]).
+	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.
 	// Every seat strictly between the two has left the game, as NextInGame skips those alone, and the turn of each would have begun there (800.4m).
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
 	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
@@ -277,41 +280,41 @@ func (t *turnState) beginTurn(g interface {
 }
 
 // turnBasedActions performs the turn-based actions of the step as it begins (703.4).
-func (t *turnState) turnBasedActions(g interface {
+func (t *Turn) turnBasedActions(g interface {
 	untapAndDraw
 	combatActs
 	cleanupActs
-}, s Step) {
+}, s model.Step) {
 	switch s {
-	case StepUntap:
+	case model.StepUntap:
 		g.TurnBegan(t.active, t.number) // the active player's most recent turn is now this one (302.6)
 		g.PhaseInUnder(t.active)        // 502.1
 		g.Untap(t.active)               // 502.3
-	case StepDraw:
+	case model.StepDraw:
 		g.Draw(t.active) // 504.1
-	case StepDeclareAttackers:
+	case model.StepDeclareAttackers:
 		g.BeginAttackDeclaration() // 508.1
-	case StepDeclareBlockers:
+	case model.StepDeclareBlockers:
 		g.BeginBlockDeclaration() // 509.1, 802.4
-	case StepCombatDamage:
+	case model.StepCombatDamage:
 		g.BeginDamageStep()  // 510.4
 		g.DealCombatDamage() // 510.1, 510.2
-	case StepCleanup:
+	case model.StepCleanup:
 		g.DiscardToHandSize(t.active) // 514.1
 		// 514.2: damage is removed and until-end-of-turn effects end at the same time, so no state-based action sees one without the other.
 		g.BeginSimultaneous()
 		g.RemoveDamage()
 		g.Cleanup(t.active, t.number)
 		g.EndSimultaneous()
-	case StepUpkeep, StepPrecombatMain, StepBeginningOfCombat, StepEndOfCombat, StepPostcombatMain, StepEnd:
+	case model.StepUpkeep, model.StepPrecombatMain, model.StepBeginningOfCombat, model.StepEndOfCombat, model.StepPostcombatMain, model.StepEnd:
 		// none the engine performs
 	}
 }
 
 // stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
-func (t *turnState) stepEnds(g stepEnding) {
+func (t *Turn) stepEnds(g stepEnding) {
 	g.EmptyPools()
-	if t.step == StepEndOfCombat {
+	if t.step == model.StepEndOfCombat {
 		g.EndCombat()
 	}
 }
@@ -319,7 +322,7 @@ func (t *turnState) stepEnds(g stepEnding) {
 // GivePriority gives priority to player p once what comes before it is done (117.5), or to the next player in turn order still in the game
 // if p has left it by then (800.4a, 800.4j). While a spell or ability resolves, no player receives priority, whatever its instructions have a player do (608.2g),
 // so it does nothing: what comes before priority, the state-based actions (704.4) and the triggered abilities (603.3), waits for the end of the resolution.
-func (t *turnState) GivePriority(g priorityGiving, p PlayerID) {
+func (t *Turn) GivePriority(g priorityGiving, p model.PlayerID) {
 	if g.Resolving() {
 		return
 	}
@@ -338,13 +341,13 @@ func (t *turnState) GivePriority(g priorityGiving, p PlayerID) {
 }
 
 // RetainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).
-func (t *turnState) RetainPriority(g priorityGiving) {
+func (t *Turn) RetainPriority(g priorityGiving) {
 	t.passes = 0
 	t.GivePriority(g, t.priority)
 }
 
 // AfterResolving gives the active player priority once a spell or ability has resolved (117.3b), the passes made before counting no longer (117.4).
-func (t *turnState) AfterResolving(g priorityGiving) {
+func (t *Turn) AfterResolving(g priorityGiving) {
 	t.passes = 0
 	t.GivePriority(g, t.active)
 }
