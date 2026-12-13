@@ -96,6 +96,12 @@ func rulesOf[T model.RulesMod](g *Game, effects []rulesEffect) []rule[T] {
 	return s
 }
 
+// rulesInForceOf returns the rules of the kind T in force, listing the effects in a buffer of its stack: for a question about one kind, asked through a port.
+func rulesInForceOf[T model.RulesMod](g *Game) []rule[T] {
+	var buf [32]rulesEffect
+	return rulesOf[T](g, g.rulesEffectsInto(buf[:0]))
+}
+
 // lazyObject is an object as a scope reads it (611.2c), built when a rule in force first has to be told whether the filter of its scope matches it:
 // a call that finds no such rule builds nothing. What a scope reads of the object before its filter, its ID and its zone, which no layer changes, needs no characteristics,
 // which off the battlefield may be computed with the whole battlefield's (see [layerState.CharacteristicsIn]).

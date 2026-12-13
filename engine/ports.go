@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -135,6 +136,147 @@ func (g *combatPort) CantBlockRules(effects []rulesEffect) []rule[model.CantBloc
 
 func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.MinimumBlockers] {
 	return rulesOf[model.MinimumBlockers]((*Game)(g), effects)
+}
+
+// countersPort is the game as its counters ask it.
+type countersPort Game
+
+func (g *countersPort) Battlefield() []ObjectID               { return g.objects.battlefield }
+func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].counters }
+func (g *countersPort) SetCounters(id ObjectID, kind CounterKind, n int) {
+	g.objects.setCounters(id, kind, n)
+}
+func (g *countersPort) StampKeywordCounters(id ObjectID, kind CounterKind, at cardtext.Timestamp) {
+	g.objects.stampCounters(id, kind, at)
+}
+func (g *countersPort) UnstampKeywordCounters(id ObjectID, kind CounterKind) {
+	g.objects.unstampCounters(id, kind)
+}
+
+func (g *countersPort) Count() PlayerID                    { return g.players.Count() }
+func (g *countersPort) InGame(p PlayerID) bool             { return g.players.InGame(p) }
+func (g *countersPort) Counters(p PlayerID) model.Counters { return g.players.Counters(p) }
+func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
+	g.players.AddCounters(p, kind, n)
+}
+
+func (g *countersPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
+func (g *countersPort) LayersChanged()           { (*Game)(g).layersChanged() }
+
+func (g *countersPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
+func (g *countersPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
+func (g *countersPort) Record(e model.Event) { (*Game)(g).record(e) }
+
+func (g *countersPort) Replacements(p model.ProposedCounters) []replacementOf[model.ProposedCounters] {
+	return replacementsOf((*Game)(g), p)
+}
+
+func (g *countersPort) Replace(r replacementProcess[model.ProposedCounters]) model.ProposedCounters {
+	return replace((*Game)(g), r)
+}
+
+func (g *countersPort) ReplaceAll(rs []replacementProcess[model.ProposedCounters]) {
+	replaceAll((*Game)(g), rs)
+}
+
+func (g *countersPort) ProliferateReplacements(p model.ProposedProliferate) []replacementOf[model.ProposedProliferate] {
+	return replacementsOf((*Game)(g), p)
+}
+
+func (g *countersPort) ReplaceProliferate(r replacementProcess[model.ProposedProliferate]) model.ProposedProliferate {
+	return replace((*Game)(g), r)
+}
+
+func (g *countersPort) CantGetCountersRules() []rule[model.CantGetCounters] {
+	return rulesInForceOf[model.CantGetCounters]((*Game)(g))
+}
+
+func (g *countersPort) CantHaveCountersPutRules() []rule[model.CantHaveCountersPut] {
+	return rulesInForceOf[model.CantHaveCountersPut]((*Game)(g))
+}
+
+func (g *countersPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
+func (g *countersPort) Choose(c Choice) []Option        { return (*Game)(g).choose(c) }
+
+// damagePort is the game as its damage asks it.
+type damagePort Game
+
+func (g *damagePort) HasLeft(p PlayerID) bool { return g.players.HasLeft(p) }
+func (g *damagePort) InGame(p PlayerID) bool  { return g.players.InGame(p) }
+func (g *damagePort) GainLife(p PlayerID, n int) {
+	g.players.GainLife((*playersPort)(g), p, n)
+}
+
+func (g *damagePort) LoseLife(p PlayerID, n int) {
+	g.players.LoseLife((*playersPort)(g), p, n)
+}
+
+func (g *damagePort) AddCommanderDamage(p PlayerID, commander CardID, n int) {
+	g.players.AddCommanderDamage(p, commander, n)
+}
+
+func (g *damagePort) IsCommander(id ObjectID) bool          { return g.objects.isCommander(id) }
+func (g *damagePort) Card(id ObjectID) CardID               { return g.objects.byID[id].card }
+func (g *damagePort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].counters }
+func (g *damagePort) MarkDamage(id ObjectID, n int)         { g.objects.markDamage(id, n) }
+func (g *damagePort) MarkDeathtouched(id ObjectID)          { g.objects.markDeathtouched(id) }
+
+func (g *damagePort) Keywords(id ObjectID) model.KeywordSet {
+	return (*Game)(g).characteristics(id).keywords
+}
+func (g *damagePort) Toxic(id ObjectID) int           { return (*Game)(g).totalToxic(id) }
+func (g *damagePort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).types }
+func (g *damagePort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
+
+func (g *damagePort) GiveCounters(putter, p PlayerID, c model.Counters) {
+	(*Game)(g).giveCounters(putter, p, c)
+}
+
+func (g *damagePort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
+	(*Game)(g).putCountersOn(putter, id, c)
+}
+
+func (g *damagePort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
+	(*Game)(g).removeCounters(id, kind, n)
+}
+
+func (g *damagePort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
+func (g *damagePort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
+func (g *damagePort) Record(e model.Event) { (*Game)(g).record(e) }
+
+func (g *damagePort) Replacements(d model.ProposedDamage) []replacementOf[model.ProposedDamage] {
+	return replacementsOf((*Game)(g), d)
+}
+
+func (g *damagePort) Preventing() damagePrevention        { return preventByShield }
+func (g *damagePort) PreventingNothing() damagePrevention { return preventNone }
+
+func (g *damagePort) ReplaceAll(rs []replacementProcess[model.ProposedDamage]) {
+	replaceAll((*Game)(g), rs)
+}
+
+func (g *damagePort) CantBePreventedRules() []rule[model.DamageCantBePrevented] {
+	return rulesInForceOf[model.DamageCantBePrevented]((*Game)(g))
+}
+
+func (g *damagePort) ChooseShielded(events []replacementProcess[model.ProposedDamage]) {
+	(*Game)(g).chooseShielded(events)
+}
+
+func (g *damagePort) ShieldLeft(from cardtext.EffectID) int { return (*Game)(g).shieldLeft(from) }
+func (g *damagePort) ReduceShield(from cardtext.EffectID, n int) {
+	(*Game)(g).reduceShieldOf(from, n)
+}
+
+// preventByShield and preventNone are damage's limits on a prevention effect as a replacement process, which is still given the game, asks them:
+// each asks the game through damage's port, and captures nothing, so that a damage event allocates none.
+func preventByShield(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	return damage{}.prevented((*damagePort)(g), x, before, after)
+}
+
+func preventNone(_ *Game, _ *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+	return damage{}.preventsNothing(before, after)
 }
 
 // layerInput is the game as its layers ask it ([layerGame]).

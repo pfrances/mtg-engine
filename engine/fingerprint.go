@@ -27,6 +27,8 @@ func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(g.fingerpri
 //
 // It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its replay driver (the journal, how it keeps itself, the act being done), the room it keeps for last known information,
 // how it is being played, and what the layers have computed of it, which they compute again from the rest.
+// Its counters mechanic holds nothing.
+// Nor does its damage mechanic.
 // A definition, a value made from a card's data or by its code that nothing changes once made, a face, an ability, a triggering, is written as its data,
 // with the numbers of modes and targets as the object it is of sees them; it leaves out:
 //   - code: what an effect does, a trigger condition, an "if" clause, a replacement effect, a filter's condition and which spells or lands a rule is about,

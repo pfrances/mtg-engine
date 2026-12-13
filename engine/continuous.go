@@ -336,3 +336,17 @@ func (g *Game) effectIndex(id cardtext.EffectID) (int, bool) {
 	k := slices.IndexFunc(g.effects, func(e effect) bool { return e.id == id })
 	return k, k >= 0
 }
+
+// shieldLeft returns what is left of the shield of the effect that has the id (615.7), 0 if it is no shield or has ended.
+func (g *Game) shieldLeft(id cardtext.EffectID) int {
+	if k, ok := g.effectIndex(id); ok {
+		return g.effects[k].shield
+	}
+	return 0
+}
+
+// reduceShieldOf is [Game.reduceShield] for the effect that has the id, which hasn't ended.
+func (g *Game) reduceShieldOf(id cardtext.EffectID, n int) {
+	k, _ := g.effectIndex(id)
+	g.reduceShield(k, n)
+}

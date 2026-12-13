@@ -46,6 +46,10 @@ type Game struct {
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layerState
 	combat combat
+	// counters keeps nothing: what it changes is the objects' or the players'.
+	counters counters
+	// damage keeps nothing either.
+	damage damage
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
 	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
 	events            []model.Event

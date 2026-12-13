@@ -194,6 +194,30 @@ func (t *objectTable) isAbility(id ObjectID) bool { return t.byID[id].ability !=
 // isCommander reports whether the object is its owner's commander (903.3).
 func (t *objectTable) isCommander(id ObjectID) bool { return t.cards[t.byID[id].card].commander }
 
+// setCounters has the object have n counters of the kind (122.1), none for n at 0 or less.
+func (t *objectTable) setCounters(id ObjectID, kind CounterKind, n int) {
+	o := &t.byID[id]
+	o.counters = o.counters.With(kind, n)
+}
+
+// stampCounters has the object's counters of the keyword kind receive the timestamp (613.7c).
+func (t *objectTable) stampCounters(id ObjectID, kind CounterKind, at cardtext.Timestamp) {
+	o := &t.byID[id]
+	o.keywordStamps = stamped(o.keywordStamps, counterStamp{kind, at})
+}
+
+// unstampCounters takes from the object the timestamp of its counters of the kind, of which none is left.
+func (t *objectTable) unstampCounters(id ObjectID, kind CounterKind) {
+	o := &t.byID[id]
+	o.keywordStamps = unstamped(o.keywordStamps, kind)
+}
+
+// markDamage marks n more damage on the permanent (120.3e).
+func (t *objectTable) markDamage(id ObjectID, n int) { t.permanent(id).damage += n }
+
+// markDeathtouched marks the permanent as dealt damage by a source with deathtouch (702.2b).
+func (t *objectTable) markDeathtouched(id ObjectID) { t.byID[id].deathtouched = true }
+
 // zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [listedByOwner]), the owner's.
 func (t *objectTable) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	own := &t.byOwner[owner]

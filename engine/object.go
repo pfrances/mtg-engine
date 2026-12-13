@@ -295,6 +295,12 @@ func (c *characteristics) totalToxic() int {
 	return total
 }
 
+// totalToxic returns the total toxic value of the object (702.164b).
+func (g *Game) totalToxic(id ObjectID) int {
+	c := g.characteristics(id)
+	return c.totalToxic()
+}
+
 // hexproofFrom reports whether an object with the characteristics has "hexproof from" a color among the colors (702.11d); its instances are redundant (702.11h).
 func (c *characteristics) hexproofFrom(colors model.Colors) bool {
 	if !c.keywords.Has(KeywordHexproofFrom) {
