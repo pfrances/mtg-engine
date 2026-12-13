@@ -264,7 +264,7 @@ func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 	addHeldRules(&in, &in.game, rules.Ref{Origin: rules.OriginRules}, &gameRules)
 	addOwn := func(form model.Form) {
 		own := &g.layers.Copiable((*layerInput)(g), id, form).Own
-		if len(own.Permissions)+len(own.Prohibitions)+len(own.AsThoughFlash)+len(own.PlayLands) > 0 { // a view is built only for a card that holds some
+		if holdsRules(own) { // a view is built only for a card that holds some
 			addHeldRules(&in, g.view(id, p), rules.Ref{Origin: rules.OriginOwn, Source: id, Form: form}, own) // its "you" is who would cast it (109.5)
 		}
 	}
@@ -296,6 +296,11 @@ func addHeldRules(in *castingRules, v model.View, ref rules.Ref, rs *model.CastR
 	in.prohibs = appendCastRules(in.prohibs, v, ref, rs.Prohibitions)
 	in.flash = appendCastRules(in.flash, v, ref, rs.AsThoughFlash)
 	in.lands = appendCastRules(in.lands, v, ref, rs.PlayLands)
+}
+
+// holdsRules reports whether [addHeldRules] has a rule of rs to append: it reads each field that one walks.
+func holdsRules(rs *model.CastRules) bool {
+	return len(rs.Permissions)+len(rs.Prohibitions)+len(rs.AsThoughFlash)+len(rs.PlayLands) > 0
 }
 
 // appendCastRules appends the rules, each of the holder with the view its filters read, named by its place among the rules of its kind the holder has.

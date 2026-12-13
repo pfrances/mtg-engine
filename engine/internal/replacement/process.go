@@ -97,8 +97,8 @@ func Replace[E model.Proposed](g replacing, r Process[E]) E {
 // in the order of the events: 101.4c lets the player choose that order, which the engine fixes, as one player's choices for separate events don't depend on each other.
 //
 // The choices an effect's Modify makes as it applies (614.12a: paying life as a land enters, what a permanent enters as a copy of) are made as it applies, in the order of the events.
-// No batch reaches it with those of several players: the engine's actions that put permanents of several players onto the battlefield move them one at a time in APNAP order,
-// and no replacement of counters put chooses in Modify.
+// No batch reaches it with those of several players: no caller of the engine's moveAll puts permanents onto the battlefield, the actions that put those of several players
+// move them one at a time in APNAP order, and no replacement of counters put chooses in Modify.
 // TODO(#279, 101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
 func ReplaceAll[E model.Proposed](g replacing, rs []Process[E]) {
 	for i := range rs {

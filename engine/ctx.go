@@ -27,7 +27,7 @@ func (g *Game) view(source ObjectID, you PlayerID) *view {
 	return &v
 }
 
-// viewValue is [Game.view] as a value, for what holds the view within itself.
+// viewValue is [Game.view] as a value, for what holds the view within itself or in a local, so that it needn't go to the heap.
 func (g *Game) viewValue(source ObjectID, you PlayerID) view {
 	return view{g: g, source: source, you: you}
 }
