@@ -363,7 +363,7 @@ func mustCorpus(t *testing.T) []state {
 	}
 	add("the game over", over)
 
-	for _, built := range append(layeredStates(t), combatStates(t)...) {
+	for _, built := range slices.Concat(layeredStates(t), combatStates(t), counterStates(t), damageStates(t)) {
 		add(built.name, built.game)
 	}
 
@@ -570,6 +570,97 @@ func combatStates(t *testing.T) []state {
 	add("a defending player leaving", departed)
 
 	return states
+}
+
+// counterStates returns the states built by hand in which what counters do shows.
+func counterStates(t *testing.T) []state {
+	t.Helper()
+
+	// Rules that keep counters from being put (Melira) and replacements of those that are put (122.6, 614.1a), of which players who aren't active choose the order,
+	// in APNAP order (616.1, 101.4); keyword counters (122.1b); permanents and players with counters to proliferate, twice for player 0 (701.34a, Tekuthal).
+	g := mustCorpusGame(t, DefaultChooser{}, 3)
+	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
+	PutCounters(g, bears, CounterKindPlusOnePlusOne, 1)
+	PutCounters(g, bears, CounterKindFlying, 1)
+	PutCounters(g, PutOntoBattlefield(g, 0, "Hill Giant"), CounterKindFirstStrike, 2)
+	PutOntoBattlefield(g, 0, "Vorinclex, Monstrous Raider")
+	PutOntoBattlefield(g, 0, "Tekuthal, Inquiry Dominus")
+	PutOntoBattlefield(g, 1, "Melira, Sylvok Outcast")
+	PutOntoBattlefield(g, 1, "Conclave Mentor")
+	PutCounters(g, PutOntoBattlefield(g, 1, "Grizzly Bears"), CounterKindMinusOneMinusOne, 1)
+	PutCounters(g, PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting"), CounterKindLoyalty, 5)
+	PutOntoBattlefield(g, 2, "Conclave Mentor")
+	PutCounters(g, PutOntoBattlefield(g, 2, "Grizzly Bears"), CounterKindPlusOnePlusOne, 2)
+	for p := range PlayerID(3) {
+		g.players.AddCounters(p, CounterKindPoison, int(p)+1)
+	}
+
+	// A player with counters has left: they aren't among those to proliferate (800.4).
+	left := g.Clone()
+	left.beginSimultaneous()
+	left.players.Leave(2)
+	left.layersChanged()
+
+	return []state{{name: "counters", game: g}, {name: "a player with counters gone", game: left}}
+}
+
+// damageStates returns the states built by hand in which what damage does shows.
+func damageStates(t *testing.T) []state {
+	t.Helper()
+
+	// Sources with infect, toxic, lifelink and deathtouch and a commander (120.3, 903.10a); planeswalkers, one of them a creature too (120.3c); damage that is doubled (614.1a).
+	g := mustCorpusGame(t, DefaultChooser{}, 3)
+	PutOntoBattlefield(g, 0, "Glistener Elf")
+	PutOntoBattlefield(g, 0, "Venerated Rotpriest")
+	nighthawk := PutOntoBattlefield(g, 0, "Vampire Nighthawk")
+	PutCommanderInCommandZone(g, 0, creatureCard("Captain", 3))
+	PutCommanderOntoBattlefield(g, 0, 0)
+	PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := PutOntoBattlefield(g, 1, "Hill Giant")
+	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
+	PutCounters(g, walker, CounterKindLoyalty, 3)
+	PutOntoBattlefield(g, 2, "Twinflame Tyrant")
+	risen := PutOntoBattlefield(g, 2, "Vraska, Betrayal's Sting")
+	PutCounters(g, risen, CounterKindLoyalty, 4)
+	Create(g, risen, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{risen}, Mods: []model.Mod{
+		model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 4, Toughness: 4})},
+	}})
+
+	// Shields that prevent the next damage to players and to a creature, of which the damage of several sources at once asks which is prevented (615.7), in APNAP order (101.4).
+	shielded := g.Clone()
+	for _, target := range []Target{{Player: 1}, {Player: 2}, {Object: giant}} {
+		blessing := PutInHand(shielded, 0, "Shieldmate's Blessing")[0]
+		AddMana(shielded, 0, ColorWhite)
+		if err := shielded.CastSpell(0, blessing, CastChoices{Targets: [][]Target{{target}}}); err != nil {
+			t.Fatalf("CastSpell(Shieldmate's Blessing) returned unexpected error: %v", err)
+		}
+		shielded.PassPriority()
+		shielded.PassPriority()
+		shielded.PassPriority()
+	}
+	if len(shielded.effects) < 3 {
+		t.Fatalf("the state built with shields has %d effects, want the three shields", len(shielded.effects))
+	}
+
+	// The same shields while damage can't be prevented (615.12).
+	unpreventable := shielded.Clone()
+	Create(unpreventable, giant, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.DamageCantBePrevented{}}}})
+
+	// A source with lifelink that died, whose controller then left the game, as did the damage that would be dealt to them (800.4a, 800.4e).
+	gone := g.Clone()
+	PutIntoGraveyard(gone, nighthawk)
+	SetLife(gone, 0, 0)
+	gone.PassPriority()
+	if !gone.HasLost(0) {
+		t.Fatal("player 0 is still in the game of the state built without them")
+	}
+
+	return []state{
+		{name: "sources of damage", game: g},
+		{name: "damage with shields", game: shielded},
+		{name: "damage that can't be prevented", game: unpreventable},
+		{name: "a source of damage gone with its controller", game: gone},
+	}
 }
 
 // creatureCard returns a creature of the power and toughness, which does nothing else.

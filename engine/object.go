@@ -169,6 +169,12 @@ func (g *Game) hasKeyword(id ObjectID, k Keyword) bool {
 	return g.layers.HasKeyword((*layerInput)(g), id, k)
 }
 
+// totalToxic returns the total toxic value of the object (702.164b).
+func (g *Game) totalToxic(id ObjectID) int {
+	c := g.characteristics(id)
+	return c.TotalToxic()
+}
+
 // colorsOf returns the colors of the object (105.2): of a spell, or of the source of an ability.
 func (g *Game) colorsOf(id ObjectID) model.Colors {
 	return g.objectWith(id, g.characteristics(id)).Colors()

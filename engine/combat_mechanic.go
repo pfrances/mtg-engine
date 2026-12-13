@@ -74,7 +74,7 @@ type combatTapping interface {
 }
 
 // combatEvents is how combat records what happens, and what happens at once (603.2).
-type combatEvents interface {
+type combatEvents interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	BeginSimultaneous()
 	EndSimultaneous()
 	Record(e model.Event)
