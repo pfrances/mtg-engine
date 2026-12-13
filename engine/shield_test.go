@@ -276,6 +276,41 @@ func TestRule101_4_TheShieldedPlayersChooseWhichDamageTheirShieldsPreventInAPNAP
 	}
 }
 
+// TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents checks 101.4, 615.7: on player 1's turn, player 0 casts Shieldmate's Blessing at themselves, then at player 1's
+// Hill Giant, which attacks them and is blocked by two Grizzly Bears as two more creatures deal damage to player 0. Player 1, the active player, chooses first,
+// though their shield is the newer one.
+func TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, preventingDamage(&asked))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	left := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	right := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	nighthawk := engine.PutOntoBattlefield(g, 1, "Vampire Nighthawk")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // no longer summoning sick
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetObject(giant))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0}, engine.Attack{Attacker: nighthawk, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	passAll(g)
+	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: left, Attacker: giant}, engine.Block{Blocker: right, Attacker: giant})
+	mustPassUntil(t, g, 5, engine.StepEndOfCombat)
+
+	var got []engine.PlayerID
+	for _, c := range asked {
+		got = append(got, c.Player)
+	}
+	if want := []engine.PlayerID{1, 0}; !slices.Equal(got, want) {
+		t.Errorf("players asked which damage the shield prevents = %v, want %v", got, want)
+	}
+}
+
 // TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault checks 615.7: the Rats' 1 damage can't be prevented 3 times, so the answer is illegal and
 // the default one is made, the Rats' 1 and 2 of the Giant's: the Giant is dealt 1 damage and survives.
 func TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault(t *testing.T) {

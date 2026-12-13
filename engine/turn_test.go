@@ -253,3 +253,51 @@ func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *tes
 		t.Errorf("Step() = %v, want %v", got, engine.StepUpkeep)
 	}
 }
+
+// TestRule117_1_OnlyThePlayerWithPriorityIsOfferedActions checks 117.1, 305.1: a player without priority is offered nothing, and one who receives it in another player's main phase
+// is offered neither a land to play nor to equip, which takes their own (116.2a, 602.5d, 702.6a).
+func TestRule117_1_OnlyThePlayerWithPriorityIsOfferedActions(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInHand(g, 1, "Island")
+	boots := engine.PutOntoBattlefield(g, 1, "Swiftfoot Boots")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.AddMana(g, 1, engine.ColorColorless)
+
+	if got := g.Actions(1); got != nil {
+		t.Errorf("Actions(1) while player 0 has priority = %+v, want none", got)
+	}
+
+	g.PassPriority() // player 1 has priority in player 0's main phase
+
+	if got := g.Actions(0); got != nil {
+		t.Errorf("Actions(0) once player 0 has passed = %+v, want none", got)
+	}
+	actions := g.Actions(1)
+	if len(actions) == 0 {
+		t.Fatal("Actions(1) with priority = none, want to pass at least")
+	}
+	for _, a := range actions {
+		if a.Kind == engine.ActionKindPlayLand || a.Object == boots {
+			t.Errorf("Actions(1) in player 0's main phase offer %+v, want neither a land nor equip", a)
+		}
+	}
+	err := g.ActivateAbility(1, boots, equipAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+	if !errors.Is(err, engine.ErrCantActivateNow) {
+		t.Errorf("ActivateAbility(1, Swiftfoot Boots) in player 0's main phase = %v, want %v", err, engine.ErrCantActivateNow)
+	}
+}
+
+// TestRule103_8_PlayerZeroReceivesPriorityInTheirUpkeepAsTheGameStarts checks 103.8, 117.3a, 502.4: once the opening hands are kept, the starting player takes their first turn,
+// and is the first to receive priority in it, in its upkeep.
+func TestRule103_8_PlayerZeroReceivesPriorityInTheirUpkeepAsTheGameStarts(t *testing.T) {
+	t.Parallel()
+
+	decks := []engine.Deck{{Library: slices.Repeat([]string{"Island"}, 10)}, {Library: slices.Repeat([]string{"Island"}, 10)}}
+	g := mustNewGameWithOpeningHands(t, engine.Config{}, decks)
+
+	if p, ok := g.PriorityPlayer(); !ok || p != 0 || g.Step() != engine.StepUpkeep || g.Turn() != 1 {
+		t.Errorf("PriorityPlayer() = %d, %t in step %v of turn %d, want 0 in the upkeep of turn 1", p, ok, g.Step(), g.Turn())
+	}
+}

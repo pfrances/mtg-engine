@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"errors"
 	"testing"
 
 	"mtg-engine/engine"
@@ -24,4 +25,36 @@ func TestRule611_2a_BerserkGivesTrampleUntilEndOfTurn(t *testing.T) {
 	}
 	mustPassUntil(t, g, g.Turn()+1, engine.StepPrecombatMain)
 	wantKeyword(t, g, bears, engine.KeywordTrample, false, "Grizzly Bears the turn after Berserk")
+}
+
+// TestRule601_3_BerserkIsCastBeforeTheCombatDamageStep checks 601.3, 506.1: Berserk ("cast this spell only before the combat damage step") is cast as blockers are declared,
+// and not in the combat damage step that follows.
+func TestRule601_3_BerserkIsCastBeforeTheCombatDamageStep(t *testing.T) {
+	t.Parallel()
+
+	for _, step := range []struct {
+		step engine.Step
+		want error
+	}{
+		{step: engine.StepDeclareBlockers},
+		{step: engine.StepCombatDamage, want: engine.ErrProhibited},
+	} {
+		t.Run(step.step.String(), func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+			mustPassUntil(t, g, 1, step.step)
+			berserk := engine.PutInHand(g, 0, "Berserk")[0]
+			engine.AddMana(g, 0, engine.ColorGreen)
+
+			err := g.CastSpell(0, berserk, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+
+			if !errors.Is(err, step.want) {
+				t.Errorf("CastSpell(Berserk) in the %v step = %v, want %v", step.step, err, step.want)
+			}
+		})
+	}
 }

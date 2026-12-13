@@ -449,3 +449,19 @@ func TestRule118_8_CloseEncounterIsPayableChoosingAWarpedCardInExile(t *testing.
 		t.Errorf("Actions(0) to cast Close Encounter with a warped card in exile = %v, want one payable offer", got)
 	}
 }
+
+// TestRule702_185a_WarpedCardCastOnTheVeryNextTurn checks 702.185a: "after the current turn has ended" includes the turn that follows, in which Vedalken Orrery lets player 0 cast
+// Nova Hellkite from exile during player 1's turn.
+func TestRule702_185a_WarpedCardCastOnTheVeryNextTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
+	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, 2, engine.StepUpkeep) // the end step's ability exiles it on the way
+	hellkite := g.Exile()[0]
+	mustPassToPlayer(t, g, 0)
+
+	mustCastID(t, g, 0, hellkite, engine.CastChoices{}, mana(engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)...)
+}

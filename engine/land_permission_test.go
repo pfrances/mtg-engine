@@ -108,3 +108,29 @@ func TestRule113_6_DressDownTakesAwayAPermissionToPlayLands(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
 	wantLandPlays(t, g, "Mountain")
 }
+
+// TestRule305_1_APermissionToPlayLandsReadsWhenTheLandIsPlayed checks 116.2a, 305.1: a permission to play lands is asked about whose turn it is, its number, its step
+// and whether it is a time to cast a sorcery, here player 1's precombat main phase of turn 2.
+func TestRule305_1_APermissionToPlayLandsReadsWhenTheLandIsPlayed(t *testing.T) {
+	t.Parallel()
+
+	seasonal := model.Permanent(model.CopiableValues{
+		Name: "Test Season", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.LandPermission{
+				From: model.ZoneLibrary,
+				Lands: func(v model.View, c model.Casting) bool {
+					return c.Active == v.You() && c.Turn == 2 && c.Step == model.StepPrecombatMain && c.SorceryTiming
+				},
+			}}}}},
+		},
+	})
+	g := newPlayerGame(t, 1, nil, seasonal)
+	engine.PutOntoBattlefield(g, 1, "Test Season")
+	engine.PutOnTopOfLibrary(g, 1, "Mountain")
+
+	top := g.Library(1)[len(g.Library(1))-1]
+	if _, err := g.PlayLand(1, top); err != nil {
+		t.Errorf("PlayLand(1, the Mountain on top of the library) returned unexpected error: %v", err)
+	}
+}
