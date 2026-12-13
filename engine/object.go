@@ -66,47 +66,53 @@ type castRecord struct {
 	replacements []replacementOf[model.ProposedMove]
 }
 
+// layerObject is what the layers read of an object besides its card and what an ability on the stack is (613.1), which they read in place.
+type layerObject struct {
+	objectState
+
+	// source is the object an ability on the stack comes from (113.7); 0 for a card.
+	source ObjectID
+	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
+	gone bool
+	// lastKnown is what the object was as it left its zone, its last known information (608.2h, 113.7a); nil for an object that hasn't left it, and for an ability on the stack,
+	// which has no characteristics of its own.
+	// Nothing changes it once it is taken, so a clone of the game shares it.
+	lastKnown *characteristics
+	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
+	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
+	timestamp cardtext.Timestamp
+	// keywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),
+	// as the order of the counters that modify power and toughness changes nothing (613.4c).
+	keywordStamps []counterStamp
+	counters      model.Counters
+	// attachedTo is the object the permanent is attached to (303.4b); 0 for none.
+	attachedTo ObjectID
+}
+
 // object is an object in the game (109.1), indexed by its ID in [objectTable.byID].
 // An object stays in [objectTable.byID] once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
 type object struct {
-	objectState
+	layerObject
 	castRecord
 
 	card CardID // 0, no card, for an ability on the stack (405.1)
-	// source is the object an ability on the stack comes from (113.7); 0 for a card.
-	source ObjectID
 	// ability is what an ability on the stack is (113.1c): an ability of its source, or [noAbility]; nil for a card. It is shared, so read-only.
 	ability onStack
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability the engine itself puts on the stack, such as warp's.
 	triggering *model.Triggering
 	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
-	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
-	gone   bool
 	tapped bool
 	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
 	loyaltyActivatedTurn int
 	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
-	counters     model.Counters
-	// keywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),
-	// as the order of the counters that modify power and toughness changes nothing (613.4c).
-	keywordStamps []counterStamp
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets ([Game.noteControlChanges]);
 	// 0 for a permanent set up as there since before the game began, or that a start ([NewGameAt]) says isn't summoning sick.
 	enteredTurn int
-	// timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; [Game.restamp]).
-	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
-	timestamp cardtext.Timestamp
-	// lastKnown is what the object was as it left its zone, its last known information (608.2h, 113.7a); nil for an object that hasn't left it, and for an ability on the stack,
-	// which has no characteristics of its own.
-	// Nothing changes it once it is taken, so a clone of the game shares it.
-	lastKnown *characteristics
-	// attachedTo is the object the permanent is attached to (303.4b); 0 for none.
-	attachedTo ObjectID
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
 	turnedOver, sourceTurnedOver int
 	// phased is how the permanent phased out, while it is phased out ([zonePhasedOut]).

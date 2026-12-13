@@ -1,6 +1,9 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
 
 // A port is the game, or the writer of its fingerprint, as a mechanic asks it: each method makes one call, or one read of the game's own state, with no branch, loop or write, as a rule belongs to a mechanic (docs/engine.md).
 
@@ -77,3 +80,28 @@ func (g *turnPort) Untap(p PlayerID)             { (*Game)(g).untap(p) }
 func (g *turnPort) Draw(p PlayerID)              { (*Game)(g).draw(p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) { (*Game)(g).discardToMaximumHandSize(p) }
 func (g *turnPort) RemoveDamage()                { g.objects.removeDamage() }
+
+// layerInput is the game as its layers ask it ([layerGame]).
+type layerInput Game
+
+func (g *layerInput) Battlefield() []ObjectID         { return g.objects.battlefield }
+func (g *layerInput) PhasedOut() []ObjectID           { return g.objects.phasedOut }
+func (g *layerInput) Object(id ObjectID) *layerObject { return &g.objects.byID[id].layerObject }
+func (g *layerInput) IsAbility(id ObjectID) bool      { return g.objects.isAbility(id) }
+func (g *layerInput) Owner(id ObjectID) PlayerID      { return g.objects.owner(id) }
+func (g *layerInput) EffectCount() int                { return len(g.effects) }
+func (g *layerInput) Effect(i int) *layeredPart       { return &g.effects[i].layeredPart }
+func (g *layerInput) InGame(p PlayerID) bool          { return g.players.InGame(p) }
+func (g *layerInput) Checks() (int, func(err error))  { return g.checks.RecomputeEvery, g.checks.Report }
+
+func (g *layerInput) Entry(id ObjectID) *cardtext.Entry {
+	return g.objects.cards[g.objects.byID[id].card].entry
+}
+
+func (g *layerInput) ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object {
+	return g.objects.objectIn(id, *c, st)
+}
+
+func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layeredRow) model.View {
+	return (*Game)(g).viewOfTable(v, source, you, table)
+}

@@ -362,7 +362,136 @@ func mustCorpus(t *testing.T) []state {
 	}
 	add("the game over", over)
 
+	for _, built := range layeredStates(t) {
+		add(built.name, built.game)
+	}
+
 	return states
+}
+
+// layeredStates returns the states built by hand in which what the layers do shows.
+func layeredStates(t *testing.T) []state {
+	t.Helper()
+
+	// Abilities that layer 6 grants, a static one among them, in their place among the others (613.1f, 613.7a), and a value that reads the game (613.4a).
+	granted := mustCorpusGame(t, DefaultChooser{}, 2)
+	avacyn := PutOntoBattlefield(granted, 0, "Archangel Avacyn")
+	hammer := PutOntoBattlefield(granted, 0, "Colossus Hammer")
+	flight := PutOntoBattlefield(granted, 0, "Rune of Flight")
+	if !Attach(granted, hammer, avacyn) || !Attach(granted, flight, hammer) {
+		t.Fatal("the Hammer or the Rune isn't attached in the state built for granted abilities")
+	}
+	for _, name := range []string{"Gravity Sphere", "Chromatic Lantern", "Forest", "Swamp", "Nightmare"} {
+		PutOntoBattlefield(granted, 0, name)
+	}
+	PutInGraveyard(granted, 0, "Nightmare")
+	// A permanent that entered under another player's control than its owner's, which no effect makes (110.2a).
+	PutInGraveyard(granted, 1, "Grizzly Bears")
+	granted.move(zoneMove{id: granted.Graveyard(1)[0], enters: objectState{zone: zoneBattlefield, controller: 0}})
+
+	// Effects that wait for those they depend on, which remove their abilities (613.8a-b).
+	removed := mustCorpusGame(t, DefaultChooser{}, 2)
+	for _, name := range []string{"Teferi, Mage of Zhalfir", "Dress Down", "Opalescence", "Humility", "Glorious Anthem", "Nightmare", "Swamp"} {
+		PutOntoBattlefield(removed, 0, name)
+	}
+	PutInHand(removed, 0, "Grizzly Bears")
+
+	// Control of the permanent that gives control (613.1b, 613.8a(b)).
+	controlled := mustCorpusGame(t, DefaultChooser{}, 3)
+	taken := PutOntoBattlefield(controlled, 1, "Grizzly Bears")
+	magic := PutOntoBattlefield(controlled, 0, "Control Magic")
+	confiscate := PutOntoBattlefield(controlled, 2, "Confiscate")
+	if !Attach(controlled, magic, taken) || !Attach(controlled, confiscate, magic) {
+		t.Fatal("Control Magic or Confiscate isn't attached in the state built for control")
+	}
+	// A static ability of a permanent another player than its owner controls, whose "you" is the former (109.5).
+	if !Attach(controlled, PutOntoBattlefield(controlled, 2, "Confiscate"), PutOntoBattlefield(controlled, 1, "Glorious Anthem")) {
+		t.Fatal("Confiscate isn't attached to Glorious Anthem in the state built for control")
+	}
+	PutOntoBattlefield(controlled, 2, "Grizzly Bears")
+
+	// A player who leaves, before the Aura of theirs does: it gives them control no more (800.4a).
+	leaving := mustCorpusGame(t, DefaultChooser{}, 3)
+	kept := PutOntoBattlefield(leaving, 0, "Grizzly Bears")
+	if !Attach(leaving, PutOntoBattlefield(leaving, 1, "Control Magic"), kept) {
+		t.Fatal("Control Magic isn't attached in the state built for a player leaving")
+	}
+	leaving.beginSimultaneous()
+	leaving.players.Leave(1)
+	leaving.layersChanged()
+
+	// Values that read the game once their effect has started, each depending on another, in a loop (613.8a-b). No catalog card does this.
+	loop := mustCorpusGame(t, DefaultChooser{}, 2)
+	for _, c := range []*model.OracleCard{
+		powerOfCard("Anvil Effect", "Anvil", "Pawn"), creatureCard("Pawn", 1), creatureCard("Rook", 5), creatureCard("Anvil", 9),
+		powerOfCard("Pawn Effect", "Pawn", "Rook"), powerOfCard("Rook Effect", "Rook", "Pawn"),
+	} {
+		PutCardOntoBattlefield(loop, 0, c)
+	}
+
+	// A bestowed permanent (702.103b), and a static ability a resolution grants, which no catalog card does.
+	bestowed := mustCorpusGame(t, DefaultChooser{}, 2)
+	host := PutOntoBattlefield(bestowed, 0, "Grizzly Bears")
+	rollicker := PutInHand(bestowed, 0, "Nyxborn Rollicker")[0]
+	AddMana(bestowed, 0, ColorRed)
+	AddMana(bestowed, 0, ColorRed)
+	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]Target{{{Object: host}}}}
+	if err := bestowed.CastSpell(0, rollicker, choices); err != nil {
+		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
+	}
+	bestowed.PassPriority()
+	bestowed.PassPriority()
+	Create(bestowed, host, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{host}, Mods: []model.Mod{
+		model.GrantAbility{Ability: model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+		}}},
+	}})
+
+	// A permanent phased out with the Aura that gives control of it (702.26g), and one a later resolution gives to another (613.7).
+	phased := mustCorpusGame(t, DefaultChooser{}, 3)
+	alone, both := PutOntoBattlefield(phased, 0, "Grizzly Bears"), PutOntoBattlefield(phased, 0, "Grizzly Bears")
+	for _, id := range []ObjectID{alone, both} {
+		if !Attach(phased, PutOntoBattlefield(phased, 1, "Control Magic"), id) {
+			t.Fatal("Control Magic isn't attached in the state built for phasing")
+		}
+	}
+	Create(phased, both, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{both}, Mods: []model.Mod{model.GainControl{}}})
+	Simultaneously(phased, func() { phased.phaseOut([]ObjectID{alone, both}) })
+
+	return []state{
+		{name: "abilities granted", game: granted},
+		{name: "abilities removed", game: removed},
+		{name: "control of control", game: controlled},
+		{name: "a player leaving", game: leaving},
+		{name: "values in a loop", game: loop},
+		{name: "bestowed", game: bestowed},
+		{name: "phased out with their Auras", game: phased},
+	}
+}
+
+// creatureCard returns a creature of the power and toughness, which does nothing else.
+func creatureCard(name string, power int) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power})
+}
+
+// powerOfCard returns an enchantment that sets the base power and toughness of the creatures named target to the power of the one named read,
+// and gives them reach, so that it starts to apply before its value is read (613.6).
+func powerOfCard(name, target, read string) *model.OracleCard {
+	power := func(v model.View, _ model.Object) model.PT {
+		for _, id := range v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}) {
+			if o := v.Object(id); o.Name == read {
+				return model.PT{Power: o.Power, Toughness: o.Power}
+			}
+		}
+		return model.PT{}
+	}
+	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+		model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == target }}},
+			Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordReach)}, model.SetPT{PT: model.Dynamic(power)}},
+		}},
+	}})
 }
 
 // mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.

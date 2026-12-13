@@ -31,6 +31,18 @@ func (g *Game) viewValue(source ObjectID, you PlayerID) view {
 	return view{g: g, source: source, you: you}
 }
 
+// viewOfTable returns the game as the source sees it for the player while the layers apply to the table ([view.table]), in the view given, one this returned before,
+// or in a new one for nil.
+func (g *Game) viewOfTable(into model.View, source ObjectID, you PlayerID, table []layeredRow) model.View {
+	v, ok := into.(*view)
+	if !ok {
+		v = &view{}
+	}
+	*v = g.viewValue(source, you)
+	v.table = table
+	return v
+}
+
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id ObjectID) *view {
 	return &view{g: g, source: g.Source(id), you: g.controller(id), x: g.objects.byID[id].x, paid: g.objects.byID[id].paid}
