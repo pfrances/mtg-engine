@@ -362,7 +362,7 @@ func mustCorpus(t *testing.T) []state {
 	}
 	add("the game over", over)
 
-	for _, built := range layeredStates(t) {
+	for _, built := range append(layeredStates(t), combatStates(t)...) {
 		add(built.name, built.game)
 	}
 
@@ -468,6 +468,107 @@ func layeredStates(t *testing.T) []state {
 		{name: "bestowed", game: bestowed},
 		{name: "phased out with their Auras", game: phased},
 	}
+}
+
+// combatStates returns the states built by hand in which what combat does shows.
+func combatStates(t *testing.T) []state {
+	t.Helper()
+
+	var states []state
+	add := func(name string, g *Game) {
+		clone := g.Clone()
+		clone.waiting = nil
+		states = append(states, state{name: name, game: clone})
+	}
+
+	// A declaration of attackers to make, with creatures that can attack and creatures that can't (508.1a), and planeswalkers to attack (508.1b).
+	g := mustCorpusGame(t, DefaultChooser{}, 3)
+	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
+	Tap(g, PutOntoBattlefield(g, 0, "Hill Giant"))
+	sick, hasty := PutOntoBattlefield(g, 0, "Grizzly Bears"), PutOntoBattlefield(g, 0, "Bloodbraid Elf")
+	g.objects.byID[sick].enteredTurn = g.turn.Number()
+	g.objects.byID[hasty].enteredTurn = g.turn.Number()
+	angel := PutOntoBattlefield(g, 0, "Serra Angel")
+	dreadmaw := PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
+	brute := PutOntoBattlefield(g, 0, "Boggart Brute")
+	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
+	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
+	PutCounters(g, walker, CounterKindLoyalty, 5) // one with none goes to its owner's graveyard (704.5i)
+	spider := PutOntoBattlefield(g, 1, "Giant Spider")
+	first, second := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears")
+	fourth := PutOntoBattlefield(g, 1, "Grizzly Bears")
+	Tap(g, PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	PutOntoBattlefield(g, 1, "Typhoid Rats")
+	PutOntoBattlefield(g, 1, "Dauthi Horror")
+	third := PutOntoBattlefield(g, 2, "Grizzly Bears")
+	GiveUntilEndOfTurn(g, dreadmaw, model.NewKeywordSet(model.KeywordDeathtouch))
+	GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordDoubleStrike))
+	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
+		g.PassPriority()
+	}
+	add("attackers to declare", g)
+
+	// The blockers of the attacks to declare, by two players in turn (802.4), on a flyer (702.9b), a creature with menace (702.111b), one with first strike and one with double strike.
+	if err := g.DeclareAttackers(0, []Attack{
+		{Attacker: bears, Defender: 1},
+		{Attacker: angel, Defender: 2},
+		{Attacker: dreadmaw, Defender: 1, Planeswalker: walker},
+		{Attacker: brute, Defender: 1},
+		{Attacker: knight, Defender: 2},
+	}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
+	for p, ok := g.DeclaringPlayer(); !ok || p != 1; p, ok = g.DeclaringPlayer() {
+		g.PassPriority()
+	}
+	add("blockers to declare", g)
+
+	// The blockers declared: two on an attacker with trample and deathtouch, two on the one with menace, one on the one with first strike.
+	if err := g.DeclareBlockers(1, []Block{{Blocker: spider, Attacker: dreadmaw}, {Blocker: first, Attacker: dreadmaw}, {Blocker: second, Attacker: brute}, {Blocker: fourth, Attacker: brute}}); err != nil {
+		t.Fatalf("DeclareBlockers(1) returned unexpected error: %v", err)
+	}
+	if err := g.DeclareBlockers(2, []Block{{Blocker: third, Attacker: knight}}); err != nil {
+		t.Fatalf("DeclareBlockers(2) returned unexpected error: %v", err)
+	}
+	add("blockers declared", g)
+
+	// The first of two combat damage steps (510.4), in which players receive priority.
+	between := g.Clone()
+	for between.turn.Step() != StepCombatDamage {
+		between.PassPriority()
+	}
+	add("between the combat damage steps", between)
+
+	// Creatures and a planeswalker that left the battlefield or were removed from combat (506.4), an attacker with trample whose blockers all were (702.19e).
+	removed := g.Clone()
+	removed.combat.removeBlocker(spider)
+	removed.combat.removeBlocker(first)
+	removed.combat.removeAttacked(walker)
+	PutIntoGraveyard(removed, third)
+	add("removed from combat", removed)
+
+	// A planeswalker another player than the defending one controls, and a planeswalker that left: neither is attacked anymore (506.4c).
+	stolen := g.Clone()
+	Create(stolen, walker, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
+	add("an attacked planeswalker stolen", stolen)
+
+	// Attackers and blockers listed that are no creatures, or no permanent, and an attacked permanent that is no planeswalker, before the game settles (506.4).
+	stopped := g.Clone()
+	island, forest := PutOntoBattlefield(stopped, 0, "Island"), PutOntoBattlefield(stopped, 1, "Forest")
+	stopped.combat.attacks = append(stopped.combat.attacks, Attack{Attacker: island, Defender: 1, Planeswalker: first})
+	PutInGraveyard(stopped, 1, "Grizzly Bears")
+	stopped.combat.blocks = append(stopped.combat.blocks, Block{Blocker: forest, Attacker: bears}, Block{Blocker: stopped.Graveyard(1)[0], Attacker: bears})
+	stopped.combat.attacks[0].Planeswalker = spider
+	add("what stopped being in combat", stopped)
+
+	// A player who left, attacked as they were: they declare no blockers (800.4a).
+	departed := between.Clone()
+	departed.beginSimultaneous()
+	departed.players.Leave(1)
+	departed.layersChanged()
+	add("a defending player leaving", departed)
+
+	return states
 }
 
 // creatureCard returns a creature of the power and toughness, which does nothing else.
