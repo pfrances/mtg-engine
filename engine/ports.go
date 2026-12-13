@@ -2,7 +2,7 @@ package engine
 
 import "mtg-engine/model"
 
-// A port is the game, or the writer of its fingerprint, as a mechanic asks it: each method makes one call, with no branch, loop or write, as a rule belongs to a mechanic (docs/engine.md).
+// A port is the game, or the writer of its fingerprint, as a mechanic asks it: each method makes one call, or one read of the game's own state, with no branch, loop or write, as a rule belongs to a mechanic (docs/engine.md).
 
 // playersPort is the game as its players ask it about the rules in force (119.7, 119.8).
 type playersPort Game

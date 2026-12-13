@@ -12,16 +12,25 @@ type seats interface {
 	NextInGame(p PlayerID) PlayerID
 }
 
-// priorityStatus is what keeps priority from being had: the game being over (104.1), a choice it waits for, or a declaration of attackers or blockers it waits on (508.1, 509.1).
-type priorityStatus interface {
+// gameEnd is whether the game is over (104.1).
+type gameEnd interface {
 	Over() bool
+}
+
+// priorityStatus is what keeps priority from being had: the game being over, a choice it waits for, or a declaration of attackers or blockers it waits on (508.1, 509.1).
+type priorityStatus interface {
+	gameEnd
 	Waiting() bool
 	Declaring() bool
 }
 
-// resolutions is what the turn asks of the spells and abilities resolving (405.5, 608).
+// resolutions is whether a spell or ability is resolving, during which no player receives priority (608.2g).
 type resolutions interface {
 	Resolving() bool
+}
+
+// topResolver has the top object of the stack resolve, as every player passing does (405.5).
+type topResolver interface {
 	ResolveTop()
 }
 
@@ -36,72 +45,84 @@ type priorityCheck interface {
 	BeforePriority() (acted, restart bool)
 }
 
-// turnRecords is what the rest of the game keeps about the turn under way.
-type turnRecords interface {
-	ResetLandsPlayed(p PlayerID)       // 305.2
-	TurnBegan(p PlayerID, turn int)    // 302.6
-	EmptyPools()                       // 500.5
-	ResetSpellsCast()                  // 601.2i
-	LayersChanged()                    // a view lists the players from the active one
+// stepStart is what a step beginning asks, besides its turn-based actions.
+type stepStart interface {
+	HasAttackers() bool                // 508.8
 	StepBegan(s Step, active PlayerID) // 603.2
 }
 
-// effectEndings are the moments of a turn that continuous effects and designations last until (611.2a, 800.4m, 514.2).
-type effectEndings interface {
-	TurnWouldHaveBegun(p PlayerID)
-	TurnBegins(p PlayerID)
-	Cleanup(active PlayerID, turn int)
-}
-
-// phaseIns is what the turn asks of the phased-out permanents (702.26).
-type phaseIns interface {
-	PhaseInAfterLeft(left, next PlayerID) // 702.26n
-	PhaseInUnder(p PlayerID)              // 502.1
-}
-
-// simultaneity brackets what happens at once (704.3).
-type simultaneity interface {
-	BeginSimultaneous()
-	EndSimultaneous()
-}
-
-// combatSteps is what the turn asks of combat (506-511).
-type combatSteps interface {
-	BeginAttackDeclaration()
-	BeginBlockDeclaration()
-	BeginDamageStep()
-	DealCombatDamage()
+// stepEnding is what a step ending does (500.5, 511.3).
+type stepEnding interface {
+	EmptyPools()
 	EndCombat()
-	HasAttackers() bool
+}
+
+// damageSteps tells the two combat damage steps apart (510.4).
+type damageSteps interface {
 	InFirstDamageStep() bool
 }
 
-// stepActions are the turn-based actions on the permanents and the hand (703.4).
-type stepActions interface {
-	Untap(p PlayerID)             // 502.3
-	Draw(p PlayerID)              // 504.1
+// turnOpening is what a turn beginning asks of the rest of the game, about its active player and those whose turns don't begin (800.4k).
+type turnOpening interface {
+	LayersChanged()                       // a view lists the players from the active one
+	ResetLandsPlayed(p PlayerID)          // 305.2
+	ResetSpellsCast()                     // 601.2i
+	TurnWouldHaveBegun(p PlayerID)        // 800.4m
+	PhaseInAfterLeft(left, next PlayerID) // 702.26n
+	TurnBegins(p PlayerID)                // 611.2a
+}
+
+// untapAndDraw are the turn-based actions of the untap and draw steps (703.4).
+type untapAndDraw interface {
+	TurnBegan(p PlayerID, turn int) // 302.6
+	PhaseInUnder(p PlayerID)        // 502.1
+	Untap(p PlayerID)               // 502.3
+	Draw(p PlayerID)                // 504.1
+}
+
+// combatActs are the turn-based actions of the combat phase (703.4).
+type combatActs interface {
+	BeginAttackDeclaration() // 508.1
+	BeginBlockDeclaration()  // 509.1
+	BeginDamageStep()        // 510.4
+	DealCombatDamage()       // 510.1, 510.2
+}
+
+// cleanupActs are the turn-based actions of the cleanup step (703.4).
+type cleanupActs interface {
 	DiscardToHandSize(p PlayerID) // 514.1
-	RemoveDamage()                // 514.2
+	BeginSimultaneous()
+	RemoveDamage()                     // 514.2
+	Cleanup(active PlayerID, turn int) // 514.2
+	EndSimultaneous()
 }
 
 // priorityGiving is what giving a player priority asks.
 type priorityGiving interface {
 	seats
-	priorityStatus
+	gameEnd
 	resolutions
 	priorityCheck
 }
 
-// turnGame is all the turn asks, which passing priority and beginning a step both do, as either leads to the other.
-type turnGame interface {
+// stepGame is what beginning a step asks: the step's turn-based actions, then its priority, or its end and the steps that follow, the next turn's among them.
+type stepGame interface {
 	priorityGiving
+	priorityStatus
+	stepStart
+	stepEnding
+	turnOpening
+	untapAndDraw
+	combatActs
+	cleanupActs
+}
+
+// turnGame is all the turn asks, which passing priority alone does: it resolves the top object of the stack, or ends the step and begins the next one.
+type turnGame interface {
+	stepGame
 	stackZone
-	turnRecords
-	effectEndings
-	phaseIns
-	simultaneity
-	combatSteps
-	stepActions
+	topResolver
+	damageSteps
 }
 
 // turnState is the turn under way. [Game] embeds it while its callers still use the game's own methods (#277).
@@ -167,7 +188,7 @@ func (t *turnState) passPriority(g turnGame) {
 }
 
 // beginStep begins the step, or the next turn for a step past the cleanup step, performs its turn-based actions (703.4), then gives the active player priority if the step has any (117.3a).
-func (t *turnState) beginStep(g turnGame, s Step) {
+func (t *turnState) beginStep(g stepGame, s Step) {
 	if s > StepCleanup {
 		t.beginTurn(g)
 		s = StepUntap
@@ -213,9 +234,7 @@ func (t *turnState) beginStep(g turnGame, s Step) {
 // (611.2a, 701.15a). The turns of the players who have left the game between the two don't begin, and what lasts until them ends where they would have (800.4m).
 func (t *turnState) beginTurn(g interface {
 	seats
-	turnRecords
-	effectEndings
-	phaseIns
+	turnOpening
 }) {
 	next := g.NextInGame(t.active)
 	from := t.active
@@ -238,12 +257,9 @@ func (t *turnState) beginTurn(g interface {
 
 // turnBasedActions performs the turn-based actions of the step as it begins (703.4).
 func (t *turnState) turnBasedActions(g interface {
-	turnRecords
-	phaseIns
-	stepActions
-	combatSteps
-	effectEndings
-	simultaneity
+	untapAndDraw
+	combatActs
+	cleanupActs
 }, s Step) {
 	switch s {
 	case StepUntap:
@@ -272,10 +288,7 @@ func (t *turnState) turnBasedActions(g interface {
 }
 
 // stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
-func (t *turnState) stepEnds(g interface {
-	turnRecords
-	combatSteps
-}) {
+func (t *turnState) stepEnds(g stepEnding) {
 	g.EmptyPools()
 	if t.step == StepEndOfCombat {
 		g.EndCombat()

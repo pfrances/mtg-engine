@@ -837,11 +837,11 @@ func (g *Game) payable(cc *castCtx, c Cost, cand candidate) payment {
 	return paying(c, cand.perm.mod.Spend.Or(spending(g.rules(cc).spends, cc.p)))
 }
 
-// spellsCast lists the spells cast this turn, in the order they became cast (601.2i).
-type spellsCast []spellCast
+// turnSpells lists the spells cast this turn, in the order they became cast (601.2i).
+type turnSpells []spellCast
 
 // reset forgets the spells cast, as a turn begins.
-func (s *spellsCast) reset() { *s = (*s)[:0] }
+func (s *turnSpells) reset() { *s = (*s)[:0] }
 
 // spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
 // The counts read it: Lurrus's once each turn, Rule of Law, and what Ethersworn Canonist or Muldrotha would ask.

@@ -80,7 +80,7 @@ type Game struct {
 	// ([object.controller]), with that player: what [Game.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
 	controlledByEffects []controlled
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
-	castThisTurn spellsCast
+	castThisTurn turnSpells
 	chooser      Chooser
 	pcg          *rand.PCG  // the state of rng, which Clone copies
 	rng          *rand.Rand // the game's only random source, seeded from the Config
