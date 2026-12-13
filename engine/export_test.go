@@ -116,8 +116,8 @@ func NewGameWithoutOpeningHands(cfg Config, decks []Deck) (*Game, error) {
 func SetFormat(g *Game, f Format) {
 	setUp(g)
 	g.format = f
-	for p := range g.players {
-		g.players[p].life = f.startingLife(len(g.players))
+	for p := range g.players.Count() {
+		g.players.StartWithLife(p, f.startingLife(int(g.players.Count())))
 	}
 }
 
@@ -160,16 +160,18 @@ func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 // AddMana puts one mana of the color in the player's mana pool, as if they had activated a mana ability earlier in the step.
 func AddMana(g *Game, p PlayerID, c Color) {
 	setUp(g)
-	g.players[p].pool[c]++
+	var mana Mana
+	mana[c]++
+	g.players.AddMana(p, mana)
 }
 
 // SetLife sets the player's life total, as if they had gained or lost life earlier in the game.
 func SetLife(g *Game, p PlayerID, life int) {
 	setUp(g)
-	if delta := life - g.players[p].life; delta >= 0 {
-		g.players.gainLife((*playersPort)(g), p, delta)
+	if delta := life - g.players.Life(p); delta >= 0 {
+		g.players.GainLife((*playersPort)(g), p, delta)
 	} else {
-		g.players.loseLife((*playersPort)(g), p, -delta)
+		g.players.LoseLife((*playersPort)(g), p, -delta)
 	}
 }
 
@@ -188,7 +190,7 @@ func Untap(g *Game, id ObjectID) {
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p PlayerID, n int) {
 	setUp(g)
-	g.players.addCounters(p, CounterKindPoison, n)
+	g.players.AddCounters(p, CounterKindPoison, n)
 }
 
 // GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.
@@ -199,14 +201,14 @@ func GetCounters(g *Game, p PlayerID, kind CounterKind, n int) {
 
 // PlayerCounters returns how many counters of the kind the player has.
 func PlayerCounters(g *Game, p PlayerID, kind CounterKind) int {
-	return g.players[p].counters.Of(kind)
+	return g.players.Counters(p).Of(kind)
 }
 
 // DealCommanderDamage records n combat damage dealt to player p by the commander, as if it had dealt it earlier in the game.
 // It changes no life total: only the count toward 21 (903.10a).
 func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
 	setUp(g)
-	g.players[p].addCommanderDamage(commander, n)
+	g.players.AddCommanderDamage(p, commander, n)
 }
 
 // PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.

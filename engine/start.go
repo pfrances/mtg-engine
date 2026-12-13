@@ -120,7 +120,7 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 		g.performStateBasedActionsUntilNone()
 		switch {
 		case g.endIfDecided():
-		case s.Step <= StepUpkeep && !g.players.inGame(s.Active):
+		case s.Step <= StepUpkeep && !g.players.InGame(s.Active):
 			beginNextTurn(g)
 		default:
 			g.beginStep(s.Step)
@@ -292,7 +292,7 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 		o.stayedOutOfCommandZone = o.zone == zoneGraveyard || o.zone == zoneExile
 		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
 			if n > 0 { // a game notes only a commander that dealt the player damage
-				g.players[q].addCommanderDamage(o.card, n)
+				g.players.AddCommanderDamage(q, o.card, n)
 			}
 		}
 	}
@@ -352,7 +352,7 @@ func putPermanent(g *Game, perm Permanent) error {
 // It returns why a permanent can't be as the start says, the control of each read as the layers make it.
 func noteSummoningSickness(g *Game, s Start) error {
 	if s.Step > StepUntap {
-		g.players[s.Active].turnBegan = s.Turn
+		g.players.TurnBegan(s.Active, s.Turn)
 	}
 	for i, perm := range s.Battlefield {
 		id := permanentID(i)
@@ -373,8 +373,8 @@ func noteSummoningSickness(g *Game, s Start) error {
 
 // putPlayer gives player p their life total and counters, and puts their cards in their zones, each list from its first card.
 func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
-	pl := &g.players[p]
-	pl.life, pl.counters = ps.Life, ps.Counters
+	g.players.StartWithLife(p, ps.Life)
+	g.players.StartWithCounters(p, ps.Counters)
 	zones := []struct {
 		name  string
 		zone  zone
@@ -397,7 +397,7 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 // What the start says came under the next player's control in its turn came under it before their turn began (302.6). Another player's permanent keeps its turn:
 // at turn 1 the one before is 0, which no player who has had no turn controls a permanent since.
 func beginNextTurn(g *Game) {
-	next := g.players.nextInGame(g.active)
+	next := g.players.NextInGame(g.active)
 	for id := ObjectID(1); int(id) < len(g.objects.byID); id++ { // object 0 is none
 		if o := &g.objects.byID[id]; o.zone == zoneBattlefield && o.enteredTurn == g.turn && g.controller(id) == next {
 			o.enteredTurn = g.turn - 1

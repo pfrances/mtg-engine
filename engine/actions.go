@@ -89,7 +89,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for i, id := range ids {
 		ctxs[i] = castCtx{p: p, id: id, shared: shared}
 	}
-	if g.canActAtSorcerySpeed(p) && g.players[p].landsPlayed == 0 {
+	if g.canActAtSorcerySpeed(p) && g.players.LandsPlayed(p) == 0 {
 		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.landFaces(&ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})

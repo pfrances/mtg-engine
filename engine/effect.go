@@ -120,8 +120,8 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 			c.Options = append(c.Options, Option{Kind: OptionKindObject, Object: id})
 		}
 	}
-	for q := range g.players.count() {
-		if g.players.inGame(q) && !g.players[q].counters.IsZero() {
+	for q := range g.players.Count() {
+		if g.players.InGame(q) && !g.players.Counters(q).IsZero() {
 			c.Options = append(c.Options, Option{Kind: OptionKindPlayer, Player: q})
 		}
 	}
@@ -130,7 +130,7 @@ func (g *Game) proliferateOnce(p PlayerID, resolving ObjectID) {
 	proposed := make([]model.ProposedCounters, len(chosen))
 	for i, o := range chosen {
 		if o.Kind == OptionKindPlayer {
-			proposed[i] = model.ProposedCounters{Putter: p, Player: o.Player, Counters: g.players[o.Player].counters.OneOfEach()}
+			proposed[i] = model.ProposedCounters{Putter: p, Player: o.Player, Counters: g.players.Counters(o.Player).OneOfEach()}
 		} else {
 			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.objects.byID[o.Object].counters.OneOfEach()}
 		}

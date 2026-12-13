@@ -204,7 +204,7 @@ func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *
 	if ability.Cost.Tap {
 		g.setTapped(id, true)
 	}
-	g.players[p].pool.Add(mana)
+	g.players.AddMana(p, mana)
 	g.record(model.TappedForMana{Permanent: id, Player: p})
 	g.endSimultaneous()
 	if ability.Cost.SacrificeSelf {
@@ -215,10 +215,10 @@ func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
 func (g *Game) ManaInPool(p PlayerID, c Color) int {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return 0
 	}
-	return g.players[p].pool[c]
+	return g.players.Pool(p)[c]
 }
 
 // manaSource is a permanent the game could tap for mana to pay a cost for its controller (601.2g), with what each way of activating its mana abilities adds.
@@ -350,7 +350,7 @@ func (g *Game) announcePhyrexian(p PlayerID, id ObjectID, c payment, x int, sour
 	if c.Mana.Phyrexian == (Mana{}) {
 		return c
 	}
-	pool, life := g.players[p].pool, g.players.payableLife((*playersPort)(g), p)
+	pool, life := g.players.Pool(p), g.players.PayableLife((*playersPort)(g), p)
 	for color := ColorWhite; color <= ColorGreen; color++ {
 		for c.Mana.Phyrexian[color] > 0 {
 			withMana, withLife := c.payingWithMana(color), c.payingWithLife(color)
@@ -433,20 +433,20 @@ func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int
 // An [irreversible] ability can't have its effect undone: the player is offered one only if irreversibleToo, for a payment that is never undone ([Game.payDuringResolution]).
 // The permanent whose ability the cost taps isn't offered ([withoutTapped]).
 func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost payment, x int, irreversibleToo bool) (undo func()) {
-	pool := g.players[p].pool
+	pool := g.players.Pool(p)
 	pending := len(g.pending)
 	var tapped []ObjectID
 	undo = func() {
 		for _, id := range tapped {
 			g.setTapped(id, false)
 		}
-		g.players[p].pool = pool
+		g.players.RestorePool(p, pool)
 		g.pending = g.pending[:pending]
 	}
 	// Its one caller, [Game.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([Game.announcePhyrexian]), so none is left (107.4f): Pool.CanPay doesn't look at them.
-	for want := cost.Mana.WithX(x); !g.players[p].pool.CanPay(want); {
+	for want := cost.Mana.WithX(x); !g.players.CanPay(p, want); {
 		sources := withoutTapped(g.manaSources(p, irreversibleToo), spell, cost.Cost)
-		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(want, g.players[p].pool, sources), Most: 1}
+		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(want, g.players.Pool(p), sources), Most: 1}
 		chosen := g.choose(c)
 		if len(chosen) == 0 {
 			return undo

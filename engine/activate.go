@@ -271,11 +271,11 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []ma
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
-	pool := g.players[p].pool
+	pool := g.players.Pool(p)
 	if !canPayPhyrexian(pool, c, x, math.MaxInt, sources) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if c.paysLife(x) && !canPayPhyrexian(pool, c, x, g.players.payableLife((*playersPort)(g), p), sources) {
+	if c.paysLife(x) && !canPayPhyrexian(pool, c, x, g.players.PayableLife((*playersPort)(g), p), sources) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects.byID[id].counters.Of(rc.Kind) < rc.N {
@@ -359,7 +359,7 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
 	if c.Tap {
 		g.setTapped(id, true)
 	}
-	g.players.loseLife((*playersPort)(g), p, c.life(x)) // 119.4: paying life is losing it
+	g.players.LoseLife((*playersPort)(g), p, c.life(x)) // 119.4: paying life is losing it
 	if rc := c.RemoveCounters; rc.N > 0 {
 		g.removeCounters(id, rc.Kind, rc.N)
 	}
@@ -386,7 +386,7 @@ func (g *Game) sacrificeAsCost(ids ...ObjectID) {
 // A player who controls fewer such permanents sacrifices each of them.
 func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
 	var chosen []ObjectID
-	for _, p := range g.players.apnap(g.active, players) {
+	for _, p := range g.players.APNAP(g.active, players) {
 		var candidates []ObjectID
 		for _, id := range g.permanentsControlledBy(p) {
 			if matches(p, id) {

@@ -199,20 +199,33 @@ func TestRule734_ARefusedActivationLeavesThePermanentsItWouldHaveTappedUntapped(
 	}
 }
 
-// TestRule734_ARefusedCastLeavesTheManaPoolAsItWas checks 601.2g, 734: Toxic Deluge with {B} in the pool and X = 45 is refused for the life, after two Plains were tapped for its {2};
-// the pool is the {B} it held, without their mana.
+// TestRule734_ARefusedCastLeavesTheManaPoolAsItWas checks 601.2g, 734: Glorious Anthem ({1}{W}{W}) with {B} in the pool is refused as its controller stops activating mana abilities
+// once one of their two Plains is tapped; the pool is the {B} it held, without that Plains' mana.
 func TestRule734_ARefusedCastLeavesTheManaPoolAsItWas(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
-	deluge := engine.PutInHand(g, 0, "Toxic Deluge")[0]
+	activations := 0
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana {
+			return nil
+		}
+		activations++
+		if activations > 1 {
+			return []int{}
+		}
+		return []int{0}
+	}})
+	anthem := engine.PutInHand(g, 0, "Glorious Anthem")[0]
 	engine.AddMana(g, 0, engine.ColorBlack)
 	plains := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Plains"), engine.PutOntoBattlefield(g, 0, "Plains")}
 
-	if err := g.CastSpell(0, deluge, engine.CastChoices{X: 45}); !errors.Is(err, engine.ErrNotEnoughLife) {
-		t.Fatalf("CastSpell(0, Toxic Deluge) with X = 45 at 40 life error = %v, want %v", err, engine.ErrNotEnoughLife)
+	if err := g.CastSpell(0, anthem, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Fatalf("CastSpell(0, Glorious Anthem) with one of two Plains tapped error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 
+	if activations != 2 {
+		t.Fatalf("mana abilities asked for %d times, want 2: one Plains tapped, then none", activations)
+	}
 	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
 		t.Errorf("ManaInPool(0, black) after the refused cast = %d, want 1", got)
 	}

@@ -104,7 +104,7 @@ func (g *Game) fits(spec *TargetSpec, t Target, v *view) bool {
 	case TargetKindPermanent:
 		return g.objects.permanent(t.Object) != nil && v.matches(&spec.Filter, t.Object) && g.canBeTargetedBy(t.Object, v.source, v.you)
 	case TargetKindPlayer:
-		return t.Object == 0 && g.players.inGame(t.Player) && spec.Player.Matches(v, t.Player) && g.playerCanBeTargetedBy(t.Player, v.you)
+		return t.Object == 0 && g.players.InGame(t.Player) && spec.Player.Matches(v, t.Player) && g.playerCanBeTargetedBy(t.Player, v.you)
 	case TargetKindSpell:
 		return g.objects.inZone(t.Object, zoneStack, 0) && !g.objects.isAbility(t.Object) && v.matches(&spec.Filter, t.Object)
 	case model.TargetKindAbility:
@@ -232,7 +232,7 @@ func (g *Game) candidates(instance model.TargetInstance, v *view, spell ObjectID
 		return slices.ContainsFunc(instance.AnyOf, func(s TargetSpec) bool { return slices.Contains(kinds, s.Kind) })
 	}
 	if has(TargetKindPlayer) {
-		for p := range g.players.count() {
+		for p := range g.players.Count() {
 			all = append(all, TargetPlayer(p))
 		}
 	}
@@ -243,7 +243,7 @@ func (g *Game) candidates(instance model.TargetInstance, v *view, spell ObjectID
 		add(g.objects.stack)
 	}
 	if has(model.TargetKindCard) {
-		for p := range g.players {
+		for p := range g.players.Count() {
 			add(g.objects.byOwner[p].graveyard)
 		}
 		add(g.objects.exile)

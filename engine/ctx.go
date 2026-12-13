@@ -39,7 +39,7 @@ func (v *view) You() PlayerID    { return v.you }
 func (v *view) Source() ObjectID { return v.source }
 func (v *view) X() int           { return v.x }
 func (v *view) SpellsCast(p PlayerID) int {
-	if !v.g.players.isPlayer(p) {
+	if !v.g.players.IsPlayer(p) {
 		return 0
 	}
 	return v.g.spellsCast(p)
@@ -79,7 +79,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 }
 
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
-	if !v.g.players.isPlayer(p) {
+	if !v.g.players.IsPlayer(p) {
 		return nil
 	}
 	return v.matching(v.g.Graveyard(p), &f)
@@ -128,9 +128,9 @@ func (v *view) Opponents() []PlayerID {
 	return slices.DeleteFunc(v.Players(), func(p PlayerID) bool { return p == v.you })
 }
 
-func (v *view) Players() []PlayerID { return v.g.players.inAPNAPOrder(v.g.active) }
+func (v *view) Players() []PlayerID { return v.g.players.InAPNAPOrder(v.g.active) }
 
-func (v *view) InGame(p PlayerID) bool { return v.g.players.inGame(p) }
+func (v *view) InGame(p PlayerID) bool { return v.g.players.InGame(p) }
 
 // resolution is a spell or ability of a card of a [Catalog] resolving: every action goes through the engine's own path for it.
 type resolution struct {
@@ -210,7 +210,7 @@ func (r *resolution) May(p PlayerID, purpose model.Purpose) bool {
 }
 
 func (r *resolution) MayPay(p PlayerID, purpose model.Purpose) bool {
-	return r.g.players.inGame(p) && r.May(p, purpose)
+	return r.g.players.InGame(p) && r.May(p, purpose)
 }
 
 // choose returns the options the player, or the one who chooses for them, chooses; none if nobody can.
@@ -238,18 +238,18 @@ func first[T any](s []T) (e T, ok bool) {
 // TODO(#169): let the controller choose which player does.
 func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 	switch {
-	case r.g.players.inGame(p):
+	case r.g.players.InGame(p):
 		return p, true
-	case !r.g.players.isPlayer(p):
+	case !r.g.players.IsPlayer(p):
 		return 0, false
 	}
-	for range r.g.players {
-		p = r.g.players.nextInGame(p)
+	for range r.g.players.Count() {
+		p = r.g.players.NextInGame(p)
 		if p != r.you {
 			return p, true
 		}
 	}
-	return r.you, r.g.players.inGame(r.you)
+	return r.you, r.g.players.InGame(r.you)
 }
 
 func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
@@ -277,7 +277,7 @@ func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 	for _, t := range to {
 		p, toPlayer := t.Player()
 		id, toPermanent := t.Object()
-		if toPlayer && r.g.players.inGame(p) || toPermanent && r.g.objects.permanent(id) != nil {
+		if toPlayer && r.g.players.InGame(p) || toPermanent && r.g.objects.permanent(id) != nil {
 			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: n, To: t})
 		}
 	}
@@ -310,7 +310,7 @@ func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
 
 func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
 	var drawn []model.LeftZone
-	for _, p := range r.g.players.apnap(r.g.active, players) {
+	for _, p := range r.g.players.APNAP(r.g.active, players) {
 		for _, q := range players {
 			if q != p {
 				continue
@@ -350,7 +350,7 @@ func (r *resolution) Mill(n int, players ...PlayerID) []model.LeftZone {
 
 func (r *resolution) GainLife(n int, players ...PlayerID) int {
 	gained := 0
-	r.each(players, func(p PlayerID) { gained += r.g.players.gainLife((*playersPort)(r.g), p, n) })
+	r.each(players, func(p PlayerID) { gained += r.g.players.GainLife((*playersPort)(r.g), p, n) })
 	return gained
 }
 
@@ -360,7 +360,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 	}
 	var proposed []model.ProposedCounters
 	for _, p := range players {
-		if r.g.players.inGame(p) {
+		if r.g.players.InGame(p) {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Player: p, Counters: model.CountersOf(kind, n)})
 		}
 	}
@@ -407,7 +407,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 
 func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 	lost := 0
-	r.each(players, func(p PlayerID) { lost += r.g.players.loseLife((*playersPort)(r.g), p, n) })
+	r.each(players, func(p PlayerID) { lost += r.g.players.LoseLife((*playersPort)(r.g), p, n) })
 	return lost
 }
 
@@ -415,7 +415,7 @@ func (r *resolution) MayPayLife(p PlayerID, n int) bool { return r.g.mayPayLife(
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
 	c := paying(Cost{Mana: cost}, r.g.spendingNow(p)) // 609.4b
-	if !r.g.players.inGame(p) || r.g.checkCost(p, r.object, c, 0, r.g.manaSources(p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
+	if !r.g.players.InGame(p) || r.g.checkCost(p, r.object, c, 0, r.g.manaSources(p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
 		return false // 608.2d: a player can't choose to pay what they can't
 	}
 	return r.g.payDuringResolution(p, r.object, c)
@@ -445,7 +445,7 @@ func (r *resolution) PutOntoBattlefieldTapped(ids ...ObjectID) []model.LeftZone 
 }
 
 func (r *resolution) PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...ObjectID) []model.LeftZone {
-	if !r.g.players.inGame(p) {
+	if !r.g.players.InGame(p) {
 		return nil
 	}
 	return r.putOntoBattlefieldUnder(p, ids, tapped)
@@ -586,7 +586,7 @@ func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
 // the players in APNAP order, and each player's objects in the order that player chooses for the action. It is the order of 401.4's "in any order" across libraries,
 // and the order in which objects that receive a timestamp at the same time receive it (613.7m). It leaves out the objects of a player who has left the game.
 func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) PlayerID, action model.Action) []ObjectID {
-	if len(ids) == 1 && r.g.players.inGame(playerOf(ids[0])) {
+	if len(ids) == 1 && r.g.players.InGame(playerOf(ids[0])) {
 		return ids // nothing to order, as most instructions have: no allocation
 	}
 	players := make([]PlayerID, len(ids))
@@ -594,7 +594,7 @@ func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) Play
 		players[i] = playerOf(id)
 	}
 	ordered := make([]ObjectID, 0, len(ids))
-	for _, p := range r.g.players.apnap(r.g.active, players) {
+	for _, p := range r.g.players.APNAP(r.g.active, players) {
 		theirs := make([]ObjectID, 0, len(ids))
 		for i, id := range ids {
 			if players[i] == p {
@@ -610,7 +610,7 @@ func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) Play
 func (r *resolution) each(players []PlayerID, act func(PlayerID)) {
 	r.g.beginSimultaneous()
 	for _, p := range players {
-		if r.g.players.inGame(p) {
+		if r.g.players.InGame(p) {
 			act(p)
 		}
 	}

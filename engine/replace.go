@@ -248,7 +248,7 @@ func replaceAll[E model.Proposed](g *Game, rs []replacementProcess[E]) {
 	for {
 		k := -1
 		for i := range rs {
-			if rs[i].waits && (k < 0 || g.players.apnapRank(g.active, rs[i].chooser) < g.players.apnapRank(g.active, rs[k].chooser)) {
+			if rs[i].waits && (k < 0 || g.players.APNAPRank(g.active, rs[i].chooser) < g.players.APNAPRank(g.active, rs[k].chooser)) {
 				k = i
 			}
 		}

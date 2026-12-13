@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/engine/internal/players"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -35,7 +36,7 @@ const commanderDamageToLose = 21
 
 type Game struct {
 	format   Format
-	players  players
+	players  players.Players
 	active   PlayerID
 	priority PlayerID
 	passes   int // consecutive passes since the last action
@@ -149,8 +150,8 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
-	for p := range g.players.count() {
-		g.players[p].life = cfg.Format.startingLife(len(decks))
+	for p := range g.players.Count() {
+		g.players.StartWithLife(p, cfg.Format.startingLife(len(decks)))
 		if err := g.setUpPlayer(p, decks[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
@@ -175,7 +176,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 	pcg := rand.NewPCG(cfg.Seed, cfg.Seed)
 	g := &Game{
 		format:  cfg.Format,
-		players: make(players, n),
+		players: players.New(n),
 		turn:    1,
 		objects: newObjectTable(n),
 		chooser: cfg.Chooser,
@@ -231,12 +232,7 @@ func (g *Game) Clone() *Game {
 func (g *Game) copyTo(c *Game) {
 	old := *c
 	*c = *g
-	c.players = slices.Grow(old.players[:0], len(g.players))[:len(g.players)]
-	for p, pl := range g.players {
-		was := &c.players[p]
-		pl.commanderDamage = refill(was.commanderDamage, pl.commanderDamage)
-		*was = pl
-	}
+	c.players = g.players.CopyInto(old.players)
 	c.objects = g.objects.copyInto(old.objects)
 	c.events = refill(old.events, g.events)
 	c.leftHosts = refill(old.leftHosts, g.leftHosts)
@@ -267,7 +263,7 @@ func (g *Game) copyTo(c *Game) {
 // refill returns a copy of the slice, in the one given if it is large enough.
 func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 
-func (g *Game) PlayerCount() int       { return len(g.players) }
+func (g *Game) PlayerCount() int       { return int(g.players.Count()) }
 func (g *Game) ActivePlayer() PlayerID { return g.active }
 func (g *Game) Step() Step             { return g.step }
 func (g *Game) Turn() int              { return g.turn }
@@ -291,7 +287,7 @@ func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
 func (g *Game) LibrarySize(p PlayerID) int {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return 0
 	}
 	return len(g.objects.byOwner[p].library)
@@ -300,7 +296,7 @@ func (g *Game) LibrarySize(p PlayerID) int {
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
 func (g *Game) Library(p PlayerID) []ObjectID {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].library)
@@ -308,7 +304,7 @@ func (g *Game) Library(p PlayerID) []ObjectID {
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.
 func (g *Game) Hand(p PlayerID) []ObjectID {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].hand)
@@ -316,7 +312,7 @@ func (g *Game) Hand(p PlayerID) []ObjectID {
 
 // Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
 func (g *Game) Graveyard(p PlayerID) []ObjectID {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return nil
 	}
 	return slices.Clone(g.objects.byOwner[p].graveyard)
@@ -327,14 +323,14 @@ func (g *Game) Exile() []ObjectID { return slices.Clone(g.objects.exile) }
 
 // Life returns the player's life total; 0 for an ID no player has.
 func (g *Game) Life(p PlayerID) int {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return 0
 	}
-	return g.players[p].life
+	return g.players.Life(p)
 }
 
 // HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
-func (g *Game) HasLost(p PlayerID) bool { return g.players.isPlayer(p) && g.players[p].left }
+func (g *Game) HasLost(p PlayerID) bool { return g.players.HasLeft(p) }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p PlayerID, ok bool) {
@@ -359,8 +355,8 @@ func (g *Game) passPriority() {
 		return
 	}
 	g.passes++
-	if g.passes < g.players.inGameCount() {
-		g.givePriority(g.players.nextInGame(g.priority)) // 117.3d
+	if g.passes < g.players.InGameCount() {
+		g.givePriority(g.players.NextInGame(g.priority)) // 117.3d
 		return
 	}
 	if len(g.objects.stack) > 0 {
@@ -381,19 +377,19 @@ func (g *Game) passPriority() {
 // beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects and designations that last until it begins end
 // (611.2a, 701.15a). The turns of the players who have left the game between the two don't begin, and what lasts until them ends where they would have (800.4m).
 func (g *Game) beginTurn() {
-	next := g.players.nextInGame(g.active)
+	next := g.players.NextInGame(g.active)
 	from := g.active
 	g.active = next   // 800.4k
 	g.layersChanged() // a view lists the players from the active one
 	g.turn++
-	g.players[g.active].landsPlayed = 0
+	g.players.ResetLandsPlayed(g.active)
 	g.castThisTurn = g.castThisTurn[:0]
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then
 	// ([Game.noteControlChanges]).
-	// Every seat strictly between the two has left the game, as [players.nextInGame] skips those alone, and the turn of each would have begun there (800.4m).
+	// Every seat strictly between the two has left the game, as [players.Players.NextInGame] skips those alone, and the turn of each would have begun there (800.4m).
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
 	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
-	for q := g.players.seatAfter(from); q != next; q = g.players.seatAfter(q) {
+	for q := g.players.SeatAfter(from); q != next; q = g.players.SeatAfter(q) {
 		g.endAt(turnWouldHaveBegun(q))
 		g.objects.phaseInAfterLeft(q, next) // 702.26n
 	}
@@ -411,7 +407,7 @@ func (g *Game) beginStep(s Step) {
 	g.step = s
 	g.passes = 0
 	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
-	if s == StepDraw && len(g.players) == 2 && g.turn == 1 {
+	if s == StepDraw && g.players.Count() == 2 && g.turn == 1 {
 		g.beginStep(StepPrecombatMain)
 		return
 	}
@@ -446,9 +442,9 @@ func (g *Game) beginStep(s Step) {
 func (g *Game) turnBasedActions(s Step) {
 	switch s {
 	case StepUntap:
-		g.players[g.active].turnBegan = g.turn // the active player's most recent turn is now this one (302.6)
-		g.phaseInUnder(g.active)               // 502.1
-		g.untap(g.active)                      // 502.3
+		g.players.TurnBegan(g.active, g.turn) // the active player's most recent turn is now this one (302.6)
+		g.phaseInUnder(g.active)              // 502.1
+		g.untap(g.active)                     // 502.3
 	case StepDraw:
 		g.draw(g.active) // 504.1
 	case StepDeclareAttackers:
@@ -512,8 +508,8 @@ func (g *Game) givePriority(p PlayerID) {
 		return
 	}
 	g.priority = p
-	if !g.players.inGame(p) {
-		g.priority = g.players.nextInGame(p)
+	if !g.players.InGame(p) {
+		g.priority = g.players.NextInGame(p)
 	}
 }
 
@@ -527,7 +523,7 @@ func (g *Game) retainPriority() {
 func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 	library := g.objects.byOwner[p].library
 	if len(library) == 0 {
-		g.players[p].drewFromEmpty = true
+		g.players.NoteDrawFromEmpty(p)
 		return left, false
 	}
 	top := library[len(library)-1]
@@ -536,9 +532,7 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 
 // stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
 func (g *Game) stepEnds() {
-	for p := range g.players {
-		g.players[p].emptyPool()
-	}
+	g.players.EmptyPools()
 	if g.step == StepEndOfCombat {
 		g.combat = combat{}
 	}
@@ -599,13 +593,13 @@ func (g *Game) keepingTapped(rules []rule[model.DoesntUntap], id ObjectID, step 
 
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
 func (g *Game) checkInGame(p PlayerID) error {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return ErrUnknownPlayer
 	}
 	if g.over {
 		return ErrGameOver
 	}
-	if !g.players.inGame(p) {
+	if !g.players.InGame(p) {
 		return ErrLeftGame
 	}
 	return nil

@@ -273,9 +273,9 @@ func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
 	for _, c := range was {
 		switch o := &g.objects.byID[c.id]; {
 		case o.gone:
-		case o.zone == zoneBattlefield && g.players[g.controller(c.id)].left:
+		case o.zone == zoneBattlefield && g.players.HasLeft(g.controller(c.id)):
 			exiled = append(exiled, c.id)
-		case o.zone == zonePhasedOut && g.players[g.phasedOutController(c.id)].left: // it would phase in under the player who left (702.26n)
+		case o.zone == zonePhasedOut && g.players.HasLeft(g.phasedOutController(c.id)): // it would phase in under the player who left (702.26n)
 			phasedOut = append(phasedOut, c.id)
 		}
 	}
@@ -638,7 +638,7 @@ func (g *Game) modify(e *layeredEffect, l cardtext.Layer, table, target []layere
 		if m.Layer() != l {
 			continue
 		}
-		if _, gives := m.(cardtext.Control); gives && !g.players.inGame(by.you) {
+		if _, gives := m.(cardtext.Control); gives && !g.players.InGame(by.you) {
 			continue // a control effect of a player who has left the game gives nothing (800.4a, 800.4b)
 		}
 		var read []model.PT

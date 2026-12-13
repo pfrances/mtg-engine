@@ -27,13 +27,13 @@ func (g *Game) beforePriority() (acted, restart bool) {
 
 // endIfDecided ends the game if one player or none is left in it (104.2a, 104.4a), and reports whether it is over.
 func (g *Game) endIfDecided() bool {
-	switch g.players.inGameCount() {
+	switch g.players.InGameCount() {
 	case 0: // 104.4a: everyone left lost at once
 		g.over, g.winner = true, -1
 	case 1: // 104.2a
 		g.over = true
-		for p := range g.players.count() {
-			if g.players.inGame(p) {
+		for p := range g.players.Count() {
+			if g.players.InGame(p) {
 				g.winner = p
 			}
 		}
@@ -75,16 +75,15 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	ceasing := g.tokensOffBattlefield()
 	auras, unattached := g.illegalAttachments()
 	var losing []PlayerID
-	for p := range g.players.count() {
-		pl := &g.players[p]
-		if pl.left {
+	for p := range g.players.Count() {
+		if g.players.HasLeft(p) {
 			continue
 		}
 		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
-		if pl.life <= 0 || pl.drewFromEmpty || pl.counters.Of(CounterKindPoison) >= poisonToLose || (g.format == FormatCommander && slices.ContainsFunc(pl.commanderDamage, func(d commanderDamage) bool { return d.amount >= commanderDamageToLose })) {
+		if g.players.Life(p) <= 0 || g.players.DrewFromEmpty(p) || g.players.Counters(p).Of(CounterKindPoison) >= poisonToLose || (g.format == FormatCommander && g.players.MostCommanderDamage(p) >= commanderDamageToLose) {
 			losing = append(losing, p)
 		}
-		pl.drewFromEmpty = false
+		g.players.ForgetDrawFromEmpty(p)
 	}
 
 	g.beginSimultaneous()
@@ -125,7 +124,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 func (g *Game) tokensOffBattlefield() []ObjectID {
 	var tokens []ObjectID
 	zones := slices.Concat(g.objects.exile, g.Stack())
-	for p := range g.players.count() {
+	for p := range g.players.Count() {
 		own := &g.objects.byOwner[p]
 		zones = slices.Concat(zones, own.library, own.hand, own.graveyard, own.commandZone)
 	}
@@ -146,7 +145,7 @@ func (g *Game) legendRuleLosers() []ObjectID {
 		return nil
 	}
 	var losers []ObjectID
-	for _, p := range g.players.inAPNAPOrder(g.active) {
+	for _, p := range g.players.InAPNAPOrder(g.active) {
 		for _, group := range groups {
 			if group.controller != p {
 				continue
