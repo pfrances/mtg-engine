@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -78,11 +79,11 @@ func (g *Game) Actions(p PlayerID) []Action {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
-	var buf [32]rulesEffect
+	var buf [32]rules.Effect
 	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
 	shared := g.castingRulesIn(effects)    // the rules in force, which the cards share
-	rules := g.activationRules(effects, p)
-	sources := g.manaSourcesWith(p, false, &rules) // what each offer counts on to be paid (601.2g)
+	activations := g.activationRules(effects, p)
+	sources := g.manaSourcesWith(p, false, &activations) // what each offer counts on to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castable(p)
 	ctxs := make([]castCtx, len(ids))
@@ -110,11 +111,11 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, h := range g.characteristics(id).Abilities {
 			a, ok := h.Def.(*cardtext.ActivatedDef)
-			if !ok || !g.canActivateNow(p, id, a) || !rules.allows(id) {
+			if !ok || !g.canActivateNow(p, id, a) || !activations.allows(id) {
 				continue
 			}
-			cost := rules.cost(id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, rules.payable(cost), 0, sources)})
+			cost := activations.cost(id, a, 0)
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, activations.payable(cost), 0, sources)})
 		}
 	}
 	return actions

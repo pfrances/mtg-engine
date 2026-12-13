@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 
@@ -35,11 +36,11 @@ func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) boo
 }
 
 // freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.
-func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.CastPermission] {
-	return &rule[model.CastPermission]{
-		ref:  ruleRef{origin: originInstruction, source: r.object},
-		view: r.g.viewValue(r.source, r.you),
-		mod: model.CastPermission{
+func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rules.Rule[model.CastPermission] {
+	return &rules.Rule[model.CastPermission]{
+		Ref:  rules.Ref{Origin: rules.OriginInstruction, Source: r.object},
+		View: r.g.view(r.source, r.you),
+		Mod: model.CastPermission{
 			From: r.g.objects.byID[id].Zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
@@ -50,8 +51,8 @@ func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rule[model.Cas
 // ok is false if some choice can't be made: no mode with a legal choice of targets, or nothing for an additional cost.
 func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID) (choices CastChoices, ok bool) {
 	p, id := cc.p, cc.id
-	granted := cc.mode.granted.ref
-	begin = slices.DeleteFunc(slices.Clone(begin), func(c candidate) bool { return c.perm.ref != granted })
+	granted := cc.mode.granted.Ref
+	begin = slices.DeleteFunc(slices.Clone(begin), func(c candidate) bool { return c.perm.Ref != granted })
 	if len(begin) == 0 {
 		return CastChoices{}, false
 	}

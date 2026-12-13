@@ -105,7 +105,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	cc := newCastCtxIn(p, id, mode)
 	if mode.granted != nil {
-		choices.Via = Permission{mode.granted.ref} // through it and no other (608.2g)
+		choices.Via = Permission{mode.granted.Ref} // through it and no other (608.2g)
 	}
 	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
 	if err != nil {
@@ -162,7 +162,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	if cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...) // 601.2h
 	}
-	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.ref})
+	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.Ref})
 	for e := range applied.ids() {
 		g.endAt(usedUp(e)) // 611.2f
 	}

@@ -268,6 +268,29 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/choosing$
+        # What the mechanics share of a rule in force, under the same terms as a mechanic: a rule's filters and keys are the compiled card's.
+        "rules in force":
+          files:
+            - "${base-path}/engine/internal/rules/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/rules$
+        # The replacement of an event, under the same terms: it reads the abilities of an object and names the choice it has players make.
+        "replacement":
+          files:
+            - "${base-path}/engine/internal/replacement/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/replacement$
         # The simulation is a consumer of the engine, which the engine's tests don't depend on: docs/engine.md#packages.
         "simulation importers":
           files:

@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -520,19 +521,19 @@ func (w *writer) mod(m cardtext.Mod) {
 }
 
 // moveReplacements writes the replacement effects of zone changes that came with an object, each with its source and its controller, but for its code.
-func (w *writer) moveReplacements(rs []replacementOf[model.ProposedMove]) {
+func (w *writer) moveReplacements(rs []replacement.Of[model.ProposedMove]) {
 	w.open()
 	for i := range rs {
-		writeReplacement(w, &rs[i].r)
-		w.num(int(rs[i].source))
-		w.num(int(rs[i].you))
-		w.num(int(rs[i].from))
+		writeReplacement(w, &rs[i].Replacement)
+		w.num(int(rs[i].Source))
+		w.num(int(rs[i].You))
+		w.num(int(rs[i].From))
 	}
 	w.close()
 }
 
 // inForce writes the replacement effects in force, each with its source and its controller, but for its code.
-func (w *writer) inForce(rs []inForce) {
+func (w *writer) inForce(rs []replacement.InForce) {
 	w.open()
 	for i := range rs {
 		w.inForceOne(&rs[i])
@@ -540,11 +541,11 @@ func (w *writer) inForce(rs []inForce) {
 	w.close()
 }
 
-func (w *writer) inForceOne(r *inForce) {
-	w.replacementEffect(r.effect)
-	w.num(int(r.source))
-	w.num(int(r.you))
-	w.num(int(r.from))
+func (w *writer) inForceOne(r *replacement.InForce) {
+	w.replacementEffect(r.Effect)
+	w.num(int(r.Source))
+	w.num(int(r.You))
+	w.num(int(r.From))
 }
 
 // replacementEffect writes the replacement effect as the type of event it watches for and what it is but for its code.
@@ -576,12 +577,12 @@ func writeReplacement[E model.Proposed](w *writer, r *model.Replacement[E]) {
 }
 
 // resolutionReplacements writes the replacement effects of resolutions in force: the objects they watch, then each as [writer.inForce] writes it.
-func (w *writer) resolutionReplacements(rs []resolutionReplacement) {
+func (w *writer) resolutionReplacements(rs []replacement.Scoped) {
 	w.open()
 	for i := range rs {
-		ints(w, rs[i].affected)
-		ints(w, rs[i].players)
-		w.inForceOne(&rs[i].r)
+		ints(w, rs[i].Affected)
+		ints(w, rs[i].Players)
+		w.inForceOne(&rs[i].InForce)
 	}
 	w.close()
 }
@@ -682,14 +683,14 @@ func (w *writer) recipient(r model.Recipient) {
 	w.num(int(id))
 }
 
-func (w *writer) before(b *beforeEvent) {
+func (w *writer) before(b *replacement.Before) {
 	if absent(w, b) {
 		return
 	}
-	w.inForce(b.statics)
-	w.inForce(b.own)
-	w.resolutionReplacements(b.resolutions)
-	ints(w, b.battlefield)
+	w.inForce(b.Statics)
+	w.inForce(b.Own)
+	w.resolutionReplacements(b.Resolutions)
+	ints(w, b.Battlefield)
 }
 
 // pending writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
@@ -933,16 +934,16 @@ func (w *writer) spellCast(s *spellCast) {
 	w.manaCost(&o.FrontCost)
 	w.num(int(o.AttachedTo))
 	r := &s.via
-	w.num(int(r.origin))
-	w.num(int(r.source))
-	w.num(int(r.effect))
-	w.face(r.key.Face)
-	w.num(int(r.key.Grantor))
-	w.num(int(r.key.Effect))
-	w.num(r.key.Part)
-	w.num(r.key.Mod)
-	w.num(r.index)
-	w.num(int(r.form))
+	w.num(int(r.Origin))
+	w.num(int(r.Source))
+	w.num(int(r.Effect))
+	w.face(r.Key.Face)
+	w.num(int(r.Key.Grantor))
+	w.num(int(r.Key.Effect))
+	w.num(r.Key.Part)
+	w.num(r.Key.Mod)
+	w.num(r.Index)
+	w.num(int(r.Form))
 }
 
 func (w *writer) choice(c *Choice) {

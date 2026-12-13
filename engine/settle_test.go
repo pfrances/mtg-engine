@@ -5,6 +5,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -149,5 +150,11 @@ func TestRule603_10a_AnEquipmentSeesTheCreatureExiledAsAPlayerWhoLeftKeepsItLeav
 
 	if got := g.Life(0); got != before+1 {
 		t.Errorf("Life(0) = %d, want %d: the Equipment saw the creature it was attached to leave", got, before+1)
+	}
+	if got := names(g, g.Exile()); !slices.Contains(got, "Grizzly Bears") {
+		t.Errorf("Exile() = %q, want Grizzly Bears, exiled as their controller has left the game", got)
+	}
+	if got := g.AttachedTo(watcher); got != 0 {
+		t.Errorf("AttachedTo(Departure Watcher) = %d, want 0: the creature it was attached to left", got)
 	}
 }

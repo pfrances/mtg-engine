@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 
@@ -92,10 +93,10 @@ type combatChoices interface {
 
 // combatRuling is what combat asks of the rules in force (613.11).
 type combatRuling interface {
-	RulesEffectsInto(dst []rulesEffect) []rulesEffect
-	CantBeBlockedRules(effects []rulesEffect) []rule[model.CantBeBlocked]
-	CantBlockRules(effects []rulesEffect) []rule[model.CantBlock]
-	MinimumBlockerRules(effects []rulesEffect) []rule[model.MinimumBlockers]
+	RulesEffectsInto(dst []rules.Effect) []rules.Effect
+	CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked]
+	CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock]
+	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
 }
 
 // combatWriter is what combat writes its state in, for the game's fingerprint.

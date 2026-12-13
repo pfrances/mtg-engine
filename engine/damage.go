@@ -4,15 +4,13 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
 // isDealt reports whether the damage is dealt, as the effects applied so far have made it: damage of 0 or less isn't (120.8), as damage all of which is prevented isn't (615.6).
 func isDealt(d model.ProposedDamage) bool { return d.Amount > 0 }
-
-// damagePrevention is [replacementProcess].prevent of damage.
-type damagePrevention = func(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage
 
 // shieldLimit is the most of one damage the shield of the effect prevents, as the player it is around chose (615.7).
 type shieldLimit struct {
@@ -33,7 +31,7 @@ type shieldedDamage struct {
 // Each event then prevents no more with the shield than what was chosen for it ([damage.prevented]).
 // Damage that can't be prevented asks nothing (615.12), as the shield prevents none of it ([damage.preventsNothing]), which its caller sees to.
 // TODO(#297, 615.7): the choice is made from the amounts the events propose as the batch starts, so that damage a doubling applied before the shield makes bigger is limited to the amount chosen.
-func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage]) {
+func (g *Game) chooseShielded(events []replacement.Process[model.ProposedDamage]) {
 	var shielded []shieldedDamage
 	for k := range g.effects {
 		if s, ok := g.shieldedDamage(k, events); ok {
@@ -47,9 +45,9 @@ func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage])
 	for _, s := range shielded {
 		options := make([]Option, len(s.events))
 		for j, i := range s.events {
-			options[j] = Option{Kind: OptionKindObject, Object: events[i].e.Source, Number: events[i].e.Amount}
+			options[j] = Option{Kind: OptionKindObject, Object: events[i].Event.Source, Number: events[i].Event.Amount}
 		}
-		affected, _ := events[s.events[0]].e.Affected()
+		affected, _ := events[s.events[0]].Event.Affected()
 		left := g.effects[s.k].shield
 		chosen := g.chosen(Choice{Player: s.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true})
 		for j, i := range s.events {
@@ -58,13 +56,13 @@ func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage])
 	}
 	for i := range events {
 		if len(limits[i]) > 0 {
-			events[i].prevent = limitedBy(limits[i], events[i].prevent)
+			events[i].Prevent = limitedBy(limits[i], events[i].Prevent)
 		}
 	}
 }
 
 // shieldedDamage returns the events the shield of the effect, by index, applies to, if it is one that prevents damage from two or more of them, more than what is left of it.
-func (g *Game) shieldedDamage(k int, events []replacementProcess[model.ProposedDamage]) (shieldedDamage, bool) {
+func (g *Game) shieldedDamage(k int, events []replacement.Process[model.ProposedDamage]) (shieldedDamage, bool) {
 	e := &g.effects[k]
 	s := shieldedDamage{k: k}
 	total := 0
@@ -72,12 +70,12 @@ func (g *Game) shieldedDamage(k int, events []replacementProcess[model.ProposedD
 		return s, false
 	}
 	for i := range events {
-		j := slices.IndexFunc(events[i].rs, func(x replacementOf[model.ProposedDamage]) bool { return x.from == e.ID })
-		if j < 0 || !events[i].rs[j].r.Applies(g.view(events[i].rs[j].source, events[i].rs[j].you), events[i].e) {
+		j := slices.IndexFunc(events[i].Effects, func(x replacement.Of[model.ProposedDamage]) bool { return x.From == e.ID })
+		if j < 0 || !events[i].Effects[j].Replacement.Applies(g.view(events[i].Effects[j].Source, events[i].Effects[j].You), events[i].Event) {
 			continue
 		}
-		s.events, total = append(s.events, i), total+events[i].e.Amount
-		if affected, player := events[i].e.Affected(); affected != 0 {
+		s.events, total = append(s.events, i), total+events[i].Event.Amount
+		if affected, player := events[i].Event.Affected(); affected != 0 {
 			s.chooser = g.controller(affected)
 		} else {
 			s.chooser = player
@@ -87,9 +85,9 @@ func (g *Game) shieldedDamage(k int, events []replacementProcess[model.ProposedD
 }
 
 // limitedBy returns the prevention of damage by [damage.prevented], limited for each shield of the limits to the most chosen for it.
-func limitedBy(limits []shieldLimit, prevent damagePrevention) damagePrevention {
-	return func(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
-		if i := slices.IndexFunc(limits, func(l shieldLimit) bool { return l.from == x.from }); i >= 0 {
+func limitedBy(limits []shieldLimit, prevent replacement.Prevention[model.ProposedDamage]) replacement.Prevention[model.ProposedDamage] {
+	return func(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+		if i := slices.IndexFunc(limits, func(l shieldLimit) bool { return l.from == x.From }); i >= 0 {
 			after.Amount = before.Amount - min(before.Amount-after.Amount, limits[i].most)
 		}
 		return prevent(g, x, before, after)

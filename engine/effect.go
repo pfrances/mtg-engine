@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -68,11 +69,11 @@ func (g *Game) canBeCountered(id ObjectID) bool {
 	if g.objects.isAbility(id) {
 		return true
 	}
-	var buf [32]rulesEffect
-	rules := rulesOf[model.CantBeCountered](g, g.rulesEffectsInto(buf[:0]))
+	var buf [32]rules.Effect
+	cant := rules.Of[model.CantBeCountered]((*rulesPort)(g), g.rulesEffectsInto(buf[:0]))
 	obj := g.lazyObject(id)
-	for i := range rules {
-		if r := &rules[i]; obj.covers(&r.view, r.scope) {
+	for i := range cant {
+		if r := &cant[i]; obj.CoveredBy(r.View, r.Scope) {
 			return false
 		}
 	}

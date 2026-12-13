@@ -1,0 +1,260 @@
+package replacement
+
+import (
+	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// Shields is what a prevention effect asks of the shield it uses up as it applies (615.7). It is exported, unlike the other things this package asks, as a [Prevention] written outside it names it.
+type Shields interface {
+	ShieldLeft(from cardtext.EffectID) int // 0 for an effect that is no shield
+	ReduceShield(from cardtext.EffectID, n int)
+}
+
+// seats is what orders the choices of the players (101.4).
+type seats interface {
+	Active() model.PlayerID
+	APNAPRank(active, p model.PlayerID) int
+}
+
+// reading is how the replacement effects read the game.
+type reading interface {
+	// View returns the game as the source sees it for the player.
+	View(source model.ObjectID, you model.PlayerID) model.View
+	// Replacing returns the game as a replacement effect of the source sees it as it modifies an event about the affected object, 0 for one that affects a player.
+	Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID) model.Replacing
+}
+
+// choices is how players make the choices of a replacement.
+type choices interface {
+	Chosen(c choosing.Choice) []int
+	// MayApply has the controller of an optional replacement effect, you, choose whether to do what may does.
+	MayApply(affected model.ObjectID, you model.PlayerID, may model.Action) bool
+}
+
+// replacing is what replacing an event asks of the game.
+type replacing interface {
+	seats
+	reading
+	choices
+	Shields
+	Controller(id model.ObjectID) model.PlayerID
+	HasEffect(id cardtext.EffectID) bool // whether the resolution's effect hasn't ended
+}
+
+// Process is the replacement of one event under way, in the order of 616.1: of the effects that apply, a self-replacement effect first (616.1a), then one that changes
+// under whose control the object enters (616.1b), one that has it enter as a copy (616.1c), one that has it enter with its back face up (616.1d), then any other (616.1e).
+// The affected object's controller, or its owner if it has no controller, or the affected player ([model.Proposed]) chooses among those of the first step that has some (616.1);
+// the controller of a card that is neither a spell nor a permanent is its owner (108.4a). An optional one's controller then chooses whether it applies; one they decline
+// leaves the event as it is. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2), each one applied once at most (614.5).
+//
+// It goes on by itself until a player has a choice to make ([Process.next]), which [Process.choose] has them make: [ReplaceAll] interleaves the choices of several events.
+type Process[E model.Proposed] struct {
+	Event   E       // the event as the effects applied so far have modified it
+	Effects []Of[E] // the replacement effects that may apply to it
+	applied []bool  // the effects that have had their opportunity to apply (614.5)
+	// among are the effects, by index, the chooser chooses one of to apply next; or, if optional, the one optional effect whose controller chooses whether it applies.
+	among    []int
+	optional bool
+	chooser  model.PlayerID
+	waits    bool // a choice is to be made, by the chooser
+	// Happens reports whether the event still happens as the effects applied so far have made it; nil for an event that always does. Once it doesn't, no effect is left
+	// to apply to it: damage all of which is prevented never happens (615.6), and nothing is left for a doubling to double (120.8).
+	Happens func(e E) bool
+	// Prevent returns the event as the prevention effect x has modified it (615.1), after, given the event as it was before, with only what the rules let the effect prevent
+	// taken off; nil while the rules let a prevention effect prevent what its Modify says. Damage that can't be prevented has a limit that takes nothing off (615.12).
+	// Other damage has one that prevents no more than what is left of a shield (615.7).
+	Prevent Prevention[E]
+	// Recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
+	// and false if none has made it a copy; nil for an event no copy effect may apply to.
+	Recollect func(e E) ([]Of[E], bool)
+}
+
+// Prevention is [Process.Prevent].
+type Prevention[E model.Proposed] func(g Shields, x *Of[E], before, after E) E
+
+// NewProcess starts the replacement of the event by the effects that may apply to it.
+func NewProcess[E model.Proposed](e E, rs []Of[E]) Process[E] {
+	return Process[E]{Event: e, Effects: rs, applied: make([]bool, len(rs))}
+}
+
+// Replace applies the replacement effects to the event that would happen (614.6), and returns it as it now would, in the order of 616.1 ([Process]).
+// [Process] is the one replacement process, whatever the event: [ReplaceAll] steps it for the events that happen at once, and so for a lone one.
+func Replace[E model.Proposed](g replacing, r Process[E]) E {
+	if len(r.Effects) == 0 {
+		return r.Event
+	}
+	one := [1]Process[E]{r}
+	ReplaceAll(g, one[:])
+	return one[0].Event
+}
+
+// ReplaceAll applies the replacement effects to the events that happen at once, each event to its own (614.6): one per object or player an action affects at once,
+// as a spell that returns every creature to its owner's hand moves each, or a proliferating puts counters on each. The choices of which effect applies next, and of whether
+// an optional one does, that players make for them at the same time are made in APNAP order (616.1, 101.4): the next such choice is always one of the earliest player in that
+// order who has one to make, so that a choice that has an earlier player make one gives them the next (101.4d). A player who has choices for several events makes them
+// in the order of the events: 101.4c lets the player choose that order, which the engine fixes, as one player's choices for separate events don't depend on each other.
+//
+// The choices an effect's Modify makes as it applies (614.12a: paying life as a land enters, what a permanent enters as a copy of) are made as it applies, in the order of the events.
+// No batch reaches it with those of several players: no caller of the engine's moveAll puts permanents onto the battlefield, the actions that put those of several players
+// move them one at a time in APNAP order, and no replacement of counters put chooses in Modify.
+// TODO(#279, 101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
+func ReplaceAll[E model.Proposed](g replacing, rs []Process[E]) {
+	for i := range rs {
+		rs[i].next(g)
+	}
+	for {
+		k := -1
+		for i := range rs {
+			if rs[i].waits && (k < 0 || g.APNAPRank(g.Active(), rs[i].chooser) < g.APNAPRank(g.Active(), rs[k].chooser)) {
+				k = i
+			}
+		}
+		if k < 0 {
+			return
+		}
+		rs[k].choose(g)
+		rs[k].next(g)
+	}
+}
+
+// next applies the effects that apply without a choice until the event waits for one, which sets waits and the chooser, or none is left to apply.
+func (r *Process[E]) next(g replacing) {
+	for !r.optional {
+		r.among = r.applicable(g, r.among[:0])
+		switch len(r.among) {
+		case 0:
+			r.waits = false
+			return
+		case 1:
+			r.offer(g, r.among[0])
+		default:
+			affected, player := r.Event.Affected()
+			r.chooser = player
+			if affected != 0 {
+				r.chooser = g.Controller(affected)
+			}
+			r.waits = true
+			return
+		}
+	}
+	r.chooser, r.waits = r.Effects[r.among[0]].You, true
+}
+
+// applicable appends to among, by index, the effects that haven't had their opportunity and apply to the event as it is now, of the first step of 616.1 that has some,
+// none once the event no longer happens.
+// One whose effect has ended since the batch began, as a shield another event of it has used up (615.3, 615.7), doesn't apply.
+func (r *Process[E]) applicable(g replacing, among []int) []int {
+	if r.Happens != nil && !r.Happens(r.Event) {
+		return among[:0]
+	}
+	step := 0
+	for i := range r.Effects {
+		if r.applied[i] || r.ended(g, i) || !r.Effects[i].Replacement.Applies(g.View(r.Effects[i].Source, r.Effects[i].You), r.Event) {
+			continue
+		}
+		switch s := orderStep(r.Effects[i].Replacement.Kind); {
+		case len(among) == 0 || s < step:
+			among, step = append(among[:0], i), s
+		case s == step:
+			among = append(among, i)
+		}
+	}
+	return among
+}
+
+// choose has the chooser make the choice the event waits for: which effect applies next, or whether the optional one does.
+// The effects to choose among are those that apply as the choice is made: another event of the batch may have ended the effect of one since this one began to wait,
+// as by using up a shield (615.3, 615.7), which leaves one effect, applied with no choice, or none.
+func (r *Process[E]) choose(g replacing) {
+	affected, _ := r.Event.Affected()
+	if r.optional {
+		i := r.among[0]
+		r.optional = false
+		if !r.ended(g, i) && g.MayApply(affected, r.Effects[i].You, r.Effects[i].Replacement.May) {
+			r.modify(g, i)
+		}
+		return
+	}
+	if r.among = r.applicable(g, r.among[:0]); len(r.among) < 2 {
+		if len(r.among) == 1 {
+			r.offer(g, r.among[0])
+		}
+		return
+	}
+	r.offer(g, chooseEffect(g, r.chooser, affected, r.Effects, r.among))
+}
+
+// ended reports whether the effect, by index, is of a resolution's effect that has ended since the event's replacement began.
+func (r *Process[E]) ended(g replacing, i int) bool {
+	return r.Effects[i].From != 0 && !g.HasEffect(r.Effects[i].From)
+}
+
+// chooseEffect has the player who chooses for the event (616.1) choose which of the replacement effects, by index, to apply next, and returns the index chosen.
+// Each option is the text of an effect, with its source; the choice is about the affected object, 0 for none.
+func chooseEffect[E model.Proposed](g choices, chooser model.PlayerID, affected model.ObjectID, rs []Of[E], among []int) int {
+	options := make([]choosing.Option, len(among))
+	for k, i := range among {
+		options[k] = choosing.Option{Kind: choosing.OptionKindText, Object: rs[i].Source, Number: k, Text: rs[i].Replacement.Text}
+	}
+	c := choosing.Choice{Player: chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
+	return among[g.Chosen(c)[0]]
+}
+
+// offer gives the effect its one opportunity to apply to the event (614.5): it applies, unless it is optional, whose controller is then to choose whether it does.
+func (r *Process[E]) offer(g replacing, i int) {
+	r.applied[i] = true
+	if r.Effects[i].Replacement.May != 0 {
+		r.among, r.optional = append(r.among[:0], i), true
+		return
+	}
+	r.modify(g, i)
+}
+
+// modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a); a prevention effect prevents only what the rules let it (615.12).
+// Once a copy effect has made the object a copy, the effects of its own abilities are the copy's (614.12, 707.5): those of what it was that haven't applied no longer do,
+// and the copy's "enters with" and "as [this] enters" may now (616.1f, 616.2).
+func (r *Process[E]) modify(g replacing, i int) {
+	affected, _ := r.Event.Affected()
+	before := r.Event
+	r.Event = r.Effects[i].Replacement.Modify(g.Replacing(r.Effects[i].Source, r.Effects[i].You, affected), r.Event)
+	if r.Prevent != nil && r.Effects[i].Replacement.Kind == model.ReplacementKindPrevention {
+		r.Event = r.Prevent(g, &r.Effects[i], before, r.Event)
+	}
+	if r.Effects[i].Replacement.Kind != model.ReplacementKindCopy || r.Recollect == nil {
+		return
+	}
+	if own, ok := r.Recollect(r.Event); ok {
+		r.reown(affected, own)
+	}
+}
+
+// reown has the affected object's own effects ([model.Replacement].This) be those given, none of which has applied yet, in place of those it had.
+func (r *Process[E]) reown(affected model.ObjectID, own []Of[E]) {
+	rs, applied := own, make([]bool, len(own), len(own)+len(r.Effects))
+	for i := range r.Effects {
+		if !r.Effects[i].Replacement.This || r.Effects[i].Source != affected {
+			rs, applied = append(rs, r.Effects[i]), append(applied, r.applied[i])
+		}
+	}
+	r.Effects, r.applied = rs, applied
+}
+
+// orderStep returns the step of 616.1 at which a replacement of the kind may be chosen, the lower first.
+func orderStep(k model.ReplacementKind) int {
+	switch k {
+	case model.ReplacementKindSelf:
+		return 0 // 616.1a
+	case model.ReplacementKindControl:
+		return 1 // 616.1b
+	case model.ReplacementKindCopy:
+		return 2 // 616.1c
+	case model.ReplacementKindBackFaceUp:
+		return 3 // 616.1d
+	case model.ReplacementKindOther, model.ReplacementKindPrevention:
+		return 4 // 616.1e
+	default:
+		return 4
+	}
+}

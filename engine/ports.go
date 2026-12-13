@@ -2,6 +2,8 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -19,18 +21,66 @@ func (g *playersPort) CantLoseLife(p PlayerID) bool {
 	return isRuledFor[model.CantLoseLife]((*Game)(g), p)
 }
 
+// rulesPort is the game as the rules in force are read from it.
+type rulesPort Game
+
+func (g *rulesPort) View(source ObjectID, you PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
+func (g *rulesPort) Zone(id ObjectID) model.Zone     { return g.objects.byID[id].Zone }
+func (g *rulesPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
+
+// replacementPort is the game as the replacement of an event asks it.
+type replacementPort Game
+
+func (g *replacementPort) Before() *replacement.Before { return (*Game)(g).beforeEvent() }
+func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *replacementPort) WatchesItself(id ObjectID) bool {
+	return g.layers.Copiable((*layerInput)(g), id, g.objects.byID[id].Form).WatchesItself
+}
+
+func (g *replacementPort) Characteristics(id ObjectID) layers.Characteristics {
+	return (*Game)(g).characteristics(id)
+}
+func (g *replacementPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+
+func (g *replacementPort) Active() PlayerID                 { return g.turn.Active() }
+func (g *replacementPort) APNAPRank(active, p PlayerID) int { return g.players.APNAPRank(active, p) }
+
+func (g *replacementPort) View(source ObjectID, you PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
+
+func (g *replacementPort) Replacing(source ObjectID, you PlayerID, affected ObjectID) model.Replacing {
+	return &applying{view: (*Game)(g).viewValue(source, you), affected: affected}
+}
+
+func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
+func (g *replacementPort) MayApply(affected ObjectID, you PlayerID, may model.Action) bool {
+	return (*Game)(g).mayApply(affected, you, may)
+}
+
+func (g *replacementPort) HasEffect(id cardtext.EffectID) bool {
+	_, ok := (*Game)(g).effectIndex(id)
+	return ok
+}
+func (g *replacementPort) ShieldLeft(from cardtext.EffectID) int { return (*Game)(g).shieldLeft(from) }
+func (g *replacementPort) ReduceShield(from cardtext.EffectID, n int) {
+	(*Game)(g).reduceShield(from, n)
+}
+
 // mechanicWriter is the fingerprint's writer as the mechanics write their state in it, a method for each kind of value.
 type mechanicWriter writer
 
-func (w *mechanicWriter) Num(n int)                 { (*writer)(w).num(n) }
-func (w *mechanicWriter) Flag(v bool)               { (*writer)(w).flag(v) }
-func (w *mechanicWriter) Mana(m Mana)               { ints((*writer)(w), m[:]) }
-func (w *mechanicWriter) Counters(c model.Counters) { (*writer)(w).counters(c) }
-func (w *mechanicWriter) Open()                     { (*writer)(w).open() }
-func (w *mechanicWriter) Close()                    { (*writer)(w).close() }
-func (w *mechanicWriter) Line(part string)          { (*writer)(w).line(part) }
-func (w *mechanicWriter) Event(e model.Event)       { (*writer)(w).event(e) }
-func (w *mechanicWriter) Before(b *beforeEvent)     { (*writer)(w).before(b) }
+func (w *mechanicWriter) Num(n int)                    { (*writer)(w).num(n) }
+func (w *mechanicWriter) Flag(v bool)                  { (*writer)(w).flag(v) }
+func (w *mechanicWriter) Mana(m Mana)                  { ints((*writer)(w), m[:]) }
+func (w *mechanicWriter) Counters(c model.Counters)    { (*writer)(w).counters(c) }
+func (w *mechanicWriter) Open()                        { (*writer)(w).open() }
+func (w *mechanicWriter) Close()                       { (*writer)(w).close() }
+func (w *mechanicWriter) Line(part string)             { (*writer)(w).line(part) }
+func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
+func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -128,20 +178,20 @@ func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 }
 func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 
-func (g *combatPort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
+func (g *combatPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
 	return (*Game)(g).rulesEffectsInto(dst)
 }
 
-func (g *combatPort) CantBeBlockedRules(effects []rulesEffect) []rule[model.CantBeBlocked] {
-	return rulesOf[model.CantBeBlocked]((*Game)(g), effects)
+func (g *combatPort) CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked] {
+	return rules.Of[model.CantBeBlocked]((*rulesPort)(g), effects)
 }
 
-func (g *combatPort) CantBlockRules(effects []rulesEffect) []rule[model.CantBlock] {
-	return rulesOf[model.CantBlock]((*Game)(g), effects)
+func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {
+	return rules.Of[model.CantBlock]((*rulesPort)(g), effects)
 }
 
-func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.MinimumBlockers] {
-	return rulesOf[model.MinimumBlockers]((*Game)(g), effects)
+func (g *combatPort) MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers] {
+	return rules.Of[model.MinimumBlockers]((*rulesPort)(g), effects)
 }
 
 // countersPort is the game as its counters ask it.
@@ -175,31 +225,31 @@ func (g *countersPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *countersPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *countersPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
-func (g *countersPort) Replacements(p model.ProposedCounters) []replacementOf[model.ProposedCounters] {
-	return replacementsOf((*Game)(g), p)
+func (g *countersPort) Replacements(p model.ProposedCounters) []replacement.Of[model.ProposedCounters] {
+	return replacement.For((*replacementPort)(g), p)
 }
 
-func (g *countersPort) Replace(r replacementProcess[model.ProposedCounters]) model.ProposedCounters {
-	return replace((*Game)(g), r)
+func (g *countersPort) Replace(r replacement.Process[model.ProposedCounters]) model.ProposedCounters {
+	return replacement.Replace((*replacementPort)(g), r)
 }
 
-func (g *countersPort) ReplaceAll(rs []replacementProcess[model.ProposedCounters]) {
-	replaceAll((*Game)(g), rs)
+func (g *countersPort) ReplaceAll(rs []replacement.Process[model.ProposedCounters]) {
+	replacement.ReplaceAll((*replacementPort)(g), rs)
 }
 
-func (g *countersPort) ProliferateReplacements(p model.ProposedProliferate) []replacementOf[model.ProposedProliferate] {
-	return replacementsOf((*Game)(g), p)
+func (g *countersPort) ProliferateReplacements(p model.ProposedProliferate) []replacement.Of[model.ProposedProliferate] {
+	return replacement.For((*replacementPort)(g), p)
 }
 
-func (g *countersPort) ReplaceProliferate(r replacementProcess[model.ProposedProliferate]) model.ProposedProliferate {
-	return replace((*Game)(g), r)
+func (g *countersPort) ReplaceProliferate(r replacement.Process[model.ProposedProliferate]) model.ProposedProliferate {
+	return replacement.Replace((*replacementPort)(g), r)
 }
 
-func (g *countersPort) CantGetCountersRules() []rule[model.CantGetCounters] {
+func (g *countersPort) CantGetCountersRules() []rules.Rule[model.CantGetCounters] {
 	return rulesInForceOf[model.CantGetCounters]((*Game)(g))
 }
 
-func (g *countersPort) CantHaveCountersPutRules() []rule[model.CantHaveCountersPut] {
+func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut] {
 	return rulesInForceOf[model.CantHaveCountersPut]((*Game)(g))
 }
 
@@ -253,28 +303,20 @@ func (g *damagePort) BeginSimultaneous()   { g.batch.begin() }
 func (g *damagePort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *damagePort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
-func (g *damagePort) Replacements(d model.ProposedDamage) []replacementOf[model.ProposedDamage] {
-	return replacementsOf((*Game)(g), d)
+func (g *damagePort) Replacements(d model.ProposedDamage) []replacement.Of[model.ProposedDamage] {
+	return replacement.For((*replacementPort)(g), d)
 }
 
-func (g *damagePort) Preventing() damagePrevention        { return preventByShield }
-func (g *damagePort) PreventingNothing() damagePrevention { return preventNone }
-
-func (g *damagePort) ReplaceAll(rs []replacementProcess[model.ProposedDamage]) {
-	replaceAll((*Game)(g), rs)
+func (g *damagePort) ReplaceAll(rs []replacement.Process[model.ProposedDamage]) {
+	replacement.ReplaceAll((*replacementPort)(g), rs)
 }
 
-func (g *damagePort) CantBePreventedRules() []rule[model.DamageCantBePrevented] {
+func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented] {
 	return rulesInForceOf[model.DamageCantBePrevented]((*Game)(g))
 }
 
-func (g *damagePort) ChooseShielded(events []replacementProcess[model.ProposedDamage]) {
+func (g *damagePort) ChooseShielded(events []replacement.Process[model.ProposedDamage]) {
 	(*Game)(g).chooseShielded(events)
-}
-
-func (g *damagePort) ShieldLeft(from cardtext.EffectID) int { return (*Game)(g).shieldLeft(from) }
-func (g *damagePort) ReduceShield(from cardtext.EffectID, n int) {
-	(*Game)(g).reduceShield(from, n)
 }
 
 // batchPort is the game as its batch of events asks it.
@@ -336,16 +378,6 @@ func (g *settlingPort) Exile(id ObjectID) {
 
 func (g *settlingPort) ExilePhasedOut(id ObjectID) {
 	(*Game)(g).move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}, ofPhasedOut: true})
-}
-
-// preventByShield and preventNone are damage's limits on a prevention effect as a replacement process, which is still given the game, asks them:
-// each asks the game through damage's port, and captures nothing, so that a damage event allocates none.
-func preventByShield(g *Game, x *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
-	return damage{}.prevented((*damagePort)(g), x, before, after)
-}
-
-func preventNone(_ *Game, _ *replacementOf[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
-	return damage{}.preventsNothing(before, after)
 }
 
 // layerInput is the game as its layers ask it.

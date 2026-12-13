@@ -9,6 +9,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -65,9 +66,9 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if !g.canActivateNow(p, id, a) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
 	}
-	var buf [32]rulesEffect
-	rules := g.activationRules(g.rulesEffectsInto(buf[:0]), p) // the one walk of the rules in force the call makes
-	if !rules.allows(id) {
+	var buf [32]rules.Effect
+	activations := g.activationRules(g.rulesEffectsInto(buf[:0]), p) // the one walk of the rules in force the call makes
+	if !activations.allows(id) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
 	}
 	if !legalX(a.Cost, choices.X) {
@@ -82,7 +83,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
-	cost := rules.payable(rules.cost(id, a, choices.X)) // 609.4b: how they may spend mana to pay it
+	cost := activations.payable(activations.cost(id, a, choices.X)) // 609.4b: how they may spend mana to pay it
 	if err := g.checkAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
@@ -100,34 +101,34 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 // It lives on the caller's stack, and the call doesn't outlive the game's state it read.
 type activationRules struct {
 	g       *Game
-	prohibs []rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
-	costs   []rule[model.ActivationCostEffect]
+	prohibs []rules.Rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
+	costs   []rules.Rule[model.ActivationCostEffect]
 	spend   model.SpendAsThough // how the player may spend mana to pay for an activation (609.4b)
-	asked   lazyObject          // the permanent last asked about, as a scope reads it, which every question about it shares
+	asked   rules.LazyObject    // the permanent last asked about, as a scope reads it, which every question about it shares
 }
 
 // activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
-func (g *Game) activationRules(effects []rulesEffect, p PlayerID) activationRules {
-	prohibs := rulesOf[model.ActivationProhibition](g, effects)
+func (g *Game) activationRules(effects []rules.Effect, p PlayerID) activationRules {
+	prohibs := rules.Of[model.ActivationProhibition]((*rulesPort)(g), effects)
 	a := model.Activation{Player: p, Active: g.turn.Active()}
 	kept := prohibs[:0]
 	for i := range prohibs {
-		if r := &prohibs[i]; r.mod.Activations == nil || r.mod.Activations(&r.view, a) {
+		if r := &prohibs[i]; r.Mod.Activations == nil || r.Mod.Activations(r.View, a) {
 			kept = append(kept, *r)
 		}
 	}
-	return activationRules{g: g, prohibs: kept, costs: rulesOf[model.ActivationCostEffect](g, effects), spend: spending(rulesOf[model.SpendMana](g, effects), p)}
+	return activationRules{g: g, prohibs: kept, costs: rules.Of[model.ActivationCostEffect]((*rulesPort)(g), effects), spend: spending(rules.Of[model.SpendMana]((*rulesPort)(g), effects), p)}
 }
 
 // activationRulesNow is [Game.activationRules] for a caller that has no walk of the rules in force of its own: it makes the one.
 func (g *Game) activationRulesNow(p PlayerID) activationRules {
-	var buf [32]rulesEffect
+	var buf [32]rules.Effect
 	return g.activationRules(g.rulesEffectsInto(buf[:0]), p)
 }
 
 // about returns the source as a scope reads it, built once for as long as the questions are about it.
-func (r *activationRules) about(source ObjectID) *lazyObject {
-	if r.asked.g == nil || r.asked.id != source {
+func (r *activationRules) about(source ObjectID) *rules.LazyObject {
+	if !r.asked.Is(source) {
 		r.asked = r.g.lazyObject(source)
 	}
 	return &r.asked
@@ -138,7 +139,7 @@ func (r *activationRules) about(source ObjectID) *lazyObject {
 func (r *activationRules) allows(source ObjectID) bool {
 	obj := r.about(source)
 	for i := range r.prohibs {
-		if p := &r.prohibs[i]; obj.covers(&p.view, p.scope) {
+		if p := &r.prohibs[i]; obj.CoveredBy(p.View, p.Scope) {
 			return false
 		}
 	}
@@ -152,8 +153,8 @@ func (r *activationRules) cost(source ObjectID, a *cardtext.ActivatedDef, x int)
 	var effects costEffects
 	obj := r.about(source)
 	for i := range r.costs {
-		if c := &r.costs[i]; obj.covers(&c.view, c.scope) {
-			effects.add(c.mod.CostChange)
+		if c := &r.costs[i]; obj.CoveredBy(c.View, c.Scope) {
+			effects.add(c.Mod.CostChange)
 		}
 	}
 	if effects.none() {

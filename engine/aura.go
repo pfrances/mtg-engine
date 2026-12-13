@@ -146,7 +146,7 @@ func (g *Game) attachingAsItEnters(m *zoneMove) (left model.LeftZone, enters boo
 	}
 	if m.attachTo == 0 {
 		var can []ObjectID
-		for _, to := range g.beforeEvent().battlefield { // 303.4f: not what enters with it; canBeAttachedIn leaves out what has left
+		for _, to := range g.beforeEvent().Battlefield { // 303.4f: not what enters with it; canBeAttachedIn leaves out what has left
 			if g.canBeAttachedIn(m.id, m.enters, m.enters.Controller, to) {
 				can = append(can, to)
 			}
