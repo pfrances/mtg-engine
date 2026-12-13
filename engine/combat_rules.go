@@ -2,23 +2,12 @@ package engine
 
 import "mtg-engine/model"
 
-// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([Game.rulesEffectsInto]).
+// combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([combat.rulesInForce]).
 // A declaration of blockers reads those about blocking (509.1b); those about attacking (508.1c) are fields of their own to come (#170).
 type combatRules struct {
 	cantBeBlocked []rule[model.CantBeBlocked]
 	cantBlock     []rule[model.CantBlock]
 	minimums      []rule[model.MinimumBlockers]
-}
-
-// combatRulesInForce returns the rules of combat in force, which nothing changes while the declaration they are collected for is checked: no player receives priority in between.
-func (g *Game) combatRulesInForce() combatRules {
-	var buf [32]rulesEffect
-	effects := g.rulesEffectsInto(buf[:0])
-	return combatRules{
-		cantBeBlocked: rulesOf[model.CantBeBlocked](g, effects),
-		cantBlock:     rulesOf[model.CantBlock](g, effects),
-		minimums:      rulesOf[model.MinimumBlockers](g, effects),
-	}
 }
 
 // mayBlock reports whether the restrictions in force let the blocker block the attacker (509.1b): none says the attacker can't be blocked by it, and none says it can't block the attacker.

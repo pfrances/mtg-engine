@@ -235,15 +235,7 @@ func (g *Game) copyTo(c *Game) {
 	c.designations = refill(old.designations, g.designations)
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.controlledByEffects = refill(old.controlledByEffects, g.controlledByEffects)
-	c.combat = combat{
-		declaring:       refill(old.combat.declaring, g.combat.declaring),
-		attacks:         refill(old.combat.attacks, g.combat.attacks),
-		blocks:          refill(old.combat.blocks, g.combat.blocks),
-		removedBlockers: refill(old.combat.removedBlockers, g.combat.removedBlockers),
-		removedAttacked: refill(old.combat.removedAttacked, g.combat.removedAttacked),
-		damageStep:      g.combat.damageStep,
-		struckFirst:     refill(old.combat.struckFirst, g.combat.struckFirst),
-	}
+	c.combat = g.combat.copyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
 		c.pcg = &rand.PCG{}
@@ -269,10 +261,7 @@ func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
 func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
-	if g.over || g.waiting != nil || len(g.combat.declaring) == 0 {
-		return 0, false
-	}
-	return g.combat.declaring[0], true
+	return g.combat.declaringPlayer((*combatPort)(g))
 }
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.

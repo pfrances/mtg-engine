@@ -157,7 +157,7 @@ type controlled struct {
 // settle applies the consequences the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes ([Game.closeBatch]):
 //   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist, all by [Game.endAt];
 //   - what changed controllers is noted ([Game.noteControlChanges]): 302.6 and 506.4;
-//   - what stopped being a creature or a planeswalker leaves combat ([Game.removeWhatStoppedBeing], 506.4);
+//   - what stopped being a creature or a planeswalker leaves combat ([combat.removeWhatStoppedBeing], 506.4);
 //   - what a player who left the game is left controlling is exiled ([Game.exileWhatLeftPlayersControl]): 800.4c.
 //
 // It is called by [Game.closeBatch] alone, which calls it again while it ended an effect ([Game.endAt] changes the layers again): another effect's condition may depend on that effect,
@@ -169,7 +169,7 @@ func (g *Game) settle() {
 	was := g.controlledByEffects
 	g.noteControlChanges()
 	g.exileWhatLeftPlayersControl(was)
-	g.removeWhatStoppedBeing()
+	g.combat.removeWhatStoppedBeing((*combatPort)(g))
 }
 
 // noteControlChanges notes each permanent that came under the control of a player other than the one who controlled it as the game last settled:
