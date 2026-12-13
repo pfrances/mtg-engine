@@ -70,6 +70,10 @@ type castRecord struct {
 type layerObject struct {
 	objectState
 
+	// entry is the entry of the object's card, an empty one for an ability on the stack, which has no card (405.1), and isAbility reports whether it is such an ability (113.1c):
+	// what [object.card] and [object.ability] say, kept here so that the layers read them in place. The table sets both as it adds the object ([objectTable.add]).
+	entry     *cardtext.Entry
+	isAbility bool
 	// source is the object an ability on the stack comes from (113.7); 0 for a card.
 	source ObjectID
 	// gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).

@@ -293,6 +293,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"engine.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([derived])",
 	// The cards' data, and what their abilities and resolutions made of it.
 	"engine.card.entry":                      "the card's entry in the catalog, or the one a token was created with, which nothing changes",
+	"engine.layerObject.entry":               "the entry of the object's card, as engine.card.entry",
 	"engine.objectState.becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
 	"engine.objectState.copiedFace":          "the face the permanent copied as it entered, made then ([Game.copiedFace])",
 	"engine.object.ability":                  "what an ability on the stack is, read-only ([object])",

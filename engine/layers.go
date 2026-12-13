@@ -38,12 +38,12 @@ type layerBoard interface {
 	Battlefield() []ObjectID
 	PhasedOut() []ObjectID
 	Object(id ObjectID) *layerObject // read only
-	// Entry returns the entry of the object's card; an empty one for an ability on the stack, which has no card (405.1).
-	Entry(id ObjectID) *cardtext.Entry
-	IsAbility(id ObjectID) bool // it is an ability on the stack
 	Owner(id ObjectID) PlayerID
 	// ObjectIn returns the object as a card sees it, with the characteristics, in the state.
 	ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object
+	// Indicates reports whether the filter, which reads the game as v sees it, matches that object. It pays for itself: a card's object is large, and handed back
+	// by ObjectIn and then to the filter it is copied once more, which made whole games 4 to 7% slower than before the layers were a type (BenchmarkGame).
+	Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *characteristics, st objectState) bool
 }
 
 // layerEffects is what the layers ask of the continuous effects the resolutions of the game created, which are in the order they were created,
@@ -114,42 +114,57 @@ func (l *layerState) changed() { l.derived.generation++ }
 // has one that applies in a layer to an object in the zone of this one ([summary].layered), the characteristics are computed with those of the whole battlefield, in one table (613.1), which
 // [layerState.battlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
-func (l *layerState) characteristics(g layerGame, id ObjectID) characteristics {
+func (l *layerState) characteristics(g layerGame, id ObjectID) (c characteristics) {
 	o := g.Object(id)
-	if g.IsAbility(id) {
+	if o.isAbility {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return characteristics{name: l.characteristics(g, o.source).name}
 	}
 	if o.lastKnown != nil {
 		return *o.lastKnown
 	}
-	return l.characteristicsIn(g, id, o.objectState)
+	l.compute(g, id, o, o.objectState, &c)
+	return c
 }
 
 // characteristicsIn returns the characteristics the object has in the state, in layers: its own, or those it would have in another (613.1):
 // as the spell a player would cast, on the stack, in a form, for them (601.3d-e), or as a permanent would exist on the battlefield (614.12).
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
 // and its keyword counters ([layerState.layeredEffects]), and those of the static abilities it has in that zone ([layerState.addStatics]).
-func (l *layerState) characteristicsIn(g layerGame, id ObjectID, st objectState) characteristics {
-	if l.alone(g, id, st) {
-		c := l.printed(g, id, st.form)
-		table := [1]layeredRow{{id: id, st: st, c: &c}}
+func (l *layerState) characteristicsIn(g layerGame, id ObjectID, st objectState) (c characteristics) {
+	l.compute(g, id, g.Object(id), st, &c)
+	return c
+}
+
+// compute is [layerState.characteristicsIn] of the object o, which has the ID, written into c. The struct is large: returned through one more frame than the reads of
+// the game passed it through, it was copied once more at each read, and BenchmarkCharacteristics took 19% longer than before the layers were a type, against 3% as it is
+// (the least of 40 runs of go test ./engine -run '^$' -bench '^BenchmarkCharacteristics$' -cpu 1 -benchtime 20ms each, interleaved).
+func (l *layerState) compute(g layerGame, id ObjectID, o *layerObject, st objectState, c *characteristics) {
+	if l.computedAlone(g, o, st) {
+		*c = o.printed(st.form)
+		table := [1]layeredRow{{id: id, st: st, c: c}}
 		l.applyResolutionLayers(g, table[:])
 		if l.sampled(g, &l.derived.reads.alone) {
-			l.recomputeAlone(g, id, st, c)
+			l.recomputeAlone(g, id, st, *c)
 		}
-		return c
+		return
 	}
-	if o := g.Object(id); o.zone == zoneBattlefield && !o.gone && st == o.objectState {
-		return *rowOf(l.battlefieldLayers(g), id).c
+	if o.zone == zoneBattlefield && !o.gone && st == o.objectState {
+		*c = *rowOf(l.battlefieldLayers(g), id).c
+		return
 	}
-	return *rowOf(l.tableIn(g, id, st), id).c
+	*c = *rowOf(l.tableIn(g, id, st), id).c
 }
 
 // alone reports whether the object's characteristics in the state are computed alone ([layerState.characteristicsIn]): no static ability of a permanent applies in a layer
 // in its zone ([summary].layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (l *layerState) alone(g layerSummary, id ObjectID, st objectState) bool {
-	return !l.summary(g).layered.Has(st.zone) && !l.copiable(g, id, st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && len(g.Object(id).keywordStamps) == 0
+	return l.computedAlone(g, g.Object(id), st)
+}
+
+// computedAlone is [layerState.alone] of the object o.
+func (l *layerState) computedAlone(g layerSummary, o *layerObject, st objectState) bool {
+	return !l.summary(g).layered.Has(st.zone) && !o.copiable(st.form).LayeredIn.Has(st.zone) && st.becomes == nil && st.copiedFace == nil && len(o.keywordStamps) == 0
 }
 
 // hasKeyword reports whether the object has the keyword ability (702).
@@ -203,7 +218,7 @@ func (l *layerState) givenWhilePhasedOut(g interface {
 		}
 	}
 	for _, a := range g.PhasedOut() {
-		if o := g.Object(a); o.attachedTo == id && l.faceUp(g, a).Controls {
+		if o := g.Object(a); o.attachedTo == id && o.faceUp().Controls {
 			give(staticStamp(o.timestamp, 0, false), l.phasedOutController(g, a))
 		}
 	}
@@ -254,11 +269,12 @@ func (l *layerState) summarize(g interface {
 		s.grantedTriggers |= p.GrantsTriggers
 	}
 	for _, id := range g.Battlefield() {
-		f := l.faceUp(g, id)
+		o := g.Object(id)
+		f := o.faceUp()
 		s.layered |= f.LayeredReach
 		s.control = s.control || f.Controls
 		s.grantedTriggers |= f.GrantsTriggers
-		if p := g.Object(id).becomes; p != nil {
+		if p := o.becomes; p != nil {
 			s.abilities = s.abilities || p.Loses || p.Grants
 			s.grantedTriggers |= p.GrantsTriggers
 		}
@@ -316,7 +332,7 @@ func (l *layerState) table(g layerTable, others []ObjectID, stateOf func(ObjectI
 	cs := make([]characteristics, len(ids))
 	for i, id := range ids {
 		st := stateOf(id)
-		cs[i] = l.printed(g, id, st.form)
+		cs[i] = g.Object(id).printed(st.form)
 		table[i] = layeredRow{id: id, st: st, c: &cs[i]}
 	}
 	l.applyLayers(g, table)
@@ -327,23 +343,29 @@ func (l *layerState) table(g layerTable, others []ObjectID, stateOf func(ObjectI
 // or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
 func (l *layerState) copiable(g layerBoard, id ObjectID, form model.Form) *cardtext.Face {
-	o := g.Object(id)
+	return g.Object(id).copiable(form)
+}
+
+// copiable is [layerState.copiable] of the object.
+func (o *layerObject) copiable(form model.Form) *cardtext.Face {
 	if o.copiedFace != nil && form == o.form {
 		return o.copiedFace
 	}
-	return faceIn(g.Entry(id), form)
+	return faceIn(o.entry, form)
 }
 
 // faceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
 func (l *layerState) faceUp(g layerBoard, id ObjectID) *cardtext.Face {
-	return l.copiable(g, id, g.Object(id).form)
+	return g.Object(id).faceUp()
 }
 
+// faceUp is [layerState.faceUp] of the object.
+func (o *layerObject) faceUp() *cardtext.Face { return o.copiable(o.form) }
+
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
-func (l *layerState) printed(g layerBoard, id ObjectID, form model.Form) characteristics {
-	e := g.Entry(id)
-	return valuesAs(faceIn(e, form), mvRuleIn(e, form))
+func (o *layerObject) printed(form model.Form) characteristics {
+	return valuesAs(faceIn(o.entry, form), mvRuleIn(o.entry, form))
 }
 
 // faceIn returns the face the card of the entry has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
@@ -369,14 +391,16 @@ func mvRuleIn(e *cardtext.Entry, form model.Form) mvRule {
 // once layer 1 has given it the abilities it copies (613.2); see [layerState.applyLayer].
 func (l *layerState) applyLayers(g layerTable, table []layeredRow) {
 	effects := l.layeredEffects(g, table)
-	l.applyLayer(g, cardtext.LayerCopy, table, &effects)
+	// The game as a card sees it, made by the first static ability read and filled again for each one after: each reads it and keeps nothing of it.
+	var view model.View
+	l.applyLayer(g, cardtext.LayerCopy, table, &effects, &view)
 	effects = l.addStatics(g, table, effects, nil)
 	slices.SortStableFunc(effects, byStamp)
 	for layer := cardtext.LayerControl; layer <= cardtext.LayerPTSwitch; layer++ {
 		// The effects of the static abilities granted in layer 6 stay where it appended them: their parts in layer 7c add up in any order,
 		// and [model.OracleCard.Check] rejects a granted static ability with a part in layer 7a, 7b or 7d.
 		// TODO(#186): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
-		l.applyLayer(g, layer, table, &effects)
+		l.applyLayer(g, layer, table, &effects, &view)
 		if layer == cardtext.LayerPTModify {
 			l.applyCounters(g, table)
 		}
@@ -391,9 +415,17 @@ func (l *layerState) applyResolutionLayers(g interface {
 	layerBoard
 	layerEffects
 }, table []layeredRow) {
+	// Those that affect an object of the table, asked for once rather than in each layer.
+	var room [8]*layeredPart
+	effects := room[:0]
+	for i := range g.EffectCount() {
+		if e := g.Effect(i); slices.ContainsFunc(table, func(r layeredRow) bool { return slices.Contains(e.objects, r.id) }) {
+			effects = append(effects, e)
+		}
+	}
 	for layer := cardtext.LayerCopy; layer <= cardtext.LayerPTSwitch; layer++ {
-		for i := range g.EffectCount() {
-			if e := g.Effect(i); e.parts.In(layer) {
+		for _, e := range effects {
+			if e.parts.In(layer) {
 				applyEffect(e, layer, table)
 			}
 		}
@@ -431,7 +463,7 @@ func (l *layerState) layeredEffects(g interface {
 	}
 	for i, r := range table {
 		o := g.Object(r.id)
-		if o.gone || g.IsAbility(r.id) {
+		if o.gone || o.isAbility {
 			continue
 		}
 		if r.st.becomes != nil {
@@ -457,7 +489,7 @@ func (l *layerState) addStatics(g layerBoard, table []layeredRow, effects []laye
 			continue
 		}
 		o := g.Object(r.id)
-		if o.gone || g.IsAbility(r.id) {
+		if o.gone || o.isAbility {
 			continue
 		}
 		for h, s := range staticsIn(r.c, r.st.zone) {
@@ -479,7 +511,7 @@ func (l *layerState) applyLayer(g interface {
 	layerBoard
 	layerSeats
 	layerViews
-}, layer cardtext.Layer, table []layeredRow, effects *[]layeredEffect) {
+}, layer cardtext.Layer, table []layeredRow, effects *[]layeredEffect, view *model.View) {
 	var small [8]int
 	pending := small[:0]
 	for i := range *effects {
@@ -491,11 +523,11 @@ func (l *layerState) applyLayer(g interface {
 	for len(pending) > 0 {
 		k := 0
 		if len(pending) > 1 {
-			k = l.nextToApply(g, layer, *effects, pending, table)
+			k = l.nextToApply(g, layer, *effects, pending, table, view)
 		}
 		e := pending[k]
 		pending = slices.Delete(pending, k, k+1)
-		l.applyPart(g, &(*effects)[e], layer, table)
+		l.applyPart(g, &(*effects)[e], layer, table, view)
 		if layer == cardtext.LayerAbility && (*effects)[e].parts.GrantsStatics && (*effects)[e].exists {
 			n := len(*effects)
 			*effects = l.addStatics(g, table, *effects, (*effects)[e].affected)
@@ -515,9 +547,9 @@ func (l *layerState) applyLayer(g interface {
 func (l *layerState) reachOn(g interface {
 	layerBoard
 	layerViews
-}, e *layeredEffect, table []layeredRow) reach {
+}, e *layeredEffect, table []layeredRow, view *model.View) reach {
 	if !e.looked {
-		e.seen, e.looked = l.reach(g, e, table), true
+		e.seen, e.looked = l.reach(g, e, table, view), true
 	}
 	return e.seen
 }
@@ -530,7 +562,7 @@ func (l *layerState) nextToApply(g interface {
 	layerBoard
 	layerSeats
 	layerViews
-}, layer cardtext.Layer, effects []layeredEffect, pending []int, table []layeredRow) int {
+}, layer cardtext.Layer, effects []layeredEffect, pending []int, table []layeredRow, view *model.View) int {
 	n := len(pending)
 	type applied struct {
 		done  bool
@@ -539,9 +571,9 @@ func (l *layerState) nextToApply(g interface {
 	hypotheticals := make([]applied, n)
 	depends := func(i, j int) bool {
 		if !hypotheticals[j].done {
-			hypotheticals[j] = applied{done: true, table: l.applied(g, &effects[pending[j]], layer, table)}
+			hypotheticals[j] = applied{done: true, table: l.applied(g, &effects[pending[j]], layer, table, view)}
 		}
-		return hypotheticals[j].table != nil && l.dependsOn(g, &effects[pending[i]], &effects[pending[j]], layer, table, hypotheticals[j].table)
+		return hypotheticals[j].table != nil && l.dependsOn(g, &effects[pending[i]], &effects[pending[j]], layer, table, hypotheticals[j].table, view)
 	}
 	for i, k := range pending {
 		if !effects[k].canDepend(layer) {
@@ -583,8 +615,8 @@ func (l *layerState) applied(g interface {
 	layerBoard
 	layerSeats
 	layerViews
-}, e *layeredEffect, layer cardtext.Layer, table []layeredRow) []layeredRow {
-	r := l.reachOn(g, e, table)
+}, e *layeredEffect, layer cardtext.Layer, table []layeredRow, view *model.View) []layeredRow {
+	r := l.reachOn(g, e, table, view)
 	if !r.exists || !slices.Contains(r.affected, true) {
 		return nil
 	}
@@ -596,7 +628,7 @@ func (l *layerState) applied(g interface {
 			copied[i].c = &rows[len(rows)-1]
 		}
 	}
-	l.modify(g, e, layer, table, copied, r.affected)
+	l.modify(g, e, layer, table, copied, r.affected, view)
 	return copied
 }
 
@@ -607,13 +639,13 @@ func (l *layerState) applied(g interface {
 func (l *layerState) dependsOn(g interface {
 	layerBoard
 	layerViews
-}, a, b *layeredEffect, layer cardtext.Layer, table, hypothetical []layeredRow) bool {
+}, a, b *layeredEffect, layer cardtext.Layer, table, hypothetical []layeredRow, view *model.View) bool {
 	if !a.canDepend(layer) || a.stamp.cda != b.stamp.cda {
 		return false
 	}
-	before := l.reachOn(g, a, table)
+	before := l.reachOn(g, a, table, view)
 	existed, affected := before.exists, before.affected
-	after := l.reach(g, a, hypothetical)
+	after := l.reach(g, a, hypothetical, view)
 	exists, affectedAfter := after.exists, after.affected
 	if existed != exists {
 		return true
@@ -632,7 +664,7 @@ func (l *layerState) dependsOn(g interface {
 		if !ok || !s.Reads || m.Layer() != layer {
 			continue
 		}
-		before, after := l.readValues(g, a, s, table, affected), l.readValues(g, a, s, hypothetical, affected)
+		before, after := l.readValues(g, a, s, table, affected, view), l.readValues(g, a, s, hypothetical, affected, view)
 		for i := range affected {
 			if affected[i] && before[i] != after[i] {
 				return true
@@ -647,7 +679,7 @@ func (l *layerState) dependsOn(g interface {
 func (l *layerState) reach(g interface {
 	layerBoard
 	layerViews
-}, e *layeredEffect, table []layeredRow) reach {
+}, e *layeredEffect, table []layeredRow, view *model.View) reach {
 	if e.started {
 		return reach{e.exists, e.affected}
 	}
@@ -656,10 +688,10 @@ func (l *layerState) reach(g interface {
 	}
 	// "you" is the controller of the effect's object as the layers have made it so far (613.1b, 613.8a(b), 109.5): the controller of a permanent or a spell,
 	// the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
-	e.cardView = g.View(e.cardView, table[e.source].id, table[e.source].st.controller, table)
+	*view = g.View(*view, table[e.source].id, table[e.source].st.controller, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
-		affected[i] = e.objects(e.cardView, g.ObjectIn(r.id, r.c, r.st))
+		affected[i] = g.Indicates(e.objects, *view, r.id, r.c, r.st)
 	}
 	return reach{true, affected}
 }
@@ -669,12 +701,12 @@ func (l *layerState) reach(g interface {
 func (l *layerState) readValues(g interface {
 	layerBoard
 	layerViews
-}, e *layeredEffect, s cardtext.SetPT, table []layeredRow, affected []bool) []model.PT {
-	e.cardView = g.View(e.cardView, table[e.source].id, table[e.source].st.controller, table)
+}, e *layeredEffect, s cardtext.SetPT, table []layeredRow, affected []bool, view *model.View) []model.PT {
+	*view = g.View(*view, table[e.source].id, table[e.source].st.controller, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = s.PT.At(e.cardView, g.ObjectIn(r.id, r.c, r.st))
+			values[i] = s.PT.At(*view, g.ObjectIn(r.id, r.c, r.st))
 		}
 	}
 	return values
@@ -685,13 +717,13 @@ func (l *layerState) applyPart(g interface {
 	layerBoard
 	layerSeats
 	layerViews
-}, e *layeredEffect, layer cardtext.Layer, table []layeredRow) {
+}, e *layeredEffect, layer cardtext.Layer, table []layeredRow, view *model.View) {
 	if !e.started {
-		r := l.reachOn(g, e, table)
+		r := l.reachOn(g, e, table, view)
 		e.exists, e.affected, e.started = r.exists, r.affected, true
 	}
 	if e.exists {
-		l.modify(g, e, layer, table, table, e.affected)
+		l.modify(g, e, layer, table, table, e.affected, view)
 	}
 }
 
@@ -701,7 +733,7 @@ func (l *layerState) modify(g interface {
 	layerBoard
 	layerSeats
 	layerViews
-}, e *layeredEffect, layer cardtext.Layer, table, target []layeredRow, affected []bool) {
+}, e *layeredEffect, layer cardtext.Layer, table, target []layeredRow, affected []bool, view *model.View) {
 	by := e.appliedBy(table)
 	for _, m := range e.parts.Mods {
 		if m.Layer() != layer {
@@ -712,7 +744,7 @@ func (l *layerState) modify(g interface {
 		}
 		var read []model.PT
 		if s, ok := m.(cardtext.SetPT); ok && s.Reads {
-			read = l.readValues(g, e, s, table, affected)
+			read = l.readValues(g, e, s, table, affected, view)
 		}
 		for i := range target {
 			if !affected[i] {

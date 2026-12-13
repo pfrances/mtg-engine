@@ -346,8 +346,6 @@ type layeredEffect struct {
 	exists   bool
 	affected []bool // by row of the table
 	v        view   // the game as the static ability sees it, which [Game.tableView] sets for each table it reads
-	// cardView is what v is to [layerState], which holds it as a card's view, made by the first table it reads and filled again for each one.
-	cardView model.View
 	// seen is what [Game.reachOn] found of the table as it is, until a part applies to it, once looked reports it did.
 	seen   reach
 	looked bool
@@ -595,7 +593,7 @@ func (g *Game) reach(e *layeredEffect, table []layeredRow) reach {
 	v := g.tableView(e, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
-		affected[i] = e.objects(v, g.objects.objectIn(r.id, *r.c, r.st))
+		affected[i] = e.objects(v, g.objects.objectIn(r.id, r.c, r.st))
 	}
 	return reach{true, affected}
 }
@@ -607,7 +605,7 @@ func (g *Game) readValues(e *layeredEffect, s cardtext.SetPT, table []layeredRow
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = s.PT.At(v, g.objects.objectIn(r.id, *r.c, r.st))
+			values[i] = s.PT.At(v, g.objects.objectIn(r.id, r.c, r.st))
 		}
 	}
 	return values

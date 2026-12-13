@@ -116,7 +116,7 @@ func (v *view) Object(id ObjectID) model.Object {
 		return model.Object{}
 	}
 	if i := slices.IndexFunc(v.table, func(r layeredRow) bool { return r.id == id }); i >= 0 {
-		return v.g.objects.objectIn(id, *v.table[i].c, v.table[i].st) // the row in the state it is computed in
+		return v.g.objects.objectIn(id, v.table[i].c, v.table[i].st) // the row in the state it is computed in
 	}
 	return v.g.objectOf(id)
 }
@@ -134,7 +134,7 @@ func (v *view) inScope(s model.Scope, o model.Object) bool {
 func (g *Game) objectWith(id ObjectID, c characteristics) model.Object {
 	st := g.objects.byID[id].objectState
 	st.controller = g.controller(id) // layer 2 may have changed the controller (613.1b)
-	return g.objects.objectIn(id, c, st)
+	return g.objects.objectIn(id, &c, st)
 }
 
 func (v *view) Opponents() []PlayerID {

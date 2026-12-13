@@ -182,7 +182,8 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	static := forged.Abilities[0].(model.Static)
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	g.objects.cards[g.objects.byID[biotransference].card].entry = cardtext.Compile(model.Permanent(forged))
+	entry, o := cardtext.Compile(model.Permanent(forged)), &g.objects.byID[biotransference]
+	g.objects.cards[o.card].entry, o.entry = entry, entry
 	SetLife(g, 1, 0)
 	told.reset()
 

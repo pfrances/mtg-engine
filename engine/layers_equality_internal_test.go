@@ -63,7 +63,7 @@ func newLayerCalls(g *Game) layerCalls {
 		ownState:            ownState,
 		copiable:            func(id ObjectID, f model.Form) *cardtext.Face { return l.copiable(in, id, f) },
 		faceUp:              func(id ObjectID) *cardtext.Face { return l.faceUp(in, id) },
-		printed:             func(id ObjectID, f model.Form) characteristics { return l.printed(in, id, f) },
+		printed:             func(id ObjectID, f model.Form) characteristics { return in.Object(id).printed(f) },
 		summary:             func() summary { return l.summary(in) },
 		summarize:           func() summary { return l.summarize(in) },
 		battlefieldLayers:   func() []layeredRow { return l.battlefieldLayers(in) },
