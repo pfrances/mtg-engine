@@ -1,0 +1,344 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// The games here have a player leave who isn't in the last seat: the players after them in turn order are in the game all the same, and what is left of the one who left
+// is what is asked about them, and nothing is done to them (800.4).
+
+// mustLose has the player lose the game and leave it.
+func mustLose(t *testing.T, g *engine.Game, p engine.PlayerID) {
+	t.Helper()
+
+	engine.SetLife(g, p, 0)
+	engine.PerformStateBasedActions(g)
+	if !g.HasLost(p) {
+		t.Fatalf("HasLost(%d) at 0 life = false, want true", p)
+	}
+}
+
+// mustNewGameWithoutPlayer1 starts a four-player game, moves it to player 0's first main phase and has player 1 leave it.
+func mustNewGameWithoutPlayer1(t *testing.T) *engine.Game {
+	t.Helper()
+
+	g := mustNewGameInMainPhase(t)
+	mustLose(t, g, 1)
+	return g
+}
+
+// TestRule509_1a_TheLastSeatBlocksOnceAPlayerBeforeItLeft checks 509.1a, 802.4: with player 1 gone, player 3, attacked, still declares their blockers.
+func TestRule509_1a_TheLastSeatBlocksOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameWithoutPlayer1(t)
+	attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	engine.PutOntoBattlefield(g, 3, "Grizzly Bears")
+	passRound(g) // precombat main
+	passRound(g) // beginning of combat
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 3})
+	passRound(g)
+
+	if p, ok := g.DeclaringPlayer(); !ok || p != 3 {
+		t.Errorf("DeclaringPlayer() in step %v = %d, %t, want 3, true", g.Step(), p, ok)
+	}
+}
+
+// TestRule903_9a_TheLastSeatReturnsItsCommanderOnceAPlayerBeforeItLeft checks 903.9a: with player 1 gone, player 3 is still asked whether to return their commander.
+func TestRule903_9a_TheLastSeatReturnsItsCommanderOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.PlayerID
+	decks := commanderDecks(atraxa, atraxa, atraxa, atraxa)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionReturnToCommandZone {
+			return nil
+		}
+		asked = append(asked, c.Player)
+		return []int{0}
+	}}}, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	commander := engine.PutCommanderOntoBattlefield(g, 3, 3)
+	mustLose(t, g, 1)
+	engine.PutIntoGraveyard(g, commander)
+	engine.PerformStateBasedActions(g)
+
+	if want := []engine.PlayerID{3}; !slices.Equal(asked, want) {
+		t.Errorf("players asked to return their commander = %v, want %v", asked, want)
+	}
+}
+
+// TestRule704_5j_TheLastSeatKeepsOneLegendOnceAPlayerBeforeItLeft checks 704.5j: the legend rule still applies to player 3 once player 1 has left.
+func TestRule704_5j_TheLastSeatKeepsOneLegendOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameWithoutPlayer1(t)
+	engine.PutOntoBattlefield(g, 3, "Kudo, King Among Bears")
+	engine.PutOntoBattlefield(g, 3, "Kudo, King Among Bears")
+	engine.PerformStateBasedActions(g)
+
+	if got := len(g.Permanents(3)); got != 1 {
+		t.Errorf("len(Permanents(3)) = %d, want 1", got)
+	}
+}
+
+// TestRule704_5d_ATokenInTheLastSeatsHandCeasesOnceAPlayerBeforeItLeft checks 704.5d: a token returned to player 3's hand ceases to exist once player 1 has left.
+func TestRule704_5d_ATokenInTheLastSeatsHandCeasesOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameWithoutPlayer1(t)
+	token := engine.PutTokenOntoBattlefield(g, 3, "Grizzly Bears")
+	engine.ReturnToHand(g, token)
+	held := len(g.Hand(3))
+	engine.PerformStateBasedActions(g)
+
+	if got := len(g.Hand(3)); got != held-1 {
+		t.Errorf("len(Hand(3)) after state-based actions = %d, want %d: the token ceases to exist", got, held-1)
+	}
+}
+
+// TestRule701_34a_TheLastSeatIsProliferatedOnceAPlayerBeforeItLeft checks 701.34a, 800.4a: proliferating offers the players still in the game who have a counter,
+// player 3 among them, and not player 1, who left with theirs.
+func TestRule701_34a_TheLastSeatIsProliferatedOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	var offered []engine.PlayerID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionProliferate {
+			for _, o := range c.Options {
+				offered = append(offered, o.Player)
+			}
+		}
+		return nil
+	}})
+	engine.GivePoisonCounters(g, 1, 10)
+	engine.GivePoisonCounters(g, 3, 1)
+	engine.PerformStateBasedActions(g)
+	mustCastWith(t, g, 0, "Tezzeret's Gambit", engine.CastChoices{}, U, U, U, U)
+	resolveStack(t, g)
+
+	if want := []engine.PlayerID{3}; !slices.Equal(offered, want) {
+		t.Errorf("players offered by proliferate = %v, want %v", offered, want)
+	}
+}
+
+// TestRule601_2c_TheLastSeatIsATargetOnceAPlayerBeforeItLeft checks 601.2c, 800.4a: the players a spell can target include player 3 once player 1 has left, and not player 1.
+func TestRule601_2c_TheLastSeatIsATargetOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameWithoutPlayer1(t)
+
+	got := mustPlayerCandidates(t, g, 0)
+
+	if want := []engine.PlayerID{0, 2, 3}; !slices.Equal(got, want) {
+		t.Errorf("players that can be targeted = %v, want %v", got, want)
+	}
+}
+
+// TestRule603_6_TheLastSeatsGraveyardTriggersOnceAPlayerBeforeItLeft checks 603.6, 701.34a: an ability that triggers from player 3's graveyard still triggers once player 1 has left.
+func TestRule603_6_TheLastSeatsGraveyardTriggersOnceAPlayerBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameWithoutPlayer1(t)
+	engine.PutInGraveyard(g, 3, "Voidwing Hybrid")
+	for _, p := range []engine.PlayerID{0, 2, 3} {
+		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island")
+	}
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustCastWith(t, g, 3, "Tezzeret's Gambit", engine.CastChoices{}, U, U, U, U)
+	resolveStack(t, g)
+
+	if got := names(g, g.Hand(3)); !slices.Contains(got, "Voidwing Hybrid") {
+		t.Errorf("Hand(3) = %q, want Voidwing Hybrid, returned by its ability", got)
+	}
+}
+
+// TestRule800_4_AResolutionDoesNothingToAPlayerWhoLeft checks 800.4a, 800.4b, 800.4i, 702.15b: what a resolution does to player 1, who left, does nothing,
+// and what it asks of the actions they took is still found.
+func TestRule800_4_AResolutionDoesNothingToAPlayerWhoLeft(t *testing.T) {
+	t.Parallel()
+
+	var lifelinker, card engine.ObjectID
+	var cast int
+	var inGame, moved bool
+	probe := instant("Probe", model.Do(func(ctx model.Ctx) {
+		cast, inGame = ctx.SpellsCast(1), ctx.InGame(1)
+		ctx.Scry(1, 1)
+		ctx.Surveil(1, 1)
+		ctx.Damage(lifelinker, 1, model.RecipientPlayer(1), model.RecipientPlayer(2))
+		moved = len(ctx.PutOntoBattlefieldUnder(1, false, card)) > 0
+	}))
+	watcher := testCreature("Watcher",
+		model.WheneverThat(model.Each(func(model.View, model.Scried) bool { return true }), model.DoThat(func(ctx model.Ctx, _ model.Scried) { ctx.GainLife(100, ctx.You()) })),
+		model.WheneverThat(model.Each(func(model.View, model.Surveilled) bool { return true }), model.DoThat(func(ctx model.Ctx, _ model.Surveilled) { ctx.GainLife(100, ctx.You()) })),
+	)
+	linker := model.Permanent(model.CopiableValues{Name: "Linker", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Keywords: model.NewKeywordSet(model.KeywordLifelink)})
+	cfg, decks := testConfig(t, probe, watcher, linker)
+	decks = append(decks, decks[0], decks[0])
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Watcher")
+	lifelinker = engine.PutOntoBattlefield(g, 1, "Linker")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	card = g.Graveyard(0)[0]
+	mustPassToPlayer(t, g, 1)
+	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
+	resolveStack(t, g)
+	mustLose(t, g, 1)
+	left, life0, life2 := g.Life(1), g.Life(0), g.Life(2)
+
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	resolveStack(t, g)
+
+	if cast != 1 || inGame {
+		t.Errorf("SpellsCast(1), InGame(1) of a player who left = %d, %t, want 1, false", cast, inGame)
+	}
+	if moved || !slices.Contains(g.Graveyard(0), card) {
+		t.Errorf("Grizzly Bears put onto the battlefield under a player who left = %t, want it to stay in the graveyard (800.4b)", moved)
+	}
+	if got := g.Life(1); got != left {
+		t.Errorf("Life(1) after damage from their own lifelinker = %d, want %d", got, left)
+	}
+	if got := g.Life(2); got != life2-1 {
+		t.Errorf("Life(2) = %d, want %d", got, life2-1)
+	}
+	if got := g.Life(0); got != life0 {
+		t.Errorf("Life(0) = %d, want %d: a player who left neither scries nor surveils", got, life0)
+	}
+}
+
+// TestPublicReadsTellWhatAPlayerWhoLeftHad checks #277: the reads of the public API answer for any player the game has, one who left included.
+func TestPublicReadsTellWhatAPlayerWhoLeftHad(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameWithoutPlayer1(t)
+	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.GivePoisonCounters(g, 1, 2)
+
+	if mana, poison := g.ManaInPool(1, engine.ColorBlue), g.PoisonCounters(1); mana != 1 || poison != 2 {
+		t.Errorf("ManaInPool(1, blue), PoisonCounters(1) = %d, %d, want 1, 2", mana, poison)
+	}
+}
+
+// TestRule104_2a_TheLastSeatWinsOnceThePlayersBeforeItLeft checks 104.2a, 800.4a: of three players, the last one still in the game wins, whichever seat is theirs.
+func TestRule104_2a_TheLastSeatWinsOnceThePlayersBeforeItLeft(t *testing.T) {
+	t.Parallel()
+
+	g := newThreePlayerGame(t, nil)
+	mustLose(t, g, 0)
+	mustLose(t, g, 1)
+	g.PassPriority()
+
+	if p, ok := g.Winner(); !ok || p != 2 {
+		t.Errorf("Winner() = %d, %t, want 2, true", p, ok)
+	}
+}
+
+// TestRule800_4m_TheSecondOfTwoAdjacentPlayersWhoLeftHasTheirEffectsEndWhenTheirTurnWouldHaveBegun checks 800.4m, 611.2a: player 2's Liliana, the Last Hope gives player 3's
+// Hill Giant -2/-1 until player 2's next turn. Players 1 and 2 leave, and both of their turns would have begun between player 0's and player 3's: the Giant is 3/3 again then.
+func TestRule800_4m_TheSecondOfTwoAdjacentPlayersWhoLeftHasTheirEffectsEndWhenTheirTurnWouldHaveBegun(t *testing.T) {
+	t.Parallel()
+
+	g := newStockedGame(t)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	giant := engine.PutOntoBattlefield(g, 3, "Hill Giant")
+	walker := putWalker(g, 2, "Liliana, the Last Hope", 3)
+	if err := g.ActivateAbility(2, walker, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+		t.Fatalf("ActivateAbility(2, Liliana, +1) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustLose(t, g, 1)
+	mustLose(t, g, 2)
+
+	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	wantPower(t, g, giant, 1, 2, "the Hill Giant on turn 5, the turn of player 0")
+	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	wantPower(t, g, giant, 3, 3, "the Hill Giant on turn 6, past where the turn of player 2 would have begun")
+}
+
+// TestRule603_3b_TheActivePlayerPutsTheirTriggersOnTheStackFirst checks 603.3b, 101.4: the abilities that trigger as a spell of player 1's resolves on their turn go on the stack
+// from player 1, the active player, on, though player 0 was the last to pass.
+func TestRule603_3b_TheActivePlayerPutsTheirTriggersOnTheStackFirst(t *testing.T) {
+	t.Parallel()
+
+	watcher := testCreature("Watcher",
+		model.WheneverThat(model.Each(func(model.View, model.Scried) bool { return true }), model.DoThat(func(ctx model.Ctx, _ model.Scried) { ctx.GainLife(1, ctx.You()) })))
+	cfg, decks := testConfig(t, watcher)
+	decks = append(decks, decks[0], decks[0])
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Watcher")
+	engine.PutOntoBattlefield(g, 1, "Watcher")
+	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
+	passAll(g)
+
+	var controllers []engine.PlayerID
+	for _, id := range g.Stack() {
+		p, _ := g.Controller(id)
+		controllers = append(controllers, p)
+	}
+	if want := []engine.PlayerID{1, 0}; !slices.Equal(controllers, want) {
+		t.Errorf("controllers of the triggers, from the bottom of the stack = %v, want %v", controllers, want)
+	}
+}
+
+// TestRule601_2b_LifeComesFirstForAPlayerWhoCantPayItOnceTheyAnnouncedIt checks 601.2b, 119.8: under Platinum Emperion, a player who announced life for the first {B/P}
+// of Dismember can't pay the cost whatever they announce for the second, so life is offered first, as when mana can't pay it.
+func TestRule601_2b_LifeComesFirstForAPlayerWhoCantPayItOnceTheyAnnouncedIt(t *testing.T) {
+	t.Parallel()
+
+	var first []engine.OptionKind
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionPayPhyrexian {
+			return nil
+		}
+		first = append(first, c.Options[0].Kind)
+		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })}
+	}})
+	engine.PutOntoBattlefield(g, 0, "Platinum Emperion")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	spell := engine.PutInHand(g, 0, "Dismember")[0]
+	for _, c := range []engine.Color{B, B, B} {
+		engine.AddMana(g, 0, c)
+	}
+
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
+		t.Errorf("CastSpell(0, Dismember) announcing life under Platinum Emperion error = %v, want %v", err, engine.ErrNotEnoughLife)
+	}
+	if want := []engine.OptionKind{engine.OptionKindMana, engine.OptionKindNumber}; !slices.Equal(first, want) {
+		t.Errorf("first option of each announcement = %v, want %v", first, want)
+	}
+}
+
+// TestRule119_4_APlayerPaysLifeFromTheirOwnTotalInAnothersTurn checks 119.4, 601.2b, 107.4f: player 1 casts Dismember in player 0's turn with {B} and one other mana, at 50 life
+// while player 0 is at 1: the second {B/P} is announced and paid as 2 of player 1's life.
+func TestRule119_4_APlayerPaysLifeFromTheirOwnTotalInAnothersTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.SetLife(g, 0, 1)
+	engine.SetLife(g, 1, 50)
+	mustPassToPlayer(t, g, 1)
+	spell := engine.PutInHand(g, 1, "Dismember")[0]
+	engine.AddMana(g, 1, engine.ColorBlack)
+	engine.AddMana(g, 1, engine.ColorColorless)
+
+	if err := g.CastSpell(1, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Fatalf("CastSpell(1, Dismember) returned unexpected error: %v", err)
+	}
+
+	if paid, active := g.Life(1), g.Life(0); paid != 48 || active != 1 {
+		t.Errorf("Life(1), Life(0) = %d, %d, want 48, 1", paid, active)
+	}
+}
