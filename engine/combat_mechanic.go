@@ -104,18 +104,6 @@ type combatBlocking interface {
 	combatRuling
 }
 
-// combatGame is all combat asks, which declaring attackers or blockers does.
-type combatGame interface {
-	combatBlocking
-	combatTurn
-	combatPriority
-	combatSeats
-	combatStatus
-	combatActing
-	combatTapping
-	combatEvents
-}
-
 // combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat.
 // It's cleared as the end of combat step ends (511.3).
 type combat struct {
@@ -209,7 +197,16 @@ func (c *combat) removeWhatStoppedBeing(g combatBoard) {
 }
 
 // declareAttackers has the active player declare which creatures attack and which player each attacks (508.1); see [Game.DeclareAttackers].
-func (c *combat) declareAttackers(g combatGame, p PlayerID, attacks []Attack) error {
+func (c *combat) declareAttackers(g interface {
+	combatBoard
+	combatTurn
+	combatPriority
+	combatSeats
+	combatStatus
+	combatActing
+	combatTapping
+	combatEvents
+}, p PlayerID, attacks []Attack) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
@@ -332,7 +329,13 @@ func (c *combat) blockOptions(g interface {
 }
 
 // declareBlockers has a defending player declare which creatures block and which attacker each blocks (509.1); see [Game.DeclareBlockers].
-func (c *combat) declareBlockers(g combatGame, p PlayerID, blocks []Block) error {
+func (c *combat) declareBlockers(g interface {
+	combatBlocking
+	combatTurn
+	combatPriority
+	combatStatus
+	combatActing
+}, p PlayerID, blocks []Block) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err)
 	}
@@ -562,7 +565,7 @@ func (c *combat) creaturesInCombat(g combatPermanents) []ObjectID {
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
 // and, for an attacker with trample, the player it attacks, once each blocker is assigned lethal damage (702.19b, [combat.legalDivision]);
-// the player is assigned all of it once no creature is blocking it anymore (702.19e).
+// the player is assigned all of it once no creature is blocking it anymore (702.19d).
 func (c *combat) assignToBlockers(g interface {
 	combatBoard
 	combatChoices
@@ -577,7 +580,7 @@ func (c *combat) assignToBlockers(g interface {
 	switch {
 	case len(blockers) == 0 && g.HasKeyword(a.Attacker, KeywordTrample):
 		if to, ok := c.attacked(g, a); ok {
-			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19e
+			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19d
 		}
 		return nil
 	case len(blockers) == 0:
@@ -601,7 +604,7 @@ func (c *combat) assignToBlockers(g interface {
 }
 
 // lethalDamage returns the damage that is lethal to the creature for a source assigning combat damage to it: what its toughness leaves after the damage marked on it (120.6),
-// and 1 from a source with deathtouch if any is left (702.2c, 702.19c). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
+// and 1 from a source with deathtouch if any is left (702.2c, 702.19b). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
 // but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
 func (c *combat) lethalDamage(g combatBoard, source, id ObjectID) int {
 	lethal := max(g.Toughness(id)-g.Damage(id), 0)

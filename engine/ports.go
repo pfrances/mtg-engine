@@ -81,7 +81,7 @@ func (g *turnPort) Draw(p PlayerID)              { (*Game)(g).draw(p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) { (*Game)(g).discardToMaximumHandSize(p) }
 func (g *turnPort) RemoveDamage()                { g.objects.removeDamage() }
 
-// combatPort is the game as its combat asks it ([combatGame]).
+// combatPort is the game as its combat asks it.
 type combatPort Game
 
 func (g *combatPort) Object(id ObjectID) model.Object        { return (*Game)(g).objectOf(id) }

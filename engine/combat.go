@@ -427,7 +427,7 @@ func (g *Game) creaturesInCombat() []ObjectID {
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
 // and, for an attacker with trample, the player it attacks, once each blocker is assigned lethal damage (702.19b, [Game.legalDivision]);
-// the player is assigned all of it once no creature is blocking it anymore (702.19e).
+// the player is assigned all of it once no creature is blocking it anymore (702.19d).
 func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 	var blockers []ObjectID
 	for _, b := range g.combat.blocks {
@@ -439,7 +439,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 	switch {
 	case len(blockers) == 0 && g.hasKeyword(a.Attacker, KeywordTrample):
 		if to, ok := g.attacked(a); ok {
-			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19e
+			return []model.ProposedDamage{damageTo(a.Attacker, power, to)} // 702.19d
 		}
 		return nil
 	case len(blockers) == 0:
@@ -463,7 +463,7 @@ func (g *Game) assignToBlockers(a Attack) []model.ProposedDamage {
 }
 
 // lethalDamage returns the damage that is lethal to the creature for a source assigning combat damage to it: what its toughness leaves after the damage marked on it (120.6),
-// and 1 from a source with deathtouch if any is left (702.2c, 702.19c). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
+// and 1 from a source with deathtouch if any is left (702.2c, 702.19b). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
 // but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
 func (g *Game) lethalDamage(source, id ObjectID) int {
 	lethal := max(g.characteristics(id).toughness-g.objects.byID[id].damage, 0)

@@ -539,7 +539,7 @@ func combatStates(t *testing.T) []state {
 	}
 	add("between the combat damage steps", between)
 
-	// Creatures and a planeswalker that left the battlefield or were removed from combat (506.4), an attacker with trample whose blockers all were (702.19e).
+	// Creatures and a planeswalker that left the battlefield or were removed from combat (506.4), an attacker with trample whose blockers all were (702.19d).
 	removed := g.Clone()
 	removed.combat.removeBlocker(spider)
 	removed.combat.removeBlocker(first)
