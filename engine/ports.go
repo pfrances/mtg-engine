@@ -98,8 +98,8 @@ func (g *layerInput) Entry(id ObjectID) *cardtext.Entry {
 	return g.objects.cards[g.objects.byID[id].card].entry
 }
 
-func (g *layerInput) ObjectIn(id ObjectID, c characteristics, st objectState) model.Object {
-	return g.objects.objectIn(id, c, st)
+func (g *layerInput) ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object {
+	return g.objects.objectIn(id, *c, st)
 }
 
 func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layeredRow) model.View {

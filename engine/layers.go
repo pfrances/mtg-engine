@@ -43,7 +43,7 @@ type layerBoard interface {
 	IsAbility(id ObjectID) bool // it is an ability on the stack
 	Owner(id ObjectID) PlayerID
 	// ObjectIn returns the object as a card sees it, with the characteristics, in the state.
-	ObjectIn(id ObjectID, c characteristics, st objectState) model.Object
+	ObjectIn(id ObjectID, c *characteristics, st objectState) model.Object
 }
 
 // layerEffects is what the layers ask of the continuous effects the resolutions of the game created, which are in the order they were created,
@@ -659,7 +659,7 @@ func (l *layerState) reach(g interface {
 	e.cardView = g.View(e.cardView, table[e.source].id, table[e.source].st.controller, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
-		affected[i] = e.objects(e.cardView, g.ObjectIn(r.id, *r.c, r.st))
+		affected[i] = e.objects(e.cardView, g.ObjectIn(r.id, r.c, r.st))
 	}
 	return reach{true, affected}
 }
@@ -674,7 +674,7 @@ func (l *layerState) readValues(g interface {
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = s.PT.At(e.cardView, g.ObjectIn(r.id, *r.c, r.st))
+			values[i] = s.PT.At(e.cardView, g.ObjectIn(r.id, r.c, r.st))
 		}
 	}
 	return values
