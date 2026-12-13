@@ -232,6 +232,18 @@ func (t *objectTable) arrangeTop(p PlayerID, ids []ObjectID) {
 	}
 }
 
+// stackEmpty reports whether no spell or ability is on the stack (405).
+func (t *objectTable) stackEmpty() bool { return len(t.stack) == 0 }
+
+// removeDamage removes the damage marked on every permanent, the phased-out ones included (514.2).
+func (t *objectTable) removeDamage() {
+	for _, permanents := range [...][]ObjectID{t.battlefield, t.phasedOut} {
+		for _, id := range permanents {
+			t.byID[id].damage = 0
+		}
+	}
+}
+
 // phaseInAfterLeft has the permanents phased out under the control of player left, who has left the game, phase in during the untap step of player next,
 // which is the next one after left's turn would have begun (702.26n).
 func (t *objectTable) phaseInAfterLeft(left, next PlayerID) {

@@ -35,17 +35,15 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
-	format   Format
-	players  players.Players
-	active   PlayerID
-	priority PlayerID
-	passes   int // consecutive passes since the last action
-	step     Step
-	turn     int
-	over     bool
-	winner   PlayerID // meaningful only once over; -1 for a draw
-	objects  objectTable
-	combat   combat
+	// turnState is the turn under way, embedded until the turn's callers use its own methods (#277).
+	turnState
+
+	format  Format
+	players players.Players
+	over    bool
+	winner  PlayerID // meaningful only once over; -1 for a draw
+	objects objectTable
+	combat  combat
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
 	// which simultaneousDepth counts the nesting of (see [Game.beginSimultaneous]); empty between batches.
 	events            []model.Event
@@ -82,7 +80,7 @@ type Game struct {
 	// ([object.controller]), with that player: what [Game.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
 	controlledByEffects []controlled
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
-	castThisTurn []spellCast
+	castThisTurn spellsCast
 	chooser      Chooser
 	pcg          *rand.PCG  // the state of rng, which Clone copies
 	rng          *rand.Rand // the game's only random source, seeded from the Config

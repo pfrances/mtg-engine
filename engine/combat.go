@@ -74,6 +74,18 @@ type combat struct {
 	struckFirst []ObjectID
 }
 
+// awaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
+func (c *combat) awaitsDeclaration() bool { return len(c.declaring) > 0 }
+
+// hasAttackers reports whether a creature was declared as an attacker this combat (508.8).
+func (c *combat) hasAttackers() bool { return len(c.attacks) > 0 }
+
+// inFirstDamageStep reports whether the combat damage step under way, or the last one, is the first of two (510.4).
+func (c *combat) inFirstDamageStep() bool { return c.damageStep == DamageStepFirstStrike }
+
+// end removes everything from combat, as the end of combat step ends (511.3).
+func (c *combat) end() { *c = combat{} }
+
 // removeFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); dealCombatDamage skips it,
@@ -229,6 +241,13 @@ func (g *Game) canDeclareAttackers() bool {
 	return g.players.InGame(g.active) && slices.ContainsFunc(g.permanentsControlledBy(g.active), g.canAttack)
 }
 
+// beginAttackDeclaration has the game wait on the active player to declare attackers, if they have any to declare (508.1).
+func (g *Game) beginAttackDeclaration() {
+	if g.canDeclareAttackers() {
+		g.combat.declaring = []PlayerID{g.active}
+	}
+}
+
 // Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
 type Block struct {
 	Blocker  ObjectID
@@ -331,6 +350,9 @@ func (g *Game) blockError(in *combatRules, p PlayerID, b Block) error {
 	}
 	return nil
 }
+
+// beginBlockDeclaration has the game wait on each player who has blockers to declare, one after the other (509.1, 802.4).
+func (g *Game) beginBlockDeclaration() { g.combat.declaring = g.blockingPlayers() }
 
 // blockingPlayers returns the players attacked this combat who can block one of the creatures attacking them, so have a declaration of blockers to choose,
 // in APNAP order (101.4, 802.4). The rules of combat in force are collected once for all of them.
