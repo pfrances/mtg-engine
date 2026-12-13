@@ -146,15 +146,47 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 
 	chooser := &cloningChooser{fields: map[string]bool{}}
 	g := mustCloningGame(t, chooser)
-	compare := func(when string) { chooser.compare(g, when) }
-	cast := func(p PlayerID, name string, choices CastChoices, mana ...Color) {
-		t.Helper()
-		id := PutInHand(g, p, name)[0]
-		for _, c := range mana {
-			AddMana(g, p, c)
+	mustPlayCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
+
+	reported := map[string]bool{}
+	for _, c := range chooser.compared {
+		for _, s := range c.shared {
+			if !reported[s.field] {
+				reported[s.field] = true
+				t.Errorf("%s: %s", c.when, s)
+			}
 		}
-		if err := g.CastSpell(p, id, choices); err != nil {
-			t.Fatalf("CastSpell(%d, %s, %+v) returned unexpected error: %v", p, name, choices, err)
+	}
+	for _, field := range slices.Sorted(maps.Keys(chooser.fields)) {
+		if !chooser.fields[field] {
+			t.Errorf("%s holds no memory in any game the test clones, want it to in one: play to a state that fills it", field)
+		}
+	}
+	for _, field := range slices.Sorted(maps.Keys(outsideTheGame)) {
+		if _, ok := chooser.fields[field]; !ok {
+			t.Errorf("outsideTheGame lists %s, which no game the test clones reaches", field)
+		}
+	}
+	for _, field := range slices.Sorted(maps.Keys(sharedByClones)) {
+		if _, ok := chooser.fields[field]; !ok {
+			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
+		}
+	}
+}
+
+// mustPlayCloningScenario plays the game of [mustCloningGame] through the states [TestCloneSharesNoMemoryWithItsOriginal] names, and calls compare at each;
+// the corpus of the equality tests plays it too ([mustCorpus]).
+func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
+	t.Helper()
+
+	cast := func(name string, choices CastChoices, mana ...Color) { // player 0 casts
+		t.Helper()
+		id := PutInHand(g, 0, name)[0]
+		for _, c := range mana {
+			AddMana(g, 0, c)
+		}
+		if err := g.CastSpell(0, id, choices); err != nil {
+			t.Fatalf("CastSpell(0, %s, %+v) returned unexpected error: %v", name, choices, err)
 		}
 		compare(name + " on the stack")
 		for len(g.objects.stack) > 0 {
@@ -182,9 +214,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	})
 	compare("the batch closed")
 
-	cast(0, "Control Magic", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorBlue, ColorBlue, ColorBlue, ColorBlue)
-	cast(0, "Act of Treason", CastChoices{Targets: [][]Target{{{Object: stolen}}}}, ColorRed, ColorRed, ColorRed)
-	cast(0, "Toxic Deluge", CastChoices{X: 1}, ColorBlack, ColorBlack, ColorBlack) // the Cutthroats and the Hybrid die
+	cast("Control Magic", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorBlue, ColorBlue, ColorBlue, ColorBlue)
+	cast("Act of Treason", CastChoices{Targets: [][]Target{{{Object: stolen}}}}, ColorRed, ColorRed, ColorRed)
+	cast("Toxic Deluge", CastChoices{X: 1}, ColorBlack, ColorBlack, ColorBlack) // the Cutthroats and the Hybrid die
 	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
 	PutCounters(g, knight, CounterKindFlying, 1) // which Brokers Confluence proliferates twice
 
@@ -208,37 +240,12 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
 		}
 	}
-	cast(0, "Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]Target{{{Object: blocker}}}}, ColorWhite, ColorBlue, ColorGreen, ColorGreen, ColorGreen)
+	cast("Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]Target{{{Object: blocker}}}}, ColorWhite, ColorBlue, ColorGreen, ColorGreen, ColorGreen)
 	for g.step != StepPostcombatMain {
 		g.PassPriority()
 		compare(g.step.String())
 	}
-	cast(0, "Swords to Plowshares", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorWhite)
-
-	reported := map[string]bool{}
-	for _, c := range chooser.compared {
-		for _, s := range c.shared {
-			if !reported[s.field] {
-				reported[s.field] = true
-				t.Errorf("%s: %s", c.when, s)
-			}
-		}
-	}
-	for _, field := range slices.Sorted(maps.Keys(chooser.fields)) {
-		if !chooser.fields[field] {
-			t.Errorf("%s holds no memory in any game the test clones, want it to in one: play to a state that fills it", field)
-		}
-	}
-	for _, field := range slices.Sorted(maps.Keys(outsideTheGame)) {
-		if _, ok := chooser.fields[field]; !ok {
-			t.Errorf("outsideTheGame lists %s, which no game the test clones reaches", field)
-		}
-	}
-	for _, field := range slices.Sorted(maps.Keys(sharedByClones)) {
-		if _, ok := chooser.fields[field]; !ok {
-			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
-		}
-	}
+	cast("Swords to Plowshares", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorWhite)
 }
 
 // mustCloningGame returns a three-player Commander game in player 0's first precombat main phase, in which the players choose with the chooser,
