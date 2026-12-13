@@ -97,7 +97,7 @@ func mustDeclare(t *testing.T, g *Game, p PlayerID) {
 	}
 	var attacks []Attack
 	for _, id := range g.Permanents(p) {
-		if g.canAttack(id) {
+		if g.combat.canAttack((*combatPort)(g), id) {
 			attacks = append(attacks, Attack{Attacker: id, Defender: defender})
 		}
 	}

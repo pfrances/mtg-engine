@@ -69,10 +69,10 @@ func (g *turnPort) PhaseInUnder(p PlayerID)              { (*Game)(g).phaseInUnd
 func (g *turnPort) BeginSimultaneous() { (*Game)(g).beginSimultaneous() }
 func (g *turnPort) EndSimultaneous()   { (*Game)(g).endSimultaneous() }
 
-func (g *turnPort) BeginAttackDeclaration() { (*Game)(g).beginAttackDeclaration() }
-func (g *turnPort) BeginBlockDeclaration()  { (*Game)(g).beginBlockDeclaration() }
-func (g *turnPort) BeginDamageStep()        { (*Game)(g).beginDamageStep() }
-func (g *turnPort) DealCombatDamage()       { (*Game)(g).dealCombatDamage() }
+func (g *turnPort) BeginAttackDeclaration() { g.combat.beginAttackDeclaration((*combatPort)(g)) }
+func (g *turnPort) BeginBlockDeclaration()  { g.combat.beginBlockDeclaration((*combatPort)(g)) }
+func (g *turnPort) BeginDamageStep()        { g.combat.beginDamageStep((*combatPort)(g)) }
+func (g *turnPort) DealCombatDamage()       { g.combat.dealCombatDamage((*combatPort)(g)) }
 func (g *turnPort) EndCombat()              { g.combat.end() }
 func (g *turnPort) HasAttackers() bool      { return g.combat.hasAttackers() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.inFirstDamageStep() }

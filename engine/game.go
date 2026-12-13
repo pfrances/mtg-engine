@@ -279,10 +279,7 @@ func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
 func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
-	if g.over || g.waiting != nil || len(g.combat.declaring) == 0 {
-		return 0, false
-	}
-	return g.combat.declaring[0], true
+	return g.combat.declaringPlayer((*combatPort)(g))
 }
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
