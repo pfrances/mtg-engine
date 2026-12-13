@@ -258,9 +258,3 @@ func (g *Game) shieldLeft(id cardtext.EffectID) int {
 	}
 	return 0
 }
-
-// reduceShieldOf is [Game.reduceShield] for the effect that has the id, which hasn't ended.
-func (g *Game) reduceShieldOf(id cardtext.EffectID, n int) {
-	k, _ := g.effectIndex(id)
-	g.reduceShield(k, n)
-}

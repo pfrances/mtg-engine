@@ -92,8 +92,8 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, id := range annihilating {
 		c := g.objects.byID[id].Counters // 704.5q
 		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
-		g.removeCounters(id, CounterKindPlusOnePlusOne, n)
-		g.removeCounters(id, CounterKindMinusOneMinusOne, n)
+		g.counters.removeCounters((*countersPort)(g), id, CounterKindPlusOnePlusOne, n)
+		g.counters.removeCounters((*countersPort)(g), id, CounterKindMinusOneMinusOne, n)
 	}
 	for _, id := range ceasing {
 		g.removeObject(id) // 704.5d

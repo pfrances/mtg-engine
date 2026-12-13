@@ -150,12 +150,12 @@ func TestRule613_7d_TheBattlefieldsOrderIsItsTimestampOrder(t *testing.T) {
 }
 
 // TestRule613_7c_AStartsKeywordCountersTakeTheirPermanentsTimestamp checks that the keyword counters of a permanent of a start have timestamps just after its own (613.7c):
-// an indestructible counter on Grizzly Bears listed after Humility keeps its keyword, and one on Bears listed before loses it (613.1f).
+// the two indestructible counters on Grizzly Bears listed after Humility keep its keyword, and those on Bears listed before lose it (613.1f).
 func TestRule613_7c_AStartsKeywordCountersTakeTheirPermanentsTimestamp(t *testing.T) {
 	t.Parallel()
 
 	humility := engine.Permanent{Card: "Humility", Owner: 0, EnteredUnder: 0}
-	bears := engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Counters: model.CountersOf(engine.CounterKindIndestructible, 1)}
+	bears := engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Counters: model.CountersOf(engine.CounterKindIndestructible, 2)}
 	tests := []struct {
 		name        string
 		battlefield []engine.Permanent
@@ -175,8 +175,8 @@ func TestRule613_7c_AStartsKeywordCountersTakeTheirPermanentsTimestamp(t *testin
 			if got := o.Keywords.Has(engine.KeywordIndestructible); got != tc.want {
 				t.Errorf("Object(Grizzly Bears).Keywords has indestructible = %t, want %t", got, tc.want)
 			}
-			if got := o.Counters.Of(engine.CounterKindIndestructible); got != 1 {
-				t.Errorf("Object(Grizzly Bears).Counters indestructible = %d, want 1", got)
+			if got := o.Counters.Of(engine.CounterKindIndestructible); got != 2 {
+				t.Errorf("Object(Grizzly Bears).Counters indestructible = %d, want 2", got)
 			}
 		})
 	}
