@@ -25,7 +25,7 @@ func (w *mechanicWriter) Counters(c model.Counters) { (*writer)(w).counters(c) }
 func (w *mechanicWriter) Open()                     { (*writer)(w).open() }
 func (w *mechanicWriter) Close()                    { (*writer)(w).close() }
 
-// turnPort is the game as its turn asks it ([turnGame]).
+// turnPort is the game as its turn asks it.
 type turnPort Game
 
 func (g *turnPort) Count() PlayerID                { return g.players.Count() }

@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/players"
+	"mtg-engine/engine/internal/turn"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -37,7 +38,7 @@ const commanderDamageToLose = 21
 type Game struct {
 	format  Format
 	players players.Players
-	turn    turnState
+	turn    turn.Turn
 	over    bool
 	winner  PlayerID // meaningful only once over; -1 for a draw
 	objects objectTable
@@ -173,7 +174,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 	g := &Game{
 		format:  cfg.Format,
 		players: players.New(n),
-		turn:    turnState{number: 1},
+		turn:    turn.New(),
 		objects: newObjectTable(n),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
