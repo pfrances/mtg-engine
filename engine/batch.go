@@ -1,0 +1,117 @@
+package engine
+
+import "mtg-engine/model"
+
+// The batch is what happens at once (603.2, 704.3): its events, checked for triggered abilities together as it closes, after which the game settles.
+// It asks the game for each thing that is another's, through the interfaces below.
+
+// batchUnwinding is what tells that an act is unwound, during which nothing closes ([driver.stop]).
+type batchUnwinding interface {
+	Unwinding() bool
+}
+
+// batchTriggering is how the events of a batch are checked for the triggered abilities they trigger (603.2).
+type batchTriggering interface {
+	CollectTriggered(events []model.Event)
+}
+
+// batchAttachments is what becomes of what was attached to a permanent that left (701.3d).
+type batchAttachments interface {
+	UnattachFrom(hosts []ObjectID)
+}
+
+// batchSettlement is how the game settles as a batch closes.
+type batchSettlement interface {
+	Unsettled() bool // something the layers read changed since the game last settled
+	Settle()
+}
+
+// batchClosing is what closing a batch asks.
+type batchClosing interface {
+	batchUnwinding
+	batchTriggering
+	batchAttachments
+	batchSettlement
+}
+
+// eventBatch is the batch of events happening now, embedded in Game until the batch's callers use its own methods (#277).
+type eventBatch struct {
+	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
+	// which simultaneousDepth counts the nesting of (see [eventBatch.begin]); empty between batches.
+	events            []model.Event
+	simultaneousDepth int
+	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([Game.beforeEvent]); nil before any.
+	before *beforeEvent
+	// leftHosts are the permanents that left the battlefield in the batch, from which what is attached becomes unattached as the batch closes (701.3d).
+	leftHosts []ObjectID
+}
+
+// record adds the event to the batch of events happening now.
+// The batch is the event alone, and closes at once, unless it is recorded between [eventBatch.begin] and [eventBatch.end].
+// An action that changes the game and then records brackets both, so that the batch closes once the game has changed, and the game settles as it does:
+// a mutator that records nothing is a batch of its own, which the same bracket makes, unless it is called inside an action's, which it then joins.
+func (b *eventBatch) record(g batchClosing, e model.Event) {
+	b.begin()
+	b.events = append(b.events, e)
+	b.end(g)
+}
+
+// begin starts a single event (704.3): every event recorded until the matching [eventBatch.end] is part of one batch,
+// so that each triggered ability looking back in time sees them all (603.10a).
+// Simultaneous actions begun inside other simultaneous actions are part of the same event.
+func (b *eventBatch) begin() { b.simultaneousDepth++ }
+
+// end ends the single event the matching [eventBatch.begin] started; the batch closes once the outermost one ends.
+func (b *eventBatch) end(g batchClosing) {
+	b.simultaneousDepth--
+	if b.simultaneousDepth == 0 {
+		b.close(g)
+	}
+}
+
+// close closes the batch of events that just happened: it checks them for the triggered abilities they trigger (603.2), which wait to be put on the stack, then forgets them;
+// what was attached to a permanent that left then becomes unattached (701.3d); then the game settles, which may make another batch of events:
+// the batch is closed again until no event is left to check and nothing is left to settle. It closes when the outermost bracket ends: the bracket of an action,
+// or of a mutator of what the layers read, which has no event to record ([settling.changingLayers]).
+// Checking first, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10),
+// and the battlefield immediately before a leaves-the-battlefield event is what an ability that looks back sees (603.10a): an effect that lapses because of the event
+// (611.2b) comes after it, so a look-back sees the controllers as they were. The cost is that an ability that doesn't look back and triggers in the batch of a lapse sees
+// the controllers from before it, where 603.2 reads them after. TODO(#155): no catalog card reaches it.
+// The battlefield as the batch's replacement effects read it ([eventBatch.keepBefore]) is the batch's own: a later event reads the battlefield as it is then (614.4).
+// What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
+//
+// It does nothing while an act is unwound ([driver.stop]): what was in progress is never gone on with, and a close could ask a choice nobody waits for.
+func (b *eventBatch) close(g batchClosing) {
+	if g.Unwinding() {
+		return
+	}
+	b.simultaneousDepth++
+	for len(b.events) > 0 || len(b.leftHosts) > 0 || g.Unsettled() {
+		b.before = nil
+		events := b.events
+		b.events = nil // a batch of its own for what triggered, which keeps the events
+		g.CollectTriggered(events)
+		if len(b.leftHosts) > 0 {
+			hosts := b.leftHosts
+			b.leftHosts = nil
+			g.UnattachFrom(hosts)
+		}
+		g.Settle()
+	}
+	b.before = nil // a batch that recorded no event read its replacements too
+	b.simultaneousDepth--
+}
+
+// hostLeft notes that the permanent left the battlefield in the batch.
+func (b *eventBatch) hostLeft(id ObjectID) { b.leftHosts = append(b.leftHosts, id) }
+
+// readBefore returns the battlefield as it was before the batch's event, as [eventBatch.keepBefore] kept it, or nil.
+func (b *eventBatch) readBefore() *beforeEvent { return b.before }
+
+// keepBefore keeps the battlefield as the first replacement effects of the batch read it, for those of its later zone changes to read the same (614.4).
+// An event outside a batch keeps nothing: the next one reads the battlefield as it is then.
+func (b *eventBatch) keepBefore(x *beforeEvent) {
+	if b.simultaneousDepth > 0 {
+		b.before = x
+	}
+}
