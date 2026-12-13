@@ -52,7 +52,7 @@ func (g *Game) putCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
 }
 
 // giveCounters has the putter give the player the counters (122.6), through the replacement effects that apply to it (614.1a).
-// It is the one path of counters a player gets: [players.Players.AddCounters] is the step it ends in.
+// It is the one path of counters a player gets: the players' AddCounters is the step it ends in.
 func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 	g.putCounters(model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }

@@ -13,8 +13,8 @@ type lifeRules interface {
 	CantLoseLife(p model.PlayerID) bool
 }
 
-// fingerprint is what the players write their state in, for the game's fingerprint.
-type fingerprint interface {
+// fingerprintWriter is what the players write their state in, for the game's fingerprint.
+type fingerprintWriter interface {
 	Num(n int)
 	Flag(v bool)
 	Mana(m model.Mana)
@@ -25,7 +25,7 @@ type fingerprint interface {
 }
 
 // Players are the game's players, by ID (102.1).
-// Its methods that take a player panic for an ID no player has, unless they say otherwise.
+// Its methods that read or change a player's state panic for an ID no player has, unless they say otherwise.
 type Players []player
 
 type player struct {
@@ -62,7 +62,7 @@ func (ps Players) InGame(p model.PlayerID) bool { return ps.IsPlayer(p) && !ps[p
 // HasLeft reports whether player p, any ID, is one who has left the game (800.4).
 func (ps Players) HasLeft(p model.PlayerID) bool { return ps.IsPlayer(p) && ps[p].left }
 
-// Leave has the player leave the game (800.4).
+// Leave marks the player as having left the game (800.4); what becomes of what they own and control is the game's to do (800.4a).
 func (ps Players) Leave(p model.PlayerID) { ps[p].left = true }
 
 // InGameCount returns the number of players still in the game.
@@ -252,19 +252,19 @@ func (ps Players) CopyInto(into Players) Players {
 }
 
 // Fingerprint writes all the player has come to.
-func (ps Players) Fingerprint(f fingerprint, p model.PlayerID) {
+func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	pl := &ps[p]
-	f.Num(pl.landsPlayed)
-	f.Mana(pl.pool)
-	f.Num(pl.life)
-	f.Counters(pl.counters)
-	f.Open()
+	w.Num(pl.landsPlayed)
+	w.Mana(pl.pool)
+	w.Num(pl.life)
+	w.Counters(pl.counters)
+	w.Open()
 	for _, d := range pl.commanderDamage {
-		f.Num(int(d.commander))
-		f.Num(d.amount)
+		w.Num(int(d.commander))
+		w.Num(d.amount)
 	}
-	f.Close()
-	f.Num(pl.turnBegan)
-	f.Flag(pl.drewFromEmpty)
-	f.Flag(pl.left)
+	w.Close()
+	w.Num(pl.turnBegan)
+	w.Flag(pl.drewFromEmpty)
+	w.Flag(pl.left)
 }

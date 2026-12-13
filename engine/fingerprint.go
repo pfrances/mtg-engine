@@ -68,7 +68,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	for p := range g.players.Count() {
 		w.lineOf("players", int(p))
 		w.ownedZones(&g.objects.byOwner[p])
-		g.players.Fingerprint((*playersFingerprint)(&w), p)
+		g.players.Fingerprint((*mechanicWriter)(&w), p)
 	}
 	for c := range g.objects.cards {
 		w.lineOf("cards", c)
