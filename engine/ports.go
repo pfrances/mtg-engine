@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 // A port is the game as one of its mechanics asks it: each method makes one call, with no branch, loop or write, as a rule belongs to a mechanic (docs/engine.md).
 
-// playersPort is the game as its players ask it ([playersGame]).
+// playersPort is the game as its players ask it ([lifeRules]).
 type playersPort Game
 
 func (g *playersPort) cantGainLife(p PlayerID) bool {

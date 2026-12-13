@@ -6,14 +6,14 @@ import (
 	"mtg-engine/model"
 )
 
-// players are the game's players, by ID (102.1): their seats in turn order, who is still in the game (800.4), their life (119) and their counters (122.1).
-type players []player
-
-// playersGame is what the players ask the game: the rules in force about a player's life (119.7, 119.8).
-type playersGame interface {
+// lifeRules is what the players ask of the rules in force about a player's life (119.7, 119.8).
+type lifeRules interface {
 	cantGainLife(p PlayerID) bool
 	cantLoseLife(p PlayerID) bool
 }
+
+// players are the game's players, by ID (102.1): their seats in turn order, who is still in the game (800.4), their life (119) and their counters (122.1).
+type players []player
 
 // count returns the number of players the game started with, as the PlayerID one past the last player's.
 func (ps players) count() PlayerID { return PlayerID(len(ps)) }
@@ -70,8 +70,8 @@ func (ps players) apnapRank(active, p PlayerID) int {
 	return int((p - active + ps.count()) % ps.count())
 }
 
-// gainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it.
-func (ps players) gainLife(g playersGame, p PlayerID, n int) int {
+// gainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c).
+func (ps players) gainLife(g lifeRules, p PlayerID, n int) int {
 	if n <= 0 || g.cantGainLife(p) {
 		return 0
 	}
@@ -79,8 +79,8 @@ func (ps players) gainLife(g playersGame, p PlayerID, n int) int {
 	return n
 }
 
-// loseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8). Every loss of life goes through it.
-func (ps players) loseLife(g playersGame, p PlayerID, n int) int {
+// loseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8).
+func (ps players) loseLife(g lifeRules, p PlayerID, n int) int {
 	if n <= 0 || g.cantLoseLife(p) {
 		return 0
 	}
@@ -90,7 +90,7 @@ func (ps players) loseLife(g playersGame, p PlayerID, n int) int {
 
 // payableLife returns the most life the player can pay (119.4): their life total, or none if they can't lose life, as paying life is losing it (119.8);
 // 0 life can always be paid (118.3b).
-func (ps players) payableLife(g playersGame, p PlayerID) int {
+func (ps players) payableLife(g lifeRules, p PlayerID) int {
 	if g.cantLoseLife(p) {
 		return 0
 	}

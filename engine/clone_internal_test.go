@@ -146,7 +146,7 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 
 	chooser := &cloningChooser{fields: map[string]bool{}}
 	g := mustCloningGame(t, chooser)
-	playCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
+	mustPlayCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
 
 	reported := map[string]bool{}
 	for _, c := range chooser.compared {
@@ -174,9 +174,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	}
 }
 
-// playCloningScenario plays the game of [mustCloningGame] through the states [TestCloneSharesNoMemoryWithItsOriginal] names, and calls compare at each;
-// the corpus of the equality tests plays it too ([corpus]).
-func playCloningScenario(t *testing.T, g *Game, compare func(when string)) {
+// mustPlayCloningScenario plays the game of [mustCloningGame] through the states [TestCloneSharesNoMemoryWithItsOriginal] names, and calls compare at each;
+// the corpus of the equality tests plays it too ([mustCorpus]).
+func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	t.Helper()
 
 	cast := func(name string, choices CastChoices, mana ...Color) { // player 0 casts
