@@ -99,3 +99,55 @@ func TestRule603_10a_LuminousPhantomStolenByKelloggTriggersForItsThiefAsKelloggD
 		t.Errorf("Life(0), Life(1) = %d, %d, want 41, 40: the Phantom triggered for the player who controlled it as Kellogg left", got0, got1)
 	}
 }
+
+// TestRule611_2b_AnEffectEndsBeforeTheChangeOfControlItLeavesBehindIsNoted checks 611.2b, 302.6: player 1's effect gives them player 0's Grizzly Bears for as long as there is
+// a Hill Giant, and Control Magic, newer, gives the Bears back to player 0. Control Magic and the Hill Giant leave at the same time: the effect has ended as the game notes who
+// controls the Bears, so player 0 has controlled them all along and can attack with them.
+func TestRule611_2b_AnEffectEndsBeforeTheChangeOfControlItLeavesBehindIsNoted(t *testing.T) {
+	t.Parallel()
+
+	g, giant := newSettleGame(t, "Hill Giant")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.Create(g, bears, 1, model.ForAsLongAs(func(v model.View) bool {
+		return len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})) > 1
+	}), model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
+	magic := engine.PutOntoBattlefield(g, 0, "Control Magic")
+	mustAttach(t, g, magic, bears)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+
+	engine.Simultaneously(g, func() {
+		engine.PutIntoGraveyard(g, magic)
+		engine.PutIntoGraveyard(g, giant)
+	})
+
+	mustReachDeclareAttackers(t, g)
+	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+		t.Errorf("DeclareAttackers(Grizzly Bears) returned unexpected error: %v", err)
+	}
+}
+
+// TestRule603_10a_AnEquipmentSeesTheCreatureExiledAsAPlayerWhoLeftKeepsItLeave checks 603.10a, 701.3d, 800.4c: player 0's Grizzly Bears entered under player 2, who has left,
+// and player 1 controls them until end of turn. As that effect ends they are exiled, and the Equipment on them, which triggers as the equipped creature leaves the battlefield,
+// looks back and triggers before it becomes unattached.
+func TestRule603_10a_AnEquipmentSeesTheCreatureExiledAsAPlayerWhoLeftKeepsItLeave(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	bears := engine.PutOntoBattlefieldOwnedBy(g, 0, 2, "Grizzly Bears")
+	engine.Create(g, bears, 1, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
+	equipped := model.A(model.ObjectFilter{AttachedToSource: true})
+	watcher := engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name: "Departure Watcher", Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf(model.SubtypeEquipment),
+		Abilities: []model.Ability{model.Whenever(model.LeavesTheBattlefield(equipped), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+	}))
+	mustAttach(t, g, watcher, bears)
+	engine.SetLife(g, 2, 0)
+	g.PassPriority() // player 2 loses and leaves
+	before := g.Life(0)
+
+	mustPassUntil(t, g, 2, engine.StepUpkeep) // the effect ended in the cleanup step of turn 1
+
+	if got := g.Life(0); got != before+1 {
+		t.Errorf("Life(0) = %d, want %d: the Equipment saw the creature it was attached to leave", got, before+1)
+	}
+}

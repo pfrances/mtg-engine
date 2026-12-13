@@ -201,13 +201,13 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 // as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
 func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *cardtext.ManaDef) {
-	g.beginSimultaneous() // it is tapped and the event is recorded as one
+	g.batch.begin() // it is tapped and the event is recorded as one
 	if ability.Cost.Tap {
 		g.setTapped(id, true)
 	}
 	g.players.AddMana(p, mana)
-	g.record(model.TappedForMana{Permanent: id, Player: p})
-	g.endSimultaneous()
+	g.batch.record((*batchPort)(g), model.TappedForMana{Permanent: id, Player: p})
+	g.batch.end((*batchPort)(g))
 	if ability.Cost.SacrificeSelf {
 		g.sacrificeAsCost(id)
 	}

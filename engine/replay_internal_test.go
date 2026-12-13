@@ -32,11 +32,11 @@ func TestCloseBatchWaitsWhileUnwinding(t *testing.T) {
 
 	g := mustFingerprintedGame(t)
 	g.driver.stopping = true
-	g.beginSimultaneous()
-	g.events = append(g.events, model.StepBegan{})
-	g.endSimultaneous()
+	g.batch.begin()
+	g.batch.events = append(g.batch.events, model.StepBegan{})
+	g.batch.end((*batchPort)(g))
 
-	if len(g.events) != 1 {
-		t.Errorf("events after a close while stopping = %d, want 1 left unchecked", len(g.events))
+	if len(g.batch.events) != 1 {
+		t.Errorf("events after a close while stopping = %d, want 1 left unchecked", len(g.batch.events))
 	}
 }

@@ -20,13 +20,13 @@ func TestChecksCompareTheControllerFastPath(t *testing.T) {
 	}
 }
 
-// TestChecksCompareTheSkippedControlChanges checks that the checks compare the skip of [Game.noteControlChanges], while the summary says no effect changes control,
+// TestChecksCompareTheSkippedControlChanges checks that the checks compare the skip of [settling.noteControlChanges], while the summary says no effect changes control,
 // with the controllers layer 2 gives the permanents (613.1b, 302.6) (#248): the game of [TestChecksCompareTheControllerFastPath], as its batch closes, is told of it.
 func TestChecksCompareTheSkippedControlChanges(t *testing.T) {
 	t.Parallel()
 
 	g, told := gameUnderAMissedControlMagic(t)
-	g.noteControlChanges()
+	g.settling.noteControlChanges((*settlingPort)(g))
 	if !told.recomputed() {
 		t.Errorf("noting the control changes, as no control effect is counted, told %v, want the changes skipped told, and nothing else", told.all())
 	}

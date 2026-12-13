@@ -150,15 +150,15 @@ func (g *Game) holds(e *effect, table []layers.Row) bool {
 // A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
 // The layers read no designation, so the end of one doesn't tell them.
 // It removes an effect whole and never changes one: what is left of an effect used up for some of its objects is a new effect, which takes its place.
-// Every effect it ends starts a new generation, like every effect created ([Game.layersChanged]).
-// It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (closeBatch, leave's bracket,
+// Every effect it ends starts a new generation, like every effect created ([settling.layersChanged]).
+// It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (a batch closing, leave's bracket,
 // the cleanup step's) makes the bracket join that batch.
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
 //
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
 // every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
-// It runs before anything else of [Game.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
+// It runs before anything else of [settling.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
 //   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
 //     That can't leave what [layers.Layers.Summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
@@ -175,8 +175,8 @@ func (g *Game) endAt(m moment) {
 	if len(g.effects) == 0 && len(g.designations) == 0 {
 		return
 	}
-	g.beginSimultaneous()
-	defer g.endSimultaneous()
+	g.batch.begin()
+	defer g.batch.end((*batchPort)(g))
 	if m.kind == momentUsedUp && m.objects != nil && g.useUpFor(m.effect, m.objects) {
 		return
 	}
@@ -184,7 +184,7 @@ func (g *Game) endAt(m moment) {
 		var dropped bool
 		g.effects, dropped = compact(g.effects, g.noneLeft)
 		if dropped {
-			g.layersChanged()
+			g.settling.layersChanged((*settlingPort)(g))
 		}
 		g.designations, _ = compact(g.designations, func(d *designation) bool { return !g.objects.exists(d.holder) })
 	}
@@ -207,7 +207,7 @@ func (g *Game) endAt(m moment) {
 		return false
 	})
 	if ended {
-		g.layersChanged()
+		g.settling.layersChanged((*settlingPort)(g))
 	}
 	g.designations, _ = compact(g.designations, func(d *designation) bool { return d.until.at(m) })
 }
@@ -222,7 +222,7 @@ func (g *Game) useUpFor(id cardtext.EffectID, used []ObjectID) bool {
 				g.effectsMade++
 				rest.ID = cardtext.EffectID(g.effectsMade)
 				g.effects[i] = rest
-				g.layersChanged()
+				g.settling.layersChanged((*settlingPort)(g))
 			}
 			return ok
 		}

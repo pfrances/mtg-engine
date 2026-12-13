@@ -140,9 +140,9 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
 	g.turn.StartAt(s.Turn, s.Active, s.Step)
-	g.beginSimultaneous() // one batch, so that the game settles once everything is in place
+	g.batch.begin() // one batch, so that the game settles once everything is in place
 	err = putStart(g, s)
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}

@@ -20,8 +20,8 @@ func TestRule506_4_APlaneswalkerThatStaysRemovedFromCombatIsListedOnceHoweverOft
 	}})
 	before := g.Fingerprint()
 
-	g.settle()
-	g.settle()
+	g.settling.settle((*settlingPort)(g))
+	g.settling.settle((*settlingPort)(g))
 
 	if after := g.Fingerprint(); after != before {
 		t.Errorf("Fingerprint() after settling again = %v, want %v: the planeswalker is already removed from combat", after, before)

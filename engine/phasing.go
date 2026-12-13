@@ -10,7 +10,7 @@ import "slices"
 // No [model.ZoneSet] holds it, as 1<<8 overflows the set's uint8, so that no reader of a set of zones, such as the zones an ability functions in (113.6), sees it either;
 // and it never reaches a card: [seenZone] reports it as no zone.
 // Only the rules that mention phased-out permanents, and the game's state (clone, fingerprint), read [objectTable.phasedOut]: phasing in (502.1, 702.26n), the cleanup step (514.2),
-// a player leaving the game (702.26k, 800.4a), and the control effects noted as the game settles ([Game.noteControlChanges]). Besides them, only the referee's reads name it,
+// a player leaving the game (702.26k, 800.4a), and the control effects noted as the game settles ([settling.noteControlChanges]). Besides them, only the referee's reads name it,
 // [Game.IsPhasedOut] and [Game.Object], which reads the permanent on the battlefield, under the control it phases in under (702.26d).
 // Phasing moves a permanent between the two with no zone change (702.26d): it records no event, so nothing triggers on it leaving or entering.
 const zonePhasedOut zone = zoneCommand + 1
@@ -67,7 +67,7 @@ func (g *Game) phaseOut(ids []ObjectID) {
 	for i, id := range out {
 		under[i] = g.controller(id)
 	}
-	defer g.changingLayers()()
+	defer g.settling.changingLayers((*settlingPort)(g))()
 	g.objects.phaseOut(out)
 	for i, id := range out {
 		o := &g.objects.byID[id]
@@ -88,7 +88,7 @@ func (g *Game) phaseIn(ids []ObjectID) {
 			}
 		}
 	}
-	defer g.changingLayers()()
+	defer g.settling.changingLayers((*settlingPort)(g))()
 	g.objects.phaseIn(in)
 	for _, id := range in {
 		g.objects.byID[id].phased = phasedOutStatus{}

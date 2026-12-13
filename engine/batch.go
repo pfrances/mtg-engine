@@ -34,7 +34,18 @@ type batchClosing interface {
 	batchSettlement
 }
 
-// eventBatch is the batch of events happening now, embedded in Game until the batch's callers use its own methods (#277).
+// batchWriter is what the batch writes its state in, for the game's fingerprint.
+type batchWriter interface {
+	Num(n int)
+	// Open and Close bracket a list.
+	Open()
+	Close()
+	Line(part string)
+	Event(e model.Event)
+	Before(b *beforeEvent)
+}
+
+// eventBatch is the batch of events happening now.
 type eventBatch struct {
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
 	// which simultaneousDepth counts the nesting of (see [eventBatch.begin]); empty between batches.
@@ -44,6 +55,30 @@ type eventBatch struct {
 	before *beforeEvent
 	// leftHosts are the permanents that left the battlefield in the batch, from which what is attached becomes unattached as the batch closes (701.3d).
 	leftHosts []ObjectID
+}
+
+// copyInto returns a copy of the batch that shares with it no memory changed in place, made in what into holds where it is large enough.
+func (b *eventBatch) copyInto(into eventBatch) eventBatch {
+	c := *b // before is shared, as nothing changes it
+	c.events = refill(into.events, b.events)
+	c.leftHosts = refill(into.leftHosts, b.leftHosts)
+	return c
+}
+
+// fingerprintDepth writes how deep in simultaneous actions the batch is. The batch is written in three places of the fingerprint: this, the hosts and the events.
+func (b *eventBatch) fingerprintDepth(w batchWriter) { w.Num(b.simultaneousDepth) }
+
+// fingerprintHosts writes the hosts that left in the batch.
+func (b *eventBatch) fingerprintHosts(w batchWriter) { writeList(w, b.leftHosts) }
+
+// fingerprintEvents writes the events of the batch, and the battlefield as its replacement effects read it.
+func (b *eventBatch) fingerprintEvents(w batchWriter) {
+	w.Line("events")
+	for _, e := range b.events {
+		w.Event(e)
+	}
+	w.Line("before")
+	w.Before(b.before)
 }
 
 // record adds the event to the batch of events happening now.

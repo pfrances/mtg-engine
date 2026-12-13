@@ -166,7 +166,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	for e := range applied.ids() {
 		g.endAt(usedUp(e)) // 611.2f
 	}
-	g.record(model.SpellCast{Spell: spell}) // 601.2i
+	g.batch.record((*batchPort)(g), model.SpellCast{Spell: spell}) // 601.2i
 	if !mode.duringResolution {
 		g.turn.RetainPriority((*turnPort)(g)) // 608.2g: no player receives priority as a spell is cast as another resolves
 	}
@@ -183,13 +183,13 @@ func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
 // once for an object chosen for several instances of the word "target".
 func (g *Game) recordTargeted(id ObjectID) {
 	all := slices.Concat(g.objects.byID[id].targets...)
-	g.beginSimultaneous()
+	g.batch.begin()
 	for i, t := range all {
 		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
-			g.record(model.BecameTarget{Object: t.Object, Of: id})
+			g.batch.record((*batchPort)(g), model.BecameTarget{Object: t.Object, Of: id})
 		}
 	}
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 }
 
 // pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.

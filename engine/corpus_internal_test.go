@@ -235,7 +235,7 @@ func mustCorpus(t *testing.T) []state {
 	add("set up", mustFingerprintedGame(t))
 
 	batch := mustFingerprintedGame(t)
-	batch.beginSimultaneous()
+	batch.batch.begin()
 	batch.move(zoneMove{id: batch.Permanents(0)[0], enters: layers.ObjectState{Zone: zoneGraveyard}})
 	add("a batch open", batch)
 
@@ -419,9 +419,9 @@ func layeredStates(t *testing.T) []state {
 	if !Attach(leaving, PutOntoBattlefield(leaving, 1, "Control Magic"), kept) {
 		t.Fatal("Control Magic isn't attached in the state built for a player leaving")
 	}
-	leaving.beginSimultaneous()
+	leaving.batch.begin()
 	leaving.players.Leave(1)
-	leaving.layersChanged()
+	leaving.settling.layersChanged((*settlingPort)(leaving))
 
 	// Values that read the game once their effect has started, each depending on another, in a loop (613.8a-b). No catalog card does this.
 	loop := mustCorpusGame(t, DefaultChooser{}, 2)
@@ -566,9 +566,9 @@ func combatStates(t *testing.T) []state {
 
 	// A player who left, attacked as they were: they declare no blockers (800.4a).
 	departed := between.Clone()
-	departed.beginSimultaneous()
+	departed.batch.begin()
 	departed.players.Leave(1)
-	departed.layersChanged()
+	departed.settling.layersChanged((*settlingPort)(departed))
 	add("a defending player leaving", departed)
 
 	return states
@@ -599,9 +599,9 @@ func counterStates(t *testing.T) []state {
 
 	// A player with counters has left: they aren't among those to proliferate (800.4).
 	left := g.Clone()
-	left.beginSimultaneous()
+	left.batch.begin()
 	left.players.Leave(2)
-	left.layersChanged()
+	left.settling.layersChanged((*settlingPort)(left))
 
 	return []state{{name: "counters", game: g}, {name: "a player with counters gone", game: left}}
 }
@@ -685,7 +685,7 @@ func settlingStates(t *testing.T) []state {
 	if !Attach(hosts, PutOntoBattlefield(hosts, 0, "Colossus Hammer"), host) {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
-	hosts.beginSimultaneous()
+	hosts.batch.begin()
 	hosts.move(zoneMove{id: host, enters: layers.ObjectState{Zone: zoneGraveyard}})
 
 	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,
@@ -702,8 +702,8 @@ func settlingStates(t *testing.T) []state {
 	Simultaneously(lent, func() { lent.phaseOut(given[1:]) })
 	SetLife(lent, 2, 0)
 	lent.PassPriority()
-	if !lent.HasLost(2) || len(lent.controlledByEffects) != 2 {
-		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", len(lent.controlledByEffects))
+	if !lent.HasLost(2) || len(lent.settling.controlledByEffects) != 2 {
+		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", len(lent.settling.controlledByEffects))
 	}
 
 	// Creatures given by an effect of a player who left, which watch or are watched as they are exiled: one triggers on proliferating, another has an Equipment
@@ -723,15 +723,15 @@ func settlingStates(t *testing.T) []state {
 	}
 	SetLife(watched, 2, 0)
 	watched.PassPriority()
-	if !watched.HasLost(2) || len(watched.controlledByEffects) != 3 {
-		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", len(watched.controlledByEffects))
+	if !watched.HasLost(2) || len(watched.settling.controlledByEffects) != 3 {
+		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", len(watched.settling.controlledByEffects))
 	}
 
 	// The same effects ended, with the game not settled yet, nor any event recorded.
 	ended := lent.Clone()
 	ended.effects = nil
 	ended.layers.Changed()
-	ended.unsettled = true
+	ended.settling.unsettled = true
 
 	// Control lent for as long as there is a creature: once every one has died, the effect ends as the batch closes, before the change of control is noted (611.2b, 302.6).
 	loaned := mustCorpusGame(t, DefaultChooser{}, 2)

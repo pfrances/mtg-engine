@@ -88,7 +88,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.players.ForgetDrawFromEmpty(p)
 	}
 
-	g.beginSimultaneous()
+	g.batch.begin()
 	for _, id := range annihilating {
 		c := g.objects.byID[id].Counters // 704.5q
 		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
@@ -116,7 +116,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	for _, p := range losing {
 		g.leave(p)
 	}
-	g.endSimultaneous()
+	g.batch.end((*batchPort)(g))
 	left = len(losing) > 0
 	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
 }

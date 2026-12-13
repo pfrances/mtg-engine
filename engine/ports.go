@@ -28,6 +28,9 @@ func (w *mechanicWriter) Mana(m Mana)               { ints((*writer)(w), m[:]) }
 func (w *mechanicWriter) Counters(c model.Counters) { (*writer)(w).counters(c) }
 func (w *mechanicWriter) Open()                     { (*writer)(w).open() }
 func (w *mechanicWriter) Close()                    { (*writer)(w).close() }
+func (w *mechanicWriter) Line(part string)          { (*writer)(w).line(part) }
+func (w *mechanicWriter) Event(e model.Event)       { (*writer)(w).event(e) }
+func (w *mechanicWriter) Before(b *beforeEvent)     { (*writer)(w).before(b) }
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -52,9 +55,9 @@ func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(
 func (g *turnPort) TurnBegan(p PlayerID, turn int) { g.players.TurnBegan(p, turn) }
 func (g *turnPort) EmptyPools()                    { g.players.EmptyPools() }
 func (g *turnPort) ResetSpellsCast()               { g.castThisTurn.reset() }
-func (g *turnPort) LayersChanged()                 { (*Game)(g).layersChanged() }
+func (g *turnPort) LayersChanged()                 { g.settling.layersChanged((*settlingPort)(g)) }
 func (g *turnPort) StepBegan(s Step, active PlayerID) {
-	(*Game)(g).record(model.StepBegan{Step: s, Active: active})
+	g.batch.record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
 }
 
 func (g *turnPort) TurnWouldHaveBegun(p PlayerID) { (*Game)(g).endAt(turnWouldHaveBegun(p)) }
@@ -66,8 +69,8 @@ func (g *turnPort) Cleanup(active PlayerID, turn int) {
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.phaseInAfterLeft(left, next) }
 func (g *turnPort) PhaseInUnder(p PlayerID)              { (*Game)(g).phaseInUnder(p) }
 
-func (g *turnPort) BeginSimultaneous() { (*Game)(g).beginSimultaneous() }
-func (g *turnPort) EndSimultaneous()   { (*Game)(g).endSimultaneous() }
+func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
+func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *turnPort) BeginAttackDeclaration() { g.combat.beginAttackDeclaration((*combatPort)(g)) }
 func (g *turnPort) BeginBlockDeclaration()  { g.combat.beginBlockDeclaration((*combatPort)(g)) }
@@ -116,9 +119,9 @@ func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGa
 
 func (g *combatPort) Tap(id ObjectID) { (*Game)(g).setTapped(id, true) }
 
-func (g *combatPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
-func (g *combatPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
-func (g *combatPort) Record(e model.Event) { (*Game)(g).record(e) }
+func (g *combatPort) BeginSimultaneous()   { g.batch.begin() }
+func (g *combatPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
+func (g *combatPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 	g.damage.dealDamage((*damagePort)(g), dealt)
@@ -166,11 +169,11 @@ func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
 }
 
 func (g *countersPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
-func (g *countersPort) LayersChanged()           { (*Game)(g).layersChanged() }
+func (g *countersPort) LayersChanged()           { g.settling.layersChanged((*settlingPort)(g)) }
 
-func (g *countersPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
-func (g *countersPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
-func (g *countersPort) Record(e model.Event) { (*Game)(g).record(e) }
+func (g *countersPort) BeginSimultaneous()   { g.batch.begin() }
+func (g *countersPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
+func (g *countersPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *countersPort) Replacements(p model.ProposedCounters) []replacementOf[model.ProposedCounters] {
 	return replacementsOf((*Game)(g), p)
@@ -246,9 +249,9 @@ func (g *damagePort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
 	g.counters.removeCounters((*countersPort)(g), id, kind, n)
 }
 
-func (g *damagePort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
-func (g *damagePort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
-func (g *damagePort) Record(e model.Event) { (*Game)(g).record(e) }
+func (g *damagePort) BeginSimultaneous()   { g.batch.begin() }
+func (g *damagePort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
+func (g *damagePort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *damagePort) Replacements(d model.ProposedDamage) []replacementOf[model.ProposedDamage] {
 	return replacementsOf((*Game)(g), d)
@@ -280,14 +283,14 @@ type batchPort Game
 func (g *batchPort) Unwinding() bool                       { return g.driver.stopping }
 func (g *batchPort) CollectTriggered(events []model.Event) { (*Game)(g).collectTriggered(events) }
 func (g *batchPort) UnattachFrom(hosts []ObjectID)         { (*Game)(g).unattachFrom(hosts) }
-func (g *batchPort) Unsettled() bool                       { return g.isUnsettled() }
+func (g *batchPort) Unsettled() bool                       { return g.settling.isUnsettled() }
 func (g *batchPort) Settle()                               { g.settling.settle((*settlingPort)(g)) }
 
 // settlingPort is the game as settling asks it.
 type settlingPort Game
 
-func (g *settlingPort) BeginSimultaneous() { g.eventBatch.begin() }
-func (g *settlingPort) EndSimultaneous()   { g.eventBatch.end((*batchPort)(g)) }
+func (g *settlingPort) BeginSimultaneous() { g.batch.begin() }
+func (g *settlingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *settlingPort) Changed()     { g.layers.Changed() }
 func (g *settlingPort) BatchCloses() { (*Game)(g).endAt(batchCloses()) }

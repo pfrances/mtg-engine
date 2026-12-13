@@ -98,7 +98,7 @@ func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c mod
 	}
 	g.effectsMade++
 	e.ID, e.Timestamp = cardtext.EffectID(g.effectsMade), g.layers.Tick()
-	defer g.changingLayers()()
+	defer g.settling.changingLayers((*settlingPort)(g))()
 	g.effects = append(g.effects, e)
 }
 
@@ -146,103 +146,6 @@ func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope)
 		return matching
 	}
 	return nil
-}
-
-// controlled is a permanent on the battlefield with the player who controlled it.
-type controlled struct {
-	id ObjectID
-	by PlayerID
-}
-
-// settle applies the consequences the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes ([Game.closeBatch]):
-//   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist, all by [Game.endAt];
-//   - what changed controllers is noted ([Game.noteControlChanges]): 302.6 and 506.4;
-//   - what stopped being a creature or a planeswalker leaves combat ([combat.removeWhatStoppedBeing], 506.4);
-//   - what a player who left the game is left controlling is exiled ([Game.exileWhatLeftPlayersControl]): 800.4c.
-//
-// It is called by [Game.closeBatch] alone, which calls it again while it ended an effect ([Game.endAt] changes the layers again): another effect's condition may depend on that effect,
-// and each pass that ends an effect needs one effect to end, which are finite, so it ends.
-// TODO(#192): a condition is read at every batch close, between the instructions of the resolution that created the effect too, where 611.2b reads it at the end of that resolution.
-func (g *Game) settle() {
-	g.unsettled = false
-	g.endAt(batchCloses())
-	was := g.controlledByEffects
-	g.noteControlChanges()
-	g.exileWhatLeftPlayersControl(was)
-	g.combat.removeWhatStoppedBeing((*combatPort)(g))
-}
-
-// noteControlChanges notes each permanent that came under the control of a player other than the one who controlled it as the game last settled:
-//   - it has come under its new controller's control this turn, so they haven't controlled it continuously since their most recent turn began (302.6);
-//   - it leaves combat (506.4).
-//
-// What it compares with is [Game.controlledByEffects]; the controller a permanent entered under, which no effect has changed and only its leaving the battlefield does,
-// is the raw one ([object.controller]). It does nothing while no effect changes a controller, and none did.
-func (g *Game) noteControlChanges() {
-	control := g.layers.Summary((*layerInput)(g)).Control
-	if !control && len(g.controlledByEffects) == 0 {
-		if g.recomputes(&g.sampled.controlChanges) {
-			g.layers.RecomputeControl((*layerInput)(g), "the control changes not looked for")
-		}
-		return
-	}
-	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
-	if control {
-		for _, r := range g.layers.BattlefieldLayers((*layerInput)(g)) {
-			if r.State.Controller != g.objects.byID[r.ID].Controller {
-				now = append(now, controlled{r.ID, r.State.Controller})
-			}
-		}
-	}
-	// by returns who controlled the permanent as of the list, who raw says if it isn't one.
-	by := func(list []controlled, id ObjectID) PlayerID {
-		if i := slices.IndexFunc(list, func(c controlled) bool { return c.id == id }); i >= 0 {
-			return list[i].by
-		}
-		return g.objects.byID[id].Controller
-	}
-	for _, c := range g.controlledByEffects {
-		if o := &g.objects.byID[c.id]; o.Zone == zonePhasedOut && !o.Gone {
-			if by, ok := g.layers.GivenWhilePhasedOut((*layerInput)(g), c.id); ok {
-				now = append(now, controlled{c.id, by}) // 702.26d: phasing in under the effect that gives it is no change of control
-			}
-		}
-	}
-	for _, c := range slices.Concat(g.controlledByEffects, now) {
-		o := &g.objects.byID[c.id]
-		if o.Zone != zoneBattlefield || o.Gone {
-			continue
-		}
-		if was, is := by(g.controlledByEffects, c.id), by(now, c.id); was != is {
-			o.enteredTurn = g.turn.Number() // 302.6
-			g.combat.removeFromCombat(c.id) // 506.4
-		}
-	}
-	g.controlledByEffects = now
-}
-
-// exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, [Game.controlledByEffects] before [Game.noteControlChanges] replaced it),
-// that a player who has left the game controls now (800.4c): the effect that gave it ended, none other gives it to a player in the game, and the player it entered the battlefield under has left.
-// 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
-// with that player until their effect ends. A phased-out one it ends for is exiled too if it would phase in under that player (702.26n). They are exiled together, once each is found.
-func (g *Game) exileWhatLeftPlayersControl(was []controlled) {
-	var exiled, phasedOut []ObjectID
-	for _, c := range was {
-		switch o := &g.objects.byID[c.id]; {
-		case o.Gone:
-		case o.Zone == zoneBattlefield && g.players.HasLeft(g.controller(c.id)):
-			exiled = append(exiled, c.id)
-		case o.Zone == zonePhasedOut && g.players.HasLeft(g.layers.PhasedOutController((*layerInput)(g), c.id)): // it would phase in under the player who left (702.26n)
-			phasedOut = append(phasedOut, c.id)
-		}
-	}
-	g.knowTogether(slices.Concat(exiled, phasedOut)) // 608.2h
-	for _, id := range exiled {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}}) // 800.4c
-	}
-	for _, id := range phasedOut {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}, ofPhasedOut: true}) // 800.4c, as [Game.leave] does
-	}
 }
 
 // effectIndex returns the index in [Game].effects of the effect that has the id, and false if there is none: it has ended.
