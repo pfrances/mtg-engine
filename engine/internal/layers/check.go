@@ -54,7 +54,7 @@ func (l *Layers) recomputeSummary(g summaryGame, cached Summary) {
 func (l *Layers) recomputeAlone(g game, id model.ObjectID, st ObjectState, alone Characteristics) {
 	if r := RowOf(l.TableIn(g, id, st), id); !SameCharacteristics(alone, *r.Characteristics) {
 		_, report := g.Checks()
-		report(fmt.Errorf("%w: the characteristics of object %d (%s) computed alone in model.Zone %v are %+v, want %+v", ErrRecomputed, id, r.Characteristics.Name, st.Zone, alone, *r.Characteristics))
+		report(fmt.Errorf("%w: the characteristics of object %d (%s) computed alone in zone %v are %+v, want %+v", ErrRecomputed, id, r.Characteristics.Name, st.Zone, alone, *r.Characteristics))
 	}
 }
 
