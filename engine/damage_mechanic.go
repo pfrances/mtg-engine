@@ -105,7 +105,7 @@ type damageResults interface {
 // damage is the dealing of damage.
 type damage struct{}
 
-// dealDamage deals the damage all at once (120.2, 510.2): each damage is an event that would happen, one for each source and recipient,
+// dealDamage deals the damage all at once (120.2, 510.2), the only way the engine deals damage: each damage is an event that would happen, one for each source and recipient,
 // and the replacement and prevention effects of all of them are applied before any is dealt (120.4b, 616.1), the choices players make for them in APNAP order,
 // after the choices of which damage a shield prevents (615.7); then each is dealt as they have made it ([damage.dealOne]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
 // and a batch with none, as that of most mana abilities, builds nothing.

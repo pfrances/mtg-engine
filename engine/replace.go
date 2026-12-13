@@ -282,8 +282,8 @@ type replacementProcess[E model.Proposed] struct {
 	// to apply to it: damage all of which is prevented never happens (615.6), and nothing is left for a doubling to double (120.8).
 	happens func(e E) bool
 	// prevent returns the event as the prevention effect x has modified it (615.1), after, given the event as it was before, with only what the rules let the effect prevent
-	// taken off; nil while the rules let a prevention effect prevent what its Modify says. Damage that can't be prevented has [preventsNothing] (615.12).
-	// Other damage has [prevented], which prevents no more than what is left of a shield (615.7).
+	// taken off; nil while the rules let a prevention effect prevent what its Modify says. Damage that can't be prevented has [damage.preventsNothing] (615.12).
+	// Other damage has [damage.prevented], which prevents no more than what is left of a shield (615.7).
 	prevent func(g *Game, x *replacementOf[E], before, after E) E
 	// recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
 	// and false if none has made it a copy; nil for an event no copy effect may apply to ([Game.replacingMove]).

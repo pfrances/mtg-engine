@@ -283,7 +283,7 @@ func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []ma
 	if rc := c.RemoveCounters; rc.N > 0 && g.objects.byID[id].Counters.Of(rc.Kind) < rc.N {
 		return ErrNotEnoughCounters // 118.3
 	}
-	if pc := c.PutCounters; pc.N > 0 && g.puttable(model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(pc.Kind, pc.N)}).IsZero() {
+	if pc := c.PutCounters; pc.N > 0 && g.counters.puttable((*countersPort)(g), model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(pc.Kind, pc.N)}).IsZero() {
 		return ErrCantPutCounters // 614.17b, 601.2h: counters no rule lets be put can't be put as a cost
 	}
 	if ra := c.RemoveCountersAmong; ra.N > 0 {
@@ -321,7 +321,7 @@ func (g *Game) counterOptions(ids ...ObjectID) []Option {
 func (g *Game) removeChosenCounters(options []Option) {
 	g.beginSimultaneous()
 	for _, o := range options {
-		g.removeCounters(o.Object, o.Counter, 1)
+		g.counters.removeCounters((*countersPort)(g), o.Object, o.Counter, 1)
 	}
 	g.endSimultaneous()
 }
@@ -363,10 +363,10 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
 	}
 	g.players.LoseLife((*playersPort)(g), p, c.life(x)) // 119.4: paying life is losing it
 	if rc := c.RemoveCounters; rc.N > 0 {
-		g.removeCounters(id, rc.Kind, rc.N)
+		g.counters.removeCounters((*countersPort)(g), id, rc.Kind, rc.N)
 	}
 	if pc := c.PutCounters; pc.N > 0 {
-		g.putCountersOn(p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
+		g.counters.putCountersOn((*countersPort)(g), p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
 	g.removeChosenCounters(c.removed)
 	if c.SacrificeSelf {

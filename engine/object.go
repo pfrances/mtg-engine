@@ -480,7 +480,7 @@ func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
 		c = c.With(CounterKindLoyalty, c.Of(CounterKindLoyalty)+n)
 	}
 	if !c.IsZero() {
-		g.putCountersOn(g.controller(id), id, c)
+		g.counters.putCountersOn((*countersPort)(g), g.controller(id), id, c)
 	}
 }
 

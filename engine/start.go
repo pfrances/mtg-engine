@@ -340,7 +340,7 @@ func putPermanent(g *Game, perm Permanent) error {
 		g.setFace(id, face)
 	}
 	for kind, n := range perm.Counters.All() {
-		g.addCounters(id, kind, n)
+		g.counters.addCounters((*countersPort)(g), id, kind, n)
 	}
 	o := &g.objects.byID[id]
 	o.tapped, o.damage = perm.Tapped, perm.Damage

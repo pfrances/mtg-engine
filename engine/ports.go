@@ -120,8 +120,10 @@ func (g *combatPort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
 func (g *combatPort) EndSimultaneous()     { (*Game)(g).endSimultaneous() }
 func (g *combatPort) Record(e model.Event) { (*Game)(g).record(e) }
 
-func (g *combatPort) DealDamage(dealt []model.ProposedDamage) { (*Game)(g).dealDamage(dealt) }
-func (g *combatPort) Chosen(c Choice) []int                   { return (*Game)(g).chosen(c) }
+func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
+	g.damage.dealDamage((*damagePort)(g), dealt)
+}
+func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 
 func (g *combatPort) RulesEffectsInto(dst []rulesEffect) []rulesEffect {
 	return (*Game)(g).rulesEffectsInto(dst)
@@ -142,6 +144,8 @@ func (g *combatPort) MinimumBlockerRules(effects []rulesEffect) []rule[model.Min
 // countersPort is the game as its counters ask it.
 type countersPort Game
 
+func (g *countersPort) Known(id ObjectID) bool                { return g.objects.known(id) }
+func (g *countersPort) IsPlayer(p PlayerID) bool              { return g.players.IsPlayer(p) }
 func (g *countersPort) Battlefield() []ObjectID               { return g.objects.battlefield }
 func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].Counters }
 func (g *countersPort) SetCounters(id ObjectID, kind CounterKind, n int) {
@@ -231,15 +235,15 @@ func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).charac
 func (g *damagePort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
 
 func (g *damagePort) GiveCounters(putter, p PlayerID, c model.Counters) {
-	(*Game)(g).giveCounters(putter, p, c)
+	g.counters.giveCounters((*countersPort)(g), putter, p, c)
 }
 
 func (g *damagePort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
-	(*Game)(g).putCountersOn(putter, id, c)
+	g.counters.putCountersOn((*countersPort)(g), putter, id, c)
 }
 
 func (g *damagePort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
-	(*Game)(g).removeCounters(id, kind, n)
+	g.counters.removeCounters((*countersPort)(g), id, kind, n)
 }
 
 func (g *damagePort) BeginSimultaneous()   { (*Game)(g).beginSimultaneous() }
@@ -267,7 +271,7 @@ func (g *damagePort) ChooseShielded(events []replacementProcess[model.ProposedDa
 
 func (g *damagePort) ShieldLeft(from cardtext.EffectID) int { return (*Game)(g).shieldLeft(from) }
 func (g *damagePort) ReduceShield(from cardtext.EffectID, n int) {
-	(*Game)(g).reduceShieldOf(from, n)
+	(*Game)(g).reduceShield(from, n)
 }
 
 // batchPort is the game as its batch of events asks it.

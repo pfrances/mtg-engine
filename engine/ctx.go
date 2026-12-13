@@ -295,7 +295,7 @@ func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: n, To: t})
 		}
 	}
-	r.g.dealDamage(dealt)
+	r.g.damage.dealDamage((*damagePort)(r.g), dealt)
 }
 
 func (r *resolution) Tap(ids ...ObjectID) { r.tapOrUntap(ids, true) } // 701.26a
@@ -378,7 +378,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Player: p, Counters: model.CountersOf(kind, n)})
 		}
 	}
-	r.g.putCountersAll(proposed)
+	r.g.counters.putCountersAll((*countersPort)(r.g), proposed)
 }
 
 func (r *resolution) Goad(ids ...ObjectID) {
@@ -435,7 +435,7 @@ func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
 	return r.g.payDuringResolution(p, r.object, c)
 }
 
-func (r *resolution) Proliferate() { r.g.proliferate(r.you, r.object) }
+func (r *resolution) Proliferate() { r.g.counters.proliferate((*countersPort)(r.g), r.you, r.object) }
 
 func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 	if !isCounterKind(kind) {
@@ -447,7 +447,7 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Object: id, Counters: model.CountersOf(kind, n)})
 		}
 	}
-	r.g.putCountersAll(proposed)
+	r.g.counters.putCountersAll((*countersPort)(r.g), proposed)
 }
 
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {

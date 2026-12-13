@@ -16,6 +16,18 @@ type countersObjects interface {
 	UnstampKeywordCounters(id ObjectID, kind CounterKind)
 }
 
+// countersKnown is what reading the counters on an ID, which may be no object's, asks (122.1).
+type countersKnown interface {
+	Known(id ObjectID) bool
+	CountersOn(id ObjectID) model.Counters
+}
+
+// countersHeld is what reading the counters of an ID, which may be no player's, asks (122.1).
+type countersHeld interface {
+	IsPlayer(p PlayerID) bool
+	Counters(p PlayerID) model.Counters
+}
+
 // countersBattlefield is where the permanents a player may proliferate are (701.34a).
 type countersBattlefield interface {
 	Battlefield() []ObjectID // in the order they entered it
@@ -133,6 +145,22 @@ type countersProliferating interface {
 // counters is the putting, removing and proliferating of counters.
 type counters struct{}
 
+// onObject returns the number of counters of the kind on the object, as it last had them if it has ceased to exist; 0 for an ID no object has had.
+func (counters) onObject(g countersKnown, id ObjectID, kind CounterKind) int {
+	if !g.Known(id) {
+		return 0
+	}
+	return g.CountersOn(id).Of(kind)
+}
+
+// poison returns the number of poison counters the player has (122.1f), whether or not they have left the game; 0 for an ID no player has.
+func (counters) poison(g countersHeld, p PlayerID) int {
+	if !g.IsPlayer(p) {
+		return 0
+	}
+	return g.Counters(p).Of(CounterKindPoison)
+}
+
 // putCountersOn has the putter put the counters on the permanent (122.6), through the replacement effects that apply to it (614.1a).
 // It is the one path of counters put on a permanent: [counters.addCounters] is the step it ends in.
 func (cs counters) putCountersOn(g countersPutting, putter PlayerID, id ObjectID, c model.Counters) {
@@ -145,7 +173,7 @@ func (cs counters) giveCounters(g countersPutting, putter, p PlayerID, c model.C
 	cs.putCounters(g, model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }
 
-// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4).
+// putCounters puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4, [replacementsOf]).
 // The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
 // The counters of a kind a rule in force says the player can't get, or the permanent can't have put on it, aren't put (122.1, 122.6): no replacement effect sees them (614.17c).
 // It is the lone-event form of [counters.putCountersAll], with its steps: the counters that can be put, replaced, then put; it saves the allocations of a batch of one.
@@ -212,7 +240,8 @@ func (counters) puttable(g countersRuling, p model.ProposedCounters) model.Count
 	return c
 }
 
-// addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects.
+// addCounters puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects:
+// only [counters.putCounters], [NewGameAt]'s build and the setup of a test call it.
 // It puts none for n at 0 or less (107.1b), which gives no counter a timestamp.
 func (counters) addCounters(g interface {
 	countersChanging
