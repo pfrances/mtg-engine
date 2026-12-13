@@ -44,8 +44,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	if !g.hasPriority(p) || !g.canActAtSorcerySpeed(p) {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrCantPlayLandNow)
 	}
-	pl := &g.players[p]
-	if pl.landsPlayed > 0 {
+	if g.players.LandsPlayed(p) > 0 {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrLandAlreadyPlayed)
 	}
 	if !g.isLandFace(id, face) {
@@ -54,7 +53,7 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	if !slices.Contains(g.landFaces(newCastCtx(p, id)), face) {
 		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
 	}
-	pl.landsPlayed++
+	g.players.PlayedLand(p)
 	g.move(zoneMove{id: id, enters: objectState{zone: zoneBattlefield, controller: p, form: face}}) // it enters with the face up it was played as (712.9)
 	g.retainPriority()                                                                              // 117.3c: playing a land is a special action (116.2a)
 	return nil

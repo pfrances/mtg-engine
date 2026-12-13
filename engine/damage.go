@@ -36,7 +36,7 @@ func (g *Game) dealDamage(dealt []model.ProposedDamage) {
 // isDamageEvent reports whether the damage would be an event: dealt ([isDealt], 120.8), and not to a player who has left the game (800.4e).
 func (g *Game) isDamageEvent(d model.ProposedDamage) bool {
 	p, toPlayer := d.To.Player()
-	return isDealt(d) && (!toPlayer || !g.players[p].left)
+	return isDealt(d) && (!toPlayer || !g.players.HasLeft(p))
 }
 
 // dealOne deals the damage, as the replacement and prevention effects have made it, as part of [Game.dealDamage], and records it as an event; damage they have left at 0,
@@ -54,9 +54,8 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 	player, toPlayer := d.To.Player()
 	permanent, _ := d.To.Object()
 	g.record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat})
-	pl := &g.players[player]
 	if toPlayer && d.Combat && g.objects.isCommander(d.Source) {
-		pl.addCommanderDamage(g.objects.byID[d.Source].card, d.Amount) // 903.10a
+		g.players.AddCommanderDamage(player, g.objects.byID[d.Source].card, d.Amount) // 903.10a
 	}
 	source := g.characteristics(d.Source)
 	keywords := source.keywords
@@ -67,8 +66,8 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 	if !toPlayer && keywords.Has(KeywordDeathtouch) {
 		g.objects.byID[permanent].deathtouched = true // 702.2b
 	}
-	if gainer := g.controller(d.Source); keywords.Has(KeywordLifelink) && g.players.inGame(gainer) {
-		g.players.gainLife((*playersPort)(g), gainer, d.Amount) // 702.15b, 120.3f
+	if gainer := g.controller(d.Source); keywords.Has(KeywordLifelink) && g.players.InGame(gainer) {
+		g.players.GainLife((*playersPort)(g), gainer, d.Amount) // 702.15b, 120.3f
 	}
 	if !toPlayer && g.characteristics(permanent).types.Has(CardTypePlaneswalker) {
 		g.removeCounters(permanent, CounterKindLoyalty, min(d.Amount, g.objects.byID[permanent].counters.Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
@@ -80,7 +79,7 @@ func (g *Game) dealOne(d model.ProposedDamage) {
 	case toPlayer && infect:
 		g.giveCounters(g.controller(d.Source), player, model.CountersOf(CounterKindPoison, d.Amount)) // 120.3b, 702.90b
 	case toPlayer:
-		g.players.loseLife((*playersPort)(g), player, d.Amount) // 120.3a
+		g.players.LoseLife((*playersPort)(g), player, d.Amount) // 120.3a
 	case infect:
 		g.putCountersOn(g.controller(d.Source), permanent, model.CountersOf(CounterKindMinusOneMinusOne, d.Amount)) // 120.3d, 702.90c
 	default:
@@ -154,7 +153,7 @@ func (g *Game) chooseShielded(events []replacementProcess[model.ProposedDamage])
 		}
 	}
 	slices.SortStableFunc(shielded, func(a, b shieldedDamage) int {
-		return g.players.apnapRank(g.active, a.chooser) - g.players.apnapRank(g.active, b.chooser)
+		return g.players.APNAPRank(g.active, a.chooser) - g.players.APNAPRank(g.active, b.chooser)
 	})
 	limits := make([][]shieldLimit, len(events))
 	for _, s := range shielded {

@@ -528,7 +528,7 @@ func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).types
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (g *Game) isSummoningSick(id ObjectID) bool {
-	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players[g.controller(id)].controlledSinceTurnBegan(&g.objects.byID[id])
+	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players.ControlledSinceTurnBegan(g.controller(id), g.objects.byID[id].enteredTurn)
 }
 
 // canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).

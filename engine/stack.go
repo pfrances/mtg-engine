@@ -194,20 +194,20 @@ func (g *Game) recordTargeted(id ObjectID) {
 // pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
 // The object is what it is the cost of.
 func (g *Game) pay(p PlayerID, id ObjectID, cost ManaCost) {
-	pool := &g.players[p].pool
-	for color, n := range cost.Symbols {
-		pool[color] -= n
-	}
+	g.players.SpendMana(p, cost.Symbols)
 	if cost.Generic == 0 {
 		return
 	}
 	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
+	pool := g.players.Pool(p)
 	for _, color := range [...]Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
 		c.Options = append(c.Options, slices.Repeat([]Option{{Kind: OptionKindMana, Color: color}}, pool[color])...)
 	}
+	var generic Mana
 	for _, o := range g.choose(c) {
-		pool[o.Color]--
+		generic[o.Color]++
 	}
+	g.players.SpendMana(p, generic)
 }
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).

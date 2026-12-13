@@ -78,7 +78,7 @@ func (DefaultChooser) proliferate(g *Game, c Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		if o.Kind == OptionKindPlayer {
-			if o.Player != c.Player && g.players[o.Player].counters.Of(CounterKindPoison) > 0 {
+			if o.Player != c.Player && g.players.Counters(o.Player).Of(CounterKindPoison) > 0 {
 				chosen = append(chosen, i)
 			}
 			continue

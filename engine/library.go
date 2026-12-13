@@ -7,14 +7,14 @@ import (
 )
 
 func (r *resolution) LookAtTop(p PlayerID, n int) []ObjectID {
-	if !r.g.players.inGame(p) {
+	if !r.g.players.InGame(p) {
 		return nil
 	}
 	return r.g.objects.topOf(p, n)
 }
 
 func (r *resolution) RearrangeTop(p PlayerID, n int) {
-	if !r.g.players.inGame(p) {
+	if !r.g.players.InGame(p) {
 		return
 	}
 	top := r.g.objects.topOf(p, n)
@@ -53,7 +53,7 @@ func (r *resolution) PutIntoHand(ids ...ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) Scry(p PlayerID, n int) {
-	if n <= 0 || !r.g.players.inGame(p) {
+	if n <= 0 || !r.g.players.InGame(p) {
 		return // 701.22b
 	}
 	bottom, top := r.lookAndChoose(p, n, model.ActionScry)
@@ -67,7 +67,7 @@ func (r *resolution) Scry(p PlayerID, n int) {
 }
 
 func (r *resolution) Surveil(p PlayerID, n int) {
-	if n <= 0 || !r.g.players.inGame(p) {
+	if n <= 0 || !r.g.players.InGame(p) {
 		return // 701.25c
 	}
 	graveyard, top := r.lookAndChoose(p, n, model.ActionSurveil)

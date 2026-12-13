@@ -173,7 +173,7 @@ func (g *Game) checkAttacks(p PlayerID, attacks []Attack) error {
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
 			return fmt.Errorf("attacking twice with %s: %w", g.Name(a.Attacker), ErrCantAttack)
 		}
-		if a.Defender == p || !g.players.inGame(a.Defender) {
+		if a.Defender == p || !g.players.InGame(a.Defender) {
 			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, g.Name(a.Attacker), ErrNotDefending) // 802.2, 800.4a
 		}
 		if a.Planeswalker != 0 && !g.isPlaneswalkerOf(a.Defender, a.Planeswalker) {
@@ -226,7 +226,7 @@ func (g *Game) canAttack(id ObjectID) bool {
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
 func (g *Game) canDeclareAttackers() bool {
-	return g.players.inGame(g.active) && slices.ContainsFunc(g.permanentsControlledBy(g.active), g.canAttack)
+	return g.players.InGame(g.active) && slices.ContainsFunc(g.permanentsControlledBy(g.active), g.canAttack)
 }
 
 // Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
@@ -337,9 +337,9 @@ func (g *Game) blockError(in *combatRules, p PlayerID, b Block) error {
 func (g *Game) blockingPlayers() []PlayerID {
 	var players []PlayerID
 	in := g.combatRulesInForce()
-	for i := PlayerID(1); i < g.players.count(); i++ {
-		p := (g.active + i) % g.players.count()
-		if g.players.inGame(p) && g.canDeclareBlockers(&in, p) {
+	for i := PlayerID(1); i < g.players.Count(); i++ {
+		p := (g.active + i) % g.players.Count()
+		if g.players.InGame(p) && g.canDeclareBlockers(&in, p) {
 			players = append(players, p)
 		}
 	}

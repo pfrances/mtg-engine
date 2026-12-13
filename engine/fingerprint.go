@@ -65,10 +65,10 @@ func (g *Game) fingerprint(b []byte) []byte {
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
 	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text
 	w.b = append(w.b, ' ')
-	for p := range g.players {
-		w.lineOf("players", p)
+	for p := range g.players.Count() {
+		w.lineOf("players", int(p))
 		w.ownedZones(&g.objects.byOwner[p])
-		w.player(&g.players[p])
+		g.players.Fingerprint((*playersFingerprint)(&w), p)
 	}
 	for c := range g.objects.cards {
 		w.lineOf("cards", c)
@@ -210,22 +210,6 @@ func (w *writer) ownedZones(own *ownedZones) {
 	ints(w, own.hand)
 	ints(w, own.graveyard)
 	ints(w, own.commandZone)
-}
-
-func (w *writer) player(p *player) {
-	w.num(p.landsPlayed)
-	ints(w, p.pool[:])
-	w.num(p.life)
-	w.counters(p.counters)
-	w.open()
-	for _, d := range p.commanderDamage {
-		w.num(int(d.commander))
-		w.num(d.amount)
-	}
-	w.close()
-	w.num(p.turnBegan)
-	w.flag(p.drewFromEmpty)
-	w.flag(p.left)
 }
 
 // card writes the card's definition as its name, which tells the catalog's apart, and a token's as its face: the card's code makes it as it creates the token (111.3).

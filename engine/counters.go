@@ -39,10 +39,10 @@ func (g *Game) Counters(id ObjectID, kind CounterKind) int {
 
 // PoisonCounters returns the number of poison counters the player has (122.1f); 0 for an ID no player has.
 func (g *Game) PoisonCounters(p PlayerID) int {
-	if !g.players.isPlayer(p) {
+	if !g.players.IsPlayer(p) {
 		return 0
 	}
-	return g.players[p].counters.Of(CounterKindPoison)
+	return g.players.Counters(p).Of(CounterKindPoison)
 }
 
 // putCountersOn has the putter put the counters on the permanent (122.6), through the replacement effects that apply to it (614.1a).
@@ -52,7 +52,7 @@ func (g *Game) putCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
 }
 
 // giveCounters has the putter give the player the counters (122.6), through the replacement effects that apply to it (614.1a).
-// It is the one path of counters a player gets: [players.addCounters] is the step it ends in.
+// It is the one path of counters a player gets: [players.Players.AddCounters] is the step it ends in.
 func (g *Game) giveCounters(putter, p PlayerID, c model.Counters) {
 	g.putCounters(model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }
@@ -91,7 +91,7 @@ func (g *Game) addProposedCounters(p model.ProposedCounters) {
 		if p.Object != 0 {
 			g.addCounters(p.Object, kind, n)
 		} else {
-			g.players.addCounters(p.Player, kind, n)
+			g.players.AddCounters(p.Player, kind, n)
 		}
 	}
 }

@@ -15,11 +15,11 @@ const startingHandSize = 7
 // That is repeated for the players who took a mulligan, until none does; the hand each player has left is their opening hand.
 // The starting player is player 0 (101.4), so turn order is the order of the players.
 func (g *Game) openingHands() {
-	taken := make([]int, len(g.players))
-	deciding := make([]PlayerID, len(g.players))
-	for p := range g.players {
-		deciding[p] = PlayerID(p)
-		g.drawStartingHand(PlayerID(p))
+	taken := make([]int, g.players.Count())
+	deciding := make([]PlayerID, g.players.Count())
+	for p := range g.players.Count() {
+		deciding[p] = p
+		g.drawStartingHand(p)
 	}
 	for len(deciding) > 0 {
 		var mulligan []PlayerID
@@ -39,7 +39,7 @@ func (g *Game) openingHands() {
 // countedMulligans is how many of the n mulligans a player took count toward the cards they put on the bottom of their library and the mulligans they may take:
 // the first doesn't in a multiplayer game and in any Brawl game (103.5c, 903.12g).
 func (g *Game) countedMulligans(n int) int {
-	if len(g.players) > 2 || g.format == FormatBrawl {
+	if g.players.Count() > 2 || g.format == FormatBrawl {
 		return max(n-1, 0)
 	}
 	return n
