@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"math/rand/v2"
+
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
@@ -602,3 +604,109 @@ func (g *triggersPort) RemoveObject(id ObjectID) { (*Game)(g).removeObject(id) }
 
 func (g *triggersPort) InGame(p PlayerID) bool   { return g.players.InGame(p) }
 func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+
+// libraryPort is the game as the drawing, arranging, searching and shuffling of libraries ask it.
+type libraryPort Game
+
+func (g *libraryPort) LibraryOf(p PlayerID) []ObjectID { return g.objects.byOwner[p].library }
+func (g *libraryPort) HandOf(p PlayerID) []ObjectID    { return g.objects.byOwner[p].hand }
+func (g *libraryPort) IsPlayer(p PlayerID) bool        { return g.players.IsPlayer(p) }
+func (g *libraryPort) NoteDrawFromEmpty(p PlayerID)    { g.players.NoteDrawFromEmpty(p) }
+func (g *libraryPort) Random() *rand.Rand              { return g.rng }
+func (g *libraryPort) Move(m zoneMove) model.LeftZone  { return (*Game)(g).move(m) }
+func (g *libraryPort) Choose(c Choice) []Option        { return (*Game)(g).choose(c) }
+func (g *libraryPort) MoveAll(ms []zoneMove) []model.LeftZone {
+	return (*Game)(g).moveAll(ms)
+}
+
+func (g *libraryPort) View(source ObjectID, you PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
+
+func (g *libraryPort) MaximumHandSize(p PlayerID) model.HandSize {
+	return g.effects.maximumHandSize((*effectsPort)(g), p)
+}
+
+func (g *libraryPort) BeginSimultaneous() { g.batch.begin() }
+func (g *libraryPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+
+// permanentsPort is the game as the destroying, sacrificing and untapping of permanents ask it.
+type permanentsPort Game
+
+func (g *permanentsPort) Destroying(ms []zoneMove, id ObjectID) []zoneMove {
+	return (*Game)(g).destroying(ms, []ObjectID{id})
+}
+func (g *permanentsPort) MoveAll(ms []zoneMove) []model.LeftZone { return (*Game)(g).moveAll(ms) }
+func (g *permanentsPort) Move(m zoneMove) model.LeftZone         { return (*Game)(g).move(m) }
+func (g *permanentsPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
+func (g *permanentsPort) Active() PlayerID                       { return g.turn.Active() }
+func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
+	return g.players.APNAP(active, among)
+}
+
+func (g *permanentsPort) ControlledBy(p PlayerID) []ObjectID {
+	return (*Game)(g).permanentsControlledBy(p)
+}
+
+func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
+	return rulesInForceOf[model.DoesntUntap]((*Game)(g))
+}
+func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) {
+	(*Game)(g).setTapped(id, tapped)
+}
+
+func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
+	g.effects.endAt((*effectsPort)(g), usedUpFor(effect, kept))
+}
+
+func (g *permanentsPort) BeginSimultaneous() { g.batch.begin() }
+func (g *permanentsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+
+func (g *permanentsPort) IsCreature(id ObjectID) bool { return (*Game)(g).isCreature(id) }
+func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {
+	return (*Game)(g).hasKeyword(id, k)
+}
+func (g *permanentsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *permanentsPort) EnteredTurn(id ObjectID) int     { return g.objects.byID[id].enteredTurn }
+func (g *permanentsPort) ControlledSinceTurnBegan(p PlayerID, enteredTurn int) bool {
+	return g.players.ControlledSinceTurnBegan(p, enteredTurn)
+}
+func (g *permanentsPort) IsPermanent(id ObjectID) bool { return g.objects.permanent(id) != nil }
+func (g *permanentsPort) Tapped(id ObjectID) bool      { return g.objects.byID[id].tapped }
+
+// phasingPort is the game as the phasing of permanents asks it.
+type phasingPort Game
+
+func (g *phasingPort) Exists(id ObjectID) bool                  { return g.objects.exists(id) }
+func (g *phasingPort) IsPermanent(id ObjectID) bool             { return g.objects.permanent(id) != nil }
+func (g *phasingPort) Zone(id ObjectID) model.Zone              { return g.objects.byID[id].Zone }
+func (g *phasingPort) Battlefield() []ObjectID                  { return g.objects.battlefield }
+func (g *phasingPort) PhasedOut() []ObjectID                    { return g.objects.phasedOut }
+func (g *phasingPort) PhasedStatus(id ObjectID) phasedOutStatus { return g.objects.byID[id].phased }
+func (g *phasingPort) AttachedTo(id ObjectID) ObjectID          { return g.objects.byID[id].AttachedTo }
+func (g *phasingPort) Controller(id ObjectID) PlayerID          { return (*Game)(g).controller(id) }
+func (g *phasingPort) PhaseOut(id ObjectID)                     { g.objects.phaseOut([]ObjectID{id}) }
+func (g *phasingPort) PhaseIn(id ObjectID)                      { g.objects.phaseIn([]ObjectID{id}) }
+func (g *phasingPort) SetPhased(id ObjectID, s phasedOutStatus) { g.objects.setPhased(id, s) }
+func (g *phasingPort) RemoveFromCombat(id ObjectID)             { g.combat.RemoveFromCombat(id) }
+func (g *phasingPort) Unattach(id ObjectID)                     { g.attachment.unattach((*attachmentPort)(g), id) }
+func (g *phasingPort) BeginSimultaneous()                       { g.batch.begin() }
+func (g *phasingPort) LayersChanged()                           { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *phasingPort) EndSimultaneous()                         { g.batch.end((*batchPort)(g)) }
+
+// facesPort is the game as the turning over of double-faced permanents asks it.
+type facesPort Game
+
+func (g *facesPort) IsPermanent(id ObjectID) bool { return g.objects.permanent(id) != nil }
+func (g *facesPort) Entry(id ObjectID) *cardtext.Entry {
+	return g.objects.cards[g.objects.byID[id].card].entry
+}
+func (g *facesPort) Form(id ObjectID) model.Form          { return g.objects.byID[id].Form }
+func (g *facesPort) SetForm(id ObjectID, form model.Form) { g.objects.setForm(id, form) }
+func (g *facesPort) Restamp(id ObjectID)                  { (*Game)(g).restamp(id) }
+func (g *facesPort) CountTransformation(id ObjectID)      { g.objects.countTransformation(id) }
+func (g *facesPort) Record(e model.Event)                 { g.batch.record((*batchPort)(g), e) }
+func (g *facesPort) BeginSimultaneous()                   { g.batch.begin() }
+func (g *facesPort) LayersChanged()                       { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *facesPort) EndSimultaneous()                     { g.batch.end((*batchPort)(g)) }

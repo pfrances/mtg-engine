@@ -59,7 +59,7 @@ type countersBatch interface { //nolint:iface // each mechanic declares what it 
 }
 
 // countersChanges is how a change of counters, which the layers read (613.1f, 613.4c), is told to them as it happens.
-type countersChanges interface {
+type countersChanges interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	countersBatch
 	LayersChanged()
 }
@@ -99,7 +99,7 @@ type countersRuling interface {
 }
 
 // countersChoosing is how a player chooses what to proliferate (701.34a).
-type countersChoosing interface {
+type countersChoosing interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	Choose(c Choice) []Option
 }
 

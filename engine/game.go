@@ -58,6 +58,11 @@ type Game struct {
 	damage damage
 	// attachment keeps nothing either: what a permanent is attached to is its object's.
 	attachment attachment
+	// library, permanents, phasing and faces keep nothing: the libraries and the permanents are the objects'.
+	library    library
+	permanents permanents
+	phasing    phasing
+	faces      faces
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.

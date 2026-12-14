@@ -239,6 +239,15 @@ func (t *objectTable) setAttachedTo(id, to ObjectID) { t.byID[id].AttachedTo = t
 // endBestow ends the effect that made the bestowed Aura an Aura (702.103e-f).
 func (t *objectTable) endBestow(id ObjectID) { t.byID[id].Becomes = nil }
 
+// setPhased notes how the permanent phased out (702.26a, 702.26g), or that it has phased in for the zero value.
+func (t *objectTable) setPhased(id ObjectID, s phasedOutStatus) { t.byID[id].phased = s }
+
+// setForm has the permanent have the face or form up (701.27a).
+func (t *objectTable) setForm(id ObjectID, form model.Form) { t.byID[id].Form = form }
+
+// countTransformation notes that the permanent has transformed once more (701.27g).
+func (t *objectTable) countTransformation(id ObjectID) { t.byID[id].turnedOver++ }
+
 // setEnteredTurn notes the turn since which the permanent has been under its controller's control (302.6).
 func (t *objectTable) setEnteredTurn(id ObjectID, turn int) { t.byID[id].enteredTurn = turn }
 
