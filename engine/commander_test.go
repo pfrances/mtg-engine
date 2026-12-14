@@ -221,6 +221,26 @@ func TestRule903_9b_DrawnCommanderGoesToTheCommandZone(t *testing.T) {
 	}
 }
 
+// TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone checks 903.9b: a commander that an effect would put into its owner's library may be put into
+// the command zone instead.
+func TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	sink := instant("Bottom Them", model.Do(func(ctx model.Ctx) {
+		ctx.PutOnBottom(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
+	}))
+	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, sink)}, commanderDecks(atraxa, atraxa))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutCommanderOntoBattlefield(g, 1, 1)
+
+	mustCastWith(t, g, 0, "Bottom Them", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(1) after the commander was put on the bottom of the library = %q, want %q", got, want)
+	}
+}
+
 // TestRule903_8_CommanderTax checks 903.8, 601.2f: casting a commander from the command zone costs {2} more for each previous time its owner cast it from there this game.
 func TestRule903_8_CommanderTax(t *testing.T) {
 	t.Parallel()

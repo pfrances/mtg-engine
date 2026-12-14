@@ -539,3 +539,23 @@ func TestRule800_4a_PhasedOutPermanentWhoseControlEffectEndedIsExiledAsItsDefaul
 		t.Errorf("HasLost(0) = %t, IsPhasedOut(Grizzly Bears) = %t, Exile() = %q, want player 0 gone and the Grizzly Bears exiled", g.HasLost(0), g.IsPhasedOut(bears), got)
 	}
 }
+
+// TestRule702_26b_APhasedOutAuraIsNotReadAsAttached checks 702.26b, 702.26g: Rune of Flight phases out with the creature it enchants. A permanent that doesn't exist
+// is attached to nothing a player can ask about, while reading the phased-out Aura itself, which mentions its status, shows it still attached.
+func TestRule702_26b_APhasedOutAuraIsNotReadAsAttached(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	flight := engine.PutOntoBattlefield(g, 1, "Rune of Flight")
+	mustAttach(t, g, flight, bears)
+
+	mustPhaseOut(t, g, bears)
+
+	if got := g.AttachedTo(flight); got != 0 {
+		t.Errorf("AttachedTo(the phased-out Rune of Flight) = %d, want 0", got)
+	}
+	if o := mustObject(t, g, flight); !o.PhasedOut || o.AttachedTo != bears {
+		t.Errorf("Object(the phased-out Rune of Flight): phased out %t, attached to %d, want phased out, attached to Grizzly Bears (%d)", o.PhasedOut, o.AttachedTo, bears)
+	}
+}

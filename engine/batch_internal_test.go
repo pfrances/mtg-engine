@@ -2,7 +2,13 @@ package engine
 
 // The batch of events keeps what its replacement effects read for itself alone. These tests are white-box (package engine), as what is kept is read by the next zone change only.
 
-import "testing"
+import (
+	"testing"
+
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/model"
+)
 
 // TestRule614_4_TheBattlefieldBeforeAnEventIsReadForItsBatchAlone checks 614.4: the battlefield as the replacement effects read it before an event is kept while the batch of
 // that event is open, so that each of its zone changes reads the same, and no longer: not outside a batch, nor past one that recorded no event.
@@ -24,5 +30,25 @@ func TestRule614_4_TheBattlefieldBeforeAnEventIsReadForItsBatchAlone(t *testing.
 
 	if g.batch.readBefore() != nil {
 		t.Errorf("the battlefield read before an event is kept after its batch closed")
+	}
+}
+
+// TestAPermanentThatEnteredSinceTheBattlefieldWasReadKeepsItsOwnReplacement checks what a zone change reads of a permanent that entered after the battlefield was read
+// before the event of its batch: its own replacement effects, as it is, the ones read before not having it (#277). No card makes such a batch.
+func TestAPermanentThatEnteredSinceTheBattlefieldWasReadKeepsItsOwnReplacement(t *testing.T) {
+	t.Parallel()
+
+	g := mustCorpusGame(t, DefaultChooser{}, 2)
+	g.batch.begin()
+	replacement.BeforeEvent((*replacementPort)(g))
+	late := PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name: "Fading Thing", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{model.ExileInsteadOfGraveyard()},
+	}))
+
+	rs := replacement.ForMove((*replacementPort)(g), late, layers.ObjectState{Zone: zoneGraveyard})
+
+	g.batch.end((*batchPort)(g))
+	if len(rs) != 1 || rs[0].Source != late {
+		t.Errorf("replacement effects of the zone change of the late permanent = %d, want its own", len(rs))
 	}
 }
