@@ -221,6 +221,12 @@ func (t *objectTable) unstampCounters(id ObjectID, kind CounterKind) {
 // markDamage marks n more damage on the permanent (120.3e).
 func (t *objectTable) markDamage(id ObjectID, n int) { t.permanent(id).damage += n }
 
+// setAttachedTo has the permanent attached to the object, or to nothing for 0.
+func (t *objectTable) setAttachedTo(id, to ObjectID) { t.byID[id].AttachedTo = to }
+
+// endBestow ends the effect that made the bestowed Aura an Aura (702.103e-f).
+func (t *objectTable) endBestow(id ObjectID) { t.byID[id].Becomes = nil }
+
 // setEnteredTurn notes the turn since which the permanent has been under its controller's control (302.6).
 func (t *objectTable) setEnteredTurn(id ObjectID, turn int) { t.byID[id].enteredTurn = turn }
 
