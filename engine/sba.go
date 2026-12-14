@@ -18,7 +18,7 @@ func (g *Game) beforePriority() (acted, restart bool) {
 		performed, playerLeft := g.performStateBasedActionsUntilNone()
 		acted = acted || performed
 		restart = restart || playerLeft
-		if !g.putTriggersOnStack() {
+		if !g.triggers.putTriggersOnStack((*triggersPort)(g), g.players.InAPNAPOrder(g.turn.Active())) {
 			break
 		}
 		acted, restart = true, true // 603.3b: the game checks state-based actions again

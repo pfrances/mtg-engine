@@ -348,3 +348,24 @@ func TestRule701_27g_TwoDelayedTriggeredAbilitiesTransformAPermanentOnce(t *test
 		t.Errorf("Name = %q, want %q: transformed once", got, avacynPurifier)
 	}
 }
+
+// TestRule603_7e_TheDelayedTriggeredAbilityOfAnotherPlayersAbilityIsTheirs checks 603.7e: player 1's Archangel Avacyn creates her delayed triggered ability during player 0's turn,
+// and player 1, who controlled her ability as it resolved, controls it.
+func TestRule603_7e_TheDelayedTriggeredAbilityOfAnotherPlayersAbilityIsTheirs(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, avacyn)
+	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	mustResolveStack(t, g)
+
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+
+	stack := g.Stack()
+	if len(stack) != 1 {
+		t.Fatalf("Stack() = %q, want the delayed triggered ability", names(g, stack))
+	}
+	if p, ok := g.Controller(stack[0]); !ok || p != 1 {
+		t.Errorf("Controller(%d) = %d, %t, want 1, true", stack[0], p, ok)
+	}
+}

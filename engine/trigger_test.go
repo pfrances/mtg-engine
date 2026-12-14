@@ -375,3 +375,166 @@ func TestRule603_3d_IllegalChoiceOfTargetsIsntOne(t *testing.T) {
 		})
 	}
 }
+
+// TestRule734_1_ARefusedCastForgetsWhatItsManaAbilitiesTriggered checks 601.2e, 734.1: player 0 taps Sol Ring as they cast Chromatic Lantern, which triggers player 1's Treasure Nabber,
+// then stop before the cost is paid. The cast is reversed, and no ability triggers as a result of it.
+func TestRule734_1_ARefusedCastForgetsWhatItsManaAbilitiesTriggered(t *testing.T) {
+	t.Parallel()
+
+	var ring engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, tapsOnly(&ring))
+	ring = engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	engine.PutOntoBattlefield(g, 0, "Mountain")
+	engine.PutOntoBattlefield(g, 1, "Treasure Nabber")
+	lantern := engine.PutInHand(g, 0, "Chromatic Lantern")[0]
+
+	if err := g.CastSpell(0, lantern, engine.CastChoices{}); err == nil {
+		t.Fatal("CastSpell with {2} of {3} paid returned no error")
+	}
+
+	if got := g.Triggered(); len(got) != 0 {
+		t.Errorf("Triggered() = %+v, want none: the Sol Ring was never tapped", got)
+	}
+	if isTapped(g, ring) {
+		t.Error("the Sol Ring is tapped, want it untapped")
+	}
+}
+
+// TestRule734_1_ARefusedCastKeepsWhatTriggeredBeforeIt checks 601.2e, 608.2g, 734.1: a resolving spell destroys Zulaport Cutthroat, whose ability then waits (603.3),
+// and has its controller cast Blank, which Thalia makes cost {1} that they don't pay. Only the refused cast is reversed: the ability still waits, and goes on the stack.
+func TestRule734_1_ARefusedCastKeepsWhatTriggeredBeforeIt(t *testing.T) {
+	t.Parallel()
+
+	var none engine.ObjectID
+	outer := instant("Outer", model.Do(func(ctx model.Ctx) {
+		ctx.Destroy(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return o.Name == "Zulaport Cutthroat" }})...)
+		for _, id := range ctx.Hand(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeInstant)}) {
+			ctx.MayCastWithoutPaying(id, model.AtLeast(0))
+		}
+	}))
+	blank := instant("Blank", model.Do(func(model.Ctx) {}))
+	g := mustNewMainPhaseWith(t, tapsOnly(&none), outer, blank)
+	mustCastWith(t, g, 0, "Outer", engine.CastChoices{})
+	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
+	engine.PutOntoBattlefield(g, 0, "Mountain")
+	engine.PutInHand(g, 0, "Blank")
+
+	passAll(g)
+
+	if got, want := names(g, g.Stack()), []string{"Zulaport Cutthroat"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q: the ability that triggered before the refused cast", got, want)
+	}
+}
+
+// tapsOnly is the chooser of a player who, as they pay, activates the mana ability of the permanent and no other, and chooses everything else as DefaultChooser does.
+// The permanent is read as the choice is made, as the game it is put into starts after the chooser is made.
+func tapsOnly(permanent *engine.ObjectID) engine.Chooser {
+	return picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana {
+			return nil
+		}
+		if i := indexes(c, *permanent)[0]; i >= 0 {
+			return []int{i}
+		}
+		return []int{}
+	}}
+}
+
+// TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCreatedIt checks 603.12, 603.7e: player 1's creature enters during player 0's turn,
+// and its triggered ability creates a reflexive one, whose source is the creature, not the ability that resolved, and whose controller is player 1.
+// As it waits, it is none of the creature's abilities and tells its trigger condition.
+func TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCreatedIt(t *testing.T) {
+	t.Parallel()
+
+	reflecting := model.Permanent(model.CopiableValues{
+		Name: "Reflecting Guest", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlash),
+		Abilities: []model.Ability{model.Whenever(model.Enters(model.This()), doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
+			whenYouDo(ctx)
+			ctx.May(ctx.You(), model.Purpose{}) // a choice made while the reflexive ability waits
+		}, model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))},
+	})
+	var waiting []engine.TriggeredAbility
+	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, _ engine.Choice) []int {
+		if got := g.Triggered(); len(got) > 0 {
+			waiting = got
+		}
+		return nil
+	}}, reflecting)
+	g.PassPriority()
+	mustCastWith(t, g, 1, "Reflecting Guest", engine.CastChoices{})
+	passAll(g) // the spell resolves, and its enters ability goes on the stack
+	passAll(g) // which creates the reflexive one
+
+	if len(waiting) != 1 || waiting[0].Ability != -1 || waiting[0].Condition != "when you do" {
+		t.Errorf("Triggered() = %+v as it waited, want one, with Ability -1 and Condition %q", waiting, "when you do")
+	}
+	stack := g.Stack()
+	if len(stack) != 1 {
+		t.Fatalf("Stack() = %q, want the reflexive ability", names(g, stack))
+	}
+	if got, want := g.Source(stack[0]), permanentNamed(g, 1, "Reflecting Guest"); got != want {
+		t.Errorf("Source(%d) = %d, want %d, the creature", stack[0], got, want)
+	}
+	if p, ok := g.Controller(stack[0]); !ok || p != 1 {
+		t.Errorf("Controller(%d) = %d, %t, want 1, true", stack[0], p, ok)
+	}
+}
+
+// TestAReflexiveTriggeringThatIsNoneTriggersNothing checks that the zero [model.ReflexiveTriggering], which a card's code can give though only [model.Reflexive] makes one,
+// triggers nothing (603.12).
+func TestAReflexiveTriggeringThatIsNoneTriggersNothing(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewMainPhaseWith(t, nil, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.Trigger(model.ReflexiveTriggering{}) })))
+	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
+
+	passAll(g)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+}
+
+// TestADelayedTriggeredAbilityThatIsNoneIsNotCreated checks that a game that doesn't check its cards' data leaves out a delayed triggered ability that isn't one, here for an impossible paragraph,
+// instead of putting it on the stack when its event happens (603.7, #248).
+func TestADelayedTriggeredAbilityThatIsNoneIsNotCreated(t *testing.T) {
+	t.Parallel()
+
+	gain := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	none := model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), gain).Paragraph(0)
+	cfg, decks := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(none) })))
+	cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { t.Error(err) }}
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
+	passAll(g)
+
+	mustPassUntil(t, g, 1, engine.StepEnd)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+}
+
+// TestRule603_7b_ADelayedTriggeredAbilityTriggersOnceForEventsThatHappenAtOnce checks 603.7b: two creatures die at once after a delayed triggered ability
+// on a creature dying is created, and it triggers once. Its controller would choose which death causes it, which the engine doesn't ask yet (#173).
+func TestRule603_7b_ADelayedTriggeredAbilityTriggersOnceForEventsThatHappenAtOnce(t *testing.T) {
+	t.Parallel()
+
+	gain := model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })
+	watch := model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), gain)
+	g := mustNewMainPhaseWith(t, nil, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(watch) })))
+	one, two := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
+	passAll(g)
+
+	engine.Simultaneously(g, func() {
+		engine.PutIntoGraveyard(g, one)
+		engine.PutIntoGraveyard(g, two)
+	})
+
+	if got := g.Triggered(); len(got) != 1 || got[0].Ability != -1 {
+		t.Errorf("Triggered() = %+v, want the delayed triggered ability once, with Ability -1: it is no ability of its source", got)
+	}
+}

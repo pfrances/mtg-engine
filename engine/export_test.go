@@ -247,7 +247,7 @@ func PutInGraveyard(g *Game, p PlayerID, name string) {
 // BeginUpkeep has the abilities that trigger at the beginning of player 0's upkeep trigger, forgetting those that triggered before.
 func BeginUpkeep(g *Game) {
 	setUp(g)
-	g.pending = g.pending[:0]
+	g.triggers.forgetSince(0)
 	g.batch.record((*batchPort)(g), model.StepBegan{Step: StepUpkeep, Active: 0})
 }
 
@@ -256,7 +256,7 @@ func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 	setUp(g)
 	left := g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	return func() {
-		g.pending = g.pending[:0]
+		g.triggers.forgetSince(0)
 		g.batch.begin()
 		g.batch.record((*batchPort)(g), left)
 		g.batch.record((*batchPort)(g), model.EnteredZone{Object: left.Became, Was: id, From: left.From, To: left.To})
