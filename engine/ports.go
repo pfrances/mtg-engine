@@ -34,7 +34,36 @@ func (g *rulesPort) Object(id ObjectID) model.Object { return (*Game)(g).objectO
 type replacementPort Game
 
 func (g *replacementPort) Before() *replacement.Before { return (*Game)(g).beforeEvent() }
+func (g *replacementPort) Kept() *replacement.Before   { return g.batch.readBefore() }
+func (g *replacementPort) Keep(b *replacement.Before)  { g.batch.keepBefore(b) }
+func (g *replacementPort) Battlefield() []ObjectID     { return g.objects.battlefield }
+
+func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
+	return g.effects.appendReplacements(rs)
+}
+
 func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *replacementPort) State(id ObjectID) layers.ObjectState {
+	return g.objects.byID[id].ObjectState
+}
+func (g *replacementPort) Owner(id ObjectID) PlayerID   { return g.objects.owner(id) }
+func (g *replacementPort) IsCommander(id ObjectID) bool { return g.objects.isCommander(id) }
+func (g *replacementPort) CastReplacements(id ObjectID) []replacement.Of[model.ProposedMove] {
+	return g.objects.byID[id].replacements
+}
+
+func (g *replacementPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
+	return (*Game)(g).characteristicsIn(id, st)
+}
+
+func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
+	return g.layers.Copiable((*layerInput)(g), id, form).WatchesItself
+}
+
+func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
+	return (*Game)(g).copiedFace(as)
+}
+
 func (g *replacementPort) WatchesItself(id ObjectID) bool {
 	return g.layers.Copiable((*layerInput)(g), id, g.objects.byID[id].Form).WatchesItself
 }
@@ -464,3 +493,49 @@ func (g *effectsPort) SpendManaRules() []rules.Rule[model.SpendMana] {
 type effectsView view
 
 func (v *effectsView) Matches(f *ObjectFilter, id ObjectID) bool { return (*view)(v).matches(f, id) }
+
+// attachmentPort is the game as the attaching of Auras and Equipment asks it.
+type attachmentPort Game
+
+func (g *attachmentPort) IsPermanent(id ObjectID) bool    { return g.objects.permanent(id) != nil }
+func (g *attachmentPort) AttachedTo(id ObjectID) ObjectID { return g.objects.byID[id].AttachedTo }
+func (g *attachmentPort) Battlefield() []ObjectID         { return g.objects.battlefield }
+func (g *attachmentPort) Zone(id ObjectID) model.Zone     { return g.objects.byID[id].Zone }
+func (g *attachmentPort) State(id ObjectID) layers.ObjectState {
+	return g.objects.byID[id].ObjectState
+}
+
+func (g *attachmentPort) AlternativeCost(id ObjectID) model.AlternativeCostKind {
+	return g.objects.byID[id].alternativeCost
+}
+func (g *attachmentPort) SetAttachedTo(id, to ObjectID) { g.objects.setAttachedTo(id, to) }
+func (g *attachmentPort) EndBestow(id ObjectID)         { g.objects.endBestow(id) }
+func (g *attachmentPort) Restamp(id ObjectID)           { (*Game)(g).restamp(id) }
+
+func (g *attachmentPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *attachmentPort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
+func (g *attachmentPort) Characteristics(id ObjectID) layers.Characteristics {
+	return (*Game)(g).characteristics(id)
+}
+
+func (g *attachmentPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
+	return (*Game)(g).characteristicsIn(id, st)
+}
+
+func (g *attachmentPort) Matcher(source ObjectID, you PlayerID) enchantMatcher {
+	return (*attachmentView)((*Game)(g).view(source, you))
+}
+
+func (g *attachmentPort) ChangingLayers() func() {
+	return g.settling.changingLayers((*settlingPort)(g))
+}
+func (g *attachmentPort) Before() *replacement.Before    { return (*Game)(g).beforeEvent() }
+func (g *attachmentPort) Choose(c Choice) []Option       { return (*Game)(g).choose(c) }
+func (g *attachmentPort) Move(m zoneMove) model.LeftZone { return (*Game)(g).move(m) }
+
+// attachmentView is a view as the attaching asks it: a type of its own, so that the views cards are given have no such method.
+type attachmentView view
+
+func (v *attachmentView) AllowsEnchanting(f *ObjectFilter, id ObjectID) bool {
+	return (*view)(v).matches(f, id)
+}

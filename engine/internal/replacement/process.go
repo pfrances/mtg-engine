@@ -28,7 +28,7 @@ type reading interface {
 
 // choices is how players make the choices of a replacement.
 type choices interface {
-	Chosen(c choosing.Choice) []int
+	asking
 	// MayApply has the controller of an optional replacement effect, you, choose whether to do what may does.
 	MayApply(affected model.ObjectID, you model.PlayerID, may model.Action) bool
 }

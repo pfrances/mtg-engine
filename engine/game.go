@@ -56,6 +56,8 @@ type Game struct {
 	counters counters
 	// damage keeps nothing either.
 	damage damage
+	// attachment keeps nothing either: what a permanent is attached to is its object's.
+	attachment attachment
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
