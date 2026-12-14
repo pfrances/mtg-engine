@@ -85,7 +85,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	ints(&w, g.objects.exile)
 	g.batch.fingerprintHosts((*mechanicWriter)(&w))
 	w.line("combat")
-	g.combat.fingerprint((*mechanicWriter)(&w))
+	g.combat.Fingerprint((*mechanicWriter)(&w))
 	g.batch.fingerprintEvents((*mechanicWriter)(&w))
 	for i := range g.pending {
 		w.lineOf("pending", i)

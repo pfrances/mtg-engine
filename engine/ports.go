@@ -81,6 +81,8 @@ func (w *mechanicWriter) Close()                       { (*writer)(w).close() }
 func (w *mechanicWriter) Line(part string)             { (*writer)(w).line(part) }
 func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
 func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
+func (w *mechanicWriter) PlayerIDs(ids []PlayerID)     { ints((*writer)(w), ids) }
+func (w *mechanicWriter) ObjectIDs(ids []ObjectID)     { ints((*writer)(w), ids) }
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -93,7 +95,7 @@ func (g *turnPort) NextInGame(p PlayerID) PlayerID { return g.players.NextInGame
 
 func (g *turnPort) Over() bool      { return g.over }
 func (g *turnPort) Waiting() bool   { return g.waiting != nil }
-func (g *turnPort) Declaring() bool { return g.combat.awaitsDeclaration() }
+func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
 
 func (g *turnPort) Resolving() bool  { return g.resolving }
 func (g *turnPort) ResolveTop()      { (*Game)(g).resolveTop() }
@@ -122,13 +124,13 @@ func (g *turnPort) PhaseInUnder(p PlayerID)              { (*Game)(g).phaseInUnd
 func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
 func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
-func (g *turnPort) BeginAttackDeclaration() { g.combat.beginAttackDeclaration((*combatPort)(g)) }
-func (g *turnPort) BeginBlockDeclaration()  { g.combat.beginBlockDeclaration((*combatPort)(g)) }
-func (g *turnPort) BeginDamageStep()        { g.combat.beginDamageStep((*combatPort)(g)) }
-func (g *turnPort) DealCombatDamage()       { g.combat.dealCombatDamage((*combatPort)(g)) }
-func (g *turnPort) EndCombat()              { g.combat.end() }
-func (g *turnPort) HasAttackers() bool      { return g.combat.hasAttackers() }
-func (g *turnPort) InFirstDamageStep() bool { return g.combat.inFirstDamageStep() }
+func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration((*combatPort)(g)) }
+func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*combatPort)(g)) }
+func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep((*combatPort)(g)) }
+func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combatPort)(g)) }
+func (g *turnPort) EndCombat()              { g.combat.End() }
+func (g *turnPort) HasAttackers() bool      { return g.combat.HasAttackers() }
+func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p PlayerID)             { (*Game)(g).untap(p) }
 func (g *turnPort) Draw(p PlayerID)              { (*Game)(g).draw(p) }
@@ -364,8 +366,8 @@ func (g *settlingPort) SetEnteredTurn(id ObjectID, turn int) {
 
 func (g *settlingPort) HasLeft(p PlayerID) bool      { return g.players.HasLeft(p) }
 func (g *settlingPort) Number() int                  { return g.turn.Number() }
-func (g *settlingPort) RemoveFromCombat(id ObjectID) { g.combat.removeFromCombat(id) }
-func (g *settlingPort) RemoveWhatStoppedBeing()      { g.combat.removeWhatStoppedBeing((*combatPort)(g)) }
+func (g *settlingPort) RemoveFromCombat(id ObjectID) { g.combat.RemoveFromCombat(id) }
+func (g *settlingPort) RemoveWhatStoppedBeing()      { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
 
 func (g *settlingPort) RecomputesControlChanges() bool {
 	return (*Game)(g).recomputes(&g.sampled.controlChanges)

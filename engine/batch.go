@@ -40,9 +40,7 @@ type batchClosing interface {
 // batchWriter is what the batch writes its state in, for the game's fingerprint.
 type batchWriter interface {
 	Num(n int)
-	// Open and Close bracket a list.
-	Open()
-	Close()
+	ObjectIDs(ids []model.ObjectID) // as a list
 	Line(part string)
 	Event(e model.Event)
 	Before(b *replacement.Before)
@@ -72,7 +70,7 @@ func (b *eventBatch) copyInto(into eventBatch) eventBatch {
 func (b *eventBatch) fingerprintDepth(w batchWriter) { w.Num(b.simultaneousDepth) }
 
 // fingerprintHosts writes the hosts that left in the batch.
-func (b *eventBatch) fingerprintHosts(w batchWriter) { writeList(w, b.leftHosts) }
+func (b *eventBatch) fingerprintHosts(w batchWriter) { w.ObjectIDs(b.leftHosts) }
 
 // fingerprintEvents writes the events of the batch, and the battlefield as its replacement effects read it.
 func (b *eventBatch) fingerprintEvents(w batchWriter) {

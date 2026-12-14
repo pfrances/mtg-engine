@@ -50,7 +50,7 @@ type damageCounters interface {
 }
 
 // damageEvents is how damage records what happens, and what happens at once (603.2).
-type damageEvents interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type damageEvents interface {
 	BeginSimultaneous()
 	EndSimultaneous()
 	Record(e model.Event)
