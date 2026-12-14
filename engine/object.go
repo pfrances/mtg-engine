@@ -211,28 +211,9 @@ func (g *Game) label(id ObjectID) string {
 func (g *Game) newCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
 	c := card{entry: def, owner: owner, commander: commander}
 	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
-		g.noteTriggers(&c, f)
+		g.triggers.noteTriggers(&c, f)
 	}
 	return g.objects.addCard(c)
-}
-
-// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
-// Those an effect grants a permanent are counted by the [layers.Summary] of each generation instead.
-func (g *Game) noteTriggers(c *card, f *cardtext.Face) {
-	for _, h := range f.Abilities {
-		a, ok := h.Def.(*cardtext.TriggeredDef)
-		if !ok {
-			continue
-		}
-		zones, kinds := a.Zones, a.Ability.Kinds()
-		c.triggerZones |= zones
-		c.triggerKinds |= kinds
-		for z := range model.Zone(len(g.triggerKinds)) {
-			if zones.Has(z) {
-				g.triggerKinds[z] |= kinds
-			}
-		}
-	}
 }
 
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
@@ -417,7 +398,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	}
 	moved := g.putObject(o)
 	if o.CopiedFace != nil {
-		g.noteTriggers(&g.objects.cards[o.card], o.CopiedFace)
+		g.triggers.noteTriggers(&g.objects.cards[o.card], o.CopiedFace)
 	}
 	if to == zoneLibrary && p.Bottom {
 		g.objects.putOnBottom(moved) // 401.4

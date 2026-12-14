@@ -26,6 +26,15 @@ type triggerViewing interface {
 	View(source ObjectID, you PlayerID) model.View // the game as the source sees it for the player
 }
 
+// triggersWriter is what writing the triggered abilities for the fingerprint asks (see [Game.fingerprint]).
+type triggersWriter interface {
+	Num(n int)
+	Bits(s uint64)
+	LineOf(part string, index int)
+	Pending(p *pendingTrigger)
+	Delayed(d *delayedTriggeredAbility)
+}
+
 // sourceTraits is what telling whether an object may have an ability that triggers asks.
 type sourceTraits interface {
 	Zone(id ObjectID) model.Zone
@@ -76,8 +85,6 @@ type triggerPutting interface {
 
 // triggerOrdering is what having the players put their abilities on the stack in order asks (603.3b).
 type triggerOrdering interface {
-	Active() PlayerID
-	InAPNAPOrder(active PlayerID) []PlayerID
 	InGame(p PlayerID) bool
 	Choose(c Choice) []Option
 }
@@ -99,6 +106,37 @@ type triggeredAbilities struct {
 	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
+}
+
+// copyInto returns a copy of the triggered abilities for a clone, using what the other holds when it is large enough.
+func (ta *triggeredAbilities) copyInto(into triggeredAbilities) triggeredAbilities {
+	c := *ta
+	c.pending = refill(into.pending, ta.pending)
+	c.delayed = refill(into.delayed, ta.delayed)
+	return c
+}
+
+// fingerprintTriggerings writes how many abilities have triggered.
+// The mechanic is written in three places of the fingerprint: this, the kinds of events that can trigger, and the abilities.
+func (ta *triggeredAbilities) fingerprintTriggerings(w triggersWriter) { w.Num(ta.triggerings) }
+
+// fingerprintKinds writes the kinds of events a card's ability can trigger on, by zone.
+func (ta *triggeredAbilities) fingerprintKinds(w triggersWriter) {
+	for _, kinds := range ta.triggerKinds {
+		w.Bits(uint64(kinds))
+	}
+}
+
+// fingerprint writes the abilities that wait and the delayed ones.
+func (ta *triggeredAbilities) fingerprint(w triggersWriter) {
+	for i := range ta.pending {
+		w.LineOf("pending", i)
+		w.Pending(&ta.pending[i])
+	}
+	for i := range ta.delayed {
+		w.LineOf("delayed", i)
+		w.Delayed(&ta.delayed[i])
+	}
 }
 
 // waiting returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
@@ -136,14 +174,14 @@ func (ta *triggeredAbilities) noteTriggers(c *card, f *cardtext.Face) {
 }
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it:
-// each player in APNAP order puts the ones they control (603.3b), in the order they choose, knowing what the players before them chose (101.4b).
+// each player of order, the players in APNAP order, puts the ones they control (603.3b), in the order they choose, knowing what the players before them chose (101.4b).
 // Those that trigger as it does go on waiting. It reports whether it put any.
-func (ta *triggeredAbilities) putTriggersOnStack(g triggerStacking) (put bool) {
+func (ta *triggeredAbilities) putTriggersOnStack(g triggerStacking, order []PlayerID) (put bool) {
 	if len(ta.pending) == 0 {
 		return false
 	}
 	triggered := ta.triggerings // those with a later ID trigger meanwhile
-	for _, p := range g.InAPNAPOrder(g.Active()) {
+	for _, p := range order {
 		c := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
 		for _, t := range ta.pending {
 			if t.controller == p && t.ID <= triggered {

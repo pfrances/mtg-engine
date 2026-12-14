@@ -539,20 +539,11 @@ func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID)
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
-	t, ok := reflexive.Triggering()
-	if !ok {
-		return
-	}
-	r.g.checkTriggering(r.source, t)
-	r.g.triggerings++
-	r.g.pending = append(r.g.pending, pendingTrigger{
-		Source: r.source, Ability: noAbilityIndex, ID: r.g.triggerings, Condition: reflexive.String(), triggering: t,
-		controller: r.you, ability: noAbility{},
-	})
+	r.g.triggers.triggerReflexive((*triggersPort)(r.g), r.source, r.you, reflexive)
 }
 
 func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
-	r.g.createDelayed(r.source, r.you, a) // 603.7d-e
+	r.g.triggers.createDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
 func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.objects.isAbility(id) }

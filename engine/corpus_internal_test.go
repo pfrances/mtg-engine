@@ -247,7 +247,7 @@ func mustCorpus(t *testing.T) []state {
 	PutOntoBattlefield(pending, 0, "Zulaport Cutthroat")
 	PutIntoGraveyard(pending, PutOntoBattlefield(pending, 0, "Grizzly Bears"))
 	PutCounters(pending, PutOntoBattlefield(pending, 1, "Grizzly Bears"), CounterKindMinusOneMinusOne, 2)
-	if len(pending.pending) == 0 {
+	if len(pending.triggers.pending) == 0 {
 		t.Fatal("no trigger is pending in the state built for one")
 	}
 	add("a trigger and a state-based action pending", pending)

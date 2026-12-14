@@ -50,14 +50,12 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.flag(g.over)
 	w.num(int(g.winner))
 	g.batch.fingerprintDepth((*mechanicWriter)(&w))
-	w.num(g.triggerings)
+	g.triggers.fingerprintTriggerings((*mechanicWriter)(&w))
 	g.effects.fingerprintMade((*mechanicWriter)(&w))
 	g.layers.Fingerprint((*mechanicWriter)(&w))
 	w.flag(g.resolving)
 	g.settling.fingerprintUnsettled((*mechanicWriter)(&w))
-	for _, kinds := range g.triggerKinds {
-		w.bits(uint64(kinds))
-	}
+	g.triggers.fingerprintKinds((*mechanicWriter)(&w))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
 	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text
@@ -84,14 +82,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.line("combat")
 	g.combat.Fingerprint((*mechanicWriter)(&w))
 	g.batch.fingerprintEvents((*mechanicWriter)(&w))
-	for i := range g.pending {
-		w.lineOf("pending", i)
-		w.pending(&g.pending[i])
-	}
-	for i := range g.delayed {
-		w.lineOf("delayed", i)
-		w.delayed(&g.delayed[i])
-	}
+	g.triggers.fingerprint((*mechanicWriter)(&w))
 	g.effects.fingerprint((*mechanicWriter)(&w))
 	g.settling.fingerprintControl((*mechanicWriter)(&w))
 	for i := range g.castThisTurn {

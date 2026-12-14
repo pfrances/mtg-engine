@@ -229,7 +229,7 @@ func (g *Game) resolveTop() {
 	case g.characteristics(top).Types.IsPermanent():
 		perm := g.move(g.asPermanent(top)).Became // 608.3a
 		if g.objects.byID[perm].alternativeCost == model.AlternativeCostKindWarp {
-			g.createDelayed(perm, g.controller(perm), warpExile(perm)) // 702.185a
+			g.triggers.createDelayed((*triggersPort)(g), perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
 	default:
 		g.resolve(top, ability)

@@ -4,11 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"slices"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -97,26 +95,6 @@ func (g *Game) replay() {
 	}
 }
 
-// checkTriggering tells, if the game checks cards ([Checks.Cards]), why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
-func (g *Game) checkTriggering(source ObjectID, t *model.Triggering) {
-	if !g.checks.Cards {
-		return
-	}
-	if err := t.Check(); err != nil {
-		g.checks.Report(fmt.Errorf("checking a triggered ability of %s: %w", g.Name(source), err))
-	}
-}
-
-// checkDelayed reports whether the delayed triggered ability the source creates as it resolves is one, which no catalog could check, and the game creates it only if it is (603.7),
-// checked or not; if the game checks cards ([Checks.Cards]), it tells why one isn't.
-func (g *Game) checkDelayed(source ObjectID, a model.TriggeredAbility) bool {
-	err := a.Check()
-	if err != nil && g.checks.Cards {
-		g.checks.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
-	}
-	return err == nil
-}
-
 // checkCasting reports whether the rule the source creates as it resolves can be applied, which no catalog could check: one about casting may not be (601.3),
 // and the game leaves it out of the effect, checked or not, and creates the rest; if the game checks cards ([Checks.Cards]), it tells why it can't.
 func (g *Game) checkCasting(source ObjectID, r model.ScopedRulesMod) bool {
@@ -135,7 +113,7 @@ func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, 
 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving ([Game.knowTogether]);
-//   - the control changes not looked for ([settling.noteControlChanges]), and the permanents left out of the search for what triggers ([Game.possibleSources]).
+//   - the control changes not looked for ([settling.noteControlChanges]), and the permanents left out of the search for what triggers ([triggeredAbilities.possibleSources]).
 //
 // A clone copies it, so that it checks the reads its original would.
 type sampleCounts struct {
@@ -157,22 +135,5 @@ func (g *Game) recomputes(n *int) bool {
 func (g *Game) recomputeTogether(id ObjectID, together layers.Characteristics) {
 	if r := layers.RowOf(g.layers.TableIn((*layerInput)(g), id, g.layers.OwnState((*layerInput)(g), id)), id); !layers.SameCharacteristics(together, *r.Characteristics) {
 		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.Characteristics.Name, together, *r.Characteristics))
-	}
-}
-
-// recomputeSources compares the possible sources of a batch's triggered abilities, which [Game.possibleSources] looks for among the permanents only where the catalog or the summary
-// counts an ability on the batch's kinds of events, with every permanent that has one functioning on the battlefield, as the layers give them (603.2, 613.1f): a static ability
-// that grants a triggered ability the catalog doesn't count ([cardtext.Face].GrantsTriggers) leaves a permanent out.
-func (g *Game) recomputeSources(b *batch, sources []possibleSource) {
-	for _, r := range g.layers.Table((*layerInput)(g), nil) {
-		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.ID }) {
-			continue
-		}
-		for _, h := range r.Characteristics.Abilities {
-			if a, ok := h.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(zoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
-				g.checks.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", errRecomputed, r.ID, r.Characteristics.Name))
-				return
-			}
-		}
 	}
 }

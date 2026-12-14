@@ -395,6 +395,32 @@ func TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNext
 	}
 }
 
+// TestRule603_7d_TheDelayedTriggeredAbilityOfWarpIsTheControllersOfTheSpell checks 603.7d, 702.185a: player 1 casts a warped creature with flash during player 0's turn,
+// and controls the delayed triggered ability that exiles it at the next end step, which is player 0's.
+func TestRule603_7d_TheDelayedTriggeredAbilityOfWarpIsTheControllersOfTheSpell(t *testing.T) {
+	t.Parallel()
+
+	const name = "Flash Warper"
+	warper := model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlash),
+		Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Generic: 1}})}},
+	})
+	g := mustNewMainPhaseWith(t, nil, warper)
+	g.PassPriority()
+	mustCastWith(t, g, 1, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorColorless)...)
+	mustResolveStack(t, g)
+
+	mustPassUntil(t, g, 1, engine.StepEnd)
+
+	stack := g.Stack()
+	if len(stack) != 1 {
+		t.Fatalf("Stack() = %q, want the delayed triggered ability", names(g, stack))
+	}
+	if p, ok := g.Controller(stack[0]); !ok || p != 1 {
+		t.Errorf("Controller(%d) = %d, %t, want 1, true", stack[0], p, ok)
+	}
+}
+
 // TestRule118_8_ASpellWhoseAdditionalCostHasNothingToNameIsNotPayable checks 601.2b, 118.8: with the mana for it, Embrace Oblivion is payable only once its caster controls an artifact or creature
 // to sacrifice, and Close Encounter only once they control a creature or own a warped card in exile to choose. Actions says it, so that nobody casts what the game would refuse (#218).
 func TestRule118_8_ASpellWhoseAdditionalCostHasNothingToNameIsNotPayable(t *testing.T) {

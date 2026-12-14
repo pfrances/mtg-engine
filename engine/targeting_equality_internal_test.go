@@ -184,16 +184,16 @@ func mustTargetingObjects(g *Game) targetingObjects {
 
 	// A modal ability that triggered, whose modes are those of its triggering.
 	o.horror = PutOntoBattlefield(g, o.p, "Hullbreaker Horror")
-	g.pending = g.pending[:0]
-	g.triggeredAbilities.collectTriggered((*triggersPort)(g), []model.Event{model.SpellCast{Spell: o.green}})
-	for _, t := range slices.Clone(g.pending) {
+	g.triggers.pending = g.triggers.pending[:0]
+	g.triggers.collectTriggered((*triggersPort)(g), []model.Event{model.SpellCast{Spell: o.green}})
+	for _, t := range slices.Clone(g.triggers.pending) {
 		if t.Source == o.horror {
 			o.fall = g.putAbility(o.horror, t.ability, o.p)
 			g.objects.byID[o.fall].triggering = t.triggering
 			g.setChoices(o.fall, []int{1}, [][]Target{{TargetObject(o.bears)}})
 		}
 	}
-	g.pending = g.pending[:0]
+	g.triggers.pending = g.triggers.pending[:0]
 
 	o.hand = PutInHand(g, o.p, "Brokers Confluence", "Archmage's Charm", "Control Magic", "Frost Breath", "Diplomatic Relations", "Stroke of Genius", "Grizzly Bears",
 		"Bonecrusher Giant", "Embrace Oblivion", "Close Encounter", "Diabolic Edict", "Path to Exile")

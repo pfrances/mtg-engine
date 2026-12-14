@@ -436,14 +436,14 @@ func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int
 // The permanent whose ability the cost taps isn't offered ([withoutTapped]).
 func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost payment, x int, irreversibleToo bool) (undo func()) {
 	pool := g.players.Pool(p)
-	pending := len(g.pending)
+	pending := g.triggers.waitingCount()
 	var tapped []ObjectID
 	undo = func() {
 		for _, id := range tapped {
 			g.setTapped(id, false)
 		}
 		g.players.RestorePool(p, pool)
-		g.pending = g.pending[:pending]
+		g.triggers.forgetSince(pending)
 	}
 	// Its one caller, [Game.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([Game.announcePhyrexian]), so none is left (107.4f): Pool.CanPay doesn't look at them.
 	for want := cost.Mana.WithX(x); !g.players.CanPay(p, want); {
