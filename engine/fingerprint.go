@@ -1,9 +1,7 @@
 package engine
 
 import (
-	"cmp"
 	"encoding/hex"
-	"slices"
 	"strconv"
 
 	"mtg-engine/engine/internal/layers"
@@ -54,7 +52,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.num(int(g.winner))
 	g.batch.fingerprintDepth((*mechanicWriter)(&w))
 	w.num(g.triggerings)
-	w.num(g.effectsMade)
+	g.effects.fingerprintMade((*mechanicWriter)(&w))
 	g.layers.Fingerprint((*mechanicWriter)(&w))
 	w.flag(g.resolving)
 	g.settling.fingerprintUnsettled((*mechanicWriter)(&w))
@@ -95,14 +93,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 		w.lineOf("delayed", i)
 		w.delayed(&g.delayed[i])
 	}
-	for i := range g.effects {
-		w.lineOf("effects", i)
-		w.effect(&g.effects[i])
-	}
-	w.line("designations")
-	for _, d := range sortedDesignations(g.designations) {
-		w.designation(&d)
-	}
+	g.effects.fingerprint((*mechanicWriter)(&w))
 	g.settling.fingerprintControl((*mechanicWriter)(&w))
 	for i := range g.castThisTurn {
 		w.lineOf("castThisTurn", i)
@@ -723,19 +714,6 @@ func (w *writer) effect(e *effect) {
 	w.scopedReplacements(e.replacements)
 	w.num(e.shield)
 	w.duration(&e.until)
-}
-
-// sortedDesignations returns the designations by holder, who gave them, then kind: the order they were given in is no part of the game,
-// so that two histories that come to the same game have the same fingerprint.
-func sortedDesignations(ds []designation) []designation {
-	if len(ds) < 2 {
-		return ds
-	}
-	sorted := slices.Clone(ds)
-	slices.SortFunc(sorted, func(a, b designation) int {
-		return cmp.Or(cmp.Compare(a.holder, b.holder), cmp.Compare(a.by, b.by), cmp.Compare(a.kind, b.kind))
-	})
-	return sorted
 }
 
 func (w *writer) designation(d *designation) {

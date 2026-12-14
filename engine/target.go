@@ -130,9 +130,9 @@ func (g *Game) canBeTargetedBy(id, source ObjectID, you PlayerID) bool {
 }
 
 // playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),
-// nor if they have hexproof and you is an opponent of theirs (702.11c). Their keyword abilities are those the rules in force give them ([Game.playerKeywords]).
+// nor if they have hexproof and you is an opponent of theirs (702.11c). Their keyword abilities are those the rules in force give them ([continuousEffects.playerKeywords]).
 func (g *Game) playerCanBeTargetedBy(p, you PlayerID) bool {
-	k := g.playerKeywords(p)
+	k := g.effects.playerKeywords((*effectsPort)(g), p)
 	return !k.Has(KeywordShroud) && (p == you || !k.Has(KeywordHexproof))
 }
 

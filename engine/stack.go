@@ -164,7 +164,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	}
 	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.Ref})
 	for e := range applied.ids() {
-		g.endAt(usedUp(e)) // 611.2f
+		g.effects.endAt((*effectsPort)(g), usedUp(e)) // 611.2f
 	}
 	g.batch.record((*batchPort)(g), model.SpellCast{Spell: spell}) // 601.2i
 	if !mode.duringResolution {
@@ -235,7 +235,7 @@ func (g *Game) resolveTop() {
 		switch {
 		case g.isAdventure(top):
 			card := g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneExile}}).Became
-			g.create(top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+			g.effects.create((*effectsPort)(g), top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
 			}}})

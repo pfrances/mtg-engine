@@ -40,9 +40,6 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
-	// continuousEffects are the effects resolutions create and the designations, embedded until their callers use their own methods (#277).
-	continuousEffects
-
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -61,6 +58,8 @@ type Game struct {
 	damage damage
 	// attachment keeps nothing either: what a permanent is attached to is its object's.
 	attachment attachment
+	// effects are the continuous effects resolutions create and the designations.
+	effects continuousEffects
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
@@ -229,8 +228,7 @@ func (g *Game) copyTo(c *Game) {
 	c.batch = g.batch.copyInto(old.batch)
 	c.pending = refill(old.pending, g.pending)
 	c.delayed = refill(old.delayed, g.delayed)
-	c.effects = refill(old.effects, g.effects) // their slices are shared, as nothing changes them once the effect is created: only what is left of a shield, a value, changes
-	c.designations = refill(old.designations, g.designations)
+	c.effects = g.effects.copyInto(old.effects)
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.settling = g.settling.copyInto(old.settling)
 	c.combat = g.combat.CopyInto(old.combat)
@@ -334,7 +332,7 @@ func (g *Game) discardToMaximumHandSize(p PlayerID) {
 	if held == 0 {
 		return // no maximum is below 0, so the rules in force are read only for a hand that holds a card
 	}
-	size := g.maximumHandSize(p)
+	size := g.effects.maximumHandSize((*effectsPort)(g), p)
 	if size.NoMaximum || held <= size.Cards {
 		return
 	}
@@ -360,7 +358,7 @@ func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
 
 // untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
 // The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
-// The step then uses up the effects of resolutions that kept one of them from untapping ([Game.endAt], momentUsedUp).
+// The step then uses up the effects of resolutions that kept one of them from untapping ([continuousEffects.endAt], momentUsedUp).
 func (g *Game) untap(p PlayerID) {
 	var buf [32]rules.Effect
 	keeping := rules.Of[model.DoesntUntap]((*rulesPort)(g), g.rulesEffectsInto(buf[:0]))
@@ -387,7 +385,7 @@ func (g *Game) untap(p PlayerID) {
 	// An effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
 	// and goes on for the others until their controllers' next untap steps. A skipped untap step doesn't call untap, so it uses nothing (614.10a).
 	for _, u := range used {
-		g.endAt(usedUpFor(u.effect, u.objects)) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
+		g.effects.endAt((*effectsPort)(g), usedUpFor(u.effect, u.objects)) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
 	}
 }
 
