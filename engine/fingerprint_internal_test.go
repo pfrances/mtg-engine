@@ -25,7 +25,7 @@ import (
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "continuousEffects triggeredAbilities " +
-		"format players turn over winner objects batch settling layers combat -counters -damage -attachment " +
+		"format players turn over winner objects batch settling layers combat -counters -damage -attachment -library -permanents -phasing -faces " +
 		"-catalog " +
 		"castThisTurn -chooser pcg -rng -driver -checks -sampled waiting resolving",
 	"engine.eventBatch":          "events simultaneousDepth before leftHosts",

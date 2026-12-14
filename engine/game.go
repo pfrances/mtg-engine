@@ -63,6 +63,11 @@ type Game struct {
 	damage damage
 	// attachment keeps nothing either: what a permanent is attached to is its object's.
 	attachment attachment
+	// library, permanents, phasing and faces keep nothing: the libraries and the permanents are the objects'.
+	library    library
+	permanents permanents
+	phasing    phasing
+	faces      faces
 	catalog    *Catalog
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn turnSpells
