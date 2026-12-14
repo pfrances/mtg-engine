@@ -443,6 +443,7 @@ func tapsOnly(permanent *engine.ObjectID) engine.Chooser {
 
 // TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCreatedIt checks 603.12, 603.7e: player 1's creature enters during player 0's turn,
 // and its triggered ability creates a reflexive one, whose source is the creature, not the ability that resolved, and whose controller is player 1.
+// As it waits, it is none of the creature's abilities and tells its trigger condition.
 func TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCreatedIt(t *testing.T) {
 	t.Parallel()
 
@@ -450,14 +451,24 @@ func TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCr
 		Name: "Reflecting Guest", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlash),
 		Abilities: []model.Ability{model.Whenever(model.Enters(model.This()), doAndWhenYouDo(func(ctx model.Ctx, whenYouDo func(model.Ctx)) {
 			whenYouDo(ctx)
+			ctx.May(ctx.You(), model.Purpose{}) // a choice made while the reflexive ability waits
 		}, model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))},
 	})
-	g := mustNewMainPhaseWith(t, nil, reflecting)
+	var waiting []engine.TriggeredAbility
+	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, _ engine.Choice) []int {
+		if got := g.Triggered(); len(got) > 0 {
+			waiting = got
+		}
+		return nil
+	}}, reflecting)
 	g.PassPriority()
 	mustCastWith(t, g, 1, "Reflecting Guest", engine.CastChoices{})
 	passAll(g) // the spell resolves, and its enters ability goes on the stack
 	passAll(g) // which creates the reflexive one
 
+	if len(waiting) != 1 || waiting[0].Ability != -1 || waiting[0].Condition != "when you do" {
+		t.Errorf("Triggered() = %+v as it waited, want one, with Ability -1 and Condition %q", waiting, "when you do")
+	}
 	stack := g.Stack()
 	if len(stack) != 1 {
 		t.Fatalf("Stack() = %q, want the reflexive ability", names(g, stack))
@@ -523,7 +534,7 @@ func TestRule603_7b_ADelayedTriggeredAbilityTriggersOnceForEventsThatHappenAtOnc
 		engine.PutIntoGraveyard(g, two)
 	})
 
-	if got := g.Triggered(); len(got) != 1 {
-		t.Errorf("Triggered() = %+v, want the delayed triggered ability once", got)
+	if got := g.Triggered(); len(got) != 1 || got[0].Ability != -1 {
+		t.Errorf("Triggered() = %+v, want the delayed triggered ability once, with Ability -1: it is no ability of its source", got)
 	}
 }
