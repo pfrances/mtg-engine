@@ -114,6 +114,7 @@ type zoneFixture struct {
 	chameleon, cutthroat, commander, theirs      ObjectID
 	forest, instant, creature, transformed, away ObjectID
 	phasedLent                                   ObjectID
+	counted                                      ObjectID   // a creature card in hand that enters with counters
 	magic, stolen                                ObjectID   // the Aura whose control of the creature prevails over an earlier one's
 	cards                                        []ObjectID // creature cards in hand, more than the room kept for those read together
 }
@@ -163,6 +164,10 @@ func (code zoneCode) fixture(g *Game) zoneFixture {
 	f.instant = PutCardInHand(g, p, model.Instant(model.CopiableValues{Name: "Idle Thought", Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}}))
 	f.creature = PutInHand(g, p, "Grizzly Bears")[0]
 	PutInGraveyard(g, p, "Island")
+	f.counted = PutCardInHand(g, p, model.Permanent(model.CopiableValues{
+		Name: "Counted", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.EntersWithCounters("This creature enters with two +1/+1 counters on it.", model.CounterKindPlusOnePlusOne, 2)},
+	}))
 	f.rocks = g.objects.byOwner[p].graveyard[len(g.objects.byOwner[p].graveyard)-1]
 	f.cards = PutInHand(g, p, "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears")
 	return f
@@ -220,6 +225,10 @@ func (code zoneCode) calls(g *Game) []call {
 		move("a card enters under another's control", zoneMove{id: f.inHand, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: q}}),
 		move("a card put into the graveyard with a controller, a form and a cast record", lone),
 		move("a card put onto the stack", to(f.inHand, zoneStack)),
+		{name: "a creature enters with the counters its own replacement effect gives it", acts: true, do: func(c *Game) any {
+			entered := code.move(c, to(f.counted, zoneBattlefield)).Became
+			return c.objects.byID[entered].Counters.Of(CounterKindPlusOnePlusOne)
+		}},
 		move("a planeswalker enters with loyalty", to(f.walker, zoneBattlefield)),
 		move("a planeswalker enters with less for the life paid", paid),
 		move("an Aura attaches as its player chooses", to(f.aura, zoneBattlefield)),
