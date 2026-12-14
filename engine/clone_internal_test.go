@@ -41,12 +41,12 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 	}
 	g.batch.begin()
 	for _, id := range g.Permanents(1)[:3] {
-		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	g.move(objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	clone.move(objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	clone.zoneChanges.move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	g.batch.end((*batchPort)(g))
 	clone.batch.end((*batchPort)(clone))
 

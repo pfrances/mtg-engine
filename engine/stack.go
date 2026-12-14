@@ -158,8 +158,8 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 		g.objects.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.phyrexianLife / phyrexianLife, Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
-	spell := g.move(objects.ZoneMove{ID: id, Enters: g.castState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
-	g.recordTargeted(spell)                                                                              // 601.2c
+	spell := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: g.castState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
+	g.recordTargeted(spell)                                                                                                                 // 601.2c
 	g.payCost(p, spell, cost, choices.X)
 	if cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...) // 601.2h
@@ -224,11 +224,11 @@ func (g *Game) resolveTop() {
 	switch {
 	case g.objects.IsAbility(top):
 		g.resolve(top, ability)
-		g.removeObject(top) // 608.2n: an ability ceases to exist
+		g.zoneChanges.removeObject((*zoneChangesPort)(g), top) // 608.2n: an ability ceases to exist
 	case g.isAuraSpell(top):
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).Types.IsPermanent():
-		perm := g.move(g.asPermanent(top)).Became // 608.3a
+		perm := g.zoneChanges.move((*zoneChangesPort)(g), g.asPermanent(top)).Became // 608.3a
 		if g.objects.Object(perm).Cast().AlternativeCost == model.AlternativeCostKindWarp {
 			g.triggers.createDelayed((*triggersPort)(g), perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
@@ -236,13 +236,13 @@ func (g *Game) resolveTop() {
 		g.resolve(top, ability)
 		switch {
 		case g.isAdventure(top):
-			card := g.move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
+			card := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
 			g.effects.create((*effectsPort)(g), top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
 			}}})
 		default:
-			g.move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2n
+			g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2n
 		}
 	}
 	g.resolving = false

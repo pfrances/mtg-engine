@@ -105,7 +105,7 @@ func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	return c.Types.Has(CardTypeCreature) && g.permanents.canBeDestroyed((*permanentsPort)(g), id) && (o.Damage() >= c.Toughness || o.Deathtouched())
 }
 
-// newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
+// newCard is the old copy of [zoneChanges.newCard], which only their comparison calls until it is deleted with it.
 func (g *Game) newCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
 	c := objects.NewCard(def, owner, commander)
 	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
@@ -114,19 +114,17 @@ func (g *Game) newCard(def *cardtext.Entry, owner PlayerID, commander bool) Card
 	return g.objects.AddCard(c)
 }
 
-// putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
-// For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [Game.move].
+// putCard is the old copy of [zoneChanges.putCard], which only their comparison calls until it is deleted with it.
 func (g *Game) putCard(c CardID, z zone, controller PlayerID) ObjectID {
 	return g.putObject(objects.Spec{Zone: z, Controller: controller, Card: c, EnteredTurn: g.turn.Number()})
 }
 
-// putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
-// The source is the object that has the ability, which granted it or not (113.7).
+// putAbility is the old copy of [zoneChanges.putAbility], which only their comparison calls until it is deleted with it.
 func (g *Game) putAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
 	return g.putObject(objects.Spec{Zone: zoneStack, Controller: controller, Source: source, Ability: ability, EnteredTurn: g.turn.Number(), SourceTurnedOver: g.objects.Object(source).TurnedOver()})
 }
 
-// putObject adds the new object to the table and on top of its zone, and returns its ID.
+// putObject is the old copy of [zoneChanges.putObject], which only their comparison calls until it is deleted with it.
 func (g *Game) putObject(o objects.Spec) ObjectID {
 	o.Timestamp = g.layers.Tick()
 	id := g.objects.Add(o)
@@ -136,9 +134,7 @@ func (g *Game) putObject(o objects.Spec) ObjectID {
 	return id
 }
 
-// createToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter
-// (111.5, 614.1). The token enters the battlefield as an object does, through [Game.move], so that the replacement effects that apply to its entering do (614.16)
-// and what triggers on it entering sees it so (603.6a). Made between [eventBatch.begin] and [eventBatch.end], several tokens are created at once.
+// createToken is the old copy of [zoneChanges.createToken], which only their comparison calls until it is deleted with it.
 func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := g.newCard(def, controller, false)
 	g.objects.MarkToken(c)
@@ -146,20 +142,7 @@ func (g *Game) createToken(def *cardtext.Entry, controller PlayerID) ObjectID {
 	return g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
 }
 
-// move makes the zone change, as the replacement effects that apply to it make it ([replacement.Replace]), and returns what really happened (400.7): the object that left,
-// the new object it became, the zone it came from, and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put
-// into a graveyard from anywhere, exile it instead", or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a).
-// Every zone change goes through it or [Game.moveAll]; an object that ceases to exist without moving goes through [Game.removeObject].
-//
-// It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
-// [eventBatch.begin] and [eventBatch.end] are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
-//
-// An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
-// a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
-// ([attachment.attachingAsItEnters]); a move a replacement skips (614.6) will too.
-// A token created enters through it as well, from no zone ([Game.createToken], 614.16): it records only the entering.
-// It is the lone-move form of [Game.moveAll], with its steps: proposed ([Game.proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
-// ([Game.performMove]), in one batch as [Game.moveAll] makes them; it saves the allocations of a batch of one.
+// move is the old copy of [zoneChanges.move], which only their comparison calls until it is deleted with it.
 func (g *Game) move(m objects.ZoneMove) model.LeftZone {
 	p, ok := g.proposeMove(m)
 	if !ok {
@@ -171,14 +154,7 @@ func (g *Game) move(m objects.ZoneMove) model.LeftZone {
 	return g.performMove(p)
 }
 
-// moveAll makes the zone changes at once, as one event (608.2f, 603.10a), each as [Game.move] makes it, and returns what really happened, in their order.
-// The replacement effects of all of them are applied before any is made, the choices players make for them in APNAP order (616.1, 101.4, [replacement.ReplaceAll]):
-// when a spell returns the commanders of several players to their owners' hands, the active player chooses first whether theirs goes to the command zone (903.9b).
-// An object given more than once moves once, with one LeftZone: once it has moved it is a new object, and the one given is gone (400.7), as a permanent
-// both the legend rule and its toughness of 0 put into the graveyard (704.3).
-//
-// From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b): the counters a permanent enters with read the replacements
-// of the same battlefield as its zone change (614.12). The game settles as the batch closes.
+// moveAll is the old copy of [zoneChanges.moveAll], which only their comparison calls until it is deleted with it.
 func (g *Game) moveAll(ms []objects.ZoneMove) []model.LeftZone {
 	if len(ms) == 0 {
 		return nil
@@ -231,8 +207,7 @@ type proposedMove struct {
 	event model.ProposedMove
 }
 
-// proposeMove returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
-// a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
+// proposeMove is the old copy of [zoneChanges.proposeMove], which only their comparison calls until it is deleted with it.
 func (g *Game) proposeMove(m objects.ZoneMove) (proposedMove, bool) {
 	id := m.ID
 	if !g.objects.Exists(id) || g.objects.Object(id).Zone == zonePhasedOut && !m.OfPhasedOut {
@@ -246,8 +221,7 @@ func (g *Game) proposeMove(m objects.ZoneMove) (proposedMove, bool) {
 	return proposedMove{m: m, from: from, event: event}, true
 }
 
-// performMove makes the zone change as the replacement effects have modified it, and returns what really happened ([Game.move]).
-// The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
+// performMove is the old copy of [zoneChanges.performMove], which only their comparison calls until it is deleted with it.
 func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	m, from, p := pm.m, pm.from, pm.event
 	id, seen, to := m.ID, objects.SeenZone(from), p.To
@@ -293,9 +267,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	return left
 }
 
-// entersWithCounters has the permanent that entered put on itself the counters it enters with (614.1c, 122.6), at once, through the replacement effects that apply
-// to counters put on it (122.6a): its controller puts them. They are those the replacement effects of its entering gave it, and, for a planeswalker, as many loyalty counters
-// as its printed loyalty (306.5b); with compleated, two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
+// entersWithCounters is the old copy of [zoneChanges.entersWithCounters], which only their comparison calls until it is deleted with it.
 func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
 	if f := g.layers.FaceUp((*layerInput)(g), id); f.Types.Has(CardTypePlaneswalker) {
 		n := f.Loyalty
@@ -312,9 +284,7 @@ func (g *Game) entersWithCounters(id ObjectID, c model.Counters) {
 // compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
 const compleatedLoyalty = 2
 
-// removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
-// It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
-// A permanent leaves combat too (506.4).
+// removeObject is the old copy of [zoneChanges.removeObject], which only their comparison calls until it is deleted with it.
 func (g *Game) removeObject(id ObjectID) {
 	from := g.objects.Object(id).Zone
 	g.batch.begin() // it leaves and the event is recorded as one
@@ -323,9 +293,7 @@ func (g *Game) removeObject(id ObjectID) {
 	g.batch.record((*batchPort)(g), model.LeftZone{Object: id, From: objects.SeenZone(from)})
 }
 
-// takeOut takes the object out of its zone, so that it ceases to exist (400.7). What it was as it left, from whatever zone, is kept as its last known information (608.2h),
-// so that the effects that applied to it no longer change it once they end, and those that begin later never do. A permanent leaves combat too (506.4),
-// and what is attached to it becomes unattached as the event ends ([attachment.unattachFrom], 701.3d).
+// takeOut is the old copy of [zoneChanges.takeOut], which only their comparison calls until it is deleted with it.
 func (g *Game) takeOut(id ObjectID) {
 	if g.objects.Object(id).Zone == zoneNone {
 		g.objects.Remove(id)
@@ -342,11 +310,10 @@ func (g *Game) takeOut(id ObjectID) {
 	}
 }
 
-// know keeps what the object is now as its last known information (608.2h), as it is about to leave its zone: its characteristics ([Game.knowAs]).
+// know is the old copy of [zoneChanges.know], which only their comparison calls until it is deleted with it.
 func (g *Game) know(id ObjectID) { g.knowAs(id, g.characteristics(id)) }
 
-// knowAs keeps the characteristics as the object's last known information (608.2h), with, for a permanent, the controller the layers give it now (613.1b),
-// or, phased out, the one it would phase in under (702.26d), written to the raw field, which is what a gone object's controller reads.
+// knowAs is the old copy of [zoneChanges.knowAs], which only their comparison calls until it is deleted with it.
 func (g *Game) knowAs(id ObjectID, c layers.Characteristics) {
 	if z := g.objects.Object(id).Zone; z == zoneBattlefield {
 		g.objects.SetController(id, g.controller(id))
@@ -356,10 +323,7 @@ func (g *Game) knowAs(id ObjectID, c layers.Characteristics) {
 	g.objects.KeepLastKnownOf(id, c)
 }
 
-// knowTogether keeps the last known information of objects that leave together, as each was with all of them still there (608.2h, 603.10a): before the first leaves,
-// as [Game.takeOut] would one by one. The permanents read the table of the battlefield, which stays as it is until the first leaves; the objects of other zones
-// whose characteristics read it share one table, computed once rather than as each leaves, which [Checks.RecomputeEvery] compares with the table of each.
-// A single object is known here too, before what happens between this and its leaving, as the end of the effects that leave the game with its owner (800.4a).
+// knowTogether is the old copy of [zoneChanges.knowTogether], which only their comparison calls until it is deleted with it.
 func (g *Game) knowTogether(ids []ObjectID) {
 	var eachRoom, tabledRoom [4]ObjectID // most batches are a few objects: no allocation for them
 	each, tabled := eachRoom[:0], tabledRoom[:0]
@@ -388,7 +352,7 @@ func (g *Game) knowTogether(ids []ObjectID) {
 	}
 }
 
-// setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
+// setTapped is the old copy of [zoneChanges.setTapped], which only their comparison calls until it is deleted with it.
 func (g *Game) setTapped(id ObjectID, tapped bool) {
 	defer g.settling.changingLayers((*settlingPort)(g))() // an effect's filter may read it
 	g.objects.SetTapped(id, tapped)

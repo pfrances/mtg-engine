@@ -181,7 +181,7 @@ func activatedAt(c layers.Characteristics, i int) *cardtext.ActivatedDef {
 // activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
 // they then receive priority again (117.3c). The permanent is its source, which has it, granted or not (113.7).
 func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment, choices CastChoices) {
-	id := g.putAbility(source, a, p)
+	id := g.zoneChanges.putAbility((*zoneChangesPort)(g), source, a, p)
 	if a.Loyalty {
 		g.objects.SetLoyaltyActivatedTurn(source, g.turn.Number()) // 606.3
 	}
@@ -190,7 +190,7 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, c
 	g.objects.SetPaid(id, choices.Paid)
 	if a.Cost.TapUntapped != nil {
 		for _, tapped := range choices.Paid {
-			g.setTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
+			g.zoneChanges.setTapped((*zoneChangesPort)(g), tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
 		}
 	}
 	g.payCost(p, source, cost, choices.X)
@@ -359,7 +359,7 @@ func (g *Game) announceCounters(p PlayerID, id ObjectID, c payment) payment {
 func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
 	g.pay(p, id, c.Mana.WithX(x))
 	if c.Tap {
-		g.setTapped(id, true)
+		g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true)
 	}
 	g.players.LoseLife((*playersPort)(g), p, c.life(x)) // 119.4: paying life is losing it
 	if rc := c.RemoveCounters; rc.N > 0 {

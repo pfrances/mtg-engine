@@ -144,6 +144,31 @@ func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
 	}
 }
 
+// TestRule603_6c_APermanentThatLeavesTheGameWithItsOwnerTriggersLeavesTheBattlefieldAbilities checks 603.6c, 603.10a, 800.4a: player 0's Control Magic gives them player 1's
+// Grizzly Bears, beside their Luminous Phantom, "Whenever another creature you control leaves the battlefield, you gain 1 life". As player 1 leaves the game,
+// the Bears leave it with them, and player 0 gains 1 life.
+func TestRule603_6c_APermanentThatLeavesTheGameWithItsOwnerTriggersLeavesTheBattlefieldAbilities(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Control Magic"), bears)
+	phantom := engine.PutOntoBattlefield(g, 0, "Lunarch Veteran")
+	if got := engine.TransformPermanent(g, phantom); len(got) != 1 {
+		t.Fatalf("Transform(Lunarch Veteran) = %v, want it transformed to Luminous Phantom", got)
+	}
+	before := g.Life(0)
+
+	engine.SetLife(g, 1, 0)
+	engine.PerformStateBasedActions(g)
+	g.PassPriority() // the trigger is put onto the stack as a player would receive priority
+	mustResolveStack(t, g)
+
+	if got := g.Life(0); got != before+1 {
+		t.Errorf("Life(0) = %d, want %d: the Bears left the battlefield as player 1 left the game", got, before+1)
+	}
+}
+
 // TestRule800_4a_ObjectsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere checks 800.4a, 608.2h: the objects a player owns leave the game together, so each is known
 // as it last existed with all the others still there. Player 1's Grizzly Bears, under their Glorious Anthem, which entered the battlefield first, are last a 3/3.
 func TestRule800_4a_ObjectsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere(t *testing.T) {

@@ -191,14 +191,14 @@ func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
 		commanders[i], _ = g.catalog.lookup(name) // newGame has checked the commanders, which includes that the catalog holds them (ADR 0001)
 	}
 	for _, def := range commanders {
-		g.putCard(g.newCard(def, p, true), zoneCommand, p)
+		g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, true), zoneCommand, p)
 	}
 	for _, name := range deck.Library {
 		def, ok := g.catalog.lookup(name)
 		if !ok {
 			return fmt.Errorf("library card %s: %w", name, ErrUnknownCard)
 		}
-		g.putCard(g.newCard(def, p, false), zoneLibrary, p)
+		g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, false), zoneLibrary, p)
 	}
 	g.library.shuffle((*libraryPort)(g), p)
 	return nil

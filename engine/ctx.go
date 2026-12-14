@@ -276,7 +276,7 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 	var created []ObjectID
 	r.g.batch.begin()
 	for range max(n, 0) {
-		if id := r.g.createToken(def, r.you); id != 0 {
+		if id := r.g.zoneChanges.createToken((*zoneChangesPort)(r.g), def, r.you); id != 0 {
 			created = append(created, id)
 		}
 	}
@@ -307,7 +307,7 @@ func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
 	defer r.g.batch.end((*batchPort)(r.g))
 	for _, id := range ids {
 		if p := r.g.objects.Permanent(id); p != nil && p.Tapped() != tapped {
-			r.g.setTapped(id, tapped)
+			r.g.zoneChanges.setTapped((*zoneChangesPort)(r.g), id, tapped)
 		}
 	}
 }
@@ -490,7 +490,7 @@ func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped 
 // putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
 // They enter one after another in that order, in one batch: so each controller makes all the choices of how theirs enter, the counters they enter with included
-// (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [Game.moveAll] would ask the counters' choices only once every move has been replaced.
+// (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [zoneChanges.moveAll] would ask the counters' choices only once every move has been replaced.
 func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
 	cannot := func(id ObjectID) bool {
 		return !r.g.objects.Exists(id) || r.g.objects.Object(id).Zone == zoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
@@ -501,10 +501,10 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
 	r.g.batch.begin()
 	defer r.g.batch.end((*batchPort)(r.g))
-	r.g.knowTogether(ordered) // they leave their zones together (608.2h, 603.10a)
+	r.g.zoneChanges.knowTogether((*zoneChangesPort)(r.g), ordered) // they leave their zones together (608.2h, 603.10a)
 	moved := make([]model.LeftZone, len(ordered))
 	for i, id := range ordered {
-		moved[i] = r.g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, Tapped: tapped})
+		moved[i] = r.g.zoneChanges.move((*zoneChangesPort)(r.g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, Tapped: tapped})
 	}
 	r.g.objects.ForgetThoseThatStayed(ordered)
 	return moved
@@ -552,7 +552,7 @@ func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
 
 func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.objects.IsAbility(id) }
 
-// move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([Game.moveAll]), and returns what happened: where each really went,
+// move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([zoneChanges.moveAll]), and returns what happened: where each really went,
 // as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
 func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []model.LeftZone {
 	var moved []model.LeftZone
@@ -565,12 +565,12 @@ func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []mo
 		}
 		if r.g.objects.IsAbility(id) {
 			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects.Object(id).Zone})
-			r.g.removeObject(id)
+			r.g.zoneChanges.removeObject((*zoneChangesPort)(r.g), id)
 			continue
 		}
 		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: to}})
 	}
-	return append(moved, r.g.moveAll(ms)...)
+	return append(moved, r.g.zoneChanges.moveAll((*zoneChangesPort)(r.g), ms)...)
 }
 
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:

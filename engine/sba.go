@@ -97,7 +97,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.counters.removeCounters((*countersPort)(g), id, CounterKindMinusOneMinusOne, n)
 	}
 	for _, id := range ceasing {
-		g.removeObject(id) // 704.5d
+		g.zoneChanges.removeObject((*zoneChangesPort)(g), id) // 704.5d
 	}
 	for _, id := range unattached {
 		g.attachment.unattach((*attachmentPort)(g), id) // 704.5n, 702.103f
@@ -112,7 +112,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
-	g.moveAll(g.permanents.destroying((*permanentsPort)(g), ms, destroyed...)) // 704.5g, 704.5h
+	g.zoneChanges.moveAll((*zoneChangesPort)(g), g.permanents.destroying((*permanentsPort)(g), ms, destroyed...)) // 704.5g, 704.5h
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	for _, p := range losing {
 		g.leave(p)

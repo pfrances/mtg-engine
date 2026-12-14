@@ -359,7 +359,7 @@ func (ce *continuousEffects) isGoaded(g effectIDs, id ObjectID) bool {
 //   - It drops an effect whole, never a part of one: a part whose objects have all ceased to exist applies to nothing, so it may stay with the parts that still apply (611.2c).
 //     Only being used up ends a part by itself, and what is left of the effect is then a new effect with an id of its own, whose rules may have other places among its rules:
 //     a [rules.Ref], which names a rule by its effect and its place (a permission cast through, and the number of spells cast through it), never names one of the new effect's by an old ref.
-//   - An object a resolution modifies has its last known information taken as it leaves its zone, whichever it is ([Game.takeOut]), so dropping an effect once all its objects
+//   - An object a resolution modifies has its last known information taken as it leaves its zone, whichever it is ([zoneChanges.takeOut]), so dropping an effect once all its objects
 //     are gone changes none of them after the fact (608.2h).
 //   - 400.7h: the permission to cast a card is about the card, and still applies once the cast has moved it to the stack, until it is paid for (601.2h):
 //     no batch may close between the two, or this drops the permission before the cost is paid.

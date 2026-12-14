@@ -56,8 +56,8 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPermissionToPlay)
 	}
 	g.players.PlayedLand(p)
-	g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
-	g.turn.RetainPriority((*turnPort)(g))                                                                          // 117.3c: playing a land is a special action (116.2a)
+	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
+	g.turn.RetainPriority((*turnPort)(g))                                                                                                             // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 

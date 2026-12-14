@@ -15,7 +15,7 @@ import (
 // by the one sequence of 601.2 ([Game.castSpell]) in [castMode] duringResolution; what differs from casting with priority is only that they need none,
 // that no timing restriction applies, and that none is passed after it. The choices the sequence needs aren't given beforehand, as the player's act gives them:
 // the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734).
-// Casting a copy of a card (707.12) goes through the same sequence in this mode: the copy is created in the zone the card is in ([Game.copyCard]) and cast from there, as the card would be.
+// Casting a copy of a card (707.12) goes through the same sequence in this mode: the copy is created in the zone the card is in ([zoneChanges.copyCard]) and cast from there, as the card would be.
 // TODO(#125, 707.10c): "You may choose new targets" for a copy of a spell, which is the copy of a spell on the stack and not a card; the copy of a card has its targets chosen as it is cast (601.2c).
 // TODO(#125, 707.12a): an effect that creates several copies and says "may cast" has the player choose for each one whether to cast it; the effects written so far make one.
 // TODO(#125, 707.13, 707.14): the copy of a card defined by name, or as it last existed in a graveyard (Garth One-Eye, Magar of the Magic Strings).
@@ -123,7 +123,7 @@ func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
 	for i, id := range ids {
 		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneLibrary}, Bottom: true}
 	}
-	return r.g.moveAll(ms)
+	return r.g.zoneChanges.moveAll((*zoneChangesPort)(r.g), ms)
 }
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
@@ -131,5 +131,5 @@ func (r *resolution) CopyCard(id ObjectID) ObjectID {
 	if !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
 		return 0
 	}
-	return r.g.copyCard(id)
+	return r.g.zoneChanges.copyCard((*zoneChangesPort)(r.g), id)
 }

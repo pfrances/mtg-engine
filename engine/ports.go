@@ -226,7 +226,7 @@ func (g *combatPort) Over() bool                   { return g.over }
 func (g *combatPort) Waiting() bool                { return g.waiting != nil }
 func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 
-func (g *combatPort) Tap(id ObjectID) { (*Game)(g).setTapped(id, true) }
+func (g *combatPort) Tap(id ObjectID) { g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true) }
 
 func (g *combatPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
@@ -434,13 +434,15 @@ func (g *settlingPort) RecomputesControlChanges() bool {
 	return (*Game)(g).recomputes(&g.sampled.controlChanges)
 }
 
-func (g *settlingPort) KnowTogether(ids []ObjectID) { (*Game)(g).knowTogether(ids) }
+func (g *settlingPort) KnowTogether(ids []ObjectID) {
+	g.zoneChanges.knowTogether((*zoneChangesPort)(g), ids)
+}
 func (g *settlingPort) Exile(id ObjectID) {
-	(*Game)(g).move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
+	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 }
 
 func (g *settlingPort) ExilePhasedOut(id ObjectID) {
-	(*Game)(g).move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true})
+	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true})
 }
 
 // layerInput is the game as its layers ask it.
@@ -559,8 +561,10 @@ func (g *attachmentPort) ChangingLayers() func() {
 func (g *attachmentPort) Before() *replacement.Before {
 	return replacement.BeforeEvent((*replacementPort)(g))
 }
-func (g *attachmentPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
-func (g *attachmentPort) Move(m objects.ZoneMove) model.LeftZone { return (*Game)(g).move(m) }
+func (g *attachmentPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *attachmentPort) Move(m objects.ZoneMove) model.LeftZone {
+	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+}
 
 // attachmentView is a view as the attaching asks it: a type of its own, so that the views cards are given have no such method.
 type attachmentView view
@@ -606,7 +610,7 @@ func (g *triggersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).cont
 
 func (g *triggersPort) XOf(id ObjectID) int { return g.objects.Object(id).Cast().X }
 func (g *triggersPort) PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
-	return (*Game)(g).putAbility(source, ability, controller)
+	return g.zoneChanges.putAbility((*zoneChangesPort)(g), source, ability, controller)
 }
 func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
@@ -620,7 +624,9 @@ func (g *triggersPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (mode
 func (g *triggersPort) SetChoices(id ObjectID, modes []int, targets [][]Target) {
 	(*Game)(g).setChoices(id, modes, targets)
 }
-func (g *triggersPort) RemoveObject(id ObjectID) { (*Game)(g).removeObject(id) }
+func (g *triggersPort) RemoveObject(id ObjectID) {
+	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+}
 
 func (g *triggersPort) InGame(p PlayerID) bool   { return g.players.InGame(p) }
 func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
@@ -628,15 +634,17 @@ func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 // libraryPort is the game as the drawing, arranging, searching and shuffling of libraries ask it.
 type libraryPort Game
 
-func (g *libraryPort) LibraryOf(p PlayerID) []ObjectID        { return g.objects.Library(p) }
-func (g *libraryPort) HandOf(p PlayerID) []ObjectID           { return g.objects.Hand(p) }
-func (g *libraryPort) IsPlayer(p PlayerID) bool               { return g.players.IsPlayer(p) }
-func (g *libraryPort) NoteDrawFromEmpty(p PlayerID)           { g.players.NoteDrawFromEmpty(p) }
-func (g *libraryPort) Random() *rand.Rand                     { return g.rng }
-func (g *libraryPort) Move(m objects.ZoneMove) model.LeftZone { return (*Game)(g).move(m) }
-func (g *libraryPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
+func (g *libraryPort) LibraryOf(p PlayerID) []ObjectID { return g.objects.Library(p) }
+func (g *libraryPort) HandOf(p PlayerID) []ObjectID    { return g.objects.Hand(p) }
+func (g *libraryPort) IsPlayer(p PlayerID) bool        { return g.players.IsPlayer(p) }
+func (g *libraryPort) NoteDrawFromEmpty(p PlayerID)    { g.players.NoteDrawFromEmpty(p) }
+func (g *libraryPort) Random() *rand.Rand              { return g.rng }
+func (g *libraryPort) Move(m objects.ZoneMove) model.LeftZone {
+	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+}
+func (g *libraryPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *libraryPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return (*Game)(g).moveAll(ms)
+	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
 }
 
 func (g *libraryPort) View(source ObjectID, you PlayerID) model.View {
@@ -654,11 +662,13 @@ func (g *libraryPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return (*Game)(g).moveAll(ms)
+	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
 }
-func (g *permanentsPort) Move(m objects.ZoneMove) model.LeftZone { return (*Game)(g).move(m) }
-func (g *permanentsPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
-func (g *permanentsPort) Active() PlayerID                       { return g.turn.Active() }
+func (g *permanentsPort) Move(m objects.ZoneMove) model.LeftZone {
+	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+}
+func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *permanentsPort) Active() PlayerID         { return g.turn.Active() }
 func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
 	return g.players.APNAP(active, among)
 }
@@ -672,7 +682,7 @@ func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
 }
 func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
 func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) {
-	(*Game)(g).setTapped(id, tapped)
+	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
 }
 
 func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {

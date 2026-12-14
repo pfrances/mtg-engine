@@ -415,8 +415,8 @@ func turnedAwayCard() *model.OracleCard {
 }
 
 // TestZoneChangesCompareWhatTheyKnowTogether checks that the zone changes compare the characteristics of an object, read from the table it shares with the others
-// leaving together, with its own, as [TestChecksCompareCharacteristicsReadTogether] does of the old code (#248, #277).
-// It goes with the old code, once that test reads the new.
+// leaving together, with its own, calling [zoneChanges.knowTogether] directly, where [TestChecksCompareCharacteristicsReadTogether] has a player leave the game (#248, #277).
+// It goes with the old code.
 func TestZoneChangesCompareWhatTheyKnowTogether(t *testing.T) {
 	t.Parallel()
 
@@ -432,7 +432,7 @@ func TestZoneChangesCompareWhatTheyKnowTogether(t *testing.T) {
 	}
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	id := g.putCard(g.newCard(cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
+	id := g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
 	g.layers.Changed()
 	told.reset()
 
