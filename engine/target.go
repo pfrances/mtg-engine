@@ -44,7 +44,7 @@ func (g *Game) announce(source ObjectID, ability onStack, choices CastChoices, p
 }
 
 // legalModes reports whether the modes are some that can be chosen together (700.2, 700.2d), in the order printed, as the source and controller see it.
-func legalModes(a model.Announcement, modes []int, v *view) bool {
+func legalModes(a model.Announcement, modes []int, v model.View) bool {
 	if least, most := a.Number(v); len(modes) < least || len(modes) > most {
 		return false
 	}
