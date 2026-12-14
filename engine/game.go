@@ -65,6 +65,8 @@ type Game struct {
 	faces      faces
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
 	targeting targeting
+	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
+	zoneChanges zoneChanges
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
