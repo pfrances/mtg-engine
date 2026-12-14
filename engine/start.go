@@ -285,7 +285,7 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 			return fmt.Errorf("commander %s: %w", c.Card, err)
 		}
 		if id == 0 {
-			id = g.putCard(g.newCard(def, p, true), zoneCommand, p)
+			id = g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, true), zoneCommand, p)
 		}
 		o := g.objects.Object(id)
 		g.objects.SetCommander(id, c.Casts)
@@ -322,7 +322,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	if !ok {
 		return fmt.Errorf("card %s: %w", perm.Card, ErrUnknownCard)
 	}
-	c := g.newCard(def, perm.Owner, false)
+	c := g.zoneChanges.newCard((*zoneChangesPort)(g), def, perm.Owner, false)
 	if perm.Token {
 		g.objects.MarkToken(c)
 	}
@@ -336,7 +336,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
-	id := g.putCard(c, zoneBattlefield, perm.EnteredUnder)
+	id := g.zoneChanges.putCard((*zoneChangesPort)(g), c, zoneBattlefield, perm.EnteredUnder)
 	if perm.BackFaceUp {
 		g.faces.setFace((*facesPort)(g), id, face)
 	}
@@ -388,7 +388,7 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 			if !ok {
 				return fmt.Errorf("%s card %s: %w", z.name, name, ErrUnknownCard)
 			}
-			g.putCard(g.newCard(def, p, false), z.zone, p)
+			g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, false), z.zone, p)
 		}
 	}
 	return nil

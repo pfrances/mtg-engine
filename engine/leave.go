@@ -27,16 +27,16 @@ func (g *Game) leave(p PlayerID) {
 			owned = append(owned, id)
 		}
 	}
-	g.knowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
+	g.zoneChanges.knowTogether((*zoneChangesPort)(g), owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
 	g.players.Leave(p)
 	g.effects.endAt((*effectsPort)(g), leftGame(p))
 	g.settling.layersChanged((*settlingPort)(g)) // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
 	for _, id := range owned {
-		g.removeObject(id)
+		g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
 	}
 	for _, id := range g.Stack() {
 		if g.objects.IsAbility(id) && g.controller(id) == p {
-			g.removeObject(id)
+			g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
 		}
 	}
 
@@ -47,15 +47,15 @@ func (g *Game) leave(p PlayerID) {
 			spells = append(spells, id)
 		}
 	}
-	g.knowTogether(slices.Concat(permanents, phasedOut, spells)) // they are exiled together (608.2h)
+	g.zoneChanges.knowTogether((*zoneChangesPort)(g), slices.Concat(permanents, phasedOut, spells)) // they are exiled together (608.2h)
 	for _, id := range permanents {
-		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
+		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 	}
 	for _, id := range phasedOut {
-		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
+		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
 	}
 	for _, id := range spells {
-		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
+		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 	}
 }
 

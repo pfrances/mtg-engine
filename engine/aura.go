@@ -50,13 +50,13 @@ func (g *Game) resolveAura(id ObjectID) {
 		if g.attachment.bestowed((*attachmentPort)(g), id) {
 			m := g.asPermanent(id)
 			m.Enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
-			g.move(m)
+			g.zoneChanges.move((*zoneChangesPort)(g), m)
 			return
 		}
-		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 		return
 	}
 	m := g.asPermanent(id)
 	m.AttachTo = g.objects.Object(id).Cast().Targets[0][0].Object
-	g.move(m)
+	g.zoneChanges.move((*zoneChangesPort)(g), m)
 }

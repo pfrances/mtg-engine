@@ -112,7 +112,7 @@ type unanswering struct{}
 func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
-//   - the characteristics read together with others leaving ([Game.knowTogether]);
+//   - the characteristics read together with others leaving ([zoneChanges.knowTogether]);
 //   - the control changes not looked for ([settling.noteControlChanges]), and the permanents left out of the search for what triggers ([triggeredAbilities.possibleSources]).
 //
 // A clone copies it, so that it checks the reads its original would.
@@ -130,8 +130,7 @@ func (g *Game) recomputes(n *int) bool {
 	return *n%every == 0
 }
 
-// recomputeTogether compares the characteristics of the object read from the table it shares with the others leaving together with its row of the table computed for it alone:
-// a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
+// recomputeTogether is the old copy of [zoneChanges.recomputeTogether], which only their comparison calls until it is deleted with it.
 func (g *Game) recomputeTogether(id ObjectID, together layers.Characteristics) {
 	if r := layers.RowOf(g.layers.TableIn((*layerInput)(g), id, g.layers.OwnState((*layerInput)(g), id)), id); !layers.SameCharacteristics(together, *r.Characteristics) {
 		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.Characteristics.Name, together, *r.Characteristics))

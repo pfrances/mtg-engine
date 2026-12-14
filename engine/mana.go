@@ -204,7 +204,7 @@ func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
 func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *cardtext.ManaDef) {
 	g.batch.begin() // it is tapped and the event is recorded as one
 	if ability.Cost.Tap {
-		g.setTapped(id, true)
+		g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true)
 	}
 	g.players.AddMana(p, mana)
 	g.batch.record((*batchPort)(g), model.TappedForMana{Permanent: id, Player: p})
@@ -440,7 +440,7 @@ func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost payment, x
 	var tapped []ObjectID
 	undo = func() {
 		for _, id := range tapped {
-			g.setTapped(id, false)
+			g.zoneChanges.setTapped((*zoneChangesPort)(g), id, false)
 		}
 		g.players.RestorePool(p, pool)
 		g.triggers.forgetSince(pending)

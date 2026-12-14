@@ -69,7 +69,7 @@ func (g *Game) drawStartingHand(p PlayerID) {
 func (g *Game) takeMulligan(p PlayerID, n int) {
 	g.batch.begin()
 	for _, id := range slices.Clone(g.objects.Hand(p)) {
-		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneLibrary}})
+		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneLibrary}})
 	}
 	g.batch.end((*batchPort)(g))
 	g.library.shuffle((*libraryPort)(g), p)

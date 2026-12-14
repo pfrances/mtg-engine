@@ -24,8 +24,7 @@ func (g *Game) copiedFace(as *model.EntersAsCopy) *cardtext.Face {
 	return cardtext.NewFace(values)
 }
 
-// copyCard creates a copy of the card in the zone the card is in, which the card doesn't leave (707.12), owned by the card's owner, and returns the object it is; 0 if the card isn't in a zone
-// a card is in other than the stack and the battlefield. The copy has the copiable values of the card (707.2): it shares its definition. It isn't put there, so that nothing triggers on it.
+// copyCard is the old copy of [zoneChanges.copyCard], which only their comparison calls until it is deleted with it.
 func (g *Game) copyCard(id ObjectID) ObjectID {
 	o := g.objects.Object(id)
 	if o.Zone == zoneBattlefield || o.Zone == zoneStack || o.Zone == zoneNone || o.Zone == zonePhasedOut { // a phased-out permanent is on the battlefield (702.26d)
