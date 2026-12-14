@@ -7,18 +7,14 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"iter"
 	"math/rand/v2"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/players"
-	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/turn"
 	"mtg-engine/internal/cardtext"
-	"mtg-engine/model"
 )
 
 // ErrTooFewPlayers is returned by [NewGame] and [NewGameAt] for a game with fewer than two players.
@@ -201,7 +197,7 @@ func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
 		}
 		g.putCard(g.newCard(def, p, false), zoneLibrary, p)
 	}
-	g.shuffle(p)
+	g.library.shuffle((*libraryPort)(g), p)
 	return nil
 }
 
@@ -261,19 +257,13 @@ func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
 func (g *Game) LibrarySize(p PlayerID) int {
-	if !g.players.IsPlayer(p) {
-		return 0
-	}
-	return len(g.objects.byOwner[p].library)
+	return g.library.size((*libraryPort)(g), p)
 }
 
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
 func (g *Game) Library(p PlayerID) []ObjectID {
-	if !g.players.IsPlayer(p) {
-		return nil
-	}
-	return slices.Clone(g.objects.byOwner[p].library)
+	return g.library.cards((*libraryPort)(g), p)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.
@@ -324,90 +314,6 @@ func (g *Game) PassPriority() {
 	})
 }
 
-// discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
-// They are discarded as one action, the player choosing all of them first (514.1).
-func (g *Game) discardToMaximumHandSize(p PlayerID) {
-	held := len(g.objects.byOwner[p].hand)
-	if held == 0 {
-		return // no maximum is below 0, so the rules in force are read only for a hand that holds a card
-	}
-	size := g.effects.maximumHandSize((*effectsPort)(g), p)
-	if size.NoMaximum || held <= size.Cards {
-		return
-	}
-	excess := held - size.Cards
-	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.objects.byOwner[p].hand), Least: excess, Most: excess}
-	g.batch.begin()
-	for _, o := range g.choose(discard) {
-		g.move(zoneMove{id: o.Object, enters: layers.ObjectState{Zone: zoneGraveyard}})
-	}
-	g.batch.end((*batchPort)(g))
-}
-
-// draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none.
-func (g *Game) draw(p PlayerID) (left model.LeftZone, ok bool) {
-	library := g.objects.byOwner[p].library
-	if len(library) == 0 {
-		g.players.NoteDrawFromEmpty(p)
-		return left, false
-	}
-	top := library[len(library)-1]
-	return g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneHand}}), true
-}
-
-// untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
-// The decision reads the board before any of them untaps, each of which starts a generation (see [Game.setTapped]), so that one untapping changes none of the others'.
-// The step then uses up the effects of resolutions that kept one of them from untapping ([continuousEffects.endAt], momentUsedUp).
-func (g *Game) untap(p PlayerID) {
-	var buf [32]rules.Effect
-	keeping := rules.Of[model.DoesntUntap]((*rulesPort)(g), g.rulesEffectsInto(buf[:0]))
-	var untapping []ObjectID
-	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
-	for _, id := range g.permanentsControlledBy(p) {
-		untaps := true
-		for r := range g.keepingTapped(keeping, id, p) {
-			untaps = false
-			if r.Ref.Origin == rules.OriginEffect {
-				used = usedOn(used, r.Ref.Effect, id)
-			}
-		}
-		if untaps {
-			untapping = append(untapping, id)
-		}
-	}
-	g.batch.begin() // they untap at once, and the step uses what kept the others tapped
-	defer g.batch.end((*batchPort)(g))
-	for _, id := range untapping {
-		g.setTapped(id, false)
-	}
-	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
-	// An effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
-	// and goes on for the others until their controllers' next untap steps. A skipped untap step doesn't call untap, so it uses nothing (614.10a).
-	for _, u := range used {
-		g.effects.endAt((*effectsPort)(g), usedUpFor(u.effect, u.objects)) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
-	}
-}
-
-// keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of player step (502.3): every one whose scope covers it, in their order,
-// whether or not it is tapped, and none in a step that isn't its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
-// The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
-// It allocates nothing only while it and its closure are inlined into [Game.untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game:
-// if a change makes it too large to inline, the allocs/game of BenchmarkGame go up.
-// TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
-func (g *Game) keepingTapped(keeping []rules.Rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
-	return func(yield func(*rules.Rule[model.DoesntUntap]) bool) {
-		if step != g.controller(id) {
-			return
-		}
-		obj := g.lazyObject(id)
-		for i := range keeping {
-			if r := &keeping[i]; obj.CoveredBy(r.View, r.Scope) && !yield(r) {
-				return
-			}
-		}
-	}
-}
-
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
 func (g *Game) checkInGame(p PlayerID) error {
 	if !g.players.IsPlayer(p) {
@@ -420,22 +326,4 @@ func (g *Game) checkInGame(p PlayerID) error {
 		return ErrLeftGame
 	}
 	return nil
-}
-
-// effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.
-type effectUse struct {
-	effect  cardtext.EffectID
-	objects []ObjectID
-}
-
-// usedOn returns the uses with the effect used for the permanent too.
-func usedOn(used []effectUse, e cardtext.EffectID, id ObjectID) []effectUse {
-	i := slices.IndexFunc(used, func(u effectUse) bool { return u.effect == e })
-	if i < 0 {
-		return append(used, effectUse{effect: e, objects: []ObjectID{id}})
-	}
-	if !slices.Contains(used[i].objects, id) {
-		used[i].objects = append(used[i].objects, id)
-	}
-	return used
 }

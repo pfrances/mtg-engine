@@ -2,8 +2,10 @@ package engine
 
 import (
 	"iter"
+	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -13,9 +15,15 @@ import (
 // The mechanic keeps nothing: what it changes is the objects'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
+// destructibility is what telling whether a permanent can be destroyed asks (702.12b).
+type destructibility interface {
+	IsPermanent(id ObjectID) bool // on the battlefield
+	HasKeyword(id ObjectID, k Keyword) bool
+}
+
 // permanentDestroying is what destroying permanents asks (701.8a).
 type permanentDestroying interface {
-	Destroying(ms []zoneMove, id ObjectID) []zoneMove // appends the move that destroys the permanent, if it can be destroyed (702.12b)
+	destructibility
 	MoveAll(ms []zoneMove) []model.LeftZone
 }
 
@@ -73,7 +81,7 @@ type tappedReading interface {
 // permanents is the destroying, sacrificing and untapping of permanents.
 type permanents struct{}
 
-// isTapped reports whether the permanent is tapped, as [Game.IsTapped] does; ok is false for an object that isn't on the battlefield, a phased-out permanent included.
+// isTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included.
 func (permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
 	if !g.IsPermanent(id) {
 		return false, false
@@ -87,20 +95,37 @@ func (permanents) isSummoningSick(g sicknessReading, id ObjectID) bool {
 	return g.IsCreature(id) && !g.HasKeyword(id, KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
 }
 
+// canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).
+func (permanents) canBeDestroyed(g destructibility, id ObjectID) bool {
+	return g.IsPermanent(id) && !g.HasKeyword(id, KeywordIndestructible)
+}
+
+// destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
+// State-based actions list them among the other moves of their one event (704.3, 704.5g-h).
+func (pm permanents) destroying(g destructibility, ms []zoneMove, ids ...ObjectID) []zoneMove {
+	for _, id := range ids {
+		if pm.canBeDestroyed(g, id) {
+			ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
+		}
+	}
+	return ms
+}
+
 // destroy destroys the permanents (701.8a), at once: each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
 // It reports where each went.
-func (permanents) destroy(g permanentDestroying, ids ...ObjectID) []model.LeftZone {
-	var ms []zoneMove
-	for _, id := range ids {
-		ms = g.Destroying(ms, id)
-	}
-	return g.MoveAll(ms)
+func (pm permanents) destroy(g permanentDestroying, ids ...ObjectID) []model.LeftZone {
+	return g.MoveAll(pm.destroying(g, nil, ids...))
 }
 
 // sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put it elsewhere (614.1a). It isn't destroyed.
 func (permanents) sacrifice(g permanentSacrificing, id ObjectID) model.LeftZone {
 	return g.Move(sacrificing(id))
+}
+
+// sacrificing returns the move that sacrifices the permanent ([permanents.sacrifice]).
+func sacrificing(id ObjectID) zoneMove {
+	return zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
@@ -164,6 +189,24 @@ func (pm permanents) untap(g untapping, p PlayerID) {
 	for _, u := range used {
 		g.UseUpFor(u.effect, u.objects) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
 	}
+}
+
+// effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.
+type effectUse struct {
+	effect  cardtext.EffectID
+	objects []ObjectID
+}
+
+// usedOn returns the uses with the effect used for the permanent too.
+func usedOn(used []effectUse, e cardtext.EffectID, id ObjectID) []effectUse {
+	i := slices.IndexFunc(used, func(u effectUse) bool { return u.effect == e })
+	if i < 0 {
+		return append(used, effectUse{effect: e, objects: []ObjectID{id}})
+	}
+	if !slices.Contains(used[i].objects, id) {
+		used[i].objects = append(used[i].objects, id)
+	}
+	return used
 }
 
 // keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of player step (502.3): every one whose scope covers it, in their order,

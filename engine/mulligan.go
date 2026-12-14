@@ -60,7 +60,7 @@ func (g *Game) declaresMulligan(p PlayerID) bool {
 // drawStartingHand has player p draw their starting hand of seven cards (103.5).
 func (g *Game) drawStartingHand(p PlayerID) {
 	for range startingHandSize {
-		g.draw(p)
+		g.library.draw((*libraryPort)(g), p)
 	}
 }
 
@@ -71,7 +71,7 @@ func (g *Game) takeMulligan(p PlayerID, n int) {
 		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}})
 	}
 	g.batch.end((*batchPort)(g))
-	g.shuffle(p)
+	g.library.shuffle((*libraryPort)(g), p)
 	g.drawStartingHand(p)
 	g.putMulligansOnBottom(p, n)
 }
@@ -91,5 +91,5 @@ func (g *Game) putMulligansOnBottom(p PlayerID, n int) {
 	for i, o := range ordered {
 		cards[i] = o.Object
 	}
-	g.putInOrder(cards, true)
+	g.library.putInOrder((*libraryPort)(g), cards, true)
 }

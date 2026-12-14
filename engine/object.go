@@ -151,17 +151,6 @@ func (g *Game) colorsOf(id ObjectID) model.Colors {
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }
 
-// isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
-// so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
-func (g *Game) isSummoningSick(id ObjectID) bool {
-	return g.isCreature(id) && !g.hasKeyword(id, KeywordHaste) && !g.players.ControlledSinceTurnBegan(g.controller(id), g.objects.byID[id].enteredTurn)
-}
-
-// canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).
-func (g *Game) canBeDestroyed(id ObjectID) bool {
-	return g.objects.permanent(id) != nil && !g.hasKeyword(id, KeywordIndestructible)
-}
-
 // hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
 // It is put into its owner's graveyard, not destroyed (701.8b).
 func (g *Game) hasZeroToughness(id ObjectID) bool {
@@ -180,23 +169,7 @@ func (g *Game) hasZeroLoyalty(id ObjectID) bool {
 func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects.byID[id]
-	return c.Types.Has(CardTypeCreature) && g.canBeDestroyed(id) && (o.damage >= c.Toughness || o.deathtouched)
-}
-
-// destroy destroys the permanents (701.8a), at once ([Game.moveAll]): each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
-// It reports where each went.
-func (g *Game) destroy(ids ...ObjectID) []model.LeftZone {
-	return g.moveAll(g.destroying(nil, ids))
-}
-
-// destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
-func (g *Game) destroying(ms []zoneMove, ids []ObjectID) []zoneMove {
-	for _, id := range ids {
-		if g.objects.exists(id) && g.canBeDestroyed(id) {
-			ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
-		}
-	}
-	return ms
+	return c.Types.Has(CardTypeCreature) && g.permanents.canBeDestroyed((*permanentsPort)(g), id) && (o.damage >= c.Toughness || o.deathtouched)
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

@@ -103,10 +103,7 @@ func (g *Game) Permanents(p PlayerID) []ObjectID { return g.permanentsControlled
 // IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included,
 // whose status [Game.Object] reads.
 func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
-	if perm := g.objects.permanent(id); perm != nil {
-		return perm.tapped, true
-	}
-	return false, false
+	return g.permanents.isTapped((*permanentsPort)(g), id)
 }
 
 // Damage returns the damage marked on the object (120.3e); an object that has ceased to exist keeps what it last had.

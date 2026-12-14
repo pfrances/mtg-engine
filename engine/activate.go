@@ -7,7 +7,6 @@ import (
 	"math"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -379,47 +378,7 @@ func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
 func (g *Game) sacrificeAsCost(ids ...ObjectID) {
 	g.batch.begin()
 	for _, id := range ids {
-		g.sacrifice(id)
+		g.permanents.sacrifice((*permanentsPort)(g), id)
 	}
 	g.batch.end((*batchPort)(g))
-}
-
-// sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
-// each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
-// A player who controls fewer such permanents sacrifices each of them.
-func (g *Game) sacrificeEach(players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
-	var chosen []ObjectID
-	for _, p := range g.players.APNAP(g.turn.Active(), players) {
-		var candidates []ObjectID
-		for _, id := range g.permanentsControlledBy(p) {
-			if matches(p, id) {
-				candidates = append(candidates, id)
-			}
-		}
-		chosen = append(chosen, g.chooseToSacrifice(p, candidates, n, resolving)...)
-	}
-	ms := make([]zoneMove, len(chosen))
-	for i, id := range chosen {
-		ms[i] = sacrificing(id)
-	}
-	return g.moveAll(ms)
-}
-
-// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.
-func (g *Game) chooseToSacrifice(p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
-	n = min(n, len(candidates))
-	var chosen []ObjectID
-	for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: choosing.ObjectOptions(candidates), Least: n, Most: n}) {
-		chosen = append(chosen, o.Object)
-	}
-	return chosen
-}
-
-// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
-// a replacement may put it elsewhere (614.1a). It isn't destroyed.
-func (g *Game) sacrifice(id ObjectID) model.LeftZone { return g.move(sacrificing(id)) }
-
-// sacrificing returns the move that sacrifices the permanent ([Game.sacrifice]).
-func sacrificing(id ObjectID) zoneMove {
-	return zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}
 }

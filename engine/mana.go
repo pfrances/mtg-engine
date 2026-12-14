@@ -293,7 +293,7 @@ func (g *Game) checkTap(id ObjectID) error {
 	if g.objects.byID[id].tapped {
 		return ErrTapped
 	}
-	if g.isSummoningSick(id) {
+	if g.permanents.isSummoningSick((*permanentsPort)(g), id) {
 		return ErrSummoningSick
 	}
 	return nil

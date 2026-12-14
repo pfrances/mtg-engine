@@ -111,7 +111,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 			ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
-	g.moveAll(g.destroying(ms, destroyed)) // 704.5g, 704.5h
+	g.moveAll(g.permanents.destroying((*permanentsPort)(g), ms, destroyed...)) // 704.5g, 704.5h
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	for _, p := range losing {
 		g.leave(p)

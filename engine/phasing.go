@@ -1,7 +1,5 @@
 package engine
 
-import "slices"
-
 // zonePhasedOut is the zone of a phased-out permanent as far as the game can tell: none. Phased out is a status (110.5), which [Game.IsPhasedOut] and [object.phased] are;
 // the zone is how the engine says that the permanent is treated as though it doesn't exist (702.26b), as [zoneNone] says it of a token being created.
 // The glossary recalls that "Phased-out" was a zone in older versions of the rules. The permanent is still on the battlefield, as the same object, with its counters,
@@ -38,79 +36,8 @@ type phasedOutStatus struct {
 // IsPhasedOut reports whether the permanent is phased out (702.26b, 110.5); false for an object that isn't on the battlefield and for an ID no object has had,
 // and for a phased-out permanent that has ceased to exist, as when its owner left the game (702.26k), which [Game.Object] reads as it last was, phased out.
 func (g *Game) IsPhasedOut(id ObjectID) bool {
-	return g.objects.exists(id) && g.objects.byID[id].Zone == zonePhasedOut
+	return g.phasing.isPhasedOut((*phasingPort)(g), id)
 }
 
-// PhaseOut has the permanents among the objects phase out at once (702.26b); see [Game.phaseOut].
-func (r *resolution) PhaseOut(ids ...ObjectID) { r.g.phaseOut(ids) }
-
-// phaseOut has the permanents phase out (702.26b), all at once, under the control of the player who controls each, and with them, indirectly, what is attached to them,
-// and to what is (702.26g), one that phases out both ways phasing out indirectly (702.26h). Each is removed from combat (506.4). An object that isn't a permanent is left out.
-func (g *Game) phaseOut(ids []ObjectID) {
-	var out []ObjectID
-	for _, id := range ids {
-		if g.objects.permanent(id) != nil && !slices.Contains(out, id) {
-			out = append(out, id)
-		}
-	}
-	if len(out) == 0 {
-		return
-	}
-	for i := 0; i < len(out); i++ {
-		for _, a := range g.objects.battlefield {
-			if g.objects.byID[a].AttachedTo == out[i] && !slices.Contains(out, a) {
-				out = append(out, a)
-			}
-		}
-	}
-	under := make([]PlayerID, len(out)) // read before any phases out, as the controller of each is read from the layers of the battlefield
-	for i, id := range out {
-		under[i] = g.controller(id)
-	}
-	defer g.settling.changingLayers((*settlingPort)(g))()
-	g.objects.phaseOut(out)
-	for i, id := range out {
-		o := &g.objects.byID[id]
-		o.phased = phasedOutStatus{under: under[i], inUntapStepOf: under[i], indirectly: slices.Contains(out, o.AttachedTo)}
-		g.combat.RemoveFromCombat(id)
-	}
-}
-
-// phaseIn has the phased-out permanents phase in (702.26c), all at once, and with them those that phased out indirectly with them (702.26g), still attached.
-// Each takes its place again among the permanents in the order they entered the battlefield, which phasing isn't (702.26d). One that phased out directly while attached
-// to an object that has since left the battlefield phases in unattached (702.26i), without triggering what triggers on a permanent becoming unattached (702.26j).
-func (g *Game) phaseIn(ids []ObjectID) {
-	in := slices.Clone(ids)
-	for i := 0; i < len(in); i++ {
-		for _, a := range g.objects.phasedOut {
-			if o := &g.objects.byID[a]; o.phased.indirectly && o.AttachedTo == in[i] {
-				in = append(in, a)
-			}
-		}
-	}
-	defer g.settling.changingLayers((*settlingPort)(g))()
-	g.objects.phaseIn(in)
-	for _, id := range in {
-		g.objects.byID[id].phased = phasedOutStatus{}
-	}
-	for _, id := range in {
-		if host := g.objects.byID[id].AttachedTo; host != 0 && !g.objects.exists(host) {
-			g.attachment.unattach((*attachmentPort)(g), id)
-		}
-	}
-}
-
-// phaseInUnder has the permanents that phase in during player p's untap step, as it begins (502.1), phase in: those that phased out directly under their control, or that a player
-// who left the game passed on to them (702.26n), with what phased out indirectly with them.
-// The permanents with phasing p controls are not made to phase out at the same time (702.26a): no card of the catalog has phasing.
-func (g *Game) phaseInUnder(p PlayerID) {
-	var in []ObjectID
-	for _, id := range g.objects.phasedOut {
-		if o := &g.objects.byID[id]; o.phased.inUntapStepOf == p && !o.phased.indirectly {
-			in = append(in, id)
-		}
-	}
-	if len(in) > 0 {
-		g.phaseIn(in)
-	}
-}
+// PhaseOut has the permanents among the objects phase out at once (702.26b); see [phasing.phaseOut].
+func (r *resolution) PhaseOut(ids ...ObjectID) { r.g.phasing.phaseOut((*phasingPort)(r.g), ids) }
