@@ -63,6 +63,8 @@ type Game struct {
 	permanents permanents
 	phasing    phasing
 	faces      faces
+	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
+	targeting targeting
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
