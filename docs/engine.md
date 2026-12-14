@@ -30,7 +30,7 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 
 `engine/internal/rules` is no mechanic: it holds what a rule of the game in force is (613.11), which several mechanics apply, so each names it: who holds it, the objects it is about and what it says, and the rules of one kind among the continuous effects in force, which the engine collects. It imports only `model`, `internal/cardtext` and `layers`, whose timestamp order a rule has. `ErrNoSuchPermanent` is there too, as mechanics that can't import each other return it.
 
-`engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters and damage each ask. It holds the replacement effects in force, the battlefield before an event (614.4) and the one process that applies them in the order of 616.1; what collects them from the game's effects is still `engine`'s. It imports only `model`, `internal/cardtext`, `layers` and `choosing`.
+`engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters and damage each ask. It holds the replacement effects in force, the battlefield before an event (614.4) and the one process that applies them in the order of 616.1; what collects them from the game's permanents and effects is `engine`'s until the callers of its collecting switch to the package's (#277). It imports only `model`, `internal/cardtext`, `layers` and `choosing`.
 
 `engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`) and what reads or builds one without the game. It too imports only `model`, and `engine` aliases its types in its public API.
 

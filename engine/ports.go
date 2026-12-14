@@ -34,7 +34,36 @@ func (g *rulesPort) Object(id ObjectID) model.Object { return (*Game)(g).objectO
 type replacementPort Game
 
 func (g *replacementPort) Before() *replacement.Before { return (*Game)(g).beforeEvent() }
+func (g *replacementPort) Kept() *replacement.Before   { return g.batch.readBefore() }
+func (g *replacementPort) Keep(b *replacement.Before)  { g.batch.keepBefore(b) }
+func (g *replacementPort) Battlefield() []ObjectID     { return g.objects.battlefield }
+
+func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
+	return g.continuousEffects.appendReplacements(rs)
+}
+
 func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *replacementPort) State(id ObjectID) layers.ObjectState {
+	return g.objects.byID[id].ObjectState
+}
+func (g *replacementPort) Owner(id ObjectID) PlayerID   { return g.objects.owner(id) }
+func (g *replacementPort) IsCommander(id ObjectID) bool { return g.objects.isCommander(id) }
+func (g *replacementPort) CastReplacements(id ObjectID) []replacement.Of[model.ProposedMove] {
+	return g.objects.byID[id].replacements
+}
+
+func (g *replacementPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
+	return (*Game)(g).characteristicsIn(id, st)
+}
+
+func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
+	return g.layers.Copiable((*layerInput)(g), id, form).WatchesItself
+}
+
+func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
+	return (*Game)(g).copiedFace(as)
+}
+
 func (g *replacementPort) WatchesItself(id ObjectID) bool {
 	return g.layers.Copiable((*layerInput)(g), id, g.objects.byID[id].Form).WatchesItself
 }
