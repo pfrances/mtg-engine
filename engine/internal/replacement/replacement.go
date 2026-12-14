@@ -113,11 +113,9 @@ func AppendInForce[E model.Proposed](rs []Of[E], before *Before, affected model.
 
 // collecting is what collecting the replacement effects that may apply to an event asks of the game.
 type collecting interface {
-	Before() *Before // the battlefield as it was before the event (614.4)
+	eventReading
 	Zone(id model.ObjectID) model.Zone
 	WatchesItself(id model.ObjectID) bool // whether its face has a replacement effect that watches its own events
-	Characteristics(id model.ObjectID) layers.Characteristics
-	Controller(id model.ObjectID) model.PlayerID
 }
 
 // For returns the replacement effects that may apply to an event of type E other than a zone change, in the order the one who chooses is offered them (616.1e):
@@ -129,7 +127,7 @@ type collecting interface {
 // nor those of the permanents entering with it, which didn't exist before the event.
 func For[E model.Proposed](g collecting, e E) []Of[E] {
 	affected, player := e.Affected()
-	before := g.Before()
+	before := BeforeEvent(g)
 	var rs []Of[E]
 	switch {
 	case affected == 0:

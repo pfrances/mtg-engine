@@ -75,7 +75,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.objects.byID[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
 	}
 	ceasing := g.tokensOffBattlefield()
-	auras, unattached := g.illegalAttachments()
+	auras, unattached := g.attachment.illegalAttachments((*attachmentPort)(g))
 	var losing []PlayerID
 	for p := range g.players.Count() {
 		if g.players.HasLeft(p) {
@@ -99,7 +99,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.removeObject(id) // 704.5d
 	}
 	for _, id := range unattached {
-		g.unattach(id) // 704.5n, 702.103f
+		g.attachment.unattach((*attachmentPort)(g), id) // 704.5n, 702.103f
 	}
 	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
 	var ms []zoneMove

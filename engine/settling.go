@@ -163,7 +163,7 @@ func (s *settling) isUnsettled() bool { return s.unsettled }
 
 // layersChanged starts a new generation of the game: something [layers.Layers.BattlefieldLayers] reads has changed, and its table and its summary must be computed again.
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([Game.putObject], [Game.takeOut]),
-// in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([Game.unattach]),
+// in its state, tapped or attached ([Game.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([attachment.unattach]),
 // a continuous effect created or ended, a player leaving the game,
 // whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([turn.Turn.BeginStep]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.

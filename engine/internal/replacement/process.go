@@ -26,18 +26,11 @@ type reading interface {
 	Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID) model.Replacing
 }
 
-// choices is how players make the choices of a replacement.
-type choices interface {
-	asking
-	// MayApply has the controller of an optional replacement effect, you, choose whether to do what may does.
-	MayApply(affected model.ObjectID, you model.PlayerID, may model.Action) bool
-}
-
 // replacing is what replacing an event asks of the game.
 type replacing interface {
 	seats
 	reading
-	choices
+	asking
 	Shields
 	Controller(id model.ObjectID) model.PlayerID
 	HasEffect(id cardtext.EffectID) bool // whether the resolution's effect hasn't ended
@@ -172,7 +165,7 @@ func (r *Process[E]) choose(g replacing) {
 	if r.optional {
 		i := r.among[0]
 		r.optional = false
-		if !r.ended(g, i) && g.MayApply(affected, r.Effects[i].You, r.Effects[i].Replacement.May) {
+		if !r.ended(g, i) && MayApply(g, affected, r.Effects[i].You, r.Effects[i].Replacement.May) {
 			r.modify(g, i)
 		}
 		return
@@ -193,7 +186,7 @@ func (r *Process[E]) ended(g replacing, i int) bool {
 
 // chooseEffect has the player who chooses for the event (616.1) choose which of the replacement effects, by index, to apply next, and returns the index chosen.
 // Each option is the text of an effect, with its source; the choice is about the affected object, 0 for none.
-func chooseEffect[E model.Proposed](g choices, chooser model.PlayerID, affected model.ObjectID, rs []Of[E], among []int) int {
+func chooseEffect[E model.Proposed](g asking, chooser model.PlayerID, affected model.ObjectID, rs []Of[E], among []int) int {
 	options := make([]choosing.Option, len(among))
 	for k, i := range among {
 		options[k] = choosing.Option{Kind: choosing.OptionKindText, Object: rs[i].Source, Number: k, Text: rs[i].Replacement.Text}

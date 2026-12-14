@@ -14,7 +14,7 @@ type effect struct {
 	// rules are its modifications of the rules of the game (613.11), each with its own scope. They apply in no layer, so an effect that removes abilities doesn't end them:
 	// the pipeline reads those about casting (601.3), and the declaration of blockers those about blocking (509.1b).
 	rules []model.ScopedRulesMod
-	// replacements are its replacement and prevention effects (614.1, 615.1), each with the objects whose events it watches: [Game.beforeEvent] collects them with the static abilities'.
+	// replacements are its replacement and prevention effects (614.1, 615.1), each with the objects whose events it watches: [replacement.BeforeEvent] collects them with the static abilities'.
 	replacements []model.ScopedReplacement
 	// shield is what is left of its shield (615.7), the one place it is kept: the damage its one replacement effect, a prevention effect, may still prevent
 	// ([model.PreventTheNext]), which preventing reduces until it ends the effect ([continuousEffects.reduceShield]). 0 for an effect that is no shield.

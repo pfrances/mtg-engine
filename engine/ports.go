@@ -35,10 +35,9 @@ func (g *rulesPort) Object(id ObjectID) model.Object { return (*Game)(g).objectO
 // replacementPort is the game as the replacement of an event asks it.
 type replacementPort Game
 
-func (g *replacementPort) Before() *replacement.Before { return (*Game)(g).beforeEvent() }
-func (g *replacementPort) Kept() *replacement.Before   { return g.batch.readBefore() }
-func (g *replacementPort) Keep(b *replacement.Before)  { g.batch.keepBefore(b) }
-func (g *replacementPort) Battlefield() []ObjectID     { return g.objects.battlefield }
+func (g *replacementPort) Kept() *replacement.Before  { return g.batch.readBefore() }
+func (g *replacementPort) Keep(b *replacement.Before) { g.batch.keepBefore(b) }
+func (g *replacementPort) Battlefield() []ObjectID    { return g.objects.battlefield }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
 	return g.effects.appendReplacements(rs)
@@ -87,9 +86,6 @@ func (g *replacementPort) Replacing(source ObjectID, you PlayerID, affected Obje
 }
 
 func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
-func (g *replacementPort) MayApply(affected ObjectID, you PlayerID, may model.Action) bool {
-	return (*Game)(g).mayApply(affected, you, may)
-}
 
 func (g *replacementPort) HasEffect(id cardtext.EffectID) bool {
 	_, ok := g.effects.effectIndex(id)
@@ -362,9 +358,11 @@ type batchPort Game
 
 func (g *batchPort) Unwinding() bool                       { return g.driver.stopping }
 func (g *batchPort) CollectTriggered(events []model.Event) { (*Game)(g).collectTriggered(events) }
-func (g *batchPort) UnattachFrom(hosts []ObjectID)         { (*Game)(g).unattachFrom(hosts) }
-func (g *batchPort) Unsettled() bool                       { return g.settling.isUnsettled() }
-func (g *batchPort) Settle()                               { g.settling.settle((*settlingPort)(g)) }
+func (g *batchPort) UnattachFrom(hosts []ObjectID) {
+	g.attachment.unattachFrom((*attachmentPort)(g), hosts)
+}
+func (g *batchPort) Unsettled() bool { return g.settling.isUnsettled() }
+func (g *batchPort) Settle()         { g.settling.settle((*settlingPort)(g)) }
 
 // settlingPort is the game as settling asks it.
 type settlingPort Game
@@ -531,7 +529,9 @@ func (g *attachmentPort) Matcher(source ObjectID, you PlayerID) enchantMatcher {
 func (g *attachmentPort) ChangingLayers() func() {
 	return g.settling.changingLayers((*settlingPort)(g))
 }
-func (g *attachmentPort) Before() *replacement.Before    { return (*Game)(g).beforeEvent() }
+func (g *attachmentPort) Before() *replacement.Before {
+	return replacement.BeforeEvent((*replacementPort)(g))
+}
 func (g *attachmentPort) Choose(c Choice) []Option       { return (*Game)(g).choose(c) }
 func (g *attachmentPort) Move(m zoneMove) model.LeftZone { return (*Game)(g).move(m) }
 
@@ -687,7 +687,7 @@ func (g *phasingPort) PhaseOut(id ObjectID)                     { g.objects.phas
 func (g *phasingPort) PhaseIn(id ObjectID)                      { g.objects.phaseIn([]ObjectID{id}) }
 func (g *phasingPort) SetPhased(id ObjectID, s phasedOutStatus) { g.objects.setPhased(id, s) }
 func (g *phasingPort) RemoveFromCombat(id ObjectID)             { g.combat.RemoveFromCombat(id) }
-func (g *phasingPort) Unattach(id ObjectID)                     { (*Game)(g).unattach(id) }
+func (g *phasingPort) Unattach(id ObjectID)                     { g.attachment.unattach((*attachmentPort)(g), id) }
 func (g *phasingPort) BeginSimultaneous()                       { g.batch.begin() }
 func (g *phasingPort) LayersChanged()                           { g.settling.layersChanged((*settlingPort)(g)) }
 func (g *phasingPort) EndSimultaneous()                         { g.batch.end((*batchPort)(g)) }

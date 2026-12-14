@@ -72,7 +72,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		return false
 	}
 	if v.table == nil {
-		return v.g.canBeAttached(attachment, to)
+		return v.g.attachment.canBeAttached((*attachmentPort)(v.g), attachment, to)
 	}
 	rows := func(id ObjectID) *layers.Row {
 		if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
@@ -89,7 +89,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layerInput)(v.g), attachment), Characteristics: &c}
 	}
 	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table}
-	return as.canBeAttachedAs(a.Characteristics, on.Characteristics.Types, to)
+	return v.g.attachment.canBeAttachedAs((*attachmentView)(as), a.Characteristics, on.Characteristics.Types, to)
 }
 
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
@@ -385,7 +385,7 @@ func (r *resolution) Goad(ids ...ObjectID) {
 
 func (r *resolution) Attach(attachment, to ObjectID) bool {
 	moved := false
-	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = r.g.attach(id, to) })
+	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = r.g.attachment.attach((*attachmentPort)(r.g), id, to) })
 	return moved
 }
 
@@ -465,7 +465,7 @@ func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.Left
 
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // ([eventBatch.close]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
-// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [Game.replacements]):
+// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForMove]):
 // the engine reads a permanent as it would exist for its own replacement effects alone, which an effect of a type, Liliana, Death's Majesty's, neither adds nor removes.
 func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID) []model.LeftZone {
 	r.g.batch.begin()

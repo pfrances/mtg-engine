@@ -52,7 +52,7 @@ type eventBatch struct {
 	// which simultaneousDepth counts the nesting of (see [eventBatch.begin]); empty between batches.
 	events            []model.Event
 	simultaneousDepth int
-	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([Game.beforeEvent]); nil before any.
+	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([replacement.BeforeEvent]); nil before any.
 	before *replacement.Before
 	// leftHosts are the permanents that left the battlefield in the batch, from which what is attached becomes unattached as the batch closes (701.3d).
 	leftHosts []ObjectID
