@@ -254,6 +254,35 @@ func (t *objectTable) setEnteredTurn(id ObjectID, turn int) { t.byID[id].entered
 // markDeathtouched marks the permanent as dealt damage by a source with deathtouch (702.2b).
 func (t *objectTable) markDeathtouched(id ObjectID) { t.byID[id].deathtouched = true }
 
+// setController notes the player the object's last known information gives as its controller (608.2h).
+func (t *objectTable) setController(id ObjectID, p PlayerID) { t.byID[id].Controller = p }
+
+// setTapped taps or untaps the permanent (701.26a).
+func (t *objectTable) setTapped(id ObjectID, tapped bool) { t.byID[id].tapped = tapped }
+
+// keepLastKnownOf keeps the characteristics as the object's last known information (608.2h).
+func (t *objectTable) keepLastKnownOf(id ObjectID, c layers.Characteristics) {
+	t.byID[id].LastKnown = t.keepLastKnown(c)
+}
+
+// isToken reports whether the object is a token (111.1).
+func (t *objectTable) isToken(id ObjectID) bool { return t.cards[t.byID[id].card].token }
+
+// isCopy reports whether the object is a copy of a card (707.12).
+func (t *objectTable) isCopy(id ObjectID) bool { return t.cards[t.byID[id].card].copy }
+
+// markToken notes that the card is a token's (111.1).
+func (t *objectTable) markToken(c CardID) { t.cards[c].token = true }
+
+// markCopy notes that the card is a copy of a card (707.12).
+func (t *objectTable) markCopy(c CardID) { t.cards[c].copy = true }
+
+// becomeToken has the object, a copy of a card, be a token (608.3f).
+func (t *objectTable) becomeToken(id ObjectID) {
+	c := &t.cards[t.byID[id].card]
+	c.copy, c.token = false, true
+}
+
 // zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [listedByOwner]), the owner's.
 func (t *objectTable) zoneList(z zone, owner PlayerID) *[]ObjectID {
 	own := &t.byOwner[owner]
