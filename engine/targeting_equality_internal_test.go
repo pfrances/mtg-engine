@@ -156,9 +156,15 @@ func mustTargetingObjects(g *Game) targetingObjects {
 	o.memorial = PutOntoBattlefield(g, o.p, "Kavaron, Memorial World")
 	PutCounters(g, o.memorial, CounterKindCharge, 12)
 	PutOntoBattlefield(g, o.p, "Island")
+	// No card of the catalog has a target that depends on X, nor a back face with an additional cost.
+	sought := model.ObjectFilter{Where: func(v model.View, _ model.Object) bool { return v.X() > 0 }}
+	nothing := func(model.Ctx, []model.ObjectID) {}
 	o.tapper = PutCardOntoBattlefield(g, o.p, model.Permanent(model.CopiableValues{Name: "Test Tapper", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{model.ActivatedAbility{
 		Cost:   model.Cost{TapUntapped: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
 		Effect: model.Do(func(model.Ctx) {}),
+	}, model.ActivatedAbility{
+		Cost:   model.Cost{Tap: true},
+		Effect: model.On(model.TargetPermanent(sought), nothing),
 	}}}))
 	PutInGraveyard(g, o.p, "Grizzly Bears")
 	PutInGraveyard(g, o.q, "Hill Giant")
@@ -191,9 +197,6 @@ func mustTargetingObjects(g *Game) targetingObjects {
 
 	o.hand = PutInHand(g, o.p, "Brokers Confluence", "Archmage's Charm", "Control Magic", "Frost Breath", "Diplomatic Relations", "Stroke of Genius", "Grizzly Bears",
 		"Bonecrusher Giant", "Embrace Oblivion", "Close Encounter", "Diabolic Edict", "Path to Exile")
-	// No card of the catalog has a target that depends on X, nor a back face with an additional cost.
-	sought := model.ObjectFilter{Where: func(v model.View, _ model.Object) bool { return v.X() > 0 }}
-	nothing := func(model.Ctx, []model.ObjectID) {}
 	o.hand = append(o.hand,
 		PutCardInHand(g, o.p, model.Instant(model.CopiableValues{Name: "Test Seek", Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetPermanent(sought), nothing)}}})),
 		PutCardInHand(g, o.p, model.ModalDFC(model.Permanent(model.CopiableValues{Name: "Test Front", Types: model.NewTypeSet(model.CardTypeArtifact)}),
@@ -209,23 +212,24 @@ func mustSayBothWays(t *testing.T, s state) {
 	g := mustClone(t, s).game
 	o := mustTargetingObjects(g)
 	for what, holds := range map[string]bool{
-		"hexproof against an opponent":      !g.canBeTargetedBy(o.scout, o.green, o.p),
-		"hexproof for its controller":       g.canBeTargetedBy(o.own, o.green, o.p),
-		"shroud":                            !g.canBeTargetedBy(o.swallower, o.green, o.q),
-		"hexproof from red":                 !g.canBeTargetedBy(o.warded, o.red, o.p),
-		"hexproof from red against green":   g.canBeTargetedBy(o.warded, o.green, o.p),
-		"a player with shroud":              !g.playerCanBeTargetedBy(o.q, o.q),
-		"a player with hexproof":            !g.playerCanBeTargetedBy(o.p, o.q),
-		"a player with hexproof, their own": g.playerCanBeTargetedBy(o.p, o.p),
-		"targets on the stack":              len(g.Targets(o.charm)) == 1,
-		"modes on the stack":                len(g.Modes(o.confluence)) == 3,
-		"modes of a triggered ability":      slices.Equal(g.Modes(o.fall), []int{1}),
-		"what can be sacrificed":            len(g.ActivationOptions(o.p, o.memorial, len(g.characteristics(o.memorial).Abilities)-1, CastChoices{}).Paid) > 0,
-		"what can be tapped":                len(g.ActivationOptions(o.p, o.tapper, 0, CastChoices{}).Paid) > 0,
-		"what can be chosen for a spell":    len(g.CastOptions(o.p, o.hand[1], CastChoices{}).Modes) > 1,
-		"what can be named for a spell":     len(g.CastOptions(o.p, o.hand[8], CastChoices{}).Paid) > 0,
-		"targets that depend on X":          len(g.CastOptions(o.p, o.hand[12], CastChoices{X: 2}).Modes) == 1 && len(g.CastOptions(o.p, o.hand[12], CastChoices{}).Modes) == 0,
-		"what can be named for a back face": len(g.CastOptions(o.p, o.hand[13], CastChoices{Way: CastWay{Form: model.FormBackFace}}).Paid) > 0,
+		"hexproof against an opponent":          !g.canBeTargetedBy(o.scout, o.green, o.p),
+		"hexproof for its controller":           g.canBeTargetedBy(o.own, o.green, o.p),
+		"shroud":                                !g.canBeTargetedBy(o.swallower, o.green, o.q),
+		"hexproof from red":                     !g.canBeTargetedBy(o.warded, o.red, o.p),
+		"hexproof from red against green":       g.canBeTargetedBy(o.warded, o.green, o.p),
+		"a player with shroud":                  !g.playerCanBeTargetedBy(o.q, o.q),
+		"a player with hexproof":                !g.playerCanBeTargetedBy(o.p, o.q),
+		"a player with hexproof, their own":     g.playerCanBeTargetedBy(o.p, o.p),
+		"targets on the stack":                  len(g.Targets(o.charm)) == 1,
+		"modes on the stack":                    len(g.Modes(o.confluence)) == 3,
+		"modes of a triggered ability":          slices.Equal(g.Modes(o.fall), []int{1}),
+		"what can be sacrificed":                len(g.ActivationOptions(o.p, o.memorial, len(g.characteristics(o.memorial).Abilities)-1, CastChoices{}).Paid) > 0,
+		"what can be tapped":                    len(g.ActivationOptions(o.p, o.tapper, 0, CastChoices{}).Paid) > 0,
+		"an ability's targets that depend on X": len(g.ActivationOptions(o.p, o.tapper, 1, CastChoices{X: 1}).Modes) == 1 && len(g.ActivationOptions(o.p, o.tapper, 1, CastChoices{}).Modes) == 0,
+		"what can be chosen for a spell":        len(g.CastOptions(o.p, o.hand[1], CastChoices{}).Modes) > 1,
+		"what can be named for a spell":         len(g.CastOptions(o.p, o.hand[8], CastChoices{}).Paid) > 0,
+		"targets that depend on X":              len(g.CastOptions(o.p, o.hand[12], CastChoices{X: 2}).Modes) == 1 && len(g.CastOptions(o.p, o.hand[12], CastChoices{}).Modes) == 0,
+		"what can be named for a back face":     len(g.CastOptions(o.p, o.hand[13], CastChoices{Way: CastWay{Form: model.FormBackFace}}).Paid) > 0,
 	} {
 		if !holds {
 			t.Errorf("%s: the objects don't show %s", s.name, what)
@@ -351,6 +355,7 @@ func (code targetingCode) calls(g *Game) []call {
 			{"modes unordered", CastChoices{Modes: []int{1, 0, 0}}},
 			{"a mode thrice", CastChoices{Modes: []int{0, 0, 0}}},
 			{"of two instances", CastChoices{Targets: [][]Target{{TargetObject(o.bears)}, {TargetObject(o.warded)}}}},
+			{"with X", CastChoices{X: 2, Targets: [][]Target{{TargetObject(o.bears)}}}},
 		} {
 			calls = append(calls,
 				call{name: fmt.Sprint("announce ", tc.name, " of ", g.Name(id)), do: func(c *Game) any {
