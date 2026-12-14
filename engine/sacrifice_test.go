@@ -172,3 +172,37 @@ func TestRule701_21a_ASacrificedPermanentGoesWhereItReallyGoes(t *testing.T) {
 		t.Errorf("sacrificed[0].Became = %d, want the card in exile, %d", got.Became, exiled)
 	}
 }
+
+// TestASacrificeIsAskedAboutTheAbilityThatResolves checks that the choice of what to sacrifice names the ability that resolves ([engine.Choice.Object]),
+// not the permanent whose ability it is (#277).
+func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.ObjectID
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionSacrifice {
+			asked = append(asked, c.Object)
+		}
+		return nil
+	}})
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	altar := mustCastDef(t, g, model.Permanent(model.CopiableValues{
+		Name: "Test Altar", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: model.Do(func(ctx model.Ctx) {
+				ctx.SacrificeChosen(1, model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}, ctx.You())
+			})},
+		},
+	}))
+	if err := g.ActivateAbility(0, altar, 0, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Altar, 0) returned unexpected error: %v", err)
+	}
+	ability := lastIn(g.Stack())
+
+	passAll(g)
+
+	if want := []engine.ObjectID{ability}; !slices.Equal(asked, want) {
+		t.Errorf("objects of the choices to sacrifice = %v, want %v, the ability of Test Altar, %d", asked, want, altar)
+	}
+}

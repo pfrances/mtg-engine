@@ -341,3 +341,29 @@ func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerCont
 		t.Errorf("Hand(0) holds %d cards, want %d: they don't control Curiosity Crafter", got, opponent)
 	}
 }
+
+// TestRule514_1_TheCardsDiscardedAreDiscardedAtOnce checks 514.1, 603.2c: the two cards player 1 discards down to seven are discarded as one action,
+// so that an ability that triggers when one or more cards are discarded triggers once.
+func TestRule514_1_TheCardsDiscardedAreDiscardedAtOnce(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
+	discarded := model.OncePer(func(_ model.View, e model.LeftZone) (struct{}, bool) {
+		return struct{}{}, e.From == model.ZoneHand && e.To == model.ZoneGraveyard
+	})
+	engine.PutCardOntoBattlefield(g, activePlayer, model.Permanent(model.CopiableValues{
+		Name: "Test Waste Watcher", Types: engine.NewTypeSet(engine.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Whenever(discarded, gainLife(1))},
+	}))
+	life := g.Life(activePlayer)
+
+	endTurn(t, g)
+
+	if got := len(g.Graveyard(activePlayer)); got != 2 {
+		t.Fatalf("len(Graveyard(1)) = %d, want the 2 cards discarded", got)
+	}
+	if got := g.Life(activePlayer) - life; got != 1 {
+		t.Errorf("life player 1 gained = %d, want 1: the ability triggers once for both cards", got)
+	}
+}
