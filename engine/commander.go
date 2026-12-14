@@ -119,14 +119,14 @@ func (g *Game) CommandZone(p PlayerID) []ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.objects.byOwner[p].commandZone)
+	return slices.Clone(g.objects.CommandZone(p))
 }
 
 // Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
 func (g *Game) Commanders(p PlayerID) []CardID {
 	var commanders []CardID
-	for c, cd := range g.objects.cards {
-		if cd.commander && cd.owner == p {
+	for c, cd := range g.objects.Cards() {
+		if cd.IsCommander() && cd.Owner() == p {
 			commanders = append(commanders, CardID(c))
 		}
 	}
@@ -153,7 +153,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
 	}
-	if !g.objects.inZone(id, zoneCommand, p) || !g.objects.isCommander(id) || g.objects.owner(id) != p { // 903.8: a commander they own
+	if !g.objects.InZone(id, zoneCommand, p) || !g.objects.IsCommander(id) || g.objects.Owner(id) != p { // 903.8: a commander they own
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNotInCommandZone)
 	}
 	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
@@ -164,16 +164,16 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 func (g *Game) commandersToReturn() []ObjectID {
 	var commanders []ObjectID
 	for _, p := range g.players.InAPNAPOrder(g.turn.Active()) {
-		for _, id := range slices.Concat(g.objects.byOwner[p].graveyard, g.objects.exile) {
-			o := &g.objects.byID[id]
-			if !g.objects.isCommander(id) || g.objects.owner(id) != p || o.stayedOutOfCommandZone {
+		for _, id := range slices.Concat(g.objects.Graveyard(p), g.objects.Exiled()) {
+			o := g.objects.Object(id)
+			if !g.objects.IsCommander(id) || g.objects.Owner(id) != p || o.StayedOutOfCommandZone() {
 				continue
 			}
 			returns := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
 			if len(g.chosen(returns)) > 0 {
 				commanders = append(commanders, id)
 			} else {
-				o.stayedOutOfCommandZone = true
+				g.objects.SetStayedOutOfCommandZone(id, true)
 			}
 		}
 	}

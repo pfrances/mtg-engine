@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -34,8 +36,8 @@ type pendingTrigger struct {
 	TriggeredAbility
 
 	controller PlayerID
-	// ability is what it is on the stack: its source's triggered ability, or [noAbility].
-	ability onStack
+	// ability is what it is on the stack: its source's triggered ability, or [cardtext.NoAbility].
+	ability objects.OnStack
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
@@ -107,7 +109,7 @@ type delayedTriggeredAbility struct {
 	ability    model.TriggeredAbility
 }
 
-// pending returns what the delayed triggered ability is as it triggers: an ability of no object ([noAbility]), controlled by the player who controlled what created it.
+// pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.
 func (d delayedTriggeredAbility) pending() pendingTrigger {
-	return pendingTrigger{Source: d.source, Ability: noAbilityIndex, controller: d.controller, ability: noAbility{}}
+	return pendingTrigger{Source: d.source, Ability: noAbilityIndex, controller: d.controller, ability: cardtext.NoAbility{}}
 }

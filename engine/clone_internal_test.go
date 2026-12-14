@@ -13,6 +13,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -40,25 +41,25 @@ func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
 	}
 	g.batch.begin()
 	for _, id := range g.Permanents(1)[:3] {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
+		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	g.move(zoneMove{id: hosts[0], enters: layers.ObjectState{Zone: zoneGraveyard}})
-	clone.move(zoneMove{id: hosts[1], enters: layers.ObjectState{Zone: zoneGraveyard}})
+	g.move(objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	clone.move(objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	g.batch.end((*batchPort)(g))
 	clone.batch.end((*batchPort)(clone))
 
-	if got := g.objects.byID[auras[0]].AttachedTo; got != 0 {
+	if got := g.objects.Object(auras[0]).AttachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := g.objects.byID[auras[1]].AttachedTo; got != hosts[1] {
+	if got := g.objects.Object(auras[1]).AttachedTo; got != hosts[1] {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left in the clone is attached to %d, want %d: the clone's host leaving was seen by the original", got, hosts[1])
 	}
-	if got := clone.objects.byID[auras[1]].AttachedTo; got != 0 {
+	if got := clone.objects.Object(auras[1]).AttachedTo; got != 0 {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
 	}
-	if got := clone.objects.byID[auras[0]].AttachedTo; got != hosts[0] {
+	if got := clone.objects.Object(auras[0]).AttachedTo; got != hosts[0] {
 		t.Errorf("in the clone, Control Magic on the Grizzly Bears that left in the original is attached to %d, want %d: the original's host leaving was seen by the clone", got, hosts[0])
 	}
 }
@@ -190,7 +191,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 			t.Fatalf("CastSpell(0, %s, %+v) returned unexpected error: %v", name, choices, err)
 		}
 		compare(name + " on the stack")
-		for len(g.objects.stack) > 0 {
+		for len(g.objects.Stack()) > 0 {
 			g.PassPriority()
 		}
 		compare(name + " resolved")
@@ -293,26 +294,26 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	// The game's derived data, from the layers.
 	"layers.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([layers.Layers])",
 	// The cards' data, and what their abilities and resolutions made of it.
-	"engine.card.entry":                      "the card's entry in the catalog, or the one a token was created with, which nothing changes",
-	"layers.Object.Entry":                    "the entry of the object's card, as engine.card.entry",
+	"objects.Card.entry":                     "the card's entry in the catalog, or the one a token was created with, which nothing changes",
+	"layers.Object.Entry":                    "the entry of the object's card, as objects.Card.entry",
 	"layers.ObjectState.Becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
 	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([Game.copiedFace])",
-	"engine.object.ability":                  "what an ability on the stack is, read-only ([object])",
+	"objects.Object.ability":                 "what an ability on the stack is, read-only ([objects.Object])",
 	"engine.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
 	"engine.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",
-	"engine.object.triggering":               "what the triggering determined, as it triggered",
+	"objects.Object.triggering":              "what the triggering determined, as it triggered",
 	"engine.TriggeredAbility.triggering":     "what the triggering determined, as it triggered",
-	"engine.castRecord.modes":                "chosen as the spell was cast, read-only then ([castRecord])",
-	"engine.castRecord.targets":              "chosen as the spell was cast, read-only then ([castRecord])",
-	"engine.castRecord.paid":                 "chosen as the spell was cast, read-only then ([castRecord])",
-	"engine.castRecord.replacements":         "of the permission the spell was cast through, read-only then ([castRecord])",
+	"objects.CastRecord.Modes":               "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Targets":             "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Paid":                "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Replacements":        "of the permission the spell was cast through, read-only then ([objects.CastRecord])",
 	"engine.spellCast.spell":                 "what the spell was as it became cast",
 	"layers.Effect.Objects":                  "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"layers.Effect.Parts":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	"engine.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
 	// What changes replaces.
-	"layers.Object.LastKnown":     "nothing changes it once it is taken ([object])",
+	"layers.Object.LastKnown":     "nothing changes it once it is taken ([objects.Object])",
 	"layers.Object.KeywordStamps": "a change replaces the slice ([Game.Clone])",
 	"model.Counters.s":            "a change returns a new value ([model.Counters])",
 }

@@ -3,19 +3,20 @@ package engine
 import (
 	"testing"
 
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
 // TestZonePhasedOutIsInNoZoneSet checks that no [model.ZoneSet] can hold [zonePhasedOut], which is what keeps a phased-out permanent out of every reader of a set of zones,
-// such as the zones an ability functions in (113.6): a wider ZoneSet must exclude it some other way. It checks that the game lists it once for all players, as [objectTable.zoneList] does.
+// such as the zones an ability functions in (113.6): a wider ZoneSet must exclude it some other way. It checks that the game lists it once for all players, as [objects.Table.Listed] does.
 func TestZonePhasedOutIsInNoZoneSet(t *testing.T) {
 	t.Parallel()
 
 	if s := model.NewZoneSet(zonePhasedOut); s != 0 || model.EveryZone.Has(zonePhasedOut) {
 		t.Errorf("NewZoneSet(zonePhasedOut) = %b, EveryZone.Has(zonePhasedOut) = %t, want no set to hold it", s, model.EveryZone.Has(zonePhasedOut))
 	}
-	if listedByOwner(zonePhasedOut) {
-		t.Errorf("listedByOwner(zonePhasedOut) = true, want false: the phased-out permanents are one list, g.objects.phasedOut")
+	if objects.ListedByOwner(zonePhasedOut) {
+		t.Errorf("ListedByOwner(zonePhasedOut) = true, want false: the phased-out permanents are one list, g.objects.PhasedOut()")
 	}
 }
 

@@ -287,13 +287,12 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 		if id == 0 {
 			id = g.putCard(g.newCard(def, p, true), zoneCommand, p)
 		}
-		o := &g.objects.byID[id]
-		cd := &g.objects.cards[o.card]
-		cd.commander, cd.commandZoneCasts = true, c.Casts
-		o.stayedOutOfCommandZone = o.Zone == zoneGraveyard || o.Zone == zoneExile
+		o := g.objects.Object(id)
+		g.objects.SetCommander(id, c.Casts)
+		g.objects.SetStayedOutOfCommandZone(id, o.Zone == zoneGraveyard || o.Zone == zoneExile)
 		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
 			if n > 0 { // a game notes only a commander that dealt the player damage
-				g.players.AddCommanderDamage(q, o.card, n)
+				g.players.AddCommanderDamage(q, o.Card(), n)
 			}
 		}
 	}
@@ -304,8 +303,8 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 // It returns an error for two, as a commander is one card (903.3).
 func listedObject(g *Game, p PlayerID, def *cardtext.Entry) (ObjectID, error) {
 	var found ObjectID
-	for id := range ObjectID(len(g.objects.byID)) { // object 0 is of no card, whose entry is none
-		if c := &g.objects.cards[g.objects.byID[id].card]; c.entry != def || c.owner != p || c.token {
+	for id := range g.objects.IDs() { // object 0 is of no card, whose entry is none
+		if c := g.objects.Card(g.objects.Object(id).Card()); c.Entry() != def || c.Owner() != p || c.IsToken() {
 			continue
 		}
 		if found != 0 {
@@ -324,7 +323,9 @@ func putPermanent(g *Game, perm Permanent) error {
 		return fmt.Errorf("card %s: %w", perm.Card, ErrUnknownCard)
 	}
 	c := g.newCard(def, perm.Owner, false)
-	g.objects.cards[c].token = perm.Token
+	if perm.Token {
+		g.objects.MarkToken(c)
+	}
 	face := model.FormNormal
 	if perm.BackFaceUp {
 		face = model.FormBackFace
@@ -332,7 +333,7 @@ func putPermanent(g *Game, perm Permanent) error {
 			return errors.New("its back face is up, and it has none (712.1)")
 		}
 	}
-	if t := layers.FaceIn(g.objects.cards[c].entry, face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
 	id := g.putCard(c, zoneBattlefield, perm.EnteredUnder)
@@ -342,9 +343,9 @@ func putPermanent(g *Game, perm Permanent) error {
 	for kind, n := range perm.Counters.All() {
 		g.counters.addCounters((*countersPort)(g), id, kind, n)
 	}
-	o := &g.objects.byID[id]
-	o.tapped, o.damage = perm.Tapped, perm.Damage
-	o.AttachedTo = perm.AttachedTo // its timestamp, after its host's, is that of its attachment (613.7e)
+	g.objects.SetTapped(id, perm.Tapped)
+	g.objects.MarkDamage(id, perm.Damage)
+	g.objects.SetAttachedTo(id, perm.AttachedTo) // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
 }
 
@@ -364,9 +365,9 @@ func noteSummoningSickness(g *Game, s Start) error {
 		case !perm.SummoningSick && o.Controller != s.Active && s.Turn == 1:
 			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, perm.Card, o.Controller)
 		}
-		g.objects.byID[id].enteredTurn = 0
+		g.objects.SetEnteredTurn(id, 0)
 		if perm.SummoningSick {
-			g.objects.byID[id].enteredTurn = s.Turn
+			g.objects.SetEnteredTurn(id, s.Turn)
 		}
 	}
 	return nil
@@ -399,7 +400,7 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 // at turn 1 the one before is 0, which no player who has had no turn controls a permanent since.
 func beginNextTurn(g *Game) {
 	next := g.players.NextInGame(g.turn.Active())
-	g.objects.enteredATurnEarlier(g.turn.Number(), next, g.controller)
+	g.objects.EnteredATurnEarlier(g.turn.Number(), next, g.controller)
 	g.turn.StepBack()
 	g.turn.BeginStep((*turnPort)(g), StepCleanup+1)
 }

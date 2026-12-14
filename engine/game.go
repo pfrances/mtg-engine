@@ -12,6 +12,7 @@ import (
 
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/turn"
 	"mtg-engine/internal/cardtext"
@@ -41,7 +42,7 @@ type Game struct {
 	turn    turn.Turn
 	over    bool
 	winner  PlayerID // meaningful only once over; -1 for a draw
-	objects objectTable
+	objects objects.Table
 	// batch is what happens at once (603.2), and settling what settles as it closes.
 	batch    eventBatch
 	settling settling
@@ -167,7 +168,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		format:  cfg.Format,
 		players: players.New(n),
 		turn:    turn.New(),
-		objects: newObjectTable(n),
+		objects: objects.NewTable(n),
 		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
 		pcg:     pcg,
@@ -205,7 +206,7 @@ func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
 
 // Clone returns a copy of the game that shares with it the catalog, which never changes, and the chooser, and otherwise only memory neither game changes in place once it is made:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
-// That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([stamped]),
+// That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([objects.Table.StampCounters]),
 // which a change replaces, the choice waited for, the battlefield before the batch of events being recorded, the table the layers deduced, and the game the journal keeps.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
 // A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Waiting]).
@@ -222,7 +223,7 @@ func (g *Game) copyTo(c *Game) {
 	old := *c
 	*c = *g
 	c.players = g.players.CopyInto(old.players)
-	c.objects = g.objects.copyInto(old.objects)
+	c.objects = g.objects.CopyInto(old.objects)
 	c.batch = g.batch.copyInto(old.batch)
 	c.effects = g.effects.copyInto(old.effects)
 	c.triggers = g.triggers.copyInto(old.triggers)
@@ -273,7 +274,7 @@ func (g *Game) Hand(p PlayerID) []ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.objects.byOwner[p].hand)
+	return slices.Clone(g.objects.Hand(p))
 }
 
 // Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
@@ -281,11 +282,11 @@ func (g *Game) Graveyard(p PlayerID) []ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.objects.byOwner[p].graveyard)
+	return slices.Clone(g.objects.Graveyard(p))
 }
 
 // Exile returns the objects in exile, in the order they were exiled.
-func (g *Game) Exile() []ObjectID { return slices.Clone(g.objects.exile) }
+func (g *Game) Exile() []ObjectID { return slices.Clone(g.objects.Exiled()) }
 
 // Life returns the player's life total; 0 for an ID no player has.
 func (g *Game) Life(p PlayerID) int {

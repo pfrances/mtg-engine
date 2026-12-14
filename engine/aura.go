@@ -2,6 +2,8 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -12,13 +14,13 @@ func (g *Game) AttachedTo(id ObjectID) ObjectID {
 }
 
 // targetingIn returns what an object with the characteristics targets as it is cast (601.2c): the spell ability of an instant or sorcery ([spellAbilityIn]),
-// or, for an Aura spell, its enchant ability (303.4a); [noAbility] for another spell.
-func targetingIn(c layers.Characteristics) onStack {
+// or, for an Aura spell, its enchant ability (303.4a); [cardtext.NoAbility] for another spell.
+func targetingIn(c layers.Characteristics) objects.OnStack {
 	if a := spellAbilityIn(c); a != nil {
 		return a
 	}
 	if !isAura(c) {
-		return noAbility{}
+		return cardtext.NoAbility{}
 	}
 	return enchantTargets{filter: c.Enchant}
 }
@@ -47,14 +49,14 @@ func (g *Game) resolveAura(id ObjectID) {
 	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
 		if g.attachment.bestowed((*attachmentPort)(g), id) {
 			m := g.asPermanent(id)
-			m.enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
+			m.Enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
 			g.move(m)
 			return
 		}
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
+		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 		return
 	}
 	m := g.asPermanent(id)
-	m.attachTo = g.objects.byID[id].targets[0][0].Object
+	m.AttachTo = g.objects.Object(id).Cast().Targets[0][0].Object
 	g.move(m)
 }

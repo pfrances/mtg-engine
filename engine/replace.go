@@ -22,7 +22,7 @@ func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model
 	var among []ObjectID
 	chooser := a.g.viewValue(a.source, p)
 	for _, id := range replacement.BeforeEvent((*replacementPort)(a.g)).Battlefield { // 614.12a: what is already there, not what enters with it
-		if a.g.objects.permanent(id) != nil && chooser.matches(&f, id) {
+		if a.g.objects.Permanent(id) != nil && chooser.matches(&f, id) {
 			among = append(among, id)
 		}
 	}

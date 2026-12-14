@@ -123,7 +123,7 @@ func (g *Game) manaAdded(p PlayerID, ability *cardtext.ManaDef, choice ManaChoic
 		return oneOf(allFiveColors(), choice.Color)
 	case model.ManaAbilityKindOpponentLandColor:
 		var colors colorSet
-		for _, id := range g.objects.battlefield {
+		for _, id := range g.objects.Battlefield() {
 			if g.controller(id) != p && g.characteristics(id).Types.Has(CardTypeLand) {
 				colors |= g.colorsCouldProduce(id)
 			}
@@ -175,7 +175,7 @@ func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
 func (g *Game) commanderIdentityColors(p PlayerID) colorSet {
 	var commanders []model.CopiableValues
 	for _, commander := range g.Commanders(p) {
-		commanders = append(commanders, g.objects.cards[commander].entry.CopiableValues)
+		commanders = append(commanders, g.objects.Card(commander).Entry().CopiableValues)
 	}
 	identity := model.CommanderColorIdentity(commanders...)
 	return colorsWhere(identity.Has)
@@ -290,7 +290,7 @@ func (g *Game) canTapForMana(id ObjectID) bool { return g.checkTap(id) == nil }
 // checkTap returns why the permanent can't be tapped to pay a {T} cost, if it can't: it is already tapped (107.5),
 // or it is a creature its controller hasn't controlled continuously since their most recent turn began (302.6).
 func (g *Game) checkTap(id ObjectID) error {
-	if g.objects.byID[id].tapped {
+	if g.objects.Object(id).Tapped() {
 		return ErrTapped
 	}
 	if g.permanents.isSummoningSick((*permanentsPort)(g), id) {

@@ -31,14 +31,14 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.settling":            "unsettled controlledByEffects",
 	"layers.Layers":              "clock -derived",
 	"turn.Turn":                  "active priority passes step number",
-	"engine.objectTable":         "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
-	"engine.ownedZones":          "library hand graveyard commandZone",
+	"objects.Table":              "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
+	"objects.ownedZones":         "library hand graveyard commandZone",
 	"players.player":             "landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"players.commanderDamage":    "commander amount",
 	"model.Counters":             "s",
 	"model.counter":              "kind n",
 	"layers.CounterStamp":        "Kind At",
-	"engine.card":                "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
+	"objects.Card":               "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout",
 	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -Controls -GrantsTriggers -Becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
@@ -57,15 +57,15 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Generic X",
 	"model.List[string]":         "elems",
-	"engine.object": "Object castRecord card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
+	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
 		"stayedOutOfCommandZone enteredTurn turnedOver sourceTurnedOver phased",
-	"layers.Object":          "ObjectState -Entry -IsAbility Source Gone LastKnown Timestamp KeywordStamps Counters AttachedTo",
-	"engine.phasedOutStatus": "under inUntapStepOf indirectly",
-	"layers.ObjectState":     "Zone Form Controller Becomes CopiedFace",
-	"engine.controlled":      "id by",
-	"cardtext.Parts":         "Mods Layers Reads Loses Grants GrantsStatics GrantsTriggers",
-	"engine.castRecord":      "modes targets x alternativeCost paid lifeSymbols replacements",
-	"model.Target":           "Object Player",
+	"layers.Object":           "ObjectState -Entry -IsAbility Source Gone LastKnown Timestamp KeywordStamps Counters AttachedTo",
+	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
+	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
+	"engine.controlled":       "id by",
+	"cardtext.Parts":          "Mods Layers Reads Loses Grants GrantsStatics GrantsTriggers",
+	"objects.CastRecord":      "Modes Targets X AlternativeCost Paid LifeSymbols Replacements",
+	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedMove]":           "Replacement Source You From",
 	"model.Replacement[mtg-engine/model.ProposedMove]":        "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This",
@@ -175,7 +175,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 // writtenWhen tells, for the fields the fingerprint writes only in some states of the struct they are of, whether it writes them in this one.
 var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglobals // a read-only table of the test
 	// a card's entry is written as its name, which tells the catalog's apart, and a token's as its face, which the card's code makes (111.3)
-	"engine.card.entry": func(c reflect.Value) bool { return c.FieldByName("token").Bool() },
+	"objects.Card.entry": func(c reflect.Value) bool { return c.FieldByName("token").Bool() },
 	// a count is written as the number it is ([model.TargetInstance.Number]), which is its fixed one only if it has no code to work it out by
 	"model.count.fixed": func(c reflect.Value) bool { return c.FieldByName("of").IsNil() },
 	// [model.TriggeredAbility.Zones] is its stated zones, if there are

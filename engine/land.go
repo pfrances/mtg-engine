@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -31,7 +32,7 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
 // PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), as the form it has it in ([model.FormNormal] for the front face): the card enters the battlefield with that face up.
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
-	perm := ObjectID(len(g.objects.byID)) // the first object that the act makes
+	perm := g.objects.IDs() // the first object that the act makes
 	if err := g.act(func(g *Game) error { return g.playLand(p, id, face) }); err != nil {
 		return 0, err
 	}
@@ -55,21 +56,21 @@ func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPermissionToPlay)
 	}
 	g.players.PlayedLand(p)
-	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
-	g.turn.RetainPriority((*turnPort)(g))                                                                  // 117.3c: playing a land is a special action (116.2a)
+	g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
+	g.turn.RetainPriority((*turnPort)(g))                                                                          // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 
 // isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
 func (g *Game) isLandFace(id ObjectID, face model.Form) bool {
-	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, layers.ObjectState{Zone: g.objects.byID[id].Zone, Form: face, Controller: g.controller(id)}).Types.Has(CardTypeLand)
+	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, layers.ObjectState{Zone: g.objects.Object(id).Zone, Form: face, Controller: g.controller(id)}).Types.Has(CardTypeLand)
 }
 
 // landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
 // when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
 func (g *Game) landFaces(cc *castCtx) []model.Form {
-	o := &g.objects.byID[cc.id]
-	if o.Gone || o.ability != nil {
+	o := g.objects.Object(cc.id)
+	if o.Gone || o.Ability() != nil {
 		return nil
 	}
 	var faces []model.Form
@@ -109,8 +110,8 @@ func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
 // Damage returns the damage marked on the object (120.3e); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Damage(id ObjectID) int {
-	if !g.objects.known(id) {
+	if !g.objects.Known(id) {
 		return 0
 	}
-	return g.objects.byID[id].damage
+	return g.objects.Object(id).Damage()
 }

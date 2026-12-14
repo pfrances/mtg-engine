@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/model"
 )
@@ -87,7 +88,7 @@ type enteringAttached interface {
 	Before() *replacement.Before // the battlefield as it was before the event (614.4)
 	Choose(c Choice) []Option
 	Zone(id ObjectID) model.Zone
-	Move(m zoneMove) model.LeftZone
+	Move(m objects.ZoneMove) model.LeftZone
 }
 
 // attachment is the attaching of Auras and Equipment.
@@ -175,27 +176,27 @@ func (a attachment) attach(g attaching, id, to ObjectID) bool {
 // whose control, so that no choice is made for a move a replacement sends elsewhere. The Aura is read as it would exist on the battlefield (614.12):
 // a bestowed spell that ceased to be bestowed as it resolves enters as the creature it then is (702.103e).
 // An Aura token is not created (303.4g).
-func (a attachment) attachingAsItEnters(g enteringAttached, m *zoneMove) (left model.LeftZone, enters bool) {
-	if m.enters.Zone != zoneBattlefield || !isAura(g.CharacteristicsIn(m.id, m.enters)) {
+func (a attachment) attachingAsItEnters(g enteringAttached, m *objects.ZoneMove) (left model.LeftZone, enters bool) {
+	if m.Enters.Zone != zoneBattlefield || !isAura(g.CharacteristicsIn(m.ID, m.Enters)) {
 		return model.LeftZone{}, true
 	}
-	if m.attachTo == 0 {
+	if m.AttachTo == 0 {
 		var can []ObjectID
 		for _, to := range g.Before().Battlefield { // 303.4f: not what enters with it; canBeAttachedIn leaves out what has left
-			if a.canBeAttachedIn(g, m.id, m.enters, m.enters.Controller, to) {
+			if a.canBeAttachedIn(g, m.ID, m.Enters, m.Enters.Controller, to) {
 				can = append(can, to)
 			}
 		}
 		if len(can) > 0 {
-			chose := Choice{Player: m.enters.Controller, Object: m.id, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
-			m.attachTo = g.Choose(chose)[0].Object
+			chose := Choice{Player: m.Enters.Controller, Object: m.ID, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
+			m.AttachTo = g.Choose(chose)[0].Object
 		}
 	}
-	if m.attachTo != 0 && a.canBeAttachedIn(g, m.id, m.enters, m.enters.Controller, m.attachTo) {
+	if m.AttachTo != 0 && a.canBeAttachedIn(g, m.ID, m.Enters, m.Enters.Controller, m.AttachTo) {
 		return model.LeftZone{}, true
 	}
-	if g.Zone(m.id) == zoneStack {
-		return g.Move(zoneMove{id: m.id, enters: layers.ObjectState{Zone: zoneGraveyard}}), false
+	if g.Zone(m.ID) == zoneStack {
+		return g.Move(objects.ZoneMove{ID: m.ID, Enters: layers.ObjectState{Zone: zoneGraveyard}}), false
 	}
 	return model.LeftZone{}, false
 }

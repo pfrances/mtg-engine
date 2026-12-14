@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -28,7 +29,7 @@ type libraryReading interface {
 type libraryDrawing interface {
 	libraryHeld
 	NoteDrawFromEmpty(p PlayerID) // the player loses as state-based actions are next performed (704.5b)
-	Move(m zoneMove) model.LeftZone
+	Move(m objects.ZoneMove) model.LeftZone
 }
 
 // libraryShuffling is what shuffling a library asks (701.24a).
@@ -39,7 +40,7 @@ type libraryShuffling interface {
 
 // libraryArranging is what putting cards on top of or under libraries asks (401.4).
 type libraryArranging interface {
-	MoveAll(ms []zoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
 // librarySearching is what searching a library asks (701.23a).
@@ -55,7 +56,7 @@ type handDiscarding interface {
 	MaximumHandSize(p PlayerID) model.HandSize
 	Choose(c Choice) []Option
 	BeginSimultaneous()
-	Move(m zoneMove) model.LeftZone
+	Move(m objects.ZoneMove) model.LeftZone
 	EndSimultaneous()
 }
 
@@ -86,7 +87,7 @@ func (library) draw(g libraryDrawing, p PlayerID) (left model.LeftZone, ok bool)
 		return left, false
 	}
 	top := held[len(held)-1]
-	return g.Move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneHand}}), true
+	return g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneHand}}), true
 }
 
 // shuffle randomizes the order of player p's library (701.24a).
@@ -101,9 +102,9 @@ func (library) putInOrder(g libraryArranging, ordered []ObjectID, bottom bool) [
 		ordered = slices.Clone(ordered) // each goes on top of those put before it, so the top one goes last
 		slices.Reverse(ordered)
 	}
-	ms := make([]zoneMove, len(ordered))
+	ms := make([]objects.ZoneMove, len(ordered))
 	for i, id := range ordered {
-		ms[i] = zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}, bottom: bottom}
+		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneLibrary}, Bottom: bottom}
 	}
 	return g.MoveAll(ms)
 }
@@ -142,7 +143,7 @@ func (library) discardToMaximumHandSize(g handDiscarding, p PlayerID) {
 	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: excess, Most: excess}
 	g.BeginSimultaneous()
 	for _, o := range g.Choose(discard) {
-		g.Move(zoneMove{id: o.Object, enters: layers.ObjectState{Zone: zoneGraveyard}})
+		g.Move(objects.ZoneMove{ID: o.Object, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	g.EndSimultaneous()
 }

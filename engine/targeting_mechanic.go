@@ -7,6 +7,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -95,7 +96,7 @@ type targetsReading interface {
 // modesReading is what reading the modes of what is on the stack asks.
 type modesReading interface {
 	IsOnStack(id ObjectID) bool
-	Ability(id ObjectID) onStack // nil for a spell
+	Ability(id ObjectID) objects.OnStack // nil for a spell
 	Characteristics(id ObjectID) layers.Characteristics
 	Triggering(id ObjectID) *model.Triggering
 	ChosenModes(id ObjectID) []int
@@ -122,8 +123,8 @@ type targeting struct{}
 
 // announce returns the choices the player makes for the spell they cast or the ability they activate, as it keeps them, or why they aren't legal (601.2b-c).
 // Nothing changes them, as the act they are of holds them too.
-// The source is the card cast, or the source of the ability, and the ability is [noAbility] for a spell whose card has no spell ability.
-func (tg targeting) announce(g announcing, source ObjectID, ability onStack, choices CastChoices, p PlayerID) (CastChoices, error) {
+// The source is the card cast, or the source of the ability, and the ability is [cardtext.NoAbility] for a spell whose card has no spell ability.
+func (tg targeting) announce(g announcing, source ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error) {
 	v := g.Sight(source, p, choices.X)
 	announcement := ability.Announcement(nil)
 	if !announcement.Modal && len(choices.Modes) == 0 {

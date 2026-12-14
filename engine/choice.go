@@ -55,8 +55,8 @@ func (g *Game) chosen(c Choice) []int {
 
 // Causes returns the events that caused the triggered ability on the stack, of a card of a [Catalog], to trigger (603.2d); nil for anything else.
 func (g *Game) Causes(id ObjectID) []model.Event {
-	if !g.objects.inZone(id, zoneStack, 0) || g.objects.byID[id].triggering == nil {
+	if !g.objects.InZone(id, zoneStack, 0) || g.objects.Object(id).Triggering() == nil {
 		return nil
 	}
-	return g.objects.byID[id].triggering.Causes()
+	return g.objects.Object(id).Triggering().Causes()
 }

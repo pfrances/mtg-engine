@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -77,7 +78,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	if err := g.checkInGame(p); err != nil {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
-	if !g.objects.exists(id) {
+	if !g.objects.Exists(id) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
@@ -101,7 +102,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if !mode.duringResolution && !g.turn.HasPriority((*turnPort)(g), p) {
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPriority) // 117.1; 608.2g needs none
 	}
-	if !g.objects.exists(id) {
+	if !g.objects.Exists(id) {
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
 	cc := newCastCtxIn(p, id, mode)
@@ -154,11 +155,11 @@ func costStage(err error) CastStage {
 func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects, mode castMode) {
 	id := cand.id
 	if cand.Way.From == zoneCommand {
-		g.objects.cards[g.objects.byID[id].card].commandZoneCasts++
+		g.objects.CountCommandZoneCast(id)
 	}
-	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, alternativeCost: cand.Way.AlternativeCost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
-	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
-	g.recordTargeted(spell)                                                                      // 601.2c
+	record := objects.CastRecord{Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.phyrexianLife / phyrexianLife, Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
+	spell := g.move(objects.ZoneMove{ID: id, Enters: g.castState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
+	g.recordTargeted(spell)                                                                              // 601.2c
 	g.payCost(p, spell, cost, choices.X)
 	if cost.SacrificeN.N > 0 {
 		g.sacrificeAsCost(choices.Paid...) // 601.2h
@@ -176,14 +177,14 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 // setChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),
 // recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
 func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
-	g.objects.byID[id].modes, g.objects.byID[id].targets = modes, targets
+	g.objects.SetChoices(id, modes, targets)
 	g.recordTargeted(id)
 }
 
 // recordTargeted records each object the spell or ability on the stack targets becoming its target as an event (601.2c, 603.3d),
 // once for an object chosen for several instances of the word "target".
 func (g *Game) recordTargeted(id ObjectID) {
-	all := slices.Concat(g.objects.byID[id].targets...)
+	all := slices.Concat(g.objects.Object(id).Cast().Targets...)
 	g.batch.begin()
 	for i, t := range all {
 		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
@@ -214,34 +215,34 @@ func (g *Game) pay(p PlayerID, id ObjectID, cost ManaCost) {
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
 func (g *Game) resolveTop() {
-	top := g.objects.stack[len(g.objects.stack)-1]
-	ability := g.objects.byID[top].ability
+	top := g.objects.Stack()[len(g.objects.Stack())-1]
+	ability := g.objects.Object(top).Ability()
 	if ability == nil {
 		ability = targetingIn(g.characteristics(top))
 	}
 	g.resolving = true
 	switch {
-	case g.objects.isAbility(top):
+	case g.objects.IsAbility(top):
 		g.resolve(top, ability)
 		g.removeObject(top) // 608.2n: an ability ceases to exist
 	case g.isAuraSpell(top):
 		g.resolveAura(top) // 608.3b-c
 	case g.characteristics(top).Types.IsPermanent():
 		perm := g.move(g.asPermanent(top)).Became // 608.3a
-		if g.objects.byID[perm].alternativeCost == model.AlternativeCostKindWarp {
+		if g.objects.Object(perm).Cast().AlternativeCost == model.AlternativeCostKindWarp {
 			g.triggers.createDelayed((*triggersPort)(g), perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
 	default:
 		g.resolve(top, ability)
 		switch {
 		case g.isAdventure(top):
-			card := g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneExile}}).Became
+			card := g.move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
 			g.effects.create((*effectsPort)(g), top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
 			}}})
 		default:
-			g.move(zoneMove{id: top, enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2n
+			g.move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2n
 		}
 	}
 	g.resolving = false
@@ -251,11 +252,11 @@ func (g *Game) resolveTop() {
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
 // controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
 // The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
-func (g *Game) asPermanent(id ObjectID) zoneMove {
-	o := &g.objects.byID[id]
-	st := o.ObjectState
+func (g *Game) asPermanent(id ObjectID) objects.ZoneMove {
+	o := g.objects.Object(id)
+	st, cast := o.ObjectState, o.Cast()
 	st.Zone = zoneBattlefield
-	return zoneMove{id: id, enters: st, cast: castRecord{alternativeCost: o.alternativeCost, paid: o.paid, lifeSymbols: o.lifeSymbols}}
+	return objects.ZoneMove{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
@@ -274,21 +275,21 @@ func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
 
 // isAdventure reports whether the spell was cast as an Adventure (716.3).
 func (g *Game) isAdventure(id ObjectID) bool {
-	return g.objects.byID[id].Form == model.FormAdventure
+	return g.objects.Object(id).Form == model.FormAdventure
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
 // A triggered ability on the stack is an object of its own (113.1c), named after its source; see [Game.Source].
-func (g *Game) Stack() []ObjectID { return slices.Clone(g.objects.stack) }
+func (g *Game) Stack() []ObjectID { return slices.Clone(g.objects.Stack()) }
 
 // Source returns the source of the object (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since;
 // for any other object, the object itself. It returns 0 for an ID no object has had.
 func (g *Game) Source(id ObjectID) ObjectID {
-	if !g.objects.known(id) {
+	if !g.objects.Known(id) {
 		return 0
 	}
-	if g.objects.isAbility(id) {
-		return g.objects.byID[id].Source
+	if g.objects.IsAbility(id) {
+		return g.objects.Object(id).Source
 	}
 	return id
 }

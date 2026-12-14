@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -75,7 +76,7 @@ type enteringX interface {
 // triggerPutting is what putting one triggered ability on the stack asks (603.3c-d).
 type triggerPutting interface {
 	enteringX
-	PutAbility(source ObjectID, ability onStack, controller PlayerID) ObjectID
+	PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID
 	SetTriggered(id ObjectID, t *model.Triggering, x int) // what the ability on the stack was triggered by, and its X
 	Options(id ObjectID, a model.Announcement) Options    // the modes and targets that can be chosen for it, as it sees the game
 	ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool)
@@ -156,15 +157,14 @@ func (ta *triggeredAbilities) forgetSince(n int) { ta.pending = ta.pending[:n] }
 
 // noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
 // Those an effect grants a permanent are counted by the [layers.Summary] of each generation instead.
-func (ta *triggeredAbilities) noteTriggers(c *card, f *cardtext.Face) {
+func (ta *triggeredAbilities) noteTriggers(c *objects.Card, f *cardtext.Face) {
 	for _, h := range f.Abilities {
 		a, ok := h.Def.(*cardtext.TriggeredDef)
 		if !ok {
 			continue
 		}
 		zones, kinds := a.Zones, a.Ability.Kinds()
-		c.triggerZones |= zones
-		c.triggerKinds |= kinds
+		c.NoteTriggers(zones, kinds)
 		for z := range model.Zone(len(ta.triggerKinds)) {
 			if zones.Has(z) {
 				ta.triggerKinds[z] |= kinds
@@ -238,7 +238,7 @@ func (ta *triggeredAbilities) triggerReflexive(g triggerChecking, source ObjectI
 	ta.triggerings++
 	ta.pending = append(ta.pending, pendingTrigger{
 		Source: source, Ability: noAbilityIndex, ID: ta.triggerings, Condition: reflexive.String(), triggering: t,
-		controller: you, ability: noAbility{},
+		controller: you, ability: cardtext.NoAbility{},
 	})
 }
 
@@ -401,7 +401,7 @@ func (ta *triggeredAbilities) possibleSources(g sourceScanning, b *batch) []poss
 			continue
 		}
 		owners := PlayerID(1) // any owner stands for all in a zone all players share
-		if listedByOwner(z) {
+		if objects.ListedByOwner(z) {
 			owners = g.Count()
 		}
 		for p := range owners {

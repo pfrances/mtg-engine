@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -29,7 +30,7 @@ type rulesPort Game
 func (g *rulesPort) View(source ObjectID, you PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }
-func (g *rulesPort) Zone(id ObjectID) model.Zone     { return g.objects.byID[id].Zone }
+func (g *rulesPort) Zone(id ObjectID) model.Zone     { return g.objects.Object(id).Zone }
 func (g *rulesPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 
 // replacementPort is the game as the replacement of an event asks it.
@@ -37,20 +38,20 @@ type replacementPort Game
 
 func (g *replacementPort) Kept() *replacement.Before  { return g.batch.readBefore() }
 func (g *replacementPort) Keep(b *replacement.Before) { g.batch.keepBefore(b) }
-func (g *replacementPort) Battlefield() []ObjectID    { return g.objects.battlefield }
+func (g *replacementPort) Battlefield() []ObjectID    { return g.objects.Battlefield() }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
 	return g.effects.appendReplacements(rs)
 }
 
-func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *replacementPort) State(id ObjectID) layers.ObjectState {
-	return g.objects.byID[id].ObjectState
+	return g.objects.Object(id).ObjectState
 }
-func (g *replacementPort) Owner(id ObjectID) PlayerID   { return g.objects.owner(id) }
-func (g *replacementPort) IsCommander(id ObjectID) bool { return g.objects.isCommander(id) }
+func (g *replacementPort) Owner(id ObjectID) PlayerID   { return g.objects.Owner(id) }
+func (g *replacementPort) IsCommander(id ObjectID) bool { return g.objects.IsCommander(id) }
 func (g *replacementPort) CastReplacements(id ObjectID) []replacement.Of[model.ProposedMove] {
-	return g.objects.byID[id].replacements
+	return g.objects.Object(id).Cast().Replacements
 }
 
 func (g *replacementPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
@@ -66,7 +67,7 @@ func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
 }
 
 func (g *replacementPort) WatchesItself(id ObjectID) bool {
-	return g.layers.Copiable((*layerInput)(g), id, g.objects.byID[id].Form).WatchesItself
+	return g.layers.Copiable((*layerInput)(g), id, g.objects.Object(id).Form).WatchesItself
 }
 
 func (g *replacementPort) Characteristics(id ObjectID) layers.Characteristics {
@@ -118,6 +119,21 @@ func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
 func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
 func (w *mechanicWriter) PlayerIDs(ids []PlayerID)     { ints((*writer)(w), ids) }
 func (w *mechanicWriter) ObjectIDs(ids []ObjectID)     { ints((*writer)(w), ids) }
+func (w *mechanicWriter) Ints(ns []int)                { ints((*writer)(w), ns) }
+func (w *mechanicWriter) Text(s string)                { (*writer)(w).text(s) }
+func (w *mechanicWriter) SeenBy(source ObjectID, you PlayerID) {
+	(*writer)(w).seenBy(source, you)
+}
+func (w *mechanicWriter) Face(f *cardtext.Face)    { (*writer)(w).face(f) }
+func (w *mechanicWriter) Parts(p *cardtext.Parts)  { (*writer)(w).parts(p) }
+func (w *mechanicWriter) Targets(targets []Target) { (*writer)(w).targets(targets) }
+func (w *mechanicWriter) MoveReplacements(rs []replacement.Of[model.ProposedMove]) {
+	(*writer)(w).moveReplacements(rs)
+}
+func (w *mechanicWriter) Triggering(t *model.Triggering) { (*writer)(w).triggering(t) }
+func (w *mechanicWriter) Characteristics(c *layers.Characteristics) {
+	(*writer)(w).characteristics(c)
+}
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -134,7 +150,7 @@ func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
 
 func (g *turnPort) Resolving() bool  { return g.resolving }
 func (g *turnPort) ResolveTop()      { (*Game)(g).resolveTop() }
-func (g *turnPort) StackEmpty() bool { return g.objects.stackEmpty() }
+func (g *turnPort) StackEmpty() bool { return g.objects.StackEmpty() }
 
 func (g *turnPort) BeforePriority() (acted, restart bool) { return (*Game)(g).beforePriority() }
 
@@ -155,7 +171,7 @@ func (g *turnPort) Cleanup(active PlayerID, turn int) {
 	g.effects.endAt((*effectsPort)(g), cleanupOf(active, turn))
 }
 
-func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.phaseInAfterLeft(left, next) }
+func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }
 func (g *turnPort) PhaseInUnder(p PlayerID)              { g.phasing.phaseInUnder((*phasingPort)(g), p) }
 
 func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
@@ -174,7 +190,7 @@ func (g *turnPort) Draw(p PlayerID)  { g.library.draw((*libraryPort)(g), p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) {
 	g.library.discardToMaximumHandSize((*libraryPort)(g), p)
 }
-func (g *turnPort) RemoveDamage() { g.objects.removeDamage() }
+func (g *turnPort) RemoveDamage() { g.objects.RemoveDamage() }
 
 // combatPort is the game as its combat asks it.
 type combatPort Game
@@ -192,9 +208,9 @@ func (g *combatPort) ControlledBy(p PlayerID) []ObjectID { return (*Game)(g).per
 func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
 	return (*Game)(g).permanentControlledBy(p, id) != nil
 }
-func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.permanent(id) != nil }
-func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.byID[id].tapped }
-func (g *combatPort) Damage(id ObjectID) int         { return g.objects.byID[id].damage }
+func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.Object(id).Tapped() }
+func (g *combatPort) Damage(id ObjectID) int         { return g.objects.Object(id).Damage() }
 func (g *combatPort) SummoningSick(id ObjectID) bool {
 	return g.permanents.isSummoningSick((*permanentsPort)(g), id)
 }
@@ -240,18 +256,18 @@ func (g *combatPort) MinimumBlockerRules(effects []rules.Effect) []rules.Rule[mo
 // countersPort is the game as its counters ask it.
 type countersPort Game
 
-func (g *countersPort) Known(id ObjectID) bool                { return g.objects.known(id) }
+func (g *countersPort) Known(id ObjectID) bool                { return g.objects.Known(id) }
 func (g *countersPort) IsPlayer(p PlayerID) bool              { return g.players.IsPlayer(p) }
-func (g *countersPort) Battlefield() []ObjectID               { return g.objects.battlefield }
-func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].Counters }
+func (g *countersPort) Battlefield() []ObjectID               { return g.objects.Battlefield() }
+func (g *countersPort) CountersOn(id ObjectID) model.Counters { return g.objects.Object(id).Counters }
 func (g *countersPort) SetCounters(id ObjectID, kind CounterKind, n int) {
-	g.objects.setCounters(id, kind, n)
+	g.objects.SetCounters(id, kind, n)
 }
 func (g *countersPort) StampKeywordCounters(id ObjectID, kind CounterKind, at cardtext.Timestamp) {
-	g.objects.stampCounters(id, kind, at)
+	g.objects.StampCounters(id, kind, at)
 }
 func (g *countersPort) UnstampKeywordCounters(id ObjectID, kind CounterKind) {
-	g.objects.unstampCounters(id, kind)
+	g.objects.UnstampCounters(id, kind)
 }
 
 func (g *countersPort) Count() PlayerID                    { return g.players.Count() }
@@ -316,11 +332,11 @@ func (g *damagePort) AddCommanderDamage(p PlayerID, commander CardID, n int) {
 	g.players.AddCommanderDamage(p, commander, n)
 }
 
-func (g *damagePort) IsCommander(id ObjectID) bool          { return g.objects.isCommander(id) }
-func (g *damagePort) Card(id ObjectID) CardID               { return g.objects.byID[id].card }
-func (g *damagePort) CountersOn(id ObjectID) model.Counters { return g.objects.byID[id].Counters }
-func (g *damagePort) MarkDamage(id ObjectID, n int)         { g.objects.markDamage(id, n) }
-func (g *damagePort) MarkDeathtouched(id ObjectID)          { g.objects.markDeathtouched(id) }
+func (g *damagePort) IsCommander(id ObjectID) bool          { return g.objects.IsCommander(id) }
+func (g *damagePort) Card(id ObjectID) CardID               { return g.objects.Object(id).Card() }
+func (g *damagePort) CountersOn(id ObjectID) model.Counters { return g.objects.Object(id).Counters }
+func (g *damagePort) MarkDamage(id ObjectID, n int)         { g.objects.MarkDamage(id, n) }
+func (g *damagePort) MarkDeathtouched(id ObjectID)          { g.objects.MarkDeathtouched(id) }
 
 func (g *damagePort) Keywords(id ObjectID) model.KeywordSet {
 	return (*Game)(g).characteristics(id).Keywords
@@ -402,11 +418,11 @@ func (g *settlingPort) PhasedOutController(id ObjectID) PlayerID {
 	return g.layers.PhasedOutController((*layerInput)(g), id)
 }
 
-func (g *settlingPort) IsPermanent(id ObjectID) bool       { return g.objects.permanent(id) != nil }
-func (g *settlingPort) IsPhasedOut(id ObjectID) bool       { return g.objects.isPhasedOut(id) }
-func (g *settlingPort) RawController(id ObjectID) PlayerID { return g.objects.byID[id].Controller }
+func (g *settlingPort) IsPermanent(id ObjectID) bool       { return g.objects.Permanent(id) != nil }
+func (g *settlingPort) IsPhasedOut(id ObjectID) bool       { return g.objects.IsPhasedOut(id) }
+func (g *settlingPort) RawController(id ObjectID) PlayerID { return g.objects.Object(id).Controller }
 func (g *settlingPort) SetEnteredTurn(id ObjectID, turn int) {
-	g.objects.setEnteredTurn(id, turn)
+	g.objects.SetEnteredTurn(id, turn)
 }
 
 func (g *settlingPort) HasLeft(p PlayerID) bool      { return g.players.HasLeft(p) }
@@ -420,31 +436,31 @@ func (g *settlingPort) RecomputesControlChanges() bool {
 
 func (g *settlingPort) KnowTogether(ids []ObjectID) { (*Game)(g).knowTogether(ids) }
 func (g *settlingPort) Exile(id ObjectID) {
-	(*Game)(g).move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})
+	(*Game)(g).move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 }
 
 func (g *settlingPort) ExilePhasedOut(id ObjectID) {
-	(*Game)(g).move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}, ofPhasedOut: true})
+	(*Game)(g).move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true})
 }
 
 // layerInput is the game as its layers ask it.
 type layerInput Game
 
-func (g *layerInput) Battlefield() []ObjectID           { return g.objects.battlefield }
-func (g *layerInput) PhasedOut() []ObjectID             { return g.objects.phasedOut }
-func (g *layerInput) Object(id ObjectID) *layers.Object { return &g.objects.byID[id].Object }
-func (g *layerInput) Owner(id ObjectID) PlayerID        { return g.objects.owner(id) }
+func (g *layerInput) Battlefield() []ObjectID           { return g.objects.Battlefield() }
+func (g *layerInput) PhasedOut() []ObjectID             { return g.objects.PhasedOut() }
+func (g *layerInput) Object(id ObjectID) *layers.Object { return &g.objects.Object(id).Object }
+func (g *layerInput) Owner(id ObjectID) PlayerID        { return g.objects.Owner(id) }
 func (g *layerInput) EffectCount() int                  { return g.effects.count() }
 func (g *layerInput) Effect(i int) *layers.Effect       { return g.effects.layered(i) }
 func (g *layerInput) InGame(p PlayerID) bool            { return g.players.InGame(p) }
 func (g *layerInput) Checks() (int, func(err error))    { return g.checks.RecomputeEvery, g.checks.Report }
 
 func (g *layerInput) ObjectIn(id ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object {
-	return g.objects.objectIn(id, c, st)
+	return g.objects.ObjectIn(id, c, st)
 }
 
 func (g *layerInput) Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *layers.Characteristics, st layers.ObjectState) bool {
-	return g.objects.indicates(filter, v, id, c, st)
+	return g.objects.Indicates(filter, v, id, c, st)
 }
 
 func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layers.Row) model.View {
@@ -454,10 +470,10 @@ func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []l
 // effectsPort is the game as its effects ask it.
 type effectsPort Game
 
-func (g *effectsPort) Exists(id ObjectID) bool      { return g.objects.exists(id) }
-func (g *effectsPort) IsPermanent(id ObjectID) bool { return g.objects.permanent(id) != nil }
-func (g *effectsPort) IDs() ObjectID                { return ObjectID(len(g.objects.byID)) }
-func (g *effectsPort) Zone(id ObjectID) model.Zone  { return g.objects.byID[id].Zone }
+func (g *effectsPort) Exists(id ObjectID) bool      { return g.objects.Exists(id) }
+func (g *effectsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *effectsPort) IDs() ObjectID                { return g.objects.IDs() }
+func (g *effectsPort) Zone(id ObjectID) model.Zone  { return g.objects.Object(id).Zone }
 func (g *effectsPort) Matcher(source ObjectID, you PlayerID) scopeMatcher {
 	return (*effectsView)((*Game)(g).view(source, you))
 }
@@ -508,19 +524,19 @@ func (v *effectsView) Matches(f *ObjectFilter, id ObjectID) bool { return (*view
 // attachmentPort is the game as the attaching of Auras and Equipment asks it.
 type attachmentPort Game
 
-func (g *attachmentPort) IsPermanent(id ObjectID) bool    { return g.objects.permanent(id) != nil }
-func (g *attachmentPort) AttachedTo(id ObjectID) ObjectID { return g.objects.byID[id].AttachedTo }
-func (g *attachmentPort) Battlefield() []ObjectID         { return g.objects.battlefield }
-func (g *attachmentPort) Zone(id ObjectID) model.Zone     { return g.objects.byID[id].Zone }
+func (g *attachmentPort) IsPermanent(id ObjectID) bool    { return g.objects.Permanent(id) != nil }
+func (g *attachmentPort) AttachedTo(id ObjectID) ObjectID { return g.objects.Object(id).AttachedTo }
+func (g *attachmentPort) Battlefield() []ObjectID         { return g.objects.Battlefield() }
+func (g *attachmentPort) Zone(id ObjectID) model.Zone     { return g.objects.Object(id).Zone }
 func (g *attachmentPort) State(id ObjectID) layers.ObjectState {
-	return g.objects.byID[id].ObjectState
+	return g.objects.Object(id).ObjectState
 }
 
 func (g *attachmentPort) AlternativeCost(id ObjectID) model.AlternativeCostKind {
-	return g.objects.byID[id].alternativeCost
+	return g.objects.Object(id).Cast().AlternativeCost
 }
-func (g *attachmentPort) SetAttachedTo(id, to ObjectID) { g.objects.setAttachedTo(id, to) }
-func (g *attachmentPort) EndBestow(id ObjectID)         { g.objects.endBestow(id) }
+func (g *attachmentPort) SetAttachedTo(id, to ObjectID) { g.objects.SetAttachedTo(id, to) }
+func (g *attachmentPort) EndBestow(id ObjectID)         { g.objects.EndBestow(id) }
 func (g *attachmentPort) Restamp(id ObjectID)           { (*Game)(g).restamp(id) }
 
 func (g *attachmentPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
@@ -543,8 +559,8 @@ func (g *attachmentPort) ChangingLayers() func() {
 func (g *attachmentPort) Before() *replacement.Before {
 	return replacement.BeforeEvent((*replacementPort)(g))
 }
-func (g *attachmentPort) Choose(c Choice) []Option       { return (*Game)(g).choose(c) }
-func (g *attachmentPort) Move(m zoneMove) model.LeftZone { return (*Game)(g).move(m) }
+func (g *attachmentPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
+func (g *attachmentPort) Move(m objects.ZoneMove) model.LeftZone { return (*Game)(g).move(m) }
 
 // attachmentView is a view as the attaching asks it: a type of its own, so that the views cards are given have no such method.
 type attachmentView view
@@ -564,22 +580,22 @@ func (g *triggersPort) View(source ObjectID, you PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }
 
-func (g *triggersPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *triggersPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *triggersPort) CardTriggers(id ObjectID) (model.ZoneSet, model.EventKinds) {
-	return g.objects.cardTriggers(id)
+	return g.objects.CardTriggers(id)
 }
 func (g *triggersPort) LastKnown(id ObjectID) *layers.Characteristics {
-	return g.objects.byID[id].LastKnown
+	return g.objects.Object(id).LastKnown
 }
 
 func (g *triggersPort) Table() []layers.Row { return g.layers.Table((*layerInput)(g), nil) }
-func (g *triggersPort) IDs() ObjectID       { return ObjectID(len(g.objects.byID)) }
+func (g *triggersPort) IDs() ObjectID       { return g.objects.IDs() }
 func (g *triggersPort) GrantedTriggers() model.EventKinds {
 	return g.layers.Summary((*layerInput)(g)).GrantedTriggers
 }
 func (g *triggersPort) Count() PlayerID { return g.players.Count() }
 func (g *triggersPort) Listed(z model.Zone, owner PlayerID) []ObjectID {
-	return *g.objects.zoneList(z, owner)
+	return g.objects.Listed(z, owner)
 }
 func (g *triggersPort) Recomputes() bool { return (*Game)(g).recomputes(&g.sampled.sources) }
 
@@ -588,12 +604,12 @@ func (g *triggersPort) Abilities(id ObjectID) []cardtext.Held {
 }
 func (g *triggersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 
-func (g *triggersPort) XOf(id ObjectID) int { return g.objects.byID[id].x }
-func (g *triggersPort) PutAbility(source ObjectID, ability onStack, controller PlayerID) ObjectID {
+func (g *triggersPort) XOf(id ObjectID) int { return g.objects.Object(id).Cast().X }
+func (g *triggersPort) PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
 	return (*Game)(g).putAbility(source, ability, controller)
 }
 func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
-	g.objects.setTriggered(id, t, x)
+	g.objects.SetTriggered(id, t, x)
 }
 func (g *triggersPort) Options(id ObjectID, a model.Announcement) Options {
 	return g.targeting.options((*targetingPort)(g), a, (*targetingView)((*Game)(g).viewOf(id)), id)
@@ -612,14 +628,14 @@ func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 // libraryPort is the game as the drawing, arranging, searching and shuffling of libraries ask it.
 type libraryPort Game
 
-func (g *libraryPort) LibraryOf(p PlayerID) []ObjectID { return g.objects.byOwner[p].library }
-func (g *libraryPort) HandOf(p PlayerID) []ObjectID    { return g.objects.byOwner[p].hand }
-func (g *libraryPort) IsPlayer(p PlayerID) bool        { return g.players.IsPlayer(p) }
-func (g *libraryPort) NoteDrawFromEmpty(p PlayerID)    { g.players.NoteDrawFromEmpty(p) }
-func (g *libraryPort) Random() *rand.Rand              { return g.rng }
-func (g *libraryPort) Move(m zoneMove) model.LeftZone  { return (*Game)(g).move(m) }
-func (g *libraryPort) Choose(c Choice) []Option        { return (*Game)(g).choose(c) }
-func (g *libraryPort) MoveAll(ms []zoneMove) []model.LeftZone {
+func (g *libraryPort) LibraryOf(p PlayerID) []ObjectID        { return g.objects.Library(p) }
+func (g *libraryPort) HandOf(p PlayerID) []ObjectID           { return g.objects.Hand(p) }
+func (g *libraryPort) IsPlayer(p PlayerID) bool               { return g.players.IsPlayer(p) }
+func (g *libraryPort) NoteDrawFromEmpty(p PlayerID)           { g.players.NoteDrawFromEmpty(p) }
+func (g *libraryPort) Random() *rand.Rand                     { return g.rng }
+func (g *libraryPort) Move(m objects.ZoneMove) model.LeftZone { return (*Game)(g).move(m) }
+func (g *libraryPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
+func (g *libraryPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 	return (*Game)(g).moveAll(ms)
 }
 
@@ -637,8 +653,10 @@ func (g *libraryPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 // permanentsPort is the game as the destroying, sacrificing and untapping of permanents ask it.
 type permanentsPort Game
 
-func (g *permanentsPort) MoveAll(ms []zoneMove) []model.LeftZone { return (*Game)(g).moveAll(ms) }
-func (g *permanentsPort) Move(m zoneMove) model.LeftZone         { return (*Game)(g).move(m) }
+func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
+	return (*Game)(g).moveAll(ms)
+}
+func (g *permanentsPort) Move(m objects.ZoneMove) model.LeftZone { return (*Game)(g).move(m) }
 func (g *permanentsPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
 func (g *permanentsPort) Active() PlayerID                       { return g.turn.Active() }
 func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
@@ -669,44 +687,46 @@ func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {
 	return (*Game)(g).hasKeyword(id, k)
 }
 func (g *permanentsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
-func (g *permanentsPort) EnteredTurn(id ObjectID) int     { return g.objects.byID[id].enteredTurn }
+func (g *permanentsPort) EnteredTurn(id ObjectID) int     { return g.objects.Object(id).EnteredTurn() }
 func (g *permanentsPort) ControlledSinceTurnBegan(p PlayerID, enteredTurn int) bool {
 	return g.players.ControlledSinceTurnBegan(p, enteredTurn)
 }
-func (g *permanentsPort) IsPermanent(id ObjectID) bool { return g.objects.permanent(id) != nil }
-func (g *permanentsPort) Tapped(id ObjectID) bool      { return g.objects.byID[id].tapped }
+func (g *permanentsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *permanentsPort) Tapped(id ObjectID) bool      { return g.objects.Object(id).Tapped() }
 
 // phasingPort is the game as the phasing of permanents asks it.
 type phasingPort Game
 
-func (g *phasingPort) Exists(id ObjectID) bool                  { return g.objects.exists(id) }
-func (g *phasingPort) IsPermanent(id ObjectID) bool             { return g.objects.permanent(id) != nil }
-func (g *phasingPort) Zone(id ObjectID) model.Zone              { return g.objects.byID[id].Zone }
-func (g *phasingPort) Battlefield() []ObjectID                  { return g.objects.battlefield }
-func (g *phasingPort) PhasedOut() []ObjectID                    { return g.objects.phasedOut }
-func (g *phasingPort) PhasedStatus(id ObjectID) phasedOutStatus { return g.objects.byID[id].phased }
-func (g *phasingPort) AttachedTo(id ObjectID) ObjectID          { return g.objects.byID[id].AttachedTo }
-func (g *phasingPort) Controller(id ObjectID) PlayerID          { return (*Game)(g).controller(id) }
-func (g *phasingPort) PhaseOut(id ObjectID)                     { g.objects.phaseOut([]ObjectID{id}) }
-func (g *phasingPort) PhaseIn(id ObjectID)                      { g.objects.phaseIn([]ObjectID{id}) }
-func (g *phasingPort) SetPhased(id ObjectID, s phasedOutStatus) { g.objects.setPhased(id, s) }
-func (g *phasingPort) RemoveFromCombat(id ObjectID)             { g.combat.RemoveFromCombat(id) }
-func (g *phasingPort) Unattach(id ObjectID)                     { g.attachment.unattach((*attachmentPort)(g), id) }
-func (g *phasingPort) BeginSimultaneous()                       { g.batch.begin() }
-func (g *phasingPort) LayersChanged()                           { g.settling.layersChanged((*settlingPort)(g)) }
-func (g *phasingPort) EndSimultaneous()                         { g.batch.end((*batchPort)(g)) }
+func (g *phasingPort) Exists(id ObjectID) bool      { return g.objects.Exists(id) }
+func (g *phasingPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *phasingPort) Zone(id ObjectID) model.Zone  { return g.objects.Object(id).Zone }
+func (g *phasingPort) Battlefield() []ObjectID      { return g.objects.Battlefield() }
+func (g *phasingPort) PhasedOut() []ObjectID        { return g.objects.PhasedOut() }
+func (g *phasingPort) PhasedStatus(id ObjectID) objects.PhasedOutStatus {
+	return g.objects.Object(id).Phased()
+}
+func (g *phasingPort) AttachedTo(id ObjectID) ObjectID                  { return g.objects.Object(id).AttachedTo }
+func (g *phasingPort) Controller(id ObjectID) PlayerID                  { return (*Game)(g).controller(id) }
+func (g *phasingPort) PhaseOut(id ObjectID)                             { g.objects.PhaseOut([]ObjectID{id}) }
+func (g *phasingPort) PhaseIn(id ObjectID)                              { g.objects.PhaseIn([]ObjectID{id}) }
+func (g *phasingPort) SetPhased(id ObjectID, s objects.PhasedOutStatus) { g.objects.SetPhased(id, s) }
+func (g *phasingPort) RemoveFromCombat(id ObjectID)                     { g.combat.RemoveFromCombat(id) }
+func (g *phasingPort) Unattach(id ObjectID)                             { g.attachment.unattach((*attachmentPort)(g), id) }
+func (g *phasingPort) BeginSimultaneous()                               { g.batch.begin() }
+func (g *phasingPort) LayersChanged()                                   { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *phasingPort) EndSimultaneous()                                 { g.batch.end((*batchPort)(g)) }
 
 // facesPort is the game as the turning over of double-faced permanents asks it.
 type facesPort Game
 
-func (g *facesPort) IsPermanent(id ObjectID) bool { return g.objects.permanent(id) != nil }
+func (g *facesPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *facesPort) Entry(id ObjectID) *cardtext.Entry {
-	return g.objects.cards[g.objects.byID[id].card].entry
+	return g.objects.Entry(id)
 }
-func (g *facesPort) Form(id ObjectID) model.Form          { return g.objects.byID[id].Form }
-func (g *facesPort) SetForm(id ObjectID, form model.Form) { g.objects.setForm(id, form) }
+func (g *facesPort) Form(id ObjectID) model.Form          { return g.objects.Object(id).Form }
+func (g *facesPort) SetForm(id ObjectID, form model.Form) { g.objects.SetForm(id, form) }
 func (g *facesPort) Restamp(id ObjectID)                  { (*Game)(g).restamp(id) }
-func (g *facesPort) CountTransformation(id ObjectID)      { g.objects.countTransformation(id) }
+func (g *facesPort) CountTransformation(id ObjectID)      { g.objects.CountTransformation(id) }
 func (g *facesPort) Record(e model.Event)                 { g.batch.record((*batchPort)(g), e) }
 func (g *facesPort) BeginSimultaneous()                   { g.batch.begin() }
 func (g *facesPort) LayersChanged()                       { g.settling.layersChanged((*settlingPort)(g)) }
@@ -719,11 +739,11 @@ func (g *targetingPort) Sight(source ObjectID, you PlayerID, x int) targetSight 
 	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
 }
 
-func (g *targetingPort) Exists(id ObjectID) bool      { return g.objects.exists(id) }
-func (g *targetingPort) IsPermanent(id ObjectID) bool { return g.objects.permanent(id) != nil }
-func (g *targetingPort) IsOnStack(id ObjectID) bool   { return g.objects.inZone(id, zoneStack, 0) }
-func (g *targetingPort) IsAbility(id ObjectID) bool   { return g.objects.isAbility(id) }
-func (g *targetingPort) Zone(id ObjectID) model.Zone  { return g.objects.byID[id].Zone }
+func (g *targetingPort) Exists(id ObjectID) bool      { return g.objects.Exists(id) }
+func (g *targetingPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *targetingPort) IsOnStack(id ObjectID) bool   { return g.objects.InZone(id, zoneStack, 0) }
+func (g *targetingPort) IsAbility(id ObjectID) bool   { return g.objects.IsAbility(id) }
+func (g *targetingPort) Zone(id ObjectID) model.Zone  { return g.objects.Object(id).Zone }
 func (g *targetingPort) InGame(p PlayerID) bool       { return g.players.InGame(p) }
 
 func (g *targetingPort) Characteristics(id ObjectID) layers.Characteristics {
@@ -736,19 +756,21 @@ func (g *targetingPort) PlayerKeywords(p PlayerID) model.KeywordSet {
 }
 
 func (g *targetingPort) Count() PlayerID                 { return g.players.Count() }
-func (g *targetingPort) Battlefield() []ObjectID         { return g.objects.battlefield }
-func (g *targetingPort) Stack() []ObjectID               { return g.objects.stack }
-func (g *targetingPort) Graveyard(p PlayerID) []ObjectID { return g.objects.byOwner[p].graveyard }
-func (g *targetingPort) Exiled() []ObjectID              { return g.objects.exile }
+func (g *targetingPort) Battlefield() []ObjectID         { return g.objects.Battlefield() }
+func (g *targetingPort) Stack() []ObjectID               { return g.objects.Stack() }
+func (g *targetingPort) Graveyard(p PlayerID) []ObjectID { return g.objects.Graveyard(p) }
+func (g *targetingPort) Exiled() []ObjectID              { return g.objects.Exiled() }
 
 func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *targetingPort) Name(id ObjectID) string  { return (*Game)(g).Name(id) }
 
-func (g *targetingPort) ChosenTargets(id ObjectID) [][]Target { return g.objects.byID[id].targets }
-func (g *targetingPort) ChosenModes(id ObjectID) []int        { return g.objects.byID[id].modes }
-func (g *targetingPort) Ability(id ObjectID) onStack          { return g.objects.byID[id].ability }
+func (g *targetingPort) ChosenTargets(id ObjectID) [][]Target {
+	return g.objects.Object(id).Cast().Targets
+}
+func (g *targetingPort) ChosenModes(id ObjectID) []int       { return g.objects.Object(id).Cast().Modes }
+func (g *targetingPort) Ability(id ObjectID) objects.OnStack { return g.objects.Object(id).Ability() }
 func (g *targetingPort) Triggering(id ObjectID) *model.Triggering {
-	return g.objects.byID[id].triggering
+	return g.objects.Object(id).Triggering()
 }
 
 func (g *targetingPort) CastAs(p PlayerID, id ObjectID, way CastWay) layers.Characteristics {
@@ -783,46 +805,50 @@ func (g *zoneChangesPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *zoneChangesPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 func (g *zoneChangesPort) HostLeft(id ObjectID) { g.batch.hostLeft(id) }
 
-func (g *zoneChangesPort) NoteTriggers(c card, f *cardtext.Face) card {
+func (g *zoneChangesPort) NoteTriggers(c objects.Card, f *cardtext.Face) objects.Card {
 	g.triggers.noteTriggers(&c, f)
 	return c
 }
 
 func (g *zoneChangesPort) NoteTriggersOn(c CardID, f *cardtext.Face) {
-	g.triggers.noteTriggers(&g.objects.cards[c], f)
+	g.triggers.noteTriggers(g.objects.Card(c), f)
 }
 
-func (g *zoneChangesPort) AddCard(c card) CardID    { return g.objects.addCard(c) }
-func (g *zoneChangesPort) Add(o object) ObjectID    { return g.objects.add(o) }
-func (g *zoneChangesPort) Remove(id ObjectID)       { g.objects.remove(id) }
-func (g *zoneChangesPort) PutOnBottom(id ObjectID)  { g.objects.putOnBottom(id) }
-func (g *zoneChangesPort) MarkToken(c CardID)       { g.objects.markToken(c) }
-func (g *zoneChangesPort) MarkCopy(c CardID)        { g.objects.markCopy(c) }
-func (g *zoneChangesPort) BecomeToken(id ObjectID)  { g.objects.becomeToken(id) }
-func (g *zoneChangesPort) Exists(id ObjectID) bool  { return g.objects.exists(id) }
-func (g *zoneChangesPort) IsToken(id ObjectID) bool { return g.objects.isToken(id) }
-func (g *zoneChangesPort) IsCopy(id ObjectID) bool  { return g.objects.isCopy(id) }
+func (g *zoneChangesPort) AddCard(c objects.Card) CardID { return g.objects.AddCard(c) }
+func (g *zoneChangesPort) Add(o objects.Spec) ObjectID   { return g.objects.Add(o) }
+func (g *zoneChangesPort) Remove(id ObjectID)            { g.objects.Remove(id) }
+func (g *zoneChangesPort) PutOnBottom(id ObjectID)       { g.objects.PutOnBottom(id) }
+func (g *zoneChangesPort) MarkToken(c CardID)            { g.objects.MarkToken(c) }
+func (g *zoneChangesPort) MarkCopy(c CardID)             { g.objects.MarkCopy(c) }
+func (g *zoneChangesPort) BecomeToken(id ObjectID)       { g.objects.BecomeToken(id) }
+func (g *zoneChangesPort) Exists(id ObjectID) bool       { return g.objects.Exists(id) }
+func (g *zoneChangesPort) IsToken(id ObjectID) bool      { return g.objects.IsToken(id) }
+func (g *zoneChangesPort) IsCopy(id ObjectID) bool       { return g.objects.IsCopy(id) }
 
-func (g *zoneChangesPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *zoneChangesPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *zoneChangesPort) State(id ObjectID) layers.ObjectState {
-	return g.objects.byID[id].ObjectState
+	return g.objects.Object(id).ObjectState
 }
-func (g *zoneChangesPort) Owner(id ObjectID) PlayerID    { return g.objects.owner(id) }
-func (g *zoneChangesPort) CardOf(id ObjectID) CardID     { return g.objects.byID[id].card }
-func (g *zoneChangesPort) IsAbility(id ObjectID) bool    { return g.objects.isAbility(id) }
-func (g *zoneChangesPort) HasLastKnown(id ObjectID) bool { return g.objects.byID[id].LastKnown != nil }
-func (g *zoneChangesPort) TurnedOver(id ObjectID) int    { return g.objects.byID[id].turnedOver }
-func (g *zoneChangesPort) LifeSymbols(id ObjectID) int   { return g.objects.byID[id].lifeSymbols }
+func (g *zoneChangesPort) Owner(id ObjectID) PlayerID { return g.objects.Owner(id) }
+func (g *zoneChangesPort) CardOf(id ObjectID) CardID  { return g.objects.Object(id).Card() }
+func (g *zoneChangesPort) IsAbility(id ObjectID) bool { return g.objects.IsAbility(id) }
+func (g *zoneChangesPort) HasLastKnown(id ObjectID) bool {
+	return g.objects.Object(id).LastKnown != nil
+}
+func (g *zoneChangesPort) TurnedOver(id ObjectID) int { return g.objects.Object(id).TurnedOver() }
+func (g *zoneChangesPort) LifeSymbols(id ObjectID) int {
+	return g.objects.Object(id).Cast().LifeSymbols
+}
 func (g *zoneChangesPort) Entry(id ObjectID) *cardtext.Entry {
-	return g.objects.cards[g.objects.byID[id].card].entry
+	return g.objects.Entry(id)
 }
 
-func (g *zoneChangesPort) SetController(id ObjectID, p PlayerID) { g.objects.setController(id, p) }
-func (g *zoneChangesPort) SetTapped(id ObjectID, tapped bool)    { g.objects.setTapped(id, tapped) }
+func (g *zoneChangesPort) SetController(id ObjectID, p PlayerID) { g.objects.SetController(id, p) }
+func (g *zoneChangesPort) SetTapped(id ObjectID, tapped bool)    { g.objects.SetTapped(id, tapped) }
 func (g *zoneChangesPort) KeepLastKnown(id ObjectID, c layers.Characteristics) {
-	g.objects.keepLastKnownOf(id, c)
+	g.objects.KeepLastKnownOf(id, c)
 }
-func (g *zoneChangesPort) ForgetThoseThatStayed(ids []ObjectID) { g.objects.forgetThoseThatStayed(ids) }
+func (g *zoneChangesPort) ForgetThoseThatStayed(ids []ObjectID) { g.objects.ForgetThoseThatStayed(ids) }
 
 func (g *zoneChangesPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *zoneChangesPort) Number() int              { return g.turn.Number() }
@@ -875,9 +901,9 @@ func (g *zoneChangesPort) ReplaceAll(rs []replacement.Process[model.ProposedMove
 	replacement.ReplaceAll((*replacementPort)(g), rs)
 }
 
-func (g *zoneChangesPort) AttachingAsItEnters(m zoneMove) (attachTo ObjectID, left model.LeftZone, enters bool) {
+func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneMove) (attachTo ObjectID, left model.LeftZone, enters bool) {
 	left, enters = g.attachment.attachingAsItEnters((*attachmentPort)(g), &m)
-	return m.attachTo, left, enters
+	return m.AttachTo, left, enters
 }
 
 func (g *zoneChangesPort) Attach(id, to ObjectID) {

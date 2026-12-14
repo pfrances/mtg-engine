@@ -1,0 +1,165 @@
+package objects
+
+import (
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// Card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in the [Table].
+type Card struct {
+	entry     *cardtext.Entry
+	owner     model.PlayerID // the player who owns it (108.3)
+	commander bool           // it is its owner's commander (903.3)
+	// token reports whether it is a token (111.1), which an effect creates and which ceases to exist anywhere but on the battlefield (704.5d).
+	token bool
+	// copy reports whether it is a copy of a card (707.12), which an effect creates and which ceases to exist in a zone other than the stack and the battlefield (704.5e, 707.10a);
+	// as a permanent spell resolves, it becomes a token (608.3f).
+	copy bool
+	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.
+	triggerZones model.ZoneSet
+	triggerKinds model.EventKinds
+	// commandZoneCasts is the number of times its owner cast it from the command zone this game, for the commander tax (903.8).
+	commandZoneCasts int
+}
+
+// NewCard returns a card of the definition the player owns, their commander if said (903.3).
+func NewCard(def *cardtext.Entry, owner model.PlayerID, commander bool) Card {
+	return Card{entry: def, owner: owner, commander: commander}
+}
+
+// Entry returns the card's definition.
+func (c *Card) Entry() *cardtext.Entry { return c.entry }
+
+// Owner returns the player who owns the card (108.3).
+func (c *Card) Owner() model.PlayerID { return c.owner }
+
+// IsCommander reports whether the card is its owner's commander (903.3).
+func (c *Card) IsCommander() bool { return c.commander }
+
+// IsToken reports whether the card is a token's (111.1).
+func (c *Card) IsToken() bool { return c.token }
+
+// IsCopy reports whether the card is a copy of a card (707.12).
+func (c *Card) IsCopy() bool { return c.copy }
+
+// CommandZoneCasts returns the number of times its owner cast it from the command zone this game (903.8).
+func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
+
+// NoteTriggers notes that triggered abilities of the card function in the zones (113.6), on those kinds of events.
+func (c *Card) NoteTriggers(zones model.ZoneSet, kinds model.EventKinds) {
+	c.triggerZones |= zones
+	c.triggerKinds |= kinds
+}
+
+// CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
+// and X, the alternative cost paid and what was sacrificed or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
+// by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
+// no modes or targets; a copy of a spell would copy it all (707.10). Its slices are read-only once chosen, so shared by clones.
+type CastRecord struct {
+	// Modes are the modes chosen (601.2b, 603.3c), by index and in the order printed (700.2d), and Targets the targets chosen for each instance of the word
+	// "target" in them (601.2c, 603.3d), in order (115.1).
+	Modes   []int
+	Targets [][]model.Target
+	X       int // the value announced for X (107.3a)
+	// AlternativeCost is the alternative cost paid to cast the spell (118.9a, 601.2b); 0 for none.
+	AlternativeCost model.AlternativeCostKind
+	// Paid are the objects sacrificed or chosen as an additional cost (601.2b, 601.2h).
+	Paid []model.ObjectID
+	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
+	LifeSymbols int
+	// Replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
+	Replacements []replacement.Of[model.ProposedMove]
+}
+
+// OnStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does
+// as it resolves (608.2). An activated, triggered or spell ability is one, as are an Aura spell's enchant ability and [cardtext.NoAbility].
+type OnStack interface {
+	// Announcement returns what is chosen of it as it is put on the stack (601.2b-c, 603.3c-d), the triggering being the time it triggered, for a triggered ability.
+	Announcement(t *model.Triggering) model.Announcement
+	// Effect returns what it does as it resolves; nil for what does nothing the engine doesn't do itself, or for a triggered ability, whose triggering has its effect.
+	Effect() *model.Effect
+}
+
+// PhasedOutStatus is what a phased-out permanent keeps of how it phased out (702.26a, 702.26g); the zero value for any other object.
+type PhasedOutStatus struct {
+	// Under is the player who controlled it as it phased out (702.26d).
+	Under model.PlayerID
+	// InUntapStepOf is the player during whose untap step it phases in (502.1): Under, until that player leaves the game and passes it on to the player whose untap step
+	// comes next after their turn would have begun (702.26n).
+	InUntapStepOf model.PlayerID
+	// Indirectly reports whether it phased out with the permanent it is attached to, with which alone it phases in (702.26g-h). One whose host has left the game stays
+	// phased out, as 702.26g has it phase in with its host alone.
+	Indirectly bool
+}
+
+// Object is an object in the game (109.1), indexed by its ID in the [Table].
+// An object stays in the table once it has ceased to exist, so that what it last was can still be read (last known information, 608.2h).
+type Object struct {
+	layers.Object
+
+	cast CastRecord
+
+	card model.CardID // 0, no card, for an ability on the stack (405.1)
+	// ability is what an ability on the stack is (113.1c): an ability of its source, or [cardtext.NoAbility]; nil for a card. It is shared, so read-only.
+	ability OnStack
+	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability the engine itself puts on the stack, such as warp's.
+	triggering *model.Triggering
+	// warped reports whether the card in exile is a warped card (702.185b).
+	warped bool
+	tapped bool
+	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
+	loyaltyActivatedTurn int
+	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
+	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
+	deathtouched bool
+	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
+	stayedOutOfCommandZone bool
+	// enteredTurn is the turn it came under its controller's control, which a change of control resets;
+	// 0 for a permanent set up as there since before the game began, or that a start says isn't summoning sick.
+	enteredTurn int
+	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
+	turnedOver, sourceTurnedOver int
+	// phased is how the permanent phased out, while it is phased out ([ZonePhasedOut]).
+	phased PhasedOutStatus
+}
+
+// Cast returns what was chosen and paid as the object was cast, activated or put on the stack.
+func (o *Object) Cast() CastRecord { return o.cast }
+
+// Card returns the card the object is of; 0 for an ability on the stack (405.1).
+func (o *Object) Card() model.CardID { return o.card }
+
+// Ability returns what the ability on the stack is; nil for a card.
+func (o *Object) Ability() OnStack { return o.ability }
+
+// Triggering returns the time the triggered ability on the stack triggered (603.2c); nil for anything else.
+func (o *Object) Triggering() *model.Triggering { return o.triggering }
+
+// Tapped reports whether the permanent is tapped (110.5).
+func (o *Object) Tapped() bool { return o.tapped }
+
+// LoyaltyActivatedTurn returns the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
+func (o *Object) LoyaltyActivatedTurn() int { return o.loyaltyActivatedTurn }
+
+// Damage returns the damage marked on the permanent (120.3e).
+func (o *Object) Damage() int { return o.damage }
+
+// Deathtouched reports whether a source with deathtouch has dealt the permanent damage since state-based actions were last checked (704.5h).
+func (o *Object) Deathtouched() bool { return o.deathtouched }
+
+// StayedOutOfCommandZone reports whether the owner of this commander chose to leave it where it is (903.9a).
+func (o *Object) StayedOutOfCommandZone() bool { return o.stayedOutOfCommandZone }
+
+// EnteredTurn returns the turn the permanent came under its controller's control (302.6).
+func (o *Object) EnteredTurn() int { return o.enteredTurn }
+
+// TurnedOver returns the number of times the permanent has transformed (701.27g).
+func (o *Object) TurnedOver() int { return o.turnedOver }
+
+// SourceTurnedOver returns, for an ability on the stack, the number of times its source had transformed when it was put there (701.27f).
+func (o *Object) SourceTurnedOver() int { return o.sourceTurnedOver }
+
+// Phased returns how the permanent phased out; the zero value if it isn't phased out.
+func (o *Object) Phased() PhasedOutStatus { return o.phased }

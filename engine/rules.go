@@ -21,7 +21,7 @@ import (
 func (g *Game) rulesEffectsInto(dst []rules.Effect) []rules.Effect {
 	dst = g.effects.appendRulesEffects(dst)
 	for p := range g.permanentsInForce() {
-		at := g.objects.byID[p.id].Timestamp
+		at := g.objects.Object(p.id).Timestamp
 		for i := range p.abilities {
 			h := &p.abilities[i]
 			if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(zoneBattlefield) && len(s.Rules) > 0 {
