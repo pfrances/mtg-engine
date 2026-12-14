@@ -3,6 +3,7 @@ package engine_test
 // Transforming a permanent (701.27): a double-faced permanent turns over to its other face and stays the same object (712.15).
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -367,5 +368,30 @@ func TestRule603_7e_TheDelayedTriggeredAbilityOfAnotherPlayersAbilityIsTheirs(t 
 	}
 	if p, ok := g.Controller(stack[0]); !ok || p != 1 {
 		t.Errorf("Controller(%d) = %d, %t, want 1, true", stack[0], p, ok)
+	}
+}
+
+// TestRule701_27a_ASpellTransformsThePermanentItTargets checks 701.27a: a spell that transforms its target turns Docent of Perfection, which isn't the spell's source, to its back face.
+func TestRule701_27a_ASpellTransformsThePermanentItTargets(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutOntoBattlefield(g, 0, docent)
+	var transformed []engine.ObjectID
+	spell := engine.PutCardInHand(g, 0, model.Instant(model.CopiableValues{Name: "Test Turn Over",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
+				transformed = ctx.Transform(targets...)
+			})},
+		},
+	}))
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(id))}); err != nil {
+		t.Fatalf("CastSpell(0, Test Turn Over) returned unexpected error: %v", err)
+	}
+
+	mustResolveStack(t, g)
+
+	if got := g.Name(id); got != finalIteration || !slices.Equal(transformed, []engine.ObjectID{id}) {
+		t.Errorf("Name = %q, Transform = %v, want %q, %d transformed", got, transformed, finalIteration, id)
 	}
 }
