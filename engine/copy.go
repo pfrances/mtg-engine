@@ -23,14 +23,3 @@ func (g *Game) copiedFace(as *model.EntersAsCopy) *cardtext.Face {
 	}
 	return cardtext.NewFace(values)
 }
-
-// copyCard is the old copy of [zoneChanges.copyCard], which only their comparison calls until it is deleted with it.
-func (g *Game) copyCard(id ObjectID) ObjectID {
-	o := g.objects.Object(id)
-	if o.Zone == zoneBattlefield || o.Zone == zoneStack || o.Zone == zoneNone || o.Zone == zonePhasedOut { // a phased-out permanent is on the battlefield (702.26d)
-		return 0
-	}
-	c := g.newCard(g.objects.Entry(id), g.objects.Owner(id), false)
-	g.objects.MarkCopy(c)
-	return g.putCard(c, o.Zone, g.objects.Owner(id))
-}

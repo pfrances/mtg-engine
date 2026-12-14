@@ -129,10 +129,3 @@ func (g *Game) recomputes(n *int) bool {
 	*n++
 	return *n%every == 0
 }
-
-// recomputeTogether is the old copy of [zoneChanges.recomputeTogether], which only their comparison calls until it is deleted with it.
-func (g *Game) recomputeTogether(id ObjectID, together layers.Characteristics) {
-	if r := layers.RowOf(g.layers.TableIn((*layerInput)(g), id, g.layers.OwnState((*layerInput)(g), id)), id); !layers.SameCharacteristics(together, *r.Characteristics) {
-		g.checks.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.Characteristics.Name, together, *r.Characteristics))
-	}
-}
