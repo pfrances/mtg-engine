@@ -1,0 +1,186 @@
+package engine
+
+import (
+	"iter"
+
+	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/rules"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// Permanents are destroyed (701.8), sacrificed (701.21) and untapped as their controller's untap step has them (502.3), and are "summoning sick" (302.6).
+// The mechanic keeps nothing: what it changes is the objects'.
+// It asks the game for each thing that is another's, through the interfaces below.
+
+// permanentDestroying is what destroying permanents asks (701.8a).
+type permanentDestroying interface {
+	Destroying(ms []zoneMove, id ObjectID) []zoneMove // appends the move that destroys the permanent, if it can be destroyed (702.12b)
+	MoveAll(ms []zoneMove) []model.LeftZone
+}
+
+// permanentSacrificing is what sacrificing a permanent asks (701.21a).
+type permanentSacrificing interface {
+	Move(m zoneMove) model.LeftZone
+}
+
+// sacrificeChoosing is what having a player choose the permanents they sacrifice asks.
+type sacrificeChoosing interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+	Choose(c Choice) []Option
+}
+
+// sacrificesAtOnce is what having players sacrifice permanents at once asks (101.4, 701.21a).
+type sacrificesAtOnce interface {
+	sacrificeChoosing
+	Active() PlayerID
+	APNAP(active PlayerID, among []PlayerID) []PlayerID
+	ControlledBy(p PlayerID) []ObjectID
+	MoveAll(ms []zoneMove) []model.LeftZone
+}
+
+// untapKeeping is what telling which rules keep a permanent from untapping asks (502.3).
+type untapKeeping interface {
+	Controller(id ObjectID) PlayerID
+	Lazy(id ObjectID) rules.LazyObject // the object, built when a rule asks
+}
+
+// untapping is what untapping a player's permanents asks (502.3).
+type untapping interface {
+	untapKeeping
+	DoesntUntapRules() []rules.Rule[model.DoesntUntap]
+	ControlledBy(p PlayerID) []ObjectID
+	BeginSimultaneous()
+	SetTapped(id ObjectID, tapped bool)
+	UseUpFor(effect cardtext.EffectID, kept []ObjectID) // the effect of a resolution has done its work for those it kept from untapping
+	EndSimultaneous()
+}
+
+// sicknessReading is what telling whether a permanent is summoning sick asks (302.6).
+type sicknessReading interface {
+	IsCreature(id ObjectID) bool
+	HasKeyword(id ObjectID, k Keyword) bool
+	Controller(id ObjectID) PlayerID
+	EnteredTurn(id ObjectID) int // the turn since which it has been under its controller's control
+	ControlledSinceTurnBegan(p PlayerID, enteredTurn int) bool
+}
+
+// tappedReading is what reading whether a permanent is tapped asks (701.26).
+type tappedReading interface {
+	IsPermanent(id ObjectID) bool // on the battlefield
+	Tapped(id ObjectID) bool
+}
+
+// permanents is the destroying, sacrificing and untapping of permanents.
+type permanents struct{}
+
+// isTapped reports whether the permanent is tapped, as [Game.IsTapped] does; ok is false for an object that isn't on the battlefield, a phased-out permanent included.
+func (permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
+	if !g.IsPermanent(id) {
+		return false, false
+	}
+	return g.Tapped(id), true
+}
+
+// isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
+// so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
+func (permanents) isSummoningSick(g sicknessReading, id ObjectID) bool {
+	return g.IsCreature(id) && !g.HasKeyword(id, KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
+}
+
+// destroy destroys the permanents (701.8a), at once: each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
+// It reports where each went.
+func (permanents) destroy(g permanentDestroying, ids ...ObjectID) []model.LeftZone {
+	var ms []zoneMove
+	for _, id := range ids {
+		ms = g.Destroying(ms, id)
+	}
+	return g.MoveAll(ms)
+}
+
+// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
+// a replacement may put it elsewhere (614.1a). It isn't destroyed.
+func (permanents) sacrifice(g permanentSacrificing, id ObjectID) model.LeftZone {
+	return g.Move(sacrificing(id))
+}
+
+// sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
+// each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
+// A player who controls fewer such permanents sacrifices each of them.
+func (pm permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
+	var chosen []ObjectID
+	for _, p := range g.APNAP(g.Active(), players) {
+		var candidates []ObjectID
+		for _, id := range g.ControlledBy(p) {
+			if matches(p, id) {
+				candidates = append(candidates, id)
+			}
+		}
+		chosen = append(chosen, pm.chooseToSacrifice(g, p, candidates, n, resolving)...)
+	}
+	ms := make([]zoneMove, len(chosen))
+	for i, id := range chosen {
+		ms[i] = sacrificing(id)
+	}
+	return g.MoveAll(ms)
+}
+
+// chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.
+func (permanents) chooseToSacrifice(g sacrificeChoosing, p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
+	n = min(n, len(candidates))
+	var chosen []ObjectID
+	for _, o := range g.Choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: choosing.ObjectOptions(candidates), Least: n, Most: n}) {
+		chosen = append(chosen, o.Object)
+	}
+	return chosen
+}
+
+// untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
+// The decision reads the board before any of them untaps, each of which starts a generation, so that one untapping changes none of the others'.
+// The step then uses up the effects of resolutions that kept one of them from untapping.
+func (pm permanents) untap(g untapping, p PlayerID) {
+	keeping := g.DoesntUntapRules()
+	var untapped []ObjectID
+	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
+	for _, id := range g.ControlledBy(p) {
+		untaps := true
+		for r := range pm.keepingTapped(g, keeping, id, p) {
+			untaps = false
+			if r.Ref.Origin == rules.OriginEffect {
+				used = usedOn(used, r.Ref.Effect, id)
+			}
+		}
+		if untaps {
+			untapped = append(untapped, id)
+		}
+	}
+	g.BeginSimultaneous() // they untap at once, and the step uses what kept the others tapped
+	defer g.EndSimultaneous()
+	for _, id := range untapped {
+		g.SetTapped(id, false)
+	}
+	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
+	// An effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
+	// and goes on for the others until their controllers' next untap steps. A skipped untap step doesn't call untap, so it uses nothing (614.10a).
+	for _, u := range used {
+		g.UseUpFor(u.effect, u.objects) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
+	}
+}
+
+// keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of player step (502.3): every one whose scope covers it, in their order,
+// whether or not it is tapped, and none in a step that isn't its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
+// It allocates nothing only while it and its closure are inlined into [permanents.untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game.
+// TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
+func (permanents) keepingTapped(g untapKeeping, keeping []rules.Rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
+	return func(yield func(*rules.Rule[model.DoesntUntap]) bool) {
+		if step != g.Controller(id) {
+			return
+		}
+		obj := g.Lazy(id)
+		for i := range keeping {
+			if r := &keeping[i]; obj.CoveredBy(r.View, r.Scope) && !yield(r) {
+				return
+			}
+		}
+	}
+}
