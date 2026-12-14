@@ -71,6 +71,33 @@ func TestRule701_3b_AnAuraDoesntMoveToWhatItCantEnchantNorToWhatItEnchants(t *te
 	}
 }
 
+// TestRule701_3b_AnEquipmentDoesntMoveToACreatureCard checks 701.3b, 301.5, 109.2: a creature card in a graveyard is no creature, so an Equipment can't be attached to it.
+func TestRule701_3b_AnEquipmentDoesntMoveToACreatureCard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	hammer := engine.PutOntoBattlefield(g, 0, "Colossus Hammer")
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+
+	if engine.Attach(g, hammer, lastIn(g.Graveyard(0))) {
+		t.Errorf("Attach(Colossus Hammer, a Grizzly Bears card in a graveyard) = true, want false")
+	}
+}
+
+// TestAttachMovesOnlyAPermanent checks that the engine attaches a permanent only: an Equipment card in a graveyard stays unattached there, as no card attaches one
+// from another zone (#277).
+func TestAttachMovesOnlyAPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Colossus Hammer")
+
+	if engine.Attach(g, lastIn(g.Graveyard(0)), bears) {
+		t.Errorf("Attach(a Colossus Hammer card in a graveyard, Grizzly Bears) = true, want false")
+	}
+}
+
 // spiritBond is a test Aura that can enchant any permanent, itself included as far as its enchant ability goes:
 //
 //	Enchant permanent
@@ -284,7 +311,7 @@ func unfold() *model.OracleCard {
 }
 
 // TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses checks 303.4f: an Aura put onto the battlefield other than by resolving
-// enters attached to what the player putting it there chooses, among what it can legally enchant, without targeting: an opponent's creature here.
+// enters attached to what the player putting it there, the second here, chooses among what it can legally enchant, without targeting: an opponent's creature.
 func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *testing.T) {
 	t.Parallel()
 
@@ -298,24 +325,23 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 		return []int{1}
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutOntoBattlefield(g, 0, "Island")
-	engine.PutInHand(g, 0, "Holy Strength")
-	mustCastWith(t, g, 0, "Unfold", engine.CastChoices{})
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mine := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	theirs := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutInHand(g, 1, "Holy Strength")
+	mustCastWith(t, g, 1, "Unfold", engine.CastChoices{})
 	mustResolveStack(t, g)
 
 	if len(asked) != 1 {
 		t.Fatalf("choices to attach = %+v, want one", asked)
 	}
 	want := []engine.Option{{Kind: engine.OptionKindObject, Object: mine}, {Kind: engine.OptionKindObject, Object: theirs}}
-	if c := asked[0]; c.Player != 0 || c.Least != 1 || c.Most != 1 || !slices.Equal(c.Options, want) {
-		t.Errorf("choice to attach = %+v, want player 0 to choose one of %+v", c, want)
+	if c := asked[0]; c.Player != 1 || c.Least != 1 || c.Most != 1 || !slices.Equal(c.Options, want) {
+		t.Errorf("choice to attach = %+v, want player 1 to choose one of %+v", c, want)
 	}
-	aura := g.Permanents(0)[len(g.Permanents(0))-1]
+	aura := lastIn(g.Permanents(1))
 	if g.Name(aura) != "Holy Strength" {
-		t.Fatalf("last of Permanents(0) = %s, want Holy Strength", g.Name(aura))
+		t.Fatalf("last of Permanents(1) = %s, want Holy Strength", g.Name(aura))
 	}
 	if got := g.AttachedTo(aura); got != theirs {
 		t.Errorf("AttachedTo(Holy Strength) = %d, want the opponent's Grizzly Bears (%d)", got, theirs)
@@ -340,6 +366,32 @@ func TestRule303_4g_AnAuraWithNothingToEnchantStaysWhereItIs(t *testing.T) {
 	}
 	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Unfold"}) {
 		t.Errorf("Graveyard(0) = %v, want Unfold only", got)
+	}
+}
+
+// TestRule303_4g_AnAuraSpellWithNothingToEnchantGoesToTheGraveyard checks 303.4g, 303.4d, 614.12: under Animate Auras, Rune of Flight would enter as a creature,
+// which can't enchant anything, though its spell could target the Grizzly Bears. From the stack, it is put into its owner's graveyard instead
+// of entering the battlefield: Enchantment Watcher, which gains its controller 2 life for each enchantment that enters, sees none.
+func TestRule303_4g_AnAuraSpellWithNothingToEnchantGoesToTheGraveyard(t *testing.T) {
+	t.Parallel()
+
+	watcher := testCreature("Enchantment Watcher", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
+		return e.To == model.ZoneBattlefield && v.Object(e.Object).Types.Has(model.CardTypeEnchantment)
+	}), model.DoThat(func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(2, ctx.You()) })))
+	g := mustNewTestGameInMainPhase(t, animateAuras(), watcher)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 0, "Animate Auras")
+	engine.PutOntoBattlefield(g, 0, "Enchantment Watcher")
+	life := g.Life(0)
+	mustCastWith(t, g, 0, "Rune of Flight", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorBlue)
+
+	mustResolveStack(t, g)
+
+	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Rune of Flight"}) {
+		t.Errorf("Graveyard(0) = %v, want Rune of Flight", got)
+	}
+	if got := g.Life(0); got != life {
+		t.Errorf("Life(0) = %d, want %d: Rune of Flight never entered the battlefield", got, life)
 	}
 }
 

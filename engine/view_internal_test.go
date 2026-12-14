@@ -26,7 +26,8 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 	if !v.CanBeAttached(fireWhip, giant) || v.CanBeAttached(fireWhip, bears) {
 		t.Errorf("CanBeAttached(Fire Whip, ...) in a table where player 0 controls it = %t for their Hill Giant, %t for player 1's Grizzly Bears, want true, false", v.CanBeAttached(fireWhip, giant), v.CanBeAttached(fireWhip, bears))
 	}
-	if g.canBeAttached(fireWhip, giant) || !g.canBeAttached(fireWhip, bears) {
-		t.Errorf("canBeAttached(Fire Whip, ...) as the game has it = %t for Hill Giant, %t for Grizzly Bears, want false, true: player 1 controls it", g.canBeAttached(fireWhip, giant), g.canBeAttached(fireWhip, bears))
+	port := (*attachmentPort)(g)
+	if g.attachment.canBeAttached(port, fireWhip, giant) || !g.attachment.canBeAttached(port, fireWhip, bears) {
+		t.Errorf("attachment.canBeAttached(Fire Whip, ...) as the game has it = %t for Hill Giant, %t for Grizzly Bears, want false, true: player 1 controls it", g.attachment.canBeAttached(port, fireWhip, giant), g.attachment.canBeAttached(port, fireWhip, bears))
 	}
 }

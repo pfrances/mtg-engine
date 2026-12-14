@@ -95,7 +95,7 @@ func (g *Game) phaseIn(ids []ObjectID) {
 	}
 	for _, id := range in {
 		if host := g.objects.byID[id].AttachedTo; host != 0 && !g.objects.exists(host) {
-			g.unattach(id)
+			g.attachment.unattach((*attachmentPort)(g), id)
 		}
 	}
 }

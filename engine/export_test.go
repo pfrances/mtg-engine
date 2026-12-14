@@ -389,7 +389,7 @@ func ObjectAsSeen(g *Game, id ObjectID) model.Object {
 // Attach has a spell or ability attach the Aura or Equipment to the object (701.3a), and reports whether it moved.
 func Attach(g *Game, id, to ObjectID) bool {
 	setUp(g)
-	return g.attach(id, to)
+	return g.attachment.attach((*attachmentPort)(g), id, to)
 }
 
 // TransformPermanent transforms the permanent, as if a spell or ability had, and returns the permanents that did.

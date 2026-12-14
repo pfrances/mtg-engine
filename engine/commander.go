@@ -180,23 +180,6 @@ func (g *Game) commandersToReturn() []ObjectID {
 	return commanders
 }
 
-// commandZoneInstead is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,
-// may be put into the command zone instead.
-// It gets one opportunity at an event, as 614.5 has it, where 903.9b lets it apply more than once. That is the same for every card: it would be offered again only once
-// another effect, after its opportunity, had the event put the commander into a hand or library again, and every effect that puts a card there instead replaces its being put
-// into a graveyard or exile (Wheel of Sun and Moon, Progenitus), but The Grand Calcutron's, which no format allows.
-func commandZoneInstead() model.Replacement[model.ProposedMove] {
-	return model.Replacement[model.ProposedMove]{
-		Text:    "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
-		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneHand || m.To == zoneLibrary },
-		Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
-			m.To = zoneCommand
-			return m
-		},
-		May: model.ActionReturnToCommandZone,
-	}
-}
-
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.
 func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {

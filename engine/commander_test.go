@@ -221,6 +221,66 @@ func TestRule903_9b_DrawnCommanderGoesToTheCommandZone(t *testing.T) {
 	}
 }
 
+// TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone checks 903.9b: a commander that an effect would put into its owner's library may be put into
+// the command zone instead.
+func TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	sink := instant("Bottom Them", model.Do(func(ctx model.Ctx) {
+		ctx.PutOnBottom(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
+	}))
+	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, sink)}, commanderDecks(atraxa, atraxa))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutCommanderOntoBattlefield(g, 1, 1)
+
+	mustCastWith(t, g, 0, "Bottom Them", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(1) after the commander was put on the bottom of the library = %q, want %q", got, want)
+	}
+}
+
+// TestReplacementsOfferTheCommandersBeforeThoseOfStaticAbilities checks the order two replacements of a commander's return to hand are offered in, which
+// [engine.DefaultChooser] applies them in (616.1e lets its owner choose either): the one the rules give its owner (903.9b) comes before that of a permanent's
+// static ability, here Test Hand Exiler. The commander so goes to the command zone without being exiled, which Exile Watcher would see (#277).
+func TestReplacementsOfferTheCommandersBeforeThoseOfStaticAbilities(t *testing.T) {
+	t.Parallel()
+
+	handExiler := model.Permanent(model.CopiableValues{
+		Name: "Test Hand Exiler", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+				Text:    "If a card would be put into a hand from anywhere, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneHand },
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}}},
+		},
+	})
+	watcher := testCreature("Exile Watcher", model.WheneverThat(model.Each(func(_ model.View, e model.EnteredZone) bool {
+		return e.To == model.ZoneExile
+	}), model.DoThat(func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(2, ctx.You()) })))
+	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, handExiler, watcher)}, commanderDecks(atraxa, atraxa))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
+	engine.PutOntoBattlefield(g, 0, "Test Hand Exiler")
+	engine.PutOntoBattlefield(g, 0, "Exile Watcher")
+	life := g.Life(0)
+
+	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(commander))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustResolveStack(t, g)
+
+	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("CommandZone(1) after Sink into Stupor returned the commander = %q, want %q", got, want)
+	}
+	if got := g.Life(0); got != life {
+		t.Errorf("Life(0) = %d, want %d: the commander was never exiled", got, life)
+	}
+}
+
 // TestRule903_8_CommanderTax checks 903.8, 601.2f: casting a commander from the command zone costs {2} more for each previous time its owner cast it from there this game.
 func TestRule903_8_CommanderTax(t *testing.T) {
 	t.Parallel()

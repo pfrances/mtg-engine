@@ -904,6 +904,35 @@ func TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack(t *test
 	}
 }
 
+// TestRule616_1_TheReplacementThatComesWithKessIsOfferedAsKess checks 616.1, 614.1a: Swords to Plowshares, cast through Kess, would be put into a graveyard with
+// an opponent's Leyline of the Void on the battlefield. Its controller chooses which applies, between the one that came with the spell, offered first as Kess's, and the Leyline's.
+func TestRule616_1_TheReplacementThatComesWithKessIsOfferedAsKess(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionApplyReplacement {
+			asked = append(asked, c)
+		}
+		return nil
+	}})
+	kess := engine.PutOntoBattlefield(g, 0, "Kess, Dissident Mage")
+	leyline := engine.PutOntoBattlefield(g, 1, leylineOfTheVoidName)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Swords to Plowshares")
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+
+	mustResolveStack(t, g)
+
+	if len(asked) != 1 {
+		t.Fatalf("replacement choices = %+v, want one", asked)
+	}
+	if got, want := indexes(asked[0], kess, leyline), []int{0, 1}; !slices.Equal(got, want) {
+		t.Errorf("indexes of Kess's and Leyline of the Void's options = %v, want %v", got, want)
+	}
+}
+
 // TestRule118_3_ActionsCountsAllTheManaOfASource checks 118.3, 605.3b: Sol Ring: its {C}{C} pays Arcane Signet's {2}, as the cast does when the mana is needed.
 func TestRule118_3_ActionsCountsAllTheManaOfASource(t *testing.T) {
 	t.Parallel()
