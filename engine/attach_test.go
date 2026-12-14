@@ -370,19 +370,28 @@ func TestRule303_4g_AnAuraWithNothingToEnchantStaysWhereItIs(t *testing.T) {
 }
 
 // TestRule303_4g_AnAuraSpellWithNothingToEnchantGoesToTheGraveyard checks 303.4g, 303.4d, 614.12: under Animate Auras, Rune of Flight would enter as a creature,
-// which can't enchant anything, though its spell could target the Grizzly Bears. From the stack, it is put into its owner's graveyard instead.
+// which can't enchant anything, though its spell could target the Grizzly Bears. From the stack, it is put into its owner's graveyard instead
+// of entering the battlefield: Enchantment Watcher, which gains its controller 2 life for each enchantment that enters, sees none.
 func TestRule303_4g_AnAuraSpellWithNothingToEnchantGoesToTheGraveyard(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewTestGameInMainPhase(t, animateAuras())
+	watcher := testCreature("Enchantment Watcher", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
+		return e.To == model.ZoneBattlefield && v.Object(e.Object).Types.Has(model.CardTypeEnchantment)
+	}), model.DoThat(func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(2, ctx.You()) })))
+	g := mustNewTestGameInMainPhase(t, animateAuras(), watcher)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Animate Auras")
+	engine.PutOntoBattlefield(g, 0, "Enchantment Watcher")
+	life := g.Life(0)
 	mustCastWith(t, g, 0, "Rune of Flight", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorBlue)
 
 	mustResolveStack(t, g)
 
 	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Rune of Flight"}) {
 		t.Errorf("Graveyard(0) = %v, want Rune of Flight", got)
+	}
+	if got := g.Life(0); got != life {
+		t.Errorf("Life(0) = %d, want %d: Rune of Flight never entered the battlefield", got, life)
 	}
 }
 
