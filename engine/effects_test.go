@@ -63,9 +63,13 @@ func TestRule716_3d_TheControllerOfAnAdventureCastsItsCardFromExileWhicheverSeat
 	mustPassToPlayer(t, g, 1)
 	mustCastID(t, g, 1, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(0))}, R, R)
 	mustResolveStack(t, g)
+	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Bonecrusher Giant"}) {
+		t.Fatalf("Exile() = %q, want the Bonecrusher Giant", got)
+	}
+	exiled := g.Exile()[0]
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 
-	wantOffersOf(t, g, 1, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(2, R)})
+	mustCastID(t, g, 1, exiled, engine.CastChoices{}, R, engine.ColorColorless, engine.ColorColorless)
 }
 
 // TestActionsOffersThePermissionsOfResolutionsFirstInTheOrderTheyWereCreated checks #277: the rules in force are listed with the resolutions' first, in their timestamp order,
@@ -114,9 +118,9 @@ func TestReplacementEffectsOfResolutionsAreOfferedInTheOrderTheyWereCreated(t *t
 	}
 }
 
-// TestRule615_7_APlayersShieldsAreChosenForInTheOrderTheyWereCreated checks 615.7: player 0 casts Shieldmate's Blessing at themselves, and Ancient Tomb's 2 damage leaves 1 of
+// TestAPlayersShieldsAreChosenForInTheOrderTheyWereCreated checks #277: player 0 casts Shieldmate's Blessing at themselves, and Ancient Tomb's 2 damage leaves 1 of
 // that shield, then casts it again. Grizzly Bears and Hill Giant attack them: they choose what the older shield prevents, 1, before what the newer one does, 3.
-func TestRule615_7_APlayersShieldsAreChosenForInTheOrderTheyWereCreated(t *testing.T) {
+func TestAPlayersShieldsAreChosenForInTheOrderTheyWereCreated(t *testing.T) {
 	t.Parallel()
 
 	var asked []engine.Choice
@@ -195,8 +199,8 @@ func TestRule611_2b_AForAsLongAsConditionIsReadForThePlayerOfTheEffect(t *testin
 	wantPower(t, g, bears, 3, 3, "player 1's Grizzly Bears once the game has settled")
 }
 
-// TestRule611_2c_ACardThatIsNoPermanentIsNotAmongTheObjectsOfAnEffect checks 611.2c, 110.1: an effect modifies the permanents it names, not a card of them in a graveyard.
-func TestRule611_2c_ACardThatIsNoPermanentIsNotAmongTheObjectsOfAnEffect(t *testing.T) {
+// TestAnEffectModifiesNoCardThatIsNotAPermanent checks #277: an effect modifies the permanents it names, not a card of them in a graveyard.
+func TestAnEffectModifiesNoCardThatIsNotAPermanent(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -253,14 +257,14 @@ func TestRule502_3_AnEffectThatHoldsPastOneUntapStepIsNotUsedUpByIt(t *testing.T
 	}
 }
 
-// TestRule702_18a_EveryRuleThatGivesAPlayerAKeywordAppliesToThem checks 613.10, 702.11c, 702.18a: player 1 controls True Believer, which gives them shroud, then Leyline of Sanctity,
-// which gives them hexproof: they have both, so they can't target themself.
+// TestRule702_18a_EveryRuleThatGivesAPlayerAKeywordAppliesToThem checks 613.10, 702.11c, 702.18a: player 1 controls Leyline of Sanctity, which gives them hexproof, then True Believer,
+// which gives them shroud: they have both, so they can't target themself.
 func TestRule702_18a_EveryRuleThatGivesAPlayerAKeywordAppliesToThem(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	engine.PutOntoBattlefield(g, 1, "True Believer")
 	engine.PutOntoBattlefield(g, 1, "Leyline of Sanctity")
+	engine.PutOntoBattlefield(g, 1, "True Believer")
 
 	if got := mustPlayerCandidates(t, g, 1); slices.Contains(got, 1) {
 		t.Errorf("the players player 1's Hope Charm can target = %v, want player 1 left out", got)

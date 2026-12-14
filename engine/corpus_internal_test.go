@@ -1,6 +1,6 @@
 package engine
 
-// The corpus of game states a mechanic's old and new code are compared on (docs/engine.md, "A mechanic moves out of Game", #277): the games played, which the golden test pins too,
+// The corpus of game states a mechanic's old and new code are compared on (docs/engine.md, "Rules", #277): the games played, which the golden test pins too,
 // and states built by hand. It stays as the mechanics move.
 
 import (
