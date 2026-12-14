@@ -50,13 +50,13 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 
 func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.label(id), err)
+		return fmt.Errorf("activating an ability of %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	if !g.turn.HasPriority((*turnPort)(g), p) {
-		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoPriority) // 602.2, 117.1b
+		return fmt.Errorf("activating an ability of %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPriority) // 602.2, 117.1b
 	}
 	if g.permanentControlledBy(p, id) == nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.label(id), ErrNoSuchPermanent)
+		return fmt.Errorf("activating an ability of %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoSuchPermanent)
 	}
 	a := activatedAt(g.characteristics(id), ability)
 	if a == nil { // 602.1, 605.3b
@@ -73,7 +73,7 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if !legalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	choices, err := g.announce(id, a, choices, p)
+	choices, err := g.targeting.announce((*targetingPort)(g), id, a, choices, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}

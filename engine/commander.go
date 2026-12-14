@@ -154,7 +154,7 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
 	}
 	if !g.objects.inZone(id, zoneCommand, p) || !g.objects.isCommander(id) || g.objects.owner(id) != p { // 903.8: a commander they own
-		return fmt.Errorf("casting %s: %w", g.label(id), ErrNotInCommandZone)
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNotInCommandZone)
 	}
 	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
 }

@@ -40,19 +40,19 @@ func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, e
 
 func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("playing %s: %w", g.label(id), err)
+		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	if !g.turn.HasPriority((*turnPort)(g), p) || !g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) {
-		return fmt.Errorf("playing %s: %w", g.label(id), ErrCantPlayLandNow)
+		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrCantPlayLandNow)
 	}
 	if g.players.LandsPlayed(p) > 0 {
-		return fmt.Errorf("playing %s: %w", g.label(id), ErrLandAlreadyPlayed)
+		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrLandAlreadyPlayed)
 	}
 	if !g.isLandFace(id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
 	if !slices.Contains(g.landFaces(newCastCtx(p, id)), face) {
-		return fmt.Errorf("playing %s: %w", g.label(id), ErrNoPermissionToPlay)
+		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPermissionToPlay)
 	}
 	g.players.PlayedLand(p)
 	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
