@@ -169,7 +169,7 @@ func (s *settling) isUnsettled() bool { return s.unsettled }
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 // What follows from the change that the rules make at once is applied as the batch closes ([settling.settle]), which [settling.unsettled] says is left to do.
 // A mutator that has no event to record calls it through [settling.changingLayers], which brackets the change so that its own batch closes; [Game.putObject], [Game.takeOut] and
-// a turn beginning call it themselves, as they are inside the batch of the event they record, [Game.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
+// a turn beginning call it themselves, as they are inside the batch of the event they record, [continuousEffects.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
 func (s *settling) layersChanged(g settlingStale) {
 	g.Changed()
 	s.unsettled = true

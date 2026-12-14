@@ -3,8 +3,10 @@ package engine_test
 // Damage that would be dealt, as the replacement and prevention effects that apply to it modify it (120.4b, 614.2, 615, 616.1).
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"mtg-engine/engine"
@@ -426,4 +428,32 @@ func TestCreateRefusesAScopedDamageCantBePrevented(t *testing.T) {
 	engine.Create(g, giant, 0, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{
 		Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.DamageCantBePrevented{},
 	}}})
+}
+
+// TestCreateRefusesAReplacementThatIsNoneOrWatchesItself checks that a resolution's replacement effect is one, about the objects its Affected names (#107): an empty one, and one
+// with This, a static ability's own object, are bugs in the card, at which Create panics (ADR 0001). No card of the catalog makes either, so only a direct call reaches them.
+func TestCreateRefusesAReplacementThatIsNoneOrWatchesItself(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		replacement model.ScopedReplacement
+		want        string
+	}{
+		"none":           {replacement: model.ScopedReplacement{}, want: "that is none"},
+		"watches itself": {replacement: model.ExileInsteadOfGraveyard().Effect.Replacements[0], want: "with This"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+
+			defer func() {
+				if got := fmt.Sprint(recover()); !strings.Contains(got, tc.want) {
+					t.Errorf("Create panicked with %q, want a panic about a replacement %s", got, tc.want)
+				}
+			}()
+			engine.Create(g, giant, 0, model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{tc.replacement}})
+		})
+	}
 }

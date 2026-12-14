@@ -41,7 +41,7 @@ func (g *replacementPort) Keep(b *replacement.Before)  { g.batch.keepBefore(b) }
 func (g *replacementPort) Battlefield() []ObjectID     { return g.objects.battlefield }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
-	return g.continuousEffects.appendReplacements(rs)
+	return g.effects.appendReplacements(rs)
 }
 
 func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
@@ -92,28 +92,31 @@ func (g *replacementPort) MayApply(affected ObjectID, you PlayerID, may model.Ac
 }
 
 func (g *replacementPort) HasEffect(id cardtext.EffectID) bool {
-	_, ok := (*Game)(g).effectIndex(id)
+	_, ok := g.effects.effectIndex(id)
 	return ok
 }
-func (g *replacementPort) ShieldLeft(from cardtext.EffectID) int { return (*Game)(g).shieldLeft(from) }
+func (g *replacementPort) ShieldLeft(from cardtext.EffectID) int { return g.effects.shieldLeft(from) }
 func (g *replacementPort) ReduceShield(from cardtext.EffectID, n int) {
-	(*Game)(g).reduceShield(from, n)
+	g.effects.reduceShield((*effectsPort)(g), from, n)
 }
 
 // mechanicWriter is the fingerprint's writer as the mechanics write their state in it, a method for each kind of value.
 type mechanicWriter writer
 
-func (w *mechanicWriter) Num(n int)                    { (*writer)(w).num(n) }
-func (w *mechanicWriter) Flag(v bool)                  { (*writer)(w).flag(v) }
-func (w *mechanicWriter) Mana(m Mana)                  { ints((*writer)(w), m[:]) }
-func (w *mechanicWriter) Counters(c model.Counters)    { (*writer)(w).counters(c) }
-func (w *mechanicWriter) Open()                        { (*writer)(w).open() }
-func (w *mechanicWriter) Close()                       { (*writer)(w).close() }
-func (w *mechanicWriter) Line(part string)             { (*writer)(w).line(part) }
-func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
-func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
-func (w *mechanicWriter) PlayerIDs(ids []PlayerID)     { ints((*writer)(w), ids) }
-func (w *mechanicWriter) ObjectIDs(ids []ObjectID)     { ints((*writer)(w), ids) }
+func (w *mechanicWriter) Num(n int)                     { (*writer)(w).num(n) }
+func (w *mechanicWriter) Flag(v bool)                   { (*writer)(w).flag(v) }
+func (w *mechanicWriter) Mana(m Mana)                   { ints((*writer)(w), m[:]) }
+func (w *mechanicWriter) Counters(c model.Counters)     { (*writer)(w).counters(c) }
+func (w *mechanicWriter) Open()                         { (*writer)(w).open() }
+func (w *mechanicWriter) Close()                        { (*writer)(w).close() }
+func (w *mechanicWriter) Line(part string)              { (*writer)(w).line(part) }
+func (w *mechanicWriter) LineOf(part string, index int) { (*writer)(w).lineOf(part, index) }
+func (w *mechanicWriter) Effect(e *effect)              { (*writer)(w).effect(e) }
+func (w *mechanicWriter) Designation(d *designation)    { (*writer)(w).designation(d) }
+func (w *mechanicWriter) Event(e model.Event)           { (*writer)(w).event(e) }
+func (w *mechanicWriter) Before(b *replacement.Before)  { (*writer)(w).before(b) }
+func (w *mechanicWriter) PlayerIDs(ids []PlayerID)      { ints((*writer)(w), ids) }
+func (w *mechanicWriter) ObjectIDs(ids []ObjectID)      { ints((*writer)(w), ids) }
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -143,10 +146,12 @@ func (g *turnPort) StepBegan(s Step, active PlayerID) {
 	g.batch.record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
 }
 
-func (g *turnPort) TurnWouldHaveBegun(p PlayerID) { (*Game)(g).endAt(turnWouldHaveBegun(p)) }
-func (g *turnPort) TurnBegins(p PlayerID)         { (*Game)(g).endAt(turnBegins(p)) }
+func (g *turnPort) TurnWouldHaveBegun(p PlayerID) {
+	g.effects.endAt((*effectsPort)(g), turnWouldHaveBegun(p))
+}
+func (g *turnPort) TurnBegins(p PlayerID) { g.effects.endAt((*effectsPort)(g), turnBegins(p)) }
 func (g *turnPort) Cleanup(active PlayerID, turn int) {
-	(*Game)(g).endAt(cleanupOf(active, turn))
+	g.effects.endAt((*effectsPort)(g), cleanupOf(active, turn))
 }
 
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.phaseInAfterLeft(left, next) }
@@ -349,7 +354,7 @@ func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePreve
 }
 
 func (g *damagePort) ChooseShielded(events []replacement.Process[model.ProposedDamage]) {
-	(*Game)(g).chooseShielded(events)
+	g.effects.chooseShielded((*effectsPort)(g), events)
 }
 
 // batchPort is the game as its batch of events asks it.
@@ -368,7 +373,7 @@ func (g *settlingPort) BeginSimultaneous() { g.batch.begin() }
 func (g *settlingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *settlingPort) Changed()     { g.layers.Changed() }
-func (g *settlingPort) BatchCloses() { (*Game)(g).endAt(batchCloses()) }
+func (g *settlingPort) BatchCloses() { g.effects.endAt((*effectsPort)(g), batchCloses()) }
 
 func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layerInput)(g)).Control }
 func (g *settlingPort) RecomputeControl(what string) {
@@ -420,8 +425,8 @@ func (g *layerInput) Battlefield() []ObjectID           { return g.objects.battl
 func (g *layerInput) PhasedOut() []ObjectID             { return g.objects.phasedOut }
 func (g *layerInput) Object(id ObjectID) *layers.Object { return &g.objects.byID[id].Object }
 func (g *layerInput) Owner(id ObjectID) PlayerID        { return g.objects.owner(id) }
-func (g *layerInput) EffectCount() int                  { return len(g.effects) }
-func (g *layerInput) Effect(i int) *layers.Effect       { return &g.effects[i].Effect }
+func (g *layerInput) EffectCount() int                  { return g.effects.count() }
+func (g *layerInput) Effect(i int) *layers.Effect       { return g.effects.layered(i) }
 func (g *layerInput) InGame(p PlayerID) bool            { return g.players.InGame(p) }
 func (g *layerInput) Checks() (int, func(err error))    { return g.checks.RecomputeEvery, g.checks.Report }
 
@@ -616,7 +621,7 @@ func (g *libraryPort) View(source ObjectID, you PlayerID) model.View {
 }
 
 func (g *libraryPort) MaximumHandSize(p PlayerID) model.HandSize {
-	return (*Game)(g).maximumHandSize(p)
+	return g.effects.maximumHandSize((*effectsPort)(g), p)
 }
 
 func (g *libraryPort) BeginSimultaneous() { g.batch.begin() }
@@ -649,7 +654,7 @@ func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) {
 }
 
 func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
-	(*Game)(g).endAt(usedUpFor(effect, kept))
+	g.effects.endAt((*effectsPort)(g), usedUpFor(effect, kept))
 }
 
 func (g *permanentsPort) BeginSimultaneous() { g.batch.begin() }

@@ -129,15 +129,7 @@ func (g *Game) controller(id ObjectID) PlayerID { return g.layers.Controller((*l
 // IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
 // The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
 func (g *Game) IsGoaded(id ObjectID) bool {
-	if !g.objects.exists(id) {
-		return false
-	}
-	for _, d := range g.designations {
-		if d.kind == designationGoaded && d.holder == id {
-			return true
-		}
-	}
-	return false
+	return g.effects.isGoaded((*effectsPort)(g), id)
 }
 
 // hasKeyword reports whether the object has the keyword ability (702).

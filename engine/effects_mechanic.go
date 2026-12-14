@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
@@ -104,7 +105,7 @@ type manaSpendingRules interface {
 	SpendManaRules() []rules.Rule[model.SpendMana]
 }
 
-// continuousEffects are the continuous effects and designations of a game, embedded in Game until their callers use their own methods (#277).
+// continuousEffects are the continuous effects and designations of a game.
 type continuousEffects struct {
 	// effects lists the continuous effects created by resolving spells and abilities that haven't ended (611.2), in the order they were created: their timestamp order (613.7b).
 	effects []effect
@@ -112,6 +113,66 @@ type continuousEffects struct {
 	designations []designation
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
+}
+
+// shieldLimit is the most of one damage the shield of the effect prevents, as the player it is around chose (615.7).
+type shieldLimit struct {
+	from cardtext.EffectID
+	most int
+}
+
+// shieldedDamage is the damage events of a batch a shield applies to, those of [damage.dealDamage] by index, with the player who chooses which of it the shield prevents.
+type shieldedDamage struct {
+	k       int // the shield, by index of [continuousEffects].effects
+	events  []int
+	chooser PlayerID
+}
+
+// effectsWriter is how the effects and designations are written in the fingerprint of the game.
+type effectsWriter interface {
+	Num(n int)
+	Line(part string)
+	LineOf(part string, index int)
+	Effect(e *effect)
+	Designation(d *designation)
+}
+
+// copyInto returns a copy of the effects and designations, in what the other holds already when it is large enough.
+// The slices of an effect are shared, as nothing changes them once it is created: only what is left of its shield, a value, changes.
+func (ce *continuousEffects) copyInto(into continuousEffects) continuousEffects {
+	c := *ce
+	c.effects = refill(into.effects, ce.effects)
+	c.designations = refill(into.designations, ce.designations)
+	return c
+}
+
+// fingerprintMade writes how many effects have been created. The mechanic is written in two places of the fingerprint: this, and the effects with the designations.
+func (ce *continuousEffects) fingerprintMade(w effectsWriter) { w.Num(ce.effectsMade) }
+
+// fingerprint writes the effects and the designations.
+func (ce *continuousEffects) fingerprint(w effectsWriter) {
+	for i := range ce.effects {
+		w.LineOf("effects", i)
+		w.Effect(&ce.effects[i])
+	}
+	w.Line("designations")
+	sorted := sortedDesignations(ce.designations)
+	for i := range sorted {
+		w.Designation(&sorted[i])
+	}
+}
+
+// sortedDesignations returns the designations by holder, who gave them, then kind: the order they were given in is no part of the game,
+// so that two histories that come to the same game have the same fingerprint.
+func sortedDesignations(ds []designation) []designation {
+	if len(ds) < 2 {
+		return ds
+	}
+	sorted := slices.Clone(ds)
+	slices.SortFunc(sorted, func(a, b designation) int {
+		return cmp.Or(cmp.Compare(a.holder, b.holder), cmp.Compare(a.by, b.by), cmp.Compare(a.kind, b.kind))
+	})
+	return sorted
 }
 
 // create is where a continuous effect begins, the one place a resolution's effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
@@ -273,14 +334,6 @@ func (ce *continuousEffects) isGoaded(g effectIDs, id ObjectID) bool {
 	return g.Exists(id) && slices.ContainsFunc(ce.designations, func(d designation) bool { return d.kind == designationGoaded && d.holder == id })
 }
 
-// holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
-func (*continuousEffects) holds(g effectConditions, e *effect, table []layers.Row) bool {
-	if e.until.asLongAs == nil {
-		return true
-	}
-	return e.until.asLongAs(g.ViewOfTable(e.Source, e.You, table))
-}
-
 // endAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
 // by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does,
@@ -342,7 +395,7 @@ func (ce *continuousEffects) endAt(g effectEnding, m moment) {
 			if table == nil {
 				table = g.BattlefieldLayers()
 			}
-			return !ce.holds(g, e, table) // an effect doesn't begin again once it has ended, even if its condition holds again later
+			return !e.until.asLongAs(g.ViewOfTable(e.Source, e.You, table)) // an effect doesn't begin again once it has ended, even if its condition holds again later
 		}
 		return false
 	})
@@ -450,6 +503,16 @@ func (ce *continuousEffects) shieldedDamage(g shieldWatching, k int, events []re
 	return d, len(d.events) >= 2 && total > e.shield
 }
 
+// limitedBy returns the prevention of damage by [damage.prevented], limited for each shield of the limits to the most chosen for it.
+func limitedBy(limits []shieldLimit, prevent replacement.Prevention[model.ProposedDamage]) replacement.Prevention[model.ProposedDamage] {
+	return func(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+		if i := slices.IndexFunc(limits, func(l shieldLimit) bool { return l.from == x.From }); i >= 0 {
+			after.Amount = before.Amount - min(before.Amount-after.Amount, limits[i].most)
+		}
+		return prevent(g, x, before, after)
+	}
+}
+
 // reduceShield reduces the shield of the effect that has the id, which hasn't ended, by the damage it has prevented (615.7): once nothing is left of it, it is used up,
 // and ends ([continuousEffects.endAt], 615.3).
 func (ce *continuousEffects) reduceShield(g effectEnding, id cardtext.EffectID, n int) {
@@ -458,6 +521,9 @@ func (ce *continuousEffects) reduceShield(g effectEnding, id cardtext.EffectID, 
 		ce.endAt(g, usedUp(ce.effects[k].ID))
 	}
 }
+
+// normalMaximumHandSize is a player's maximum hand size when no rule in force changes it (402.2).
+const normalMaximumHandSize = 7
 
 // maximumHandSize returns the player's maximum hand size (402.2): seven cards, changed by each rule in force about their maximum hand size, in timestamp order (613.11),
 // a static ability's that its permanent has (613.1f) and a resolution's alike. A maximum below 0 is 0 (107.1b): under Jin-Gitaxias, Core Augur the whole hand is discarded.

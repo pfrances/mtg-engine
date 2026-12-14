@@ -89,7 +89,7 @@ func (code libraryCode) calls(g *Game) []call {
 		{name: "shuffle", acts: true, do: func(c *Game) any { code.shuffle(c, p); return nil }},
 		{name: "on top", acts: true, do: func(c *Game) any { return code.putInOrder(c, hand[:3], false) }},
 		{name: "on the bottom", acts: true, do: func(c *Game) any { return code.putInOrder(c, hand[:3], true) }},
-		{name: "discard", acts: !g.maximumHandSize(p).NoMaximum, do: func(c *Game) any { code.discardToMaximum(c, p); return nil }},
+		{name: "discard", acts: !g.effects.maximumHandSize((*effectsPort)(g), p).NoMaximum, do: func(c *Game) any { code.discardToMaximum(c, p); return nil }},
 		{name: "discard from an empty hand", do: func(c *Game) any {
 			for _, id := range slices.Clone(c.objects.byOwner[p].hand) {
 				c.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})

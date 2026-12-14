@@ -102,12 +102,7 @@ func (g *Game) beforeEvent() *replacement.Before {
 			}
 		}
 	}
-	for i := range g.effects {
-		e := &g.effects[i]
-		for _, r := range e.replacements {
-			b.Resolutions = append(b.Resolutions, replacement.Scoped{Affected: r.Affected, Players: r.Players, InForce: replacement.InForce{Effect: r.Effect, Source: e.Source, You: e.You, From: e.ID}})
-		}
-	}
+	b.Resolutions = g.effects.appendReplacements(b.Resolutions)
 	g.batch.keepBefore(b)
 	return b
 }

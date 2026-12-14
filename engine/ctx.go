@@ -309,7 +309,7 @@ func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
 }
 
 func (r *resolution) Create(until model.Duration, c model.Continuous) {
-	r.g.create(r.source, r.you, until, c)
+	r.g.effects.create((*effectsPort)(r.g), r.source, r.you, until, c)
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
@@ -378,7 +378,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 func (r *resolution) Goad(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects.permanent(id) != nil && r.g.isCreature(id) {
-			r.g.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn.Number(), model.UntilYourNextTurn)})
+			r.g.effects.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn.Number(), model.UntilYourNextTurn)})
 		}
 	})
 }
@@ -422,7 +422,7 @@ func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 func (r *resolution) MayPayLife(p PlayerID, n int) bool { return r.g.mayPayLife(p, n, r.object) }
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
-	c := paying(Cost{Mana: cost}, r.g.spendingNow(p)) // 609.4b
+	c := paying(Cost{Mana: cost}, r.g.effects.spendingNow((*effectsPort)(r.g), p)) // 609.4b
 	if !r.g.players.InGame(p) || r.g.checkCost(p, r.object, c, 0, r.g.manaSources(p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
 		return false // 608.2d: a player can't choose to pay what they can't
 	}
@@ -471,7 +471,7 @@ func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID)
 	r.g.batch.begin()
 	defer r.g.batch.end((*batchPort)(r.g))
 	put := r.putOntoBattlefield(ids, false)
-	r.g.create(r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
+	r.g.effects.create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
 	return put
 }
 
