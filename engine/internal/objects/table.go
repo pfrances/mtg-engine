@@ -378,7 +378,7 @@ func (t *Table) BecomeToken(id model.ObjectID) {
 	c.copy, c.token = false, true
 }
 
-// zoneList returns the list of the objects in the model.Zone, the top one last; for a zone the game keeps by owner (see [ListedByOwner]), the owner's.
+// zoneList returns the list of the objects in the zone, the top one last; for a zone the game keeps by owner (see [ListedByOwner]), the owner's.
 func (t *Table) zoneList(z model.Zone, owner model.PlayerID) *[]model.ObjectID {
 	own := &t.byOwner[owner]
 	switch z {
@@ -485,12 +485,12 @@ type ownedZones struct {
 	library   []model.ObjectID // the top of the library is the last element
 	hand      []model.ObjectID
 	graveyard []model.ObjectID // the top of the graveyard is the last element
-	// commandZone holds the objects the player owns in the command model.Zone, which all players share (400.1): the game keeps it by owner.
+	// commandZone holds the objects the player owns in the command zone, which all players share (400.1): the game keeps it by owner.
 	commandZone []model.ObjectID
 }
 
 // ListedByOwner reports whether the game keeps a list of the zone for each player, of the objects they own, which [Table.Listed] returns:
-// the zones each player has their own of (400.1), and the command model.Zone, which all players share but which the game keeps by owner.
+// the zones each player has their own of (400.1), and the command zone, which all players share but which the game keeps by owner.
 // The phased-out permanents are one list for all players ([ZonePhasedOut]).
 func ListedByOwner(z model.Zone) bool {
 	return z != ZonePhasedOut && (!z.IsShared() || z == model.ZoneCommand)

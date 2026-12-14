@@ -158,7 +158,7 @@ func (o *Object) EnteredTurn() int { return o.enteredTurn }
 // TurnedOver returns the number of times the permanent has transformed (701.27g).
 func (o *Object) TurnedOver() int { return o.turnedOver }
 
-// SourceTurnedOver returns, for an ability on the stack, the number of times its source had transformed when it was put there (701.27f).
+// SourceTurnedOver returns, for an ability on the stack, the number of times its source had transformed when it was put there (701.27g).
 func (o *Object) SourceTurnedOver() int { return o.sourceTurnedOver }
 
 // Phased returns how the permanent phased out; the zero value if it isn't phased out.
