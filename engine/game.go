@@ -40,9 +40,6 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
-	// triggeredAbilities are those that wait to be put on the stack and the delayed ones, embedded until their callers use their own methods (#277).
-	triggeredAbilities
-
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -63,7 +60,9 @@ type Game struct {
 	attachment attachment
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
-	catalog *Catalog
+	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
+	triggers triggeredAbilities
+	catalog  *Catalog
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn turnSpells
 	chooser      Chooser
@@ -220,9 +219,8 @@ func (g *Game) copyTo(c *Game) {
 	c.players = g.players.CopyInto(old.players)
 	c.objects = g.objects.copyInto(old.objects)
 	c.batch = g.batch.copyInto(old.batch)
-	c.pending = refill(old.pending, g.pending)
-	c.delayed = refill(old.delayed, g.delayed)
 	c.effects = g.effects.copyInto(old.effects)
+	c.triggers = g.triggers.copyInto(old.triggers)
 	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
 	c.settling = g.settling.copyInto(old.settling)
 	c.combat = g.combat.CopyInto(old.combat)

@@ -107,10 +107,15 @@ func (w *mechanicWriter) Line(part string)              { (*writer)(w).line(part
 func (w *mechanicWriter) LineOf(part string, index int) { (*writer)(w).lineOf(part, index) }
 func (w *mechanicWriter) Effect(e *effect)              { (*writer)(w).effect(e) }
 func (w *mechanicWriter) Designation(d *designation)    { (*writer)(w).designation(d) }
-func (w *mechanicWriter) Event(e model.Event)           { (*writer)(w).event(e) }
-func (w *mechanicWriter) Before(b *replacement.Before)  { (*writer)(w).before(b) }
-func (w *mechanicWriter) PlayerIDs(ids []PlayerID)      { ints((*writer)(w), ids) }
-func (w *mechanicWriter) ObjectIDs(ids []ObjectID)      { ints((*writer)(w), ids) }
+func (w *mechanicWriter) Bits(s uint64)                 { (*writer)(w).bits(s) }
+func (w *mechanicWriter) Pending(p *pendingTrigger)     { (*writer)(w).pending(p) }
+func (w *mechanicWriter) Delayed(d *delayedTriggeredAbility) {
+	(*writer)(w).delayed(d)
+}
+func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
+func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
+func (w *mechanicWriter) PlayerIDs(ids []PlayerID)     { ints((*writer)(w), ids) }
+func (w *mechanicWriter) ObjectIDs(ids []ObjectID)     { ints((*writer)(w), ids) }
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -354,8 +359,10 @@ func (g *damagePort) ChooseShielded(events []replacement.Process[model.ProposedD
 // batchPort is the game as its batch of events asks it.
 type batchPort Game
 
-func (g *batchPort) Unwinding() bool                       { return g.driver.stopping }
-func (g *batchPort) CollectTriggered(events []model.Event) { (*Game)(g).collectTriggered(events) }
+func (g *batchPort) Unwinding() bool { return g.driver.stopping }
+func (g *batchPort) CollectTriggered(events []model.Event) {
+	g.triggers.collectTriggered((*triggersPort)(g), events)
+}
 func (g *batchPort) UnattachFrom(hosts []ObjectID) {
 	g.attachment.unattachFrom((*attachmentPort)(g), hosts)
 }
@@ -593,9 +600,5 @@ func (g *triggersPort) SetChoices(id ObjectID, modes []int, targets [][]Target) 
 }
 func (g *triggersPort) RemoveObject(id ObjectID) { (*Game)(g).removeObject(id) }
 
-func (g *triggersPort) Active() PlayerID { return g.turn.Active() }
-func (g *triggersPort) InAPNAPOrder(active PlayerID) []PlayerID {
-	return g.players.InAPNAPOrder(active)
-}
 func (g *triggersPort) InGame(p PlayerID) bool   { return g.players.InGame(p) }
 func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
