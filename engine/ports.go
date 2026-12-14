@@ -539,3 +539,63 @@ type attachmentView view
 func (v *attachmentView) AllowsEnchanting(f *ObjectFilter, id ObjectID) bool {
 	return (*view)(v).matches(f, id)
 }
+
+// triggersPort is the game as its triggered abilities ask it.
+type triggersPort Game
+
+func (g *triggersPort) ChecksCards() bool       { return g.checks.Cards }
+func (g *triggersPort) Name(id ObjectID) string { return (*Game)(g).Name(id) }
+func (g *triggersPort) Report(err error)        { g.checks.Report(err) }
+
+func (g *triggersPort) View(source ObjectID, you PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
+
+func (g *triggersPort) Zone(id ObjectID) model.Zone { return g.objects.byID[id].Zone }
+func (g *triggersPort) CardTriggers(id ObjectID) (model.ZoneSet, model.EventKinds) {
+	return g.objects.cardTriggers(id)
+}
+func (g *triggersPort) LastKnown(id ObjectID) *layers.Characteristics {
+	return g.objects.byID[id].LastKnown
+}
+
+func (g *triggersPort) Table() []layers.Row { return g.layers.Table((*layerInput)(g), nil) }
+func (g *triggersPort) IDs() ObjectID       { return ObjectID(len(g.objects.byID)) }
+func (g *triggersPort) GrantedTriggers() model.EventKinds {
+	return g.layers.Summary((*layerInput)(g)).GrantedTriggers
+}
+func (g *triggersPort) Count() PlayerID { return g.players.Count() }
+func (g *triggersPort) Listed(z model.Zone, owner PlayerID) []ObjectID {
+	return *g.objects.zoneList(z, owner)
+}
+func (g *triggersPort) Recomputes() bool { return (*Game)(g).recomputes(&g.sampled.sources) }
+
+func (g *triggersPort) Abilities(id ObjectID) []cardtext.Held {
+	return (*Game)(g).characteristics(id).Abilities
+}
+func (g *triggersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+
+func (g *triggersPort) XOf(id ObjectID) int { return g.objects.byID[id].x }
+func (g *triggersPort) PutAbility(source ObjectID, ability onStack, controller PlayerID) ObjectID {
+	return (*Game)(g).putAbility(source, ability, controller)
+}
+func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
+	g.objects.setTriggered(id, t, x)
+}
+func (g *triggersPort) Options(id ObjectID, a model.Announcement) Options {
+	return (*Game)(g).options(a, (*Game)(g).viewOf(id), id)
+}
+func (g *triggersPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
+	return (*Game)(g).chooseAnnounced(id, o, p)
+}
+func (g *triggersPort) SetChoices(id ObjectID, modes []int, targets [][]Target) {
+	(*Game)(g).setChoices(id, modes, targets)
+}
+func (g *triggersPort) RemoveObject(id ObjectID) { (*Game)(g).removeObject(id) }
+
+func (g *triggersPort) Active() PlayerID { return g.turn.Active() }
+func (g *triggersPort) InAPNAPOrder(active PlayerID) []PlayerID {
+	return g.players.InAPNAPOrder(active)
+}
+func (g *triggersPort) InGame(p PlayerID) bool   { return g.players.InGame(p) }
+func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }

@@ -40,6 +40,9 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
+	// triggeredAbilities are those that wait to be put on the stack and the delayed ones, embedded until their callers use their own methods (#277).
+	triggeredAbilities
+
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -60,16 +63,7 @@ type Game struct {
 	attachment attachment
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
-	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
-	pending []pendingTrigger
-	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
-	delayed []delayedTriggeredAbility
-	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone;
-	// not those an effect grants a permanent, which the [layers.Summary] of each generation counts.
-	triggerKinds [model.ZoneCommand + 1]model.EventKinds
-	// triggerings counts the abilities that have triggered, each of which it gives its ID.
-	triggerings int
-	catalog     *Catalog
+	catalog *Catalog
 	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
 	castThisTurn turnSpells
 	chooser      Chooser
