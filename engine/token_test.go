@@ -173,3 +173,23 @@ func TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain(t *testing.T) {
 		t.Errorf("Hand(0) = %q, want no token", got)
 	}
 }
+
+// TestRule603_10a_ATokenSeesACreatureDieAsItCeasesToExist checks 603.10a, 704.3, 704.5d: a token in the graveyard with "Whenever a creature dies", functioning there,
+// ceases to exist in the same event as Grizzly Bears dies, and its ability, which looks back, triggers.
+func TestRule603_10a_ATokenSeesACreatureDieAsItCeasesToExist(t *testing.T) {
+	t.Parallel()
+
+	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), gainLife(1)).FunctioningIn(model.ZoneGraveyard))
+	g := mustNewTestGameInMainPhase(t, mourner)
+	token := engine.PutTokenOntoBattlefield(g, 0, "Mourner")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutIntoGraveyard(g, token)
+	engine.PutCounters(g, bears, engine.CounterKindMinusOneMinusOne, 2)
+
+	engine.PerformStateBasedActions(g)
+	g.PassPriority()
+
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Mourner"}) {
+		t.Errorf("Stack() = %v, want the ability of Mourner", got)
+	}
+}

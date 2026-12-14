@@ -415,7 +415,7 @@ func turnedAwayCard() *model.OracleCard {
 }
 
 // TestZoneChangesCompareWhatTheyKnowTogether checks that the zone changes compare the characteristics of an object, read from the table it shares with the others
-// leaving together, with its own, calling them directly, where [TestChecksCompareCharacteristicsReadTogether] has a player leave the game (#248, #277).
+// leaving together, with its own, calling [zoneChanges.knowTogether] directly, where [TestChecksCompareCharacteristicsReadTogether] has a player leave the game (#248, #277).
 // It goes with the old code.
 func TestZoneChangesCompareWhatTheyKnowTogether(t *testing.T) {
 	t.Parallel()
