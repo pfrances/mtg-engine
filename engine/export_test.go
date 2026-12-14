@@ -347,7 +347,7 @@ func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectI
 // GiveUntilEndOfTurn has the object gain the keywords until end of turn, as the resolution of a spell would (613.1f).
 func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
 	setUp(g)
-	g.create(id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
+	g.effects.create((*effectsPort)(g), id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
 }
 
 // ManaValue returns the object's mana value (202.3), as a card sees it.
@@ -357,7 +357,7 @@ func ManaValue(g *Game, id ObjectID) int { return read(g, id).ManaValue }
 // a rule a test needs that no card of the catalog has.
 func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
 	setUp(g)
-	g.create(0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: zoneGraveyard, Spells: spells}}}})
+	g.effects.create((*effectsPort)(g), 0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: zoneGraveyard, Spells: spells}}}})
 }
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
@@ -414,14 +414,14 @@ func CommanderName(g *Game, c CardID) string { return g.objects.cards[c].entry.N
 // It is a setup, by no act of a player: see [setUp].
 func Create(g *Game, source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
 	setUp(g)
-	g.create(source, you, until, c)
+	g.effects.create((*effectsPort)(g), source, you, until, c)
 }
 
 // EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, in the scope of one of their rules (611.2c), or among the Affected of one of their replacement effects:
 // the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
 func EffectsAbout(g *Game, id ObjectID) int {
 	n := 0
-	for _, e := range g.effects {
+	for _, e := range g.effects.effects {
 		about := slices.Contains(e.Objects, id)
 		for _, r := range e.rules {
 			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
@@ -444,7 +444,7 @@ func EffectsAbout(g *Game, id ObjectID) int {
 // a second goad by the same player ends at the same moment as the first, so no answer of the game tells the entry from its twin.
 func Goads(g *Game, id ObjectID) []PlayerID {
 	var by []PlayerID
-	for _, d := range g.designations {
+	for _, d := range g.effects.designations {
 		if d.kind == designationGoaded && d.holder == id {
 			by = append(by, d.by)
 		}

@@ -1,10 +1,7 @@
 package engine
 
 import (
-	"slices"
-
 	"mtg-engine/engine/internal/layers"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -20,90 +17,13 @@ type effect struct {
 	// replacements are its replacement and prevention effects (614.1, 615.1), each with the objects whose events it watches: [Game.beforeEvent] collects them with the static abilities'.
 	replacements []model.ScopedReplacement
 	// shield is what is left of its shield (615.7), the one place it is kept: the damage its one replacement effect, a prevention effect, may still prevent
-	// ([model.PreventTheNext]), which preventing reduces until it ends the effect ([Game.reduceShield]). 0 for an effect that is no shield.
+	// ([model.PreventTheNext]), which preventing reduces until it ends the effect ([continuousEffects.reduceShield]). 0 for an effect that is no shield.
 	shield int
 	until  duration
 }
 
-// create is where a continuous effect begins, the one place a resolution's effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
-// the continuous effect c, lasting as long as until says. It returns nothing, and makes nothing if nothing is left of the effect ([noneLeft]):
-//   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
-//     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
-//     when the rule applies, and which is every object if it has none; a [model.DamageCantBePrevented] with one is a mistake in the card, which panics, as the engine reads it of all damage;
-//   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
-//   - a replacement effect of it watches the events its [model.ScopedReplacement] says it is about, whatever the type of event ([model.Proposed]).
-//     An effect that is none, and one whose This is set, which belongs to a static ability, are mistakes in the card, which panic;
-//   - the Shield of its prevention effect ([model.PreventTheNext]) is what is left of its shield from then on, which the effect alone keeps, and the effect lasts until it is
-//     used up too (615.3, 615.7). A shield is the whole of its effect, so that nothing else ends with it: a shield beside a modification, a rule or another replacement
-//     effect, and a negative one, are mistakes in the card, which panic. A card needing a shield and something else creates each as its own effect;
-//   - a [model.Duration] with Next is for an effect that has cost effects, or [model.DoesntUntap] about [model.TheseObjects], and nothing else, as only casting a spell and an untap step end such an effect
-//     before its point does ([Game.endAt], momentUsedUp): any other is a mistake in the card too. A shield is next by create, not by its Duration.
-//
-// A static ability it grants that applies in a layer has its effect generated as the ability is gained (the layers' applyLayer), from then on (613.1f, 604.2).
-// TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
-func (g *Game) create(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
-	if until.Next && !canBeUsedUp(c) {
-		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-	}
-	if len(c.Mods) > 0 && c.Objects == nil {
-		panic("a resolution's modification has no objects to modify: say them in the Objects of the effect (611.2c)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-	}
-	p := cardtext.CompileMods(c.Mods)
-	if p.Reads != 0 {
-		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-	}
-	var objects []ObjectID
-	if len(p.Mods) > 0 {
-		objects = g.affectedAtStart(source, you, c.Objects)
-	}
-	if len(objects) == 0 {
-		p = cardtext.Parts{}
-	}
-	// A rule about casting that can't be applied is left out, and the rest created ([Game.checkCasting]); the other broken data of a resolution's effect panics, until #114 has the catalog check it.
-	rules := make([]model.ScopedRulesMod, 0, len(c.Rules))
-	for _, r := range c.Rules {
-		if _, unpreventable := r.Mod.(model.DamageCantBePrevented); unpreventable && r.Scope != nil {
-			panic("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only") //nolint:forbidigo // 615.12, 609.7c: a card that makes this mistake is a bug in the card, found the first time it resolves
-		}
-		if !g.checkCasting(source, r) {
-			continue
-		}
-		if these, ok := r.Scope.(model.TheseObjects); ok {
-			r.Scope = slices.Clone(these) // the card's slice isn't ours to share
-		}
-		rules = append(rules, r)
-	}
-	replacements := make([]model.ScopedReplacement, len(c.Replacements))
-	var shield int
-	for i, r := range c.Replacements {
-		switch {
-		case r.Effect == nil:
-			panic("a resolution's replacement effect that is none") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-		case r.Effect.WatchesItself():
-			panic("a resolution's replacement with This, a static ability's own object: a resolution names its objects in Affected") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-		case r.Shield < 0 || r.Shield != 0 && (len(c.Replacements) > 1 || len(c.Mods) > 0 || len(c.Rules) > 0):
-			panic("a resolution's shield that is negative or not the whole of its effect: a shield is an effect of its own, with its own amount (615.7), which ends once used up (615.3), as PreventTheNext builds it") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-		}
-		r.Affected = slices.Clone(r.Affected) // the card's slice isn't ours to share
-		r.Players = slices.Clone(r.Players)
-		shield, r.Shield = r.Shield, 0
-		replacements[i] = r
-	}
-	e := effect{
-		Source: source, You: you, Objects: objects, Parts: p, rules: rules, replacements: replacements, shield: shield, until: durationOf(you, g.turn.Number(), until),
-	}
-	e.until.next = e.until.next || shield > 0
-	if g.noneLeft(&e) {
-		return
-	}
-	g.effectsMade++
-	e.ID, e.Timestamp = cardtext.EffectID(g.effectsMade), g.layers.Tick()
-	defer g.settling.changingLayers((*settlingPort)(g))()
-	g.effects = append(g.effects, e)
-}
-
 // canBeUsedUp reports whether the effect has nothing but rules of the kinds the engine uses up, which a [model.Duration] with Next needs: no code ends any other effect by [momentUsedUp]
-// but a shield, which the damage it prevents uses up ([Game.reduceShield]), and which is next by create, not by its Duration.
+// but a shield, which the damage it prevents uses up ([continuousEffects.reduceShield]), and which is next by create, not by its Duration.
 //   - A cost effect is used up by the spell it applies to (611.2f).
 //   - A [model.DoesntUntap] is used up by the untap step of the controller of a permanent it covers, for the permanents that player controls, if it is about [model.TheseObjects]:
 //     each permanent's untap step then uses up its own part ([Game.untap], [effect.restOf]). Those of a [model.Matching] or of no scope are read as the rule applies, unlike the objects of a modification (611.2c),
@@ -121,43 +41,4 @@ func canBeUsedUp(c model.Continuous) bool {
 		}
 	}
 	return true
-}
-
-// affectedAtStart returns the objects that a scope says an effect that modifies the characteristics or control of objects affects as it begins (611.2c).
-func (g *Game) affectedAtStart(source ObjectID, you PlayerID, scope model.Scope) []ObjectID {
-	switch s := scope.(type) {
-	case model.TheseObjects:
-		var permanents []ObjectID
-		for _, id := range s {
-			if g.objects.permanent(id) != nil {
-				permanents = append(permanents, id)
-			}
-		}
-		return permanents
-	case model.Matching:
-		v := g.view(source, you)
-		zones := cardtext.ZonesOf(s)
-		var matching []ObjectID
-		for id := 1; id < len(g.objects.byID); id++ {
-			if o := &g.objects.byID[id]; !o.Gone && zones.Has(o.Zone) && v.matches(&s.Filter, ObjectID(id)) {
-				matching = append(matching, ObjectID(id))
-			}
-		}
-		return matching
-	}
-	return nil
-}
-
-// effectIndex returns the index in [Game].effects of the effect that has the id, and false if there is none: it has ended.
-func (g *Game) effectIndex(id cardtext.EffectID) (int, bool) {
-	k := slices.IndexFunc(g.effects, func(e effect) bool { return e.ID == id })
-	return k, k >= 0
-}
-
-// shieldLeft returns what is left of the shield of the effect that has the id (615.7), 0 if it is no shield or has ended.
-func (g *Game) shieldLeft(id cardtext.EffectID) int {
-	if k, ok := g.effectIndex(id); ok {
-		return g.effects[k].shield
-	}
-	return 0
 }

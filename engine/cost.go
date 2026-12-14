@@ -73,7 +73,7 @@ func (c *costEffects) apply(mana model.ManaCost) model.ManaCost {
 	return mana
 }
 
-// appliedEffects are the effects of resolutions whose cost effect applied to a casting (601.2f), which casting the spell uses up if they are for the next spell only ([Game.endAt]).
+// appliedEffects are the effects of resolutions whose cost effect applied to a casting (601.2f), which casting the spell uses up if they are for the next spell only ([continuousEffects.endAt]).
 // It is a value, the first four in an array and a slice past that, as [costEffects] is: a caller that lists or costs and doesn't cast allocates nothing.
 type appliedEffects struct {
 	first [4]cardtext.EffectID

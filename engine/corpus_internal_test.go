@@ -641,8 +641,8 @@ func damageStates(t *testing.T) []state {
 		shielded.PassPriority()
 		shielded.PassPriority()
 	}
-	if len(shielded.effects) < 3 {
-		t.Fatalf("the state built with shields has %d effects, want the three shields", len(shielded.effects))
+	if len(shielded.effects.effects) < 3 {
+		t.Fatalf("the state built with shields has %d effects, want the three shields", len(shielded.effects.effects))
 	}
 
 	// The same shields while damage can't be prevented (615.12).
@@ -730,7 +730,7 @@ func settlingStates(t *testing.T) []state {
 
 	// The same effects ended, with the game not settled yet, nor any event recorded.
 	ended := lent.Clone()
-	ended.effects = nil
+	ended.effects.effects = nil
 	ended.layers.Changed()
 	ended.settling.unsettled = true
 
