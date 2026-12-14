@@ -170,6 +170,28 @@ func TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWa
 	}
 }
 
+// TestRule701_27g_ADelayedTriggeredAbilityTransformsAPermanentThatTransformedBeforeItWasCreated checks 701.27g: Archangel Avacyn, turned over twice already, is turned over
+// by her delayed triggered ability, as she has not transformed since it was created (nor since it was put on the stack).
+func TestRule701_27g_ADelayedTriggeredAbilityTransformsAPermanentThatTransformedBeforeItWasCreated(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutOntoBattlefield(g, 0, avacyn)
+	engine.TransformPermanent(g, id)
+	mustResolveStack(t, g) // Avacyn, the Purifier's trigger
+	engine.TransformPermanent(g, id)
+	if got := g.Name(id); got != avacyn {
+		t.Fatalf("Name = %q, want %q, turned over twice", got, avacyn)
+	}
+	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	mustResolveStack(t, g) // her trigger, which creates the delayed triggered ability
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacynPurifier {
+		t.Errorf("Name = %q, want %q: the ability transformed her", got, avacynPurifier)
+	}
+}
+
 // TestRule701_27f_ATransformsIntoAbilityTriggersOnTheFaceItHasAfterwards checks 701.27f, 603.2: Avacyn, the Purifier's "whenever this creature transforms into Avacyn"
 // triggers as Archangel Avacyn turns over to it, dealing 3 damage to each other creature and each opponent, and not as it turns back to the front face, which has no such ability.
 func TestRule701_27f_ATransformsIntoAbilityTriggersOnTheFaceItHasAfterwards(t *testing.T) {

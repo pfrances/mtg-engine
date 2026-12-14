@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // stealWithCharm has player p cast Archmage's Charm for its third mode, "Gain control of target nonland permanent with mana value 1 or less".
@@ -370,5 +371,37 @@ func TestRule613_8a_ConfiscateOnControlMagicTakesTheCreatureToo(t *testing.T) {
 
 	if !controls(g, 2, controlMagic) || !controls(g, 2, bears) {
 		t.Errorf("Permanents(2) = %q, want Control Magic and Grizzly Bears, which it gives its controller", permanentNames(g, 2))
+	}
+}
+
+// TestRule108_4a_ACardLeavingTheBattlefieldIsProposedAsItsOwners checks 108.4a, 400.3, 614.1a: a replacement effect that exiles what would be put into a graveyard as
+// player 1's applies to a creature of player 1 that player 0 controls, which in the graveyard is its owner's.
+func TestRule108_4a_ACardLeavingTheBattlefieldIsProposedAsItsOwners(t *testing.T) {
+	t.Parallel()
+
+	mourner := model.Permanent(model.CopiableValues{
+		Name: "Test Mourner", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+				Text:    "If a card of player 1 would be put into a graveyard, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard && m.Controller == 1 },
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}}},
+		},
+	})
+	cfg, decks := testConfig(t, mourner)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Test Mourner")
+	theirs := engine.PutOntoBattlefield(g, 1, bears)
+	engine.Attach(g, engine.PutOntoBattlefield(g, 0, "Control Magic"), theirs)
+
+	engine.PutIntoGraveyard(g, theirs)
+
+	if got, want := names(g, g.Exile()), []string{bears}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
 	}
 }

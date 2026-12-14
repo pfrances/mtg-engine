@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestUnknownObjectReadsAsZero checks that an ID no object has ever had, ID 0 included, reads as no object: the zero value of every getter, and no panic.
@@ -130,5 +131,27 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 	}
 	if err := g.TapForMana(0, ring, engine.ManaChoice{}); err != nil {
 		t.Errorf("TapForMana(0, %d) with Sol Ring's ID on the battlefield returned unexpected error: %v", ring, err)
+	}
+}
+
+// TestRule115_3_AnObjectGivenTwiceIsExiledOnce checks 115.3, 400.7: a permanent given twice to one exile is exiled once, with one result.
+func TestRule115_3_AnObjectGivenTwiceIsExiledOnce(t *testing.T) {
+	t.Parallel()
+
+	var got []model.LeftZone
+	exile := instant("Exile Twice", model.Do(func(ctx model.Ctx) {
+		creatures := ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
+		got = ctx.Exile(creatures[0], creatures[0])
+	}))
+	cfg, decks := testConfig(t, exile)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, bears)
+
+	mustCastWith(t, g, 0, "Exile Twice", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if len(got) != 1 {
+		t.Errorf("Exile = %+v, want one result", got)
 	}
 }

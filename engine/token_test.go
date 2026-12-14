@@ -56,6 +56,64 @@ func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.
 	}
 }
 
+// TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs checks 111.2: the token a spell of player 1 creates is owned and controlled by player 1.
+func TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs(t *testing.T) {
+	t.Parallel()
+
+	var created []model.Object
+	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created))
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+
+	mustCastWith(t, g, 1, testTokenMaker, engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if len(created) != 1 || created[0].Owner != 1 || created[0].Controller != 1 {
+		t.Errorf("tokens created = %+v, want one player 1 owns and controls", created)
+	}
+}
+
+// TestRule111_5_ATokenExiledInsteadOfEnteringIsNotCreated pins the engine's current reading of 111.5 and 614.6 (#333): a token that a replacement effect would exile
+// instead of letting onto the battlefield is not created, so nothing sees an object put into exile (111.5 speaks of "can't enter the battlefield"; #333 tracks whether
+// to create the token in exile instead, where it would cease to exist under 111.7).
+func TestRule111_5_ATokenExiledInsteadOfEnteringIsNotCreated(t *testing.T) {
+	t.Parallel()
+
+	turnedAway := model.Permanent(model.CopiableValues{
+		Name: "Test Turned Away", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+				Text:    "If a token would be created, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedMove) bool { return m.From == 0 && m.To == model.ZoneBattlefield },
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}}},
+		},
+	})
+	watcher := testCreature("Test Watcher", model.WheneverThat(model.Each(func(_ model.View, e model.EnteredZone) bool {
+		return e.To == model.ZoneExile
+	}), model.DoThat(func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(2, ctx.You()) })))
+	var created []model.Object
+	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), turnedAway, watcher)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Test Turned Away")
+	engine.PutOntoBattlefield(g, 0, "Test Watcher")
+	life := g.Life(0)
+
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if len(created) != 0 || len(g.Exile()) != 0 {
+		t.Errorf("tokens created = %d and Exile() = %q, want none", len(created), names(g, g.Exile()))
+	}
+	if got := g.Life(0); got != life {
+		t.Errorf("Life(0) = %d, want %d: nothing was put into exile", got, life)
+	}
+}
+
 // TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering checks 614.16, 614.1c, 614.12: a token with "This enters tapped", and one entering under a static
 // replacement of a permanent that has every creature enter tapped, enters tapped, and what triggers on it entering sees it tapped (603.6a).
 func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T) {

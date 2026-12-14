@@ -4,6 +4,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -97,6 +98,40 @@ func TestRule702_146b_ASpellCastWithDisturbEntersTransformed(t *testing.T) {
 	if g.Name(perm) != luminousPhantom || g.Power(perm) != 1 || g.Toughness(perm) != 1 || !engine.HasKeyword(g, perm, engine.KeywordFlying) {
 		t.Errorf("the permanent = %s %d/%d flying %t, want %s 1/1 with flying", g.Name(perm), g.Power(perm), g.Toughness(perm),
 			engine.HasKeyword(g, perm, engine.KeywordFlying), luminousPhantom)
+	}
+}
+
+// TestRule712_8a_ADisturbedSpellExiledInsteadOfEnteringIsItsCardAgain checks 712.8a, 400.7, 614.1a: Luminous Phantom, which a permanent exiles instead of letting onto
+// the battlefield, is Lunarch Veteran in exile, with no memory of the cost its spell was cast for.
+func TestRule712_8a_ADisturbedSpellExiledInsteadOfEnteringIsItsCardAgain(t *testing.T) {
+	t.Parallel()
+
+	doorward := model.Permanent(model.CopiableValues{
+		Name: "Test Doorward", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+				Text:    "If a card would be put onto the battlefield, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneBattlefield },
+				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}}},
+		},
+	})
+	cfg, decks := testConfig(t, doorward)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Test Doorward")
+	mustDisturbVeteran(t, g)
+
+	mustResolveStack(t, g)
+
+	if got, want := names(g, g.Exile()), []string{lunarchVeteran}; !slices.Equal(got, want) {
+		t.Fatalf("Exile() = %q, want %q", got, want)
+	}
+	if got := engine.ObjectAsSeen(g, g.Exile()[0]).AlternativeCost; got != 0 {
+		t.Errorf("the alternative cost of the card in exile = %v, want none", got)
 	}
 }
 

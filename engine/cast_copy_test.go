@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const (
@@ -97,6 +98,59 @@ func TestRule704_5e_ACopyThatIsNotCastCeasesToExist(t *testing.T) {
 	}
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{heartlessAct}) {
 		t.Errorf("Exile() = %q, want only the card: the copy has ceased to exist", got)
+	}
+}
+
+// TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners checks 707.12, 108.3: the copy an effect of player 0 makes of a card of player 1 in exile is in exile,
+// and player 1's.
+func TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners(t *testing.T) {
+	t.Parallel()
+
+	var card engine.ObjectID
+	var copied model.Object
+	copier := instant("Copy It", model.Do(func(ctx model.Ctx) {
+		exiled := ctx.Exile(card)
+		copied = ctx.Object(ctx.CopyCard(exiled[0].Became))
+	}))
+	cfg, decks := testConfig(t, copier)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutInGraveyard(g, 1, bears)
+	card = lastIn(g.Graveyard(1))
+
+	mustCastWith(t, g, 0, "Copy It", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if copied.Zone != model.ZoneExile || copied.Owner != 1 {
+		t.Errorf("the copy = %+v, want one in exile that player 1 owns", copied)
+	}
+}
+
+// TestRule707_12_APermanentIsNotCopiedAsACardIs checks 707.12, 702.26d: asked to copy a permanent as it would a card in another zone, one on the battlefield or phased out,
+// an effect makes no copy.
+func TestRule707_12_APermanentIsNotCopiedAsACardIs(t *testing.T) {
+	t.Parallel()
+
+	var copies []engine.ObjectID
+	copier := instant("Copy Them", model.Do(func(ctx model.Ctx) {
+		creatures := ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
+		ctx.PhaseOut(creatures[0])
+		copies = []engine.ObjectID{ctx.CopyCard(creatures[0]), ctx.CopyCard(creatures[1])}
+	}))
+	cfg, decks := testConfig(t, copier)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, bears)
+	engine.PutOntoBattlefield(g, 0, bears)
+
+	mustCastWith(t, g, 0, "Copy Them", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if want := []engine.ObjectID{0, 0}; !slices.Equal(copies, want) {
+		t.Errorf("CopyCard of a phased-out permanent and of one on the battlefield = %v, want %v", copies, want)
+	}
+	if got := g.Permanents(0); len(got) != 1 {
+		t.Errorf("Permanents(0) = %q, want the other Bears alone", names(g, got))
 	}
 }
 
