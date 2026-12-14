@@ -59,6 +59,8 @@ type Game struct {
 	counters counters
 	// damage keeps nothing either.
 	damage damage
+	// attachment keeps nothing either: what a permanent is attached to is its object's.
+	attachment attachment
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
