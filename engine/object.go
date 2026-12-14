@@ -299,7 +299,7 @@ type zoneMove struct {
 //
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
-// ([Game.attachingAsItEnters]); a move a replacement skips (614.6) will too.
+// ([attachment.attachingAsItEnters]); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([Game.createToken], 614.16): it records only the entering.
 // It is the lone-move form of [Game.moveAll], with its steps: proposed ([Game.proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
 // ([Game.performMove]), in one batch as [Game.moveAll] makes them; it saves the allocations of a batch of one.
@@ -310,7 +310,7 @@ func (g *Game) move(m zoneMove) model.LeftZone {
 	}
 	g.batch.begin()
 	defer g.batch.end((*batchPort)(g))
-	p.event = replacement.Replace((*replacementPort)(g), g.replacingMove(m, p.event))
+	p.event = replacement.Replace((*replacementPort)(g), replacement.NewMoveProcess((*replacementPort)(g), p.event, m.enters))
 	return g.performMove(p)
 }
 
@@ -335,7 +335,7 @@ func (g *Game) moveAll(ms []zoneMove) []model.LeftZone {
 	events := make([]replacement.Process[model.ProposedMove], len(ms))
 	for i, m := range ms {
 		if p, ok := g.proposeMove(m); ok && !given(i) {
-			proposed[i], events[i] = p, g.replacingMove(m, p.event)
+			proposed[i], events[i] = p, replacement.NewMoveProcess((*replacementPort)(g), p.event, m.enters)
 		}
 	}
 	replacement.ReplaceAll((*replacementPort)(g), events)
@@ -398,7 +398,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 	if to != zoneBattlefield && to != zoneStack {
 		m.enters, m.cast = layers.ObjectState{Zone: to, Controller: g.objects.owner(id)}, castRecord{} // 108.4a, 400.3, 400.7
 	}
-	if left, enters := g.attachingAsItEnters(&m); !enters {
+	if left, enters := g.attachment.attachingAsItEnters((*attachmentPort)(g), &m); !enters {
 		return left
 	}
 	if to == zoneBattlefield && p.AsCopy != nil {
@@ -426,7 +426,7 @@ func (g *Game) performMove(pm proposedMove) model.LeftZone {
 		g.entersWithCounters(moved, p.Counters)
 	}
 	if m.attachTo != 0 {
-		g.attach(moved, m.attachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
+		g.attachment.attach((*attachmentPort)(g), moved, m.attachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 	}
 	left := model.LeftZone{Object: id, Became: moved, From: seen, To: to}
 	if from != zoneNone {
@@ -468,7 +468,7 @@ func (g *Game) removeObject(id ObjectID) {
 
 // takeOut takes the object out of its zone, so that it ceases to exist (400.7). What it was as it left, from whatever zone, is kept as its last known information (608.2h),
 // so that the effects that applied to it no longer change it once they end, and those that begin later never do. A permanent leaves combat too (506.4),
-// and what is attached to it becomes unattached as the event ends ([Game.unattachFrom], 701.3d).
+// and what is attached to it becomes unattached as the event ends ([attachment.unattachFrom], 701.3d).
 func (g *Game) takeOut(id ObjectID) {
 	if g.objects.byID[id].Zone == zoneNone {
 		g.objects.remove(id)

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -155,7 +156,7 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	if cand.Way.From == zoneCommand {
 		g.objects.cards[g.objects.byID[id].card].commandZoneCasts++
 	}
-	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, alternativeCost: cand.Way.AlternativeCost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: g.permissionReplacements(cand.perm)}
+	record := castRecord{modes: choices.Modes, targets: choices.Targets, x: choices.X, alternativeCost: cand.Way.AlternativeCost, paid: choices.Paid, lifeSymbols: cost.phyrexianLife / phyrexianLife, replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
 	spell := g.move(zoneMove{id: id, enters: g.castState(id, p, cand.Way), cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.recordTargeted(spell)                                                                      // 601.2c
 	g.payCost(p, spell, cost, choices.X)

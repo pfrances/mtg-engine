@@ -7,13 +7,6 @@ import (
 	"mtg-engine/model"
 )
 
-// staticInForce is a static ability in force (604.2) and the permanent that has it, whose controller its "you" is (109.5), granted or not (113.7).
-type staticInForce struct {
-	holder ObjectID
-	key    cardtext.AbilityKey
-	s      *cardtext.StaticDef
-}
-
 // permanentInForce is a permanent on the battlefield with the abilities and the keyword abilities it has once the layers are applied (613.1f).
 type permanentInForce struct {
 	id        ObjectID
@@ -21,9 +14,10 @@ type permanentInForce struct {
 	keywords  model.KeywordSet
 }
 
-// permanentsInForce returns the permanents on the battlefield in the order they entered, each with what it has once the layers are applied: the one walk over them that what has
-// abilities in force reads, the static abilities and the keyword abilities alike (604.2, 113.3d). The characteristics are the table's rows while a permanent has a static ability that applies
-// in a layer or an effect adds or removes abilities (see [layers.Layers.Characteristics]), and are each read alone otherwise.
+// permanentsInForce returns the permanents on the battlefield in the order they entered, each with what it has once the layers are applied: the walk the rules in force are read from
+// ([Game.rulesEffectsInto]), those of the static abilities and of the keyword abilities alike (604.2, 113.3d); the replacement effects are collected by a walk of their own
+// ([replacement.BeforeEvent]). The characteristics are the table's rows while a permanent has a static ability that applies in a layer or an effect adds or removes abilities
+// (see [layers.Layers.Characteristics]), and are each read alone otherwise.
 func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 	return func(yield func(permanentInForce) bool) {
 		if sum := g.layers.Summary((*layerInput)(g)); sum.Layered.Has(zoneBattlefield) || sum.Abilities {
@@ -38,21 +32,6 @@ func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 			c := g.characteristics(id)
 			if !yield(permanentInForce{id: id, abilities: c.Abilities, keywords: c.Keywords}) {
 				return
-			}
-		}
-	}
-}
-
-// staticsInForce returns the static abilities of the permanents on the battlefield that have them once the layers are applied (604.2, 613.1f), in the order the permanents entered,
-// each with the permanent that has it: a copy's are what it copied (707.2).
-func (g *Game) staticsInForce() iter.Seq[staticInForce] {
-	return func(yield func(staticInForce) bool) {
-		for p := range g.permanentsInForce() {
-			for i := range p.abilities {
-				h := &p.abilities[i]
-				if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(zoneBattlefield) && !yield(staticInForce{holder: p.id, key: h.Key, s: s}) {
-					return
-				}
 			}
 		}
 	}

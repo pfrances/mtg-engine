@@ -16,15 +16,15 @@ func TestRule614_4_TheBattlefieldBeforeAnEventIsReadForItsBatchAlone(t *testing.
 	t.Parallel()
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	outside := g.beforeEvent()
-	if g.beforeEvent() == outside {
-		t.Errorf("beforeEvent() outside a batch read the battlefield once, want at each read")
+	outside := replacement.BeforeEvent((*replacementPort)(g))
+	if replacement.BeforeEvent((*replacementPort)(g)) == outside {
+		t.Errorf("BeforeEvent() outside a batch read the battlefield once, want at each read")
 	}
 
 	g.batch.begin()
-	kept := g.beforeEvent()
-	if g.beforeEvent() != kept {
-		t.Errorf("beforeEvent() in a batch read the battlefield again, want it as first read")
+	kept := replacement.BeforeEvent((*replacementPort)(g))
+	if replacement.BeforeEvent((*replacementPort)(g)) != kept {
+		t.Errorf("BeforeEvent() in a batch read the battlefield again, want it as first read")
 	}
 	g.batch.end((*batchPort)(g))
 
