@@ -71,7 +71,7 @@ type effectsCode struct {
 // ([mustCompare]), as playing a game on is most of the cost.
 func (code effectsCode) run(g *Game) any {
 	var came []any
-	for _, on := range []func(code effectsCode, g *Game) any{endEffects, endEffectsFromCleanup, shieldEffects, readEffects} {
+	for _, on := range []func(code effectsCode, g *Game) any{endEffects, endEffectsFromCleanup, endNoEffects, shieldEffects, readEffects} {
 		clone := g.Clone()
 		came = append(came, on(code, clone), string(clone.fingerprint(nil)))
 	}
@@ -298,6 +298,14 @@ func endEffectsFromCleanup(code effectsCode, g *Game) any {
 	return after
 }
 
+// endNoEffects ends effects in a game that has neither an effect nor a designation, in which nothing is bracketed: the change left to settle stays so.
+func endNoEffects(code effectsCode, g *Game) any {
+	g.effects, g.designations = nil, nil
+	g.settling.layersChanged((*settlingPort)(g))
+	code.endAt(g, batchCloses())
+	return cameTo(g, "nothing to end")
+}
+
 // nextOccurrences returns the ids of the effects for their next occurrence only that are rules.
 func nextOccurrences(g *Game) []cardtext.EffectID {
 	var ids []cardtext.EffectID
@@ -366,6 +374,9 @@ func readEffects(code effectsCode, g *Game) any {
 		g.create(f.theirs, 1, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: m}}})
 	}
 	g.create(f.theirs, 1, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.ModifyMaximumHandSize{Players: model.You(), By: -2}}}})
+	g.batch.begin() // so that a goaded creature that leaves keeps its designation as it is read
+	defer g.batch.end((*batchPort)(g))
+	g.move(zoneMove{id: f.theirs, enters: layers.ObjectState{Zone: zoneGraveyard}})
 	return code.reads(g)
 }
 
@@ -426,36 +437,36 @@ func oldEffectReads(g *Game) []string {
 }
 
 func newEffectReads(g *Game) []string {
-	s, port := &g.continuousEffects, (*effectsPort)(g)
+	ce, port := &g.continuousEffects, (*effectsPort)(g)
 	var read []string
 	for p := range g.players.Count() {
-		read = append(read, fmt.Sprint(s.maximumHandSize(port, p), s.playerKeywords(port, p), s.spendingNow(port, p)))
+		read = append(read, fmt.Sprint(ce.maximumHandSize(port, p), ce.playerKeywords(port, p), ce.spendingNow(port, p)))
 	}
-	for _, e := range s.appendRulesEffects(nil) {
+	for _, e := range ce.appendRulesEffects(nil) {
 		read = append(read, ruleEffectRead(e))
 	}
 	g.batch.before = nil
 	g.beforeEvent() // as the old side reads it, which an open batch keeps
-	for _, r := range s.appendReplacements(nil) {
+	for _, r := range ce.appendReplacements(nil) {
 		read = append(read, replacementRead(r))
 	}
-	for i := range s.count() {
-		e := s.layered(i)
+	for i := range ce.count() {
+		e := ce.layered(i)
 		read = append(read, fmt.Sprint(e.ID, e.Source, e.You, e.Timestamp, e.Objects))
 	}
 	for id := range ObjectID(len(g.objects.byID) + 1) {
-		read = append(read, fmt.Sprint(id, s.isGoaded(id)))
+		read = append(read, fmt.Sprint(id, ce.isGoaded(port, id)))
 		for _, scope := range scopesRead() {
-			read = append(read, fmt.Sprint(s.affectedAtStart(port, id, 0, scope)))
+			read = append(read, fmt.Sprint(ce.affectedAtStart(port, id, 0, scope)))
 		}
 	}
-	for id := range cardtext.EffectID(s.effectsMade + 2) {
-		k, ok := s.effectIndex(id)
-		read = append(read, fmt.Sprint(k, ok, s.shieldLeft(id)))
+	for id := range cardtext.EffectID(ce.effectsMade + 2) {
+		k, ok := ce.effectIndex(id)
+		read = append(read, fmt.Sprint(k, ok, ce.shieldLeft(id)))
 	}
 	table := g.layers.BattlefieldLayers((*layerInput)(g))
 	for _, e := range effectsRead(g) {
-		read = append(read, fmt.Sprint(s.noneLeft(port, &e), s.holds(port, &e, table)))
+		read = append(read, fmt.Sprint(ce.noneLeft(port, &e), ce.holds(port, &e, table)))
 	}
 	return read
 }

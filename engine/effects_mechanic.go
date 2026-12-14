@@ -48,7 +48,7 @@ type effectEnding interface {
 
 // scopeMatcher is the game as a source sees it, which says which objects a filter of its matches.
 type scopeMatcher interface {
-	matches(f *ObjectFilter, id ObjectID) bool
+	Matches(f *ObjectFilter, id ObjectID) bool
 }
 
 // effectScopes is what determining the objects of an effect that begins asks (611.2c).
@@ -130,7 +130,7 @@ type continuousEffects struct {
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained (the layers' applyLayer), from then on (613.1f, 604.2).
 // TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
-func (s *continuousEffects) create(g effectCreation, source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
+func (ce *continuousEffects) create(g effectCreation, source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
 	if until.Next && !canBeUsedUp(c) {
 		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
 	}
@@ -143,7 +143,7 @@ func (s *continuousEffects) create(g effectCreation, source ObjectID, you Player
 	}
 	var objects []ObjectID
 	if len(p.Mods) > 0 {
-		objects = s.affectedAtStart(g, source, you, c.Objects)
+		objects = ce.affectedAtStart(g, source, you, c.Objects)
 	}
 	if len(objects) == 0 {
 		p = cardtext.Parts{}
@@ -182,14 +182,14 @@ func (s *continuousEffects) create(g effectCreation, source ObjectID, you Player
 		Source: source, You: you, Objects: objects, Parts: p, rules: applied, replacements: replacements, shield: shield, until: durationOf(you, g.Number(), until),
 	}
 	e.until.next = e.until.next || shield > 0
-	if s.noneLeft(g, &e) {
+	if ce.noneLeft(g, &e) {
 		return
 	}
-	s.effectsMade++
-	e.ID, e.Timestamp = cardtext.EffectID(s.effectsMade), g.Tick()
+	ce.effectsMade++
+	e.ID, e.Timestamp = cardtext.EffectID(ce.effectsMade), g.Tick()
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	s.effects = append(s.effects, e)
+	ce.effects = append(ce.effects, e)
 	g.LayersChanged()
 }
 
@@ -209,7 +209,7 @@ func (*continuousEffects) affectedAtStart(g effectScopes, source ObjectID, you P
 		zones := cardtext.ZonesOf(s)
 		var matching []ObjectID
 		for id := ObjectID(1); id < g.IDs(); id++ {
-			if g.Exists(id) && zones.Has(g.Zone(id)) && v.matches(&s.Filter, id) {
+			if g.Exists(id) && zones.Has(g.Zone(id)) && v.Matches(&s.Filter, id) {
 				matching = append(matching, id)
 			}
 		}
@@ -219,27 +219,27 @@ func (*continuousEffects) affectedAtStart(g effectScopes, source ObjectID, you P
 }
 
 // effectIndex returns the index in [continuousEffects].effects of the effect that has the id, and false if there is none: it has ended.
-func (s *continuousEffects) effectIndex(id cardtext.EffectID) (int, bool) {
-	k := slices.IndexFunc(s.effects, func(e effect) bool { return e.ID == id })
+func (ce *continuousEffects) effectIndex(id cardtext.EffectID) (int, bool) {
+	k := slices.IndexFunc(ce.effects, func(e effect) bool { return e.ID == id })
 	return k, k >= 0
 }
 
 // shieldLeft returns what is left of the shield of the effect that has the id (615.7), 0 if it is no shield or has ended.
-func (s *continuousEffects) shieldLeft(id cardtext.EffectID) int {
-	if k, ok := s.effectIndex(id); ok {
-		return s.effects[k].shield
+func (ce *continuousEffects) shieldLeft(id cardtext.EffectID) int {
+	if k, ok := ce.effectIndex(id); ok {
+		return ce.effects[k].shield
 	}
 	return 0
 }
 
 // count returns how many effects are stored, and layered the part the layers apply of the one at the index, in the order they were created (613.7b).
-func (s *continuousEffects) count() int                   { return len(s.effects) }
-func (s *continuousEffects) layered(i int) *layers.Effect { return &s.effects[i].Effect }
+func (ce *continuousEffects) count() int                   { return len(ce.effects) }
+func (ce *continuousEffects) layered(i int) *layers.Effect { return &ce.effects[i].Effect }
 
 // appendRulesEffects appends to dst the effects that have modifications of the rules of the game (613.11), in the order they were created.
-func (s *continuousEffects) appendRulesEffects(dst []rules.Effect) []rules.Effect {
-	for i := range s.effects {
-		if e := &s.effects[i]; len(e.rules) > 0 {
+func (ce *continuousEffects) appendRulesEffects(dst []rules.Effect) []rules.Effect {
+	for i := range ce.effects {
+		if e := &ce.effects[i]; len(e.rules) > 0 {
 			dst = append(dst, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
 		}
 	}
@@ -247,9 +247,9 @@ func (s *continuousEffects) appendRulesEffects(dst []rules.Effect) []rules.Effec
 }
 
 // appendReplacements appends to dst the replacement and prevention effects of the effects (614.1, 615.1), in the order of the effects, each with whose events it watches.
-func (s *continuousEffects) appendReplacements(dst []replacement.Scoped) []replacement.Scoped {
-	for i := range s.effects {
-		e := &s.effects[i]
+func (ce *continuousEffects) appendReplacements(dst []replacement.Scoped) []replacement.Scoped {
+	for i := range ce.effects {
+		e := &ce.effects[i]
 		for _, r := range e.replacements {
 			dst = append(dst, replacement.Scoped{Affected: r.Affected, Players: r.Players, InForce: replacement.InForce{Effect: r.Effect, Source: e.Source, You: e.You, From: e.ID}})
 		}
@@ -258,18 +258,19 @@ func (s *continuousEffects) appendReplacements(dst []replacement.Scoped) []repla
 }
 
 // designate gives a designation to its holder, unless the player it is by has given the holder one of that kind already: goaded by the same player again has no effect (701.15d).
-func (s *continuousEffects) designate(d designation) {
-	for _, had := range s.designations {
+func (ce *continuousEffects) designate(d designation) {
+	for _, had := range ce.designations {
 		if had.kind == d.kind && had.holder == d.holder && had.by == d.by {
 			return
 		}
 	}
-	s.designations = append(s.designations, d)
+	ce.designations = append(ce.designations, d)
 }
 
-// isGoaded reports whether a designation says the object is goaded (701.15b).
-func (s *continuousEffects) isGoaded(id ObjectID) bool {
-	return slices.ContainsFunc(s.designations, func(d designation) bool { return d.kind == designationGoaded && d.holder == id })
+// isGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for an object that has ceased to exist, whose designation
+// is dropped only as the batch closes (400.7).
+func (ce *continuousEffects) isGoaded(g effectIDs, id ObjectID) bool {
+	return g.Exists(id) && slices.ContainsFunc(ce.designations, func(d designation) bool { return d.kind == designationGoaded && d.holder == id })
 }
 
 // holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
@@ -310,26 +311,26 @@ func (*continuousEffects) holds(g effectConditions, e *effect, table []layers.Ro
 //   - 400.7h: the permission to cast a card is about the card, and still applies once the cast has moved it to the stack, until it is paid for (601.2h):
 //     no batch may close between the two, or this drops the permission before the cost is paid.
 //   - TODO(#216): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
-func (s *continuousEffects) endAt(g effectEnding, m moment) {
-	if len(s.effects) == 0 && len(s.designations) == 0 {
+func (ce *continuousEffects) endAt(g effectEnding, m moment) {
+	if len(ce.effects) == 0 && len(ce.designations) == 0 {
 		return
 	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	if m.kind == momentUsedUp && m.objects != nil && s.useUpFor(g, m.effect, m.objects) {
+	if m.kind == momentUsedUp && m.objects != nil && ce.useUpFor(g, m.effect, m.objects) {
 		return
 	}
 	if m.kind == momentBatchCloses {
 		var dropped bool
-		s.effects, dropped = compact(s.effects, func(e *effect) bool { return s.noneLeft(g, e) })
+		ce.effects, dropped = compact(ce.effects, func(e *effect) bool { return ce.noneLeft(g, e) })
 		if dropped {
 			g.LayersChanged()
 		}
-		s.designations, _ = compact(s.designations, func(d *designation) bool { return !g.Exists(d.holder) })
+		ce.designations, _ = compact(ce.designations, func(d *designation) bool { return !g.Exists(d.holder) })
 	}
 	var table []layers.Row // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
 	var ended bool
-	s.effects, ended = compact(s.effects, func(e *effect) bool {
+	ce.effects, ended = compact(ce.effects, func(e *effect) bool {
 		switch {
 		case e.until.at(m):
 			return true
@@ -341,26 +342,26 @@ func (s *continuousEffects) endAt(g effectEnding, m moment) {
 			if table == nil {
 				table = g.BattlefieldLayers()
 			}
-			return !s.holds(g, e, table) // an effect doesn't begin again once it has ended, even if its condition holds again later
+			return !ce.holds(g, e, table) // an effect doesn't begin again once it has ended, even if its condition holds again later
 		}
 		return false
 	})
 	if ended {
 		g.LayersChanged()
 	}
-	s.designations, _ = compact(s.designations, func(d *designation) bool { return d.until.at(m) })
+	ce.designations, _ = compact(ce.designations, func(d *designation) bool { return d.until.at(m) })
 }
 
 // useUpFor ends the effect for the next occurrence only that has the id, for the objects an occurrence used it for, and reports whether something is left of it:
 // it then puts what is left of it ([effect.restOf]) in its place, as a new effect with an id of its own, and the layers are told. It reports false, and changes nothing, if nothing is left, which [continuousEffects.endAt] then ends whole.
-func (s *continuousEffects) useUpFor(g effectStale, id cardtext.EffectID, used []ObjectID) bool {
-	for i := range s.effects {
-		if e := &s.effects[i]; e.ID == id && e.until.next {
+func (ce *continuousEffects) useUpFor(g effectStale, id cardtext.EffectID, used []ObjectID) bool {
+	for i := range ce.effects {
+		if e := &ce.effects[i]; e.ID == id && e.until.next {
 			rest, ok := e.restOf(used)
 			if ok {
-				s.effectsMade++
-				rest.ID = cardtext.EffectID(s.effectsMade)
-				s.effects[i] = rest
+				ce.effectsMade++
+				rest.ID = cardtext.EffectID(ce.effectsMade)
+				ce.effects[i] = rest
 				g.LayersChanged()
 			}
 			return ok
@@ -396,10 +397,10 @@ func (*continuousEffects) noneLeft(g effectIDs, e *effect) bool {
 // Each event then prevents no more with the shield than what was chosen for it ([damage.prevented]).
 // Damage that can't be prevented asks nothing (615.12), as the shield prevents none of it ([damage.preventsNothing]), which its caller sees to.
 // TODO(#297, 615.7): the choice is made from the amounts the events propose as the batch starts, so that damage a doubling applied before the shield makes bigger is limited to the amount chosen.
-func (s *continuousEffects) chooseShielded(g shieldChoices, events []replacement.Process[model.ProposedDamage]) {
+func (ce *continuousEffects) chooseShielded(g shieldChoices, events []replacement.Process[model.ProposedDamage]) {
 	var shielded []shieldedDamage
-	for k := range s.effects {
-		if d, ok := s.shieldedDamage(g, k, events); ok {
+	for k := range ce.effects {
+		if d, ok := ce.shieldedDamage(g, k, events); ok {
 			shielded = append(shielded, d)
 		}
 	}
@@ -413,10 +414,10 @@ func (s *continuousEffects) chooseShielded(g shieldChoices, events []replacement
 			options[j] = Option{Kind: OptionKindObject, Object: events[i].Event.Source, Number: events[i].Event.Amount}
 		}
 		affected, _ := events[d.events[0]].Event.Affected()
-		left := s.effects[d.k].shield
+		left := ce.effects[d.k].shield
 		chosen := g.Chosen(Choice{Player: d.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true})
 		for j, i := range d.events {
-			limits[i] = append(limits[i], shieldLimit{from: s.effects[d.k].ID, most: choosing.TimesChosen(chosen, j)})
+			limits[i] = append(limits[i], shieldLimit{from: ce.effects[d.k].ID, most: choosing.TimesChosen(chosen, j)})
 		}
 	}
 	for i := range events {
@@ -427,8 +428,8 @@ func (s *continuousEffects) chooseShielded(g shieldChoices, events []replacement
 }
 
 // shieldedDamage returns the events the shield of the effect, by index, applies to, if it is one that prevents damage from two or more of them, more than what is left of it.
-func (s *continuousEffects) shieldedDamage(g shieldWatching, k int, events []replacement.Process[model.ProposedDamage]) (shieldedDamage, bool) {
-	e := &s.effects[k]
+func (ce *continuousEffects) shieldedDamage(g shieldWatching, k int, events []replacement.Process[model.ProposedDamage]) (shieldedDamage, bool) {
+	e := &ce.effects[k]
 	d := shieldedDamage{k: k}
 	total := 0
 	if e.shield == 0 {
@@ -451,10 +452,10 @@ func (s *continuousEffects) shieldedDamage(g shieldWatching, k int, events []rep
 
 // reduceShield reduces the shield of the effect that has the id, which hasn't ended, by the damage it has prevented (615.7): once nothing is left of it, it is used up,
 // and ends ([continuousEffects.endAt], 615.3).
-func (s *continuousEffects) reduceShield(g effectEnding, id cardtext.EffectID, n int) {
-	k, _ := s.effectIndex(id)
-	if s.effects[k].shield -= n; s.effects[k].shield == 0 {
-		s.endAt(g, usedUp(s.effects[k].ID))
+func (ce *continuousEffects) reduceShield(g effectEnding, id cardtext.EffectID, n int) {
+	k, _ := ce.effectIndex(id)
+	if ce.effects[k].shield -= n; ce.effects[k].shield == 0 {
+		ce.endAt(g, usedUp(ce.effects[k].ID))
 	}
 }
 

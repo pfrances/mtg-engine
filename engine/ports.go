@@ -414,7 +414,7 @@ func (g *effectsPort) IsPermanent(id ObjectID) bool { return g.objects.permanent
 func (g *effectsPort) IDs() ObjectID                { return ObjectID(len(g.objects.byID)) }
 func (g *effectsPort) Zone(id ObjectID) model.Zone  { return g.objects.byID[id].Zone }
 func (g *effectsPort) Matcher(source ObjectID, you PlayerID) scopeMatcher {
-	return (*Game)(g).view(source, you)
+	return (*effectsView)((*Game)(g).view(source, you))
 }
 
 func (g *effectsPort) Number() int { return g.turn.Number() }
@@ -454,3 +454,8 @@ func (g *effectsPort) PlayerKeywordRules() []rules.Rule[model.PlayerKeywords] {
 func (g *effectsPort) SpendManaRules() []rules.Rule[model.SpendMana] {
 	return rulesInForceOf[model.SpendMana]((*Game)(g))
 }
+
+// effectsView is a view as the effects ask it: a type of its own, so that the views cards are given have no such method.
+type effectsView view
+
+func (v *effectsView) Matches(f *ObjectFilter, id ObjectID) bool { return (*view)(v).matches(f, id) }
