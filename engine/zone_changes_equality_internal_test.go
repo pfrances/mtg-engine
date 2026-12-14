@@ -131,13 +131,13 @@ func (code zoneCode) fixture(g *Game) zoneFixture {
 	for _, id := range []ObjectID{f.lent, f.phasedLent} {
 		Create(g, id, p, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 	}
-	Simultaneously(g, func() { g.phaseOut([]ObjectID{f.phasedLent}) })
+	Simultaneously(g, func() { g.phasing.phaseOut((*phasingPort)(g), []ObjectID{f.phasedLent}) })
 	f.stolen = PutOntoBattlefield(g, q, "Grizzly Bears")
 	Attach(g, PutOntoBattlefield(g, p, "Control Magic"), f.stolen)
 	f.magic = PutOntoBattlefield(g, q, "Control Magic")
 	Attach(g, f.magic, f.stolen)
 	f.away = PutOntoBattlefield(g, p, "Grizzly Bears")
-	Simultaneously(g, func() { g.phaseOut([]ObjectID{f.away}) })
+	Simultaneously(g, func() { g.phasing.phaseOut((*phasingPort)(g), []ObjectID{f.away}) })
 	// A permanent that gives +1/+1 to tapped creatures, so that the table of the layers reads whether one is tapped.
 	PutCardOntoBattlefield(g, p, tappedAnthemCard())
 	PutOntoBattlefield(g, p, "Zulaport Cutthroat")

@@ -24,11 +24,18 @@ func landerOf(t *testing.T, g *engine.Game, p engine.PlayerID) engine.ObjectID {
 }
 
 // TestRule111_10u_ALanderTokenSearchesForABasicLand checks 111.10u, 111.1, 701.23, 701.24, 110.5b: Galactic Wayfarer creates a colorless Lander artifact token,
-// whose ability, for {2}, tapping it and sacrificing it, puts a basic land card from its controller's library onto the battlefield tapped, then shuffles; the token is gone.
+// whose ability, for {2}, tapping it and sacrificing it, puts a basic land card from its controller's library onto the battlefield tapped, then shuffles; the token is gone. The search is asked about that ability.
 func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhase(t)
+	var searches []engine.ObjectID // the objects the choices of the searches are about
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionSearch {
+			searches = append(searches, c.Object)
+			return []int{0}
+		}
+		return nil
+	}})
 	mustCastWith(t, g, 0, galacticWayfarer, engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
 	mustResolveStack(t, g) // the creature, then its enters trigger
 
@@ -45,8 +52,12 @@ func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 	if got := permanentNames(g, 0); slices.Contains(got, "Lander Token") || len(g.Stack()) != 1 {
 		t.Fatalf("Permanents(0) = %q, Stack() = %q, want the Lander sacrificed as the cost is paid, and its ability on the stack", got, names(g, g.Stack()))
 	}
+	ability := lastIn(g.Stack())
 	mustResolveStack(t, g)
 
+	if want := []engine.ObjectID{ability}; !slices.Equal(searches, want) {
+		t.Errorf("objects of the choices of the searches = %v, want %v: the search is asked about the ability that resolves, not about the token", searches, want)
+	}
 	if got := permanentNames(g, 0); slices.Contains(got, "Lander Token") || !slices.Contains(got, "Island") {
 		t.Fatalf("Permanents(0) = %q, want the Lander sacrificed and an Island on the battlefield", got)
 	}

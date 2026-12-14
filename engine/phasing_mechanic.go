@@ -64,7 +64,7 @@ type phasingIn interface {
 // phasing is the phasing of permanents.
 type phasing struct{}
 
-// isPhasedOut reports whether the permanent is phased out (702.26b), as [Game.IsPhasedOut] does; false for an object that isn't on the battlefield and for an ID no object has had,
+// isPhasedOut reports whether the permanent is phased out (702.26b); false for an object that isn't on the battlefield and for an ID no object has had,
 // and for a phased-out permanent that has ceased to exist.
 func (phasing) isPhasedOut(g phasedReading, id ObjectID) bool {
 	return g.Exists(id) && g.Zone(id) == zonePhasedOut

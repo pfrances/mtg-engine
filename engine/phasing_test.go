@@ -559,3 +559,66 @@ func TestRule702_26b_APhasedOutAuraIsNotReadAsAttached(t *testing.T) {
 		t.Errorf("Object(the phased-out Rune of Flight): phased out %t, attached to %d, want phased out, attached to Grizzly Bears (%d)", o.PhasedOut, o.AttachedTo, bears)
 	}
 }
+
+// testBlink returns the definition of an instant, outside the catalog, that phases out its target, a permanent, naming it times times.
+func testBlink(times int) *model.OracleCard {
+	return model.Instant(model.CopiableValues{Name: "Test Blink",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.PhaseOut(slices.Repeat(targets, times)...)
+			})},
+		},
+	})
+}
+
+// mustBlink has player 0 cast [testBlink] on the permanent, and the spell resolve.
+func mustBlink(t *testing.T, g *engine.Game, permanent engine.ObjectID, times int) {
+	t.Helper()
+
+	blink := engine.PutCardInHand(g, 0, testBlink(times))
+	if err := g.CastSpell(0, blink, engine.CastChoices{Targets: oneEach(engine.TargetObject(permanent))}); err != nil {
+		t.Fatalf("CastSpell(0, Test Blink) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+}
+
+// TestRule702_26b_APermanentNamedTwiceAsItPhasesOutPhasesOutOnce checks 702.26b: a permanent an effect names twice phases out once, and phases in once.
+func TestRule702_26b_APermanentNamedTwiceAsItPhasesOutPhasesOutOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+
+	mustBlink(t, g, giant, 2)
+
+	if !g.IsPhasedOut(giant) || len(g.Permanents(0)) != 0 {
+		t.Fatalf("IsPhasedOut(Hill Giant) = %t, Permanents(0) = %q, want it phased out", g.IsPhasedOut(giant), permanentNames(g, 0))
+	}
+	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	if got, want := g.Permanents(0), []engine.ObjectID{giant}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(0) on its next turn = %v, want %v: the Hill Giant once", got, want)
+	}
+}
+
+// TestRule702_26a_AnAuraPhasedOutOnItsOwnPhasesInDuringItsOwnControllersUntapStep checks 702.26a, 702.26g: player 0's Rune of Flight, phased out on its own before player 1's Hill Giant it is attached to,
+// stays phased out as the Hill Giant phases in during player 1's untap step, and phases in during player 0's, still attached to it.
+func TestRule702_26a_AnAuraPhasedOutOnItsOwnPhasesInDuringItsOwnControllersUntapStep(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	runeOfFlight := engine.PutOntoBattlefield(g, 0, "Rune of Flight")
+	engine.Attach(g, runeOfFlight, giant)
+	resolveStack(t, g) // Rune of Flight's enters trigger
+	mustBlink(t, g, runeOfFlight, 1)
+	mustBlink(t, g, giant, 1)
+
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	if g.IsPhasedOut(giant) || !g.IsPhasedOut(runeOfFlight) {
+		t.Fatalf("on player 1's turn, IsPhasedOut(Hill Giant) = %t, IsPhasedOut(Rune of Flight) = %t, want the Giant phased in alone", g.IsPhasedOut(giant), g.IsPhasedOut(runeOfFlight))
+	}
+	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	if g.IsPhasedOut(runeOfFlight) || g.AttachedTo(runeOfFlight) != giant {
+		t.Errorf("on player 0's turn, IsPhasedOut(Rune of Flight) = %t, AttachedTo(Rune of Flight) = %d, want it phased in on Hill Giant %d", g.IsPhasedOut(runeOfFlight), g.AttachedTo(runeOfFlight), giant)
+	}
+}

@@ -146,7 +146,7 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
-	g.phaseOut(s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
+	g.phasing.phaseOut((*phasingPort)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
 	if err := noteSummoningSickness(g, s); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
@@ -227,7 +227,7 @@ func (s Start) checkPermanent(perm Permanent) error {
 	return nil
 }
 
-// phasingOut returns the phased-out permanents of the start, as the game's objects: [Game.phaseOut] has those attached to another of them phase out with it, indirectly (702.26g).
+// phasingOut returns the phased-out permanents of the start, as the game's objects: [phasing.phaseOut] has those attached to another of them phase out with it, indirectly (702.26g).
 func (s Start) phasingOut() []ObjectID {
 	var ids []ObjectID
 	for i, perm := range s.Battlefield {
@@ -337,7 +337,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	}
 	id := g.putCard(c, zoneBattlefield, perm.EnteredUnder)
 	if perm.BackFaceUp {
-		g.setFace(id, face)
+		g.faces.setFace((*facesPort)(g), id, face)
 	}
 	for kind, n := range perm.Counters.All() {
 		g.counters.addCounters((*countersPort)(g), id, kind, n)

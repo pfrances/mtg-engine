@@ -156,7 +156,7 @@ func (g *turnPort) Cleanup(active PlayerID, turn int) {
 }
 
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.phaseInAfterLeft(left, next) }
-func (g *turnPort) PhaseInUnder(p PlayerID)              { (*Game)(g).phaseInUnder(p) }
+func (g *turnPort) PhaseInUnder(p PlayerID)              { g.phasing.phaseInUnder((*phasingPort)(g), p) }
 
 func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
 func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
@@ -169,10 +169,12 @@ func (g *turnPort) EndCombat()              { g.combat.End() }
 func (g *turnPort) HasAttackers() bool      { return g.combat.HasAttackers() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
-func (g *turnPort) Untap(p PlayerID)             { (*Game)(g).untap(p) }
-func (g *turnPort) Draw(p PlayerID)              { (*Game)(g).draw(p) }
-func (g *turnPort) DiscardToHandSize(p PlayerID) { (*Game)(g).discardToMaximumHandSize(p) }
-func (g *turnPort) RemoveDamage()                { g.objects.removeDamage() }
+func (g *turnPort) Untap(p PlayerID) { g.permanents.untap((*permanentsPort)(g), p) }
+func (g *turnPort) Draw(p PlayerID)  { g.library.draw((*libraryPort)(g), p) }
+func (g *turnPort) DiscardToHandSize(p PlayerID) {
+	g.library.discardToMaximumHandSize((*libraryPort)(g), p)
+}
+func (g *turnPort) RemoveDamage() { g.objects.removeDamage() }
 
 // combatPort is the game as its combat asks it.
 type combatPort Game
@@ -193,7 +195,9 @@ func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
 func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.permanent(id) != nil }
 func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.byID[id].tapped }
 func (g *combatPort) Damage(id ObjectID) int         { return g.objects.byID[id].damage }
-func (g *combatPort) SummoningSick(id ObjectID) bool { return (*Game)(g).isSummoningSick(id) }
+func (g *combatPort) SummoningSick(id ObjectID) bool {
+	return g.permanents.isSummoningSick((*permanentsPort)(g), id)
+}
 
 func (g *combatPort) Active() PlayerID        { return g.turn.Active() }
 func (g *combatPort) Step() Step              { return g.turn.Step() }
@@ -633,9 +637,6 @@ func (g *libraryPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 // permanentsPort is the game as the destroying, sacrificing and untapping of permanents ask it.
 type permanentsPort Game
 
-func (g *permanentsPort) Destroying(ms []zoneMove, id ObjectID) []zoneMove {
-	return (*Game)(g).destroying(ms, []ObjectID{id})
-}
 func (g *permanentsPort) MoveAll(ms []zoneMove) []model.LeftZone { return (*Game)(g).moveAll(ms) }
 func (g *permanentsPort) Move(m zoneMove) model.LeftZone         { return (*Game)(g).move(m) }
 func (g *permanentsPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }

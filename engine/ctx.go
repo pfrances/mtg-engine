@@ -313,7 +313,7 @@ func (r *resolution) Create(until model.Duration, c model.Continuous) {
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
-	return r.g.destroy(ids...)
+	return r.g.permanents.destroy((*permanentsPort)(r.g), ids...)
 }
 
 func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
@@ -324,7 +324,7 @@ func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				if left, ok := r.g.draw(p); ok && left.To == zoneHand {
+				if left, ok := r.g.library.draw((*libraryPort)(r.g), p); ok && left.To == zoneHand {
 					drawn = append(drawn, left) // a draw replaced, as by 903.9b, isn't one (121.6c)
 				}
 			}
@@ -395,7 +395,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 		if r.g.objects.permanent(id) == nil {
 			return true
 		}
-		_, ok := r.g.otherFace(id)
+		_, ok := r.g.faces.otherFace((*facesPort)(r.g), id)
 		return !ok
 	}
 	if slices.ContainsFunc(ids, cannot) {
@@ -406,7 +406,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 		if o := &r.g.objects.byID[r.object]; o.ability != nil && o.Source == id && o.sourceTurnedOver != r.g.objects.byID[id].turnedOver {
 			return // 701.27g: it has transformed since the ability was put on the stack
 		}
-		if r.g.transform(id) {
+		if r.g.faces.transform((*facesPort)(r.g), id) {
 			done = append(done, id)
 		}
 	})
@@ -511,12 +511,12 @@ func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool
 	if !ok {
 		return 0, false
 	}
-	found = r.g.search(p, f, r.object)
+	found = r.g.library.search((*libraryPort)(r.g), p, f, r.object)
 	return found, found != 0
 }
 
 func (r *resolution) Shuffle(players ...PlayerID) {
-	r.each(players, r.g.shuffle)
+	r.each(players, func(p PlayerID) { r.g.library.shuffle((*libraryPort)(r.g), p) })
 }
 
 func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
@@ -535,7 +535,7 @@ func (r *resolution) ReturnToHand(ids ...ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []model.LeftZone {
-	return r.g.sacrificeEach(players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
+	return r.g.permanents.sacrificeEach((*permanentsPort)(r.g), players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {

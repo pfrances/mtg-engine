@@ -664,3 +664,51 @@ func TestRule701_22a_CastleVantressScriesTwoForItsAbility(t *testing.T) {
 		t.Errorf("player 0's library = %v, want %v", got, g.opponent)
 	}
 }
+
+// TestRule701_23b_ASearchForACardWithAStatedQualityMayFindNone checks 701.23b: a player searching for a card with a stated quality, as Nature's Lore has them search for a Forest,
+// finds one at most, and may find none though their library holds some.
+func TestRule701_23b_ASearchForACardWithAStatedQualityMayFindNone(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionSearch {
+			asked = append(asked, c)
+			return []int{}
+		}
+		return nil
+	}})
+	engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest")
+
+	mustCastWithFloatingMana(t, g, 0, "Nature's Lore", engine.ColorGreen, engine.ColorGreen)
+	passAll(g)
+
+	if len(asked) != 1 || len(asked[0].Options) < 2 || asked[0].Least != 0 || asked[0].Most != 1 {
+		t.Errorf("choices of the search = %+v, want one, of none or one of the Forests", asked)
+	}
+	if got := permanentNames(g, 0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %q, want none: nothing was found", got)
+	}
+}
+
+// TestRule701_24a_PathToExileShufflesTheLibraryOfThePlayerWhoSearched checks 701.24a: the controller of the creature Path to Exile exiles searches their library
+// and shuffles it, and its caster's library stays in order.
+func TestRule701_24a_PathToExileShufflesTheLibraryOfThePlayerWhoSearched(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	casters, searched := g.Library(0), g.Library(1)
+
+	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	passAll(g)
+
+	if got := g.Library(0); !slices.Equal(got, casters) {
+		t.Errorf("Library(0) = %v, want %v: its owner searched nothing", got, casters)
+	}
+	after := g.Library(1)
+	kept := slices.DeleteFunc(slices.Clone(searched), func(id engine.ObjectID) bool { return !slices.Contains(after, id) })
+	if slices.Equal(after, kept) {
+		t.Errorf("Library(1) = %v, want it shuffled", after)
+	}
+}

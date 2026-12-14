@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -78,27 +77,4 @@ func (g *Game) canBeCountered(id ObjectID) bool {
 		}
 	}
 	return true
-}
-
-// search has player p search their library for a card matching the filter (701.23a) and returns the one they find; 0 if they find none.
-// A search for a card with a stated quality may find none even if the library holds one (701.23b); a search for any card finds one if there is any (701.23d).
-func (g *Game) search(p PlayerID, f ObjectFilter, resolving ObjectID) ObjectID {
-	var found []ObjectID
-	for _, id := range g.objects.byOwner[p].library {
-		if g.view(0, p).matches(&f, id) {
-			found = append(found, id)
-		}
-	}
-	c := Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(found), Least: min(len(found), 1), Most: min(len(found), 1)}
-	if !f.IsZero() {
-		c.Least = 0
-	}
-	o, _ := first(g.choose(c))
-	return o.Object
-}
-
-// shuffle randomizes the order of player p's library (701.24a).
-func (g *Game) shuffle(p PlayerID) {
-	library := g.objects.byOwner[p].library
-	g.rng.Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
 }

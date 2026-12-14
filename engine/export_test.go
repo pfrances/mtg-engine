@@ -275,7 +275,7 @@ func Simultaneously(g *Game, do func()) {
 // Draw has the player draw a card.
 func Draw(g *Game, p PlayerID) {
 	setUp(g)
-	g.draw(p)
+	g.library.draw((*libraryPort)(g), p)
 }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
@@ -398,7 +398,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	var transformed []ObjectID
 	_ = g.act(func(g *Game) error {
 		transformed = nil // an act may be done again to be checked (Checks.Replay)
-		if g.transform(id) {
+		if g.faces.transform((*facesPort)(g), id) {
 			transformed = []ObjectID{id}
 		}
 		g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack

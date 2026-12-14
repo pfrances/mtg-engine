@@ -62,7 +62,7 @@ type handDiscarding interface {
 // library is the drawing, arranging, searching and shuffling of libraries, and the discarding from hands.
 type library struct{}
 
-// cards returns the objects in the player's library, the top one last (401.2), as [Game.Library] does; nil for an ID no player has.
+// cards returns the objects in the player's library, the top one last (401.2); nil for an ID no player has.
 func (library) cards(g libraryReading, p PlayerID) []ObjectID {
 	if !g.IsPlayer(p) {
 		return nil
@@ -70,7 +70,7 @@ func (library) cards(g libraryReading, p PlayerID) []ObjectID {
 	return slices.Clone(g.LibraryOf(p))
 }
 
-// size returns how many cards the player's library holds, as [Game.LibrarySize] does; 0 for an ID no player has.
+// size returns how many cards the player's library holds; 0 for an ID no player has.
 func (library) size(g libraryReading, p PlayerID) int {
 	if !g.IsPlayer(p) {
 		return 0

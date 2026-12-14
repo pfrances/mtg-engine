@@ -30,10 +30,10 @@ func TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone(t *testi
 	if !Attach(g, hammer, bears) {
 		t.Fatalf("Attach(Colossus Hammer, Grizzly Bears) = false, want true")
 	}
-	Simultaneously(g, func() { g.phaseOut([]ObjectID{hammer}) })
+	Simultaneously(g, func() { g.phasing.phaseOut((*phasingPort)(g), []ObjectID{hammer}) })
 	PutIntoGraveyard(g, bears)
 
-	g.phaseIn([]ObjectID{hammer})
+	g.phasing.phaseIn((*phasingPort)(g), []ObjectID{hammer})
 
 	if got := g.AttachedTo(hammer); got != 0 {
 		t.Errorf("AttachedTo(Colossus Hammer) as it phased in = %d, want 0", got)
