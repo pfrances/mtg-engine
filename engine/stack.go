@@ -75,19 +75,19 @@ type TotalCost struct {
 // or a value of X for a total cost without X (107.3, 118.9d).
 func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost, error) {
 	if err := g.checkInGame(p); err != nil {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), err)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	if !g.objects.exists(id) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission))
+		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
 	cand, _, err := g.propose(cc, choices.clone()) // 601.3, 601.2b-e
 	if err != nil {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), err)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	cost, _ := g.costToCast(cc, cand) // 601.2f
 	if !legalX(cost, choices.X) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.label(id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
 	return TotalCost{Cost: cost, Payable: g.canAffordCast(cc, cand, cost, g.manaAvailable(p))}, nil
 }
@@ -96,13 +96,13 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 // the mode says which, and is the only thing that differs. The choices are those the player made, or the Chooser made for them.
 func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("casting %s: %w", g.label(id), err)
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	if !mode.duringResolution && !g.turn.HasPriority((*turnPort)(g), p) {
-		return fmt.Errorf("casting %s: %w", g.label(id), ErrNoPriority) // 117.1; 608.2g needs none
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPriority) // 117.1; 608.2g needs none
 	}
 	if !g.objects.exists(id) {
-		return fmt.Errorf("casting %s: %w", g.label(id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
 	cc := newCastCtxIn(p, id, mode)
 	if mode.granted != nil {
@@ -110,19 +110,19 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.label(id), err)
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
-		return fmt.Errorf("casting %s: %w", g.label(id), err)
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	total, applied := g.costToCast(cc, cand) // 601.2f, with the modes and targets chosen
 	cost := g.payable(cc, total, cand)       // 609.4b
 	if err = g.checkAffordable(p, id, cost, choices.X); err != nil {
-		return fmt.Errorf("casting %s: %w", g.label(id), err)
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	cost, err = g.payWithManaAbilities(p, id, cost, choices.X, false) // 601.2b, 601.2g
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.label(id), err)
+		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	g.putOnStack(p, cand, choices, cost, applied, mode)
 	return nil

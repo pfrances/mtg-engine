@@ -48,7 +48,7 @@ func (g *Game) legalTargets(id ObjectID, ability onStack, v *view) (legal [][]Ta
 	chosen, left := 0, 0
 	for i, targets := range o.targets {
 		for _, t := range targets {
-			if g.isLegalTarget(instances[i], t, v, id) {
+			if g.targeting.isLegalTarget((*targetingPort)(g), instances[i], t, (*targetingView)(v), id) {
 				legal[i] = append(legal[i], t)
 			}
 		}

@@ -741,7 +741,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 		}
 		return candidate{}, CastChoices{}, orNoPermission(err)
 	}
-	announced, e := g.announce(cc.id, targetingIn(g.castAs(cc, way)), choices, cc.p)
+	announced, e := g.targeting.announce((*targetingPort)(g), cc.id, targetingIn(g.castAs(cc, way)), choices, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}

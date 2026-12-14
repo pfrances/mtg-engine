@@ -1,10 +1,6 @@
 package engine
 
 import (
-	"cmp"
-	"slices"
-
-	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -44,48 +40,6 @@ type pendingTrigger struct {
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
 func (g *Game) Triggered() []TriggeredAbility { return g.triggers.waiting() }
-
-// chooseAnnounced has the player choose, among the options, the modes and targets of the triggered ability they put on the stack (603.3c-d);
-// ok is false if no mode is chosen, or none can be.
-func (g *Game) chooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
-	if len(o.Modes) == 0 || (!o.MoreThanOnce && len(o.Modes) < o.Least) {
-		return nil, nil, false
-	}
-	most := o.Most
-	if !o.MoreThanOnce {
-		most = min(most, len(o.Modes))
-	}
-	chosen := []Option{{}}
-	if len(o.Modes) > 1 || o.Least != 1 || most != 1 {
-		c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
-		for i, m := range o.Modes {
-			c.Options = append(c.Options, Option{Kind: OptionKindText, Number: i, Text: m.Text})
-		}
-		chosen = g.choose(c)
-	}
-	slices.SortFunc(chosen, func(a, b Option) int { return cmp.Compare(a.Number, b.Number) }) // the order printed
-	for _, m := range chosen {
-		mode := o.Modes[m.Number]
-		modes = append(modes, mode.Mode)
-		for _, t := range mode.Targets {
-			targets = append(targets, g.chooseTargets(id, t, mode.Text, p))
-		}
-	}
-	return modes, targets, len(modes) > 0
-}
-
-// chooseTargets has the player choose the targets for an instance of the word "target" of the triggered ability they put on the stack, in the mode with the text.
-func (g *Game) chooseTargets(id ObjectID, t TargetOptions, text string, p PlayerID) []Target {
-	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates))}
-	for _, candidate := range t.Candidates {
-		c.Options = append(c.Options, choosing.TargetOption(candidate))
-	}
-	var targets []Target
-	for _, o := range g.choose(c) {
-		targets = append(targets, choosing.TargetOf(o))
-	}
-	return targets
-}
 
 // foundTrigger is an ability that triggered, with the index in the batch of the first event that triggered it.
 type foundTrigger struct {

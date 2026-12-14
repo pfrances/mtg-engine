@@ -66,7 +66,8 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 		}
 	}
 	announcement := targetingIn(g.castAs(cc, choices.Way)).Announcement(nil)
-	modes, targets, ok := g.chooseAnnounced(id, g.options(announcement, g.view(id, p), 0), p)
+	options := g.targeting.options((*targetingPort)(g), announcement, (*targetingPort)(g).Sight(id, p, 0), 0)
+	modes, targets, ok := g.targeting.chooseAnnounced((*targetingPort)(g), id, options, p)
 	if !ok {
 		return CastChoices{}, false
 	}

@@ -75,7 +75,7 @@ func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 
 func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
 	if err := g.checkManaSource(p, id); err != nil {
-		return fmt.Errorf("tapping %s for mana: %w", g.label(id), err)
+		return fmt.Errorf("tapping %s for mana: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	ability := manaAt(g.characteristics(id), choice.Ability)
 	if ability == nil {

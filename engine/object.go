@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"fmt"
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
@@ -170,14 +169,6 @@ func (g *Game) isLethallyDamaged(id ObjectID) bool {
 	c := g.characteristics(id)
 	o := &g.objects.byID[id]
 	return c.Types.Has(CardTypeCreature) && g.permanents.canBeDestroyed((*permanentsPort)(g), id) && (o.damage >= c.Toughness || o.deathtouched)
-}
-
-// label returns the object's name for an error message, or its ID if no object has it.
-func (g *Game) label(id ObjectID) string {
-	if !g.objects.exists(id) {
-		return fmt.Sprintf("object %d", id)
-	}
-	return g.Name(id)
 }
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
