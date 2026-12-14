@@ -50,16 +50,16 @@ type Object struct {
 
 // Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h). ok is false for an ID no object has had.
 func (g *Game) Object(id ObjectID) (o Object, ok bool) {
-	if !g.objects.known(id) {
+	if !g.objects.Known(id) {
 		return Object{}, false
 	}
 	seen := g.objectOf(id)
-	obj := &g.objects.byID[id]
+	obj := g.objects.Object(id)
 	o = Object{
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors(), Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
-		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.damage, AttachedTo: seen.AttachedTo,
+		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 	}
 	if obj.Zone == zonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true

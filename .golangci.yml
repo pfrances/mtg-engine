@@ -302,6 +302,18 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/replacement$
+        # What the engine and the mechanics share of the game's objects, under the same terms: an object has the compiled card's abilities and what its cast left with it.
+        "objects":
+          files:
+            - "${base-path}/engine/internal/objects/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/replacement$
         # The simulation is a consumer of the engine, which the engine's tests don't depend on: docs/engine.md#packages.
         "simulation importers":
           files:

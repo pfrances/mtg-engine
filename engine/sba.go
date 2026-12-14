@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -62,17 +63,17 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 	commanders := g.commandersToReturn()
 	legendRule := g.legendRuleLosers()
 	var noToughnessOrLoyalty, destroyed, annihilating []ObjectID
-	for _, id := range g.objects.battlefield {
+	for _, id := range g.objects.Battlefield() {
 		switch {
 		case g.hasZeroToughness(id), g.hasZeroLoyalty(id):
 			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
 		case g.isLethallyDamaged(id):
 			destroyed = append(destroyed, id)
 		}
-		if c := g.objects.byID[id].Counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
+		if c := g.objects.Object(id).Counters; c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
 		}
-		g.objects.byID[id].deathtouched = false // 704.5h: only damage since this check counts at the next one
+		g.objects.ClearDeathtouched(id) // 704.5h: only damage since this check counts at the next one
 	}
 	ceasing := g.tokensOffBattlefield()
 	auras, unattached := g.attachment.illegalAttachments((*attachmentPort)(g))
@@ -90,7 +91,7 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 
 	g.batch.begin()
 	for _, id := range annihilating {
-		c := g.objects.byID[id].Counters // 704.5q
+		c := g.objects.Object(id).Counters // 704.5q
 		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
 		g.counters.removeCounters((*countersPort)(g), id, CounterKindPlusOnePlusOne, n)
 		g.counters.removeCounters((*countersPort)(g), id, CounterKindMinusOneMinusOne, n)
@@ -102,13 +103,13 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 		g.attachment.unattach((*attachmentPort)(g), id) // 704.5n, 702.103f
 	}
 	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
-	var ms []zoneMove
+	var ms []objects.ZoneMove
 	for _, id := range commanders {
-		ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneCommand}}) // 903.9a
+		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneCommand}}) // 903.9a
 	}
 	for _, ids := range [][]ObjectID{auras, legendRule, noToughnessOrLoyalty} {
 		for _, id := range ids {
-			ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
+			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
 	g.moveAll(g.permanents.destroying((*permanentsPort)(g), ms, destroyed...)) // 704.5g, 704.5h
@@ -125,14 +126,13 @@ func (g *Game) performStateBasedActions() (performed, left bool) {
 // they cease to exist the next time state-based actions are checked, after the triggered abilities that saw them change zones have triggered (603.10a).
 func (g *Game) tokensOffBattlefield() []ObjectID {
 	var tokens []ObjectID
-	zones := slices.Concat(g.objects.exile, g.Stack())
+	zones := slices.Concat(g.objects.Exiled(), g.Stack())
 	for p := range g.players.Count() {
-		own := &g.objects.byOwner[p]
-		zones = slices.Concat(zones, own.library, own.hand, own.graveyard, own.commandZone)
+		zones = slices.Concat(zones, g.objects.Library(p), g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p))
 	}
 	for _, id := range zones {
-		c := g.objects.cards[g.objects.byID[id].card]
-		if (c.token || c.copy && g.objects.byID[id].Zone != zoneStack) && !g.objects.isAbility(id) {
+		c := g.objects.Card(g.objects.Object(id).Card())
+		if (c.IsToken() || c.IsCopy() && g.objects.Object(id).Zone != zoneStack) && !g.objects.IsAbility(id) {
 			tokens = append(tokens, id)
 		}
 	}
@@ -178,7 +178,7 @@ func (g *Game) sameNameLegends() []legends {
 	}
 	var buffer [16]legend
 	seen := buffer[:0]
-	for _, id := range g.objects.battlefield {
+	for _, id := range g.objects.Battlefield() {
 		c := g.characteristics(id)
 		if !c.Supertypes.Has(SupertypeLegendary) || c.Name == "" {
 			continue

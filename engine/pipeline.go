@@ -269,7 +269,7 @@ func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 		}
 	}
 	addOwn(model.FormNormal)
-	for _, f := range g.objects.cards[g.objects.byID[id].card].entry.Forms {
+	for _, f := range g.objects.Entry(id).Forms {
 		addOwn(f.Form)
 	}
 	card := g.lazyObject(id)
@@ -365,7 +365,7 @@ type candidate struct {
 // each way each permission in force that is theirs gives, with each set of the optional costs.
 func (g *Game) castCandidates(cc *castCtx) []candidate {
 	p, id, in := cc.p, cc.id, g.rules(cc)
-	o := &g.objects.byID[id]
+	o := g.objects.Object(id)
 	forms, transformed := g.spellForms(cc), g.transformedForms(cc)
 	var cands []candidate
 	for i := range in.perms {
@@ -394,14 +394,14 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 // formsFrom returns the forms the card may be cast in from the zone it is in (601.3e): its normal one, unless it is a split card (709.3),
 // then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
 func (g *Game) formsFrom(id ObjectID) []model.Form {
-	e := g.objects.cards[g.objects.byID[id].card].entry
+	e := g.objects.Entry(id)
 	var forms []model.Form
 	if e.Layout.CastAsItself() {
 		forms = append(forms, model.FormNormal)
 	}
 	for _, f := range e.Forms {
 		castTransformedOnly := f.Form == model.FormBackFace && e.Layout.BackFaceTransformedOnly() // 712.8a
-		if !castTransformedOnly && (f.Form != model.FormFused || g.objects.byID[id].Zone == zoneHand) {
+		if !castTransformedOnly && (f.Form != model.FormFused || g.objects.Object(id).Zone == zoneHand) {
 			forms = append(forms, f.Form)
 		}
 	}
@@ -421,7 +421,7 @@ func (g *Game) spellForms(cc *castCtx) []model.Form {
 
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (g *Game) transformedForms(cc *castCtx) []model.Form {
-	e := g.objects.cards[g.objects.byID[cc.id].card].entry
+	e := g.objects.Entry(cc.id)
 	if !e.Layout.BackFaceTransformedOnly() || g.castAs(cc, CastWay{Form: model.FormBackFace}).Types.Has(CardTypeLand) {
 		return nil
 	}
@@ -431,8 +431,8 @@ func (g *Game) transformedForms(cc *castCtx) []model.Form {
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
 // ("your hand", "your graveyard", "your library": a card is in its owner's, 400.3), and of the library it is the top card, "from the top of your library".
 func (g *Game) availableTo(id ObjectID, p PlayerID) bool {
-	z := g.objects.byID[id].Zone
-	return (z.IsShared() || g.objects.owner(id) == p) && (z != zoneLibrary || g.objects.onTopOfLibrary(id))
+	z := g.objects.Object(id).Zone
+	return (z.IsShared() || g.objects.Owner(id) == p) && (z != zoneLibrary || g.objects.OnTopOfLibrary(id))
 }
 
 // subsets returns the sets of indices below n, the empty one first.
@@ -470,7 +470,7 @@ func (g *Game) waysThrough(id ObjectID, form model.Form, perm model.CastPermissi
 func (g *Game) casting(cc *castCtx, cand candidate) model.Casting {
 	p := cc.p
 	as := g.castAs(cc, cand.Way)
-	spell := g.objects.objectIn(cand.id, &as, g.castState(cand.id, p, cand.Way))
+	spell := g.objects.ObjectIn(cand.id, &as, g.castState(cand.id, p, cand.Way))
 	spell.X = cand.x
 	return model.Casting{
 		Player: p, Spell: spell, From: cand.Way.From, AlternativeCost: cand.Way.AlternativeCost, Modes: cc.modes, Targets: cc.targets,
@@ -703,7 +703,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 	}
 	way := choices.Way
 	if way.fromWhereItIs() {
-		way.From = g.objects.byID[cc.id].Zone
+		way.From = g.objects.Object(cc.id).Zone
 	}
 	if g.castAs(cc, CastWay{Form: way.Form}).Types.Has(CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
@@ -783,7 +783,7 @@ func (g *Game) costToCast(cc *castCtx, cand candidate) (Cost, appliedEffects) {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
 	if tax := cand.perm.Mod.Tax; tax > 0 {
-		base.Mana.Generic += tax * g.objects.cards[g.objects.byID[id].card].commandZoneCasts // 903.8
+		base.Mana.Generic += tax * g.objects.Card(g.objects.Object(id).Card()).CommandZoneCasts() // 903.8
 	}
 	in := g.rules(cc)
 	var effects costEffects

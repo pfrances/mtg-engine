@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -29,16 +30,16 @@ func TestZoneChangesDoAsTheGameDid(t *testing.T) {
 
 // zoneCode is the code of one side: the old methods of the game, or those of its zone changes.
 type zoneCode struct {
-	move         func(g *Game, m zoneMove) model.LeftZone
-	moveAll      func(g *Game, ms []zoneMove) []model.LeftZone
-	propose      func(g *Game, m zoneMove) (proposedMove, bool)
+	move         func(g *Game, m objects.ZoneMove) model.LeftZone
+	moveAll      func(g *Game, ms []objects.ZoneMove) []model.LeftZone
+	propose      func(g *Game, m objects.ZoneMove) (proposedMove, bool)
 	remove       func(g *Game, id ObjectID)
 	takeOut      func(g *Game, id ObjectID)
 	know         func(g *Game, id ObjectID)
 	knowAs       func(g *Game, id ObjectID, c layers.Characteristics)
 	knowTogether func(g *Game, ids []ObjectID)
 	putCard      func(g *Game, c CardID, to zone, controller PlayerID) ObjectID
-	putAbility   func(g *Game, source ObjectID, ability onStack, controller PlayerID) ObjectID
+	putAbility   func(g *Game, source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID
 	newCard      func(g *Game, def *cardtext.Entry, owner PlayerID, commander bool) CardID
 	createToken  func(g *Game, def *cardtext.Entry, controller PlayerID) ObjectID
 	copyCard     func(g *Game, id ObjectID) ObjectID
@@ -67,9 +68,11 @@ var oldZones = zoneCode{ //nolint:gochecknoglobals // a read-only table of the t
 }
 
 var newZones = zoneCode{ //nolint:gochecknoglobals // a read-only table of the test
-	move:    func(g *Game, m zoneMove) model.LeftZone { return g.zoneChanges.move((*zoneChangesPort)(g), m) },
-	moveAll: func(g *Game, ms []zoneMove) []model.LeftZone { return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms) },
-	propose: func(g *Game, m zoneMove) (proposedMove, bool) {
+	move: func(g *Game, m objects.ZoneMove) model.LeftZone { return g.zoneChanges.move((*zoneChangesPort)(g), m) },
+	moveAll: func(g *Game, ms []objects.ZoneMove) []model.LeftZone {
+		return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
+	},
+	propose: func(g *Game, m objects.ZoneMove) (proposedMove, bool) {
 		return g.zoneChanges.proposeMove((*zoneChangesPort)(g), m)
 	},
 	remove: func(g *Game, id ObjectID) { g.zoneChanges.removeObject((*zoneChangesPort)(g), id) },
@@ -86,7 +89,7 @@ var newZones = zoneCode{ //nolint:gochecknoglobals // a read-only table of the t
 	putCard: func(g *Game, c CardID, to zone, controller PlayerID) ObjectID {
 		return g.zoneChanges.putCard((*zoneChangesPort)(g), c, to, controller)
 	},
-	putAbility: func(g *Game, source ObjectID, ability onStack, controller PlayerID) ObjectID {
+	putAbility: func(g *Game, source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
 		return g.zoneChanges.putAbility((*zoneChangesPort)(g), source, ability, controller)
 	},
 	newCard: func(g *Game, def *cardtext.Entry, owner PlayerID, commander bool) CardID {
@@ -147,19 +150,19 @@ func (code zoneCode) fixture(g *Game) zoneFixture {
 	f.token = PutTokenOntoBattlefield(g, p, "Grizzly Bears")
 	f.tokens = PutTokenOntoBattlefield(g, p, "Grizzly Bears")
 	PutIntoGraveyard(g, f.tokens)
-	f.tokens = g.objects.byOwner[p].graveyard[len(g.objects.byOwner[p].graveyard)-1]
+	f.tokens = g.objects.Graveyard(p)[len(g.objects.Graveyard(p))-1]
 	PutOntoBattlefield(g, p, "Biotransference")
 	PutOntoBattlefield(g, p, "Docent of Perfection")
-	f.transformed = g.objects.battlefield[len(g.objects.battlefield)-1]
-	g.objects.countTransformation(f.transformed)
+	f.transformed = g.objects.Battlefield()[len(g.objects.Battlefield())-1]
+	g.objects.CountTransformation(f.transformed)
 	f.walker = PutInHand(g, p, "Vraska, Betrayal's Sting")[0]
 	f.inHand = PutInHand(g, p, "Grizzly Bears")[0]
 	f.aura = PutInHand(g, p, "Control Magic")[0]
 	f.chameleon = PutInHand(g, p, "Chameleon, Master of Disguise")[0]
 	f.commander = PutCommanderInCommandZone(g, p, creatureCard("Captain", 3))
 	f.theirs = PutCommanderInCommandZone(g, q, creatureCard("Lieutenant", 3))
-	f.commander = code.move(g, zoneMove{id: f.commander, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p}}).Became
-	f.theirs = code.move(g, zoneMove{id: f.theirs, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: q}}).Became
+	f.commander = code.move(g, objects.ZoneMove{ID: f.commander, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p}}).Became
+	f.theirs = code.move(g, objects.ZoneMove{ID: f.theirs, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: q}}).Became
 	f.cutthroat = PutOntoBattlefield(g, p, "Zulaport Cutthroat") // the creature entered last, which an eager chooser has Chameleon copy
 	f.instant = PutCardInHand(g, p, model.Instant(model.CopiableValues{Name: "Idle Thought", Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}}))
 	f.creature = PutInHand(g, p, "Grizzly Bears")[0]
@@ -168,7 +171,7 @@ func (code zoneCode) fixture(g *Game) zoneFixture {
 		Name: "Counted", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{model.EntersWithCounters("This creature enters with two +1/+1 counters on it.", model.CounterKindPlusOnePlusOne, 2)},
 	}))
-	f.rocks = g.objects.byOwner[p].graveyard[len(g.objects.byOwner[p].graveyard)-1]
+	f.rocks = g.objects.Graveyard(p)[len(g.objects.Graveyard(p))-1]
 	f.cards = PutInHand(g, p, "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears")
 	return f
 }
@@ -177,10 +180,10 @@ func (code zoneCode) fixture(g *Game) zoneFixture {
 func (code zoneCode) calls(g *Game) []call {
 	f := code.fixture(g)
 	p, q := f.p, f.q
-	to := func(id ObjectID, z zone) zoneMove {
-		return zoneMove{id: id, enters: layers.ObjectState{Zone: z, Controller: p}}
+	to := func(id ObjectID, z zone) objects.ZoneMove {
+		return objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: z, Controller: p}}
 	}
-	move := func(name string, m zoneMove) call {
+	move := func(name string, m objects.ZoneMove) call {
 		return call{name: name, acts: true, do: func(c *Game) any { return code.move(c, m) }}
 	}
 	eagerly := func(name string, do func(c *Game) any) call {
@@ -192,25 +195,25 @@ func (code zoneCode) calls(g *Game) []call {
 			return []any{result, eager.asked}
 		}}
 	}
-	noop := func(name string, m zoneMove) call {
+	noop := func(name string, m objects.ZoneMove) call {
 		return call{name: name, do: func(c *Game) any { return code.move(c, m) }}
 	}
 	lost := f.tokens
 	bottom := to(f.bears, zoneLibrary)
-	bottom.bottom = true
+	bottom.Bottom = true
 	tapped := to(f.inHand, zoneBattlefield)
-	tapped.tapped = true
+	tapped.Tapped = true
 	ofPhasedOut := to(f.away, zoneExile)
-	ofPhasedOut.ofPhasedOut = true
+	ofPhasedOut.OfPhasedOut = true
 	ofPhasedLent := to(f.phasedLent, zoneExile)
-	ofPhasedLent.ofPhasedOut = true
+	ofPhasedLent.OfPhasedOut = true
 	paid := to(f.walker, zoneBattlefield)
-	paid.cast = castRecord{lifeSymbols: 1, x: 2, paid: []ObjectID{f.rocks}}
+	paid.Cast = objects.CastRecord{LifeSymbols: 1, X: 2, Paid: []ObjectID{f.rocks}}
 	onLand := to(f.aura, zoneBattlefield)
-	onLand.attachTo = f.forest
+	onLand.AttachTo = f.forest
 	onBears := to(f.aura, zoneBattlefield)
-	onBears.attachTo = f.bears
-	lone := zoneMove{id: f.walker, enters: layers.ObjectState{Zone: zoneGraveyard, Controller: q, Form: model.FormBackFace}, cast: castRecord{x: 3}}
+	onBears.AttachTo = f.bears
+	lone := objects.ZoneMove{ID: f.walker, Enters: layers.ObjectState{Zone: zoneGraveyard, Controller: q, Form: model.FormBackFace}, Cast: objects.CastRecord{X: 3}}
 
 	calls := []call{
 		move("a permanent dies", to(f.bears, zoneGraveyard)),
@@ -222,12 +225,12 @@ func (code zoneCode) calls(g *Game) []call {
 		move("an anthem leaves", to(f.anthem, zoneGraveyard)),
 		move("a card enters", to(f.inHand, zoneBattlefield)),
 		move("a card enters tapped", tapped),
-		move("a card enters under another's control", zoneMove{id: f.inHand, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: q}}),
+		move("a card enters under another's control", objects.ZoneMove{ID: f.inHand, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: q}}),
 		move("a card put into the graveyard with a controller, a form and a cast record", lone),
 		move("a card put onto the stack", to(f.inHand, zoneStack)),
 		{name: "a creature enters with the counters its own replacement effect gives it", acts: true, do: func(c *Game) any {
 			entered := code.move(c, to(f.counted, zoneBattlefield)).Became
-			return c.objects.byID[entered].Counters.Of(CounterKindPlusOnePlusOne)
+			return c.objects.Object(entered).Counters.Of(CounterKindPlusOnePlusOne)
 		}},
 		move("a planeswalker enters with loyalty", to(f.walker, zoneBattlefield)),
 		move("a planeswalker enters with less for the life paid", paid),
@@ -237,7 +240,7 @@ func (code zoneCode) calls(g *Game) []call {
 		eagerly("an Aura spell that can't attach is put into the graveyard", func(c *Game) any {
 			on := code.move(c, to(f.aura, zoneStack)).Became
 			m := to(on, zoneBattlefield)
-			m.attachTo = f.forest
+			m.AttachTo = f.forest
 			return code.move(c, m)
 		}),
 		eagerly("a card enters as a copy", func(c *Game) any { return code.move(c, to(f.chameleon, zoneBattlefield)) }),
@@ -253,28 +256,28 @@ func (code zoneCode) calls(g *Game) []call {
 
 		{name: "propose", do: func(c *Game) any {
 			var proposed []string
-			for _, m := range []zoneMove{to(f.bears, zoneGraveyard), bottom, tapped, to(f.lent, zoneHand), to(f.inHand, zoneBattlefield), to(lost, zoneHand), to(f.away, zoneExile), ofPhasedOut, to(f.token, zoneExile), to(100000, zoneHand)} {
+			for _, m := range []objects.ZoneMove{to(f.bears, zoneGraveyard), bottom, tapped, to(f.lent, zoneHand), to(f.inHand, zoneBattlefield), to(lost, zoneHand), to(f.away, zoneExile), ofPhasedOut, to(f.token, zoneExile), to(100000, zoneHand)} {
 				pm, ok := code.propose(c, m)
-				proposed = append(proposed, fmt.Sprint(pm.from, pm.event, pm.m.id, ok))
+				proposed = append(proposed, fmt.Sprint(pm.from, pm.event, pm.m.ID, ok))
 			}
 			return proposed
 		}},
 
 		{name: "move nothing at once", do: func(c *Game) any { return code.moveAll(c, nil) }},
 		{name: "several die at once, one given twice, one that doesn't move", acts: true, do: func(c *Game) any {
-			return code.moveAll(c, []zoneMove{to(f.anthem, zoneGraveyard), to(f.bears, zoneGraveyard), to(f.anthem, zoneExile), to(lost, zoneHand), to(f.host, zoneGraveyard), to(f.lent, zoneGraveyard), to(f.token, zoneGraveyard)})
+			return code.moveAll(c, []objects.ZoneMove{to(f.anthem, zoneGraveyard), to(f.bears, zoneGraveyard), to(f.anthem, zoneExile), to(lost, zoneHand), to(f.host, zoneGraveyard), to(f.lent, zoneGraveyard), to(f.token, zoneGraveyard)})
 		}},
 		{name: "an Aura giving control leaves with the creature", acts: true, do: func(c *Game) any {
-			return code.moveAll(c, []zoneMove{to(f.magic, zoneGraveyard), to(f.stolen, zoneExile)})
+			return code.moveAll(c, []objects.ZoneMove{to(f.magic, zoneGraveyard), to(f.stolen, zoneExile)})
 		}},
 		eagerly("commanders of two players return to hand at once", func(c *Game) any {
-			return code.moveAll(c, []zoneMove{to(f.theirs, zoneHand), to(f.commander, zoneHand)})
+			return code.moveAll(c, []objects.ZoneMove{to(f.theirs, zoneHand), to(f.commander, zoneHand)})
 		}),
 		{name: "an Aura that stays among others", acts: true, do: func(c *Game) any {
-			return code.moveAll(c, []zoneMove{onLand, to(f.bears, zoneHand)})
+			return code.moveAll(c, []objects.ZoneMove{onLand, to(f.bears, zoneHand)})
 		}},
 		{name: "cards leave a hand the layers reach", acts: true, do: func(c *Game) any {
-			var ms []zoneMove
+			var ms []objects.ZoneMove
 			for _, id := range f.cards {
 				ms = append(ms, to(id, zoneGraveyard))
 			}
@@ -283,7 +286,7 @@ func (code zoneCode) calls(g *Game) []call {
 		}},
 
 		{name: "every permanent of the active player leaves at once, attackers among them", acts: true, do: func(c *Game) any {
-			var ms []zoneMove
+			var ms []objects.ZoneMove
 			for _, id := range c.permanentsControlledBy(c.turn.Active()) {
 				ms = append(ms, to(id, zoneExile))
 			}
@@ -294,14 +297,14 @@ func (code zoneCode) calls(g *Game) []call {
 		{name: "a permanent another controls ceases to exist", acts: true, do: func(c *Game) any { code.remove(c, f.lent); return nil }},
 		{name: "a phased-out permanent ceases to exist", acts: true, do: func(c *Game) any { code.remove(c, f.phasedLent); return nil }},
 		{name: "an ability leaves the stack", acts: true, do: func(c *Game) any {
-			id := code.putAbility(c, f.transformed, noAbility{}, q)
+			id := code.putAbility(c, f.transformed, cardtext.NoAbility{}, q)
 			code.remove(c, id)
-			return []any{id, c.objects.byID[id].sourceTurnedOver, c.objects.byID[id].LastKnown != nil}
+			return []any{id, c.objects.Object(id).SourceTurnedOver(), c.objects.Object(id).LastKnown != nil}
 		}},
 		{name: "a token not yet on the battlefield is taken out", acts: true, do: func(c *Game) any {
-			id := c.objects.add(object{Zone: zoneNone, card: c.objects.byID[f.token].card})
+			id := c.objects.Add(objects.Spec{Zone: zoneNone, Card: c.objects.Object(f.token).Card()})
 			code.takeOut(c, id)
-			return []any{id, c.objects.byID[id].Gone, c.objects.byID[id].LastKnown == nil}
+			return []any{id, c.objects.Object(id).Gone, c.objects.Object(id).LastKnown == nil}
 		}},
 		{name: "take out", acts: true, do: func(c *Game) any {
 			code.takeOut(c, f.lent)
@@ -312,7 +315,7 @@ func (code zoneCode) calls(g *Game) []call {
 			code.know(c, f.lent)
 			code.know(c, f.phasedLent)
 			code.know(c, f.inHand)
-			return c.objects.byID[f.lent].Controller
+			return c.objects.Object(f.lent).Controller
 		}},
 		{name: "know as given", acts: true, do: func(c *Game) any {
 			var other layers.Characteristics
@@ -421,8 +424,6 @@ func TestZoneChangesCompareWhatTheyKnowTogether(t *testing.T) {
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add}) // player 1's Grizzly Bears card is in their graveyard
 	bears := g.Graveyard(1)[len(g.Graveyard(1))-1]
 	PutOntoBattlefield(g, 1, "Teferi, Mage of Zhalfir")
-	PutInGraveyard(g, 1, "Biotransference")
-	id := g.Graveyard(1)[len(g.Graveyard(1))-1]
 	forged, _ := g.catalog.Card("Biotransference")
 	forged.Abilities = slices.Clone(forged.Abilities)
 	static, ok := forged.Abilities[0].(model.Static)
@@ -431,8 +432,7 @@ func TestZoneChangesCompareWhatTheyKnowTogether(t *testing.T) {
 	}
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	entry, o := cardtext.Compile(model.Permanent(forged)), &g.objects.byID[id]
-	g.objects.cards[o.card].entry, o.Entry = entry, entry
+	id := g.putCard(g.newCard(cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
 	g.layers.Changed()
 	told.reset()
 

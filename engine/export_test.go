@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -46,7 +47,7 @@ func mustLookupCard(g *Game, name string) *cardtext.Entry {
 // EmptyLibrary removes every card from the player's library, as if they had drawn them all earlier in the game.
 func EmptyLibrary(g *Game, p PlayerID) {
 	setUp(g)
-	for _, id := range slices.Clone(g.objects.byOwner[p].library) {
+	for _, id := range slices.Clone(g.objects.Library(p)) {
 		g.removeObject(id)
 	}
 }
@@ -133,7 +134,7 @@ func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string) ObjectID {
 	setUp(g)
 	id := g.putCard(g.newCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
-	g.objects.byID[id].enteredTurn = 0
+	g.objects.SetEnteredTurn(id, 0)
 	settled(g)
 	return id
 }
@@ -142,7 +143,7 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string)
 func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 	setUp(g)
 	c := g.newCard(mustLookupCard(g, name), p, false)
-	g.objects.cards[c].token = true
+	g.objects.MarkToken(c)
 	id := g.putCard(c, zoneBattlefield, p)
 	g.batch.record((*batchPort)(g), model.EnteredZone{Object: id, To: zoneBattlefield})
 	return id
@@ -152,9 +153,9 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 // and returns the permanent it becomes; see [PutOntoBattlefieldOwnedBy].
 func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 	setUp(g)
-	commander := g.objects.byOwner[owner].commandZone[0]
-	id := g.move(zoneMove{id: commander, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
-	g.objects.byID[id].enteredTurn = 0
+	commander := g.objects.CommandZone(owner)[0]
+	id := g.move(objects.ZoneMove{ID: commander, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
+	g.objects.SetEnteredTurn(id, 0)
 	return id
 }
 
@@ -221,7 +222,7 @@ func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
 	setUp(g)
-	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})
+	g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 }
 
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
@@ -235,7 +236,7 @@ func PerformStateBasedActions(g *Game) {
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
 func ReturnFromExile(g *Game, id ObjectID) ObjectID {
 	setUp(g)
-	return g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: g.objects.owner(id)}}).Became
+	return g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: g.objects.Owner(id)}}).Became
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
@@ -254,7 +255,7 @@ func BeginUpkeep(g *Game) {
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
 func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 	setUp(g)
-	left := g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
+	left := g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	return func() {
 		g.triggers.forgetSince(0)
 		g.batch.begin()
@@ -281,17 +282,17 @@ func Draw(g *Game, p PlayerID) {
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) {
 	setUp(g)
-	g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneHand}})
+	g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneHand}})
 }
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
 	ability := spellAbilityIn(layers.ValuesAs(&mustLookupCard(g, name).Face, layers.MVOwn))
-	source, n := g.objects.battlefield[0], len(g.objects.byID)
+	source, n := g.objects.Battlefield()[0], g.objects.IDs()
 	resolve := func(g *Game) error { //nolint:unparam // an act
-		g.objects.byID = g.objects.byID[:n] // the object it was is forgotten, so that the game doesn't grow
+		g.objects.ForgetFrom(n) // the object it was is forgotten, so that the game doesn't grow
 		id := g.putAbility(source, ability, 0)
-		g.objects.byID[id].modes = []int{0}
+		g.objects.SetChoices(id, []int{0}, nil)
 		g.resolveTop()
 		return nil
 	}
@@ -339,7 +340,7 @@ func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return read(g, id).Keywo
 func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
 	id := g.putCard(g.newCard(mustCheck(card), p, false), zoneBattlefield, p)
-	g.objects.byID[id].enteredTurn = 0
+	g.objects.SetEnteredTurn(id, 0)
 	settled(g)
 	return id
 }
@@ -383,7 +384,7 @@ func read(g *Game, id ObjectID) Object {
 
 // ObjectAsSeen returns the object as a card sees it, through its owner's view: what [model.View.Object] returns.
 func ObjectAsSeen(g *Game, id ObjectID) model.Object {
-	return g.view(id, g.objects.owner(id)).Object(id)
+	return g.view(id, g.objects.Owner(id)).Object(id)
 }
 
 // Attach has a spell or ability attach the Aura or Equipment to the object (701.3a), and reports whether it moved.
@@ -408,7 +409,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 }
 
 // CommanderName returns the name of the card.
-func CommanderName(g *Game, c CardID) string { return g.objects.cards[c].entry.Name }
+func CommanderName(g *Game, c CardID) string { return g.objects.Card(c).Entry().Name }
 
 // Create has a spell or ability of the object, whose controller is player you, create the continuous effect, as a resolution would ([model.Ctx.Create]).
 // It is a setup, by no act of a player: see [setUp].

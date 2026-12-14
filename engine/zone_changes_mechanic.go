@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -22,14 +23,14 @@ type zoneBracketing interface { //nolint:iface // each mechanic declares what it
 
 // cardMaking is what adding a card to the game asks.
 type cardMaking interface {
-	NoteTriggers(c card, f *cardtext.Face) card // the card with where the face's triggered abilities may trigger noted on it
-	AddCard(c card) CardID
+	NoteTriggers(c objects.Card, f *cardtext.Face) objects.Card // the card with where the face's triggered abilities may trigger noted on it
+	AddCard(c objects.Card) CardID
 }
 
 // objectAdding is what adding an object to the table asks.
 type objectAdding interface {
-	Tick() cardtext.Timestamp // a new timestamp (613.7d)
-	Add(o object) ObjectID    // on top of its zone
+	Tick() cardtext.Timestamp    // a new timestamp (613.7d)
+	Add(o objects.Spec) ObjectID // on top of its zone
 }
 
 // objectPutting is what putting a new object into its zone asks.
@@ -153,7 +154,7 @@ type jointReplacing interface {
 // attachingOnEntry is what attaching what enters the battlefield asks.
 type attachingOnEntry interface {
 	// AttachingAsItEnters settles what an Aura entering enchants (303.4f-g), and returns it, what happened to one that doesn't enter, and whether it does.
-	AttachingAsItEnters(m zoneMove) (attachTo ObjectID, left model.LeftZone, enters bool)
+	AttachingAsItEnters(m objects.ZoneMove) (attachTo ObjectID, left model.LeftZone, enters bool)
 	Attach(id, to ObjectID)
 }
 
@@ -238,7 +239,7 @@ type zoneChanges struct{}
 
 // newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
 func (zoneChanges) newCard(g cardMaking, def *cardtext.Entry, owner PlayerID, commander bool) CardID {
-	c := card{entry: def, owner: owner, commander: commander}
+	c := objects.NewCard(def, owner, commander)
 	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
 		c = g.NoteTriggers(c, f)
 	}
@@ -248,17 +249,17 @@ func (zoneChanges) newCard(g cardMaking, def *cardtext.Entry, owner PlayerID, co
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
 // For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [zoneChanges.move].
 func (z zoneChanges) putCard(g cardPutting, c CardID, to zone, controller PlayerID) ObjectID {
-	return z.putObject(g, object{Zone: to, Controller: controller, card: c, enteredTurn: g.Number()})
+	return z.putObject(g, objects.Spec{Zone: to, Controller: controller, Card: c, EnteredTurn: g.Number()})
 }
 
 // putAbility puts the triggered or activated ability of the source on top of the stack under the controller's control (603.3, 602.2a), as an object without any card (405.1), and returns its ID.
 // The source is the object that has the ability, which granted it or not (113.7).
-func (z zoneChanges) putAbility(g abilityPutting, source ObjectID, ability onStack, controller PlayerID) ObjectID {
-	return z.putObject(g, object{Zone: zoneStack, Controller: controller, Source: source, ability: ability, enteredTurn: g.Number(), sourceTurnedOver: g.TurnedOver(source)})
+func (z zoneChanges) putAbility(g abilityPutting, source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
+	return z.putObject(g, objects.Spec{Zone: zoneStack, Controller: controller, Source: source, Ability: ability, EnteredTurn: g.Number(), SourceTurnedOver: g.TurnedOver(source)})
 }
 
 // putObject adds the new object to the table and on top of its zone, and returns its ID.
-func (zoneChanges) putObject(g objectPutting, o object) ObjectID {
+func (zoneChanges) putObject(g objectPutting, o objects.Spec) ObjectID {
 	o.Timestamp = g.Tick()
 	id := g.Add(o)
 	if o.Zone == zoneBattlefield {
@@ -273,8 +274,8 @@ func (zoneChanges) putObject(g objectPutting, o object) ObjectID {
 func (z zoneChanges) createToken(g tokenCreating, def *cardtext.Entry, controller PlayerID) ObjectID {
 	c := z.newCard(g, def, controller, false)
 	g.MarkToken(c)
-	id := g.Add(object{Zone: zoneNone, Controller: controller, card: c, enteredTurn: g.Number(), Timestamp: g.Tick()})
-	return z.move(g, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
+	id := g.Add(objects.Spec{Zone: zoneNone, Controller: controller, Card: c, EnteredTurn: g.Number(), Timestamp: g.Tick()})
+	return z.move(g, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
 }
 
 // copyCard creates a copy of the card in the zone the card is in, which the card doesn't leave (707.12), owned by the card's owner, and returns the object it is; 0 if the card isn't in a zone
@@ -303,14 +304,14 @@ func (z zoneChanges) copyCard(g cardCopying, id ObjectID) ObjectID {
 // A token created enters through it as well, from no zone ([zoneChanges.createToken], 614.16): it records only the entering.
 // It is the lone-move form of [zoneChanges.moveAll], with its steps: proposed ([zoneChanges.proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
 // ([zoneChanges.performMove]), in one batch as [zoneChanges.moveAll] makes them; it saves the allocations of a batch of one.
-func (z zoneChanges) move(g zoneMoving, m zoneMove) model.LeftZone {
+func (z zoneChanges) move(g zoneMoving, m objects.ZoneMove) model.LeftZone {
 	p, ok := z.proposeMove(g, m)
 	if !ok {
 		return model.LeftZone{}
 	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	p.event = g.Replace(g.NewMoveProcess(p.event, m.enters))
+	p.event = g.Replace(g.NewMoveProcess(p.event, m.Enters))
 	return z.performMove(g, p)
 }
 
@@ -322,12 +323,12 @@ func (z zoneChanges) move(g zoneMoving, m zoneMove) model.LeftZone {
 //
 // From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b): the counters a permanent enters with read the replacements
 // of the same battlefield as its zone change (614.12). The game settles as the batch closes.
-func (z zoneChanges) moveAll(g zonesMoving, ms []zoneMove) []model.LeftZone {
+func (z zoneChanges) moveAll(g zonesMoving, ms []objects.ZoneMove) []model.LeftZone {
 	if len(ms) == 0 {
 		return nil
 	}
 	given := func(i int) bool {
-		return slices.ContainsFunc(ms[:i], func(o zoneMove) bool { return o.id == ms[i].id })
+		return slices.ContainsFunc(ms[:i], func(o objects.ZoneMove) bool { return o.ID == ms[i].ID })
 	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
@@ -335,7 +336,7 @@ func (z zoneChanges) moveAll(g zonesMoving, ms []zoneMove) []model.LeftZone {
 	events := make([]replacement.Process[model.ProposedMove], len(ms))
 	for i, m := range ms {
 		if p, ok := z.proposeMove(g, m); ok && !given(i) {
-			proposed[i], events[i] = p, g.NewMoveProcess(p.event, m.enters)
+			proposed[i], events[i] = p, g.NewMoveProcess(p.event, m.Enters)
 		}
 	}
 	g.ReplaceAll(events)
@@ -344,7 +345,7 @@ func (z zoneChanges) moveAll(g zonesMoving, ms []zoneMove) []model.LeftZone {
 	moved := make([]model.LeftZone, 0, len(ms))
 	for i := range proposed {
 		switch {
-		case proposed[i].m.id != 0:
+		case proposed[i].m.ID != 0:
 			proposed[i].event = events[i].Event
 			moved = append(moved, z.performMove(g, proposed[i]))
 		case !given(i):
@@ -357,16 +358,16 @@ func (z zoneChanges) moveAll(g zonesMoving, ms []zoneMove) []model.LeftZone {
 
 // proposeMove returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
 // a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
-func (zoneChanges) proposeMove(g moveProposing, m zoneMove) (proposedMove, bool) {
-	id := m.id
-	if !g.Exists(id) || g.Zone(id) == zonePhasedOut && !m.ofPhasedOut {
+func (zoneChanges) proposeMove(g moveProposing, m objects.ZoneMove) (proposedMove, bool) {
+	id := m.ID
+	if !g.Exists(id) || g.Zone(id) == zonePhasedOut && !m.OfPhasedOut {
 		return proposedMove{}, false
 	}
 	from := g.Zone(id)
 	if from != zoneNone && from != zoneBattlefield && g.IsToken(id) {
 		return proposedMove{}, false
 	}
-	event := model.ProposedMove{Object: id, From: seenZone(from), To: m.enters.Zone, Controller: g.ControllerIn(id, m.enters.Zone, m.enters.Controller), Tapped: m.tapped, Bottom: m.bottom}
+	event := model.ProposedMove{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Bottom: m.Bottom}
 	return proposedMove{m: m, from: from, event: event}, true
 }
 
@@ -374,18 +375,18 @@ func (zoneChanges) proposeMove(g moveProposing, m zoneMove) (proposedMove, bool)
 // The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
 func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 	m, from, p := pm.m, pm.from, pm.event
-	id, seen, to := m.id, seenZone(from), p.To
-	m.enters.Zone, m.enters.Controller = to, p.Controller
+	id, seen, to := m.ID, objects.SeenZone(from), p.To
+	m.Enters.Zone, m.Enters.Controller = to, p.Controller
 	if to != zoneBattlefield && to != zoneStack {
-		m.enters, m.cast = layers.ObjectState{Zone: to, Controller: g.Owner(id)}, castRecord{} // 108.4a, 400.3, 400.7
+		m.Enters, m.Cast = layers.ObjectState{Zone: to, Controller: g.Owner(id)}, objects.CastRecord{} // 108.4a, 400.3, 400.7
 	}
 	attachTo, left, enters := g.AttachingAsItEnters(m)
 	if !enters {
 		return left
 	}
-	m.attachTo = attachTo
+	m.AttachTo = attachTo
 	if to == zoneBattlefield && p.AsCopy != nil {
-		m.enters.CopiedFace = g.CopiedFace(p.AsCopy)
+		m.Enters.CopiedFace = g.CopiedFace(p.AsCopy)
 	}
 	if to == zoneBattlefield && g.IsCopy(id) {
 		g.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
@@ -394,13 +395,13 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 	if from == zoneNone && to != zoneBattlefield {
 		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
 	}
-	o := object{ObjectState: m.enters, castRecord: m.cast, card: g.CardOf(id), enteredTurn: g.Number()}
+	o := objects.Spec{ObjectState: m.Enters, Cast: m.Cast, Card: g.CardOf(id), EnteredTurn: g.Number()}
 	if to == zoneBattlefield {
-		o.tapped = p.Tapped
+		o.Tapped = p.Tapped
 	}
 	moved := z.putObject(g, o)
 	if o.CopiedFace != nil {
-		g.NoteTriggersOn(o.card, o.CopiedFace)
+		g.NoteTriggersOn(o.Card, o.CopiedFace)
 	}
 	if to == zoneLibrary && p.Bottom {
 		g.PutOnBottom(moved) // 401.4
@@ -408,8 +409,8 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 	if to == zoneBattlefield {
 		z.entersWithCounters(g, moved, p.Counters)
 	}
-	if m.attachTo != 0 {
-		g.Attach(moved, m.attachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
+	if m.AttachTo != 0 {
+		g.Attach(moved, m.AttachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 	}
 	left = model.LeftZone{Object: id, Became: moved, From: seen, To: to}
 	if from != zoneNone {
@@ -443,7 +444,7 @@ func (z zoneChanges) removeObject(g ceasing, id ObjectID) {
 	g.BeginSimultaneous() // it leaves and the event is recorded as one
 	defer g.EndSimultaneous()
 	z.takeOut(g, id)
-	g.Record(model.LeftZone{Object: id, From: seenZone(from)})
+	g.Record(model.LeftZone{Object: id, From: objects.SeenZone(from)})
 }
 
 // takeOut takes the object out of its zone, so that it ceases to exist (400.7). What it was as it left, from whatever zone, is kept as its last known information (608.2h),

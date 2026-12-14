@@ -89,7 +89,7 @@ func (s *side) fingerprint() []string { return strings.Split(string(s.game.finge
 // objects returns what each object of the game is, and who controls it.
 func (s *side) objects() []string {
 	var objects []string
-	for id := range ObjectID(len(s.game.objects.byID)) {
+	for id := range s.game.objects.IDs() {
 		if o, ok := s.game.Object(id); ok {
 			controller, _ := s.game.Controller(id)
 			objects = append(objects, fmt.Sprintf("%+v controlled by %d", o, controller))

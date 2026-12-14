@@ -27,6 +27,7 @@ func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(g.fingerpri
 //
 // It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its replay driver (the journal, how it keeps itself, the act being done), the room it keeps for last known information,
 // how it is being played, and what the layers have computed of it, which they compute again from the rest.
+// The object table writes its cards, objects and zones ([objects.Table.Fingerprint]).
 // Its counters, damage, attachment, library, permanents, phasing, faces, targeting and zone changes mechanics hold nothing.
 // A definition, a value made from a card's data or by its code that nothing changes once made, a face, an ability, a triggering, is written as its data,
 // with the numbers of modes and targets as the object it is of sees them; it leaves out:
@@ -62,22 +63,12 @@ func (g *Game) fingerprint(b []byte) []byte {
 	w.b = append(w.b, ' ')
 	for p := range g.players.Count() {
 		w.lineOf("players", int(p))
-		w.ownedZones(&g.objects.byOwner[p])
+		g.objects.FingerprintOwned((*mechanicWriter)(&w), p)
 		g.players.Fingerprint((*mechanicWriter)(&w), p)
 	}
-	for c := range g.objects.cards {
-		w.lineOf("cards", c)
-		w.card(&g.objects.cards[c])
-	}
-	for id := range g.objects.byID {
-		w.lineOf("objects", id)
-		w.object(ObjectID(id), &g.objects.byID[id])
-	}
+	g.objects.Fingerprint((*mechanicWriter)(&w))
 	w.line("zones")
-	ints(&w, g.objects.battlefield)
-	ints(&w, g.objects.phasedOut)
-	ints(&w, g.objects.stack)
-	ints(&w, g.objects.exile)
+	g.objects.FingerprintZones((*mechanicWriter)(&w))
 	g.batch.fingerprintHosts((*mechanicWriter)(&w))
 	w.line("combat")
 	g.combat.Fingerprint((*mechanicWriter)(&w))
@@ -174,80 +165,6 @@ func (w *writer) counters(c model.Counters) {
 		w.num(n)
 	}
 	w.close()
-}
-
-// ownedZones writes the lists of the zones the game keeps for a player.
-func (w *writer) ownedZones(own *ownedZones) {
-	ints(w, own.library)
-	ints(w, own.hand)
-	ints(w, own.graveyard)
-	ints(w, own.commandZone)
-}
-
-// card writes the card's definition as its name, which tells the catalog's apart, and a token's as its face: the card's code makes it as it creates the token (111.3).
-func (w *writer) card(c *card) {
-	switch {
-	case absent(w, c.entry):
-	case c.token:
-		w.seenBy(0, c.owner)
-		w.face(&c.entry.Face)
-	default:
-		w.text(c.entry.Name)
-	}
-	w.num(int(c.owner))
-	w.flag(c.commander)
-	w.flag(c.token)
-	w.flag(c.copy)
-	w.bits(uint64(c.triggerZones))
-	w.bits(uint64(c.triggerKinds))
-	w.num(c.commandZoneCasts)
-}
-
-// object writes the object, but not the ability it is on the stack, which its source's abilities, or its triggering, tell.
-func (w *writer) object(id ObjectID, o *object) {
-	w.seenBy(id, o.Controller)
-	w.num(int(o.Zone))
-	w.num(int(o.Form))
-	w.num(int(o.Controller))
-	w.parts(o.Becomes)
-	w.face(o.CopiedFace)
-	ints(w, o.modes)
-	w.open()
-	for _, targets := range o.targets {
-		w.targets(targets)
-	}
-	w.close()
-	w.num(o.x)
-	w.num(int(o.alternativeCost))
-	ints(w, o.paid)
-	w.num(o.lifeSymbols)
-	w.moveReplacements(o.replacements)
-	w.num(int(o.card))
-	w.num(int(o.Source))
-	w.triggering(o.triggering)
-	w.flag(o.warped)
-	w.flag(o.Gone)
-	w.flag(o.tapped)
-	w.num(o.loyaltyActivatedTurn)
-	w.num(o.damage)
-	w.flag(o.deathtouched)
-	w.counters(o.Counters)
-	w.open()
-	for _, s := range o.KeywordStamps {
-		w.num(int(s.Kind))
-		w.num(int(s.At))
-	}
-	w.close()
-	w.flag(o.stayedOutOfCommandZone)
-	w.num(o.enteredTurn)
-	w.num(int(o.Timestamp))
-	w.characteristics(o.LastKnown)
-	w.num(int(o.AttachedTo))
-	w.num(o.turnedOver)
-	w.num(o.sourceTurnedOver)
-	w.num(int(o.phased.under))
-	w.num(int(o.phased.inUntapStepOf))
-	w.flag(o.phased.indirectly)
 }
 
 func (w *writer) targets(targets []Target) {

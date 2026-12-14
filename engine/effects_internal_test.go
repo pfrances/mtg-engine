@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -43,7 +44,7 @@ func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForThe
 	g.effects.designate(designation{kind: designationGoaded, holder: bears, by: 1})
 	g.batch.begin()
 	defer g.batch.end((*batchPort)(g))
-	g.move(zoneMove{id: bears, enters: layers.ObjectState{Zone: zoneGraveyard}})
+	g.move(objects.ZoneMove{ID: bears, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 
 	if g.IsGoaded(bears) {
 		t.Error("IsGoaded(Grizzly Bears) = true once it is in the graveyard, want false")

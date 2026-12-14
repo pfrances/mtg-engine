@@ -1,0 +1,142 @@
+package objects
+
+import (
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// valueWriter is what the table writes its values in, for the game's fingerprint.
+type valueWriter interface {
+	// LineOf begins the line of the part's element of the index.
+	LineOf(part string, index int)
+	Num(n int)
+	Bits(s uint64)
+	Flag(v bool)
+	Text(s string)
+	Ints(ns []int)
+	ObjectIDs(ids []model.ObjectID)
+	// Open and Close bracket a list.
+	Open()
+	Close()
+}
+
+// definitionWriter is what the table writes, for the game's fingerprint, what its cards and objects hold of the cards' data and of what was chosen with it.
+type definitionWriter interface {
+	// SeenBy has the numbers the parts written next have be worked out as the source sees them, for the player.
+	SeenBy(source model.ObjectID, you model.PlayerID)
+	Face(f *cardtext.Face)
+	Parts(p *cardtext.Parts)
+	Targets(targets []model.Target)
+	MoveReplacements(rs []replacement.Of[model.ProposedMove])
+	Triggering(t *model.Triggering)
+	Counters(c model.Counters)
+	Characteristics(c *layers.Characteristics)
+}
+
+// fingerprintWriter is what the table writes its cards and objects in.
+type fingerprintWriter interface {
+	valueWriter
+	definitionWriter
+}
+
+// FingerprintOwned writes the lists of the zones the game keeps for player p.
+func (t *Table) FingerprintOwned(w valueWriter, p model.PlayerID) {
+	own := &t.byOwner[p]
+	w.ObjectIDs(own.library)
+	w.ObjectIDs(own.hand)
+	w.ObjectIDs(own.graveyard)
+	w.ObjectIDs(own.commandZone)
+}
+
+// Fingerprint writes a line for each card and each object the game has had.
+func (t *Table) Fingerprint(w fingerprintWriter) {
+	for c := range t.cards {
+		w.LineOf("cards", c)
+		t.cards[c].fingerprint(w)
+	}
+	for id := range t.byID {
+		w.LineOf("objects", id)
+		t.byID[id].fingerprint(w, model.ObjectID(id))
+	}
+}
+
+// FingerprintZones writes the lists of the zones the players share.
+func (t *Table) FingerprintZones(w valueWriter) {
+	w.ObjectIDs(t.battlefield)
+	w.ObjectIDs(t.phasedOut)
+	w.ObjectIDs(t.stack)
+	w.ObjectIDs(t.exile)
+}
+
+// fingerprint writes the card's definition as its name, which tells the catalog's apart, and a token's as its face: the card's code makes it as it creates the token (111.3).
+func (c *Card) fingerprint(w fingerprintWriter) {
+	switch {
+	case c.entry == nil:
+		w.Face(nil)
+	case c.token:
+		w.SeenBy(0, c.owner)
+		w.Face(&c.entry.Face)
+	default:
+		w.Text(c.entry.Name)
+	}
+	w.Num(int(c.owner))
+	w.Flag(c.commander)
+	w.Flag(c.token)
+	w.Flag(c.copy)
+	w.Bits(uint64(c.triggerZones))
+	w.Bits(uint64(c.triggerKinds))
+	w.Num(c.commandZoneCasts)
+}
+
+// fingerprint writes the object, but not the ability it is on the stack, which its source's abilities, or its triggering, tell.
+func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
+	w.SeenBy(id, o.Controller)
+	w.Num(int(o.Zone))
+	w.Num(int(o.Form))
+	w.Num(int(o.Controller))
+	w.Parts(o.Becomes)
+	w.Face(o.CopiedFace)
+	o.cast.fingerprint(w)
+	w.Num(int(o.card))
+	w.Num(int(o.Source))
+	w.Triggering(o.triggering)
+	w.Flag(o.warped)
+	w.Flag(o.Gone)
+	w.Flag(o.tapped)
+	w.Num(o.loyaltyActivatedTurn)
+	w.Num(o.damage)
+	w.Flag(o.deathtouched)
+	w.Counters(o.Counters)
+	w.Open()
+	for _, s := range o.KeywordStamps {
+		w.Num(int(s.Kind))
+		w.Num(int(s.At))
+	}
+	w.Close()
+	w.Flag(o.stayedOutOfCommandZone)
+	w.Num(o.enteredTurn)
+	w.Num(int(o.Timestamp))
+	w.Characteristics(o.LastKnown)
+	w.Num(int(o.AttachedTo))
+	w.Num(o.turnedOver)
+	w.Num(o.sourceTurnedOver)
+	w.Num(int(o.phased.Under))
+	w.Num(int(o.phased.InUntapStepOf))
+	w.Flag(o.phased.Indirectly)
+}
+
+func (r *CastRecord) fingerprint(w fingerprintWriter) {
+	w.Ints(r.Modes)
+	w.Open()
+	for _, targets := range r.Targets {
+		w.Targets(targets)
+	}
+	w.Close()
+	w.Num(r.X)
+	w.Num(int(r.AlternativeCost))
+	w.ObjectIDs(r.Paid)
+	w.Num(r.LifeSymbols)
+	w.MoveReplacements(r.Replacements)
+}

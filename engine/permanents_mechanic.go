@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -24,12 +25,12 @@ type destructibility interface {
 // permanentDestroying is what destroying permanents asks (701.8a).
 type permanentDestroying interface {
 	destructibility
-	MoveAll(ms []zoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
 // permanentSacrificing is what sacrificing a permanent asks (701.21a).
 type permanentSacrificing interface {
-	Move(m zoneMove) model.LeftZone
+	Move(m objects.ZoneMove) model.LeftZone
 }
 
 // sacrificeChoosing is what having a player choose the permanents they sacrifice asks.
@@ -43,7 +44,7 @@ type sacrificesAtOnce interface {
 	Active() PlayerID
 	APNAP(active PlayerID, among []PlayerID) []PlayerID
 	ControlledBy(p PlayerID) []ObjectID
-	MoveAll(ms []zoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
 // untapKeeping is what telling which rules keep a permanent from untapping asks (502.3).
@@ -102,10 +103,10 @@ func (permanents) canBeDestroyed(g destructibility, id ObjectID) bool {
 
 // destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
 // State-based actions list them among the other moves of their one event (704.3, 704.5g-h).
-func (pm permanents) destroying(g destructibility, ms []zoneMove, ids ...ObjectID) []zoneMove {
+func (pm permanents) destroying(g destructibility, ms []objects.ZoneMove, ids ...ObjectID) []objects.ZoneMove {
 	for _, id := range ids {
 		if pm.canBeDestroyed(g, id) {
-			ms = append(ms, zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}})
+			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 		}
 	}
 	return ms
@@ -124,8 +125,8 @@ func (permanents) sacrifice(g permanentSacrificing, id ObjectID) model.LeftZone 
 }
 
 // sacrificing returns the move that sacrifices the permanent ([permanents.sacrifice]).
-func sacrificing(id ObjectID) zoneMove {
-	return zoneMove{id: id, enters: layers.ObjectState{Zone: zoneGraveyard}}
+func sacrificing(id ObjectID) objects.ZoneMove {
+	return objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
@@ -142,7 +143,7 @@ func (pm permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, match
 		}
 		chosen = append(chosen, pm.chooseToSacrifice(g, p, candidates, n, resolving)...)
 	}
-	ms := make([]zoneMove, len(chosen))
+	ms := make([]objects.ZoneMove, len(chosen))
 	for i, id := range chosen {
 		ms[i] = sacrificing(id)
 	}

@@ -1,6 +1,9 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/model"
+)
 
 // The vocabulary that moved to model, under the names the engine and its tests know it by until they use model themselves.
 
@@ -36,6 +39,8 @@ const (
 	zoneStack                   = model.ZoneStack
 	zoneExile                   = model.ZoneExile
 	zoneCommand                 = model.ZoneCommand
+	zoneNone                    = objects.ZoneNone
+	zonePhasedOut               = objects.ZonePhasedOut
 	StepUntap                   = model.StepUntap
 	StepUpkeep                  = model.StepUpkeep
 	StepDraw                    = model.StepDraw

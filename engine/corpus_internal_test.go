@@ -10,6 +10,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -125,7 +126,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 			t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
 		}
 		told()
-		for len(g.objects.stack) > 0 {
+		for len(g.objects.Stack()) > 0 {
 			g.PassPriority()
 			told()
 		}
@@ -236,7 +237,7 @@ func mustCorpus(t *testing.T) []state {
 
 	batch := mustFingerprintedGame(t)
 	batch.batch.begin()
-	batch.move(zoneMove{id: batch.Permanents(0)[0], enters: layers.ObjectState{Zone: zoneGraveyard}})
+	batch.move(objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	add("a batch open", batch)
 
 	resolving := mustFingerprintedGame(t)
@@ -268,9 +269,9 @@ func mustCorpus(t *testing.T) []state {
 	AddMana(full, 0, ColorWhite)
 	full.players.PlayedLand(1)
 	out := PutOntoBattlefield(full, 0, "Grizzly Bears")
-	full.objects.byID[full.Permanents(0)[0]].damage = 1
-	full.objects.byID[full.Permanents(0)[1]].damage = 1
-	full.objects.byID[out].damage = 1
+	full.objects.MarkDamage(full.Permanents(0)[0], 1)
+	full.objects.MarkDamage(full.Permanents(0)[1], 1)
+	full.objects.MarkDamage(out, 1)
 	Simultaneously(full, func() { full.phasing.phaseOut((*phasingPort)(full), []ObjectID{out}) })
 	pump(full, full.Permanents(0)[0], 0, model.UntilEndOfYourNextTurn) // not at this turn's cleanup step, as it began during it
 	add("a turn with much to end", full)
@@ -320,11 +321,11 @@ func mustCorpus(t *testing.T) []state {
 	// The same step once its stack is empty, with damage and an effect of this turn to end: another cleanup step follows it (514.3a).
 	cleanup.PassPriority()
 	cleanup.PassPriority()
-	if cleanup.turn.Step() != StepCleanup || len(cleanup.objects.stack) > 0 {
-		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.turn.Step(), len(cleanup.objects.stack))
+	if cleanup.turn.Step() != StepCleanup || len(cleanup.objects.Stack()) > 0 {
+		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.turn.Step(), len(cleanup.objects.Stack()))
 	}
 	damaged := PutOntoBattlefield(cleanup, 0, "Grizzly Bears")
-	cleanup.objects.byID[damaged].damage = 1
+	cleanup.objects.MarkDamage(damaged, 1)
 	pump(cleanup, damaged, 0, model.UntilEndOfTurn)
 	add("another cleanup step to come", cleanup)
 
@@ -390,7 +391,7 @@ func layeredStates(t *testing.T) []state {
 	PutInGraveyard(granted, 0, "Nightmare")
 	// A permanent that entered under another player's control than its owner's, which no effect makes (110.2a).
 	PutInGraveyard(granted, 1, "Grizzly Bears")
-	granted.move(zoneMove{id: granted.Graveyard(1)[0], enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 0}})
+	granted.move(objects.ZoneMove{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 0}})
 
 	// Effects that wait for those they depend on, which remove their abilities (613.8a-b).
 	removed := mustCorpusGame(t, DefaultChooser{}, 2)
@@ -489,8 +490,8 @@ func combatStates(t *testing.T) []state {
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	Tap(g, PutOntoBattlefield(g, 0, "Hill Giant"))
 	sick, hasty := PutOntoBattlefield(g, 0, "Grizzly Bears"), PutOntoBattlefield(g, 0, "Bloodbraid Elf")
-	g.objects.byID[sick].enteredTurn = g.turn.Number()
-	g.objects.byID[hasty].enteredTurn = g.turn.Number()
+	g.objects.SetEnteredTurn(sick, g.turn.Number())
+	g.objects.SetEnteredTurn(hasty, g.turn.Number())
 	angel := PutOntoBattlefield(g, 0, "Serra Angel")
 	dreadmaw := PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
 	brute := PutOntoBattlefield(g, 0, "Boggart Brute")
@@ -687,7 +688,7 @@ func settlingStates(t *testing.T) []state {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
 	hosts.batch.begin()
-	hosts.move(zoneMove{id: host, enters: layers.ObjectState{Zone: zoneGraveyard}})
+	hosts.move(objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 
 	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,
 	// so that the permanents are exiled once the effects end (800.4c, 702.26n).
@@ -695,8 +696,8 @@ func settlingStates(t *testing.T) []state {
 	var given []ObjectID
 	for range 2 {
 		PutInGraveyard(lent, 0, "Grizzly Bears")
-		lent.move(zoneMove{id: lent.Graveyard(0)[0], enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
-		id := lent.objects.battlefield[len(lent.objects.battlefield)-1]
+		lent.move(objects.ZoneMove{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
+		id := lent.objects.Battlefield()[len(lent.objects.Battlefield())-1]
 		Create(lent, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
 	}
@@ -714,8 +715,8 @@ func settlingStates(t *testing.T) []state {
 	var lentOut []ObjectID
 	// An anthem is exiled before the creatures it pumps, whose last known information is taken while it is still there (608.2h).
 	for _, id := range []ObjectID{PutInHand(watched, 0, "Glorious Anthem")[0], PutCardInHand(watched, 0, proliferationWatcherCard()), PutCardInHand(watched, 0, creatureCard("Watched", 2))} {
-		watched.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
-		id := watched.objects.battlefield[len(watched.objects.battlefield)-1]
+		watched.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
+		id := watched.objects.Battlefield()[len(watched.objects.Battlefield())-1]
 		Create(watched, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		lentOut = append(lentOut, id)
 	}

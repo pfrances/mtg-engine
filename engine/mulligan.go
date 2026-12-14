@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -67,8 +68,8 @@ func (g *Game) drawStartingHand(p PlayerID) {
 // takeMulligan has player p shuffle their hand into their library, draw a new hand and put n cards of it on the bottom of their library (103.5).
 func (g *Game) takeMulligan(p PlayerID, n int) {
 	g.batch.begin()
-	for _, id := range slices.Clone(g.objects.byOwner[p].hand) {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneLibrary}})
+	for _, id := range slices.Clone(g.objects.Hand(p)) {
+		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneLibrary}})
 	}
 	g.batch.end((*batchPort)(g))
 	g.library.shuffle((*libraryPort)(g), p)
@@ -78,11 +79,11 @@ func (g *Game) takeMulligan(p PlayerID, n int) {
 
 // putMulligansOnBottom has player p choose n cards of their hand, then the order of them, and put them on the bottom of their library (103.5, 401.4).
 func (g *Game) putMulligansOnBottom(p PlayerID, n int) {
-	n = min(n, len(g.objects.byOwner[p].hand))
+	n = min(n, len(g.objects.Hand(p)))
 	if n == 0 {
 		return
 	}
-	chosen := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: choosing.ObjectOptions(g.objects.byOwner[p].hand), Least: n, Most: n})
+	chosen := g.choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: choosing.ObjectOptions(g.objects.Hand(p)), Least: n, Most: n})
 	cards := make([]ObjectID, len(chosen))
 	for i, o := range chosen {
 		cards[i] = o.Object

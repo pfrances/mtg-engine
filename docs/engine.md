@@ -2,15 +2,15 @@
 
 ## Three slots
 
-A mechanic lives in one of three slots; generic code (`object`, `zoneMove`, function parameters, cache keys) stays the same for every mechanic.
+A mechanic lives in one of three slots; generic code (`objects.Object`, `objects.ZoneMove`, function parameters, cache keys) stays the same for every mechanic.
 
-- **The object state** (`layers.ObjectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `object`, outside the state.
+- **The object state** (`layers.ObjectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `objects.Object`, outside the state.
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
 - **The card's data**: carries the mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 
 A designation (goad 701.15; monarch 726 and initiative 727 are to come, #110) is none of these: it is kept with the continuous effects (`continuousEffects`), one entry for the holder, who gave it and how long it lasts, and `continuousEffects.endAt` ends it, like an effect.
 
-Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `zonePhasedOut`, and it is out of `objectTable.battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's reads (`Game.IsPhasedOut`, `Game.Object`) name it.
+Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's zone is `objects.ZonePhasedOut`, and it is out of `objects.Table.Battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's reads (`Game.IsPhasedOut`, `Game.Object`) name it.
 
 ## Rules
 
@@ -31,6 +31,8 @@ Phasing (702.26) is a status of `object`, but a phased-out permanent's zone is `
 `engine/internal/rules` is no mechanic: it holds what a rule of the game in force is (613.11), which several mechanics apply, so each names it: who holds it, the objects it is about and what it says, and the rules of one kind among the continuous effects in force, which the engine collects. It imports only `model`, `internal/cardtext` and `layers`, whose timestamp order a rule has. `ErrNoSuchPermanent` is there too, as mechanics that can't import each other return it.
 
 `engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters and damage each ask. It holds the replacement effects in force, what collects them from the game's permanents and effects, the battlefield before an event (614.4) and the one process that applies them in the order of 616.1. It imports only `model`, `internal/cardtext`, `layers` and `choosing`.
+
+`engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, and the zone move to make, which the zone changes and what builds moves name. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
 
 `engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`) and what reads or builds one without the game. It too imports only `model`, and `engine` aliases its types in its public API.
 

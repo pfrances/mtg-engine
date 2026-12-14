@@ -31,7 +31,7 @@ func TestChecksAreEachGamesOwn(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.recompute, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.layers.BattlefieldLayers((*layerInput)(g))
-			g.objects.byID[bears].Counters = g.objects.byID[bears].Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			g.objects.Object(bears).Counters = g.objects.Object(bears).Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
 			power := layers.RowOf(g.layers.BattlefieldLayers((*layerInput)(g)), bears).Characteristics.Power
 			if got := told.count(errRecomputed) > 0; got != tt.want {
@@ -65,8 +65,8 @@ func TestChecksSampleOneReadInEvery(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: tt.every, Report: told.add})
 			bears := g.Permanents(0)[0]
 			g.layers.BattlefieldLayers((*layerInput)(g))
-			g.objects.byID[bears].Counters = g.objects.byID[bears].Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
-			if got := staleRead(g, &told, tt.every); got == 0 {                                                      // the sample counts from the read told
+			g.objects.Object(bears).Counters = g.objects.Object(bears).Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+			if got := staleRead(g, &told, tt.every); got == 0 {                                                          // the sample counts from the read told
 				t.Fatalf("one cached read in %d checked: none of the first %d reads of the stale table told", tt.every, tt.every)
 			}
 			g.layers.BattlefieldLayers((*layerInput)(g)) // the first of the sample
@@ -111,7 +111,7 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	g.layers.BattlefieldLayers((*layerInput)(g))
-	g.objects.byID[bears].Counters = g.objects.byID[bears].Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+	g.objects.Object(bears).Counters = g.objects.Object(bears).Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
 
 	if staleRead(g, &told, 1000) == 0 { // the sample counts from the read told
 		t.Fatalf("one cached read in 1000 checked: none of the first 1000 reads of the stale table told")
@@ -180,15 +180,12 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	var told reports
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add}) // player 1's Grizzly Bears card is in their graveyard
 	PutOntoBattlefield(g, 1, "Teferi, Mage of Zhalfir")
-	PutInGraveyard(g, 1, "Biotransference")
-	biotransference := g.Graveyard(1)[len(g.Graveyard(1))-1]
 	forged, _ := g.catalog.Card("Biotransference")
 	forged.Abilities = slices.Clone(forged.Abilities)
 	static := forged.Abilities[0].(model.Static)
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	entry, o := cardtext.Compile(model.Permanent(forged)), &g.objects.byID[biotransference]
-	g.objects.cards[o.card].entry, o.Entry = entry, entry
+	g.putCard(g.newCard(cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
 	SetLife(g, 1, 0)
 	told.reset()
 

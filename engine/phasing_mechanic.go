@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -35,14 +36,14 @@ type phasingOut interface {
 	layersChanging
 	phasingWith
 	PhaseOut(id ObjectID)
-	SetPhased(id ObjectID, s phasedOutStatus)
+	SetPhased(id ObjectID, s objects.PhasedOutStatus)
 	RemoveFromCombat(id ObjectID) // 506.4
 }
 
 // phasedOut is what reading the phased-out permanents asks.
 type phasedOut interface {
 	PhasedOut() []ObjectID
-	PhasedStatus(id ObjectID) phasedOutStatus
+	PhasedStatus(id ObjectID) objects.PhasedOutStatus
 }
 
 // hostLosing is what having a permanent that phased in unattached asks (702.26i).
@@ -58,7 +59,7 @@ type phasingIn interface {
 	phasedOut
 	hostLosing
 	PhaseIn(id ObjectID)
-	SetPhased(id ObjectID, s phasedOutStatus)
+	SetPhased(id ObjectID, s objects.PhasedOutStatus)
 }
 
 // phasing is the phasing of permanents.
@@ -100,7 +101,7 @@ func (phasing) phaseOut(g phasingOut, ids []ObjectID) {
 		g.PhaseOut(id) // one at a time, so that the list stays in its frame rather than escape through the port
 	}
 	for i, id := range out {
-		g.SetPhased(id, phasedOutStatus{under: under[i], inUntapStepOf: under[i], indirectly: slices.Contains(out, g.AttachedTo(id))})
+		g.SetPhased(id, objects.PhasedOutStatus{Under: under[i], InUntapStepOf: under[i], Indirectly: slices.Contains(out, g.AttachedTo(id))})
 		g.RemoveFromCombat(id)
 	}
 }
@@ -112,7 +113,7 @@ func (phasing) phaseIn(g phasingIn, ids []ObjectID) {
 	in := slices.Clone(ids)
 	for i := 0; i < len(in); i++ {
 		for _, a := range g.PhasedOut() {
-			if g.PhasedStatus(a).indirectly && g.AttachedTo(a) == in[i] {
+			if g.PhasedStatus(a).Indirectly && g.AttachedTo(a) == in[i] {
 				in = append(in, a)
 			}
 		}
@@ -124,7 +125,7 @@ func (phasing) phaseIn(g phasingIn, ids []ObjectID) {
 		g.PhaseIn(id) // one at a time, as phaseOut moves them
 	}
 	for _, id := range in {
-		g.SetPhased(id, phasedOutStatus{})
+		g.SetPhased(id, objects.PhasedOutStatus{})
 	}
 	for _, id := range in {
 		if host := g.AttachedTo(id); host != 0 && !g.Exists(host) {
@@ -139,7 +140,7 @@ func (phasing) phaseIn(g phasingIn, ids []ObjectID) {
 func (ph phasing) phaseInUnder(g phasingIn, p PlayerID) {
 	var in []ObjectID
 	for _, id := range g.PhasedOut() {
-		if s := g.PhasedStatus(id); s.inUntapStepOf == p && !s.indirectly {
+		if s := g.PhasedStatus(id); s.InUntapStepOf == p && !s.Indirectly {
 			in = append(in, id)
 		}
 	}

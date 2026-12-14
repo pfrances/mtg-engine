@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 )
 
 // leave has player p leave the game (800.4), as soon as they lose it (104.3). Following 800.4a:
@@ -20,10 +21,9 @@ import (
 // A permanent that leaves the battlefield leaves combat too (506.4).
 func (g *Game) leave(p PlayerID) {
 	defer g.settling.changingLayers((*settlingPort)(g))() // all of it is one batch: the game settles once every object is gone, not between the effects ending and the objects leaving (800.4a, "then")
-	own := &g.objects.byOwner[p]
 	var owned []ObjectID
-	for _, id := range slices.Concat(own.library, own.hand, own.graveyard, own.commandZone, g.objects.battlefield, g.objects.phasedOut, g.Stack(), g.objects.exile) { // phased-out permanents too (702.26k)
-		if !g.objects.isAbility(id) && g.objects.owner(id) == p {
+	for _, id := range slices.Concat(g.objects.Library(p), g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p), g.objects.Battlefield(), g.objects.PhasedOut(), g.Stack(), g.objects.Exiled()) { // phased-out permanents too (702.26k)
+		if !g.objects.IsAbility(id) && g.objects.Owner(id) == p {
 			owned = append(owned, id)
 		}
 	}
@@ -35,7 +35,7 @@ func (g *Game) leave(p PlayerID) {
 		g.removeObject(id)
 	}
 	for _, id := range g.Stack() {
-		if g.objects.isAbility(id) && g.controller(id) == p {
+		if g.objects.IsAbility(id) && g.controller(id) == p {
 			g.removeObject(id)
 		}
 	}
@@ -49,13 +49,13 @@ func (g *Game) leave(p PlayerID) {
 	}
 	g.knowTogether(slices.Concat(permanents, phasedOut, spells)) // they are exiled together (608.2h)
 	for _, id := range permanents {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})
+		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 	}
 	for _, id := range phasedOut {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}, ofPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
+		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
 	}
 	for _, id := range spells {
-		g.move(zoneMove{id: id, enters: layers.ObjectState{Zone: zoneExile}})
+		g.move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 	}
 }
 
@@ -64,7 +64,7 @@ func (g *Game) leave(p PlayerID) {
 // under, whoever they phased out under. One that a third player's Control Magic, still in force, gave them and that phased out with it isn't theirs ([layers.Layers.PhasedOutController]).
 func (g *Game) phasedOutControlledBy(p PlayerID) []ObjectID {
 	var ids []ObjectID
-	for _, id := range g.objects.phasedOut {
+	for _, id := range g.objects.PhasedOut() {
 		if g.layers.PhasedOutController((*layerInput)(g), id) == p {
 			ids = append(ids, id)
 		}
