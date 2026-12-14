@@ -852,7 +852,9 @@ func (g *zoneChangesPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
 func (g *zoneChangesPort) Alone(id ObjectID, st layers.ObjectState) bool {
 	return g.layers.Alone((*layerInput)(g), id, st)
 }
-func (g *zoneChangesPort) LayerTables() *zoneTables { return (*zoneTables)(g) }
+func (g *zoneChangesPort) Table(others []ObjectID) []layers.Row {
+	return g.layers.Table((*layerInput)(g), others)
+}
 func (g *zoneChangesPort) TableIn(id ObjectID, st layers.ObjectState) []layers.Row {
 	return g.layers.TableIn((*layerInput)(g), id, st)
 }
@@ -883,13 +885,4 @@ func (g *zoneChangesPort) Attach(id, to ObjectID) {
 
 func (g *zoneChangesPort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
 	g.counters.putCountersOn((*countersPort)(g), putter, id, c)
-}
-
-// zoneTables is the game as the layers compute a table of it for its zone changes: a type of its own, which they hold as it is,
-// as through an interface the IDs they give would escape to the heap ([zoneChanges.knowTogether]).
-type zoneTables Game
-
-// Table returns the table of the permanents on the battlefield and of the others ([layers.Layers.Table]).
-func (g *zoneTables) Table(others []ObjectID) []layers.Row {
-	return g.layers.Table((*layerInput)(g), others)
 }

@@ -85,7 +85,7 @@ type lastKnownReading interface {
 type togetherReading interface {
 	State(id ObjectID) layers.ObjectState
 	Alone(id ObjectID, st layers.ObjectState) bool // whether its characteristics are computed without the other objects of its zone
-	LayerTables() *zoneTables
+	Table(others []ObjectID) []layers.Row          // of the permanents on the battlefield and of the others
 }
 
 // togetherComparing is what comparing the characteristics read together with those read alone asks of the game's checks.
@@ -499,7 +499,7 @@ func (z zoneChanges) knowTogether(g knowingTogether, ids []ObjectID) {
 	}
 	var table []layers.Row
 	if len(tabled) > 0 {
-		table = g.LayerTables().Table(tabled) // before a permanent's controller is written down
+		table = g.Table(slices.Clone(tabled)) // before a permanent's controller is written down; a clone, as what a role is given escapes to the heap, and tabled is on the stack
 	}
 	for _, id := range each {
 		z.know(g, id)
