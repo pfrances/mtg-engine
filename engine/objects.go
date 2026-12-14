@@ -200,6 +200,18 @@ func (t *objectTable) isAbility(id ObjectID) bool { return t.byID[id].ability !=
 // isCommander reports whether the object is its owner's commander (903.3).
 func (t *objectTable) isCommander(id ObjectID) bool { return t.cards[t.byID[id].card].commander }
 
+// cardTriggers returns the zones the triggered abilities of the object's card function in (113.6), and the kinds of events they can trigger on.
+func (t *objectTable) cardTriggers(id ObjectID) (model.ZoneSet, model.EventKinds) {
+	c := &t.cards[t.byID[id].card]
+	return c.triggerZones, c.triggerKinds
+}
+
+// setTriggered gives the ability on the stack what it was triggered by (603.3) and its value of X (107.3m).
+func (t *objectTable) setTriggered(id ObjectID, triggering *model.Triggering, x int) {
+	o := &t.byID[id]
+	o.triggering, o.x = triggering, x
+}
+
 // setCounters has the object have n counters of the kind (122.1), none for n at 0 or less.
 func (t *objectTable) setCounters(id ObjectID, kind CounterKind, n int) {
 	o := &t.byID[id]
