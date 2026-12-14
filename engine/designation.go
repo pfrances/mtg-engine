@@ -20,13 +20,3 @@ type designation struct {
 	// until is how long it lasts: until the next turn of who goaded the creature (701.15a), if they have left the game too (800.4m, 800.4k).
 	until duration
 }
-
-// designate gives a designation to its holder, unless the player it is by has given the holder one of that kind already: goaded by the same player again has no effect (701.15d).
-func (g *Game) designate(d designation) {
-	for _, had := range g.designations {
-		if had.kind == d.kind && had.holder == d.holder && had.by == d.by {
-			return
-		}
-	}
-	g.designations = append(g.designations, d)
-}

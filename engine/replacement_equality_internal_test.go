@@ -257,3 +257,15 @@ func describedBefore(b *replacement.Before) string {
 	}
 	return s.String()
 }
+
+// exiledInstead is a replacement effect about the objects and players a resolution names.
+func exiledInstead() model.ReplacementEffect {
+	return model.Replacement[model.ProposedMove]{
+		Text:    "Exile it instead.",
+		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == zoneGraveyard },
+		Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+			m.To = zoneExile
+			return m
+		},
+	}
+}

@@ -3,7 +3,6 @@ package engine
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -30,11 +29,11 @@ type duration struct {
 	player PlayerID
 	// turn is the number of the turn an endOfNextTurnOf effect was created in, which isn't "your next turn" even if it is yours.
 	turn int
-	// asLongAs is the condition of "for as long as [condition]": the effect ends for good the moment it doesn't hold, as its source and you see the game ([Game.endAt]).
+	// asLongAs is the condition of "for as long as [condition]": the effect ends for good the moment it doesn't hold, as its source and you see the game ([continuousEffects.endAt]).
 	// nil for an effect with no condition.
 	asLongAs func(v model.View) bool
-	// next reports whether the effect ends once an occurrence it applies to has used it ([Game.endAt], momentUsedUp).
-	// A shield is one too: the damage it prevents uses it, and once nothing is left of it, it ends (615.3, 615.7, [Game.reduceShield]).
+	// next reports whether the effect ends once an occurrence it applies to has used it ([continuousEffects.endAt], momentUsedUp).
+	// A shield is one too: the damage it prevents uses it, and once nothing is left of it, it ends (615.3, 615.7, [continuousEffects.reduceShield]).
 	next bool
 }
 
@@ -111,7 +110,7 @@ func usedUpFor(e cardtext.EffectID, objects []ObjectID) moment {
 	return moment{kind: momentUsedUp, effect: e, objects: objects}
 }
 
-// at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([Game.endAt] decides what that does).
+// at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([continuousEffects.endAt] decides what that does).
 func (d duration) at(m moment) bool {
 	switch d.point {
 	case endOfTurn:
@@ -131,109 +130,10 @@ func (d duration) at(m moment) bool {
 	return false
 }
 
-// holds reports whether the condition of the effect holds (611.2b), read from the table; an effect without one always does.
-func (g *Game) holds(e *effect, table []layers.Row) bool {
-	if e.until.asLongAs == nil {
-		return true
-	}
-	v := g.view(e.Source, e.You)
-	v.table = table
-	return e.until.asLongAs(v)
-}
-
-// endAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
-// An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
-// by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does,
-// and a shield once the damage it has prevented leaves nothing of it, 615.7;
-// one used for some of its objects alone ends for those, and goes on for the others, [effect.restOf]),
-// and by its player leaving the game if it gives them control of objects (800.4a, momentLeftGame): what it gave goes back at once.
-// A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
-// The layers read no designation, so the end of one doesn't tell them.
-// It removes an effect whole and never changes one: what is left of an effect used up for some of its objects is a new effect, which takes its place.
-// Every effect it ends starts a new generation, like every effect created ([settling.layersChanged]).
-// It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (a batch closing, leave's bracket,
-// the cleanup step's) makes the bracket join that batch.
-// The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
-//
-// As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
-// every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([noneLeft]). It drops the designations of an object that has ceased to exist too.
-// The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
-// It runs before anything else of [settling.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
-// would otherwise cost a second table, once the effect is dropped.
-//   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
-//     That can't leave what [layers.Layers.Summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
-//     a Matching included (611.2c), so only an effect that combines modifications with such a rule or replacement and lasts until the end of the game could. No catalog card does.
-//   - It drops an effect whole, never a part of one: a part whose objects have all ceased to exist applies to nothing, so it may stay with the parts that still apply (611.2c).
-//     Only being used up ends a part by itself, and what is left of the effect is then a new effect with an id of its own, whose rules may have other places among its rules:
-//     a [rules.Ref], which names a rule by its effect and its place (a permission cast through, and the number of spells cast through it), never names one of the new effect's by an old ref.
-//   - An object a resolution modifies has its last known information taken as it leaves its zone, whichever it is ([Game.takeOut]), so dropping an effect once all its objects
-//     are gone changes none of them after the fact (608.2h).
-//   - 400.7h: the permission to cast a card is about the card, and still applies once the cast has moved it to the stack, until it is paid for (601.2h):
-//     no batch may close between the two, or this drops the permission before the cost is paid.
-//   - TODO(#216): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
-func (g *Game) endAt(m moment) {
-	if len(g.effects) == 0 && len(g.designations) == 0 {
-		return
-	}
-	g.batch.begin()
-	defer g.batch.end((*batchPort)(g))
-	if m.kind == momentUsedUp && m.objects != nil && g.useUpFor(m.effect, m.objects) {
-		return
-	}
-	if m.kind == momentBatchCloses {
-		var dropped bool
-		g.effects, dropped = compact(g.effects, g.noneLeft)
-		if dropped {
-			g.settling.layersChanged((*settlingPort)(g))
-		}
-		g.designations, _ = compact(g.designations, func(d *designation) bool { return !g.objects.exists(d.holder) })
-	}
-	var table []layers.Row // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
-	var ended bool
-	g.effects, ended = compact(g.effects, func(e *effect) bool {
-		switch {
-		case e.until.at(m):
-			return true
-		case m.kind == momentUsedUp:
-			return e.ID == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
-		case m.kind == momentLeftGame:
-			return e.Parts.In(cardtext.LayerControl) && e.You == m.player // 800.4a
-		case m.kind == momentBatchCloses && e.until.asLongAs != nil:
-			if table == nil {
-				table = g.layers.BattlefieldLayers((*layerInput)(g))
-			}
-			return !g.holds(e, table) // an effect doesn't begin again once it has ended, even if its condition holds again later
-		}
-		return false
-	})
-	if ended {
-		g.settling.layersChanged((*settlingPort)(g))
-	}
-	g.designations, _ = compact(g.designations, func(d *designation) bool { return d.until.at(m) })
-}
-
-// useUpFor ends the effect for the next occurrence only that has the id, for the objects an occurrence used it for, and reports whether something is left of it:
-// it then puts what is left of it ([effect.restOf]) in its place, as a new effect with an id of its own, and the layers are told. It reports false, and changes nothing, if nothing is left, which [Game.endAt] then ends whole.
-func (g *Game) useUpFor(id cardtext.EffectID, used []ObjectID) bool {
-	for i := range g.effects {
-		if e := &g.effects[i]; e.ID == id && e.until.next {
-			rest, ok := e.restOf(used)
-			if ok {
-				g.effectsMade++
-				rest.ID = cardtext.EffectID(g.effectsMade)
-				g.effects[i] = rest
-				g.settling.layersChanged((*settlingPort)(g))
-			}
-			return ok
-		}
-	}
-	return false
-}
-
 // restOf returns what is left of the effect once an occurrence has used it up for the objects (611.2c: the objects each part applies to are determined independently):
 // an effect with the timestamp of the effect (613.7b) and no id yet, whose rules are about the objects of their [model.TheseObjects]
-// that weren't used: those that have ceased to exist go with the effect, which the 400.7 sweep of [Game.endAt] drops once none is left. A rule about other objects, which the occurrence didn't use, is left as it is. ok is false if no rule is left.
-// An effect for the next occurrence only has rules alone ([Game.create]), so the rest has nothing else.
+// that weren't used: those that have ceased to exist go with the effect, which the 400.7 sweep of [continuousEffects.endAt] drops once none is left. A rule about other objects, which the occurrence didn't use, is left as it is. ok is false if no rule is left.
+// An effect for the next occurrence only has rules alone ([continuousEffects.create]), so the rest has nothing else.
 // Its slices are its own: the effect's are shared with the clones of the game ([Game.Clone]).
 func (e *effect) restOf(used []ObjectID) (rest effect, ok bool) {
 	var rules []model.ScopedRulesMod
@@ -251,27 +151,6 @@ func (e *effect) restOf(used []ObjectID) (rest effect, ok bool) {
 		return effect{}, false
 	}
 	return effect{Timestamp: e.Timestamp, Source: e.Source, You: e.You, rules: rules, until: e.until}, true
-}
-
-// noneLeft reports whether nothing is left of the effect: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, every rule is about objects that have,
-// a [model.TheseObjects] of them, and so is every replacement effect, whose Affected is. A rule that has no scope, or a [model.Matching] one, and a replacement effect with no Affected,
-// are about objects that may come to exist, so something is left. [Game.create] asks it of the effect it has built, and [Game.endAt] of those it stores, so that the two agree.
-func (g *Game) noneLeft(e *effect) bool {
-	if slices.ContainsFunc(e.Objects, g.objects.exists) {
-		return false
-	}
-	for _, r := range e.rules {
-		these, ok := r.Scope.(model.TheseObjects)
-		if !ok || slices.ContainsFunc(these, g.objects.exists) {
-			return false
-		}
-	}
-	for _, r := range e.replacements {
-		if r.Affected == nil || slices.ContainsFunc(r.Affected, g.objects.exists) {
-			return false
-		}
-	}
-	return true
 }
 
 // compact removes from the slice the elements that end says end, keeping the order of the others, and reports whether it removed any.

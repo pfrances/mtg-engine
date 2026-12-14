@@ -75,7 +75,7 @@ func warpExileEffect(perm ObjectID) model.Effect {
 				continue
 			}
 			r.g.objects.byID[card].warped = true
-			r.g.create(r.source, r.g.objects.owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+			r.g.effects.create((*effectsPort)(r.g), r.source, r.g.objects.owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: model.AnySpell, AfterTurn: r.g.turn.Number()}, // 702.185a: after the current turn has ended
 			}}})

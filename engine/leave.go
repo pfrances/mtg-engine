@@ -29,7 +29,7 @@ func (g *Game) leave(p PlayerID) {
 	}
 	g.knowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
 	g.players.Leave(p)
-	g.endAt(leftGame(p))
+	g.effects.endAt((*effectsPort)(g), leftGame(p))
 	g.settling.layersChanged((*settlingPort)(g)) // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
 	for _, id := range owned {
 		g.removeObject(id)
