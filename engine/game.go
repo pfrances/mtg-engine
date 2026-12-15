@@ -61,6 +61,9 @@ type Game struct {
 	// costs and mana keep nothing: what they change is the players', the objects' and the counters'.
 	costs costs
 	mana  mana
+	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
+	castRules  castRules
+	activation activation
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
