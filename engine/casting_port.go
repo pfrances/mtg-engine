@@ -26,7 +26,6 @@ func (g *castingPort) InCommandZone(id ObjectID, p PlayerID) bool {
 }
 func (g *castingPort) IsCommander(id ObjectID) bool { return g.objects.IsCommander(id) }
 func (g *castingPort) Gone(id ObjectID) bool        { return g.objects.Object(id).Gone }
-func (g *castingPort) IsAbility(id ObjectID) bool   { return g.objects.IsAbility(id) }
 func (g *castingPort) LoyaltyActivatedTurn(id ObjectID) int {
 	return g.objects.Object(id).LoyaltyActivatedTurn()
 }
