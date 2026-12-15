@@ -43,6 +43,7 @@ func All() []*model.OracleCard {
 		nornsDecree(),
 		rejectImperfection(),
 		sinkIntoStupor(),
+		sidequestCatchAFish(),
 		swordsToPlowshares(),
 		thrummingbird(),
 		reliquaryTower(), thoughtVessel(), curiosityCrafter(), gnatMiser(), jinGitaxiasCoreAugur(), nullProfusion(), praetorsCounsel(), platinumEmperion(), exsanguinate(), meliraSylvokOutcast(), devotedDruid(), leylineOfSanctity(), trueBeliever(),

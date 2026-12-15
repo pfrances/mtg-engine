@@ -1,0 +1,298 @@
+package engine
+
+import (
+	"fmt"
+	"slices"
+
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/rules"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// Activation handles activating non-mana activated abilities (602, 606.3) and playing lands as a special action (116.2a, 305.1).
+// The mechanic keeps nothing: what it changes is the objects', the players', the turn's and the zone changes'.
+// It asks the game for each thing that is another's, through the interfaces below.
+
+// activationLazyReading is what reading a permanent as a scope sees it, once per permanent, asks (602.5, 602.2b).
+type activationLazyReading interface {
+	Lazy(id ObjectID) rules.LazyObject
+}
+
+// activationRuleBuilding is what collecting the rules in force about activating abilities from effects asks (602.5, 602.2b, 609.4b).
+type activationRuleBuilding interface {
+	castViews
+	Active() PlayerID
+}
+
+// activationRuleFinding is what walking the rules in force and collecting those about activating abilities asks (602.5, 602.2b).
+type activationRuleFinding interface {
+	activationRuleBuilding
+	RulesEffectsInto(dst []rules.Effect) []rules.Effect
+}
+
+// activationTiming is what checking sorcery-speed and once-per-turn loyalty timing asks (602.5d, 606.3).
+type activationTiming interface {
+	CanActAtSorcerySpeed(p PlayerID) bool
+	LoyaltyActivatedTurn(id ObjectID) int
+	Number() int
+}
+
+// abilityChecking is what validating that a player may activate an ability of a permanent they control asks (602.1, 602.2, 117.1b).
+type abilityChecking interface {
+	CheckInGame(p PlayerID) error
+	HasPriority(p PlayerID) bool
+	Controls(p PlayerID, id ObjectID) bool
+	Characteristics(id ObjectID) layers.Characteristics
+	Label(id ObjectID) string
+	Name(id ObjectID) string
+}
+
+// activationPayment is what announcing targets and counters and paying costs with mana abilities for an activation asks (601.2b-h, 602.2b).
+type activationPayment interface {
+	Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error)
+	CheckNamed(p PlayerID, source ObjectID, cost Cost, paid []ObjectID) error
+	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
+	AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment
+	PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error)
+}
+
+// abilityStacking is what putting an activated ability on the stack and recording its choices and loyalty activation asks (602.2a, 606.3, 107.3a).
+type abilityStacking interface {
+	PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID
+	Number() int
+	SetLoyaltyActivatedTurn(id ObjectID, turn int)
+	SetChoices(id ObjectID, modes []int, targets [][]Target)
+	SetX(id ObjectID, x int)
+	SetPaid(id ObjectID, paid []ObjectID)
+}
+
+// activationCostPaying is what paying an activated ability's costs and retaining priority asks (601.2h, 118.3, 117.3c).
+type activationCostPaying interface {
+	SetTapped(id ObjectID, tapped bool)
+	PayCost(p PlayerID, id ObjectID, cost payment, x int)
+	SacrificeAsCost(ids ...ObjectID)
+	RetainPriority()
+}
+
+// landFaceChecking is what checking whether a card has a face that is a land asks (305.1, 712.9).
+type landFaceChecking interface {
+	castFormReading
+	CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics
+	Controller(id ObjectID) PlayerID
+}
+
+// landPlaying is what validating and performing the special action of playing a land asks (116.2a, 305.1, 305.2, 117.3c).
+type landPlaying interface {
+	CheckInGame(p PlayerID) error
+	HasPriority(p PlayerID) bool
+	LandsPlayed(p PlayerID) int
+	PlayedLand(p PlayerID)
+	Move(m objects.ZoneMove) model.LeftZone
+	RetainPriority()
+	Label(id ObjectID) string
+	Name(id ObjectID) string
+}
+
+// activation is the activation of non-mana activated abilities and the special action of playing a land.
+type activation struct{}
+
+// activateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
+// its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
+// they pay its cost (601.2h), and they receive priority again (117.3c).
+func (act activation) activateAbility(g interface {
+	abilityChecking
+	activationTiming
+	activationRuleFinding
+	activationLazyReading
+	activationPayment
+	abilityStacking
+	activationCostPaying
+}, p PlayerID, id ObjectID, ability int, choices CastChoices) error {
+	if err := g.CheckInGame(p); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), err)
+	}
+	if !g.HasPriority(p) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoPriority) // 602.2, 117.1b
+	}
+	if !g.Controls(p, id) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoSuchPermanent)
+	}
+	a := activatedAt(g.Characteristics(id), ability)
+	if a == nil { // 602.1, 605.3b
+		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
+	}
+	if !act.canActivateNow(g, p, id, a) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
+	}
+	var buf [32]rules.Effect
+	activations := act.activationRules(g, g.RulesEffectsInto(buf[:0]), p) // the one walk of the rules in force the call makes
+	if !activations.allows(g, id) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
+	}
+	if !legalX(a.Cost, choices.X) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
+	}
+	choices, err := g.Announce(id, a, choices, p)
+	if err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
+	}
+	if err := g.CheckNamed(p, id, a.Cost, choices.Paid); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
+	}
+	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
+	// Its Phyrexian mana symbols are announced with them (601.2b).
+	cost := activations.payable(activations.cost(g, id, a, choices.X)) // 609.4b: how they may spend mana to pay it
+	if err := g.CheckAffordable(p, id, cost, choices.X); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
+	}
+	cost = g.AnnounceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
+	cost, err = g.PayWithManaAbilities(p, id, cost, choices.X, false)
+	if err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
+	}
+	act.activate(g, p, id, a, cost, choices)
+	return nil
+}
+
+// canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
+// and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
+func (activation) canActivateNow(g activationTiming, p PlayerID, id ObjectID, a *cardtext.ActivatedDef) bool {
+	if (a.SorcerySpeed || a.Loyalty) && !g.CanActAtSorcerySpeed(p) {
+		return false
+	}
+	return !a.Loyalty || g.LoyaltyActivatedTurn(id) != g.Number()
+}
+
+// activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
+// they then receive priority again (117.3c). The permanent is its source, which has it, granted or not (113.7).
+func (activation) activate(g interface {
+	abilityStacking
+	activationCostPaying
+}, p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment, choices CastChoices) {
+	id := g.PutAbility(source, a, p)
+	if a.Loyalty {
+		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
+	}
+	g.SetChoices(id, choices.Modes, choices.Targets)
+	g.SetX(id, choices.X) // 107.3a
+	g.SetPaid(id, choices.Paid)
+	if a.Cost.TapUntapped != nil {
+		for _, tapped := range choices.Paid {
+			g.SetTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
+		}
+	}
+	g.PayCost(p, source, cost, choices.X)
+	if a.Cost.SacrificeN.N > 0 {
+		g.SacrificeAsCost(choices.Paid...)
+	}
+	g.RetainPriority()
+}
+
+// activationRulesNow is [activation.activationRules] for a caller that has no walk of the rules in force of its own: it makes the one.
+func (act activation) activationRulesNow(g activationRuleFinding, p PlayerID) activationSet {
+	var buf [32]rules.Effect
+	return act.activationRules(g, g.RulesEffectsInto(buf[:0]), p)
+}
+
+// activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
+func (activation) activationRules(g activationRuleBuilding, effects []rules.Effect, p PlayerID) activationSet {
+	prohibs := rules.Of[model.ActivationProhibition](g, effects)
+	a := model.Activation{Player: p, Active: g.Active()}
+	kept := prohibs[:0]
+	for i := range prohibs {
+		if r := &prohibs[i]; r.Mod.Activations == nil || r.Mod.Activations(r.View, a) {
+			kept = append(kept, *r)
+		}
+	}
+	return activationSet{prohibs: kept, costs: rules.Of[model.ActivationCostEffect](g, effects), spend: spending(rules.Of[model.SpendMana](g, effects), p)}
+}
+
+// playLand has player p play the face of the land card from the zone it is in as a special action (116.2a, 305.1, 712.9).
+func (act activation) playLand(g interface {
+	landPlaying
+	landFaceChecking
+	castRuleReading
+	spellFormReading
+	zoneAvailability
+	landTiming
+	landObjectReading
+}, p PlayerID, id ObjectID, face model.Form) error {
+	if err := g.CheckInGame(p); err != nil {
+		return fmt.Errorf("playing %s: %w", g.Label(id), err)
+	}
+	if !g.HasPriority(p) || !g.CanActAtSorcerySpeed(p) {
+		return fmt.Errorf("playing %s: %w", g.Label(id), ErrCantPlayLandNow)
+	}
+	if g.LandsPlayed(p) > 0 {
+		return fmt.Errorf("playing %s: %w", g.Label(id), ErrLandAlreadyPlayed)
+	}
+	if !act.isLandFace(g, id, face) {
+		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
+	}
+	if !slices.Contains((castRules{}).landFaces(g, newCastCtx(p, id)), face) {
+		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
+	}
+	g.PlayedLand(p)
+	g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
+	g.RetainPriority()                                                                                             // 117.3c: playing a land is a special action (116.2a)
+	return nil
+}
+
+// isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
+func (activation) isLandFace(g landFaceChecking, id ObjectID, face model.Form) bool {
+	return slices.Contains((castRules{}).formsFrom(g, id), face) && g.CharacteristicsIn(id, layers.ObjectState{Zone: g.Zone(id), Form: face, Controller: g.Controller(id)}).Types.Has(CardTypeLand)
+}
+
+// activationSet is what the rules in force say of the activations of one player now, which a call that asks about activating collects once, from its one walk of the rules,
+// and then asks of each permanent: whether the player may activate its abilities (602.5), what it costs them (602.2b), and how they may pay it (609.4b).
+// It lives on the caller's stack, and the call doesn't outlive the game's state it read.
+type activationSet struct {
+	prohibs []rules.Rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
+	costs   []rules.Rule[model.ActivationCostEffect]
+	spend   model.SpendAsThough // how the player may spend mana to pay for an activation (609.4b)
+	asked   rules.LazyObject    // the permanent last asked about, as a scope reads it, which every question about it shares
+}
+
+// allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3): no prohibition has the source in its scope.
+// It says nothing of the timing (602.5d), which [activation.canActivateNow] does: 101.2 has the prohibition win where the timing allows.
+func (r *activationSet) allows(g activationLazyReading, source ObjectID) bool {
+	obj := r.about(g, source)
+	for i := range r.prohibs {
+		if p := &r.prohibs[i]; obj.CoveredBy(p.View, p.Scope) {
+			return false
+		}
+	}
+	return true
+}
+
+// cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
+// cover the source add and take (Suppression Field, Training Grounds), in the order [costEffects] says, X being generic mana while they apply.
+// TODO(#158): a mana ability's cost has no mana until then, so no effect changes it, and this is asked for a [cardtext.ActivatedDef] only.
+func (r *activationSet) cost(g activationLazyReading, source ObjectID, a *cardtext.ActivatedDef, x int) Cost {
+	var effects costEffects
+	obj := r.about(g, source)
+	for i := range r.costs {
+		if c := &r.costs[i]; obj.CoveredBy(c.View, c.Scope) {
+			effects.add(c.Mod.CostChange)
+		}
+	}
+	if effects.none() {
+		return a.Cost
+	}
+	cost := a.Cost
+	cost.Mana = leavingX(effects.apply(countingX(cost.Mana, x)), x)
+	return cost
+}
+
+// about returns the source as a scope reads it, built once for as long as the questions are about it.
+func (r *activationSet) about(g activationLazyReading, source ObjectID) *rules.LazyObject {
+	if !r.asked.Is(source) {
+		r.asked = g.Lazy(source)
+	}
+	return &r.asked
+}
+
+// payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
+func (r *activationSet) payable(c Cost) payment { return paying(c, r.spend) }

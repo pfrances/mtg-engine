@@ -196,6 +196,7 @@ func generatedNames() []string {
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
+		"Sidequest: Catch a Fish",
 		"Silence",
 		"Silhana Ledgewalker",
 		"Silver Surfer, Galactus's Herald",
@@ -611,6 +612,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature\nYou control enchanted creature."}, true
+	case "Cooking Campsite":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Cooking Campsite",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {W}.\n{3}, {T}, Sacrifice an artifact: Put a +1/+1 counter on each creature you control. Activate only as a sorcery."}, true
 	case "Coppercoat Vanguard":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Coppercoat Vanguard",
@@ -1744,6 +1750,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  5,
 		}, Oracle: "Flying, vigilance\nWhen Shiko enters, exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost. (A copy of a permanent spell becomes a token.)"}, true
+	case "Sidequest: Catch a Fish":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Sidequest: Catch a Fish",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of your upkeep, look at the top card of your library. If it's an artifact or creature card, you may reveal it and put it into your hand. If you put a card into your hand this way, create a Food token and transform this enchantment."}, true
 	case "Silence":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Silence",
@@ -3588,6 +3600,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
+	case "Sidequest: Catch a Fish":
+		return printed{
+			Name: "Sidequest: Catch a Fish // Cooking Campsite", Layout: "transform",
+			Faces:         []string{"Sidequest: Catch a Fish", "Cooking Campsite"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Transform", "Food"},
 		}, true
 	case "Silence":
 		return printed{
