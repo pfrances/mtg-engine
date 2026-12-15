@@ -87,31 +87,48 @@ type simulatedGame struct {
 	alone, withClones simulatedRun
 }
 
-// playSimulatedGame plays the game of the seed between players with the decks, alone and then with clones, checking one read in checkEvery from each cache and fast path
-// ([engine.Checks.RecomputeEvery]), and the cards' data as their abilities create it, of which a game that doesn't check it leaves out what can't be created without a word ([engine.Checks.Cards]);
+// playSimulatedGame plays the game of the seed between players with the decks, alone and then with clones, checking the cards' data as their abilities create it in both,
+// of which a game that doesn't check it leaves out what can't be created without a word ([engine.Checks.Cards]), and one read in checkEvery from each cache and fast path
+// ([engine.Checks.RecomputeEvery]) in the game with clones, and in the game alone only when it is played again as it stopped ([playAlone]);
 // the game with clones isn't played if the game alone was stopped.
+// The game alone is the one the game with clones must come to, and the game with clones reads the same states with the same counts of reads, a clone counting its own:
+// checking the game alone's reads too would check them twice, which made the regression game take about twice as long.
 // What a check tells is the fault of the play, of kind check, with the stack it was told from, logged as it is told; the game goes on as it would unchecked (#248).
 func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEvery int) simulatedGame {
 	tb.Helper()
 
-	run := func(variant string, rolloutEvery int) simulatedRun {
+	run := func(variant string, rolloutEvery, every int) simulatedRun {
 		var g *engine.Game
 		var stats sim.Stats
-		stopped := checkedPlay(tb, variant, checkEvery, func(checks engine.Checks) error {
+		stopped := checkedPlay(tb, variant, every, func(checks engine.Checks) error {
 			g = mustNewSimulatedGame(tb, seed, decks, true, checks)
 			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: sim.DefaultStopAfter, RolloutEvery: rolloutEvery}, &stats)
 		})
 		return simulatedRun{game: g, stats: stats, stopped: stopped}
 	}
-	game := simulatedGame{alone: run("alone", 0)}
+	game := simulatedGame{alone: playAlone(func(every int) simulatedRun { return run("alone", 0, every) }, checkEvery)}
 	if game.alone.stopped == nil {
-		game.withClones = run(fmt.Sprintf("with a clone every %d turns", simulationRolloutEvery), simulationRolloutEvery)
+		game.withClones = run(fmt.Sprintf("with a clone every %d turns", simulationRolloutEvery), simulationRolloutEvery, checkEvery)
 	}
 	return game
 }
 
+// playAlone plays the game alone by play, which plays it with one read in the count it is given from each cache and fast path checked, first with none checked;
+// a play a panic or an error stopped is played again with one read in checkEvery checked, which the seed makes the same game, and takes the stop of that play if its checks told of something:
+// a stale read the panic or the error follows from is then the fault, of kind check, with the stack it was read from, as when the game alone was checked all along.
+func playAlone(play func(checkEvery int) simulatedRun, checkEvery int) simulatedRun {
+	alone := play(0)
+	if alone.stopped == nil || alone.stopped.kind == faultCheck {
+		return alone
+	}
+	if again := play(checkEvery); again.stopped != nil && again.stopped.kind == faultCheck {
+		return again
+	}
+	return alone
+}
+
 // checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, and one read in checkEvery
-// from each cache and fast path ([engine.Checks.RecomputeEvery]); and returns what stopped it, what the checks told first, as a fault of kind check, ahead of a panic or an error after it,
+// from each cache and fast path ([engine.Checks.RecomputeEvery]), none if checkEvery is 0; and returns what stopped it, what the checks told first, as a fault of kind check, ahead of a panic or an error after it,
 // nil if the play went to its end with nothing told.
 func checkedPlay(tb testing.TB, variant string, checkEvery int, play func(engine.Checks) error) *simulationFault {
 	tb.Helper()
@@ -213,7 +230,7 @@ func logFirstRefusals(tb testing.TB, game simulatedGame) {
 }
 
 // TestSimulatedGameComesToItsEnd plays the regression game to its end: a seeded game between regressionDecks, the same game with and without clones played ahead, in a game that waits for each choice (#106).
-// The game checks the layer cache on each read, which is slow, so it is a small one, of two players with 40-card decks, as it is the one whole game whose clones are compared with it in every run.
+// The game with clones checks each read from each cache and fast path, which is slow, so it is a small one, of two players with 40-card decks, as it is the one whole game whose clones are compared with it in every run.
 // The game changes when how its cards are played or the agent's policy changes, which is what it is there to show, but not when BenchmarkGame's decks do.
 // Its seed is 23: of seeds 0 to 30, the game of 23 is one of the fastest (1.7 s on a developer's machine) whose game without clones casts, activates, attacks and blocks, several times each,
 // and is won by damage, and whose declarations of attackers the game accepts; what the agent chooses of the rest is checked by the tests of the agent,
@@ -531,6 +548,48 @@ func TestFindingStopsThePlay(t *testing.T) {
 			}
 			if kind != test.wantKind {
 				t.Errorf("stoppedBy(alone, %+v) = %+v, want kind %q (\"\" for none)", test.stopped, got, test.wantKind)
+			}
+		})
+	}
+}
+
+// TestPlayAloneReplaysAStopWithTheChecks checks that a game alone, played with its caches unchecked, that a panic or an error stops is played again with one read in checkEvery checked,
+// and takes that play's stop when its checks told of something, so that a stale read that led to the stop is reported as what it is, with its stack, as when the game alone was checked.
+func TestPlayAloneReplaysAStopWithTheChecks(t *testing.T) {
+	t.Parallel()
+
+	panicked := &simulationFault{kind: faultPanic, detail: "playing the game alone: index out of range"}
+	failed := &simulationFault{kind: faultError, detail: "playing the game alone: refused"}
+	panickedAgain := &simulationFault{kind: faultPanic, detail: "playing the game alone: index out of range"}
+	told := &simulationFault{kind: faultCheck, detail: "playing the game alone: a stale table"}
+	for _, test := range []struct {
+		name               string
+		unchecked, checked *simulationFault // the stops of the play with the caches unchecked and with one read in checkEvery checked
+		want               *simulationFault
+		wantPlays          []int // the checkEvery of each play, in order
+	}{
+		{name: "to its end", want: nil, wantPlays: []int{0}},
+		{name: "told by the checks it plays with", unchecked: told, want: told, wantPlays: []int{0}},
+		{name: "panic the checks tell the cause of", unchecked: panicked, checked: told, want: told, wantPlays: []int{0, simulationCheckEvery}},
+		{name: "error the checks tell the cause of", unchecked: failed, checked: told, want: told, wantPlays: []int{0, simulationCheckEvery}},
+		{name: "panic the checks tell nothing of", unchecked: panicked, checked: panickedAgain, want: panicked, wantPlays: []int{0, simulationCheckEvery}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			var plays []int
+			got := playAlone(func(checkEvery int) simulatedRun {
+				plays = append(plays, checkEvery)
+				if checkEvery == 0 {
+					return simulatedRun{stopped: test.unchecked}
+				}
+				return simulatedRun{stopped: test.checked}
+			}, simulationCheckEvery)
+			if got.stopped != test.want {
+				t.Errorf("playAlone(stopped by %v, then %v) stopped by %v, want %v", test.unchecked, test.checked, got.stopped, test.want)
+			}
+			if !slices.Equal(plays, test.wantPlays) {
+				t.Errorf("playAlone(stopped by %v) played with checkEvery %v, want %v", test.unchecked, plays, test.wantPlays)
 			}
 		})
 	}

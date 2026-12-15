@@ -9,8 +9,15 @@ import (
 	"mtg-engine/sim"
 )
 
-// agentSeeds is how many seeds the tests of the agent's chances play a position under: each from a clone of the position, so that only the agent's choices differ.
-const agentSeeds = 40
+// agentSeeds returns how many seeds the tests of the agent's chances play a position under, each from a clone of the position, so that only the agent's choices differ:
+// 40, or the first 16 where the race detector runs, as in the CI, or under -short, as in the mutation runs. Each test's case comes up in at least four of the first 16 seeds,
+// as measured when the count was cut: a planeswalker attacked, a mode past the first, a response, an X above 0, a stolen creature's attack, first choices the player couldn't pay for.
+func agentSeeds() int {
+	if raceDetector || testing.Short() {
+		return 16
+	}
+	return 40
+}
 
 // playTurn has the agent of the seed play the game to the end of its turn, and returns what it did.
 func playTurn(t *testing.T, g *engine.Game, seed uint64) sim.Stats {
@@ -29,6 +36,7 @@ func playTurn(t *testing.T, g *engine.Game, seed uint64) sim.Stats {
 func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, "Forest", "Forest"), owned(1, "Island", "Island"))...)
 	s.Players[0].Hand = []string{"Grizzly Bears"}
 	s.Players[1].Hand = []string{"Counterspell"}
@@ -42,11 +50,11 @@ func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 	}
 
 	responded := 0
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		responded += playTurn(t, g.Clone(), seed).Responses
 	}
-	if responded <= agentSeeds/4 {
-		t.Errorf("responses of the agent over %d seeds = %d, want more than a quarter of them", agentSeeds, responded)
+	if responded <= seeds/4 {
+		t.Errorf("responses of the agent over %d seeds = %d, want more than a quarter of them", seeds, responded)
 	}
 }
 
@@ -55,19 +63,20 @@ func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(3, "Island")...), owned(1, "Llanowar Elves"))...)
 	s.Players[0].Hand = []string{"Archmage's Charm"}
 	g := agentGame(t, s)
 
 	var total sim.Stats
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		total.Add(playTurn(t, g.Clone(), seed))
 	}
 	if total.Casts == 0 || total.RefusedCasts != 0 {
-		t.Errorf("casts over %d seeds = %d with %d refused, want some cast and none refused, refusing %v", agentSeeds, total.Casts, total.RefusedCasts, total.FirstRefusal)
+		t.Errorf("casts over %d seeds = %d with %d refused, want some cast and none refused, refusing %v", seeds, total.Casts, total.RefusedCasts, total.FirstRefusal)
 	}
 	if total.OtherModes == 0 {
-		t.Errorf("modes past the first over %d seeds = %d, want some", agentSeeds, total.OtherModes)
+		t.Errorf("modes past the first over %d seeds = %d, want some", seeds, total.OtherModes)
 	}
 }
 
@@ -77,6 +86,7 @@ func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	for _, tc := range []struct {
 		name      string
 		bears     bool // whether player 1 controls a creature besides Charix
@@ -84,8 +94,8 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 		// The choices dropped as unpayable: at Charix, at most one a seed when the next targets the other creature, and every try when Charix is alone.
 		leastUnpayable, mostUnpayable int
 	}{
-		{name: "another_creature", bears: true, wantCasts: agentSeeds, leastUnpayable: 1, mostUnpayable: agentSeeds},
-		{name: "Charix_alone", wantCasts: 0, leastUnpayable: agentSeeds * sim.ChooseTries, mostUnpayable: agentSeeds * sim.ChooseTries},
+		{name: "another_creature", bears: true, wantCasts: seeds, leastUnpayable: 1, mostUnpayable: seeds},
+		{name: "Charix_alone", wantCasts: 0, leastUnpayable: seeds * sim.ChooseTries, mostUnpayable: seeds * sim.ChooseTries},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -100,14 +110,14 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 			cast := castAction(t, g, "Diplomatic Relations")
 
 			var total sim.Stats
-			for seed := range uint64(agentSeeds) {
+			for seed := range uint64(seeds) {
 				total.Add(sim.CastOnce(g.Clone(), seed, cast))
 			}
 			if total.Casts != tc.wantCasts || total.RefusedCasts != 0 {
-				t.Errorf("casts over %d seeds = %d with %d refused, want %d and none refused, refusing %v", agentSeeds, total.Casts, total.RefusedCasts, tc.wantCasts, total.FirstRefusal)
+				t.Errorf("casts over %d seeds = %d with %d refused, want %d and none refused, refusing %v", seeds, total.Casts, total.RefusedCasts, tc.wantCasts, total.FirstRefusal)
 			}
 			if n := total.UnpayableChoices; n < tc.leastUnpayable || n > tc.mostUnpayable {
-				t.Errorf("choices dropped as unpayable over %d seeds = %d, want %d to %d", agentSeeds, n, tc.leastUnpayable, tc.mostUnpayable)
+				t.Errorf("choices dropped as unpayable over %d seeds = %d, want %d to %d", seeds, n, tc.leastUnpayable, tc.mostUnpayable)
 			}
 		})
 	}
@@ -119,18 +129,19 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(6, "Grizzly Bears")...), owned(0, "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
 	s.Players[0].Hand = []string{"Shatterskull Smashing"}
 	g := agentGame(t, s)
 	cast := castAction(t, g, "Shatterskull Smashing")
 
 	var total sim.Stats
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		total.Add(sim.CastOnce(g.Clone(), seed, cast))
 	}
-	if total.Casts != 0 || total.RefusedCasts != 0 || total.UnpayableChoices != agentSeeds*sim.ChooseTries {
+	if total.Casts != 0 || total.RefusedCasts != 0 || total.UnpayableChoices != seeds*sim.ChooseTries {
 		t.Errorf("over %d seeds: casts = %d, refused = %d, choices dropped as unpayable = %d; want none cast, none refused and %d dropped",
-			agentSeeds, total.Casts, total.RefusedCasts, total.UnpayableChoices, agentSeeds*sim.ChooseTries)
+			seeds, total.Casts, total.RefusedCasts, total.UnpayableChoices, seeds*sim.ChooseTries)
 	}
 }
 
@@ -138,19 +149,20 @@ func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 func TestAgentChoosesALargerX(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Swamp"))...)...)
 	s.Players[0].Hand = []string{"Toxic Deluge"}
 	g := agentGame(t, s)
 
 	var total sim.Stats
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		total.Add(playTurn(t, g.Clone(), seed))
 	}
 	if total.RefusedCasts != 0 || total.RefusedLargerX != 0 {
-		t.Errorf("casts refused over %d seeds = %d, with X above 0 = %d, want none, refusing %v", agentSeeds, total.RefusedCasts, total.RefusedLargerX, total.FirstRefusal)
+		t.Errorf("casts refused over %d seeds = %d, with X above 0 = %d, want none, refusing %v", seeds, total.RefusedCasts, total.RefusedLargerX, total.FirstRefusal)
 	}
 	if total.LargerX == 0 {
-		t.Errorf("casts with X above 0 over %d seeds = %d, want some", agentSeeds, total.LargerX)
+		t.Errorf("casts with X above 0 over %d seeds = %d, want some", seeds, total.LargerX)
 	}
 }
 
@@ -160,18 +172,19 @@ func TestAgentChoosesALargerX(t *testing.T) {
 func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Island"))...)...)
 	s.Players[0].Hand = []string{"Stroke of Genius"}
 	g := agentGame(t, s)
 	cast := castAction(t, g, "Stroke of Genius")
 
 	var total sim.Stats
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		total.Add(sim.CastOnce(g.Clone(), seed, cast))
 	}
-	if total.Casts != agentSeeds || total.RefusedCasts != 0 || total.RefusedLargerX != 0 || total.LargerX != 0 {
+	if total.Casts != seeds || total.RefusedCasts != 0 || total.RefusedLargerX != 0 || total.LargerX != 0 {
 		t.Errorf("over %d seeds: casts = %d, refused = %d, with X above 0 = %d, refused with X above 0 = %d; want all cast at X = 0 and none refused",
-			agentSeeds, total.Casts, total.RefusedCasts, total.LargerX, total.RefusedLargerX)
+			seeds, total.Casts, total.RefusedCasts, total.LargerX, total.RefusedLargerX)
 	}
 }
 
@@ -180,18 +193,19 @@ func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 func TestAgentAttacksAPlaneswalker(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 1, EnteredUnder: 1, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
 	g := agentGame(t, agentStart(engine.StepDeclareAttackers, engine.Permanent{Card: "Grizzly Bears"}, liliana))
 
 	var total sim.Stats
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		total.Add(playTurn(t, g.Clone(), seed))
 	}
 	if total.RefusedAttacks != 0 {
-		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.RefusedAttacks, total.FirstRefusal)
+		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", seeds, total.RefusedAttacks, total.FirstRefusal)
 	}
 	if total.AttackersOnWalkers == 0 || total.AttackersOnWalkers >= total.Attackers {
-		t.Errorf("attackers on the planeswalker over %d seeds = %d of %d attackers, want some of them but not all", agentSeeds, total.AttackersOnWalkers, total.Attackers)
+		t.Errorf("attackers on the planeswalker over %d seeds = %d of %d attackers, want some of them but not all", seeds, total.AttackersOnWalkers, total.Attackers)
 	}
 }
 
@@ -201,6 +215,7 @@ func TestAgentAttacksAPlaneswalker(t *testing.T) {
 func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testing.T) {
 	t.Parallel()
 
+	seeds := agentSeeds()
 	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(1, "Grenzo, Havoc Raiser"), owned(0, "Grizzly Bears"), owned(0, times(4, "Island")...))...)
 	s.Players[0].Hand = []string{"Control Magic"}
 	g := agentGame(t, s)
@@ -216,13 +231,13 @@ func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testin
 	}
 
 	var total sim.Stats
-	for seed := range uint64(agentSeeds) {
+	for seed := range uint64(seeds) {
 		total.Add(playTurn(t, g.Clone(), seed))
 	}
 	if total.RefusedAttacks != 0 {
-		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", agentSeeds, total.RefusedAttacks, total.FirstRefusal)
+		t.Errorf("declarations refused over %d seeds = %d, want none, refusing %v", seeds, total.RefusedAttacks, total.FirstRefusal)
 	}
 	if total.Attackers == 0 {
-		t.Errorf("attackers over %d seeds = 0, want the Bears in some games", agentSeeds)
+		t.Errorf("attackers over %d seeds = 0, want the Bears in some games", seeds)
 	}
 }
