@@ -6,7 +6,22 @@ on:
   pull_request:
 
 jobs:
-  check:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false # the lint's own cache below holds its analysis
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+          cache-invalidation-interval: 1 # a new key each day, which main saves with the day's analysis
+          skip-save-cache: ${{ github.event_name == 'pull_request' }}
+      - run: golangci-lint fmt --diff
+
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,10 +45,6 @@ jobs:
             ~/go/pkg/mod
           key: ${{ steps.go-cache-key.outputs.prefix }}${{ steps.go-cache-key.outputs.day }}
           restore-keys: ${{ github.event_name == 'pull_request' && steps.go-cache-key.outputs.prefix || '' }}
-      - uses: golangci/golangci-lint-action@v9 # caches its own analysis
-        with:
-          version: v2.15.0
-      - run: golangci-lint fmt --diff
       - run: go test -race -timeout 20m ./...
       # Only main's entries are restored by every PR: a PR's entry is restored by that PR alone.
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
