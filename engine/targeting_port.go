@@ -53,7 +53,7 @@ func (g *targetingPort) CastAs(p PlayerID, id ObjectID, way CastWay) layers.Char
 }
 
 func (g *targetingPort) PaidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {
-	return g.castRules.paidCandidates((*castingPort)(g), p, id, form)
+	return g.castRules.paidCandidates((*castRulesPort)(g), p, id, form)
 }
 
 func (g *targetingPort) TapCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID {

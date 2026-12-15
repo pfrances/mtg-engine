@@ -29,7 +29,7 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
 	perm := g.objects.IDs() // the first object that the act makes
-	if err := g.act(func(g *Game) error { return g.activation.playLand((*castingPort)(g), p, id, face) }); err != nil {
+	if err := g.act(func(g *Game) error { return g.activation.playLand((*activationPort)(g), p, id, face) }); err != nil {
 		return 0, err
 	}
 	return perm, nil

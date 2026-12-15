@@ -56,7 +56,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	if len(begin) == 0 {
 		return CastChoices{}, false
 	}
-	choices.Way = g.castRules.chooseForm((*castingPort)(g), p, begin, resolving)
+	choices.Way = g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != choices.Way })
 	for i := range g.layers.Copiable((*layersPort)(g), id, choices.Way.Form).OptionalCosts {
 		with := append(slices.Clone(choices.Optional), i)
@@ -75,7 +75,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 		choices.Modes = modes
 	}
 	choices.Targets = targets
-	if candidates := g.castRules.paidCandidates((*castingPort)(g), p, id, choices.Way.Form); len(candidates) > 0 {
+	if candidates := g.castRules.paidCandidates((*castRulesPort)(g), p, id, choices.Way.Form); len(candidates) > 0 {
 		action := model.ActionSacrifice
 		if g.layers.Copiable((*layersPort)(g), id, choices.Way.Form).Additional.SacrificeN.N == 0 {
 			action = 0

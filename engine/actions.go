@@ -81,10 +81,10 @@ func (g *Game) Actions(p PlayerID) []Action {
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	var buf [32]rules.Effect
 	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
-	casting := (*castingPort)(g)
+	casting, activating := (*castRulesPort)(g), (*activationPort)(g)
 	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
-	activations := g.activation.activationRules(casting, effects, p)
-	allows := func(id ObjectID) bool { return activations.allows(casting, id) }
+	activations := g.activation.activationRules(activating, effects, p)
+	allows := func(id ObjectID) bool { return activations.allows(activating, id) }
 	sources := g.mana.manaSourcesWith((*costsPort)(g), p, false, allows) // what each offer counts on to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castRules.castable(casting, p)
@@ -113,10 +113,10 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, h := range g.characteristics(id).Abilities {
 			a, ok := h.Def.(*cardtext.ActivatedDef)
-			if !ok || !g.activation.canActivateNow(casting, p, id, a) || !activations.allows(casting, id) {
+			if !ok || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
 				continue
 			}
-			cost := activations.cost(casting, id, a, 0)
+			cost := activations.cost(activating, id, a, 0)
 			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.costs.canAfford((*costsPort)(g), p, id, activations.payable(cost), 0, sources)})
 		}
 	}

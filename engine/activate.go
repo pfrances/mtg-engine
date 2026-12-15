@@ -40,7 +40,9 @@ var ErrCantActivate = errors.New("a rule in force prohibits activating the abili
 // An illegal activation is undone (602.2, 734): the game is as it was before.
 func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
 	choices = choices.clone()
-	return g.act(func(g *Game) error { return g.activation.activateAbility((*castingPort)(g), p, id, ability, choices) })
+	return g.act(func(g *Game) error {
+		return g.activation.activateAbility((*activationPort)(g), p, id, ability, choices)
+	})
 }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
