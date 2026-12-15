@@ -622,3 +622,29 @@ func TestRule702_26a_AnAuraPhasedOutOnItsOwnPhasesInDuringItsOwnControllersUntap
 		t.Errorf("on player 0's turn, IsPhasedOut(Rune of Flight) = %t, AttachedTo(Rune of Flight) = %d, want it phased in on Hill Giant %d", g.IsPhasedOut(runeOfFlight), g.AttachedTo(runeOfFlight), giant)
 	}
 }
+
+// TestRule702_26b_WhatDidNotMoveHasItsPlaceInTheResults checks 702.26b: exiling a phased-out permanent and another returns the zero LeftZone for the first, which
+// doesn't move, then what happened to the other.
+func TestRule702_26b_WhatDidNotMoveHasItsPlaceInTheResults(t *testing.T) {
+	t.Parallel()
+
+	var got []model.LeftZone
+	var ids []engine.ObjectID
+	exile := instant("Exile Them", model.Do(func(ctx model.Ctx) {
+		ids = ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
+		ctx.PhaseOut(ids[0])
+		got = ctx.Exile(ids[0], ids[1])
+	}))
+	cfg, decks := testConfig(t, exile)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, bears)
+	engine.PutOntoBattlefield(g, 0, bears)
+
+	mustCastWith(t, g, 0, "Exile Them", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if len(got) != 2 || got[0] != (model.LeftZone{}) || got[1].Object != ids[1] {
+		t.Errorf("Exile = %+v, want the zero one for the phased-out permanent, then the other", got)
+	}
+}

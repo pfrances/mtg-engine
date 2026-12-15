@@ -356,6 +356,25 @@ func (z zoneChanges) moveAll(g zonesMoving, ms []objects.ZoneMove) []model.LeftZ
 	return moved
 }
 
+// movingTogether returns the objects of a batch of zone changes that move, which leave their zones together, so that each is known as it was with all of them still there
+// (608.2h, 603.10a).
+func movingTogether(proposed []proposedMove) []ObjectID {
+	var ids []ObjectID
+	for i := range proposed {
+		if proposed[i].m.ID != 0 {
+			ids = append(ids, proposed[i].m.ID)
+		}
+	}
+	return ids
+}
+
+// proposedMove is a zone change that would happen (614.6): the move to make, the zone its object is in, and the event the replacement effects modify.
+type proposedMove struct {
+	m     objects.ZoneMove
+	from  zone
+	event model.ProposedMove
+}
+
 // proposeMove returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
 // a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
 func (zoneChanges) proposeMove(g moveProposing, m objects.ZoneMove) (proposedMove, bool) {
@@ -435,6 +454,9 @@ func (zoneChanges) entersWithCounters(g counterEntering, id ObjectID, c model.Co
 		g.PutCountersOn(g.Controller(id), id, c)
 	}
 }
+
+// compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
+const compleatedLoyalty = 2
 
 // removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
 // It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
