@@ -42,7 +42,7 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	bears := g.Permanents(0)[0]
 	formula := PutOntoBattlefield(g, 0, "Infinity Formula")
-	g.layers.FaceUp((*layerInput)(g), formula).GrantsTriggers = 0
+	g.layers.FaceUp((*layersPort)(g), formula).GrantsTriggers = 0
 	Attach(g, formula, bears)
 	told.reset() // what the summary cached before the face was changed by hand told
 
@@ -60,7 +60,7 @@ func gameUnderAMissedControlMagic(t *testing.T) (*Game, *reports) {
 	told := &reports{}
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	magic := PutOntoBattlefield(g, 0, "Control Magic")
-	g.layers.FaceUp((*layerInput)(g), magic).Controls = false
+	g.layers.FaceUp((*layersPort)(g), magic).Controls = false
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
 	Attach(g, magic, bears)
 	told.reset() // what the summary cached before the face was changed by hand told

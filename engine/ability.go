@@ -20,8 +20,8 @@ type permanentInForce struct {
 // (see [layers.Layers.Characteristics]), and are each read alone otherwise.
 func (g *Game) permanentsInForce() iter.Seq[permanentInForce] {
 	return func(yield func(permanentInForce) bool) {
-		if sum := g.layers.Summary((*layerInput)(g)); sum.Layered.Has(zoneBattlefield) || sum.Abilities {
-			for _, r := range g.layers.BattlefieldLayers((*layerInput)(g)) {
+		if sum := g.layers.Summary((*layersPort)(g)); sum.Layered.Has(zoneBattlefield) || sum.Abilities {
+			for _, r := range g.layers.BattlefieldLayers((*layersPort)(g)) {
 				if !yield(permanentInForce{id: r.ID, abilities: r.Characteristics.Abilities, keywords: r.Characteristics.Keywords}) {
 					return
 				}

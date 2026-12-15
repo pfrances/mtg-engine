@@ -1,0 +1,46 @@
+package engine
+
+import (
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// mechanicWriter is the fingerprint's writer as the mechanics write their state in it, a method for each kind of value.
+type mechanicWriter writer
+
+func (w *mechanicWriter) Num(n int)                     { (*writer)(w).num(n) }
+func (w *mechanicWriter) Flag(v bool)                   { (*writer)(w).flag(v) }
+func (w *mechanicWriter) Mana(m Mana)                   { ints((*writer)(w), m[:]) }
+func (w *mechanicWriter) Counters(c model.Counters)     { (*writer)(w).counters(c) }
+func (w *mechanicWriter) Open()                         { (*writer)(w).open() }
+func (w *mechanicWriter) Close()                        { (*writer)(w).close() }
+func (w *mechanicWriter) Line(part string)              { (*writer)(w).line(part) }
+func (w *mechanicWriter) LineOf(part string, index int) { (*writer)(w).lineOf(part, index) }
+func (w *mechanicWriter) Effect(e *effect)              { (*writer)(w).effect(e) }
+func (w *mechanicWriter) Designation(d *designation)    { (*writer)(w).designation(d) }
+func (w *mechanicWriter) Bits(s uint64)                 { (*writer)(w).bits(s) }
+func (w *mechanicWriter) Pending(p *pendingTrigger)     { (*writer)(w).pending(p) }
+func (w *mechanicWriter) Delayed(d *delayedTriggeredAbility) {
+	(*writer)(w).delayed(d)
+}
+func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
+func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
+func (w *mechanicWriter) PlayerIDs(ids []PlayerID)     { ints((*writer)(w), ids) }
+func (w *mechanicWriter) ObjectIDs(ids []ObjectID)     { ints((*writer)(w), ids) }
+func (w *mechanicWriter) Ints(ns []int)                { ints((*writer)(w), ns) }
+func (w *mechanicWriter) Text(s string)                { (*writer)(w).text(s) }
+func (w *mechanicWriter) SeenBy(source ObjectID, you PlayerID) {
+	(*writer)(w).seenBy(source, you)
+}
+func (w *mechanicWriter) Face(f *cardtext.Face)    { (*writer)(w).face(f) }
+func (w *mechanicWriter) Parts(p *cardtext.Parts)  { (*writer)(w).parts(p) }
+func (w *mechanicWriter) Targets(targets []Target) { (*writer)(w).targets(targets) }
+func (w *mechanicWriter) MoveReplacements(rs []replacement.Of[model.ProposedMove]) {
+	(*writer)(w).moveReplacements(rs)
+}
+func (w *mechanicWriter) Triggering(t *model.Triggering) { (*writer)(w).triggering(t) }
+func (w *mechanicWriter) Characteristics(c *layers.Characteristics) {
+	(*writer)(w).characteristics(c)
+}

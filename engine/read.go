@@ -64,7 +64,7 @@ func (g *Game) Object(id ObjectID) (o Object, ok bool) {
 	if obj.Zone == zonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true
 		if !obj.Gone { // one that has ceased to exist keeps the controller it last had (608.2h), which seen has
-			o.Controller = g.layers.PhasedOutController((*layerInput)(g), id)
+			o.Controller = g.layers.PhasedOutController((*layersPort)(g), id)
 		}
 	}
 	return o, true
