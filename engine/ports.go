@@ -795,11 +795,11 @@ func (g *targetingPort) PaidCandidates(p PlayerID, id ObjectID, form model.Form)
 }
 
 func (g *targetingPort) TapCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID {
-	return (*Game)(g).tapCandidates(p, source, a.Cost)
+	return g.costs.tapCandidates((*costsPort)(g), p, source, a.Cost)
 }
 
 func (g *targetingPort) SacrificeCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID {
-	return (*Game)(g).sacrificeCandidates(p, source, a.Cost)
+	return g.costs.sacrificeCandidates((*costsPort)(g), p, source, a.Cost)
 }
 
 // targetingView is a view as targeting asks it: a type of its own, so that the views cards are given have no such method.

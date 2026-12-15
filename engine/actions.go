@@ -64,7 +64,7 @@ type Action struct {
 	Cost Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost,
 	// which includes there being something to name for what it has them tap, sacrifice or choose: Embrace Oblivion is not payable without an artifact or creature to sacrifice (118.3, 118.8, 601.2b).
-	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, or sacrifices its permanent, as a Treasure's, isn't counted: the game never activates it for them (see [Game.activateManaAbilities]).
+	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, or sacrifices its permanent, as a Treasure's, isn't counted: the game never activates it for them (see [mana.activateManaAbilities]).
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
 	// listed unpayable with {B}, though cast at the Scion it costs {B}; [TotalCost.Payable], which [Game.CastCost] returns, is the same check of the exact cost.
 	// It doesn't look at whether there is a legal target either, nor at mana abilities with a cost of their own.
@@ -83,7 +83,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
 	shared := g.castingRulesIn(effects)    // the rules in force, which the cards share
 	activations := g.activationRules(effects, p)
-	sources := g.manaSourcesWith(p, false, &activations) // what each offer counts on to be paid (601.2g)
+	sources := g.mana.manaSourcesWith((*costsPort)(g), p, false, activations.allows) // what each offer counts on to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castable(p)
 	ctxs := make([]castCtx, len(ids))
@@ -115,7 +115,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 				continue
 			}
 			cost := activations.cost(id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.canAfford(p, id, activations.payable(cost), 0, sources)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.costs.canAfford((*costsPort)(g), p, id, activations.payable(cost), 0, sources)})
 		}
 	}
 	return actions
@@ -131,45 +131,15 @@ func (g *Game) castable(p PlayerID) []ObjectID {
 	return ids
 }
 
-// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as [Game.canAfford] says of the cost they would pay (609.4b):
+// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as [costs.canAfford] says of the cost they would pay (609.4b):
 // the one check of [Action.Payable] and [TotalCost.Payable].
 func (g *Game) canAffordCast(cc *castCtx, cand candidate, total Cost, sources []manaSource) bool {
-	return g.canAfford(cc.p, cand.id, g.payable(cc, total, cand), cand.x, sources)
-}
-
-// canAfford reports whether player p could pay the cost of the object, with X at x: that there is something to tap, sacrifice or choose for what the cost has them name (118.3, 118.8),
-// as many to sacrifice as it has them, and the mana in their pool and that of the sources, which they could tap for mana first,
-// except the object itself when the cost taps it (see [withoutTapped]): the one payment [Game.payWithManaAbilities] makes.
-func (g *Game) canAfford(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) bool {
-	if c.TapUntapped != nil && len(g.tapCandidates(p, id, c.Cost)) == 0 {
-		return false
-	}
-	if n := 0; c.SacrificeN.N > 0 {
-		for range g.sacrificable(p, id, c.Cost) {
-			if n++; n == c.SacrificeN.N {
-				break
-			}
-		}
-		if n < c.SacrificeN.N {
-			return false
-		}
-	}
-	sources = withoutTapped(sources, id, c.Cost) // the payment never taps what its cost taps
-	if g.checkCost(p, id, c, x, sources) != nil {
-		return false
-	}
-	if c.Choose == nil {
-		return true
-	}
-	for range g.choosable(p, id, c.Cost) { // a spell's additional cost that chooses needs something to choose (118.8, 601.2b); it comes last, as it allocates the view the filter reads
-		return true
-	}
-	return false
+	return g.costs.canAfford((*costsPort)(g), cc.p, cand.id, g.payable(cc, total, cand), cand.x, sources)
 }
 
 // withoutTapped returns the sources but for the permanent whose ability the cost is, when the cost taps it: its {T} can't also be spent for its mana.
 // It is the only place that excludes it. A permanent the cost has the player name to tap (118.3, [Cost.TapUntapped]) isn't excluded: no card combines that with mana to pay,
-// and the exclusion needs the permanent they named, which [Game.canAfford] doesn't have.
+// and the exclusion needs the permanent they named, which [costs.canAfford] doesn't have.
 func withoutTapped(sources []manaSource, id ObjectID, c Cost) []manaSource {
 	if !c.Tap {
 		return sources

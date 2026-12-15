@@ -17,13 +17,13 @@ var ErrIllegalPaid = errors.New("illegal object for the additional cost")
 func (g *Game) paidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {
 	c := g.layers.Copiable((*layerInput)(g), id, form).Additional
 	if c.SacrificeN.N > 0 {
-		return g.sacrificeCandidates(p, id, c)
+		return g.costs.sacrificeCandidates((*costsPort)(g), p, id, c)
 	}
 	return slices.Collect(g.choosable(p, id, c))
 }
 
 // choosable yields what player p may choose for the additional cost c of the spell: the permanents and cards in exile that match; nothing for a cost that chooses none (118.8).
-// It is a sequence so that [Game.canAfford], which needs only the first, builds no slice of them.
+// It is a sequence so that [costs.canAfford], which needs only the first, builds no slice of them.
 func (g *Game) choosable(p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
 	return func(yield func(ObjectID) bool) {
 		if c.Choose == nil {

@@ -16,7 +16,9 @@ type applying struct {
 
 var _ model.Replacing = (*applying)(nil)
 
-func (a *applying) MayPayLife(p PlayerID, n int) bool { return a.g.mayPayLife(p, n, a.affected) }
+func (a *applying) MayPayLife(p PlayerID, n int) bool {
+	return a.g.costs.mayPayLife((*costsPort)(a.g), p, n, a.affected)
+}
 
 func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model.ObjectFilter) (chosen ObjectID, ok bool) {
 	var among []ObjectID

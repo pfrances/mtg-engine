@@ -90,7 +90,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	if !legalX(cost, choices.X) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
-	return TotalCost{Cost: cost, Payable: g.canAffordCast(cc, cand, cost, g.manaAvailable(p))}, nil
+	return TotalCost{Cost: cost, Payable: g.canAffordCast(cc, cand, cost, g.mana.manaAvailable((*costsPort)(g), p))}, nil
 }
 
 // castSpell is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g):
@@ -118,10 +118,10 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	}
 	total, applied := g.costToCast(cc, cand) // 601.2f, with the modes and targets chosen
 	cost := g.payable(cc, total, cand)       // 609.4b
-	if err = g.checkAffordable(p, id, cost, choices.X); err != nil {
+	if err = g.mana.checkAffordable((*costsPort)(g), p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
-	cost, err = g.payWithManaAbilities(p, id, cost, choices.X, false) // 601.2b, 601.2g
+	cost, err = g.mana.payWithManaAbilities((*costsPort)(g), p, id, cost, choices.X, false) // 601.2b, 601.2g
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
@@ -129,15 +129,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	return nil
 }
 
-// checkCostAtStage returns what [Game.checkCost] refuses the cost with, as a [CastError] at the stage of casting it is refused at.
-func (g *Game) checkCostAtStage(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) error {
-	if err := g.checkCost(p, id, c, x, sources); err != nil {
-		return refused(costStage(err), err)
-	}
-	return nil
-}
-
-// costStage returns the stage of casting at which [Game.checkCost] refuses a cost with the error.
+// costStage returns the stage of casting at which [costs.checkCost] refuses a cost with the error.
 func costStage(err error) CastStage {
 	if errors.Is(err, ErrIllegalX) {
 		return CastStageCost // X for a total cost without X (107.3)
@@ -160,9 +152,9 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 	record := objects.CastRecord{Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.phyrexianLife / phyrexianLife, Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
 	spell := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: g.castState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.recordTargeted(spell)                                                                                                                 // 601.2c
-	g.payCost(p, spell, cost, choices.X)
+	g.costs.payCost((*costsPort)(g), p, spell, cost, choices.X)
 	if cost.SacrificeN.N > 0 {
-		g.sacrificeAsCost(choices.Paid...) // 601.2h
+		g.costs.sacrificeAsCost((*costsPort)(g), choices.Paid...) // 601.2h
 	}
 	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.Ref})
 	for e := range applied.ids() {
@@ -192,25 +184,6 @@ func (g *Game) recordTargeted(id ObjectID) {
 		}
 	}
 	g.batch.end((*batchPort)(g))
-}
-
-// pay has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
-// The object is what it is the cost of.
-func (g *Game) pay(p PlayerID, id ObjectID, cost ManaCost) {
-	g.players.SpendMana(p, cost.Symbols)
-	if cost.Generic == 0 {
-		return
-	}
-	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
-	pool := g.players.Pool(p)
-	for _, color := range [...]Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
-		c.Options = append(c.Options, slices.Repeat([]Option{{Kind: OptionKindMana, Color: color}}, pool[color])...)
-	}
-	var generic Mana
-	for _, o := range g.choose(c) {
-		generic[o.Color]++
-	}
-	g.players.SpendMana(p, generic)
 }
 
 // resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
