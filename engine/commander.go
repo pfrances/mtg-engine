@@ -143,7 +143,7 @@ const commanderTax = 2
 // paying its mana cost, with the value announced for X, plus the commander tax.
 func (g *Game) CastCommander(p PlayerID, id ObjectID, choices CastChoices) error {
 	choices = choices.clone()
-	return g.act(func(g *Game) error { return g.castRules.castCommander((*castingPort)(g), p, id, choices) })
+	return g.act(func(g *Game) error { return g.castRules.castCommander((*castRulesPort)(g), p, id, choices) })
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
