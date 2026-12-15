@@ -37,11 +37,12 @@ const poisonToLose = 10
 const commanderDamageToLose = 21
 
 type Game struct {
+	// stateBasedActions keeps whether the game is over and who won it.
+	stateBasedActions
+
 	format  Format
 	players players.Players
 	turn    turn.Turn
-	over    bool
-	winner  PlayerID // meaningful only once over; -1 for a draw
 	objects objects.Table
 	// batch is what happens at once (603.2), and settling what settles as it closes.
 	batch    eventBatch
