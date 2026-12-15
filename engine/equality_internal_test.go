@@ -109,7 +109,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 	g.resolving = false
 	turn := g.turn.Number()
 	for range 200 {
-		if g.over {
+		if g.sba.isOver() {
 			return
 		}
 		p, declaring := g.DeclaringPlayer()

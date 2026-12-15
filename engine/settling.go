@@ -165,11 +165,11 @@ func (s *settling) isUnsettled() bool { return s.unsettled }
 // What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([zoneChanges.putObject], [zoneChanges.takeOut]),
 // in its state, tapped or attached ([zoneChanges.move]), its counters, tapped or untapped, what it is attached to and what its cast made it ([attachment.unattach]),
 // a continuous effect created or ended, a player leaving the game,
-// whom the views of the others no longer count as an opponent ([Game.leave]), a new turn, whose active player the views list first ([turn.Turn.BeginStep]).
+// whom the views of the others no longer count as an opponent ([stateBasedActions.leave]), a new turn, whose active player the views list first ([turn.Turn.BeginStep]).
 // A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
 // What follows from the change that the rules make at once is applied as the batch closes ([settling.settle]), which [settling.unsettled] says is left to do.
 // A mutator that has no event to record calls it through [settling.changingLayers], which brackets the change so that its own batch closes; [zoneChanges.putObject], [zoneChanges.takeOut] and
-// a turn beginning call it themselves, as they are inside the batch of the event they record, [continuousEffects.endAt] brackets itself and may be called anywhere, and [Game.leave] is called as a batch closes.
+// a turn beginning call it themselves, as they are inside the batch of the event they record, [continuousEffects.endAt] brackets itself and may be called anywhere, and [stateBasedActions.leave] is called as a batch closes.
 func (s *settling) layersChanged(g settlingStale) {
 	g.Changed()
 	s.unsettled = true

@@ -159,27 +159,6 @@ func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error
 	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
 }
 
-// commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
-// that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
-func (g *Game) commandersToReturn() []ObjectID {
-	var commanders []ObjectID
-	for _, p := range g.players.InAPNAPOrder(g.turn.Active()) {
-		for _, id := range slices.Concat(g.objects.Graveyard(p), g.objects.Exiled()) {
-			o := g.objects.Object(id)
-			if !g.objects.IsCommander(id) || g.objects.Owner(id) != p || o.StayedOutOfCommandZone() {
-				continue
-			}
-			returns := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
-			if len(g.chosen(returns)) > 0 {
-				commanders = append(commanders, id)
-			} else {
-				g.objects.SetStayedOutOfCommandZone(id, true)
-			}
-		}
-	}
-	return commanders
-}
-
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.
 func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {

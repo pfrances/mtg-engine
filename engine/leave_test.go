@@ -63,6 +63,9 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
+	if w, ok := g.Winner(); ok {
+		t.Fatalf("Winner() while all four players are in the game = %d, true, want _, false", w)
+	}
 	engine.PutOnTopOfLibrary(g, 0, "Island", "Island")
 
 	for range 4 * 12 { // more than enough steps for players 1, 2 and 3 to reach their draw step
