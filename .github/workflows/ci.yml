@@ -13,17 +13,23 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache: false # the step below keys the cache on the code too, so it follows each change
+          cache: false # the steps below key the cache on the day, so that it starts afresh each day
+      - id: go-cache-key
+        env:
+          GO_SUM: ${{ hashFiles('go.sum') }}
+        run: |
+          echo "prefix=go-test-$RUNNER_OS-$GO_SUM-" >>"$GITHUB_OUTPUT"
+          echo "day=$(date -u +%F)" >>"$GITHUB_OUTPUT"
+      # A PR restores main's latest entry. Main restores the day's entry alone: its first push of a
+      # day builds from cold and saves the entry the rest of the day restores, one build's worth.
       - id: go-cache
         uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ hashFiles('**/*.go') }}
-          restore-keys: |
-            go-${{ runner.os }}-${{ hashFiles('go.sum') }}-
-            go-${{ runner.os }}-
+          key: ${{ steps.go-cache-key.outputs.prefix }}${{ steps.go-cache-key.outputs.day }}
+          restore-keys: ${{ github.event_name == 'pull_request' && steps.go-cache-key.outputs.prefix || '' }}
       - uses: golangci/golangci-lint-action@v9 # caches its own analysis
         with:
           version: v2.15.0
