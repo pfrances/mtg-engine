@@ -2,13 +2,10 @@ package engine
 
 import (
 	"errors"
-	"fmt"
-	"slices"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
-	"mtg-engine/model"
 )
 
 // colorSet is a set of colors (105.1); its zero value is the empty set.
@@ -70,29 +67,7 @@ type ManaChoice struct {
 // it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
 // activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates with this beforehand.
 func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
-	return g.act(func(g *Game) error { return g.tapForMana(p, id, choice) })
-}
-
-func (g *Game) tapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
-	if err := g.checkManaSource(p, id); err != nil {
-		return fmt.Errorf("tapping %s for mana: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	ability := manaAt(g.characteristics(id), choice.Ability)
-	if ability == nil {
-		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), ErrNoManaAbility)
-	}
-	if ability.Cost.Tap {
-		if err := g.checkTap(id); err != nil {
-			return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
-		}
-	}
-	mana, err := g.manaAdded(p, ability, choice)
-	if err != nil {
-		return fmt.Errorf("tapping %s for mana: %w", g.Name(id), err)
-	}
-	g.activateManaAbility(p, id, mana, ability)
-	g.turn.RetainPriority((*turnPort)(g)) // 117.3c
-	return nil
+	return g.act(func(g *Game) error { return g.mana.tapForMana((*costsPort)(g), p, id, choice) })
 }
 
 // manaAt returns the mana ability that is the one of the index among the abilities of an object with the characteristics (605.1a); nil if that one isn't, or there is none.
@@ -103,37 +78,6 @@ func manaAt(c layers.Characteristics, i int) *cardtext.ManaDef {
 	}
 	a, _ := c.Abilities[i].Def.(*cardtext.ManaDef)
 	return a
-}
-
-// manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func (g *Game) manaAdded(p PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (Mana, error) {
-	switch ability.Kind {
-	case model.ManaAbilityKindFixed:
-		return ability.Mana, nil
-	case model.ManaAbilityKindCommanderIdentity:
-		if len(g.Commanders(p)) == 0 {
-			return Mana{}, nil // 903.4f: without a commander, the ability adds nothing
-		}
-		mana, err := oneOf(g.commanderIdentityColors(p), choice.Color)
-		if errors.Is(err, ErrColorCantBeAdded) {
-			return Mana{}, ErrColorNotInIdentity
-		}
-		return mana, err
-	case model.ManaAbilityKindAnyColor:
-		return oneOf(allFiveColors(), choice.Color)
-	case model.ManaAbilityKindOpponentLandColor:
-		var colors colorSet
-		for _, id := range g.objects.Battlefield() {
-			if g.controller(id) != p && g.characteristics(id).Types.Has(CardTypeLand) {
-				colors |= g.colorsCouldProduce(id)
-			}
-		}
-		if colors == 0 {
-			return Mana{}, nil // 106.7: no land could produce a color, so the ability adds nothing
-		}
-		return oneOf(colors, choice.Color)
-	}
-	return Mana{}, nil
 }
 
 // oneOf returns one mana of the chosen color, for an ability that adds one mana of a color among those of the set (605.3b), or why the choice is illegal.
@@ -147,72 +91,6 @@ func oneOf(colors colorSet, chosen Color) (Mana, error) {
 	var mana Mana
 	mana[chosen] = 1
 	return mana, nil
-}
-
-// colorsCouldProduce returns the colors of mana the permanent's mana abilities could add, whatever their costs and whether they can be activated now (106.7).
-// An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
-func (g *Game) colorsCouldProduce(id ObjectID) colorSet {
-	var colors colorSet
-	for _, h := range g.characteristics(id).Abilities {
-		a, ok := h.Def.(*cardtext.ManaDef)
-		if !ok {
-			continue
-		}
-		switch a.Kind {
-		case model.ManaAbilityKindFixed:
-			colors |= colorsWhere(func(c Color) bool { return a.Mana[c] > 0 })
-		case model.ManaAbilityKindAnyColor:
-			colors |= allFiveColors()
-		case model.ManaAbilityKindCommanderIdentity:
-			colors |= g.commanderIdentityColors(g.controller(id))
-		case model.ManaAbilityKindOpponentLandColor:
-		}
-	}
-	return colors
-}
-
-// commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).
-func (g *Game) commanderIdentityColors(p PlayerID) colorSet {
-	var commanders []model.CopiableValues
-	for _, commander := range g.Commanders(p) {
-		commanders = append(commanders, g.objects.Card(commander).Entry().CopiableValues)
-	}
-	identity := model.CommanderColorIdentity(commanders...)
-	return colorsWhere(identity.Has)
-}
-
-// checkManaSource returns why player p can't activate a mana ability of the permanent, if they can't.
-func (g *Game) checkManaSource(p PlayerID, id ObjectID) error {
-	if err := g.checkInGame(p); err != nil {
-		return err
-	}
-	if !g.turn.HasPriority((*turnPort)(g), p) {
-		return ErrNoPriority // 605.3a
-	}
-	if g.permanentControlledBy(p, id) == nil {
-		return ErrNoSuchPermanent
-	}
-	if activations := g.activationRulesNow(p); !activations.allows(id) {
-		return ErrCantActivate // 602.5, 605.3
-	}
-	return nil
-}
-
-// activateManaAbility taps the permanent player p controls if the ability's cost says so, sacrifices it if the cost says so (701.21a), and adds the mana to their pool (605.3b),
-// as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
-// the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
-func (g *Game) activateManaAbility(p PlayerID, id ObjectID, mana Mana, ability *cardtext.ManaDef) {
-	g.batch.begin() // it is tapped and the event is recorded as one
-	if ability.Cost.Tap {
-		g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true)
-	}
-	g.players.AddMana(p, mana)
-	g.batch.record((*batchPort)(g), model.TappedForMana{Permanent: id, Player: p})
-	g.batch.end((*batchPort)(g))
-	if ability.Cost.SacrificeSelf {
-		g.sacrificeAsCost(id)
-	}
-	g.damage.dealDamage((*damagePort)(g), []model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
 }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
@@ -237,67 +115,8 @@ type manaOption struct {
 }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
-// The game never activates one for a cast that may turn out illegal (see [Game.manaAvailable]), but does for a payment as a spell or ability resolves (see [Game.payDuringResolution]).
+// The game never activates one for a cast that may turn out illegal (see [mana.manaAvailable]), but does for a payment as a spell or ability resolves (see [mana.payDuringResolution]).
 func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
-
-// manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
-// [Game.manaSources] without the irreversible abilities. Neither damage, such as Ancient Tomb's, nor a sacrifice, such as a Treasure's, can be undone, so the game never activates
-// such an ability for a cast that may turn out illegal (see [Game.activateManaAbilities]), and the player activates it themselves with priority.
-func (g *Game) manaAvailable(p PlayerID) []manaSource { return g.manaSources(p, false) }
-
-// manaSources returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g, 605.3a): those that can be tapped for mana,
-// with each way of activating their mana abilities, the [irreversible] ones only if irreversibleToo.
-func (g *Game) manaSources(p PlayerID, irreversibleToo bool) []manaSource {
-	activations := g.activationRulesNow(p)
-	return g.manaSourcesWith(p, irreversibleToo, &activations)
-}
-
-// manaSourcesWith is [Game.manaSources] with the rules about player p's activations, which a caller that has walked the rules in force already has:
-// a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
-func (g *Game) manaSourcesWith(p PlayerID, irreversibleToo bool, activations *activationRules) []manaSource {
-	var sources []manaSource
-	for _, id := range g.permanentsControlledBy(p) {
-		if !g.canTapForMana(id) || !activations.allows(id) {
-			continue
-		}
-		var options []manaOption
-		for i, h := range g.characteristics(id).Abilities {
-			a, ok := h.Def.(*cardtext.ManaDef)
-			if !ok || !irreversibleToo && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
-				continue
-			}
-			for color := Color(0); color <= ColorColorless; color++ {
-				mana, err := g.manaAdded(p, a, ManaChoice{Ability: i, Color: color})
-				if err != nil {
-					continue
-				}
-				options = append(options, manaOption{ability: i, color: color, mana: mana})
-				if a.Kind == model.ManaAbilityKindFixed {
-					break // it makes no choice of color
-				}
-			}
-		}
-		if len(options) > 0 {
-			sources = append(sources, manaSource{id: id, options: options})
-		}
-	}
-	return sources
-}
-
-// canTapForMana reports whether the permanent can be tapped to activate one of its mana abilities: see [Game.checkTap].
-func (g *Game) canTapForMana(id ObjectID) bool { return g.checkTap(id) == nil }
-
-// checkTap returns why the permanent can't be tapped to pay a {T} cost, if it can't: it is already tapped (107.5),
-// or it is a creature its controller hasn't controlled continuously since their most recent turn began (302.6).
-func (g *Game) checkTap(id ObjectID) error {
-	if g.objects.Object(id).Tapped() {
-		return ErrTapped
-	}
-	if g.permanents.isSummoningSick((*permanentsPort)(g), id) {
-		return ErrSummoningSick
-	}
-	return nil
-}
 
 // canPayWith reports whether the mana in the pool, with one way of activating each of the sources at most, pays the cost, X already a number (118.3, 107.3a):
 // whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left.
@@ -343,33 +162,6 @@ func canPayPhyrexian(pool Mana, c payment, x, life int, sources []manaSource) bo
 	return (due <= 0 || life >= due) && canPayWith(pool, c.Mana.WithX(x), sources)
 }
 
-// announcePhyrexian has player p announce, for each Phyrexian mana symbol of the cost, whether they intend to pay 2 life or one mana of its color (601.2b, 602.2b, 107.4f),
-// before the total cost is determined (601.2f) and paid (601.2h), and returns the payment as they announced it: the mana as colored mana symbols, the life with the life the cost has them pay.
-// Both ways are offered for every symbol, whatever the player can pay: an announcement the player can't pay is an illegal one (601.2h), which [Game.checkCost] finds.
-// Mana comes first when the player can pay the cost that way, and life first otherwise, so that the [DefaultChooser] announces the legal way if there is one.
-// The sources are the mana abilities the player may still activate to pay (601.2g).
-func (g *Game) announcePhyrexian(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) payment {
-	if c.Mana.Phyrexian == (Mana{}) {
-		return c
-	}
-	pool, life := g.players.Pool(p), g.players.PayableLife((*playersPort)(g), p)
-	for color := ColorWhite; color <= ColorGreen; color++ {
-		for c.Mana.Phyrexian[color] > 0 {
-			withMana, withLife := c.payingWithMana(color), c.payingWithLife(color)
-			options := []Option{{Kind: OptionKindMana, Color: color}, {Kind: OptionKindNumber, Number: phyrexianLife}}
-			if !canPayPhyrexian(pool, withMana, x, life, sources) {
-				slices.Reverse(options)
-			}
-			chosen := g.choose(Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayPhyrexian}, Options: options, Least: 1, Most: 1})
-			c = withMana
-			if chosen[0].Kind == OptionKindNumber {
-				c = withLife
-			}
-		}
-	}
-	return c
-}
-
 // phyrexianLife is the life that pays a Phyrexian mana symbol instead of mana (107.4f).
 const phyrexianLife = 2
 
@@ -383,96 +175,6 @@ func unpaid(cost ManaCost, mana Mana) ManaCost {
 	}
 	cost.Generic = max(cost.Generic-rest, 0)
 	return cost
-}
-
-// helpfulMana returns the ways a player could activate a mana ability of the sources, among those the game could activate for them (see [Game.manaSources]),
-// whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources.
-func (g *Game) helpfulMana(cost ManaCost, pool Mana, sources []manaSource) []Option {
-	var options []Option
-	for i, s := range sources {
-		others := slices.Delete(slices.Clone(sources), i, i+1)
-		for _, o := range s.options {
-			after := withMana(pool, o.mana)
-			if shortfall(cost, pool) <= shortfall(cost, after) || !canPayWith(after, cost, others) {
-				continue
-			}
-			options = append(options, Option{Kind: OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
-		}
-	}
-	return options
-}
-
-// checkAffordable returns the [CastError] with which the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
-// with the mana in their pool and the mana abilities they could activate, as [Game.canAfford] counts them (601.2g-h).
-func (g *Game) checkAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
-	return g.checkCostAtStage(p, id, cost, x, withoutTapped(g.manaAvailable(p), id, cost.Cost))
-}
-
-// payWithManaAbilities has player p pay for the object, a spell or an ability with this cost, with the value x announced for X (601.2b, 601.2g-h): they announce the Phyrexian mana symbols,
-// then activate mana abilities while the mana in their pool doesn't pay the cost, and the cost is checked. It returns the payment as announced, and, if they can't pay it,
-// the reason as a [CastError]. It is the one payment of a spell cast with priority or as another resolves, of an activated ability, and of a cost an effect asks for as it resolves
-// ([Game.payDuringResolution]); the caller then pays the cost returned ([Game.payCost]).
-// Only a payment that is never undone, the one during a resolution, has irreversibleToo: the player may activate [irreversible] mana abilities for it, and the mana abilities activated
-// stay activated if they can't pay. For any other, a cast or an activation that may turn out illegal, the game is as it was before they activated any mana ability if they can't pay.
-// The caller has checked that the cost is affordable ([Game.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
-func (g *Game) payWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
-	cost = g.announcePhyrexian(p, id, cost, x, withoutTapped(g.manaSources(p, irreversibleToo), id, cost.Cost))
-	undo := g.activateManaAbilities(p, id, cost, x, irreversibleToo)
-	if err := g.checkCostAtStage(p, id, cost, x, nil); err != nil {
-		if !irreversibleToo {
-			undo()
-		}
-		return cost, err
-	}
-	return cost, nil
-}
-
-// activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
-// each only if the mana it adds brings them closer to paying it, and returns what undoes it: a cast that turns out illegal returns the game to the moment before it was proposed
-// (601.2e, 734), so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
-// Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
-// but the catalog has none.
-// An [irreversible] ability can't have its effect undone: the player is offered one only if irreversibleToo, for a payment that is never undone ([Game.payDuringResolution]).
-// The permanent whose ability the cost taps isn't offered ([withoutTapped]).
-func (g *Game) activateManaAbilities(p PlayerID, spell ObjectID, cost payment, x int, irreversibleToo bool) (undo func()) {
-	pool := g.players.Pool(p)
-	pending := g.triggers.waitingCount()
-	var tapped []ObjectID
-	undo = func() {
-		for _, id := range tapped {
-			g.zoneChanges.setTapped((*zoneChangesPort)(g), id, false)
-		}
-		g.players.RestorePool(p, pool)
-		g.triggers.forgetSince(pending)
-	}
-	// Its one caller, [Game.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([Game.announcePhyrexian]), so none is left (107.4f): Pool.CanPay doesn't look at them.
-	for want := cost.Mana.WithX(x); !g.players.CanPay(p, want); {
-		sources := withoutTapped(g.manaSources(p, irreversibleToo), spell, cost.Cost)
-		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: g.helpfulMana(want, g.players.Pool(p), sources), Most: 1}
-		chosen := g.choose(c)
-		if len(chosen) == 0 {
-			return undo
-		}
-		o := chosen[0]
-		ability := manaAt(g.characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
-		mana, _ := g.manaAdded(p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
-		g.activateManaAbility(p, o.Object, mana, ability)
-		tapped = append(tapped, o.Object)
-	}
-	return undo
-}
-
-// payDuringResolution has player p pay the cost, which they can and chose to, as the spell or ability resolves (117.1d, 118.12a): they announce its Phyrexian mana symbols,
-// X being 0, then activate any mana abilities they can (605.3a), irreversible ones too, and pay it as a cast does ([Game.payWithManaAbilities], [Game.payCost]). It reports whether they paid:
-// they don't if they stop activating mana abilities before their pool can pay it, and nothing is undone then, the mana they added staying in their pool (106.4).
-// The object is the one resolving.
-func (g *Game) payDuringResolution(p PlayerID, id ObjectID, cost payment) bool {
-	cost, err := g.payWithManaAbilities(p, id, cost, 0, true)
-	if err != nil {
-		return false
-	}
-	g.payCost(p, id, cost, 0)
-	return true
 }
 
 // withMana returns the pool with the mana added.

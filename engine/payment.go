@@ -4,7 +4,7 @@ import "mtg-engine/model"
 
 // payment is a cost as its controller pays it (601.2h, 602.2b, 608.2d): its mana symbols as the mana they may spend pays them (609.4b), its Phyrexian ones as they announced
 // paying them (107.4f, 601.2b), and what they named of it (602.2b). None of it changes the cost, which [Action.Cost] and [Game.CastCost] show (609.4b for the spend).
-// [paying] makes one; [Game.checkCost] checks it and [Game.payCost] pays it.
+// [paying] makes one; [costs.checkCost] checks it and [costs.payCost] pays it.
 type payment struct {
 	// Cost is the cost with its mana as it is paid: [paying] and the Phyrexian announcement rewrite its Mana; the rest is the cost's.
 	Cost

@@ -239,6 +239,47 @@ func TestRule734_ARefusedCastLeavesTheManaPoolAsItWas(t *testing.T) {
 	}
 }
 
+// TestRule734_ARefusedActivationLeavesTheManaPoolAsItWas checks 602.2, 601.2g, 734: Contagion Engine's proliferate ability ({4}, {T}) is refused as its controller stops activating
+// mana abilities once one of their four Plains is tapped; the pool is empty again and every Plains is untapped.
+func TestRule734_ARefusedActivationLeavesTheManaPoolAsItWas(t *testing.T) {
+	t.Parallel()
+
+	activations := 0
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana {
+			return nil
+		}
+		activations++
+		if activations > 1 {
+			return []int{}
+		}
+		return []int{0}
+	}})
+	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
+	plains := []engine.ObjectID{
+		engine.PutOntoBattlefield(g, 0, "Plains"),
+		engine.PutOntoBattlefield(g, 0, "Plains"),
+		engine.PutOntoBattlefield(g, 0, "Plains"),
+		engine.PutOntoBattlefield(g, 0, "Plains"),
+	}
+
+	if err := g.ActivateAbility(0, contagion, contagionEngineProliferate, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Fatalf("ActivateAbility(0, Contagion Engine) with one of four Plains tapped error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+
+	if activations != 2 {
+		t.Fatalf("mana abilities asked for %d times, want 2: one Plains tapped, then none", activations)
+	}
+	if got := g.ManaInPool(0, engine.ColorWhite); got != 0 {
+		t.Errorf("ManaInPool(0, white) after the refused activation = %d, want 0: the Plains' mana is given back", got)
+	}
+	for _, id := range plains {
+		if tapped, _ := g.IsTapped(id); tapped {
+			t.Errorf("IsTapped(Plains) after the refused activation = true, want false")
+		}
+	}
+}
+
 // TestRule107_4f_APhyrexianSymbolIsPaidWithManaFromSourcesTheGameTaps checks 107.4f, 601.2b, 601.2g: Tezzeret's Gambit ({3}{U/P}) with an Island and three Plains is announced as paid with {U},
 // which the Island will add, so no life is paid.
 func TestRule107_4f_APhyrexianSymbolIsPaidWithManaFromSourcesTheGameTaps(t *testing.T) {

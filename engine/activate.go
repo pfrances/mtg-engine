@@ -3,8 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"iter"
-	"math"
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
@@ -77,17 +75,17 @@ func (g *Game) activateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
-	if err := g.checkNamed(p, id, a.Cost, choices.Paid); err != nil {
+	if err := g.costs.checkNamed((*costsPort)(g), p, id, a.Cost, choices.Paid); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
 	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
 	cost := activations.payable(activations.cost(id, a, choices.X)) // 609.4b: how they may spend mana to pay it
-	if err := g.checkAffordable(p, id, cost, choices.X); err != nil {
+	if err := g.mana.checkAffordable((*costsPort)(g), p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
-	cost = g.announceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
-	cost, err = g.payWithManaAbilities(p, id, cost, choices.X, false)
+	cost = g.costs.announceCounters((*costsPort)(g), p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
+	cost, err = g.mana.payWithManaAbilities((*costsPort)(g), p, id, cost, choices.X, false)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
@@ -193,9 +191,9 @@ func (g *Game) activate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, c
 			g.zoneChanges.setTapped((*zoneChangesPort)(g), tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
 		}
 	}
-	g.payCost(p, source, cost, choices.X)
+	g.costs.payCost((*costsPort)(g), p, source, cost, choices.X)
 	if a.Cost.SacrificeN.N > 0 {
-		g.sacrificeAsCost(choices.Paid...)
+		g.costs.sacrificeAsCost((*costsPort)(g), choices.Paid...)
 	}
 	g.turn.RetainPriority((*turnPort)(g))
 }
@@ -209,122 +207,8 @@ func (g *Game) canActivateNow(p PlayerID, id ObjectID, a *cardtext.ActivatedDef)
 	return !a.Loyalty || g.objects.Object(id).LoyaltyActivatedTurn() != g.turn.Number()
 }
 
-// tapCandidates returns the untapped permanents player p controls that match what the cost has them tap (118.3), for the ability of the source; none for a cost that taps none.
-func (g *Game) tapCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
-	if c.TapUntapped == nil {
-		return nil
-	}
-	return g.view(source, p).matching(slices.DeleteFunc(g.permanentsControlledBy(p), func(id ObjectID) bool { return g.objects.Object(id).Tapped() }), c.TapUntapped)
-}
-
-// sacrificeCandidates returns the permanents player p controls that match what the cost has them sacrifice (701.21a), for the ability of the source; none for a cost that sacrifices none.
-func (g *Game) sacrificeCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
-	return slices.Collect(g.sacrificable(p, source, c))
-}
-
-// sacrificable yields the permanents player p controls that match what the cost has them sacrifice (701.21a), for the ability of the source; none for a cost that sacrifices none.
-// It is a sequence so that [Game.canAfford], which needs only some of them, builds no slice of them.
-func (g *Game) sacrificable(p PlayerID, source ObjectID, c Cost) iter.Seq[ObjectID] {
-	return func(yield func(ObjectID) bool) {
-		if c.SacrificeN.N == 0 {
-			return
-		}
-		v := g.viewValue(source, p)
-		for _, id := range g.objects.Battlefield() {
-			if g.controller(id) == p && v.matches(c.SacrificeN.Filter, id) && !yield(id) {
-				return
-			}
-		}
-	}
-}
-
-// checkNamed returns why what player p names as the cost of the source's ability, in paid, isn't legal, if it isn't (ErrIllegalPaid): one untapped permanent they control that
-// matches, for a cost that has them tap one, as many different permanents they control that match as the cost has them sacrifice, and nothing for another cost.
-func (g *Game) checkNamed(p PlayerID, source ObjectID, c Cost, paid []ObjectID) error {
-	switch {
-	case c.TapUntapped != nil:
-		if len(paid) != 1 || !slices.Contains(g.tapCandidates(p, source, c), paid[0]) {
-			return ErrIllegalPaid
-		}
-	case c.SacrificeN.N > 0:
-		candidates := g.sacrificeCandidates(p, source, c)
-		distinct := len(slices.Compact(slices.Sorted(slices.Values(paid)))) == len(paid)
-		if len(paid) != c.SacrificeN.N || !distinct || slices.ContainsFunc(paid, func(id ObjectID) bool { return !slices.Contains(candidates, id) }) {
-			return ErrIllegalPaid
-		}
-	case len(paid) != 0:
-		return ErrIllegalPaid
-	}
-	return nil
-}
-
 // legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
-
-// checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
-// X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-// The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
-func (g *Game) checkCost(p PlayerID, id ObjectID, c payment, x int, sources []manaSource) error {
-	if !legalX(c.Cost, x) {
-		return ErrIllegalX // 107.1b, 107.3
-	}
-	if c.Tap {
-		if err := g.checkTap(id); err != nil {
-			return err // 107.5, 302.6, 602.5a
-		}
-	}
-	pool := g.players.Pool(p)
-	if !canPayPhyrexian(pool, c, x, math.MaxInt, sources) { // with life enough to pay it all
-		return ErrNotEnoughMana // 118.3
-	}
-	if c.paysLife(x) && !canPayPhyrexian(pool, c, x, g.players.PayableLife((*playersPort)(g), p), sources) {
-		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
-	}
-	if rc := c.RemoveCounters; rc.N > 0 && g.objects.Object(id).Counters.Of(rc.Kind) < rc.N {
-		return ErrNotEnoughCounters // 118.3
-	}
-	if pc := c.PutCounters; pc.N > 0 && g.counters.puttable((*countersPort)(g), model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(pc.Kind, pc.N)}).IsZero() {
-		return ErrCantPutCounters // 614.17b, 601.2h: counters no rule lets be put can't be put as a cost
-	}
-	if ra := c.RemoveCountersAmong; ra.N > 0 {
-		available := g.countersAmong(p, id, ra)
-		if len(available) < ra.N {
-			return ErrNotEnoughCounters // 118.3
-		}
-		if !hasEach(available, c.removed) {
-			return ErrNotEnoughCounters // 601.2h: a counter it named is gone, with its permanent or otherwise
-		}
-	}
-	return nil
-}
-
-// countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
-// that is on them, which is every counter they could name.
-func (g *Game) countersAmong(p PlayerID, source ObjectID, c model.CountersAmongCost) []Option {
-	return g.counterOptions(g.view(source, p).matching(g.objects.Battlefield(), c.Filter)...)
-}
-
-// counterOptions returns one option of [OptionKindCounter] for each counter on the objects.
-func (g *Game) counterOptions(ids ...ObjectID) []Option {
-	var options []Option
-	for _, id := range ids {
-		for kind, n := range g.objects.Object(id).Counters.All() {
-			for range n {
-				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: kind})
-			}
-		}
-	}
-	return options
-}
-
-// removeChosenCounters removes the counters of the options, one each, all at once (122.1, 603.10a).
-func (g *Game) removeChosenCounters(options []Option) {
-	g.batch.begin()
-	for _, o := range options {
-		g.counters.removeCounters((*countersPort)(g), o.Object, o.Counter, 1)
-	}
-	g.batch.end((*batchPort)(g))
-}
 
 // hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
 func hasEach(available, wanted []Option) bool {
@@ -337,48 +221,4 @@ func hasEach(available, wanted []Option) bool {
 		left = slices.Delete(left, i, i+1)
 	}
 	return true
-}
-
-// announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the payment with them. If there are fewer than the cost
-// has them remove, it is returned as it is, which [Game.checkCost] refuses (118.3).
-func (g *Game) announceCounters(p PlayerID, id ObjectID, c payment) payment {
-	ra := c.RemoveCountersAmong
-	if ra.N == 0 {
-		return c
-	}
-	options := g.countersAmong(p, id, ra)
-	if len(options) < ra.N {
-		return c
-	}
-	c.removed = g.choose(Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Options: options, Least: ra.N, Most: ra.N})
-	return c
-}
-
-// payCost has player p pay the cost, which [Game.checkCost] says they can, with the value x announced for X (601.2h).
-// The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-func (g *Game) payCost(p PlayerID, id ObjectID, c payment, x int) {
-	g.pay(p, id, c.Mana.WithX(x))
-	if c.Tap {
-		g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true)
-	}
-	g.players.LoseLife((*playersPort)(g), p, c.life(x)) // 119.4: paying life is losing it
-	if rc := c.RemoveCounters; rc.N > 0 {
-		g.counters.removeCounters((*countersPort)(g), id, rc.Kind, rc.N)
-	}
-	if pc := c.PutCounters; pc.N > 0 {
-		g.counters.putCountersOn((*countersPort)(g), p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
-	}
-	g.removeChosenCounters(c.removed)
-	if c.SacrificeSelf {
-		g.sacrificeAsCost(id)
-	}
-}
-
-// sacrificeAsCost has the permanents sacrificed all at once as a cost is paid (701.21a, 601.2h): the one path of "Sacrifice [this]", of a mana ability's, and of "Sacrifice N [filter]".
-func (g *Game) sacrificeAsCost(ids ...ObjectID) {
-	g.batch.begin()
-	for _, id := range ids {
-		g.permanents.sacrifice((*permanentsPort)(g), id)
-	}
-	g.batch.end((*batchPort)(g))
 }

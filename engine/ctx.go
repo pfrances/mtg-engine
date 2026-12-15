@@ -423,14 +423,16 @@ func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 	return lost
 }
 
-func (r *resolution) MayPayLife(p PlayerID, n int) bool { return r.g.mayPayLife(p, n, r.object) }
+func (r *resolution) MayPayLife(p PlayerID, n int) bool {
+	return r.g.costs.mayPayLife((*costsPort)(r.g), p, n, r.object)
+}
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
 	c := paying(Cost{Mana: cost}, r.g.effects.spendingNow((*effectsPort)(r.g), p)) // 609.4b
-	if !r.g.players.InGame(p) || r.g.checkCost(p, r.object, c, 0, r.g.manaSources(p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
+	if !r.g.players.InGame(p) || r.g.costs.checkCost((*costsPort)(r.g), p, r.object, c, 0, r.g.mana.manaSources((*costsPort)(r.g), p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
 		return false // 608.2d: a player can't choose to pay what they can't
 	}
-	return r.g.payDuringResolution(p, r.object, c)
+	return r.g.mana.payDuringResolution((*costsPort)(r.g), p, r.object, c)
 }
 
 func (r *resolution) Proliferate() { r.g.counters.proliferate((*countersPort)(r.g), r.you, r.object) }
@@ -528,9 +530,9 @@ func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
 		return 0
 	}
 	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
-	c.Options = r.g.counterOptions(id)
+	c.Options = r.g.costs.counterOptions((*costsPort)(r.g), id)
 	removed := r.choose(r.you, c)
-	r.g.removeChosenCounters(removed)
+	r.g.costs.removeChosenCounters((*costsPort)(r.g), removed)
 	return len(removed)
 }
 
