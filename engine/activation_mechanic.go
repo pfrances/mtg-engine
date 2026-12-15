@@ -78,7 +78,8 @@ type activationCostPaying interface {
 
 // landFaceChecking is what checking whether a card has a face that is a land asks (305.1, 712.9).
 type landFaceChecking interface {
-	castFormReading
+	FormsFrom(id ObjectID) []model.Form // the forms it may be cast in from the zone it is in (601.3e)
+	Zone(id ObjectID) model.Zone
 	CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics
 	Controller(id ObjectID) PlayerID
 }
@@ -87,12 +88,18 @@ type landFaceChecking interface {
 type landPlaying interface {
 	CheckInGame(p PlayerID) error
 	HasPriority(p PlayerID) bool
+	CanActAtSorcerySpeed(p PlayerID) bool
 	LandsPlayed(p PlayerID) int
 	PlayedLand(p PlayerID)
 	Move(m objects.ZoneMove) model.LeftZone
 	RetainPriority()
 	Label(id ObjectID) string
 	Name(id ObjectID) string
+}
+
+// landPermitting is what reading the faces of a card a rule in force lets a player play as a land asks (116.2a, 305.1).
+type landPermitting interface {
+	LandFaces(cc *castCtx) []model.Form
 }
 
 // activation is the activation of non-mana activated abilities and the special action of playing a land.
@@ -218,11 +225,7 @@ func (activation) activationRules(g activationRuleBuilding, effects []rules.Effe
 func (act activation) playLand(g interface {
 	landPlaying
 	landFaceChecking
-	castRuleReading
-	spellFormReading
-	zoneAvailability
-	landTiming
-	landObjectReading
+	landPermitting
 }, p PlayerID, id ObjectID, face model.Form) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("playing %s: %w", g.Label(id), err)
@@ -236,7 +239,7 @@ func (act activation) playLand(g interface {
 	if !act.isLandFace(g, id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
-	if !slices.Contains((castRules{}).landFaces(g, newCastCtx(p, id)), face) {
+	if !slices.Contains(g.LandFaces(newCastCtx(p, id)), face) {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
 	g.PlayedLand(p)
@@ -247,7 +250,7 @@ func (act activation) playLand(g interface {
 
 // isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
 func (activation) isLandFace(g landFaceChecking, id ObjectID, face model.Form) bool {
-	return slices.Contains((castRules{}).formsFrom(g, id), face) && g.CharacteristicsIn(id, layers.ObjectState{Zone: g.Zone(id), Form: face, Controller: g.Controller(id)}).Types.Has(CardTypeLand)
+	return slices.Contains(g.FormsFrom(id), face) && g.CharacteristicsIn(id, layers.ObjectState{Zone: g.Zone(id), Form: face, Controller: g.Controller(id)}).Types.Has(CardTypeLand)
 }
 
 // activationSet is what the rules in force say of the activations of one player now, which a call that asks about activating collects once, from its one walk of the rules,

@@ -115,6 +115,9 @@ func (g *castingPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {
 	return (*Game)(g).castAs(cc, way)
 }
 
+func (g *castingPort) LandFaces(cc *castCtx) []model.Form { return g.castRules.landFaces(g, cc) }
+func (g *castingPort) FormsFrom(id ObjectID) []model.Form { return g.castRules.formsFrom(g, id) }
+
 func (g *castingPort) CastSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	return (*Game)(g).castSpell(p, id, choices, mode)
 }
