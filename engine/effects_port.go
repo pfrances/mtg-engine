@@ -20,7 +20,7 @@ func (g *effectsPort) Matcher(source ObjectID, you PlayerID) scopeMatcher {
 
 func (g *effectsPort) Number() int { return g.turn.Number() }
 func (g *effectsPort) CanApply(source ObjectID, r model.ScopedRulesMod) bool {
-	return (*Game)(g).checkCasting(source, r)
+	return g.castRules.checkCasting((*castingPort)(g), source, r)
 }
 func (g *effectsPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 

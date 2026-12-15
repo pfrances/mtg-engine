@@ -2,11 +2,7 @@ package engine
 
 import (
 	"errors"
-	"fmt"
-	"slices"
 
-	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -33,69 +29,10 @@ func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
 	perm := g.objects.IDs() // the first object that the act makes
-	if err := g.act(func(g *Game) error { return g.playLand(p, id, face) }); err != nil {
+	if err := g.act(func(g *Game) error { return g.activation.playLand((*castingPort)(g), p, id, face) }); err != nil {
 		return 0, err
 	}
 	return perm, nil
-}
-
-func (g *Game) playLand(p PlayerID, id ObjectID, face model.Form) error {
-	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	if !g.turn.HasPriority((*turnPort)(g), p) || !g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) {
-		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrCantPlayLandNow)
-	}
-	if g.players.LandsPlayed(p) > 0 {
-		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrLandAlreadyPlayed)
-	}
-	if !g.isLandFace(id, face) {
-		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
-	}
-	if !slices.Contains(g.landFaces(newCastCtx(p, id)), face) {
-		return fmt.Errorf("playing %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPermissionToPlay)
-	}
-	g.players.PlayedLand(p)
-	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
-	g.turn.RetainPriority((*turnPort)(g))                                                                                                             // 117.3c: playing a land is a special action (116.2a)
-	return nil
-}
-
-// isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.
-func (g *Game) isLandFace(id ObjectID, face model.Form) bool {
-	return slices.Contains(g.formsFrom(id), face) && g.characteristicsIn(id, layers.ObjectState{Zone: g.objects.Object(id).Zone, Form: face, Controller: g.controller(id)}).Types.Has(CardTypeLand)
-}
-
-// landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
-// when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
-func (g *Game) landFaces(cc *castCtx) []model.Form {
-	o := g.objects.Object(cc.id)
-	if o.Gone || o.Ability() != nil {
-		return nil
-	}
-	var faces []model.Form
-	for _, face := range g.formsFrom(cc.id) {
-		if g.castAs(cc, CastWay{Form: face}).Types.Has(CardTypeLand) {
-			faces = append(faces, face)
-		}
-	}
-	if len(faces) == 0 || !g.availableTo(cc.id, cc.p) {
-		return nil // most cards: don't read the rules in force
-	}
-	in := g.rules(cc)
-	return slices.DeleteFunc(faces, func(face model.Form) bool {
-		land := g.objectWith(cc.id, g.castAs(cc, CastWay{Form: face}))
-		land.Form = face
-		c := model.Casting{
-			Player: cc.p, Spell: land, From: o.Zone, Active: g.turn.Active(), Turn: g.turn.Number(), Step: g.turn.Step(), SorceryTiming: g.turn.CanActAtSorcerySpeed((*turnPort)(g), cc.p),
-		}
-		for i := range in.lands {
-			if perm := &in.lands[i]; perm.Mod.From == o.Zone && perm.View.You() == cc.p && !perm.Ref.OfOtherFace(face) && perm.Mod.Lands(perm.View, c) {
-				return false
-			}
-		}
-		return true
-	})
 }
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.

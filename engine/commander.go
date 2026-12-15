@@ -143,20 +143,7 @@ const commanderTax = 2
 // paying its mana cost, with the value announced for X, plus the commander tax.
 func (g *Game) CastCommander(p PlayerID, id ObjectID, choices CastChoices) error {
 	choices = choices.clone()
-	return g.act(func(g *Game) error { return g.castCommander(p, id, choices) })
-}
-
-func (g *Game) castCommander(p PlayerID, id ObjectID, choices CastChoices) error {
-	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("casting commander: %w", err)
-	}
-	if !g.turn.HasPriority((*turnPort)(g), p) {
-		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
-	}
-	if !g.objects.InZone(id, zoneCommand, p) || !g.objects.IsCommander(id) || g.objects.Owner(id) != p { // 903.8: a commander they own
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNotInCommandZone)
-	}
-	return g.castSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
+	return g.act(func(g *Game) error { return g.castRules.castCommander((*castingPort)(g), p, id, choices) })
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).

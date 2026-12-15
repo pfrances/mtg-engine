@@ -270,6 +270,28 @@ func TestRule601_2b_AFormOptionSaysItsFormAndName(t *testing.T) {
 	}
 }
 
+// TestAChoiceMadeAsAnAbilityResolvesIsForThatAbility checks that the choice of the form Bonecrusher Giant is cast in by cascade names the cascade ability resolving,
+// the top of the stack, and not the card cast: [engine.Choice]'s Object is "the spell or ability resolving", as #61 decided when it had a spell cast during
+// a resolution make its choices through the Chooser.
+func TestAChoiceMadeAsAnAbilityResolvesIsForThatAbility(t *testing.T) {
+	t.Parallel()
+
+	var object, resolving engine.ObjectID
+	recording := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCast && len(c.Options) > 0 && c.Options[0].Kind == engine.OptionKindForm {
+			object, resolving = c.Object, lastIn(g.Stack())
+		}
+		return nil
+	}}
+	cascadeFrom(t, recording, nil, "Bonecrusher Giant")
+	if resolving == 0 {
+		t.Fatal("no choice of the form Bonecrusher Giant is cast in, want one")
+	}
+	if object != resolving {
+		t.Errorf("the choice of the form is for object %d, want %d, the cascade ability resolving", object, resolving)
+	}
+}
+
 // TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid checks 601.2b, 601.2h, 118.8, 701.21a: Embrace Oblivion, cast by cascade without paying its mana cost,
 // still has its additional cost paid: the player sacrifices a creature, which they must have, chosen among their own creatures as a sacrifice.
 func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testing.T) {

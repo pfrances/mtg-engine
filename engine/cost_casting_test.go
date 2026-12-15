@@ -267,3 +267,22 @@ func TestRule601_2f_TotalCostEffectCountsX(t *testing.T) {
 		t.Errorf("CastSpell(Walking Ballista, X = 1) with three mana error = %v, want none", err)
 	}
 }
+
+// TestRule118_8_ASpellWithoutAnAdditionalCostIsCastWithNothingNamedForIt checks 118.8, 601.2b: Grizzly Bears has no additional cost, so player 0 naming a creature
+// for one is refused with ErrIllegalPaid, and the creature stays.
+func TestRule118_8_ASpellWithoutAnAdditionalCostIsCastWithNothingNamedForIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
+	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, engine.ColorGreen)
+
+	if err := g.CastSpell(0, bears, engine.CastChoices{Paid: []engine.ObjectID{elves}}); !errors.Is(err, engine.ErrIllegalPaid) {
+		t.Errorf("CastSpell(0, Grizzly Bears, Paid: Llanowar Elves) = %v, want %v", err, engine.ErrIllegalPaid)
+	}
+	if !onBattlefield(g, 0, "Llanowar Elves") {
+		t.Error("Llanowar Elves left the battlefield, want it to stay")
+	}
+}

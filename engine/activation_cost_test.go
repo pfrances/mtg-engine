@@ -223,3 +223,24 @@ func TestRule601_2f_TrainingGroundsReducesTheXOfAnActivationCost(t *testing.T) {
 		t.Errorf("mana left in the pool after activating for X = 5 with {3}{B}{B} = %d, want 0: {3}{B}{B} is paid", got)
 	}
 }
+
+// TestRule609_4b_ChromaticOrreryPaysAnActivationInAnotherPlayersTurn checks 609.4b, 602.2b: player 1's Chromatic Orrery lets player 1 pay the {1}{B}{G} of Necrogen Rotpriest's
+// ability with {R}{R}{C} on player 0's turn: the rule is about its controller, whoever's turn it is, both in the actions offered and as they activate it.
+func TestRule609_4b_ChromaticOrreryPaysAnActivationInAnotherPlayersTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Chromatic Orrery")
+	rotpriest := engine.PutOntoBattlefield(g, 1, necrogenRotpriest)
+	mustPassToPlayer(t, g, 1)
+	for _, c := range []engine.Color{R, R, engine.ColorColorless} {
+		engine.AddMana(g, 1, c)
+	}
+
+	if a := offered(g, 1, rotpriest)[necrogenGivesDeathtouch]; !a.Payable {
+		t.Errorf("Actions(1) to activate Necrogen Rotpriest's ability = %+v, want it payable", a)
+	}
+	if err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+		t.Errorf("ActivateAbility(1, Necrogen Rotpriest) with {R}{R}{C} on player 0's turn returned unexpected error: %v", err)
+	}
+}

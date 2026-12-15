@@ -559,3 +559,38 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 		t.Errorf("len(Hand(0)) after both resolved = %d, want %d", got, want)
 	}
 }
+
+// TestRule602_2_ACardInHandHasNoAbilityToActivate checks 602.2, 113.6: Necrogen Rotpriest in player 0's hand isn't a permanent they control, so its ability can't be activated.
+func TestRule602_2_ACardInHandHasNoAbilityToActivate(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rotpriest := engine.PutInHand(g, 0, necrogenRotpriest)[0]
+	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorBlack, engine.ColorColorless} {
+		engine.AddMana(g, 0, c)
+	}
+
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrNoSuchPermanent) {
+		t.Errorf("ActivateAbility(0, Necrogen Rotpriest in hand) = %v, want %v", err, engine.ErrNoSuchPermanent)
+	}
+}
+
+// TestRule601_2b_AnActivationAnnouncesNoXForACostWithoutOne checks 107.3, 601.2b-c, 602.2b: Necrogen Rotpriest's {1}{B}{G} has no X, so announcing X = 2 is refused,
+// before the targets are: with Grizzly Bears, which has no toxic, as the target, the error is still the X.
+func TestRule601_2b_AnActivationAnnouncesNoXForACostWithoutOne(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	rotpriest := engine.PutOntoBattlefield(g, 0, necrogenRotpriest)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorBlack, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless} {
+		engine.AddMana(g, 0, c)
+	}
+
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("ActivateAbility(0, Necrogen Rotpriest, X = 2) = %v, want %v", err, engine.ErrIllegalX)
+	}
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("ActivateAbility(0, Necrogen Rotpriest, X = 2, Grizzly Bears) = %v, want %v", err, engine.ErrIllegalX)
+	}
+}

@@ -190,10 +190,15 @@ func (activation) activate(g interface {
 	g.RetainPriority()
 }
 
-// activationRulesNow is [activation.activationRules] for a caller that has no walk of the rules in force of its own: it makes the one.
-func (act activation) activationRulesNow(g activationRuleFinding, p PlayerID) activationSet {
+// allowance returns whether player p may activate an ability of a permanent now, as [activationSet.allows] says, for a caller that has no walk of the rules in force
+// of its own: it makes the one, and each question reads the rules it collected (602.5, 605.3).
+func (act activation) allowance(g interface {
+	activationRuleFinding
+	activationLazyReading
+}, p PlayerID) func(ObjectID) bool {
 	var buf [32]rules.Effect
-	return act.activationRules(g, g.RulesEffectsInto(buf[:0]), p)
+	activations := act.activationRules(g, g.RulesEffectsInto(buf[:0]), p)
+	return func(source ObjectID) bool { return activations.allows(g, source) }
 }
 
 // activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
@@ -295,4 +300,5 @@ func (r *activationSet) about(g activationLazyReading, source ObjectID) *rules.L
 }
 
 // payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
+// [Game.Actions] and [activation.activateAbility] both read it, so an activation listed as payable is one the player can pay.
 func (r *activationSet) payable(c Cost) payment { return paying(c, r.spend) }

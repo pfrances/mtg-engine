@@ -113,7 +113,7 @@ func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode cast
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
-	if err = g.checkPaid(p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
+	if err = g.castRules.checkPaid((*castingPort)(g), p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
 		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	total, applied := g.costToCast(cc, cand) // 601.2f, with the modes and targets chosen
@@ -150,8 +150,8 @@ func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost 
 		g.objects.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.phyrexianLife / phyrexianLife, Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
-	spell := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: g.castState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
-	g.recordTargeted(spell)                                                                                                                 // 601.2c
+	spell := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: g.castRules.castState((*castingPort)(g), id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
+	g.recordTargeted(spell)                                                                                                                                              // 601.2c
 	g.costs.payCost((*costsPort)(g), p, spell, cost, choices.X)
 	if cost.SacrificeN.N > 0 {
 		g.costs.sacrificeAsCost((*costsPort)(g), choices.Paid...) // 601.2h

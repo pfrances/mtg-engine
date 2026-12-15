@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
@@ -57,7 +56,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	if len(begin) == 0 {
 		return CastChoices{}, false
 	}
-	choices.Way = g.chooseForm(p, begin, resolving)
+	choices.Way = g.castRules.chooseForm((*castingPort)(g), p, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != choices.Way })
 	for i := range g.layers.Copiable((*layersPort)(g), id, choices.Way.Form).OptionalCosts {
 		with := append(slices.Clone(choices.Optional), i)
@@ -76,7 +75,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 		choices.Modes = modes
 	}
 	choices.Targets = targets
-	if candidates := g.paidCandidates(p, id, choices.Way.Form); len(candidates) > 0 {
+	if candidates := g.castRules.paidCandidates((*castingPort)(g), p, id, choices.Way.Form); len(candidates) > 0 {
 		action := model.ActionSacrifice
 		if g.layers.Copiable((*layersPort)(g), id, choices.Way.Form).Additional.SacrificeN.N == 0 {
 			action = 0
@@ -93,26 +92,6 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 func (g *Game) payableNow(cc *castCtx, cand candidate) bool {
 	total, _ := g.costToCast(cc, cand)
 	return g.costs.checkCost((*costsPort)(g), cc.p, cc.id, g.payable(cc, total, cand), 0, g.mana.manaAvailable((*costsPort)(g), cc.p)) == nil
-}
-
-// chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.
-func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay {
-	var ways []CastWay
-	for _, c := range begin {
-		if !slices.Contains(ways, c.Way) {
-			ways = append(ways, c.Way)
-		}
-	}
-	slices.SortStableFunc(ways, func(a, b CastWay) int { return cmp.Compare(a.Form, b.Form) })
-	if len(ways) == 1 {
-		return ways[0]
-	}
-	options := make([]Option, len(ways))
-	for i, w := range ways {
-		options[i] = Option{Kind: OptionKindForm, Number: i, Form: w.Form, Text: g.layers.Copiable((*layersPort)(g), begin[0].id, w.Form).Name}
-	}
-	chosen := g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
-	return ways[chosen[0].Number]
 }
 
 // PutOnBottom puts the cards on the bottom of their owners' libraries at once, in a random order (401.4), one owner's cards after another's.
