@@ -1,0 +1,62 @@
+package engine
+
+import "mtg-engine/model"
+
+// turnPort is the game as its turn asks it.
+type turnPort Game
+
+func (g *turnPort) Count() PlayerID                { return g.players.Count() }
+func (g *turnPort) InGame(p PlayerID) bool         { return g.players.InGame(p) }
+func (g *turnPort) InGameCount() int               { return g.players.InGameCount() }
+func (g *turnPort) SeatAfter(p PlayerID) PlayerID  { return g.players.SeatAfter(p) }
+func (g *turnPort) NextInGame(p PlayerID) PlayerID { return g.players.NextInGame(p) }
+
+func (g *turnPort) Over() bool      { return g.sba.isOver() }
+func (g *turnPort) Waiting() bool   { return g.waiting != nil }
+func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
+
+func (g *turnPort) Resolving() bool  { return g.resolving }
+func (g *turnPort) ResolveTop()      { (*Game)(g).resolveTop() }
+func (g *turnPort) StackEmpty() bool { return g.objects.StackEmpty() }
+
+func (g *turnPort) BeforePriority() (acted, restart bool) {
+	return g.sba.beforePriority((*stateBasedActionsPort)(g))
+}
+
+func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(p) }
+func (g *turnPort) TurnBegan(p PlayerID, turn int) { g.players.TurnBegan(p, turn) }
+func (g *turnPort) EmptyPools()                    { g.players.EmptyPools() }
+func (g *turnPort) ResetSpellsCast()               { g.castThisTurn.reset() }
+func (g *turnPort) LayersChanged()                 { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *turnPort) StepBegan(s Step, active PlayerID) {
+	g.batch.record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
+}
+
+func (g *turnPort) TurnWouldHaveBegun(p PlayerID) {
+	g.effects.endAt((*effectsPort)(g), turnWouldHaveBegun(p))
+}
+func (g *turnPort) TurnBegins(p PlayerID) { g.effects.endAt((*effectsPort)(g), turnBegins(p)) }
+func (g *turnPort) Cleanup(active PlayerID, turn int) {
+	g.effects.endAt((*effectsPort)(g), cleanupOf(active, turn))
+}
+
+func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }
+func (g *turnPort) PhaseInUnder(p PlayerID)              { g.phasing.phaseInUnder((*phasingPort)(g), p) }
+
+func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
+func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+
+func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration((*combatPort)(g)) }
+func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*combatPort)(g)) }
+func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep((*combatPort)(g)) }
+func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combatPort)(g)) }
+func (g *turnPort) EndCombat()              { g.combat.End() }
+func (g *turnPort) HasAttackers() bool      { return g.combat.HasAttackers() }
+func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
+
+func (g *turnPort) Untap(p PlayerID) { g.permanents.untap((*permanentsPort)(g), p) }
+func (g *turnPort) Draw(p PlayerID)  { g.library.draw((*libraryPort)(g), p) }
+func (g *turnPort) DiscardToHandSize(p PlayerID) {
+	g.library.discardToMaximumHandSize((*libraryPort)(g), p)
+}
+func (g *turnPort) RemoveDamage() { g.objects.RemoveDamage() }
