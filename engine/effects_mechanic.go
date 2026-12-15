@@ -209,7 +209,7 @@ func (ce *continuousEffects) create(g effectCreation, source ObjectID, you Playe
 	if len(objects) == 0 {
 		p = cardtext.Parts{}
 	}
-	// A rule about casting that can't be applied is left out, and the rest created ([Game.checkCasting]); the other broken data of a resolution's effect panics, until #114 has the catalog check it.
+	// A rule about casting that can't be applied is left out, and the rest created ([castRules.checkCasting]); the other broken data of a resolution's effect panics, until #114 has the catalog check it.
 	applied := make([]model.ScopedRulesMod, 0, len(c.Rules))
 	for _, r := range c.Rules {
 		if _, unpreventable := r.Mod.(model.DamageCantBePrevented); unpreventable && r.Scope != nil {

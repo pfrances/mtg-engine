@@ -6,8 +6,6 @@ import (
 	"fmt"
 
 	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/rules"
-	"mtg-engine/model"
 )
 
 // Checks are self-checks a game runs as it is played: each compares what the engine did by a cache, a fast path or once only with what it does the long way or again,
@@ -93,17 +91,6 @@ func (g *Game) replay() {
 		}
 		was, is = wasRest, isRest
 	}
-}
-
-// checkCasting reports whether the rule the source creates as it resolves can be applied, which no catalog could check: one about casting may not be (601.3),
-// and the game leaves it out of the effect, checked or not, and creates the rest; if the game checks cards ([Checks.Cards]), it tells why it can't.
-func (g *Game) checkCasting(source ObjectID, r model.ScopedRulesMod) bool {
-	about := g.castingRulesIn([]rules.Effect{{Mods: []model.ScopedRulesMod{r}}}).castRules() // the rule alone, if it is one about casting; none if it isn't
-	err := about.Check()
-	if err != nil && g.checks.Cards {
-		g.checks.Report(fmt.Errorf("creating rules about casting of %s: %w", g.Name(source), err))
-	}
-	return err == nil
 }
 
 // unanswering has the game wait for every choice.

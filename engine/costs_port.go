@@ -77,10 +77,9 @@ func (g *costsPort) Label(id ObjectID) string     { return g.targeting.label((*t
 func (g *costsPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *costsPort) Choose(c Choice) []Option     { return (*Game)(g).choose(c) }
 func (g *costsPort) Choosable(p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
-	return (*Game)(g).choosable(p, id, c)
+	return g.castRules.choosable((*castingPort)(g), p, id, c)
 }
 
 func (g *costsPort) ActivationAllowance(p PlayerID) func(ObjectID) bool {
-	activations := (*Game)(g).activationRulesNow(p)
-	return activations.allows
+	return g.activation.allowance((*castingPort)(g), p)
 }

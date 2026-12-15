@@ -5,6 +5,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -124,7 +125,8 @@ func TestRule101_2_GrandAbolisherKeepsOpponentsFromActivatingAbilitiesDuringItsC
 }
 
 // TestRule602_5_AProhibitedManaAbilityCantBeActivated checks 602.5, 605.3: Grand Abolisher keeps player 1 from tapping Llanowar Elves for mana during player 0's turn, and the game
-// doesn't tap it for them either (601.2g): with Llanowar Elves and three Islands, they can't pay the {2}{U}{U} of Castle Vantress's scry, which the four sources pay without the rule.
+// doesn't tap it for them either (601.2g): with Llanowar Elves and three Islands, they can't pay the {2}{U}{U} of Castle Vantress's scry, which the four sources pay without the rule,
+// and the actions they are offered list the scry as one they can't pay.
 func TestRule602_5_AProhibitedManaAbilityCantBeActivated(t *testing.T) {
 	t.Parallel()
 
@@ -142,6 +144,16 @@ func TestRule602_5_AProhibitedManaAbilityCantBeActivated(t *testing.T) {
 	}
 	if err := g.ActivateAbility(1, vantress, castleVantressScrying, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("ActivateAbility(1, Castle Vantress) with Llanowar Elves and three Islands to pay {2}{U}{U} error = %v, want %v", err, engine.ErrNotEnoughMana)
+	}
+	actions := g.Actions(1)
+	i := slices.IndexFunc(actions, func(a engine.Action) bool {
+		return a.Kind == engine.ActionKindActivate && a.Object == vantress && a.Ability == castleVantressScrying
+	})
+	if i < 0 {
+		t.Fatal("Actions(1) doesn't list the scry of Castle Vantress, want it listed")
+	}
+	if actions[i].Payable {
+		t.Error("Actions(1) lists the scry of Castle Vantress as payable with Llanowar Elves and three Islands, want it unpayable")
 	}
 }
 

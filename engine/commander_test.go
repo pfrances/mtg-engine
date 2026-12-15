@@ -592,3 +592,15 @@ func TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority(t *testing.T) {
 		t.Errorf("CastCommander(1, Archangel Avacyn) with priority in player 0's turn returned unexpected error: %v", err)
 	}
 }
+
+// TestRule903_8_TheActionsListCastingTheCommanderFromTheCommandZone checks 903.8, 116.1: player 0 is offered to cast Atraxa, Praetors' Voice from their command zone.
+func TestRule903_8_TheActionsListCastingTheCommanderFromTheCommandZone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	commander := g.CommandZone(0)[0]
+
+	if !slices.ContainsFunc(g.Actions(0), func(a engine.Action) bool { return a.Kind == engine.ActionKindCast && a.Object == commander }) {
+		t.Error("Actions(0) doesn't list casting Atraxa from the command zone, want it listed")
+	}
+}

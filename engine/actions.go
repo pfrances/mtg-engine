@@ -81,18 +81,20 @@ func (g *Game) Actions(p PlayerID) []Action {
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	var buf [32]rules.Effect
 	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
-	shared := g.castingRulesIn(effects)    // the rules in force, which the cards share
-	activations := g.activationRules(effects, p)
-	sources := g.mana.manaSourcesWith((*costsPort)(g), p, false, activations.allows) // what each offer counts on to be paid (601.2g)
+	casting := (*castingPort)(g)
+	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
+	activations := g.activation.activationRules(casting, effects, p)
+	allows := func(id ObjectID) bool { return activations.allows(casting, id) }
+	sources := g.mana.manaSourcesWith((*costsPort)(g), p, false, allows) // what each offer counts on to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
-	ids := g.castable(p)
+	ids := g.castRules.castable(casting, p)
 	ctxs := make([]castCtx, len(ids))
 	for i, id := range ids {
 		ctxs[i] = castCtx{p: p, id: id, shared: shared}
 	}
 	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.players.LandsPlayed(p) == 0 {
 		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
-			for _, face := range g.landFaces(&ctxs[i]) {
+			for _, face := range g.castRules.landFaces(casting, &ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
 			}
 		}
@@ -111,24 +113,14 @@ func (g *Game) Actions(p PlayerID) []Action {
 	for _, id := range g.permanentsControlledBy(p) {
 		for i, h := range g.characteristics(id).Abilities {
 			a, ok := h.Def.(*cardtext.ActivatedDef)
-			if !ok || !g.canActivateNow(p, id, a) || !activations.allows(id) {
+			if !ok || !g.activation.canActivateNow(casting, p, id, a) || !activations.allows(casting, id) {
 				continue
 			}
-			cost := activations.cost(id, a, 0)
+			cost := activations.cost(casting, id, a, 0)
 			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.costs.canAfford((*costsPort)(g), p, id, activations.payable(cost), 0, sources)})
 		}
 	}
 	return actions
-}
-
-// castable returns the cards player p might cast from where they are, which [Game.canBegin] then narrows: their hand, their graveyard, the top of their library,
-// their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
-func (g *Game) castable(p PlayerID) []ObjectID {
-	ids := slices.Concat(g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p), g.objects.Exiled())
-	if library := g.objects.Library(p); len(library) > 0 {
-		ids = append(ids, library[len(library)-1])
-	}
-	return ids
 }
 
 // canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as [costs.canAfford] says of the cost they would pay (609.4b):

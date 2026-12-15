@@ -26,7 +26,6 @@ func (g *castingPort) InCommandZone(id ObjectID, p PlayerID) bool {
 }
 func (g *castingPort) IsCommander(id ObjectID) bool { return g.objects.IsCommander(id) }
 func (g *castingPort) Gone(id ObjectID) bool        { return g.objects.Object(id).Gone }
-func (g *castingPort) IsAbility(id ObjectID) bool   { return g.objects.IsAbility(id) }
 func (g *castingPort) LoyaltyActivatedTurn(id ObjectID) int {
 	return g.objects.Object(id).LoyaltyActivatedTurn()
 }
@@ -114,6 +113,9 @@ func (g *castingPort) CastThisTurn() []spellCast { return g.castThisTurn }
 func (g *castingPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {
 	return (*Game)(g).castAs(cc, way)
 }
+
+func (g *castingPort) LandFaces(cc *castCtx) []model.Form { return g.castRules.landFaces(g, cc) }
+func (g *castingPort) FormsFrom(id ObjectID) []model.Form { return g.castRules.formsFrom(g, id) }
 
 func (g *castingPort) CastSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	return (*Game)(g).castSpell(p, id, choices, mode)

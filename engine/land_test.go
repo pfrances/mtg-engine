@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule305_1_PlayingALandPutsItOntoTheBattlefield checks 305.1, 116.2a: in a main phase of their turn, with priority and an empty stack,
@@ -120,5 +121,41 @@ func TestRule305_1_OnlyLandCardsCanBePlayedAsLands(t *testing.T) {
 	}
 	if got := g.Permanents(0); len(got) != 0 {
 		t.Errorf("Permanents(0) = %+v, want empty", got)
+	}
+}
+
+// TestRule400_7_ALandPlayedIsANewObjectAndTheCardInHandIsGone checks 400.7, 305.1: player 0 plays an Island from their hand, and on their next turn asks to play the card in hand
+// it was, an object that ceased to exist as it moved: the game refuses, and the Island stays the one permanent it became.
+func TestRule400_7_ALandPlayedIsANewObjectAndTheCardInHandIsGone(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	inHandBefore := inHand(t, g, 0, "Island")
+	if _, err := g.PlayLand(0, inHandBefore); err != nil {
+		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
+	}
+	before := len(g.Permanents(0))
+	for turn := 2; turn == 2 || g.ActivePlayer() != 0; turn++ {
+		mustPassUntil(t, g, turn, engine.StepPrecombatMain)
+	}
+
+	if _, err := g.PlayLand(0, inHandBefore); err == nil {
+		t.Error("PlayLand(0, the Island that was in hand) on their next turn returned no error, want one: that object ceased to exist")
+	}
+	if got := len(g.Permanents(0)); got != before {
+		t.Errorf("len(Permanents(0)) = %d, want %d", got, before)
+	}
+}
+
+// TestRule712_9_TheBackFaceOfANonmodalDoubleFacedCardIsNotPlayedAsALand checks 712.9, 305.1: Sidequest: Catch a Fish's back face, Cooking Campsite, is a land,
+// but only a modal double-faced card is played as one of its faces: asking to play the back face is refused, as the card isn't a land.
+func TestRule712_9_TheBackFaceOfANonmodalDoubleFacedCardIsNotPlayedAsALand(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutInHand(g, 0, "Sidequest: Catch a Fish")[0]
+
+	if _, err := g.PlayLandAs(0, id, model.FormBackFace); !errors.Is(err, engine.ErrNotALand) {
+		t.Errorf("PlayLandAs(0, Sidequest: Catch a Fish, back face) = %v, want %v", err, engine.ErrNotALand)
 	}
 }

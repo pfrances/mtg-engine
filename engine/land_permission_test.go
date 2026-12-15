@@ -134,3 +134,36 @@ func TestRule305_1_APermissionToPlayLandsReadsWhenTheLandIsPlayed(t *testing.T) 
 		t.Errorf("PlayLand(1, the Mountain on top of the library) returned unexpected error: %v", err)
 	}
 }
+
+// TestRule305_1_ALandIsPlayedFromTheHandOfThePlayerOrTheTopOfTheirLibrary checks 305.1, 400.3, 116.2a: player 0 can't play an Island from player 1's hand ("from their hand"),
+// nor, with Bolas's Citadel, an Island of their library that isn't its top card: the permission is for the top card.
+func TestRule305_1_ALandIsPlayedFromTheHandOfThePlayerOrTheTopOfTheirLibrary(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	theirs := engine.PutInHand(g, 1, "Island")[0]
+	if _, err := g.PlayLand(0, theirs); err == nil {
+		t.Error("PlayLand(0, an Island in player 1's hand) returned no error, want one")
+	}
+	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
+	engine.PutOnTopOfLibrary(g, 0, "Island", "Grizzly Bears")
+	library := g.Library(0)
+	if _, err := g.PlayLand(0, library[len(library)-2]); err == nil {
+		t.Error("PlayLand(0, the Island below the top of their library) with Bolas's Citadel returned no error, want one")
+	}
+}
+
+// TestRule116_2a_AnotherPlayersPermissionToPlayLandsIsTheirs checks 116.2a, 109.5: player 1's Bolas's Citadel lets player 1, not player 0, play lands from the top of their library:
+// player 0 can't play the Island on top of their own library.
+func TestRule116_2a_AnotherPlayersPermissionToPlayLandsIsTheirs(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Bolas's Citadel")
+	engine.PutOnTopOfLibrary(g, 0, "Island")
+	library := g.Library(0)
+
+	if _, err := g.PlayLand(0, library[len(library)-1]); err == nil {
+		t.Error("PlayLand(0, the Island on top of their library) with player 1's Bolas's Citadel returned no error, want one")
+	}
+}
