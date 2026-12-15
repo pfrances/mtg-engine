@@ -102,6 +102,20 @@ type modesReading interface {
 	ChosenModes(id ObjectID) []int
 }
 
+// targetedRecording is what recording each object becoming the target of a spell or ability asks (601.2c, 603.3d).
+type targetedRecording interface {
+	ChosenTargets(id ObjectID) [][]Target
+	BeginSimultaneous()
+	Record(e model.Event)
+	EndSimultaneous()
+}
+
+// choicesSetting is what giving a spell or ability on the stack the modes and targets chosen asks (601.2b-c, 603.3c-d).
+type choicesSetting interface {
+	targetedRecording
+	SetChosen(id ObjectID, modes []int, targets [][]Target)
+}
+
 // castListing is what listing what can be chosen for a card a player would cast asks.
 type castListing interface {
 	targetSighting
@@ -304,6 +318,26 @@ func (targeting) chooseTargets(g choiceAsking, id ObjectID, t TargetOptions, tex
 		targets = append(targets, choosing.TargetOf(o))
 	}
 	return targets
+}
+
+// setChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),
+// recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
+func (tg targeting) setChoices(g choicesSetting, id ObjectID, modes []int, targets [][]Target) {
+	g.SetChosen(id, modes, targets)
+	tg.recordTargeted(g, id)
+}
+
+// recordTargeted records each object the spell or ability on the stack targets becoming its target as an event (601.2c, 603.3d),
+// once for an object chosen for several instances of the word "target".
+func (targeting) recordTargeted(g targetedRecording, id ObjectID) {
+	all := slices.Concat(g.ChosenTargets(id)...)
+	g.BeginSimultaneous()
+	for i, t := range all {
+		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
+			g.Record(model.BecameTarget{Object: t.Object, Of: id})
+		}
+	}
+	g.EndSimultaneous()
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

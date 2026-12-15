@@ -49,6 +49,10 @@ func (g *castRulesPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics 
 	return (*Game)(g).castAs(cc, way)
 }
 
+func (g *castRulesPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
+	return (*Game)(g).characteristicsIn(id, st)
+}
+
 func (g *castRulesPort) CastSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	return (*Game)(g).castSpell(p, id, choices, mode)
 }

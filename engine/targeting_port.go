@@ -36,11 +36,18 @@ func (g *targetingPort) Stack() []ObjectID               { return g.objects.Stac
 func (g *targetingPort) Graveyard(p PlayerID) []ObjectID { return g.objects.Graveyard(p) }
 func (g *targetingPort) Exiled() []ObjectID              { return g.objects.Exiled() }
 
+func (g *targetingPort) BeginSimultaneous()   { g.batch.begin() }
+func (g *targetingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *targetingPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
+
 func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *targetingPort) Name(id ObjectID) string  { return (*Game)(g).Name(id) }
 
 func (g *targetingPort) ChosenTargets(id ObjectID) [][]Target {
 	return g.objects.Object(id).Cast().Targets
+}
+func (g *targetingPort) SetChosen(id ObjectID, modes []int, targets [][]Target) {
+	g.objects.SetChoices(id, modes, targets)
 }
 func (g *targetingPort) ChosenModes(id ObjectID) []int       { return g.objects.Object(id).Cast().Modes }
 func (g *targetingPort) Ability(id ObjectID) objects.OnStack { return g.objects.Object(id).Ability() }
