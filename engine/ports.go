@@ -60,7 +60,7 @@ func (g *replacementPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) 
 }
 
 func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
-	return g.layers.Copiable((*layerInput)(g), id, form).WatchesItself
+	return g.layers.Copiable((*layersPort)(g), id, form).WatchesItself
 }
 
 func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
@@ -68,7 +68,7 @@ func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
 }
 
 func (g *replacementPort) WatchesItself(id ObjectID) bool {
-	return g.layers.Copiable((*layerInput)(g), id, g.objects.Object(id).Form).WatchesItself
+	return g.layers.Copiable((*layersPort)(g), id, g.objects.Object(id).Form).WatchesItself
 }
 
 func (g *replacementPort) Characteristics(id ObjectID) layers.Characteristics {
@@ -403,22 +403,22 @@ func (g *settlingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 func (g *settlingPort) Changed()     { g.layers.Changed() }
 func (g *settlingPort) BatchCloses() { g.effects.endAt((*effectsPort)(g), batchCloses()) }
 
-func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layerInput)(g)).Control }
+func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layersPort)(g)).Control }
 func (g *settlingPort) RecomputeControl(what string) {
-	g.layers.RecomputeControl((*layerInput)(g), what)
+	g.layers.RecomputeControl((*layersPort)(g), what)
 }
 
 func (g *settlingPort) BattlefieldLayers() []layers.Row {
-	return g.layers.BattlefieldLayers((*layerInput)(g))
+	return g.layers.BattlefieldLayers((*layersPort)(g))
 }
 
 func (g *settlingPort) GivenWhilePhasedOut(id ObjectID) (PlayerID, bool) {
-	return g.layers.GivenWhilePhasedOut((*layerInput)(g), id)
+	return g.layers.GivenWhilePhasedOut((*layersPort)(g), id)
 }
 
 func (g *settlingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *settlingPort) PhasedOutController(id ObjectID) PlayerID {
-	return g.layers.PhasedOutController((*layerInput)(g), id)
+	return g.layers.PhasedOutController((*layersPort)(g), id)
 }
 
 func (g *settlingPort) IsPermanent(id ObjectID) bool       { return g.objects.Permanent(id) != nil }
@@ -448,27 +448,27 @@ func (g *settlingPort) ExilePhasedOut(id ObjectID) {
 	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}, OfPhasedOut: true})
 }
 
-// layerInput is the game as its layers ask it.
-type layerInput Game
+// layersPort is the game as its layers ask it.
+type layersPort Game
 
-func (g *layerInput) Battlefield() []ObjectID           { return g.objects.Battlefield() }
-func (g *layerInput) PhasedOut() []ObjectID             { return g.objects.PhasedOut() }
-func (g *layerInput) Object(id ObjectID) *layers.Object { return &g.objects.Object(id).Object }
-func (g *layerInput) Owner(id ObjectID) PlayerID        { return g.objects.Owner(id) }
-func (g *layerInput) EffectCount() int                  { return g.effects.count() }
-func (g *layerInput) Effect(i int) *layers.Effect       { return g.effects.layered(i) }
-func (g *layerInput) InGame(p PlayerID) bool            { return g.players.InGame(p) }
-func (g *layerInput) Checks() (int, func(err error))    { return g.checks.RecomputeEvery, g.checks.Report }
+func (g *layersPort) Battlefield() []ObjectID           { return g.objects.Battlefield() }
+func (g *layersPort) PhasedOut() []ObjectID             { return g.objects.PhasedOut() }
+func (g *layersPort) Object(id ObjectID) *layers.Object { return &g.objects.Object(id).Object }
+func (g *layersPort) Owner(id ObjectID) PlayerID        { return g.objects.Owner(id) }
+func (g *layersPort) EffectCount() int                  { return g.effects.count() }
+func (g *layersPort) Effect(i int) *layers.Effect       { return g.effects.layered(i) }
+func (g *layersPort) InGame(p PlayerID) bool            { return g.players.InGame(p) }
+func (g *layersPort) Checks() (int, func(err error))    { return g.checks.RecomputeEvery, g.checks.Report }
 
-func (g *layerInput) ObjectIn(id ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object {
+func (g *layersPort) ObjectIn(id ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object {
 	return g.objects.ObjectIn(id, c, st)
 }
 
-func (g *layerInput) Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *layers.Characteristics, st layers.ObjectState) bool {
+func (g *layersPort) Indicates(filter func(v model.View, o model.Object) bool, v model.View, id ObjectID, c *layers.Characteristics, st layers.ObjectState) bool {
 	return g.objects.Indicates(filter, v, id, c, st)
 }
 
-func (g *layerInput) View(v model.View, source ObjectID, you PlayerID, table []layers.Row) model.View {
+func (g *layersPort) View(v model.View, source ObjectID, you PlayerID, table []layers.Row) model.View {
 	return (*Game)(g).viewOfTable(v, source, you, table)
 }
 
@@ -494,7 +494,7 @@ func (g *effectsPort) BeginSimultaneous() { g.batch.begin() }
 func (g *effectsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *effectsPort) BattlefieldLayers() []layers.Row {
-	return g.layers.BattlefieldLayers((*layerInput)(g))
+	return g.layers.BattlefieldLayers((*layersPort)(g))
 }
 
 func (g *effectsPort) ViewOfTable(source ObjectID, you PlayerID, table []layers.Row) model.View {
@@ -595,10 +595,10 @@ func (g *triggersPort) LastKnown(id ObjectID) *layers.Characteristics {
 	return g.objects.Object(id).LastKnown
 }
 
-func (g *triggersPort) Table() []layers.Row { return g.layers.Table((*layerInput)(g), nil) }
+func (g *triggersPort) Table() []layers.Row { return g.layers.Table((*layersPort)(g), nil) }
 func (g *triggersPort) IDs() ObjectID       { return g.objects.IDs() }
 func (g *triggersPort) GrantedTriggers() model.EventKinds {
-	return g.layers.Summary((*layerInput)(g)).GrantedTriggers
+	return g.layers.Summary((*layersPort)(g)).GrantedTriggers
 }
 func (g *triggersPort) Count() PlayerID { return g.players.Count() }
 func (g *triggersPort) Listed(z model.Zone, owner PlayerID) []ObjectID {
@@ -878,25 +878,25 @@ func (g *zoneChangesPort) HasKeyword(id ObjectID, k Keyword) bool {
 	return (*Game)(g).hasKeyword(id, k)
 }
 func (g *zoneChangesPort) PhasedOutController(id ObjectID) PlayerID {
-	return g.layers.PhasedOutController((*layerInput)(g), id)
+	return g.layers.PhasedOutController((*layersPort)(g), id)
 }
 func (g *zoneChangesPort) ControllerIn(id ObjectID, z model.Zone, controller PlayerID) PlayerID {
-	return g.layers.ControllerIn((*layerInput)(g), id, z, controller)
+	return g.layers.ControllerIn((*layersPort)(g), id, z, controller)
 }
 func (g *zoneChangesPort) FaceUp(id ObjectID) *cardtext.Face {
-	return g.layers.FaceUp((*layerInput)(g), id)
+	return g.layers.FaceUp((*layersPort)(g), id)
 }
 func (g *zoneChangesPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
 	return (*Game)(g).copiedFace(as)
 }
 func (g *zoneChangesPort) Alone(id ObjectID, st layers.ObjectState) bool {
-	return g.layers.Alone((*layerInput)(g), id, st)
+	return g.layers.Alone((*layersPort)(g), id, st)
 }
 func (g *zoneChangesPort) Table(others []ObjectID) []layers.Row {
-	return g.layers.Table((*layerInput)(g), others)
+	return g.layers.Table((*layersPort)(g), others)
 }
 func (g *zoneChangesPort) TableIn(id ObjectID, st layers.ObjectState) []layers.Row {
-	return g.layers.TableIn((*layerInput)(g), id, st)
+	return g.layers.TableIn((*layersPort)(g), id, st)
 }
 
 func (g *zoneChangesPort) Recomputes() bool { return (*Game)(g).recomputes(&g.sampled.together) }
@@ -992,7 +992,7 @@ func (g *stateBasedActionsPort) ControlledBy(p PlayerID) []ObjectID {
 }
 
 func (g *stateBasedActionsPort) PhasedOutController(id ObjectID) PlayerID {
-	return g.layers.PhasedOutController((*layerInput)(g), id)
+	return g.layers.PhasedOutController((*layersPort)(g), id)
 }
 
 func (g *stateBasedActionsPort) CountersOn(id ObjectID) model.Counters {
@@ -1161,7 +1161,7 @@ func (g *castingPort) SetX(id ObjectID, x int)              { g.objects.SetX(id,
 func (g *castingPort) SetPaid(id ObjectID, paid []ObjectID) { g.objects.SetPaid(id, paid) }
 
 func (g *castingPort) Copiable(id ObjectID, form model.Form) *cardtext.Face {
-	return g.layers.Copiable((*layerInput)(g), id, form)
+	return g.layers.Copiable((*layersPort)(g), id, form)
 }
 
 func (g *castingPort) Characteristics(id ObjectID) layers.Characteristics {

@@ -231,7 +231,7 @@ func (g *Game) castAs(cc *castCtx, way CastWay) layers.Characteristics {
 // and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Game.putOnStack]).
 func (g *Game) castState(id ObjectID, p PlayerID, way CastWay) layers.ObjectState {
 	st := layers.ObjectState{Zone: zoneStack, Form: way.Form, Controller: p}
-	def := g.layers.Copiable((*layerInput)(g), id, way.Form)
+	def := g.layers.Copiable((*layersPort)(g), id, way.Form)
 	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
 	// (the check of [model.OracleCard]); lifting that limit must make the way name the cost by more than its kind.
 	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Kind() == way.AlternativeCost }); way.AlternativeCost != 0 && i >= 0 {
@@ -263,7 +263,7 @@ func (g *Game) castingRulesFor(cc *castCtx) *castingRules {
 	in.game = g.viewValue(0, p)
 	addHeldRules(&in, &in.game, rules.Ref{Origin: rules.OriginRules}, &gameRules)
 	addOwn := func(form model.Form) {
-		own := &g.layers.Copiable((*layerInput)(g), id, form).Own
+		own := &g.layers.Copiable((*layersPort)(g), id, form).Own
 		if holdsRules(own) { // a view is built only for a card that holds some
 			addHeldRules(&in, g.view(id, p), rules.Ref{Origin: rules.OriginOwn, Source: id, Form: form}, own) // its "you" is who would cast it (109.5)
 		}
@@ -382,7 +382,7 @@ func (g *Game) castCandidates(cc *castCtx) []candidate {
 				continue // 712.8c
 			}
 			for _, way := range g.waysThrough(id, form, perm.Mod) {
-				for _, opt := range subsets(len(g.layers.Copiable((*layerInput)(g), id, form).OptionalCosts)) {
+				for _, opt := range subsets(len(g.layers.Copiable((*layersPort)(g), id, form).OptionalCosts)) {
 					cands = append(cands, candidate{Way: way.CastWay, Via: Permission{perm.Ref}, Optional: opt, id: id, perm: perm, alt: way.alt})
 				}
 			}
@@ -458,7 +458,7 @@ type costedWay struct {
 // each face of a modal double-faced card with warp is cast for its own warp cost.
 func (g *Game) waysThrough(id ObjectID, form model.Form, perm model.CastPermission) []costedWay {
 	var ways []costedWay
-	for _, alt := range g.layers.Copiable((*layerInput)(g), id, form).CostsThrough(perm) {
+	for _, alt := range g.layers.Copiable((*layersPort)(g), id, form).CostsThrough(perm) {
 		ways = append(ways, costedWay{CastWay{From: perm.From, AlternativeCost: alt.Kind(), Form: form}, alt})
 	}
 	return ways
@@ -639,7 +639,7 @@ func (g *Game) checkStages(cc *castCtx, cand candidate, c model.Casting, s spell
 	switch {
 	case !g.permits(cand.perm, c) || !s.allows(k.limit):
 		return k, refused(CastStagePermission, ErrNoPermission)
-	case !cc.mode.duringResolution && !timing(c, asThoughFlash(cc.p, cand, g.layers.Copiable((*layerInput)(g), cand.id, cand.Way.Form), c, in.flash)):
+	case !cc.mode.duringResolution && !timing(c, asThoughFlash(cc.p, cand, g.layers.Copiable((*layersPort)(g), cand.id, cand.Way.Form), c, in.flash)):
 		return k, refused(CastStageTiming, ErrCantCastNow)
 	case cand.x > 0 && xIsZero(cand, c):
 		return k, refused(CastStageCost, ErrIllegalX) // 107.3b
@@ -772,7 +772,7 @@ func (g *Game) propose(cc *castCtx, choices CastChoices) (candidate, CastChoices
 func (g *Game) costToCast(cc *castCtx, cand candidate) (Cost, appliedEffects) {
 	id := cand.id
 	c := g.casting(cc, cand)
-	def := g.layers.Copiable((*layerInput)(g), id, cand.Way.Form)
+	def := g.layers.Copiable((*layersPort)(g), id, cand.Way.Form)
 	v := g.view(id, cc.p)
 	base := cand.alt.Cost(c.Spell) // 118.9: the mana cost, or the alternative cost
 	if def.Cast != nil {

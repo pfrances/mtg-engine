@@ -17,7 +17,7 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 	giant := g.objects.Battlefield()[1]
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
 	fireWhip := PutOntoBattlefield(g, 1, "Fire Whip")
-	table := slices.Clone(g.layers.BattlefieldLayers((*layerInput)(g)))
+	table := slices.Clone(g.layers.BattlefieldLayers((*layersPort)(g)))
 	i := slices.IndexFunc(table, func(r layers.Row) bool { return r.ID == fireWhip })
 	table[i].State.Controller = 0 // as a control effect of an earlier layer made it
 	v := g.view(fireWhip, 1)

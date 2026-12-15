@@ -361,7 +361,7 @@ func commanderAndPaidCalls(code castActivationCode, g *Game) []castCall {
 	closeEnc := PutInHand(g, p, "Close Encounter")[0]
 	warped := exileCard(g, PutInHand(g, p, "Nova Hellkite")[0])
 	g.objects.MarkWarped(warped)
-	chooseFilter := g.layers.Copiable((*layerInput)(g), closeEnc, model.FormNormal).Additional.Choose
+	chooseFilter := g.layers.Copiable((*layersPort)(g), closeEnc, model.FormNormal).Additional.Choose
 
 	return []castCall{
 		{name: "castCommander_errors", do: func(c *Game) any {

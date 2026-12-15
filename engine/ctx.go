@@ -89,8 +89,8 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		return false
 	}
 	if a == nil {
-		c := v.g.characteristicsIn(attachment, v.g.layers.OwnState((*layerInput)(v.g), attachment))
-		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layerInput)(v.g), attachment), Characteristics: &c}
+		c := v.g.characteristicsIn(attachment, v.g.layers.OwnState((*layersPort)(v.g), attachment))
+		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layersPort)(v.g), attachment), Characteristics: &c}
 	}
 	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table}
 	return v.g.attachment.canBeAttachedAs((*attachmentView)(as), a.Characteristics, on.Characteristics.Types, to)

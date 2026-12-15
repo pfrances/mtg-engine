@@ -15,7 +15,7 @@ var ErrIllegalPaid = errors.New("illegal object for the additional cost")
 // paidCandidates returns what player p may name for the additional cost of the card, in the form it is cast in: the permanents they control that match what they must sacrifice,
 // or the permanents and cards in exile that match what they must choose; none for a card without either (118.8).
 func (g *Game) paidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {
-	c := g.layers.Copiable((*layerInput)(g), id, form).Additional
+	c := g.layers.Copiable((*layersPort)(g), id, form).Additional
 	if c.SacrificeN.N > 0 {
 		return g.costs.sacrificeCandidates((*costsPort)(g), p, id, c)
 	}
@@ -42,7 +42,7 @@ func (g *Game) choosable(p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
 
 // checkPaid returns why what player p names for the additional cost of the card isn't legal, if it isn't.
 func (g *Game) checkPaid(p PlayerID, id ObjectID, form model.Form, paid []ObjectID) error {
-	c := g.layers.Copiable((*layerInput)(g), id, form).Additional
+	c := g.layers.Copiable((*layersPort)(g), id, form).Additional
 	if c.SacrificeN.N == 0 && c.Choose == nil {
 		if len(paid) != 0 {
 			return ErrIllegalPaid

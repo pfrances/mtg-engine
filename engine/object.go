@@ -44,16 +44,16 @@ func (g *Game) Controller(id ObjectID) (p PlayerID, ok bool) {
 
 // characteristics returns the object's characteristics, the only way the engine reads them ([layers.Layers.Characteristics]).
 func (g *Game) characteristics(id ObjectID) layers.Characteristics {
-	return g.layers.Characteristics((*layerInput)(g), id)
+	return g.layers.Characteristics((*layersPort)(g), id)
 }
 
 // characteristicsIn returns the characteristics the object has in the state, or would have ([layers.Layers.CharacteristicsIn]).
 func (g *Game) characteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
-	return g.layers.CharacteristicsIn((*layerInput)(g), id, st)
+	return g.layers.CharacteristicsIn((*layersPort)(g), id, st)
 }
 
 // controller returns the player who controls the object (108.4), the only way the engine reads it ([layers.Layers.Controller]).
-func (g *Game) controller(id ObjectID) PlayerID { return g.layers.Controller((*layerInput)(g), id) }
+func (g *Game) controller(id ObjectID) PlayerID { return g.layers.Controller((*layersPort)(g), id) }
 
 // IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
 // The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
@@ -63,7 +63,7 @@ func (g *Game) IsGoaded(id ObjectID) bool {
 
 // hasKeyword reports whether the object has the keyword ability (702).
 func (g *Game) hasKeyword(id ObjectID, k Keyword) bool {
-	return g.layers.HasKeyword((*layerInput)(g), id, k)
+	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
 
 // totalToxic returns the total toxic value of the object (702.164b).

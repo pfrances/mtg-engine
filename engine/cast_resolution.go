@@ -59,7 +59,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	}
 	choices.Way = g.chooseForm(p, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != choices.Way })
-	for i := range g.layers.Copiable((*layerInput)(g), id, choices.Way.Form).OptionalCosts {
+	for i := range g.layers.Copiable((*layersPort)(g), id, choices.Way.Form).OptionalCosts {
 		with := append(slices.Clone(choices.Optional), i)
 		if j := slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, with) }); j >= 0 && g.payableNow(cc, begin[j]) &&
 			len(g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []Option{{Kind: OptionKindDo, Number: i}}, Most: 1})) > 0 {
@@ -78,7 +78,7 @@ func (g *Game) chooseCasting(cc *castCtx, begin []candidate, resolving ObjectID)
 	choices.Targets = targets
 	if candidates := g.paidCandidates(p, id, choices.Way.Form); len(candidates) > 0 {
 		action := model.ActionSacrifice
-		if g.layers.Copiable((*layerInput)(g), id, choices.Way.Form).Additional.SacrificeN.N == 0 {
+		if g.layers.Copiable((*layersPort)(g), id, choices.Way.Form).Additional.SacrificeN.N == 0 {
 			action = 0
 		}
 		for _, o := range g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: choosing.ObjectOptions(candidates), Least: 1, Most: 1}) {
@@ -109,7 +109,7 @@ func (g *Game) chooseForm(p PlayerID, begin []candidate, resolving ObjectID) Cas
 	}
 	options := make([]Option, len(ways))
 	for i, w := range ways {
-		options[i] = Option{Kind: OptionKindForm, Number: i, Form: w.Form, Text: g.layers.Copiable((*layerInput)(g), begin[0].id, w.Form).Name}
+		options[i] = Option{Kind: OptionKindForm, Number: i, Form: w.Form, Text: g.layers.Copiable((*layersPort)(g), begin[0].id, w.Form).Name}
 	}
 	chosen := g.choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]
