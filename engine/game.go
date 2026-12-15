@@ -33,6 +33,8 @@ var ErrUnknownPlayer = errors.New("no such player")
 type Game struct {
 	// spellCasting keeps the spells cast this turn.
 	spellCasting
+	// stackResolving keeps whether a spell or ability is resolving.
+	stackResolving
 
 	format  Format
 	players players.Players
@@ -82,8 +84,6 @@ type Game struct {
 	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
-	// resolving reports whether a spell or ability is resolving.
-	resolving bool
 }
 
 // Config describes how a game is played.
