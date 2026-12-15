@@ -45,7 +45,7 @@ jobs:
             ~/go/pkg/mod
           key: ${{ steps.go-cache-key.outputs.prefix }}${{ steps.go-cache-key.outputs.day }}
           restore-keys: ${{ github.event_name == 'pull_request' && steps.go-cache-key.outputs.prefix || '' }}
-      - run: go test -race -timeout 20m ./...
+      - run: go test -race ./...
       # Only main's entries are restored by every PR: a PR's entry is restored by that PR alone.
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
