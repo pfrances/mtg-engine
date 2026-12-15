@@ -80,27 +80,6 @@ func (g *Game) colorsOf(id ObjectID) model.Colors {
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }
 
-// hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
-// It is put into its owner's graveyard, not destroyed (701.8b).
-func (g *Game) hasZeroToughness(id ObjectID) bool {
-	c := g.characteristics(id)
-	return c.Types.Has(CardTypeCreature) && c.Toughness <= 0
-}
-
-// hasZeroLoyalty reports whether the object is a planeswalker with loyalty 0 (704.5i): its loyalty is the number of loyalty counters on it (306.5c).
-// It is put into its owner's graveyard, not destroyed (701.8b).
-func (g *Game) hasZeroLoyalty(id ObjectID) bool {
-	return g.characteristics(id).Types.Has(CardTypePlaneswalker) && g.objects.Object(id).Counters.Of(CounterKindLoyalty) <= 0
-}
-
-// isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
-// one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
-func (g *Game) isLethallyDamaged(id ObjectID) bool {
-	c := g.characteristics(id)
-	o := g.objects.Object(id)
-	return c.Types.Has(CardTypeCreature) && g.permanents.canBeDestroyed((*permanentsPort)(g), id) && (o.Damage() >= c.Toughness || o.Deathtouched())
-}
-
 // permanentControlledBy returns the permanent with the ID if player p controls it, or nil.
 func (g *Game) permanentControlledBy(p PlayerID, id ObjectID) *objects.Object {
 	if perm := g.objects.Permanent(id); perm != nil && g.controller(id) == p {

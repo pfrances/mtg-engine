@@ -228,7 +228,7 @@ func ExilePermanent(g *Game, id ObjectID) {
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
 func PerformStateBasedActions(g *Game) {
 	_ = g.act(func(g *Game) error { // it fails only while the game waits for a choice
-		g.performStateBasedActions()
+		g.sba.perform((*stateBasedActionsPort)(g))
 		return nil
 	})
 }

@@ -30,19 +30,12 @@ var ErrLeftGame = errors.New("player has left the game")
 // ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
 var ErrUnknownPlayer = errors.New("no such player")
 
-// poisonToLose is the number of poison counters that makes a player lose (704.5c).
-const poisonToLose = 10
-
-// commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
-const commanderDamageToLose = 21
-
 type Game struct {
-	// stateBasedActions keeps whether the game is over and who won it.
-	stateBasedActions
-
 	format  Format
 	players players.Players
 	turn    turn.Turn
+	// sba are the state-based actions, the players leaving and whether the game is over and who won it.
+	sba     stateBasedActions
 	objects objects.Table
 	// batch is what happens at once (603.2), and settling what settles as it closes.
 	batch    eventBatch
@@ -304,12 +297,7 @@ func (g *Game) Life(p PlayerID) int {
 func (g *Game) HasLost(p PlayerID) bool { return g.players.HasLeft(p) }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
-func (g *Game) Winner() (p PlayerID, ok bool) {
-	if !g.over || g.winner < 0 {
-		return 0, false
-	}
-	return g.winner, true
-}
+func (g *Game) Winner() (p PlayerID, ok bool) { return g.sba.won() }
 
 // PassPriority passes priority to the next player in turn order (117.3d).
 // It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
@@ -326,7 +314,7 @@ func (g *Game) checkInGame(p PlayerID) error {
 	if !g.players.IsPlayer(p) {
 		return ErrUnknownPlayer
 	}
-	if g.over {
+	if g.sba.isOver() {
 		return ErrGameOver
 	}
 	if !g.players.InGame(p) {

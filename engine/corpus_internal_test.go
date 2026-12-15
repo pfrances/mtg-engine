@@ -63,7 +63,7 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 		t.Fatalf("CastSpell(Shieldmate's Blessing) returned unexpected error: %v", err)
 	}
 	told()
-	for turn := 1; g.turn.Number() <= 3 && !g.over; {
+	for turn := 1; g.turn.Number() <= 3 && !g.sba.isOver(); {
 		if g.turn.Number() != turn {
 			turn = g.turn.Number()
 			if turn == 2 {
@@ -361,7 +361,7 @@ func mustCorpus(t *testing.T) []state {
 	over := mustFingerprintedGame(t)
 	SetLife(over, 0, 0)
 	over.PassPriority()
-	if !over.over {
+	if !over.sba.isOver() {
 		t.Fatal("the game goes on in the state built over")
 	}
 	add("the game over", over)

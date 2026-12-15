@@ -673,7 +673,7 @@ func costsDetailCalls(code costsManaCode, g *Game) []costCall {
 			blocked := code.mayPayLife(c, p, 1, bears1)
 			// Player q loses via 10 poison counters while keeping positive life, so InGame(q) rejects the payment (800.4f).
 			c.players.AddCounters(q, CounterKindPoison, 10)
-			c.beforePriority()
+			c.sba.beforePriority((*stateBasedActionsPort)(c))
 			leftPlayer := code.mayPayLife(c, q, 2, bears1)
 			return []any{neg, zero, tooMuch, declined, accepted, exact, blocked, leftPlayer, c.Life(p), c.Life(q)}
 		}},

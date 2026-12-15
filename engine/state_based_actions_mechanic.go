@@ -160,10 +160,39 @@ type priorityPerforming interface {
 	PutTriggersOnStack(order []PlayerID) bool // those waiting, in the given player order (603.3)
 }
 
+// poisonToLose is the number of poison counters that makes a player lose (704.5c).
+const poisonToLose = 10
+
+// commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
+const commanderDamageToLose = 21
+
+// sbaWriter is what the state-based actions write their state in, for the game's fingerprint.
+type sbaWriter interface {
+	Flag(v bool)
+	Num(n int)
+}
+
 // stateBasedActions are the state-based actions, the players leaving the game and how the game ends.
 type stateBasedActions struct {
 	over   bool
 	winner PlayerID // meaningful only once over; -1 for a draw
+}
+
+// fingerprint writes whether the game is over and who won it.
+func (s *stateBasedActions) fingerprint(w sbaWriter) {
+	w.Flag(s.over)
+	w.Num(int(s.winner))
+}
+
+// isOver reports whether the game has ended (104.1).
+func (s *stateBasedActions) isOver() bool { return s.over }
+
+// won reports the player who won; ok is false while the game goes on and when it ended in a draw.
+func (s *stateBasedActions) won() (p PlayerID, ok bool) {
+	if !s.over || s.winner < 0 {
+		return 0, false
+	}
+	return s.winner, true
 }
 
 // beforePriority does what the game does each time a player would receive priority (117.5):
@@ -396,4 +425,10 @@ func (s *stateBasedActions) endIfDecided(g standing) bool {
 		}
 	}
 	return s.over
+}
+
+// legends is a group of legendary permanents that one player controls and that have the same name (704.5j).
+type legends struct {
+	controller PlayerID
+	ids        []ObjectID
 }

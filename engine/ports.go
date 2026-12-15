@@ -145,7 +145,7 @@ func (g *turnPort) InGameCount() int               { return g.players.InGameCoun
 func (g *turnPort) SeatAfter(p PlayerID) PlayerID  { return g.players.SeatAfter(p) }
 func (g *turnPort) NextInGame(p PlayerID) PlayerID { return g.players.NextInGame(p) }
 
-func (g *turnPort) Over() bool      { return g.over }
+func (g *turnPort) Over() bool      { return g.sba.isOver() }
 func (g *turnPort) Waiting() bool   { return g.waiting != nil }
 func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
 
@@ -153,7 +153,9 @@ func (g *turnPort) Resolving() bool  { return g.resolving }
 func (g *turnPort) ResolveTop()      { (*Game)(g).resolveTop() }
 func (g *turnPort) StackEmpty() bool { return g.objects.StackEmpty() }
 
-func (g *turnPort) BeforePriority() (acted, restart bool) { return (*Game)(g).beforePriority() }
+func (g *turnPort) BeforePriority() (acted, restart bool) {
+	return g.sba.beforePriority((*stateBasedActionsPort)(g))
+}
 
 func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(p) }
 func (g *turnPort) TurnBegan(p PlayerID, turn int) { g.players.TurnBegan(p, turn) }
@@ -223,7 +225,7 @@ func (g *combatPort) GivePriority(p PlayerID) { g.turn.GivePriority((*turnPort)(
 func (g *combatPort) Count() PlayerID        { return g.players.Count() }
 func (g *combatPort) InGame(p PlayerID) bool { return g.players.InGame(p) }
 
-func (g *combatPort) Over() bool                   { return g.over }
+func (g *combatPort) Over() bool                   { return g.sba.isOver() }
 func (g *combatPort) Waiting() bool                { return g.waiting != nil }
 func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 
