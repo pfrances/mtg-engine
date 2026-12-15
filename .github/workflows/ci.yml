@@ -14,7 +14,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # the step below keys the cache on the code too, so it follows each change
-      - uses: actions/cache@v6
+      - id: go-cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cache/go-build
@@ -28,3 +29,11 @@ jobs:
           version: v2.15.0
       - run: golangci-lint fmt --diff
       - run: go test -race -timeout 20m ./...
+      # Only main's entries are restored by every PR: a PR's entry is restored by that PR alone.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
