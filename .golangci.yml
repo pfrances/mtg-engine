@@ -74,6 +74,7 @@ linters:
     - govet # reports suspicious constructs, such as Printf calls whose arguments do not align with the format string
     - iface # checks the incorrect use of interfaces, helping developers avoid interface pollution
     - ineffassign # detects when assignments to existing variables are not used
+    - interfacebloat # checks the number of methods inside an interface
     - intrange # finds places where for loops could make use of an integer range
     - iotamixing # checks if iotas are being used in const blocks with other non-iota declarations
     - loggercheck # checks key value pairs for common logger libraries (kitlog,klog,logr,zap)
@@ -124,7 +125,6 @@ linters:
     #- godox # detects usage of FIXME, TODO and other keywords inside comments
     #- goheader # checks is file header matches to pattern
     #- inamedparam # [great idea, but too strict, need to ignore a lot of cases by default] reports interfaces with unnamed method parameters
-    #- interfacebloat # checks the number of methods inside an interface
     #- ireturn # accept interfaces, return concrete types
     #- noinlineerr # disallows inline error handling `if err := ...; err != nil {`
     #- prealloc # [premature optimization, but can be used in some cases] finds slice declarations that could potentially be preallocated
@@ -440,6 +440,12 @@ linters:
         - fieldalignment # too strict
         - shadow # too noisy: flags every `err :=` re-declaration in this codebase
 
+    interfacebloat:
+      # The maximum number of entries, a method or an embedded interface, inside an interface:
+      # docs/engine.md bounds an interface a mechanic declares to 9.
+      # Default: 10
+      max: 9
+
     nakedret:
       # Make an issue if func has more lines of code than this setting, and it has naked returns.
       # Default: 30
@@ -549,6 +555,11 @@ linters:
           - goconst
           - gosec
           - noctx
+      # The bound of interfacebloat is the one docs/engine.md sets on the interfaces a mechanic declares;
+      # only model's View and Ctx, the API cards are written against and no mechanic's, are exempt.
+      - path: '^model/view\.go$'
+        source: '^type (View|Ctx) interface \{'
+        linters: [interfacebloat]
       # Functional-options constructors intentionally return an unexported option type.
       - text: 'unexported-return'
         linters: [revive]
