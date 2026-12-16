@@ -11,15 +11,18 @@ import (
 )
 
 // The titles of the faults of testdata/failures.json, recorded from `go test -json` on a test whose seeds fail as simulated games can:
-// seeds 3 and 7 panic on the same line but for the object and the powers, 5 diverges, 9 is unfinished, 12 stops on a fatal error of its setup, and 13 is unfinished and diverges.
+// seeds 3 and 7 panic on the same line but for the object and the powers, 5 diverges, 9 has an attack refused, 12 stops on a fatal error of its setup, and 13 has an attack refused and diverges.
 const (
-	panicTitle      = "Simulated game: panic: playing the game alone: the cached characteristics of object N (Serra Angel) are {power:N}, want {power:N}"
-	divergedTitle   = "Simulated game: diverged: the game with clones played ahead came to another game than alone on turn N"
-	unfinishedTitle = "Simulated game: unfinished: N players are still in the game alone on turn N, want it to have come to an end"
-	setupTitle      = `Simulated game: failure: NewGame() returned unexpected error: card "Black Lotus" not in catalog`
+	panicTitle    = "Simulated game: panic: playing the game alone: the cached characteristics of object N (Serra Angel) are {power:N}, want {power:N}"
+	divergedTitle = "Simulated game: diverged: the game with clones played ahead came to another game than alone on turn N"
+	attackTitle   = "Simulated game: refused-attack: declarations of attackers refused = N alone and N with clones, want none, the first refusal being declaring attackers: t..."
+	setupTitle    = `Simulated game: failure: NewGame() returned unexpected error: card "Black Lotus" not in catalog`
 )
 
-const runURL = "https://github.com/pfrances/mtg-engine/actions/runs/123"
+var testRun = workflowRun{ //nolint:gochecknoglobals // a read-only fixture
+	url:    "https://github.com/pfrances/mtg-engine/actions/runs/123",
+	commit: "e0b20a7f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f",
+}
 
 // seedTitle is a fault as the tests compare it: the seed of its game and the title of its issue.
 type seedTitle struct {
@@ -40,9 +43,9 @@ func TestReadFailures(t *testing.T) {
 		{3, panicTitle},
 		{5, divergedTitle},
 		{7, panicTitle},
-		{9, unfinishedTitle},
+		{9, attackTitle},
 		{12, setupTitle},
-		{13, unfinishedTitle},
+		{13, attackTitle},
 		{13, divergedTitle},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -96,12 +99,56 @@ func TestReadFailuresOfAPanicOutOfAGame(t *testing.T) {
 	}
 }
 
+// TestPlanOfAFaultOfTheRun checks that a fault TestSimulatedGames reports itself, as too many draws by the turn limit, has one action whatever the number of seeds,
+// whose body has the message and the command that plays the whole run again, beside the actions of the faults of its seeds.
+// testdata/turn-limit.json is recorded from Go 1.27.3 on a test whose 3 games, from seed 11, are draws by the turn limit, which it fails for as they end, and whose seed 12 also diverges.
+func TestPlanOfAFaultOfTheRun(t *testing.T) {
+	t.Parallel()
+
+	actions := plan(mustReadFailures(t, "testdata/turn-limit.json"), nil, testRun)
+	var got []seedTitle
+	for _, a := range actions {
+		var seed uint64
+		if len(a.Seeds) > 0 {
+			seed = a.Seeds[0]
+		}
+		got = append(got, seedTitle{seed, a.Title})
+	}
+	want := []seedTitle{
+		{0, "Simulated game: turn-limit: N of N games are draws by the turn limit, after turn N, want at most N; the first is that of seed N"},
+		{12, divergedTitle},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("plan(testdata/turn-limit.json) mismatch, the seed 0 for none (-want +got):\n%s", diff)
+	}
+	for _, want := range []string{
+		"git checkout " + testRun.commit + "\nMTG_SIMULATION_SEEDS=3 MTG_SIMULATION_FIRST_SEED=11 go test -timeout 45m -run '^TestSimulatedGames$' ./sim -v",
+		"turn-limit: 3 of 3 games are draws by the turn limit", testRun.url,
+	} {
+		if !strings.Contains(actions[0].Body, want) {
+			t.Errorf("plan(testdata/turn-limit.json) body = %q, want it to hold %q", actions[0].Body, want)
+		}
+	}
+}
+
 // TestReadFailuresOfABuildFailure checks that a build that fails, so that no game is played, has no seed's game fail: the workflow fails, and no issue is opened.
 func TestReadFailuresOfABuildFailure(t *testing.T) {
 	t.Parallel()
 
 	if got := mustReadFailures(t, "testdata/build-failure.json"); len(got) != 0 {
 		t.Errorf("readFailures(testdata/build-failure.json) = %+v, want none", got)
+	}
+}
+
+// TestReadFailuresOfARunStoppedBeforeItsGames checks that a test of all seeds that fails before it plays any, as on a variable it can't read, has no fault: the workflow fails, and no issue is opened.
+func TestReadFailuresOfARunStoppedBeforeItsGames(t *testing.T) {
+	t.Parallel()
+
+	const input = `{"Action":"run","Test":"TestSimulatedGames"}
+{"Action":"output","Test":"TestSimulatedGames","Output":"    simulation_test.go:300: reading the variables of the simulation: MTG_SIMULATION_SEEDS is 0\n","OutputType":"error"}
+{"Action":"fail","Test":"TestSimulatedGames"}`
+	if got, err := readFailures(strings.NewReader(input)); err != nil || len(got) != 0 {
+		t.Errorf("readFailures(%s) = %+v, %v, want no fault and no error", input, got, err)
 	}
 }
 
@@ -139,15 +186,15 @@ func TestTitle(t *testing.T) {
 }
 
 // TestPlan checks that the faults are grouped by title, one action each with its seeds, each once: a comment on the open issue of the same title, not one of the same kind only, or a new issue,
-// whose body has the reproduction command of its first seed, the message, and the link to the run.
+// whose body has the reproduction command of its first seed, at the commit the game was played at, the message, and the link to the run.
 func TestPlan(t *testing.T) {
 	t.Parallel()
 
 	failures := mustReadFailures(t, "testdata/failures.json")
 	failures = append(failures, failures[0]) // seed 3's panic, reported twice
-	open := []issue{{Number: 17, Title: panicTitle}, {Number: 18, Title: "Simulated game: unfinished: something else"}}
+	open := []issue{{Number: 17, Title: panicTitle}, {Number: 18, Title: "Simulated game: refused-attack: something else"}}
 
-	actions := plan(failures, open, runURL)
+	actions := plan(failures, open, testRun)
 
 	type summary struct {
 		Issue int
@@ -161,7 +208,7 @@ func TestPlan(t *testing.T) {
 	want := []summary{
 		{17, panicTitle, []uint64{3, 7}},
 		{0, divergedTitle, []uint64{5, 13}},
-		{0, unfinishedTitle, []uint64{9, 13}},
+		{0, attackTitle, []uint64{9, 13}},
 		{0, setupTitle, []uint64{12}},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -176,7 +223,7 @@ func TestPlan(t *testing.T) {
 		{1, "MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=5 go test -timeout 30m -run 'TestSimulatedGames/seed=5$' ./sim -v", "came to another game than alone on turn 17"},
 	} {
 		body := actions[test.action].Body
-		for _, want := range []string{test.repro, test.line, runURL} {
+		for _, want := range []string{"git checkout " + testRun.commit + "\n" + test.repro, test.line, testRun.url} {
 			if !strings.Contains(body, want) {
 				t.Errorf("plan() action %d body = %q, want it to hold %q", test.action, body, want)
 			}
@@ -192,7 +239,7 @@ func TestPlanBodyFitsAnIssue(t *testing.T) {
 	line := strings.Repeat("x", 100_000)
 	log := strings.Split(strings.Repeat(line+"\n", 1_000), "\n")
 	failures := []failure{{seed: 1, kind: "panic", message: line, log: log}}
-	for _, a := range plan(failures, nil, runURL) {
+	for _, a := range plan(failures, nil, testRun) {
 		if len(a.Body) > maxBody {
 			t.Errorf("plan(a message of %d bytes, a log of %d lines) body of %d bytes, want at most %d", len(line), len(log), len(a.Body), maxBody)
 		}
@@ -224,7 +271,7 @@ func TestRunWithoutFailures(t *testing.T) {
 		t.Fatalf("WriteFile(%q) returned unexpected error: %v", issues, err)
 	}
 	var out bytes.Buffer
-	if err := run("testdata/build-failure.json", issues, runURL, &out); err != nil {
+	if err := run("testdata/build-failure.json", issues, testRun, &out); err != nil {
 		t.Fatalf("run(testdata/build-failure.json) returned unexpected error: %v", err)
 	}
 	if got := strings.TrimSpace(out.String()); got != "[]" {

@@ -1,7 +1,6 @@
 package sim_test
 
 import (
-	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -42,28 +41,52 @@ func TestPlayKeepsWhatWasCountedBeforeAPanic(t *testing.T) {
 	}
 }
 
-// TestPlayStopsAfterTheDefaultTurnWithNoTurnGiven checks that a game played with no turn to stop after (PlayOptions.StopAfter 0) is left as the turn after sim.DefaultStopAfter begins (#248):
-// a game of two players with nothing but Islands, in libraries that last them past it, which no one can win before they run out (121.4), is played until then and no further.
-func TestPlayStopsAfterTheDefaultTurnWithNoTurnGiven(t *testing.T) {
-	t.Parallel()
+// islandsGame starts a game of two players on the turn, with nothing but the Islands of their library to play, so that no one wins before one runs out of them (704.5b).
+// It checks what the simulated games do (simulationCheckEvery).
+func islandsGame(t *testing.T, turn, library int) *engine.Game {
+	t.Helper()
 
-	// The game checks what the simulated games do (simulationCheckEvery), as one with every check takes tens of seconds to play this long.
 	cfg := engine.Config{
 		Format: engine.FormatNoCommander, Catalog: mustCatalog(t),
 		Checks: engine.Checks{Cards: true, RecomputeEvery: simulationCheckEvery, Report: testReport(t)},
 	}
-	islands := slices.Repeat([]string{"Island"}, sim.DefaultStopAfter)
 	g, err := engine.NewGameAt(cfg, engine.Start{
-		Turn: 1, Active: 0, Step: engine.StepUpkeep,
-		Players: []engine.PlayerStart{{Life: 20, Library: islands}, {Life: 20, Library: islands}},
+		Turn: turn, Active: 0, Step: engine.StepUpkeep,
+		Players: []engine.PlayerStart{{Life: 20, Library: times(library, "Island")}, {Life: 20, Library: times(library, "Island")}},
 	})
 	if err != nil {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
 	}
-	if err := sim.Play(g, sim.PlayOptions{Seed: 1}, nil); err != nil {
+	return g
+}
+
+// TestPlayStopsAfterTheTurnGiven checks that a game is left as the turn after the one given (PlayOptions.StopAfter) begins, and no sooner or later (#248).
+func TestPlayStopsAfterTheTurnGiven(t *testing.T) {
+	t.Parallel()
+
+	const stopAfter = 9
+	g := islandsGame(t, 5, 10)
+	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: stopAfter}, nil); err != nil {
 		t.Fatalf("Play() returned unexpected error: %v", err)
 	}
-	if got, want := g.Turn(), sim.DefaultStopAfter+1; got != want || alive(g) != 2 {
-		t.Errorf("after Play(no turn given), turn %d with %d players in the game, want turn %d with both", got, alive(g), want)
+	if got, want := g.Turn(), stopAfter+1; got != want || alive(g) != 2 {
+		t.Errorf("after Play(StopAfter %d), turn %d with %d players in the game, want turn %d with both", stopAfter, got, alive(g), want)
+	}
+}
+
+// TestPlayRefusesAGameWithoutATurnToStopAfter checks that a game isn't played at all without a turn to stop after (PlayOptions.StopAfter), as it might never end (104.4b) (#233).
+func TestPlayRefusesAGameWithoutATurnToStopAfter(t *testing.T) {
+	t.Parallel()
+
+	for _, stopAfter := range []int{0, -1} {
+		g := islandsGame(t, 5, 10)
+		before := g.Fingerprint()
+		var stats sim.Stats
+		if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: stopAfter}, &stats); err == nil {
+			t.Errorf("Play(StopAfter %d) = nil, want an error", stopAfter)
+		}
+		if g.Fingerprint() != before || stats != (sim.Stats{}) {
+			t.Errorf("after Play(StopAfter %d), turn %d, stats = %+v, want the game as it was and nothing counted", stopAfter, g.Turn(), stats)
+		}
 	}
 }

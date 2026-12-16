@@ -3,13 +3,15 @@
 // A fault's title is its kind, the first word of the test's message, and the rest of the message's first line, its numbers made N so that the same fault in other games has the same title.
 // A seed whose game was still played when `go test -timeout` stopped the test has a fault of kind timeout, and a seed that failed without a message, as on a panic the test didn't recover,
 // the fault of the first panic the output reports out of the seeds' tests.
-// Output with no failed seed, as that of a build that failed, makes no action: the workflow fails on the test's exit status alone.
+// A message TestSimulatedGames itself fails with, if it played games, is a fault of the run as a whole, as too many draws by the turn limit: it has one action, whatever its seeds did.
+// Output with no such fault and no failed seed, as that of a build that failed, makes no action: the workflow fails on the test's exit status alone.
 //
 // Usage:
 //
-//	simulation-report -events go-test.json -issues open-issues.json -run-url URL > actions.json
+//	simulation-report -events go-test.json -issues open-issues.json -run-url URL -commit SHA > actions.json
 //
-// where open-issues.json is `gh issue list --label simulation --state open --json number,title`'s output.
+// where open-issues.json is `gh issue list --label simulation --state open --json number,title`'s output, and SHA the commit the games were played at:
+// a later change to the cards, the engine or the simulation may make a seed another game.
 package main
 
 import (
@@ -38,6 +40,9 @@ const (
 	fence = "````" // a code fence that a ``` in a log doesn't close
 )
 
+// runTest is the test whose subtests are the seeds': a fault it reports itself is the run's.
+const runTest = "TestSimulatedGames"
+
 var (
 	seedTest   = regexp.MustCompile(`^TestSimulatedGames/seed=(\d+)$`)
 	timedOut   = regexp.MustCompile(`^panic: (test timed out after .*)$`)   // the panic of `go test -timeout`, then the tests still running, one a line, until an empty line
@@ -56,9 +61,10 @@ type testEvent struct {
 	OutputType string `json:"OutputType"`
 }
 
-// failure is a fault of the game of a seed: its kind and the rest of its message's first line, and the whole output of the seed's test.
+// failure is a fault of the game of a seed, or of the run as a whole: its kind and the rest of its message's first line, and the whole output of the test that reported it.
 type failure struct {
-	seed    uint64
+	seed    uint64 // the seed of the game, or the first of the run's
+	games   uint64 // how many games the run played, for a fault of the run; 0 for one of a game
 	kind    string
 	message string
 	log     []string
@@ -74,8 +80,14 @@ type issue struct {
 type action struct {
 	Issue int      `json:"issue,omitempty"`
 	Title string   `json:"title"`
-	Seeds []uint64 `json:"seeds"`
+	Seeds []uint64 `json:"seeds"` // none for a fault of the run
 	Body  string   `json:"body"`
+}
+
+// workflowRun is the run of the simulation the faults were found in: its link, and the commit its games were played at.
+type workflowRun struct {
+	url    string
+	commit string
 }
 
 func main() {
@@ -83,14 +95,15 @@ func main() {
 	events := flag.String("events", "", "the `go test -json` output of the simulation")
 	issues := flag.String("issues", "", "the open issues labeled simulation, as `gh issue list --json number,title` writes them")
 	runURL := flag.String("run-url", "", "the link to the workflow run, which the issues give")
+	commit := flag.String("commit", "", "the commit the games were played at, which the issues give")
 	flag.Parse()
-	if err := run(*events, *issues, *runURL, os.Stdout); err != nil {
+	if err := run(*events, *issues, workflowRun{url: *runURL, commit: *commit}, os.Stdout); err != nil {
 		logger.Error("reporting the simulation", "error", err)
 		os.Exit(1) //nolint:forbidigo // main is the one place that exits
 	}
 }
 
-func run(eventsPath, issuesPath, runURL string, w io.Writer) error {
+func run(eventsPath, issuesPath string, from workflowRun, w io.Writer) error {
 	events, err := os.Open(eventsPath)
 	if err != nil {
 		return err
@@ -108,7 +121,7 @@ func run(eventsPath, issuesPath, runURL string, w io.Writer) error {
 	if err := json.Unmarshal(data, &open); err != nil {
 		return fmt.Errorf("reading %s: %w", issuesPath, err)
 	}
-	actions := plan(failures, open, runURL)
+	actions := plan(failures, open, from)
 	if actions == nil {
 		actions = []action{} // an empty list, not null, for the workflow's jq
 	}
@@ -117,12 +130,13 @@ func run(eventsPath, issuesPath, runURL string, w io.Writer) error {
 	return enc.Encode(actions)
 }
 
-// readFailures returns the faults of the seeds whose test failed or was still running when the test timed out, by seed and then in the order the test reported them.
+// readFailures returns the faults of the run as a whole, then those of the seeds whose test failed or was still running when the test timed out, by seed and then in the order the test reported them.
 // A fault begins at each message of t.Error or t.Fatal (an output event of type error); a seed whose test failed without one has the fault of the first panic
 // out of the seeds' tests, or noFault if there is none. The output from the panic of a timeout on, its list of running tests and the goroutines it dumps, is no seed's log.
 func readFailures(r io.Reader) ([]failure, error) {
 	logs := map[string][]string{}    // the output of each seed's test, line by line
 	faults := map[string][]failure{} // the faults each seed's test reported
+	var seeds []uint64               // the seeds the run played
 	var failed, hung []string        // the seeds' tests that failed, and those still running when the test timed out
 	var timeout string               // what the panic of the timeout says, once read
 	listing := false                 // whether the lines are the running tests the panic of the timeout lists
@@ -134,6 +148,13 @@ func readFailures(r io.Reader) ([]failure, error) {
 			break
 		} else if err != nil {
 			return nil, err
+		}
+		if e.Action == "run" && seedTest.MatchString(e.Test) {
+			seed, err := seedOf(e.Test)
+			if err != nil {
+				return nil, err
+			}
+			seeds = append(seeds, seed)
 		}
 		if e.Action == "fail" && seedTest.MatchString(e.Test) {
 			failed = append(failed, e.Test)
@@ -155,6 +176,12 @@ func readFailures(r io.Reader) ([]failure, error) {
 				f := fault(line)
 				panicked = &f
 			}
+			if e.Test == runTest {
+				logs[runTest] = append(logs[runTest], line)
+				if e.OutputType == "error" {
+					faults[runTest] = append(faults[runTest], fault(errorFrom.ReplaceAllString(line, "")))
+				}
+			}
 		default:
 			logs[e.Test] = append(logs[e.Test], line)
 			if e.OutputType == "error" {
@@ -164,9 +191,9 @@ func readFailures(r io.Reader) ([]failure, error) {
 	}
 	var failures []failure
 	add := func(test string, reported []failure) error {
-		seed, err := strconv.ParseUint(seedTest.FindStringSubmatch(test)[1], 10, 64)
+		seed, err := seedOf(test)
 		if err != nil {
-			return fmt.Errorf("the seed of %s: %w", test, err)
+			return err
 		}
 		for _, f := range reported {
 			f.seed, f.log = seed, logs[test]
@@ -191,7 +218,29 @@ func readFailures(r io.Reader) ([]failure, error) {
 		}
 	}
 	slices.SortStableFunc(failures, func(a, b failure) int { return cmp.Compare(a.seed, b.seed) })
-	return failures, nil
+	return append(ofRun(faults[runTest], seeds, logs[runTest]), failures...), nil
+}
+
+// ofRun returns the faults the run reported itself as those of its games, with its log. A run that stopped before its games, as on a variable it can't read, has none:
+// the workflow fails, and there is nothing to play again.
+func ofRun(reported []failure, seeds []uint64, log []string) []failure {
+	if len(seeds) == 0 {
+		return nil
+	}
+	failures := slices.Clone(reported)
+	for i := range failures {
+		failures[i].seed, failures[i].games, failures[i].log = slices.Min(seeds), uint64(len(seeds)), log
+	}
+	return failures
+}
+
+// seedOf returns the seed of the game the seed's test plays.
+func seedOf(test string) (uint64, error) {
+	seed, err := strconv.ParseUint(seedTest.FindStringSubmatch(test)[1], 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("the seed of %s: %w", test, err)
+	}
+	return seed, nil
 }
 
 // fault returns the fault of the first line of a message: its first word is the kind if it is one, a lowercase word before a colon; the kind is failure otherwise.
@@ -208,7 +257,7 @@ func title(f failure) string {
 }
 
 // plan returns an action per title of the faults, in the order of their first seed: a comment on the open issue of the same title, or a new issue.
-func plan(failures []failure, open []issue, runURL string) []action {
+func plan(failures []failure, open []issue, from workflowRun) []action {
 	var actions []action
 	index := map[string]int{} // the action of each title
 	first := map[string]failure{}
@@ -225,26 +274,33 @@ func plan(failures []failure, open []issue, runURL string) []action {
 				}
 			}
 		}
-		if !slices.Contains(actions[i].Seeds, f.seed) {
+		if f.games == 0 && !slices.Contains(actions[i].Seeds, f.seed) {
 			actions[i].Seeds = append(actions[i].Seeds, f.seed)
 		}
 	}
 	for i := range actions {
-		actions[i].Body = body(first[actions[i].Title], actions[i].Seeds, runURL)
+		actions[i].Body = body(first[actions[i].Title], actions[i].Seeds, from)
 	}
 	return actions
 }
 
-// body returns the body of the issue or comment of the fault seen in the games of the seeds: the seeds, the message, how to play the first one again, the tail of its log, and the run.
-func body(f failure, seeds []uint64, runURL string) string {
-	list := make([]string, len(seeds))
-	for i, s := range seeds {
-		list[i] = strconv.FormatUint(s, 10)
-	}
+// body returns the body of the issue or comment of the fault seen in the games of the seeds, or in the run as a whole: where it was seen, the message,
+// how to play the first seed again, or the run, at the commit it was played at, the tail of its log, and the run.
+func body(f failure, seeds []uint64, from workflowRun) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "The [daily simulation](%s) found this fault in the games of these seeds: %s.\n\n", runURL, strings.Join(list, ", "))
+	again := fmt.Sprintf("the game of seed %d", f.seed)
+	if f.games > 0 {
+		again = "the games of the run"
+		fmt.Fprintf(&b, "The [daily simulation](%s) found this fault in its %d games from seed %d as a whole, not in one of them.\n\n", from.url, f.games, f.seed)
+	} else {
+		list := make([]string, len(seeds))
+		for i, s := range seeds {
+			list[i] = strconv.FormatUint(s, 10)
+		}
+		fmt.Fprintf(&b, "The [daily simulation](%s) found this fault in the games of these seeds: %s.\n\n", from.url, strings.Join(list, ", "))
+	}
 	fmt.Fprintf(&b, "%s\n%s: %s\n%s\n\n", fence, f.kind, cut(f.message, logLineBytes), fence)
-	fmt.Fprintf(&b, "Play the game of seed %d again:\n\n%s\n%s\n%s\n\n", f.seed, fence, repro(f.seed), fence)
+	fmt.Fprintf(&b, "Play %s again, at the commit of the run:\n\n%s\ngit checkout %s\n%s\n%s\n\n", again, fence, from.commit, repro(f), fence)
 	tail := slices.Clone(f.log[max(0, len(f.log)-logTailLines):])
 	for i, line := range tail {
 		tail[i] = cut(line, logLineBytes)
@@ -253,9 +309,13 @@ func body(f failure, seeds []uint64, runURL string) string {
 	return b.String()
 }
 
-// repro returns the command that plays the game of the seed again, alone, as docs/testing.md gives it: with a timeout longer than go test's 10 minutes, as a game of four players may take minutes.
-func repro(seed uint64) string {
-	return fmt.Sprintf("MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=%d go test -timeout 30m -run 'TestSimulatedGames/seed=%d$' ./sim -v", seed, seed)
+// repro returns the command that plays the game of the failure's seed again, alone, as docs/testing.md gives it, or all the games of the run for a fault of the run,
+// with a timeout longer than go test's 10 minutes, as a game of four players may take minutes.
+func repro(f failure) string {
+	if f.games > 0 {
+		return fmt.Sprintf("MTG_SIMULATION_SEEDS=%d MTG_SIMULATION_FIRST_SEED=%d go test -timeout 45m -run '^%s$' ./sim -v", f.games, f.seed, runTest)
+	}
+	return fmt.Sprintf("MTG_SIMULATION_SEEDS=1 MTG_SIMULATION_FIRST_SEED=%d go test -timeout 30m -run '%s/seed=%d$' ./sim -v", f.seed, runTest, f.seed)
 }
 
 // cut returns the text cut short to its first n bytes, if it is longer, which "..." then ends.
