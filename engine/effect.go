@@ -19,15 +19,16 @@ func ValueOfX() Amount { return cardtext.ValueOfX() }
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).
 // A spell or ability with targets, every one of them now illegal, doesn't resolve (608.2b);
 // a target that has left the zone it was in is now another object, if any (400.7), so is illegal.
-func (g *Game) resolve(id ObjectID, ability objects.OnStack) {
+// It returns whether the spell or ability resolved: what happens as a spell resolves, the exile of an Adventure (716.3d), doesn't happen otherwise.
+func (g *Game) resolve(id ObjectID, ability objects.OnStack) bool {
 	v := g.viewOf(id)
 	o := g.objects.Object(id)
 	if t := o.Triggering(); t != nil && !t.If(g.viewOf(id)) {
-		return // 608.2a, 603.4
+		return false // 608.2a, 603.4
 	}
 	legal, resolves := g.legalTargets(id, ability, v)
 	if !resolves {
-		return
+		return false
 	}
 	effect := ability.Effect()
 	if o.Triggering() != nil {
@@ -38,6 +39,7 @@ func (g *Game) resolve(id ObjectID, ability objects.OnStack) {
 		defer r.end()
 		effect.Resolve(r, o.Cast().Modes, legal)
 	}
+	return true
 }
 
 // legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);

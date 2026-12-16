@@ -56,7 +56,7 @@ func All() []*model.OracleCard {
 		shatterskullSmashing(), valentinDeanOfTheVein(), lunarchVeteran(), docentOfPerfection(), archangelAvacyn(), avacynAngelOfHope(), bloodbraidElf(), trumpetingCarnosaur(),
 		vedalkenOrrery(), rout(), teferiTimeRaveler(), lilianaTheLastHope(), berserk(), drannithMagistrate(), voidWinnower(), gaddockTeeg(), laviniaAzoriusRenegade(), ruleOfLaw(),
 		silence(), grandAbolisher(), trinisphere(), borneUponAWind(), teferiMageOfZhalfir(), dressDown(),
-		bonecrusherGiant(), farAway(), phyrexianFleshgorger(), harmoniousGrovestrider(), coppercoatVanguard(),
+		bonecrusherGiant(), ardenvaleTactician(), farAway(), phyrexianFleshgorger(), harmoniousGrovestrider(), coppercoatVanguard(),
 		humility(), opalescence(), openTheVaults(), gloriousAnthem(), stopCold(), fireWhip(),
 		trainingGrounds(), dranaKalastriaBloodchief(), suppressionField(), myrGalvanizer(), linvalaKeeperOfSilence(), grimMonolith(), scorchingDragonfire(),
 		crashingTide(), mutualDestruction(), colossalRattlewurm(), desert(), merfolkOfThePearlTrident(),

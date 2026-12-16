@@ -743,6 +743,61 @@ func TestRule716_3d_AdventureExiledAndItsCardCastFromThere(t *testing.T) {
 	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(2, R)}) // the permission its resolution created
 }
 
+// TestRule608_2b_AnAdventureWithItsTargetIllegalGoesToItsOwnersGraveyard checks 608.2b, 716.3d: Path to Exile exiles the Grizzly Bears that Stomp targets, so Stomp doesn't resolve
+// and is put into its owner's graveyard: it isn't exiled, which happens only as it resolves, and nothing allows its card to be cast.
+func TestRule608_2b_AnAdventureWithItsTargetIllegalGoesToItsOwnersGraveyard(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	target := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(target)}, R, R)
+	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(target)}, W)
+	mustResolveStack(t, g)
+
+	if got, want := names(g, g.Graveyard(0)), []string{"Path to Exile", "Bonecrusher Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(0) = %q, want %q", got, want)
+	}
+	if got, want := names(g, g.Exile()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+	wantOffers(t, g, "Bonecrusher Giant")
+}
+
+// TestRule716_3d_AnAdventureThatResolvesWithoutAllItsTargetsIsExiled checks 608.2b, 716.3d on Dizzying Swoop, "Tap up to two target creatures": with one of its two targets illegal,
+// or with no target chosen, it resolves, so it is exiled and its card may be cast from there.
+func TestRule716_3d_AnAdventureThatResolvesWithoutAllItsTargetsIsExiled(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		targeted bool // at the Hill Giant and at the Grizzly Bears, which leave; at nothing otherwise
+	}{
+		{name: "one_of_two_targets_illegal", targeted: true},
+		{name: "no_target"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			targets := [][]engine.Target{nil}
+			if tc.targeted {
+				targets[0] = []engine.Target{engine.TargetObject(giant), engine.TargetObject(bears)}
+			}
+			mustCastWith(t, g, 0, "Ardenvale Tactician", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: targets}, W, W)
+			mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+			mustResolveStack(t, g)
+
+			wantTapped(t, g, giant, tc.targeted, "after Dizzying Swoop resolved")
+			if got, want := names(g, g.Exile()), []string{"Grizzly Bears", "Ardenvale Tactician"}; !slices.Equal(got, want) {
+				t.Errorf("Exile() = %q, want %q", got, want)
+			}
+			wantOffers(t, g, "Ardenvale Tactician", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Dizzying Swoop", Cost: manaCost(1, W, W)})
+		})
+	}
+}
+
 // TestRule709_3a_HalfOrBothFusedEachWithItsManaValue checks 601.3, 702.102, 709.3a, 709.4b: Far // Away: a half, or both fused from the hand, each with its own mana value.
 func TestRule709_3a_HalfOrBothFusedEachWithItsManaValue(t *testing.T) {
 	t.Parallel()
