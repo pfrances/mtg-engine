@@ -60,6 +60,27 @@ func TestRule608_2g_CascadeCastsTheSpellAboveTheResolvingOne(t *testing.T) {
 	}
 }
 
+// TestRule608_2g_NoPlayerReceivesPriorityAfterASpellIsCastDuringAResolution checks 608.2g, 603.3, 702.85a: Path to Exile, cast by cascade, targets Venerated Rotpriest,
+// whose ability triggers, but is put on the stack, with its target chosen, only once a player would receive priority: after the Forest cascade exiled is on the bottom of the library.
+func TestRule608_2g_NoPlayerReceivesPriorityAfterASpellIsCastDuringAResolution(t *testing.T) {
+	t.Parallel()
+
+	var exiled [][]string // the cards in exile at each choice of a target for an ability
+	watching := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if o, _ := g.Object(c.Object); c.Purpose.Action == model.ActionTarget && o.Name == "Venerated Rotpriest" {
+			exiled = append(exiled, names(g, g.Exile()))
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, watching, func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, "Venerated Rotpriest") }, "Path to Exile", "Forest")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Path to Exile", "Venerated Rotpriest"}) {
+		t.Fatalf("Stack() = %q, want Venerated Rotpriest's ability above Path to Exile", got)
+	}
+	if len(exiled) != 1 || len(exiled[0]) != 0 {
+		t.Errorf("the cards in exile as the target of Venerated Rotpriest's ability is chosen = %q, want one choice, with the Forest on the bottom of the library by then", exiled)
+	}
+}
+
 // TestRule702_85a_CascadeExilesUntilANonlandCardThatCostsLessAndPutsTheRestOnTheBottom checks 702.85a, 401.4: lands and a card whose mana value isn't less than
 // Bloodbraid Elf's are exiled and put on the bottom of the library, in a random order, and the card cast is not.
 func TestRule702_85a_CascadeExilesUntilANonlandCardThatCostsLessAndPutsTheRestOnTheBottom(t *testing.T) {

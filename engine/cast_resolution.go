@@ -11,7 +11,8 @@ import (
 
 // A spell or ability may instruct a player to cast a card as it resolves (608.2g): cascade, discover, "cast it without paying its mana cost". The player casts it
 // by the one sequence of 601.2 ([spellCasting.castSpell]) in [castMode] duringResolution; what differs from casting with priority is only that they need none,
-// that no timing restriction applies, and that none is passed after it. The choices the sequence needs aren't given beforehand, as the player's act gives them:
+// and that no timing restriction applies; the turn gives none after it while the resolution lasts ([turn.Turn.GivePriority]).
+// The choices the sequence needs aren't given beforehand, as the player's act gives them:
 // the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734).
 // Casting a copy of a card (707.12) goes through the same sequence in this mode: the copy is created in the zone the card is in ([zoneChanges.copyCard]) and cast from there, as the card would be.
 // TODO(#125, 707.10c): "You may choose new targets" for a copy of a spell, which is the copy of a spell on the stack and not a card; the copy of a card has its targets chosen as it is cast (601.2c).
