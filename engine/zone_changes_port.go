@@ -84,9 +84,6 @@ func (g *zoneChangesPort) ControllerIn(id ObjectID, z model.Zone, controller Pla
 func (g *zoneChangesPort) FaceUp(id ObjectID) *cardtext.Face {
 	return g.layers.FaceUp((*layersPort)(g), id)
 }
-func (g *zoneChangesPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
-	return (*Game)(g).copiedFace(as)
-}
 func (g *zoneChangesPort) Alone(id ObjectID, st layers.ObjectState) bool {
 	return g.layers.Alone((*layersPort)(g), id, st)
 }

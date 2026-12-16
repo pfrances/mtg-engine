@@ -37,7 +37,7 @@ func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
 }
 
 func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
-	return (*Game)(g).copiedFace(as)
+	return g.zoneChanges.copiedFace((*zoneChangesPort)(g), as)
 }
 
 func (g *replacementPort) WatchesItself(id ObjectID) bool {

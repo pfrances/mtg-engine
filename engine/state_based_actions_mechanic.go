@@ -39,7 +39,7 @@ type lossReading interface {
 }
 
 // characterReading is what an object is.
-type characterReading interface {
+type characterReading interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	Characteristics(id ObjectID) layers.Characteristics
 }
 

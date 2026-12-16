@@ -169,11 +169,11 @@ type counterEntering interface {
 
 // becoming is what the new object a zone change makes is made of.
 type becoming interface {
+	copying
 	Owner(id ObjectID) PlayerID
 	CardOf(id ObjectID) CardID
 	IsCopy(id ObjectID) bool // a copy of a card (707.12)
 	BecomeToken(id ObjectID) // the copy of a permanent spell (608.3f)
-	CopiedFace(as *model.EntersAsCopy) *cardtext.Face
 }
 
 // arriving is what becomes of the new object in its zone.
@@ -405,7 +405,7 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 	}
 	m.AttachTo = attachTo
 	if to == zoneBattlefield && p.AsCopy != nil {
-		m.Enters.CopiedFace = g.CopiedFace(p.AsCopy)
+		m.Enters.CopiedFace = z.copiedFace(g, p.AsCopy)
 	}
 	if to == zoneBattlefield && g.IsCopy(id) {
 		g.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
