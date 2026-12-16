@@ -297,6 +297,11 @@ func (t *Table) SetCommander(id model.ObjectID, casts int) {
 // CountCommandZoneCast notes that the commander is cast from the command zone once more (903.8).
 func (t *Table) CountCommandZoneCast(id model.ObjectID) { t.cards[t.byID[id].card].commandZoneCasts++ }
 
+// CommandZoneCasts returns how many times the card was cast from the command zone as a commander (903.8).
+func (t *Table) CommandZoneCasts(id model.ObjectID) int {
+	return t.cards[t.byID[id].card].commandZoneCasts
+}
+
 // SetTimestamp gives the object a new timestamp (613.7e, 613.7g).
 func (t *Table) SetTimestamp(id model.ObjectID, at cardtext.Timestamp) { t.byID[id].Timestamp = at }
 

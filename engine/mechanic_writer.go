@@ -40,6 +40,7 @@ func (w *mechanicWriter) Targets(targets []Target) { (*writer)(w).targets(target
 func (w *mechanicWriter) MoveReplacements(rs []replacement.Of[model.ProposedMove]) {
 	(*writer)(w).moveReplacements(rs)
 }
+func (w *mechanicWriter) SpellCast(s *spellCast)         { (*writer)(w).spellCast(s) }
 func (w *mechanicWriter) Triggering(t *model.Triggering) { (*writer)(w).triggering(t) }
 func (w *mechanicWriter) Characteristics(c *layers.Characteristics) {
 	(*writer)(w).characteristics(c)

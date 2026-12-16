@@ -31,6 +31,11 @@ var ErrLeftGame = errors.New("player has left the game")
 var ErrUnknownPlayer = errors.New("no such player")
 
 type Game struct {
+	// spellCasting keeps the spells cast this turn.
+	spellCasting
+	// stackResolving keeps whether a spell or ability is resolving.
+	stackResolving
+
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -69,11 +74,9 @@ type Game struct {
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
 	triggers triggeredAbilities
 	catalog  *Catalog
-	// castThisTurn lists the spells cast this turn, in the order they became cast (601.2i).
-	castThisTurn turnSpells
-	chooser      Chooser
-	pcg          *rand.PCG  // the state of rng, which Clone copies
-	rng          *rand.Rand // the game's only random source, seeded from the Config
+	chooser  Chooser
+	pcg      *rand.PCG  // the state of rng, which Clone copies
+	rng      *rand.Rand // the game's only random source, seeded from the Config
 
 	driver driver
 	checks Checks
@@ -81,8 +84,6 @@ type Game struct {
 	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
-	// resolving reports whether a spell or ability is resolving.
-	resolving bool
 }
 
 // Config describes how a game is played.

@@ -36,6 +36,12 @@ type copiableReading interface {
 	Copiable(id ObjectID, form model.Form) *cardtext.Face
 }
 
+// spellReading is what reading a card as the spell it would be, cast in a way, asks (601.3e).
+type spellReading interface {
+	copiableReading
+	CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics
+}
+
 // formChoosing is what having a player choose which form of a card to cast asks (601.3e).
 type formChoosing interface {
 	copiableReading
@@ -331,6 +337,17 @@ func (castRules) chooseForm(g formChoosing, p PlayerID, begin []candidate, resol
 	}
 	chosen := g.Choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]
+}
+
+// castAs returns the card's characteristics as the spell it would be, cast that way ([castRules.castState]), computed once.
+func (cr castRules) castAs(g spellReading, cc *castCtx, way CastWay) layers.Characteristics {
+	st := cr.castState(g, cc.id, cc.p, way)
+	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.st == st }); i >= 0 {
+		return cc.spells[i].c
+	}
+	c := g.CharacteristicsIn(cc.id, st)
+	cc.spells = append(cc.spells, spellAs{st: st, c: c})
+	return c
 }
 
 // castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),

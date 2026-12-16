@@ -1,0 +1,71 @@
+package engine
+
+import (
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/rules"
+	"mtg-engine/model"
+)
+
+// stackResolvingPort is the game as its resolution of the stack asks it.
+type stackResolvingPort Game
+
+func (g *stackResolvingPort) Stack() []ObjectID          { return g.objects.Stack() }
+func (g *stackResolvingPort) IsAbility(id ObjectID) bool { return g.objects.IsAbility(id) }
+func (g *stackResolvingPort) Ability(id ObjectID) objects.OnStack {
+	return g.objects.Object(id).Ability()
+}
+func (g *stackResolvingPort) Triggering(id ObjectID) *model.Triggering {
+	return g.objects.Object(id).Triggering()
+}
+func (g *stackResolvingPort) Cast(id ObjectID) objects.CastRecord { return g.objects.Object(id).Cast() }
+func (g *stackResolvingPort) State(id ObjectID) layers.ObjectState {
+	return g.objects.Object(id).ObjectState
+}
+func (g *stackResolvingPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
+
+func (g *stackResolvingPort) Characteristics(id ObjectID) layers.Characteristics {
+	return (*Game)(g).characteristics(id)
+}
+func (g *stackResolvingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+
+func (g *stackResolvingPort) ViewOf(id ObjectID) *view { return (*Game)(g).viewOf(id) }
+func (g *stackResolvingPort) View(source ObjectID, you PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
+
+// Resolution returns the resolution of the spell or ability, which its instructions are followed in (608.2c).
+func (g *stackResolvingPort) Resolution(id ObjectID) *resolution {
+	return &resolution{view: *(*Game)(g).viewOf(id), object: id}
+}
+
+func (g *stackResolvingPort) IsLegalTarget(instance model.TargetInstance, t Target, v *view, spell ObjectID) bool {
+	return g.targeting.isLegalTarget((*targetingPort)(g), instance, t, (*targetingView)(v), spell)
+}
+
+func (g *stackResolvingPort) Bestowed(id ObjectID) bool {
+	return g.attachment.bestowed((*attachmentPort)(g), id)
+}
+
+func (g *stackResolvingPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
+	return (*Game)(g).rulesEffectsInto(dst)
+}
+func (g *stackResolvingPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+
+func (g *stackResolvingPort) Move(m objects.ZoneMove) model.LeftZone {
+	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+}
+
+func (g *stackResolvingPort) RemoveObject(id ObjectID) {
+	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+}
+
+func (g *stackResolvingPort) CreateDelayed(source ObjectID, controller PlayerID, a model.TriggeredAbility) {
+	g.triggers.createDelayed((*triggersPort)(g), source, controller, a)
+}
+
+func (g *stackResolvingPort) CreateEffect(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
+	g.effects.create((*effectsPort)(g), source, you, until, c)
+}
+
+func (g *stackResolvingPort) AfterResolving() { g.turn.AfterResolving((*turnPort)(g)) }
