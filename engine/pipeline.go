@@ -77,6 +77,7 @@ func (s CastStage) String() string {
 
 // CastError is why a player can't cast a spell, and the stage of casting it failed at. Err is the reason: a sentinel such as [ErrNoPermission],
 // or a [*ProhibitedError], which [errors.Is] and [errors.AsType] reach through it.
+// An activated ability is refused with one too when its cost can't be paid, at the stages of a spell's cost and payment (602.2b).
 type CastError struct {
 	Stage CastStage
 	Err   error

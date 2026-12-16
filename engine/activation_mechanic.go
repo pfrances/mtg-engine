@@ -52,7 +52,6 @@ type abilityChecking interface {
 // activationPayment is what announcing targets and counters and paying costs with mana abilities for an activation asks (601.2b-h, 602.2b).
 type activationPayment interface {
 	Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error)
-	CheckNamed(p PlayerID, source ObjectID, cost Cost, paid []ObjectID) error
 	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
 	AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment
 	PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error)
@@ -70,9 +69,7 @@ type abilityStacking interface {
 
 // activationCostPaying is what paying an activated ability's costs and retaining priority asks (601.2h, 118.3, 117.3c).
 type activationCostPaying interface {
-	SetTapped(id ObjectID, tapped bool)
 	PayCost(p PlayerID, id ObjectID, cost payment, x int)
-	SacrificeAsCost(ids ...ObjectID)
 	RetainPriority()
 }
 
@@ -145,12 +142,9 @@ func (act activation) activateAbility(g interface {
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
-	if err := g.CheckNamed(p, id, a.Cost, choices.Paid); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 118.3
-	}
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
-	cost := activations.payable(activations.cost(g, id, a, choices.X)) // 609.4b: how they may spend mana to pay it
+	cost := activations.payable(activations.cost(g, id, a, choices.X)).naming(choices.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
 	if err := g.CheckAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 601.2g-h
 	}
@@ -185,16 +179,21 @@ func (activation) activate(g interface {
 	g.SetChoices(id, choices.Modes, choices.Targets)
 	g.SetX(id, choices.X) // 107.3a
 	g.SetPaid(id, choices.Paid)
-	if a.Cost.TapUntapped != nil {
-		for _, tapped := range choices.Paid {
-			g.SetTapped(tapped, true) // 118.3: tapped as the cost is paid, with the rest of it
-		}
-	}
 	g.PayCost(p, source, cost, choices.X)
-	if a.Cost.SacrificeN.N > 0 {
-		g.SacrificeAsCost(choices.Paid...)
-	}
 	g.RetainPriority()
+}
+
+// nameable returns what player p may name to pay for activating the ability of the source, with the value x announced for X: what pays its total cost, as the rules in force make it
+// ([mana.nameableToPay], 602.2b, 601.2f).
+func (act activation) nameable(g interface {
+	activationRuleFinding
+	activationLazyReading
+	NameableToPay(p PlayerID, id ObjectID, cost payment, x int) []ObjectID
+}, p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int,
+) []ObjectID {
+	var buf [32]rules.Effect
+	activations := act.activationRules(g, g.RulesEffectsInto(buf[:0]), p)
+	return g.NameableToPay(p, source, activations.payable(activations.cost(g, source, a, x)), x)
 }
 
 // allowance returns whether player p may activate an ability of a permanent now, as [activationSet.allows] says, for a caller that has no walk of the rules in force
@@ -303,5 +302,5 @@ func (r *activationSet) about(g activationLazyReading, source ObjectID) *rules.L
 }
 
 // payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
-// [Game.Actions] and [activation.activateAbility] both read it, so an activation listed as payable is one the player can pay.
+// [Game.Actions], [Game.ActivationOptions] and [activation.activateAbility] all read it, so an activation listed as payable is one the player can pay.
 func (r *activationSet) payable(c Cost) payment { return paying(c, r.spend) }

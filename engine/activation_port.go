@@ -49,10 +49,6 @@ func (g *activationPort) PutAbility(source ObjectID, ability objects.OnStack, co
 	return g.zoneChanges.putAbility((*zoneChangesPort)(g), source, ability, controller)
 }
 
-func (g *activationPort) SetTapped(id ObjectID, tapped bool) {
-	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
-}
-
 func (g *activationPort) Move(m objects.ZoneMove) model.LeftZone {
 	return g.zoneChanges.move((*zoneChangesPort)(g), m)
 }
@@ -62,12 +58,12 @@ func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, cho
 	return g.targeting.announce((*targetingPort)(g), source, a, choices, p)
 }
 
-func (g *activationPort) CheckNamed(p PlayerID, source ObjectID, cost Cost, paid []ObjectID) error {
-	return g.costs.checkNamed((*costsPort)(g), p, source, cost, paid)
-}
-
 func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
 	return g.mana.checkAffordable((*costsPort)(g), p, id, cost, x)
+}
+
+func (g *activationPort) NameableToPay(p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
+	return g.mana.nameableToPay((*costsPort)(g), p, id, cost, x)
 }
 
 func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment {
@@ -80,10 +76,6 @@ func (g *activationPort) PayWithManaAbilities(p PlayerID, id ObjectID, cost paym
 
 func (g *activationPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {
 	g.costs.payCost((*costsPort)(g), p, id, cost, x)
-}
-
-func (g *activationPort) SacrificeAsCost(ids ...ObjectID) {
-	g.costs.sacrificeAsCost((*costsPort)(g), ids...)
 }
 
 func (g *activationPort) LandFaces(cc *castCtx) []model.Form {

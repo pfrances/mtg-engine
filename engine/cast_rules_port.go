@@ -15,7 +15,6 @@ func (g *castRulesPort) Graveyard(p PlayerID) []ObjectID   { return g.objects.Gr
 func (g *castRulesPort) CommandZone(p PlayerID) []ObjectID { return g.objects.CommandZone(p) }
 func (g *castRulesPort) Exiled() []ObjectID                { return g.objects.Exiled() }
 func (g *castRulesPort) Library(p PlayerID) []ObjectID     { return g.objects.Library(p) }
-func (g *castRulesPort) Battlefield() []ObjectID           { return g.objects.Battlefield() }
 func (g *castRulesPort) Entry(id ObjectID) *cardtext.Entry { return g.objects.Entry(id) }
 func (g *castRulesPort) Zone(id ObjectID) model.Zone       { return g.objects.Object(id).Zone }
 func (g *castRulesPort) Owner(id ObjectID) PlayerID        { return g.objects.Owner(id) }
@@ -40,10 +39,6 @@ func (g *castRulesPort) CanActAtSorcerySpeed(p PlayerID) bool {
 
 func (g *castRulesPort) Label(id ObjectID) string { return g.targeting.label((*targetingPort)(g), id) }
 
-func (g *castRulesPort) SacrificeCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID {
-	return g.costs.sacrificeCandidates((*costsPort)(g), p, source, c)
-}
-
 func (g *castRulesPort) CastThisTurn() []spellCast { return g.spellCasting.castThisTurn }
 func (g *castRulesPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {
 	return g.castRules.castAs(g, cc, way)
@@ -67,9 +62,6 @@ func (g *castRulesPort) View(source ObjectID, you PlayerID) model.View {
 
 func (g *castRulesPort) GameView(you PlayerID) view { return (*Game)(g).viewValue(0, you) }
 
-func (g *castRulesPort) Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, ObjectID) bool {
-	return (*Game)(g).view(source, you).matches
-}
 func (g *castRulesPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
 func (g *castRulesPort) ObjectWith(id ObjectID, c layers.Characteristics) model.Object {
 	return (*Game)(g).objectWith(id, c)

@@ -64,6 +64,8 @@ type Action struct {
 	Cost Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost,
 	// which includes there being something to name for what it has them tap, sacrifice or choose: Embrace Oblivion is not payable without an artifact or creature to sacrifice (118.3, 118.8, 601.2b).
+	// What they name decides it only for a permanent to tap, whose mana the cost then goes without: it is payable if some permanent pays it, which [Options.Paid] lists.
+	// It doesn't see that tapping a permanent for mana may change what the cost can name, as a creature whose power falls below what Savage Order asks of the one sacrificed: the cost is then refused (601.2h).
 	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, or sacrifices its permanent, as a Treasure's, isn't counted: the game never activates it for them (see [mana.activateManaAbilities]).
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
 	// listed unpayable with {B}, though cast at the Scion it costs {B}; [TotalCost.Payable], which [Game.CastCost] returns, is the same check of the exact cost.
@@ -123,12 +125,12 @@ func (g *Game) Actions(p PlayerID) []Action {
 	return actions
 }
 
-// withoutTapped returns the sources but for the permanent whose ability the cost is, when the cost taps it: its {T} can't also be spent for its mana.
-// It is the only place that excludes it. A permanent the cost has the player name to tap (118.3, [Cost.TapUntapped]) isn't excluded: no card combines that with mana to pay,
-// and the exclusion needs the permanent they named, which [costs.canAfford] doesn't have.
-func withoutTapped(sources []manaSource, id ObjectID, c Cost) []manaSource {
-	if !c.Tap {
+// withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent
+// on a cost it could no longer be tapped for. It is the only place that excludes them.
+func withoutTapped(sources []manaSource, id ObjectID, pay payment) []manaSource {
+	tapped := pay.tapped(id)
+	if len(tapped) == 0 {
 		return sources
 	}
-	return slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return s.id == id })
+	return slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return slices.Contains(tapped, s.id) })
 }

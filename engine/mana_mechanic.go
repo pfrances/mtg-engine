@@ -101,7 +101,7 @@ type triggerRewinding interface {
 	ForgetTriggersSince(n int)
 }
 
-// affordabilityChecking is what checking whether a cost is affordable before any choice is waited for asks (601.2g-h).
+// affordabilityChecking is what checking whether a cost is affordable before any choice is waited for, or what could be named to pay it, asks (601.2g-h).
 type affordabilityChecking interface {
 	manaSourceFinding
 	costChecking
@@ -168,7 +168,12 @@ func (mana) checkManaSource(g manaSourceChecking, p PlayerID, id ObjectID) error
 // checkAffordable returns the [CastError] with which the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [costs.canAfford] counts them (601.2g-h).
 func (m mana) checkAffordable(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) error {
-	return costs{}.checkCostAtStage(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost.Cost))
+	return costs{}.checkCostAtStage(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost))
+}
+
+// nameableToPay returns what player p may name to pay the cost, as [costs.nameableToPay] says, with the mana in their pool and the mana abilities they could activate (601.2g-h).
+func (m mana) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
+	return costs{}.nameableToPay(g, p, id, cost, x, m.manaAvailable(g, p))
 }
 
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
@@ -199,7 +204,7 @@ func (m mana) payDuringResolution(g manaAbilitiesPaying, p PlayerID, id ObjectID
 // stay activated if they can't pay. For any other, a cast or an activation that may turn out illegal, the game is as it was before they activated any mana ability if they can't pay.
 // The caller has checked that the cost is affordable ([mana.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
 func (m mana) payWithManaAbilities(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
-	cost = m.announcePhyrexian(g, p, id, cost, x, withoutTapped(m.manaSources(g, p, irreversibleToo), id, cost.Cost))
+	cost = m.announcePhyrexian(g, p, id, cost, x, withoutTapped(m.manaSources(g, p, irreversibleToo), id, cost))
 	undo := m.activateManaAbilities(g, p, id, cost, x, irreversibleToo)
 	if err := (costs{}).checkCostAtStage(g, p, id, cost, x, nil); err != nil {
 		if !irreversibleToo {
@@ -243,7 +248,7 @@ func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, c 
 // Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
 // but the catalog has none.
 // An [irreversible] ability can't have its effect undone: the player is offered one only if irreversibleToo, for a payment that is never undone ([mana.payDuringResolution]).
-// The permanent whose ability the cost taps isn't offered ([withoutTapped]).
+// A permanent the cost taps isn't offered ([withoutTapped]).
 func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell ObjectID, cost payment, x int, irreversibleToo bool) (undo func()) {
 	pool := g.Pool(p)
 	pending := g.WaitingTriggers()
@@ -257,7 +262,7 @@ func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell
 	}
 	// Its one caller, [mana.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([mana.announcePhyrexian]), so none is left (107.4f): CanPay doesn't look at them.
 	for want := cost.Mana.WithX(x); !g.CanPay(p, want); {
-		sources := withoutTapped(m.manaSources(g, p, irreversibleToo), spell, cost.Cost)
+		sources := withoutTapped(m.manaSources(g, p, irreversibleToo), spell, cost)
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: m.helpfulMana(want, g.Pool(p), sources), Most: 1}
 		chosen := g.Choose(c)
 		if len(chosen) == 0 {

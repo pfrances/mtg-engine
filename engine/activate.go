@@ -37,7 +37,8 @@ var ErrCantActivate = errors.New("a rule in force prohibits activating the abili
 // ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
-// An illegal activation is undone (602.2, 734): the game is as it was before.
+// An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [CastError]
+// of [CastStagePayment], as a spell is (601.2h, 602.2b).
 func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {

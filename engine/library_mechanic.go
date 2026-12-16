@@ -39,7 +39,7 @@ type libraryShuffling interface {
 }
 
 // libraryArranging is what putting cards on top of or under libraries asks (401.4).
-type libraryArranging interface {
+type libraryArranging interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 

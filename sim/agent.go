@@ -225,7 +225,7 @@ func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) b
 		return g.ActivationOptions(p, act.Object, act.Ability, choices)
 	}
 	activate := func(choices engine.CastChoices) error { return g.ActivateAbility(p, act.Object, act.Ability, choices) }
-	done, err := a.put(g, p, act, options, func(engine.CastChoices) bool { return true }, activate) // no activation cost reads the targets (#222)
+	done, err := a.put(g, p, act, options, func(engine.CastChoices) bool { return true }, activate) // no activation cost reads the targets (#222), and the options list only what can pay it
 	if done {
 		a.activated[playable{act.Object, act.Ability}] = true
 		a.stats.Activations++

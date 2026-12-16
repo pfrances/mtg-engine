@@ -76,12 +76,8 @@ func (g *spellCastingPort) CastState(id ObjectID, p PlayerID, way CastWay) layer
 	return g.castRules.castState((*castRulesPort)(g), id, p, way)
 }
 
-func (g *spellCastingPort) CheckPaid(p PlayerID, id ObjectID, form model.Form, paid []ObjectID) error {
-	return g.castRules.checkPaid((*castRulesPort)(g), p, id, form, paid)
-}
-
-func (g *spellCastingPort) PaidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {
-	return g.castRules.paidCandidates((*castRulesPort)(g), p, id, form)
+func (g *spellCastingPort) AnnounceNamed(p PlayerID, id ObjectID, cost Cost, resolving ObjectID) []ObjectID {
+	return g.costs.announceNamed((*costsPort)(g), p, id, cost, resolving)
 }
 
 func (g *spellCastingPort) ChooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay {
@@ -112,10 +108,6 @@ func (g *spellCastingPort) ManaAvailable(p PlayerID) []manaSource {
 	return g.mana.manaAvailable((*costsPort)(g), p)
 }
 
-func (g *spellCastingPort) CheckCost(p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) error {
-	return g.costs.checkCost((*costsPort)(g), p, id, pay, x, sources)
-}
-
 func (g *spellCastingPort) CanAfford(p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) bool {
 	return g.costs.canAfford((*costsPort)(g), p, id, pay, x, sources)
 }
@@ -130,10 +122,6 @@ func (g *spellCastingPort) PayWithManaAbilities(p PlayerID, id ObjectID, cost pa
 
 func (g *spellCastingPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {
 	g.costs.payCost((*costsPort)(g), p, id, cost, x)
-}
-
-func (g *spellCastingPort) SacrificeAsCost(ids ...ObjectID) {
-	g.costs.sacrificeAsCost((*costsPort)(g), ids...)
 }
 
 func (g *spellCastingPort) Move(m objects.ZoneMove) model.LeftZone {

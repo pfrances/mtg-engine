@@ -120,16 +120,16 @@ type choicesSetting interface {
 type castListing interface {
 	targetSighting
 	targetFinding
+	copiableReading
+	Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID         // for the additional cost of a spell (118.8)
 	CastAs(p PlayerID, id ObjectID, way CastWay) layers.Characteristics // the spell the card would be, cast that way (601.3e)
-	PaidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID // for its additional cost (118.8)
 }
 
 // activationListing is what listing what can be chosen for an ability a player would activate asks.
 type activationListing interface {
 	targetSighting
 	targetFinding
-	TapCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID       // for its cost (118.3)
-	SacrificeCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID // for its cost (701.21a)
+	NameableToActivate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int) []ObjectID // to pay for the ability (118.3, 602.2b)
 }
 
 // targeting is what chooses the modes and targets of the spells and abilities put on the stack.
@@ -355,7 +355,7 @@ func (tg targeting) castOptions(g castListing, p PlayerID, id ObjectID, choices 
 	}
 	ability := targetingIn(g.CastAs(p, id, choices.Way))
 	o := tg.options(g, ability.Announcement(nil), g.Sight(id, p, choices.X), 0)
-	o.Paid = g.PaidCandidates(p, id, choices.Way.Form)
+	o.Paid = g.Nameable(p, id, g.Copiable(id, choices.Way.Form).Additional)
 	return o
 }
 
@@ -369,7 +369,7 @@ func (tg targeting) activationOptions(g activationListing, p PlayerID, id Object
 		return Options{}
 	}
 	o := tg.options(g, a.Announcement(nil), g.Sight(id, p, choices.X), 0)
-	o.Paid = slices.Concat(g.TapCandidates(p, id, a), g.SacrificeCandidates(p, id, a))
+	o.Paid = g.NameableToActivate(p, id, a, choices.X)
 	return o
 }
 

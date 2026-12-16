@@ -48,6 +48,9 @@ func (v *CopiableValues) check() error {
 	if v.AdditionalCost.actsOnItsPermanent() {
 		return errors.New("an additional cost that taps, sacrifices or removes counters from the permanent whose ability it would be, or from among permanents, which a spell isn't") // 118.8
 	}
+	if err := v.AdditionalCost.checkNamed(); err != nil {
+		return err
+	}
 	if err := v.checkAura(); err != nil {
 		return err
 	}

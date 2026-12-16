@@ -14,6 +14,10 @@ type Cost struct {
 	// Choose is "choose a [filter]" among the permanents and the cards in exile: nothing is paid, but what the spell does may use the one chosen, [View.Paid].
 	Choose *ObjectFilter
 
+	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents the payer names as they activate the ability or cast the spell, which are sacrificed as they pay (601.2h, 602.2b).
+	// [View.Paid] is those sacrificed as it resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
+	SacrificeN SacrificeCost
+
 	// The rest are the costs of an activated ability only (602.1b), which the cost of a spell can't have.
 
 	// Tap is {T} (107.5): tapping the permanent whose ability it is.
@@ -27,9 +31,6 @@ type Cost struct {
 	RemoveCounters CounterCost
 	// PutCounters is "Put N [kind] counters on [this]": the counters its controller puts on the permanent whose ability it is, as a replacement effect may change (122.6, 606.4), and it can't be paid if a rule in force lets none be put (614.17b).
 	PutCounters CounterCost
-	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay (602.2b).
-	// [View.Paid] is those sacrificed as the ability resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
-	SacrificeN SacrificeCost
 	// RemoveCountersAmong is "Remove N counters from among [filter]" (118.3): the counters, of any kinds, its controller names as they activate the ability, from the permanents
 	// that match, which are removed as they pay (602.2b). Its zero value is none.
 	RemoveCountersAmong CountersAmongCost
@@ -47,6 +48,23 @@ type CountersAmongCost struct {
 // or from among permanents.
 func (c Cost) actsOnItsPermanent() bool {
 	return c.Tap || c.SacrificeSelf || c.TapUntapped != nil || c.RemoveCounters.N != 0 || c.PutCounters.N != 0 || c.RemoveCountersAmong.N != 0
+}
+
+// checkNamed returns why the engine can't play what the cost has the player name (601.2b, 602.2b), if it can't: it reads one list of it, so a cost has one part to name at most.
+func (c Cost) checkNamed() error {
+	if s := c.SacrificeN; s.N < 0 || s.N > 0 && s.Filter == nil {
+		return errors.New("a cost that sacrifices a number of permanents without saying which")
+	}
+	parts := 0
+	for _, named := range [...]bool{c.TapUntapped != nil, c.Sacrifice != nil, c.SacrificeN.N > 0, c.Choose != nil} {
+		if named {
+			parts++
+		}
+	}
+	if parts > 1 {
+		return errors.New("a cost with two parts to name, of those that tap, sacrifice or choose an object")
+	}
+	return nil
 }
 
 // SacrificeCost is a number of permanents that match a filter to sacrifice as a cost; its zero value is none.
