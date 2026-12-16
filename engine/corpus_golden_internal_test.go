@@ -21,7 +21,7 @@ func TestCorpusGamesAreUnchanged(t *testing.T) {
 		chooser := &loggingChooser{log: func(line string) { got = append(got, fmt.Sprintf("%s #%d choosing %s", s.name, act, line)) }}
 		s.play(t, chooser, func(g *Game, when string) {
 			act++
-			got = append(got, fmt.Sprintf("%s #%d %s: %x", s.name, act, when, sha256.Sum256(g.fingerprint(nil))))
+			got = append(got, fmt.Sprintf("%s #%d %s: %x", s.name, act, when, sha256.Sum256(appendFingerprint(nil, g))))
 		})
 	}
 	if os.Getenv("UPDATE_GOLDEN") != "" {
