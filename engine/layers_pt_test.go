@@ -156,6 +156,36 @@ func TestRule613_8a_AnEffectDependsOnAnotherThatMakesMoreOfWhatItAppliesTo(t *te
 	}
 }
 
+// enchantedEvening is Enchanted Evening, which no card of the catalog is yet, its hybrid symbols {W/U}{W/U} written {W}{U}, as the engine has none (107.4e):
+//
+//	All permanents are enchantments in addition to their other types.
+func enchantedEvening() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Enchanted Evening", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 3},
+		Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{},
+				Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeEnchantment)}},
+			}},
+		},
+	})
+}
+
+// TestRule613_8a_AnEffectDependsOnOneThatAffectsEveryPermanent checks, in layer 4, that Opalescence's "Each other non-Aura enchantment is a creature in addition to its other types",
+// though it is older, waits for Enchanted Evening's "All permanents are enchantments in addition to their other types", which affects every permanent, the two sources included:
+// Sol Ring is then an enchantment as Opalescence applies, so a creature, 1/1 as its mana value is 1 (613.8a-b).
+func TestRule613_8a_AnEffectDependsOnOneThatAffectsEveryPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Opalescence")
+	ring := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
+	wantCreature(t, g, ring, true, "Sol Ring, an enchantment")
+	wantPower(t, g, ring, 1, 1, "Sol Ring, an enchantment")
+}
+
 // fixtureCreature is a creature of the test's own with the power and toughness.
 func fixtureCreature(name string, power int) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Power: power, Toughness: power})
