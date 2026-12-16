@@ -24,8 +24,8 @@ func (g *targetingPort) InGame(p PlayerID) bool       { return g.players.InGame(
 func (g *targetingPort) Characteristics(id ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
-func (g *targetingPort) Controller(id ObjectID) PlayerID   { return (*Game)(g).controller(id) }
-func (g *targetingPort) ColorsOf(id ObjectID) model.Colors { return (*Game)(g).colorsOf(id) }
+func (g *targetingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *targetingPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *targetingPort) PlayerKeywords(p PlayerID) model.KeywordSet {
 	return g.effects.playerKeywords((*effectsPort)(g), p)
 }

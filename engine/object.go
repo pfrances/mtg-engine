@@ -3,7 +3,6 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
-	"mtg-engine/model"
 )
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
@@ -70,11 +69,6 @@ func (g *Game) hasKeyword(id ObjectID, k Keyword) bool {
 func (g *Game) totalToxic(id ObjectID) int {
 	c := g.characteristics(id)
 	return c.TotalToxic()
-}
-
-// colorsOf returns the colors of the object (105.2): of a spell, or of the source of an ability.
-func (g *Game) colorsOf(id ObjectID) model.Colors {
-	return g.objectWith(id, g.characteristics(id)).Colors()
 }
 
 // isCreature reports whether the object is a creature (302).
