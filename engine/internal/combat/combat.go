@@ -670,9 +670,9 @@ func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) b
 	if i < 0 {
 		return true
 	}
-	to, ok := c.attacked(g, c.attacks[i])
-	player := slices.Index(choice.Options, to)
-	if !ok || player < 0 || !slices.Contains(chosen, player) {
+	to, _ := c.attacked(g, c.attacks[i])
+	player := slices.Index(choice.Options, to) // -1, which no choice holds, unless the attacker may assign it damage
+	if !slices.Contains(chosen, player) {
 		return true
 	}
 	assigned := make([]int, len(choice.Options))
