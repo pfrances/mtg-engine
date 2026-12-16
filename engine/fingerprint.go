@@ -75,10 +75,7 @@ func (g *Game) fingerprint(b []byte) []byte {
 	g.triggers.fingerprint((*mechanicWriter)(&w))
 	g.effects.fingerprint((*mechanicWriter)(&w))
 	g.settling.fingerprintControl((*mechanicWriter)(&w))
-	for i := range g.castThisTurn {
-		w.lineOf("castThisTurn", i)
-		w.spellCast(&g.castThisTurn[i])
-	}
+	g.spellCasting.fingerprint((*mechanicWriter)(&w))
 	w.line("waiting")
 	w.choice(g.waiting)
 	w.b = append(w.b, '\n')

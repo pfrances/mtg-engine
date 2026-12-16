@@ -31,9 +31,6 @@ var ErrLeftGame = errors.New("player has left the game")
 var ErrUnknownPlayer = errors.New("no such player")
 
 type Game struct {
-	// spellCasting keeps the spells cast this turn.
-	spellCasting
-
 	format  Format
 	players players.Players
 	turn    turn.Turn
@@ -67,6 +64,8 @@ type Game struct {
 	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
 	castRules  castRules
 	activation activation
+	// spellCasting keeps the spells cast this turn.
+	spellCasting spellCasting
 	// stackResolving keeps whether a spell or ability is resolving.
 	stackResolving stackResolving
 	// effects are the continuous effects resolutions create and the designations.
@@ -228,7 +227,7 @@ func (g *Game) copyTo(c *Game) {
 	c.batch = g.batch.copyInto(old.batch)
 	c.effects = g.effects.copyInto(old.effects)
 	c.triggers = g.triggers.copyInto(old.triggers)
-	c.castThisTurn = refill(old.castThisTurn, g.castThisTurn)
+	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
 	c.settling = g.settling.copyInto(old.settling)
 	c.combat = g.combat.CopyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng

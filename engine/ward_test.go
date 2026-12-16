@@ -61,6 +61,30 @@ func TestRule702_21a_FleshgorgersWardIsPaidWithLifeEqualToItsPower(t *testing.T)
 	}
 }
 
+// TestRule602_2b_ATargetOfAnActivatedAbilityBecomesItsTarget checks 602.2b, 601.2c, 702.21a: player 0 activates the ability of Drana, Kalastria Bloodchief,
+// "Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn", targeting player 1's Phyrexian Fleshgorger, whose ward triggers;
+// at 5 life they can't pay 7, so the ability is countered.
+func TestRule602_2b_ATargetOfAnActivatedAbilityBecomesItsTarget(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	fleshgorger := engine.PutOntoBattlefield(g, 1, "Phyrexian Fleshgorger")
+	drana := engine.PutOntoBattlefield(g, 0, dranaBloodchief)
+	engine.SetLife(g, 0, 5)
+	addManaToPlayer0(g, B, B, B)
+	if err := g.ActivateAbility(0, drana, dranasAbility, engine.CastChoices{X: 1, Targets: oneEach(engine.TargetObject(fleshgorger))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Drana, X=1) returned unexpected error: %v", err)
+	}
+
+	if got, want := names(g, g.Stack()), []string{dranaBloodchief, "Phyrexian Fleshgorger"}; !slices.Equal(got, want) {
+		t.Fatalf("Stack() = %q, want %q: the ward ability above Drana's", got, want)
+	}
+	resolveStack(t, g)
+	if o, _ := g.Object(drana); o.Power != 4 {
+		t.Errorf("Drana's power = %d, want 4: the ability was countered", o.Power)
+	}
+}
+
 // TestRule608_2h_PrototypedFleshgorgersWardAsksForItsPowerAsItResolves checks 702.21a, 608.2h, 719.3b and the ruling of 2022-10-14 on Phyrexian Fleshgorger:
 // the life its ward asks for is its power as the ability resolves, 3 for a prototyped Fleshgorger.
 func TestRule608_2h_PrototypedFleshgorgersWardAsksForItsPowerAsItResolves(t *testing.T) {

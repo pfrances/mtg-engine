@@ -81,7 +81,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	var buf [32]rules.Effect
 	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
-	casting, activating := (*castRulesPort)(g), (*activationPort)(g)
+	casting, spells, activating := (*castRulesPort)(g), (*spellCastingPort)(g), (*activationPort)(g)
 	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
 	activations := g.activation.activationRules(activating, effects, p)
 	allows := func(id ObjectID) bool { return activations.allows(activating, id) }
@@ -101,12 +101,12 @@ func (g *Game) Actions(p PlayerID) []Action {
 	}
 	for i, id := range ids {
 		cc := &ctxs[i]
-		cands, _ := g.canBegin(cc)
+		cands, _ := g.spellCasting.canBegin(spells, cc)
 		for _, cand := range cands {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
-			cost, _ := g.costToCast(cc, cand)
+			cost, _ := g.spellCasting.costToCast(spells, cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.canAffordCast(cc, cand, cost, sources),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.spellCasting.canAffordCast(spells, cc, cand, cost, sources),
 			})
 		}
 	}
@@ -121,12 +121,6 @@ func (g *Game) Actions(p PlayerID) []Action {
 		}
 	}
 	return actions
-}
-
-// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as [costs.canAfford] says of the cost they would pay (609.4b):
-// the one check of [Action.Payable] and [TotalCost.Payable].
-func (g *Game) canAffordCast(cc *castCtx, cand candidate, total Cost, sources []manaSource) bool {
-	return g.costs.canAfford((*costsPort)(g), cc.p, cand.id, g.payable(cc, total, cand), cand.x, sources)
 }
 
 // withoutTapped returns the sources but for the permanent whose ability the cost is, when the cost taps it: its {T} can't also be spent for its mana.

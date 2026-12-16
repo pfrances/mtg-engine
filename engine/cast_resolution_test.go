@@ -132,6 +132,25 @@ func TestRule118_9d_CastWithoutPayingItsManaCostTheTotalCostStillAppliesCostEffe
 	}
 }
 
+// TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn checks 608.2g, 109.5, 702.85a: player 1 casts Bloodbraid Elf on player 0's turn, through Vedalken Orrery,
+// and it is player 1 whom its cascade has cast Light Up the Stage, as their spell.
+func TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Vedalken Orrery")
+	engine.PutOnTopOfLibrary(g, 1, lightUp)
+	mustPassToPlayer(t, g, 1)
+	mustCastWith(t, g, 1, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	passAll(g) // the cascade trigger resolves
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
+		t.Fatalf("Stack() = %q, want Light Up the Stage above Bloodbraid Elf", got)
+	}
+	if o, _ := g.Object(lastIn(g.Stack())); o.Controller != 1 {
+		t.Errorf("the controller of Light Up the Stage = %d, want 1", o.Controller)
+	}
+}
+
 // TestRule601_2g_CastDuringAResolutionActivatesManaAbilitiesToPay checks 601.2g, 608.2g, 605.3: Thalia, Guardian of Thraben makes noncreature spells cost {1} more, so cascade's
 // Light Up the Stage costs {1}, which the player pays by tapping a Mountain: a mana ability, which doesn't use the stack. Only the land needed is tapped.
 // With no land to tap, the cast is impossible, and the lands tapped for a cast that fails are untapped again.
@@ -327,6 +346,57 @@ func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testin
 	}
 }
 
+// TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed checks 601.2b, 608.2g, 118.8: Close Encounter, cast by cascade, has player 0 choose a creature they control
+// for its additional cost, a choice that isn't one of what to sacrifice: the creature stays.
+func TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed(t *testing.T) {
+	t.Parallel()
+
+	var mine []engine.ObjectID
+	var purposes []model.Purpose
+	choosing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if len(mine) == 2 && len(c.Options) == 2 && !slices.Contains(indexes(c, mine...), -1) && c.Purpose.Action != model.ActionTarget {
+			purposes = append(purposes, c.Purpose)
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, choosing, func(g *engine.Game) {
+		mine = []engine.ObjectID{engine.PutOntoBattlefield(g, 0, bears), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
+	}, "Close Encounter")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Close Encounter"}) {
+		t.Fatalf("Stack() = %q, want Close Encounter above Bloodbraid Elf", got)
+	}
+	if want := []model.Purpose{{}}; !slices.Equal(purposes, want) {
+		t.Errorf("the purposes of the choices between player 0's creatures = %+v, want %+v", purposes, want)
+	}
+	if got := names(g, g.Permanents(0)); !slices.Equal(got, []string{bears, "Hill Giant"}) {
+		t.Errorf("Permanents(0) = %q, want both creatures: the one chosen isn't sacrificed", got)
+	}
+}
+
+// TestRule601_2c_SpellCastDuringAResolutionWithoutALegalTargetHasNothingElseChosen checks 601.2c, 601.2h, 608.2g: Embrace Oblivion, cast by cascade with no creature to target,
+// isn't cast, so player 0 isn't asked which of their artifacts to sacrifice for its additional cost.
+func TestRule601_2c_SpellCastDuringAResolutionWithoutALegalTargetHasNothingElseChosen(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	watching := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionSacrifice {
+			asked++
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, watching, func(g *engine.Game) {
+		engine.PutOntoBattlefield(g, 0, "Sol Ring")
+		engine.PutOntoBattlefield(g, 0, "Arcane Signet")
+	}, "Embrace Oblivion")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() = %q, want Embrace Oblivion not cast", got)
+	}
+	if asked != 0 {
+		t.Errorf("player 0 was asked %d times what to sacrifice, want 0: the spell has no legal target", asked)
+	}
+}
+
 const carnosaur = "Trumpeting Carnosaur"
 
 var carnosaurMana = []engine.Color{engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless} //nolint:gochecknoglobals // read-only
@@ -427,6 +497,34 @@ func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
 				t.Errorf("Stack() = %q, want Rout", got)
 			}
 		})
+	}
+}
+
+// TestRule608_2d_ADeclinedOptionalCostIsNotPaid checks 601.2b, 608.2d: Rout, discovered with {C}{C} floating, is cast without the {2} of its optional cost, which player 0 declines to pay.
+func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	declining := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionCast {
+			return nil
+		}
+		if asked++; asked == 1 {
+			return []int{0} // to cast Rout
+		}
+		return []int{} // to pay its optional cost
+	}}
+	g := mustNewGameInMainPhaseWith(t, declining)
+	engine.PutOnTopOfLibrary(g, 0, "Rout")
+	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
+	passAll(g)
+	addManaToPlayer0(g, engine.ColorColorless, engine.ColorColorless)
+	passAll(g)
+	if got := names(g, g.Stack()); asked != 2 || !slices.Equal(got, []string{"Rout"}) {
+		t.Fatalf("Stack() = %q after %d choices to cast Rout, want Rout after 2", got, asked)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
+		t.Errorf("ManaInPool(0, colorless) = %d, want 2: the optional cost was declined", got)
 	}
 }
 

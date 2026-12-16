@@ -286,3 +286,24 @@ func TestRule118_8_ASpellWithoutAnAdditionalCostIsCastWithNothingNamedForIt(t *t
 		t.Error("Llanowar Elves left the battlefield, want it to stay")
 	}
 }
+
+// TestRule109_5_YourGraveyardInACostIsTheOneOfThePlayerWhoWouldCastTheSpell checks 109.5, 601.2f: Karador, Ghost Chieftain costs {1} less for each creature card in "your graveyard":
+// cast by player 1, it counts the two in theirs, and not the one in player 0's.
+func TestRule109_5_YourGraveyardInACostIsTheOneOfThePlayerWhoWouldCastTheSpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	engine.PutInGraveyard(g, 1, "Grizzly Bears")
+	engine.PutInGraveyard(g, 1, "Hill Giant")
+	engine.PutOntoBattlefield(g, 1, "Vedalken Orrery") // so that player 1 may cast it on player 0's turn
+	karador := engine.PutInHand(g, 1, "Karador, Ghost Chieftain")[0]
+
+	total, err := g.CastCost(1, karador, engine.CastChoices{})
+	if err != nil {
+		t.Fatalf("CastCost(1, Karador) returned unexpected error: %v", err)
+	}
+	if got, want := total.Cost.Mana.Generic, 5-2; got != want {
+		t.Errorf("CastCost(1, Karador) = %s, want {%d} of generic mana", formatCost(total.Cost), want)
+	}
+}

@@ -74,6 +74,20 @@ func TestRule601_3d_RattlewurmHasFlashOnlyWhileYouControlADesert(t *testing.T) {
 	wantOffers(t, g, "Colossal Rattlewurm", inHandCost(2, G, G))
 }
 
+// TestRule601_3d_TheConditionOfFlashIsReadForThePlayerWhoWouldCastTheSpell checks 601.3d, 109.5: on player 0's turn, player 1 may cast Colossal Rattlewurm, "as long as you control a Desert",
+// as they control one, though player 0 doesn't.
+func TestRule601_3d_TheConditionOfFlashIsReadForThePlayerWhoWouldCastTheSpell(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Desert")
+	engine.PutInHand(g, 1, "Colossal Rattlewurm")
+	mustPassToPlayer(t, g, 1)
+	if got := castOffers(g, 1, "Colossal Rattlewurm"); len(got) != 1 {
+		t.Errorf("Actions(1) to cast Colossal Rattlewurm = %+v, want one offer, as player 1 controls a Desert", got)
+	}
+}
+
 // TestRule113_6e_RattlewurmHasFlashOnTheStackButNotOnTheBattlefield checks 113.6e, 601.3d: "Colossal Rattlewurm has flash as long as you control a Desert" grants it an ability
 // that modifies how it can be cast, so it functions only on the stack. A Rattlewurm on the battlefield has no flash, so Mutual Destruction, "This spell has flash as long as you control
 // a permanent with flash", isn't cast outside the main phase; a second Rattlewurm is, as its spell has flash, and the permanent it becomes has none.

@@ -259,7 +259,7 @@ func (castRules) castingRulesFor(g castRuleCollecting, cc *castCtx) *castingRule
 
 // spellForms returns the forms the card may be cast in from the zone it is in, as [castRules.formsFrom] does, but for those that are lands:
 // only the form is evaluated (601.3e, 709.3a, 716.3a), and a land can't be cast (305.9).
-// They are read once for the context, which [Game.canBegin] and [Game.castCandidates] both ask.
+// They are read once for the context, which [spellCasting.canBegin] and [spellCasting.castCandidates] both ask.
 func (cr castRules) spellForms(g spellFormReading, cc *castCtx) []model.Form {
 	if !cc.formsRead {
 		cc.forms = slices.DeleteFunc(cr.formsFrom(g, cc.id), func(form model.Form) bool { return g.CastAs(cc, CastWay{Form: form}).Types.Has(CardTypeLand) })
@@ -294,7 +294,7 @@ func (castRules) transformedForms(g castTypesReading, cc *castCtx) []model.Form 
 	return []model.Form{model.FormBackFace}
 }
 
-// castable returns the cards player p might cast from where they are, which [Game.canBegin] then narrows: their hand, their graveyard, the top of their library,
+// castable returns the cards player p might cast from where they are, which [spellCasting.canBegin] then narrows: their hand, their graveyard, the top of their library,
 // their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
 func (castRules) castable(g castZoneListing, p PlayerID) []ObjectID {
 	ids := slices.Concat(g.Hand(p), g.Graveyard(p), g.CommandZone(p), g.Exiled())
@@ -304,7 +304,7 @@ func (castRules) castable(g castZoneListing, p PlayerID) []ObjectID {
 	return ids
 }
 
-// castCommander has player p cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [Game.castSpell] does,
+// castCommander has player p cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [spellCasting.castSpell] does,
 // paying its mana cost, with the value announced for X, plus the commander tax.
 func (castRules) castCommander(g commanderCasting, p PlayerID, id ObjectID, choices CastChoices) error {
 	if err := g.CheckInGame(p); err != nil {
@@ -351,7 +351,7 @@ func (cr castRules) castAs(g spellReading, cc *castCtx, way CastWay) layers.Char
 }
 
 // castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
-// and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Game.putOnStack]).
+// and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([spellCasting.putOnStack]).
 func (castRules) castState(g copiableReading, id ObjectID, p PlayerID, way CastWay) layers.ObjectState {
 	st := layers.ObjectState{Zone: zoneStack, Form: way.Form, Controller: p}
 	def := g.Copiable(id, way.Form)

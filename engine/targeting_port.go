@@ -56,7 +56,7 @@ func (g *targetingPort) Triggering(id ObjectID) *model.Triggering {
 }
 
 func (g *targetingPort) CastAs(p PlayerID, id ObjectID, way CastWay) layers.Characteristics {
-	return (*Game)(g).castAs(&castCtx{p: p, id: id}, way)
+	return g.castRules.castAs((*castRulesPort)(g), &castCtx{p: p, id: id}, way)
 }
 
 func (g *targetingPort) PaidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {

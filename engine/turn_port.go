@@ -26,7 +26,7 @@ func (g *turnPort) BeforePriority() (acted, restart bool) {
 func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(p) }
 func (g *turnPort) TurnBegan(p PlayerID, turn int) { g.players.TurnBegan(p, turn) }
 func (g *turnPort) EmptyPools()                    { g.players.EmptyPools() }
-func (g *turnPort) ResetSpellsCast()               { g.castThisTurn.reset() }
+func (g *turnPort) ResetSpellsCast()               { g.spellCasting.castThisTurn.reset() }
 func (g *turnPort) LayersChanged()                 { g.settling.layersChanged((*settlingPort)(g)) }
 func (g *turnPort) StepBegan(s Step, active PlayerID) {
 	g.batch.record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
