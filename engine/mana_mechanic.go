@@ -52,10 +52,9 @@ type manaSourceChecking interface {
 	activationChecking
 }
 
-// manaAbilityActivating is what activating a mana ability asks: tapping, adding mana, recording the event, sacrificing and dealing damage (605.3b).
+// manaAbilityActivating is what activating a mana ability asks: paying its cost, adding mana, recording the event and dealing damage (605.3b).
 type manaAbilityActivating interface {
-	costSacrificing
-	costTapping
+	costPaying
 	AddMana(p PlayerID, m Mana)
 	Record(e model.Event)
 	DealDamage(dealt []model.ProposedDamage)
@@ -64,7 +63,7 @@ type manaAbilityActivating interface {
 // manaTapping is what activating a mana ability with priority asks (605.3a-b, 117.3c).
 type manaTapping interface {
 	manaSourceChecking
-	tapChecking
+	costChecking
 	manaAddedReading
 	manaAbilityActivating
 	Label(id ObjectID) string
@@ -117,17 +116,11 @@ type manaAbilitiesActivating interface {
 	triggerRewinding
 }
 
-// manaAbilitiesPaying is what announcing Phyrexian symbols, activating mana abilities and checking the cost asks (601.2b, 601.2g-h).
+// manaAbilitiesPaying is what paying a cost with mana abilities asks: announcing Phyrexian symbols, activating the abilities, whose costs are paid too, and checking the cost (601.2b, 601.2g-h, 605.3a).
 type manaAbilitiesPaying interface {
 	manaAbilitiesActivating
 	phyrexianAnnouncing
 	costChecking
-}
-
-// resolutionPaying is what paying a cost as a spell or ability resolves asks (117.1d, 118.12a, 605.3a).
-type resolutionPaying interface {
-	manaAbilitiesPaying
-	costPaying
 }
 
 // mana is the activation of mana abilities and paying costs with them.
@@ -143,10 +136,8 @@ func (m mana) tapForMana(g manaTapping, p PlayerID, id ObjectID, choice ManaChoi
 	if ability == nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, ErrNoManaAbility)
 	}
-	if ability.Cost.Tap {
-		if err := m.checkTap(g, id); err != nil {
-			return fmt.Errorf("tapping %s for mana: %w", c.Name, err)
-		}
+	if err := (costs{}).checkCost(g, p, id, paying(ability.Cost, 0), 0, nil); err != nil {
+		return fmt.Errorf("tapping %s for mana: %w", c.Name, err) // 605.3, 602.2b
 	}
 	added, err := m.manaAdded(g, p, ability, choice)
 	if err != nil {
@@ -191,7 +182,7 @@ func (m mana) manaAvailable(g manaSourceFinding, p PlayerID) []manaSource {
 // X being 0, then activate any mana abilities they can (605.3a), irreversible ones too, and pay it as a cast does ([mana.payWithManaAbilities], [costs.payCost]). It reports whether they paid:
 // they don't if they stop activating mana abilities before their pool can pay it, and nothing is undone then, the mana they added staying in their pool (106.4).
 // The object is the one resolving.
-func (m mana) payDuringResolution(g resolutionPaying, p PlayerID, id ObjectID, cost payment) bool {
+func (m mana) payDuringResolution(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment) bool {
 	cost, err := m.payWithManaAbilities(g, p, id, cost, 0, true)
 	if err != nil {
 		return false
@@ -414,21 +405,15 @@ func (mana) commanderIdentityColors(g commanderIdentityReading, p PlayerID) colo
 	return colorsWhere(identity.Has)
 }
 
-// activateManaAbility taps the permanent player p controls if the ability's cost says so, sacrifices it if the cost says so (701.21a), and adds the mana to their pool (605.3b),
-// as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
+// activateManaAbility has player p pay the cost of the ability of the permanent they control ([costs.payCost]), as for any activated ability (605.3), then adds the mana to their pool as the ability
+// resolves at once (605.3b), and the permanent deals them the damage, if any; abilities trigger on it being tapped for mana once the mana is produced (106.12a).
+// It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
 func (mana) activateManaAbility(g manaAbilityActivating, p PlayerID, id ObjectID, added Mana, ability *cardtext.ManaDef) {
-	g.BeginSimultaneous() // it is tapped and the event is recorded as one
-	if ability.Cost.Tap {
-		g.SetTapped(id, true)
-	}
+	costs{}.payCost(g, p, id, paying(ability.Cost, 0), 0)
 	g.AddMana(p, added)
 	if added != (Mana{}) { // 106.12a: only an ability that produces mana
 		g.Record(model.TappedForMana{Permanent: id, Player: p})
-	}
-	g.EndSimultaneous()
-	if ability.Cost.SacrificeSelf {
-		costs{}.sacrificeAsCost(g, id)
 	}
 	g.DealDamage([]model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
 }

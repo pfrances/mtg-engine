@@ -93,7 +93,8 @@ type AttackerDeclared struct {
 	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
 }
 
-// TappedForMana is a permanent being tapped to activate one of its mana abilities (605.1a, 605.3b), by the player who controlled it and activated it.
+// TappedForMana is a permanent being tapped for mana (106.12a): one of its mana abilities, whose cost taps it, has resolved and produced mana (605.3b), for the player who controlled it and activated it.
+// The permanent may be gone by then, sacrificed for the same cost as a Treasure is.
 type TappedForMana struct {
 	Permanent ObjectID
 	Player    PlayerID

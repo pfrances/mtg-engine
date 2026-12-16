@@ -1,9 +1,11 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule611_2a_TreasureNabberGainsControlOfAnArtifactAnOpponentTapsForManaUntilTheEndOfItsControllersNextTurn checks 603.2, 611.2a, 605.3b: the artifact's mana goes to the opponent
@@ -137,5 +139,71 @@ func TestRule106_12a_AnArtifactThatAddsNoManaIsNotTappedForMana(t *testing.T) {
 	}
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %q, want none: no mana was produced", names(g, got))
+	}
+}
+
+// TestRule106_12a_TreasureNabberTriggersForATreasureSacrificedForItsMana checks 106.12a, 605.3b, 608.2h: an opponent's Treasure is tapped and sacrificed, the cost of its mana ability, before the ability resolves
+// and adds the mana. It was an artifact tapped for mana as it last existed, so Treasure Nabber triggers.
+func TestRule106_12a_TreasureNabberTriggersForATreasureSacrificedForItsMana(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 1, nil, model.TreasureToken())
+	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
+	treasure := engine.PutTokenOntoBattlefield(g, 1, treasureName)
+
+	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(1, Treasure, red) returned unexpected error: %v", err)
+	}
+
+	if o, _ := g.Object(treasure); controls(g, 1, treasure) || !o.Tapped {
+		t.Errorf("the Treasure as it last existed = %+v, Permanents(1) = %q, want it tapped and sacrificed", o, permanentNames(g, 1))
+	}
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Treasure Nabber"}) {
+		t.Errorf("Stack() = %q, want Treasure Nabber's ability", got)
+	}
+}
+
+// ensoulArtifact is Ensoul Artifact: "Enchant artifact. Enchanted artifact is a creature with base power and toughness 5/5 in addition to its other types".
+func ensoulArtifact() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Ensoul Artifact", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 1}},
+		Types: model.NewTypeSet(model.CardTypeEnchantment), Subtypes: model.ListOf("Aura"), Enchant: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)},
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 5, Toughness: 5})}},
+		}}},
+	})
+}
+
+// bloodArtist is Blood Artist: "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life".
+func bloodArtist() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Blood Artist", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Vampire"), Power: 0, Toughness: 1,
+		Abilities: []model.Ability{model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})),
+			model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
+				ctx.LoseLife(1, players...)
+				ctx.GainLife(1, ctx.You())
+			}))},
+	})
+}
+
+// TestRule106_12a_AManaAbilitysCostIsPaidBeforeItsPermanentIsTappedForMana checks 106.12a, 605.3b, 603.3b: an opponent's Treasure that Ensoul Artifact makes a creature dies as the cost of its mana ability is paid,
+// and is tapped for mana once the ability resolves, so Blood Artist triggers before Treasure Nabber. Their controller may order them as they like, and DefaultChooser keeps the order they triggered in.
+func TestRule106_12a_AManaAbilitysCostIsPaidBeforeItsPermanentIsTappedForMana(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 1, nil, model.TreasureToken(), ensoulArtifact(), bloodArtist())
+	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
+	engine.PutOntoBattlefield(g, 0, "Blood Artist")
+	treasure := engine.PutTokenOntoBattlefield(g, 1, treasureName)
+	engine.Attach(g, engine.PutOntoBattlefield(g, 1, "Ensoul Artifact"), treasure)
+	mustPassUntil(t, g, 2+g.PlayerCount(), engine.StepPrecombatMain) // the Treasure is a creature with {T} (302.6)
+	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(1, the Treasure) returned unexpected error: %v", err)
+	}
+
+	if got, want := names(g, g.Stack()), []string{"Blood Artist", "Treasure Nabber"}; !slices.Equal(got, want) {
+		t.Errorf("Stack() = %q, want %q, the last on top", got, want)
 	}
 }
