@@ -220,26 +220,26 @@ func (m mana) payWithManaAbilities(g manaAbilitiesPaying, p PlayerID, id ObjectI
 // Both ways are offered for every symbol, whatever the player can pay: an announcement the player can't pay is an illegal one (601.2h), which [costs.checkCost] finds.
 // Mana comes first when the player can pay the cost that way, and life first otherwise, so that the [DefaultChooser] announces the legal way if there is one.
 // The sources are the mana abilities the player may still activate to pay (601.2g).
-func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, c payment, x int, sources []manaSource) payment {
-	if c.Mana.Phyrexian == (Mana{}) {
-		return c
+func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) payment {
+	if pay.Cost().Mana.Phyrexian == (Mana{}) {
+		return pay
 	}
 	pool, life := g.Pool(p), g.PayableLife(p)
 	for color := ColorWhite; color <= ColorGreen; color++ {
-		for c.Mana.Phyrexian[color] > 0 {
-			withMana, withLife := c.payingWithMana(color), c.payingWithLife(color)
+		for pay.Cost().Mana.Phyrexian[color] > 0 {
+			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
 			options := []Option{{Kind: OptionKindMana, Color: color}, {Kind: OptionKindNumber, Number: phyrexianLife}}
 			if !canPayPhyrexian(pool, withMana, x, life, sources) {
 				slices.Reverse(options)
 			}
 			chosen := g.Choose(Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayPhyrexian}, Options: options, Least: 1, Most: 1})
-			c = withMana
+			pay = withMana
 			if chosen[0].Kind == OptionKindNumber {
-				c = withLife
+				pay = withLife
 			}
 		}
 	}
-	return c
+	return pay
 }
 
 // activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
@@ -261,7 +261,7 @@ func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell
 		g.ForgetTriggersSince(pending)
 	}
 	// Its one caller, [mana.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([mana.announcePhyrexian]), so none is left (107.4f): CanPay doesn't look at them.
-	for want := cost.Mana.WithX(x); !g.CanPay(p, want); {
+	for want := cost.Cost().Mana.WithX(x); !g.CanPay(p, want); {
 		sources := withoutTapped(m.manaSources(g, p, irreversibleToo), spell, cost)
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: m.helpfulMana(want, g.Pool(p), sources), Most: 1}
 		chosen := g.Choose(c)

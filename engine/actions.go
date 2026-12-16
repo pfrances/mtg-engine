@@ -128,7 +128,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 // withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent
 // on a cost it could no longer be tapped for. It is the only place that excludes them.
 func withoutTapped(sources []manaSource, id ObjectID, pay payment) []manaSource {
-	tapped := pay.tapped(id)
+	tapped := pay.Tapped(id)
 	if len(tapped) == 0 {
 		return sources
 	}

@@ -152,18 +152,16 @@ func canPayWith(pool Mana, cost ManaCost, sources []manaSource) bool {
 // canPayPhyrexian reports whether a player who can pay that much life can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
 // the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
-func canPayPhyrexian(pool Mana, c payment, x, life int, sources []manaSource) bool {
-	for color, n := range c.Mana.Phyrexian {
+func canPayPhyrexian(pool Mana, pay payment, x, life int, sources []manaSource) bool {
+	mana := pay.Cost().Mana
+	for color, n := range mana.Phyrexian {
 		if n > 0 {
-			return canPayPhyrexian(pool, c.payingWithMana(Color(color)), x, life, sources) || canPayPhyrexian(pool, c.payingWithLife(Color(color)), x, life, sources)
+			return canPayPhyrexian(pool, pay.PayingWithMana(Color(color)), x, life, sources) || canPayPhyrexian(pool, pay.PayingWithLife(Color(color)), x, life, sources)
 		}
 	}
-	due := c.life(x)
-	return (due <= 0 || life >= due) && canPayWith(pool, c.Mana.WithX(x), sources)
+	due := pay.Life(x)
+	return (due <= 0 || life >= due) && canPayWith(pool, mana.WithX(x), sources)
 }
-
-// phyrexianLife is the life that pays a Phyrexian mana symbol instead of mana (107.4f).
-const phyrexianLife = 2
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).
 func unpaid(cost ManaCost, mana Mana) ManaCost {

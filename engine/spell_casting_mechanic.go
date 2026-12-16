@@ -175,7 +175,7 @@ func (c *spellCasting) castSpell(g interface {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
 	total, applied := c.costToCast(g, cc, cand)                // 601.2f, with the modes and targets chosen
-	cost := c.payable(g, cc, total, cand).naming(choices.Paid) // 609.4b, 601.2b
+	cost := c.payable(g, cc, total, cand).Naming(choices.Paid) // 609.4b, 601.2b
 	if err = g.CheckAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), refusedCost(err))
 	}
@@ -347,7 +347,7 @@ func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, ch
 		g.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.phyrexianLife / phyrexianLife,
+		Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You()),
 	}
 	spell := g.Move(objects.ZoneMove{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
