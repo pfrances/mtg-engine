@@ -121,3 +121,21 @@ func TestRule611_2a_TreasureNabberTriggeredRightBeforeItsControllersTurnEndsWith
 		t.Errorf("Permanents(0) = %q, want Sol Ring back with player 0 once player 1's next turn, the one that followed, ended", permanentNames(g, 0))
 	}
 }
+
+// TestRule106_12a_AnArtifactThatAddsNoManaIsNotTappedForMana checks 106.12a, 903.4f: Arcane Signet, tapped by a player without a commander, adds nothing, so Treasure Nabber doesn't trigger.
+func TestRule106_12a_AnArtifactThatAddsNoManaIsNotTappedForMana(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
+	signet := engine.PutOntoBattlefield(g, 1, "Arcane Signet")
+	g.PassPriority()
+	mustTapForMana(t, g, 1, signet)
+
+	if tapped, _ := g.IsTapped(signet); !tapped {
+		t.Errorf("IsTapped(Arcane Signet) = false, want true: its ability was activated")
+	}
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %q, want none: no mana was produced", names(g, got))
+	}
+}

@@ -423,7 +423,9 @@ func (mana) activateManaAbility(g manaAbilityActivating, p PlayerID, id ObjectID
 		g.SetTapped(id, true)
 	}
 	g.AddMana(p, added)
-	g.Record(model.TappedForMana{Permanent: id, Player: p})
+	if added != (Mana{}) { // 106.12a: only an ability that produces mana
+		g.Record(model.TappedForMana{Permanent: id, Player: p})
+	}
 	g.EndSimultaneous()
 	if ability.Cost.SacrificeSelf {
 		costs{}.sacrificeAsCost(g, id)
