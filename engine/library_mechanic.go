@@ -124,7 +124,7 @@ func (library) search(g librarySearching, p PlayerID, f ObjectFilter, resolving 
 	if !f.IsZero() {
 		c.Least = 0
 	}
-	o, _ := first(g.Choose(c))
+	o, _ := choosing.First(g.Choose(c))
 	return o.Object
 }
 

@@ -159,11 +159,11 @@ func (r *resolution) end() {
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
-	return first(r.ChooseSome(p, purpose, 1, 1, among))
+	return choosing.First(r.ChooseSome(p, purpose, 1, 1, among))
 }
 
 func (r *resolution) MayChoose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
-	return first(r.ChooseSome(p, purpose, 0, 1, among))
+	return choosing.First(r.ChooseSome(p, purpose, 0, 1, among))
 }
 
 func (r *resolution) ChooseSome(p PlayerID, purpose model.Purpose, least, most int, among []ObjectID) []ObjectID {
@@ -179,7 +179,7 @@ func (r *resolution) ChoosePlayer(p PlayerID, purpose model.Purpose, among []Pla
 	for _, q := range among {
 		options = append(options, Option{Kind: OptionKindPlayer, Player: q})
 	}
-	o, ok := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, ok := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	return o.Player, ok
 }
 
@@ -188,7 +188,7 @@ func (r *resolution) ChooseNumber(p PlayerID, purpose model.Purpose, least, most
 	for n := least; n <= most; n++ {
 		options = append(options, Option{Kind: OptionKindNumber, Number: n})
 	}
-	o, ok := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, ok := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	if !ok {
 		return least
 	}
@@ -200,12 +200,12 @@ func (r *resolution) ChooseColor(p PlayerID, purpose model.Purpose) Color {
 	for _, c := range [...]Color{ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
 		options = append(options, Option{Kind: OptionKindColor, Color: c})
 	}
-	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	return o.Color
 }
 
 func (r *resolution) ChooseOption(p PlayerID, purpose model.Purpose, options ...string) int {
-	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
 	return o.Number
 }
 
@@ -235,14 +235,6 @@ func (r *resolution) choose(p PlayerID, c Choice) []Option {
 	c.Most = min(c.Most, len(c.Options))
 	c.Least = max(min(c.Least, c.Most), 0)
 	return r.g.choose(c)
-}
-
-// first returns the first element; ok is false if there is none.
-func first[T any](s []T) (e T, ok bool) {
-	if len(s) == 0 {
-		return e, false
-	}
-	return s[0], true
 }
 
 // whoChooses returns the player who makes a choice required of the player: for one who has left the game, the next opponent of the controller in turn order,
