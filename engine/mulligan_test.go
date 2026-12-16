@@ -137,6 +137,39 @@ func TestRule103_5_ThePlayersWhoTookMulligansEachPutTheirOwnCardsOnTheBottom(t *
 	}
 }
 
+// TestRule103_5_MulligansAreTakenOnceEachPlayerHasDeclared checks 103.5: player 0 declares that they take a mulligan, and still has the hand they declared it about as player 1 declares;
+// they take it after that, so they declare again about a new hand.
+func TestRule103_5_MulligansAreTakenOnceEachPlayerHasDeclared(t *testing.T) {
+	t.Parallel()
+
+	var hands [][]engine.ObjectID // player 0's, at each declaration
+	cfg, decks := formatConfig(engine.FormatNoCommander, 2)
+	for p := range decks {
+		decks[p].Library = distinctCards()
+	}
+	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionMulligan {
+			return nil
+		}
+		hands = append(hands, g.Hand(0))
+		if len(hands) == 1 {
+			return []int{0}
+		}
+		return []int{}
+	}}
+	mustNewGameWithOpeningHands(t, cfg, decks)
+
+	if len(hands) != 3 {
+		t.Fatalf("declarations = %d, want 3: player 0's, player 1's and player 0's again", len(hands))
+	}
+	if !slices.Equal(hands[1], hands[0]) {
+		t.Errorf("player 0's hand as player 1 declares = %v, want the one they declared a mulligan about, %v", hands[1], hands[0])
+	}
+	if slices.ContainsFunc(hands[2], func(id engine.ObjectID) bool { return slices.Contains(hands[0], id) }) {
+		t.Errorf("player 0's hand as they declare again = %v, want none of the objects of the hand they put into their library, %v", hands[2], hands[0])
+	}
+}
+
 // TestRule103_5_TheNextDeclarationIsMadeOnTheReducedHand checks 103.5: a player puts the cards on the bottom as they take a mulligan, so they declare again with the hand they have left.
 func TestRule103_5_TheNextDeclarationIsMadeOnTheReducedHand(t *testing.T) {
 	t.Parallel()
@@ -219,6 +252,21 @@ func TestRule103_5_AMulliganShufflesTheHandIntoTheLibrary(t *testing.T) {
 	}
 	if before, after := sortedCopy(og.hands[1][0]), sortedCopy(og.hands[1][1]); slices.Equal(before, after) {
 		t.Errorf("player 1's hand after the mulligan = %q, the same as before: it wasn't shuffled into the library", after)
+	}
+}
+
+// TestRule121_4_APlayerWhoCantDrawTheirWholeStartingHandLosesAsTheFirstTurnBegins checks 121.4, 704.5b, 103.8: the first turn begins once every opening hand is drawn,
+// so a player whose library held fewer than seven cards has lost by the time a player receives priority in its upkeep.
+func TestRule121_4_APlayerWhoCantDrawTheirWholeStartingHandLosesAsTheFirstTurnBegins(t *testing.T) {
+	t.Parallel()
+
+	og := newOpeningGameOf(t, engine.FormatNoCommander, [][]string{distinctCards(), distinctCards()[:6], distinctCards()[:7]}, nil)
+
+	if p, ok := og.PriorityPlayer(); !ok || p != 0 || og.Step() != engine.StepUpkeep {
+		t.Fatalf("PriorityPlayer() = %d, %t in step %v, want 0 in the upkeep", p, ok, og.Step())
+	}
+	if got, want := []bool{og.HasLost(0), og.HasLost(1), og.HasLost(2)}, []bool{false, true, false}; !slices.Equal(got, want) {
+		t.Errorf("players who have lost = %v, want %v: player 1 alone drew from an empty library", got, want)
 	}
 }
 
@@ -327,9 +375,16 @@ type zoneSizes struct{ hand, library int }
 func newOpeningGame(t *testing.T, format engine.Format, n int, want map[engine.PlayerID]int) *openingGame {
 	t.Helper()
 
-	cfg, decks := formatConfig(format, n)
+	return newOpeningGameOf(t, format, slices.Repeat([][]string{distinctCards()}, n), want)
+}
+
+// newOpeningGameOf is [newOpeningGame] for a game whose players have the libraries.
+func newOpeningGameOf(t *testing.T, format engine.Format, libraries [][]string, want map[engine.PlayerID]int) *openingGame {
+	t.Helper()
+
+	cfg, decks := formatConfig(format, len(libraries))
 	for p := range decks {
-		decks[p].Library = distinctCards()
+		decks[p].Library = libraries[p]
 	}
 	og := &openingGame{hands: map[engine.PlayerID][][]string{}}
 	taken := map[engine.PlayerID]int{}
