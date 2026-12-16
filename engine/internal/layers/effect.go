@@ -44,15 +44,6 @@ type layeredEffect struct {
 	looked bool
 }
 
-// insertByStamp returns the pending effects with the effect at index added among them, after those whose stamps aren't later than its own (613.7).
-func insertByStamp(effects []layeredEffect, pending []int, added int) []int {
-	at := len(pending)
-	for at > 0 && effects[pending[at-1]].stamp.Compare(effects[added].stamp) > 0 {
-		at--
-	}
-	return slices.Insert(pending, at, added)
-}
-
 // canDepend reports whether the effect may depend on another one in the layer: one that has started doesn't, which applies to
 // the same objects and exists as it did (613.6), unless what it does in the layer reads the game (613.8a), as the power and toughness a static ability sets
 // with a [model.Dynamic] value, in 7a or 7b.

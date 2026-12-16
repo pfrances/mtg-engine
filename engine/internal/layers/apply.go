@@ -152,9 +152,10 @@ func (l *Layers) applyLayer(g interface {
 			*effects = l.addStatics(g, table, *effects)
 			for added := n; added < len(*effects); added++ {
 				if (*effects)[added].parts.In(layer) {
-					pending = insertByStamp(*effects, pending, added)
+					pending = append(pending, added)
 				}
 			}
+			slices.SortStableFunc(pending, func(a, b int) int { return byStamp((*effects)[a], (*effects)[b]) })
 		}
 		for _, p := range pending {
 			(*effects)[p].looked = false // the table changed
