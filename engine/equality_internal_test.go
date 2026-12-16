@@ -84,7 +84,9 @@ func (s *side) Choose(g *Game, c Choice) (chosen []int, now bool) {
 	return chosen, now
 }
 
-func (s *side) fingerprint() []string { return strings.Split(string(s.game.fingerprint(nil)), "\n") }
+func (s *side) fingerprint() []string {
+	return strings.Split(string(appendFingerprint(nil, s.game)), "\n")
+}
 
 // objects returns what each object of the game is, and who controls it.
 func (s *side) objects() []string {

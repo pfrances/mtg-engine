@@ -27,7 +27,7 @@ type triggerViewing interface {
 	View(source ObjectID, you PlayerID) model.View // the game as the source sees it for the player
 }
 
-// triggersWriter is what writing the triggered abilities for the fingerprint asks (see [Game.fingerprint]).
+// triggersWriter is what writing the triggered abilities for the fingerprint asks (see [writer.game]).
 type triggersWriter interface {
 	Num(n int)
 	Bits(s uint64)

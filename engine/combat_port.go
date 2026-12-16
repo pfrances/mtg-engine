@@ -8,18 +8,22 @@ import (
 // combatPort is the game as its combat asks it.
 type combatPort Game
 
-func (g *combatPort) Object(id ObjectID) model.Object        { return (*Game)(g).objectOf(id) }
-func (g *combatPort) Types(id ObjectID) TypeSet              { return (*Game)(g).characteristics(id).Types }
-func (g *combatPort) IsCreature(id ObjectID) bool            { return (*Game)(g).isCreature(id) }
-func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool { return (*Game)(g).hasKeyword(id, k) }
-func (g *combatPort) Power(id ObjectID) int                  { return (*Game)(g).characteristics(id).Power }
-func (g *combatPort) Toughness(id ObjectID) int              { return (*Game)(g).characteristics(id).Toughness }
-func (g *combatPort) Controller(id ObjectID) PlayerID        { return (*Game)(g).controller(id) }
-func (g *combatPort) Name(id ObjectID) string                { return (*Game)(g).Name(id) }
+func (g *combatPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
+func (g *combatPort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
+func (g *combatPort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
+func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool {
+	return g.layers.HasKeyword((*layersPort)(g), id, k)
+}
+func (g *combatPort) Power(id ObjectID) int           { return (*Game)(g).characteristics(id).Power }
+func (g *combatPort) Toughness(id ObjectID) int       { return (*Game)(g).characteristics(id).Toughness }
+func (g *combatPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *combatPort) Name(id ObjectID) string         { return (*Game)(g).Name(id) }
 
-func (g *combatPort) ControlledBy(p PlayerID) []ObjectID { return (*Game)(g).permanentsControlledBy(p) }
+func (g *combatPort) ControlledBy(p PlayerID) []ObjectID {
+	return g.permanents.controlledBy((*permanentsPort)(g), p)
+}
 func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
-	return (*Game)(g).permanentControlledBy(p, id) != nil
+	return g.permanents.controls((*permanentsPort)(g), p, id)
 }
 func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.Object(id).Tapped() }

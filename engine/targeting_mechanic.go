@@ -30,7 +30,7 @@ type targetSighting interface {
 type permanentShielding interface {
 	Characteristics(id ObjectID) layers.Characteristics
 	Controller(id ObjectID) PlayerID
-	ColorsOf(id ObjectID) model.Colors // of a spell, or of the source of an ability (105.2)
+	Object(id ObjectID) model.Object // the spell, or the source of the ability, as cards see it
 }
 
 // playerShielding is what telling whether a player can be the target of a spell or ability asks (702.11c, 702.18a).
@@ -215,7 +215,7 @@ func (targeting) canBeTargetedBy(g permanentShielding, id, source ObjectID, you 
 	case g.Controller(id) == you:
 		return true
 	}
-	return !c.Keywords.Has(KeywordHexproof) && !c.HexproofFrom(g.ColorsOf(source))
+	return !c.Keywords.Has(KeywordHexproof) && !c.HexproofFrom(g.Object(source).Colors()) // 105.2
 }
 
 // playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),

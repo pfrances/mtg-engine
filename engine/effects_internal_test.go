@@ -64,7 +64,7 @@ func TestFingerprintLeavesOutTheOrderDesignationsWereGivenIn(t *testing.T) {
 	other.effects.designate(second)
 	other.effects.designate(first)
 
-	if got, want := string(other.fingerprint(nil)), string(g.fingerprint(nil)); got != want {
+	if got, want := string(appendFingerprint(nil, other)), string(appendFingerprint(nil, g)); got != want {
 		t.Errorf("fingerprints differ:\n%s\n%s", got, want)
 	}
 }

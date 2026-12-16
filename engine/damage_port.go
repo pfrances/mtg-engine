@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
@@ -29,10 +30,9 @@ func (g *damagePort) CountersOn(id ObjectID) model.Counters { return g.objects.O
 func (g *damagePort) MarkDamage(id ObjectID, n int)         { g.objects.MarkDamage(id, n) }
 func (g *damagePort) MarkDeathtouched(id ObjectID)          { g.objects.MarkDeathtouched(id) }
 
-func (g *damagePort) Keywords(id ObjectID) model.KeywordSet {
-	return (*Game)(g).characteristics(id).Keywords
+func (g *damagePort) Characteristics(id ObjectID) layers.Characteristics {
+	return (*Game)(g).characteristics(id)
 }
-func (g *damagePort) Toxic(id ObjectID) int           { return (*Game)(g).totalToxic(id) }
 func (g *damagePort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
 func (g *damagePort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }

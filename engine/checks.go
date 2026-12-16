@@ -77,8 +77,8 @@ func (g *Game) replay() {
 		g.checks.Report(err)
 		return
 	}
-	was := g.fingerprint(nil)
-	is := again.fingerprint(make([]byte, 0, len(was))) // as long as the other, as it should be
+	was := appendFingerprint(nil, g)
+	is := appendFingerprint(make([]byte, 0, len(was)), again) // as long as the other, as it should be
 	if bytes.Equal(was, is) {
 		return
 	}

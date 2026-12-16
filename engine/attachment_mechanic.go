@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -50,7 +51,8 @@ type attaching interface {
 	attachedReading
 	attachableAsIs
 	attachedWriting
-	Restamp(id ObjectID) // a new timestamp (613.7e)
+	Tick() cardtext.Timestamp // a new timestamp (613.7e)
+	SetTimestamp(id ObjectID, at cardtext.Timestamp)
 }
 
 // bestowReading is what telling whether an object is bestowed asks (702.103b).
@@ -164,7 +166,7 @@ func (a attachment) attach(g attaching, id, to ObjectID) bool {
 	}
 	defer g.ChangingLayers()()
 	g.SetAttachedTo(id, to)
-	g.Restamp(id)
+	g.SetTimestamp(id, g.Tick())
 	return true
 }
 

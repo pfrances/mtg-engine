@@ -18,7 +18,7 @@ import (
 	"mtg-engine/model"
 )
 
-// The fingerprint is written by hand, field by field ([Game.fingerprint]): these tests keep it in step with the game's state. They are white-box (package engine),
+// The fingerprint is written by hand, field by field ([writer.game]): these tests keep it in step with the game's state. They are white-box (package engine),
 // as the claim is about the game's own structs, the unexported ones included: that every field of them the fingerprint is said to write changes it.
 
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
@@ -469,7 +469,7 @@ func (c *changer) fingerprint() []byte {
 	for _, commit := range slices.Backward(c.commits) {
 		commit()
 	}
-	return c.g.fingerprint(nil)
+	return appendFingerprint(nil, c.g)
 }
 
 func (c *changer) rebase() { c.base = c.fingerprint() }

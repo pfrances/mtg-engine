@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -14,10 +15,15 @@ import (
 // TODO(#125, 707.2c, 613.8a): a copy effect that a static ability generates, whose copiable values are determined as it starts to apply, and may depend on another effect of layer 1.
 // TODO(#125, 707.4): a copy effect that has a permanent copy another, and the copy effects that apply to it in timestamp order (613.7).
 
+// copying is what working out the copiable values a permanent entering as a copy acquires asks (707.5).
+type copying interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+	Characteristics(id ObjectID) layers.Characteristics // of the permanent copied
+}
+
 // copiedFace returns the copiable values a permanent entering as a copy acquires (707.5), which the player it enters under the control of chose before it entered
 // (614.12a, [model.MayEnterAsCopy]): those of the permanent copied, with the exception the effect makes.
-func (g *Game) copiedFace(as *model.EntersAsCopy) *cardtext.Face {
-	values := g.characteristics(as.Of).Values.CopiableValues // after layer 1 (613.2c), so the copy of a copy has the values copied (707.3)
+func (zoneChanges) copiedFace(g copying, as *model.EntersAsCopy) *cardtext.Face {
+	values := g.Characteristics(as.Of).Values.CopiableValues // after layer 1 (613.2c), so the copy of a copy has the values copied (707.3)
 	if as.Except != nil {
 		as.Except(&values)
 	}

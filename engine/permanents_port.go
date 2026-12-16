@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// permanentsPort is the game as the destroying, sacrificing and untapping of permanents ask it.
+// permanentsPort is the game as who controls the permanents, and their destroying, sacrificing and untapping, ask it.
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
@@ -20,10 +20,6 @@ func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c)
 func (g *permanentsPort) Active() PlayerID         { return g.turn.Active() }
 func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
 	return g.players.APNAP(active, among)
-}
-
-func (g *permanentsPort) ControlledBy(p PlayerID) []ObjectID {
-	return (*Game)(g).permanentsControlledBy(p)
 }
 
 func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
@@ -43,7 +39,7 @@ func (g *permanentsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *permanentsPort) IsCreature(id ObjectID) bool { return (*Game)(g).isCreature(id) }
 func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {
-	return (*Game)(g).hasKeyword(id, k)
+	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
 func (g *permanentsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *permanentsPort) EnteredTurn(id ObjectID) int     { return g.objects.Object(id).EnteredTurn() }
@@ -51,4 +47,5 @@ func (g *permanentsPort) ControlledSinceTurnBegan(p PlayerID, enteredTurn int) b
 	return g.players.ControlledSinceTurnBegan(p, enteredTurn)
 }
 func (g *permanentsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *permanentsPort) Battlefield() []ObjectID      { return g.objects.Battlefield() }
 func (g *permanentsPort) Tapped(id ObjectID) bool      { return g.objects.Object(id).Tapped() }

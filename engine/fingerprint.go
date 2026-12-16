@@ -20,10 +20,25 @@ type Fingerprint struct{ s string }
 func (f Fingerprint) String() string { return f.s }
 
 // Fingerprint returns the fingerprint of all the game has come to.
-func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(g.fingerprint(nil))} }
+func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(appendFingerprint(nil, g))} }
 
-// fingerprint appends to b all the game has come to, a line for each player, card and object and for each other part of the game,
-// and returns the extended buffer. Two games that have come to the same have the same fingerprint, which is what [Checks.Replay] compares ([Game.replay]).
+// appendFingerprint appends to b all the game has come to ([writer.game]), and returns the extended buffer.
+// Two games that have come to the same have the same fingerprint, which is what [Checks.Replay] compares ([Game.replay]).
+func appendFingerprint(b []byte, g *Game) []byte {
+	w := writer{b: b, g: g}
+	w.game()
+	return w.b
+}
+
+// writer appends the parts of a game to its buffer, each value followed by a space.
+type writer struct {
+	b []byte
+	g *Game
+	// v is the game as the object whose parts are being written sees it, which works out the numbers of modes and targets an effect has ([writer.seenBy]).
+	v view
+}
+
+// game writes all the game has come to, a line for each player, card and object and for each other part of the game.
 //
 // It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its replay driver (the journal, how it keeps itself, the act being done), the room it keeps for last known information,
 // how it is being played, and what the layers have computed of it, which they compute again from the rest.
@@ -43,51 +58,42 @@ func (g *Game) Fingerprint() Fingerprint { return Fingerprint{string(g.fingerpri
 // which doing the acts again compares too ([Game.ask]), and only within the acts done again from the game last kept ([actsKept]): a divergence that decides nothing
 // written before the game is kept again is in the game kept, and never told. Each of these is code, or data a card's code makes along with what is written,
 // so a card whose code isn't deterministic shows it in what is written too, unless its nondeterminism lands only there.
-func (g *Game) fingerprint(b []byte) []byte {
-	w := writer{b: b, g: g}
+func (w *writer) game() {
+	g := w.g
 	w.line("game")
 	w.num(int(g.format))
-	g.turn.Fingerprint((*mechanicWriter)(&w))
-	g.sba.fingerprint((*mechanicWriter)(&w))
-	g.batch.fingerprintDepth((*mechanicWriter)(&w))
-	g.triggers.fingerprintTriggerings((*mechanicWriter)(&w))
-	g.effects.fingerprintMade((*mechanicWriter)(&w))
-	g.layers.Fingerprint((*mechanicWriter)(&w))
-	g.stackResolving.fingerprint((*mechanicWriter)(&w))
-	g.settling.fingerprintUnsettled((*mechanicWriter)(&w))
-	g.triggers.fingerprintKinds((*mechanicWriter)(&w))
+	g.turn.Fingerprint((*mechanicWriter)(w))
+	g.sba.fingerprint((*mechanicWriter)(w))
+	g.batch.fingerprintDepth((*mechanicWriter)(w))
+	g.triggers.fingerprintTriggerings((*mechanicWriter)(w))
+	g.effects.fingerprintMade((*mechanicWriter)(w))
+	g.layers.Fingerprint((*mechanicWriter)(w))
+	g.stackResolving.fingerprint((*mechanicWriter)(w))
+	g.settling.fingerprintUnsettled((*mechanicWriter)(w))
+	g.triggers.fingerprintKinds((*mechanicWriter)(w))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
 	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text
 	w.b = append(w.b, ' ')
 	for p := range g.players.Count() {
 		w.lineOf("players", int(p))
-		g.objects.FingerprintOwned((*mechanicWriter)(&w), p)
-		g.players.Fingerprint((*mechanicWriter)(&w), p)
+		g.objects.FingerprintOwned((*mechanicWriter)(w), p)
+		g.players.Fingerprint((*mechanicWriter)(w), p)
 	}
-	g.objects.Fingerprint((*mechanicWriter)(&w))
+	g.objects.Fingerprint((*mechanicWriter)(w))
 	w.line("zones")
-	g.objects.FingerprintZones((*mechanicWriter)(&w))
-	g.batch.fingerprintHosts((*mechanicWriter)(&w))
+	g.objects.FingerprintZones((*mechanicWriter)(w))
+	g.batch.fingerprintHosts((*mechanicWriter)(w))
 	w.line("combat")
-	g.combat.Fingerprint((*mechanicWriter)(&w))
-	g.batch.fingerprintEvents((*mechanicWriter)(&w))
-	g.triggers.fingerprint((*mechanicWriter)(&w))
-	g.effects.fingerprint((*mechanicWriter)(&w))
-	g.settling.fingerprintControl((*mechanicWriter)(&w))
-	g.spellCasting.fingerprint((*mechanicWriter)(&w))
+	g.combat.Fingerprint((*mechanicWriter)(w))
+	g.batch.fingerprintEvents((*mechanicWriter)(w))
+	g.triggers.fingerprint((*mechanicWriter)(w))
+	g.effects.fingerprint((*mechanicWriter)(w))
+	g.settling.fingerprintControl((*mechanicWriter)(w))
+	g.spellCasting.fingerprint((*mechanicWriter)(w))
 	w.line("waiting")
 	w.choice(g.waiting)
 	w.b = append(w.b, '\n')
-	return w.b
-}
-
-// writer appends the parts of a game to its buffer, each value followed by a space.
-type writer struct {
-	b []byte
-	g *Game
-	// v is the game as the object whose parts are being written sees it, which works out the numbers of modes and targets an effect has ([writer.seenBy]).
-	v view
 }
 
 // seenBy has the numbers the parts written next have be worked out as the source sees them, for the player.
@@ -172,7 +178,7 @@ func (w *writer) targets(targets []Target) {
 	w.close()
 }
 
-// face writes the face as its copiable values and whether it watches itself, but not its costs and rules of casting, nor their code: see [Game.fingerprint].
+// face writes the face as its copiable values and whether it watches itself, but not its costs and rules of casting, nor their code: see [writer.game].
 func (w *writer) face(f *cardtext.Face) {
 	if absent(w, f) {
 		return
@@ -304,7 +310,7 @@ func (w *writer) list(l model.List[string]) {
 	w.close()
 }
 
-// characteristics writes the characteristics the layers computed, as an object's last known information holds them, but not its abilities: see [Game.fingerprint].
+// characteristics writes the characteristics the layers computed, as an object's last known information holds them, but not its abilities: see [writer.game].
 func (w *writer) characteristics(c *layers.Characteristics) {
 	if absent(w, c) {
 		return
@@ -364,7 +370,7 @@ func (w *writer) parts(p *cardtext.Parts) {
 	w.bits(uint64(p.GrantsTriggers))
 }
 
-// mod writes the modification, a grant as its place among the modifications of its effect: see [Game.fingerprint].
+// mod writes the modification, a grant as its place among the modifications of its effect: see [writer.game].
 func (w *writer) mod(m cardtext.Mod) {
 	switch m := m.(type) {
 	case cardtext.CopyOf:
@@ -657,7 +663,7 @@ func (w *writer) scope(s model.Scope) {
 	}
 }
 
-// rulesMod writes the modification of the rules but for what its code decides, and a permission's alternative cost as its kind: see [Game.fingerprint].
+// rulesMod writes the modification of the rules but for what its code decides, and a permission's alternative cost as its kind: see [writer.game].
 func (w *writer) rulesMod(m model.RulesMod) {
 	switch m := m.(type) {
 	case model.CastPermission:

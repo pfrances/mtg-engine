@@ -302,7 +302,8 @@ func (t *Table) CommandZoneCasts(id model.ObjectID) int {
 	return t.cards[t.byID[id].card].commandZoneCasts
 }
 
-// SetTimestamp gives the object a new timestamp (613.7e, 613.7g).
+// SetTimestamp gives the object a new timestamp (613.7e, 613.7g). The effects of its static abilities have it as well, or keep the later one of the effect that granted each,
+// in the same relative order (613.7a): see [layers.StaticStamp]. Its caller has opened the bracket of a change of what the layers read.
 func (t *Table) SetTimestamp(id model.ObjectID, at cardtext.Timestamp) { t.byID[id].Timestamp = at }
 
 // ForgetFrom takes out of the table the objects from id on, which are in no zone. The game keeps every object it has had, for what it last was (608.2h),
