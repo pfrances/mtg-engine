@@ -26,7 +26,12 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
-`engine/internal/` holds the mechanics moved out of `engine`, a package each (`combat`, `players`, `turn`). Each imports only `model`, plus `combat` the shared packages `rules` and `choosing` (below), so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine.Attack`, `engine.Block` and `engine.DamageStep` are aliases of combat's, and its errors are `engine`'s too. A mechanic declares what it asks as unexported interfaces with exported methods, which its one port in `engine` implements.
+`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` aliases the types its public API shows and re-exports the errors. A mechanic declares what it asks as unexported interfaces with exported methods, which its one port in `engine` implements.
+
+- `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
+- `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.
+- `players` (102, 119): imports `model` alone.
+- `turn` (117, 500-514): imports `model` alone.
 
 `engine/internal/layers` is shared, the lowest of the shared packages: it computes the characteristics and controller of the game's objects in layers (613) and keeps the order of timestamps they apply in (613.7), which `Game` holds in a field. The mechanics name what it computes, an object's state, characteristics and rows, and the other shared packages import it. It imports only `model` and `internal/cardtext`, whose abilities an object has.
 
@@ -42,12 +47,12 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 ## Moving a mechanic to its package
 
-A move is one commit, "The <mechanic> is a package of its own, `engine/internal/<pkg>` (rules)", as combat's was. Its designer meets, and its reviewers check, each of these.
+A move is one commit, "The <mechanic> is a package of its own, `engine/internal/<pkg>` (rules)", as combat's was, after one commit for each type or helper it moves below the mechanics. Its designer meets, and its reviewers check, each of these.
 
 The behavior:
 
 1. `task check` passes, `engine/testdata/corpus-golden.txt` is unchanged, and the tests change only in the calls they make, apart from the tests the next sentence rewrites; the `fingerprinted` table's field lists change by exactly the deleted field or the moved type's name. A test in `engine` that calls a method no production code outside the mechanic calls is rewritten to reach it through the game, with real cards (`docs/testing.md`); the method stays unexported in its package, and the PR body names the test.
-2. A port method's body changes only in its callee's qualification and case, and in the conversion becoming the accessor (`g.x.op((*xPort)(g), …)` becomes `pkg.Op(g.xPort(), …)`), or is deleted (criterion 14); its callee stays the same.
+2. A port method's body changes only in its callee's qualification and case (`g.x.op((*xPort)(g), …)` becomes `pkg.Op((*xPort)(g), …)`), or is deleted (criterion 14); its callee stays the same.
 3. The PR adds mutation rows only for a new parameter that carries a value, and its body says so.
 
 The package:
@@ -55,9 +60,9 @@ The package:
 4. One package holds the mechanic's code and roles, with a `// Package <pkg>` comment citing its rules, as combat's does.
 5. Its name resists shadowing by a local (`docs/go-style-guide/naming.md`, Package names); the PR body gives the reason for a name that differs from the mechanic's.
 6. It imports `model`, `internal/cardtext` and the shared packages (`layers`, `rules`, `choosing`, `replacement`, `objects`) it needs. The same commit adds its depguard rule to `.golangci.yml` and its line to Packages above.
-7. A type named in a role, the public API or another mechanic stays in the one package that alone names it, or moves below the mechanics into a shared package, keeping its fields unexported, built by its one constructor and read through getters (`payment`, built by `paying`, with `LifeSymbols()`); `engine` aliases a type its public API shows (`engine.Attack`). A helper function or constant another package also uses moves below, or stays in one package and the other reaches it through its port. A sentinel error is declared once and re-exported by `engine` (`var ErrX = pkg.ErrX`), as combat's are.
+7. A type named in a role, the public API or another mechanic stays in the one package that alone names it, or moves below the mechanics: into a shared package, keeping its fields unexported, built by its one constructor and read through getters (`payment`, built by `paying`, with `LifeSymbols()`), or into `model` when it is a word of the rules and keeps no state (`model.Format`), where the methods `engine` calls are exported and so join its public API; `engine` aliases a type its public API shows (`engine.Attack`). A helper function or constant another package also uses moves below, or stays in one package and the other reaches it through its port. A sentinel error is declared once and re-exported by `engine` (`var ErrX = pkg.ErrX`), as combat's are.
 8. A mechanic with state is an exported type held in a `Game` field, with `CopyInto` if its state holds memory, writing its fingerprint through an interface it declares. A mechanic without state is the package's exported functions; its `Game` field and the field's comment go.
-9. Each exported identifier has a production caller in `engine`, and each decision the rules name, such as whether a player pays mana as a spell resolves (`MayPayMana`), is one exported function of its mechanic.
+9. Each exported identifier has a production caller in `engine`, and each decision the rules name, such as whether a player pays mana as a spell resolves (`MayPayMana`), is one exported function of its mechanic, named without its package's name (`docs/go-style-guide/naming.md`, Don't restate the package name): `opening.DrawHands`.
 
 The roles:
 
@@ -67,7 +72,7 @@ The roles:
 
 The port:
 
-13. One port in its own file, passed to this package alone, with its accessor, a method of `Game` returning it (`func (g *Game) costsPort() *costsPort`), which every call site uses.
+13. One port in its own file, passed to this package alone, as the conversion `(*costsPort)(g)` at each call site, on `Game` and on another port alike; the mechanic's own port passes itself, `g`.
 14. Each port method is one a role of the package declares, and makes one call (a closure around one call, the conversion of its result, or the conversion to a port it passes on, included) or one read of the game's own state, with no branch, loop or write; a method no role declares is deleted. A grep of each method name in the package's roles is the first pass; the reviewer confirms each name it reports.
 15. Port methods with the same name and signature have the same body on every port, except the clashes `portClashes` declares, each with its reason (`scripts/ports_test.go`). `TestPortsAgree` checks it.
 16. The PR body gives `Game`'s field and method counts and the port's method count, before and after.
