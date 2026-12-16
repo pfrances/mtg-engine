@@ -138,6 +138,28 @@ func TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage(t *testing.T) {
 	}
 }
 
+// TestRule702_164c_ToxicGivesNoPoisonCountersWithDamageThatIsntCombatDamage checks 702.164c, 120.3g: Pestilent Syphoner (toxic 1), enchanted by Fire Whip, deals 1 damage to a player
+// with the ability Fire Whip gives it, which isn't combat damage: they lose 1 life and get no poison counter.
+func TestRule702_164c_ToxicGivesNoPoisonCountersWithDamageThatIsntCombatDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
+	mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Fire Whip"), syphoner)
+
+	if err := g.ActivateAbility(0, syphoner, 1, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Pestilent Syphoner, Fire Whip's ability) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	if got := g.Life(1); got != 39 {
+		t.Errorf("Life(1) = %d, want 39", got)
+	}
+	if got := g.PoisonCounters(1); got != 0 {
+		t.Errorf("PoisonCounters(1) = %d, want 0", got)
+	}
+}
+
 // TestRule702_10b_HasteLiftsSummoningSickness checks 702.10b, 302.6: a creature with haste can attack, and its {T} abilities can be activated,
 // even if its controller hasn't controlled it continuously since their most recent turn began.
 func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
