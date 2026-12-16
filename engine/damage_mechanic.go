@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
@@ -35,8 +36,7 @@ type damageObjects interface {
 
 // damageCharacteristics is what damage asks of the characteristics of its sources and recipients (613).
 type damageCharacteristics interface {
-	Keywords(id ObjectID) model.KeywordSet
-	Toxic(id ObjectID) int // the total toxic value (702.164b)
+	Characteristics(id ObjectID) layers.Characteristics
 	Controller(id ObjectID) PlayerID
 	Types(id ObjectID) TypeSet
 	IsCreature(id ObjectID) bool // 302
@@ -148,15 +148,15 @@ func (damage) dealOne(g damageResults, d model.ProposedDamage) {
 	if toPlayer && d.Combat && g.IsCommander(d.Source) {
 		g.AddCommanderDamage(player, g.Card(d.Source), d.Amount) // 903.10a
 	}
-	keywords := g.Keywords(d.Source) // as the damage is dealt, whatever its results change
-	infect := keywords.Has(KeywordInfect)
+	source := g.Characteristics(d.Source) // as the damage is dealt, whatever its results change
+	infect := source.Keywords.Has(KeywordInfect)
 	if toPlayer && d.Combat {
-		g.GiveCounters(g.Controller(d.Source), player, model.CountersOf(CounterKindPoison, g.Toxic(d.Source))) // 702.164c, 120.3g
+		g.GiveCounters(g.Controller(d.Source), player, model.CountersOf(CounterKindPoison, source.TotalToxic())) // 702.164c, 120.3g
 	}
-	if !toPlayer && keywords.Has(KeywordDeathtouch) {
+	if !toPlayer && source.Keywords.Has(KeywordDeathtouch) {
 		g.MarkDeathtouched(permanent) // 702.2b
 	}
-	if gainer := g.Controller(d.Source); keywords.Has(KeywordLifelink) && g.InGame(gainer) {
+	if gainer := g.Controller(d.Source); source.Keywords.Has(KeywordLifelink) && g.InGame(gainer) {
 		g.GainLife(gainer, d.Amount) // 702.15b, 120.3f
 	}
 	if !toPlayer && g.Types(permanent).Has(CardTypePlaneswalker) {

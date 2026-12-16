@@ -65,12 +65,6 @@ func (g *Game) hasKeyword(id ObjectID, k Keyword) bool {
 	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
 
-// totalToxic returns the total toxic value of the object (702.164b).
-func (g *Game) totalToxic(id ObjectID) int {
-	c := g.characteristics(id)
-	return c.TotalToxic()
-}
-
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }
 
