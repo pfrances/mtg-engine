@@ -307,6 +307,17 @@ func (ce *continuousEffects) appendRulesEffects(dst []rules.Effect) []rules.Effe
 	return dst
 }
 
+// rulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created.
+func (ce *continuousEffects) rulesEffects() []rules.Effect {
+	var rs []rules.Effect
+	for i := range ce.effects {
+		if e := &ce.effects[i]; len(e.rules) > 0 {
+			rs = append(rs, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
+		}
+	}
+	return rs
+}
+
 // appendReplacements appends to dst the replacement and prevention effects of the effects (614.1, 615.1), in the order of the effects, each with whose events it watches.
 func (ce *continuousEffects) appendReplacements(dst []replacement.Scoped) []replacement.Scoped {
 	for i := range ce.effects {

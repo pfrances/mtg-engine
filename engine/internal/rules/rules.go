@@ -69,13 +69,13 @@ type Rule[T any] struct {
 	Mod   T
 }
 
-// views is what collecting the rules asks of the game.
+// views is what reading the rules of one kind among the effects asks of the game.
 type views interface {
 	// View returns the game as the source sees it for the player.
 	View(source model.ObjectID, you model.PlayerID) model.View
 }
 
-// Of returns the rules of the kind T among the effects, in their order: the one way a question gets the rules in force, which needs no list of the other kinds.
+// Of returns the rules of the kind T among the effects, in their order: a question about several kinds lists the effects once ([EffectsInForce]) and reads each kind from them, where [InForce] lists them for one kind.
 // The rules of an effect share its view. It allocates nothing when no rule of the kind is in force.
 func Of[T model.RulesMod](g views, effects []Effect) []Rule[T] {
 	var s []Rule[T]

@@ -1,0 +1,66 @@
+package rules
+
+import (
+	"math/bits"
+
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
+
+// inForceReading is what collecting the effects in force that affect the rules asks of the game.
+type inForceReading interface {
+	ResolutionEffects() []Effect   // those of the effects resolutions created (611.2), in the order they were created
+	Battlefield() []model.ObjectID // in the order the permanents entered it
+	Characteristics(id model.ObjectID) layers.Characteristics
+	Controller(id model.ObjectID) model.PlayerID
+	Timestamp(id model.ObjectID) cardtext.Timestamp // 613.7
+}
+
+// asking is what a question about the rules of one kind in force asks of the game.
+type asking interface {
+	inForceReading
+	views
+}
+
+// AppliesTo reports whether a rule of the kind T in force is about the player: "You can't lose life" of a permanent they control, or "Players can't gain life".
+func AppliesTo[T model.PlayerRule](g asking, p model.PlayerID) bool {
+	rules := InForce[T](g)
+	for i := range rules {
+		if r := &rules[i]; r.Mod.About(r.View, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// InForce returns the rules of the kind T in force, in the order of [EffectsInForce]: for a question about one kind, as one about several lists the effects once for all of them ([Of]).
+func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInForce(g)) }
+
+// EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
+// then, for each permanent in the order it entered the battlefield, those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
+// one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]. An effect without rules isn't one.
+//
+// That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
+// a static ability's effect the later of its permanent's and the grant's (613.7a), and a keyword's its permanent's, granted or not: the characteristics keep no grant of a keyword,
+// and no question orders the rules of keywords, which are restrictions on blocking that apply in any order.
+//
+// It is the one walk over what applies the rules, so that a question about them (casting, activating, blocking, the players) reads them all the same way.
+func EffectsInForce(g inForceReading) []Effect {
+	// Room for the effects of most boards at once: grown from nothing instead, the list has whole games (BenchmarkGame) allocate about 3% more.
+	effects := make([]Effect, 0, 16)
+	effects = append(effects, g.ResolutionEffects()...)
+	for _, id := range g.Battlefield() {
+		c, at := g.Characteristics(id), g.Timestamp(id)
+		for h, s := range layers.StaticsIn(&c, model.ZoneBattlefield) {
+			if len(s.Rules) > 0 {
+				effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: h.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, h.GrantedAt, false), Mods: s.Rules})
+			}
+		}
+		for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
+			k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
+			effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: k.Rules()})
+		}
+	}
+	return effects
+}
