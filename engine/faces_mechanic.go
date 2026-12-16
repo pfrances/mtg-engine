@@ -21,7 +21,8 @@ type turningOver interface {
 	LayersChanged() // what the layers read has changed
 	EndSimultaneous()
 	SetForm(id ObjectID, form model.Form)
-	Restamp(id ObjectID) // a new timestamp (613.7g)
+	Tick() cardtext.Timestamp // a new timestamp (613.7g)
+	SetTimestamp(id ObjectID, at cardtext.Timestamp)
 }
 
 // transforming is what transforming a permanent asks (701.27a).
@@ -54,13 +55,13 @@ func (faces) otherFace(g facesReading, id ObjectID) (face model.Form, ok bool) {
 
 // setFace turns the permanent over to the face, [model.FormNormal] for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do,
-// with the new timestamp the permanent receives (613.7g).
+// with the new timestamp the permanent receives (613.7g; 613.7f once face-down exists, #125).
 func (faces) setFace(g turningOver, id ObjectID, face model.Form) {
 	g.BeginSimultaneous() // the change and what it has the layers read are one event
 	defer g.EndSimultaneous()
 	defer g.LayersChanged() // deferred calls rather than a closure, which would escape through the port
 	g.SetForm(id, face)
-	g.Restamp(id)
+	g.SetTimestamp(id, g.Tick())
 }
 
 // transform transforms the permanent (701.27a), and reports whether it did: nothing happens to what isn't a double-faced permanent (701.27d),

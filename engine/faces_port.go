@@ -14,9 +14,12 @@ func (g *facesPort) Entry(id ObjectID) *cardtext.Entry {
 }
 func (g *facesPort) Form(id ObjectID) model.Form          { return g.objects.Object(id).Form }
 func (g *facesPort) SetForm(id ObjectID, form model.Form) { g.objects.SetForm(id, form) }
-func (g *facesPort) Restamp(id ObjectID)                  { (*Game)(g).restamp(id) }
-func (g *facesPort) CountTransformation(id ObjectID)      { g.objects.CountTransformation(id) }
-func (g *facesPort) Record(e model.Event)                 { g.batch.record((*batchPort)(g), e) }
-func (g *facesPort) BeginSimultaneous()                   { g.batch.begin() }
-func (g *facesPort) LayersChanged()                       { g.settling.layersChanged((*settlingPort)(g)) }
-func (g *facesPort) EndSimultaneous()                     { g.batch.end((*batchPort)(g)) }
+func (g *facesPort) Tick() cardtext.Timestamp             { return g.layers.Tick() }
+func (g *facesPort) SetTimestamp(id ObjectID, at cardtext.Timestamp) {
+	g.objects.SetTimestamp(id, at)
+}
+func (g *facesPort) CountTransformation(id ObjectID) { g.objects.CountTransformation(id) }
+func (g *facesPort) Record(e model.Event)            { g.batch.record((*batchPort)(g), e) }
+func (g *facesPort) BeginSimultaneous()              { g.batch.begin() }
+func (g *facesPort) LayersChanged()                  { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *facesPort) EndSimultaneous()                { g.batch.end((*batchPort)(g)) }

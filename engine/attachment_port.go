@@ -4,6 +4,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -23,7 +24,10 @@ func (g *attachmentPort) AlternativeCost(id ObjectID) model.AlternativeCostKind 
 }
 func (g *attachmentPort) SetAttachedTo(id, to ObjectID) { g.objects.SetAttachedTo(id, to) }
 func (g *attachmentPort) EndBestow(id ObjectID)         { g.objects.EndBestow(id) }
-func (g *attachmentPort) Restamp(id ObjectID)           { (*Game)(g).restamp(id) }
+func (g *attachmentPort) Tick() cardtext.Timestamp      { return g.layers.Tick() }
+func (g *attachmentPort) SetTimestamp(id ObjectID, at cardtext.Timestamp) {
+	g.objects.SetTimestamp(id, at)
+}
 
 func (g *attachmentPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *attachmentPort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
