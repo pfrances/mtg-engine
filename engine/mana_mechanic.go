@@ -101,6 +101,12 @@ type triggerRewinding interface {
 	ForgetTriggersSince(n int)
 }
 
+// manaAffording is what checking whether costs are affordable with a caller's activation rules asks (601.2g-h).
+type manaAffording interface {
+	manaSourceListing
+	costChecking
+}
+
 // affordabilityChecking is what checking whether a cost is affordable before any choice is waited for, or what could be named to pay it, asks (601.2g-h).
 type affordabilityChecking interface {
 	manaSourceFinding
@@ -171,9 +177,16 @@ func (m mana) checkAffordable(g affordabilityChecking, p PlayerID, id ObjectID, 
 	return costs{}.checkCost(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost))
 }
 
-// nameableToPay returns what player p may name to pay the cost, as [costs.nameableToPay] says, with the mana in their pool and the mana abilities they could activate (601.2g-h).
-func (m mana) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
-	return costs{}.nameableToPay(g, p, id, cost, x, m.manaAvailable(g, p))
+// affording returns whether player p can afford a cost now, as [costs.canAfford] says with the mana abilities the game could activate for them ([mana.manaAvailable]):
+// of the object, as they would pay it, with X at x. Their permanents are listed once, for all the costs it is asked about (118.3, 601.2g-h).
+func (m mana) affording(g affordabilityChecking, p PlayerID) func(id ObjectID, pay payment, x int) bool {
+	return m.affordingWith(g, p, g.ActivationAllowance(p))
+}
+
+// affordingWith is [mana.affording] with the rules about player p's activations, which a caller that has walked the rules in force already has.
+func (m mana) affordingWith(g manaAffording, p PlayerID, allows func(ObjectID) bool) func(id ObjectID, pay payment, x int) bool {
+	sources := m.manaSourcesWith(g, p, false, allows)
+	return func(id ObjectID, pay payment, x int) bool { return costs{}.canAfford(g, p, id, pay, x, sources) }
 }
 
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
@@ -300,7 +313,7 @@ func (m mana) manaSources(g manaSourceFinding, p PlayerID, irreversibleToo bool)
 	return m.manaSourcesWith(g, p, irreversibleToo, g.ActivationAllowance(p))
 }
 
-// manaSourcesWith is [mana.manaSources] with the rules about player p's activations, which a caller that has walked the rules in force already has:
+// manaSourcesWith is [mana.manaSources] with the rules about player p's activations:
 // a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
 func (m mana) manaSourcesWith(g manaSourceListing, p PlayerID, irreversibleToo bool, allows func(ObjectID) bool) []manaSource {
 	var sources []manaSource

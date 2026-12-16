@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"slices"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
@@ -117,6 +118,16 @@ type manaOption struct {
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
 // The game never activates one for a cast that may turn out illegal (see [mana.manaAvailable]), but does for a payment as a spell or ability resolves (see [mana.payDuringResolution]).
 func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
+
+// withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent
+// on a cost it could no longer be tapped for. It is the only place that excludes them.
+func withoutTapped(sources []manaSource, id ObjectID, pay payment) []manaSource {
+	tapped := pay.Tapped(id)
+	if len(tapped) == 0 {
+		return sources
+	}
+	return slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return slices.Contains(tapped, s.id) })
+}
 
 // canPayWith reports whether the mana in the pool, with one way of activating each of the sources at most, pays the cost, X already a number (118.3, 107.3a):
 // whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left.

@@ -138,12 +138,13 @@ func (c costs) canAfford(g costChecking, p PlayerID, id ObjectID, pay payment, x
 
 // nameableToPay returns what player p may name for the cost and then pay it, as [costs.canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
 // What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([costs.nameable]).
-func (c costs) nameableToPay(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) []ObjectID {
+func (c costs) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, pay payment, x int) []ObjectID {
 	cost := pay.Cost()
 	nameable := c.nameable(g, p, id, cost)
 	if cost.TapUntapped == nil {
 		return nameable
 	}
+	sources := mana{}.manaAvailable(g, p)
 	return slices.DeleteFunc(nameable, func(tapped ObjectID) bool { return !c.canPayNaming(g, p, id, pay, x, sources, tapped) })
 }
 

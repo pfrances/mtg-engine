@@ -63,7 +63,7 @@ func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment, 
 }
 
 func (g *activationPort) NameableToPay(p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
-	return g.mana.nameableToPay((*costsPort)(g), p, id, cost, x)
+	return g.costs.nameableToPay((*costsPort)(g), p, id, cost, x)
 }
 
 func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment {
