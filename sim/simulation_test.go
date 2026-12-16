@@ -51,10 +51,14 @@ const (
 	faultPanic         = "panic"          // the play panicked; the fault holds the stack
 	faultCheck         = "check"          // a check of the game told of something during the play ([engine.Checks.Report]); the fault holds the stack it was told from
 	faultError         = "error"          // play returned an error
-	faultUnfinished    = "unfinished"     // more than one player is still in the game after sim.DefaultStopAfter: a loop, or an engine limit
+	faultUnfinished    = "unfinished"     // more than one player is still in the game after simulationTurnLimit: a loop, or an engine limit
 	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
 	faultDiverged      = "diverged"       // the game with clones played ahead came to another game than without them
 )
+
+// simulationTurnLimit is the turn after which the simulated games of the tests and BenchmarkGame's are left as they are: beyond the turns most games of decks that attack last,
+// so that a game that reaches it is a long one, or one that doesn't come to an end (an engine limit, or a loop).
+const simulationTurnLimit = 80
 
 // simulationRolloutEvery is how often the simulated games of the tests are cloned and the clone played ahead, in turns, as BenchmarkGame's clones variants do.
 const simulationRolloutEvery = 3
@@ -102,7 +106,7 @@ func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEve
 		var stats sim.Stats
 		stopped := checkedPlay(tb, variant, every, func(checks engine.Checks) error {
 			g = mustNewSimulatedGame(tb, seed, decks, true, checks)
-			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: sim.DefaultStopAfter, RolloutEvery: rolloutEvery}, &stats)
+			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: simulationTurnLimit, RolloutEvery: rolloutEvery}, &stats)
 		})
 		return simulatedRun{game: g, stats: stats, stopped: stopped}
 	}

@@ -34,7 +34,7 @@ func BenchmarkGame(b *testing.B) {
 			for seed := uint64(0); b.Loop(); seed++ {
 				g := mustNewSimulatedGame(b, seed, decks, test.waits, engine.Checks{})
 				var stats sim.Stats
-				if err := sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: sim.DefaultStopAfter, RolloutEvery: test.rolloutEvery}, &stats); err != nil {
+				if err := sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: simulationTurnLimit, RolloutEvery: test.rolloutEvery}, &stats); err != nil {
 					b.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
 				}
 				turns += g.Turn()
