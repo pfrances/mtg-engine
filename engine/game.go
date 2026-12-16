@@ -37,6 +37,8 @@ type Game struct {
 	// sba are the state-based actions, the players leaving and whether the game is over and who won it.
 	sba     stateBasedActions
 	objects objects.Table
+	// opening keeps nothing: the mulligans taken matter only until the opening hands are kept.
+	opening opening
 	// batch is what happens at once (603.2), and settling what settles as it closes.
 	batch    eventBatch
 	settling settling

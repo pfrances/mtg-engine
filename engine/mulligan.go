@@ -9,9 +9,6 @@ import (
 	"mtg-engine/model"
 )
 
-// startingHandSize is the number of cards a player draws as the game starts, and the size of the hand a mulligan draws (103.5).
-const startingHandSize = 7
-
 // openingHands has each player draw their starting hand and take the mulligans they choose (103.5): each draws seven cards, then in turn order each declares whether they take a mulligan,
 // and the players who do take them all at once, shuffling their hand into their library and drawing seven cards again,
 // then putting as many cards of their hand on the bottom of their library, in any order, as their mulligans count, so that the next declaration is about the hand they have left.
