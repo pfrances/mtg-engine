@@ -89,7 +89,7 @@ func (o opening) drawOpeningHands(g handsOpening) {
 	for len(deciding) > 0 {
 		var mulligan []PlayerID
 		for _, p := range deciding {
-			if o.mayTakeMulligan(g, taken[p]) && o.declaresMulligan(g, p) {
+			if o.mayTakeMulligan(g, p) && o.declaresMulligan(g, p) {
 				mulligan = append(mulligan, p)
 			}
 		}
@@ -101,12 +101,12 @@ func (o opening) drawOpeningHands(g handsOpening) {
 	}
 }
 
-// mayTakeMulligan reports whether a player who took n mulligans may take another: their opening hand mustn't be zero cards (103.5).
-func (o opening) mayTakeMulligan(g mulliganCounting, n int) bool {
-	return o.countedMulligans(g, n+1) <= startingHandSize
+// mayTakeMulligan reports whether player p may take a mulligan, another one if they took some: they may until their hand is zero cards (103.5).
+func (opening) mayTakeMulligan(g mulliganTaking, p PlayerID) bool {
+	return len(g.HandOf(p)) > 0
 }
 
-// countedMulligans is how many of the n mulligans a player took, 1 or more, count toward the cards they put on the bottom of their library and the mulligans they may take:
+// countedMulligans is how many of the n mulligans a player took, 1 or more, count toward the cards they put on the bottom of their library, and so toward the mulligans they may take:
 // the first doesn't in a multiplayer game and in any Brawl game (103.5c, 903.12g).
 func (opening) countedMulligans(g mulliganCounting, n int) int {
 	if g.Count() > 2 || g.Format() == FormatBrawl {
@@ -140,9 +140,8 @@ func (opening) drawHand(g handDrawing, p PlayerID) {
 	}
 }
 
-// putMulligansOnBottom has player p choose n cards of their hand, or all of a smaller one, then the order of them, and put them on the bottom of their library (103.5, 401.4).
+// putMulligansOnBottom has player p choose n cards of their hand, then the order of them, and put them on the bottom of their library (103.5, 401.4).
 func (opening) putMulligansOnBottom(g mulliganTaking, p PlayerID, n int) {
-	n = min(n, len(g.HandOf(p)))
 	chosen := g.Choose(Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: n, Most: n})
 	cards := make([]ObjectID, len(chosen))
 	for i, o := range chosen {
