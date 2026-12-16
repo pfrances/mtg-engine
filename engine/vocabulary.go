@@ -29,6 +29,7 @@ type (
 	TargetKind     = model.TargetKind
 	TargetSpec     = model.TargetSpec
 	ObjectFilter   = model.ObjectFilter
+	Format         = model.Format
 )
 
 const (
@@ -112,6 +113,9 @@ const (
 	TargetKindPermanent         = model.TargetKindPermanent
 	TargetKindSpell             = model.TargetKindSpell
 	TargetKindPlayer            = model.TargetKindPlayer
+	FormatNoCommander           = model.FormatNoCommander
+	FormatCommander             = model.FormatCommander
+	FormatBrawl                 = model.FormatBrawl
 )
 
 // NewTypeSet is [model.NewTypeSet].

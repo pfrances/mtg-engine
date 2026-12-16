@@ -1,16 +1,16 @@
 package engine
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/opening"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
 // ErrUnknownCard is returned when a card the game's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
-var ErrUnknownCard = errors.New("card not in the catalog")
+var ErrUnknownCard = opening.ErrUnknownCard
 
 // Catalog is the cards that decks can name.
 // Nothing changes it once it is built, so any number of games share one, concurrently too.

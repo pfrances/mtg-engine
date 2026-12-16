@@ -252,6 +252,19 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/combat$
             - mtg-engine/engine/internal/rules$
+        # The opening puts the compiled cards of a deck in their zones, moves hands and names the choice of a mulligan.
+        "opening mechanic":
+          files:
+            - "${base-path}/engine/internal/opening/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/opening$
         "turn mechanic":
           files:
             - "${base-path}/engine/internal/turn/**"
