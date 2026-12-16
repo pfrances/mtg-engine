@@ -39,7 +39,6 @@ type damageCharacteristics interface {
 	Characteristics(id ObjectID) layers.Characteristics
 	Controller(id ObjectID) PlayerID
 	Types(id ObjectID) TypeSet
-	IsCreature(id ObjectID) bool // 302
 }
 
 // damageCounters is how damage puts and removes counters (120.3b-d).
@@ -161,7 +160,7 @@ func (damage) dealOne(g damageResults, d model.ProposedDamage) {
 	}
 	if !toPlayer && g.Types(permanent).Has(CardTypePlaneswalker) {
 		g.RemoveCounters(permanent, CounterKindLoyalty, min(d.Amount, g.CountersOn(permanent).Of(CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
-		if !g.IsCreature(permanent) {
+		if !g.Types(permanent).Has(CardTypeCreature) {
 			return
 		}
 	}

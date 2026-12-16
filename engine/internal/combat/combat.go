@@ -16,7 +16,6 @@ type characteristics interface {
 	// Object returns the object as a card sees it, which the rules in force match.
 	Object(id model.ObjectID) model.Object
 	Types(id model.ObjectID) model.TypeSet
-	IsCreature(id model.ObjectID) bool // 302
 	HasKeyword(id model.ObjectID, k model.Keyword) bool
 	Power(id model.ObjectID) int
 	Toughness(id model.ObjectID) int
@@ -231,7 +230,7 @@ func (c *Combat) DeclaringPlayer(g status) (p model.PlayerID, ok bool) {
 // A permanent that is both a blocking creature and an attacked planeswalker is removed only as the one it stopped being, and it stays the other (506.4d).
 func (c *Combat) RemoveWhatStoppedBeing(g board) {
 	for _, a := range slices.Clone(c.attacks) {
-		if !g.IsCreature(a.Attacker) {
+		if !g.Types(a.Attacker).Has(model.CardTypeCreature) {
 			c.RemoveFromCombat(a.Attacker)
 		}
 		if a.Planeswalker != 0 && g.OnBattlefield(a.Planeswalker) && !g.Types(a.Planeswalker).Has(model.CardTypePlaneswalker) {
@@ -239,7 +238,7 @@ func (c *Combat) RemoveWhatStoppedBeing(g board) {
 		}
 	}
 	for _, b := range slices.Clone(c.blocks) {
-		if c.blocking(g, b) && !g.IsCreature(b.Blocker) {
+		if c.blocking(g, b) && !g.Types(b.Blocker).Has(model.CardTypeCreature) {
 			c.removeBlocker(b.Blocker)
 		}
 	}
@@ -333,7 +332,7 @@ func (c *Combat) CanDeclareAsAttacker(g interface {
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
 func (c *Combat) canAttack(g board, id model.ObjectID) bool {
-	return g.IsCreature(id) && !g.Tapped(id) && !g.SummoningSick(id)
+	return g.Types(id).Has(model.CardTypeCreature) && !g.Tapped(id) && !g.SummoningSick(id)
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
@@ -524,7 +523,7 @@ func (c *Combat) canDeclareBlockers(g board, in *combatRules, p model.PlayerID) 
 
 // isUntappedCreature reports whether the permanent is a creature that is untapped, as the creatures of the defending player that block are (509.1a).
 func (c *Combat) isUntappedCreature(g board, id model.ObjectID) bool {
-	return g.IsCreature(id) && !g.Tapped(id)
+	return g.Types(id).Has(model.CardTypeCreature) && !g.Tapped(id)
 }
 
 // BeginDamageStep sets which combat damage step begins (510.4): the regular one after a first one, a first one if an attacking or blocking creature

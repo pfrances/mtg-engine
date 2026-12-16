@@ -10,7 +10,6 @@ type combatPort Game
 
 func (g *combatPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *combatPort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
-func (g *combatPort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
 func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool {
 	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
