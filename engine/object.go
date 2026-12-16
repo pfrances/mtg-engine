@@ -60,11 +60,6 @@ func (g *Game) IsGoaded(id ObjectID) bool {
 	return g.effects.isGoaded((*effectsPort)(g), id)
 }
 
-// hasKeyword reports whether the object has the keyword ability (702).
-func (g *Game) hasKeyword(id ObjectID, k Keyword) bool {
-	return g.layers.HasKeyword((*layersPort)(g), id, k)
-}
-
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }
 

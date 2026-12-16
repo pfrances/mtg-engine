@@ -43,7 +43,7 @@ func (g *permanentsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *permanentsPort) IsCreature(id ObjectID) bool { return (*Game)(g).isCreature(id) }
 func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {
-	return (*Game)(g).hasKeyword(id, k)
+	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
 func (g *permanentsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *permanentsPort) EnteredTurn(id ObjectID) int     { return g.objects.Object(id).EnteredTurn() }

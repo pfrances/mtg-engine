@@ -73,7 +73,7 @@ func (g *zoneChangesPort) Characteristics(id ObjectID) layers.Characteristics {
 }
 func (g *zoneChangesPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *zoneChangesPort) HasKeyword(id ObjectID, k Keyword) bool {
-	return (*Game)(g).hasKeyword(id, k)
+	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
 func (g *zoneChangesPort) PhasedOutController(id ObjectID) PlayerID {
 	return g.layers.PhasedOutController((*layersPort)(g), id)
