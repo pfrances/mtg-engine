@@ -33,8 +33,6 @@ var ErrUnknownPlayer = errors.New("no such player")
 type Game struct {
 	// spellCasting keeps the spells cast this turn.
 	spellCasting
-	// stackResolving keeps whether a spell or ability is resolving.
-	stackResolving
 
 	format  Format
 	players players.Players
@@ -69,6 +67,8 @@ type Game struct {
 	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
 	castRules  castRules
 	activation activation
+	// stackResolving keeps whether a spell or ability is resolving.
+	stackResolving stackResolving
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuousEffects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.

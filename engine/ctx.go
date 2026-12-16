@@ -265,7 +265,7 @@ func (r *resolution) whoChooses(p PlayerID) (chooser PlayerID, ok bool) {
 }
 
 func (r *resolution) Counter(ids ...ObjectID) []model.LeftZone {
-	return r.move(ids, zoneGraveyard, r.g.canBeCountered)
+	return r.move(ids, zoneGraveyard, func(id ObjectID) bool { return r.g.stackResolving.canBeCountered((*stackResolvingPort)(r.g), id) })
 }
 
 func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {

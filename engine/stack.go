@@ -186,52 +186,6 @@ func (g *Game) recordTargeted(id ObjectID) {
 	g.batch.end((*batchPort)(g))
 }
 
-// resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
-func (g *Game) resolveTop() {
-	top := g.objects.Stack()[len(g.objects.Stack())-1]
-	ability := g.objects.Object(top).Ability()
-	if ability == nil {
-		ability = targetingIn(g.characteristics(top))
-	}
-	g.resolving = true
-	switch {
-	case g.objects.IsAbility(top):
-		g.resolve(top, ability)
-		g.zoneChanges.removeObject((*zoneChangesPort)(g), top) // 608.2n: an ability ceases to exist
-	case g.isAuraSpell(top):
-		g.resolveAura(top) // 608.3b-c
-	case g.characteristics(top).Types.IsPermanent():
-		perm := g.zoneChanges.move((*zoneChangesPort)(g), g.asPermanent(top)).Became // 608.3a
-		if g.objects.Object(perm).Cast().AlternativeCost == model.AlternativeCostKindWarp {
-			g.triggers.createDelayed((*triggersPort)(g), perm, g.controller(perm), warpExile(perm)) // 702.185a
-		}
-	default:
-		resolved := g.resolve(top, ability)
-		switch {
-		case resolved && g.isAdventure(top):
-			card := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
-			g.effects.create((*effectsPort)(g), top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
-				Scope: model.TheseObjects{card},
-				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
-			}}})
-		default:
-			g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2b, 608.2n
-		}
-	}
-	g.resolving = false
-	g.turn.AfterResolving((*turnPort)(g)) // 117.3b
-}
-
-// asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
-// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
-// The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
-func (g *Game) asPermanent(id ObjectID) objects.ZoneMove {
-	o := g.objects.Object(id)
-	st, cast := o.ObjectState, o.Cast()
-	st.Zone = zoneBattlefield
-	return objects.ZoneMove{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
-}
-
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
 // nil for one without one, and for a permanent spell, which has none (113.3a).
 func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
@@ -244,11 +198,6 @@ func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
 		}
 	}
 	return nil
-}
-
-// isAdventure reports whether the spell was cast as an Adventure (716.3).
-func (g *Game) isAdventure(id ObjectID) bool {
-	return g.objects.Object(id).Form == model.FormAdventure
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).

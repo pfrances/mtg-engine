@@ -241,7 +241,7 @@ func mustCorpus(t *testing.T) []state {
 	add("a batch open", batch)
 
 	resolving := mustFingerprintedGame(t)
-	resolving.resolving = true
+	resolving.stackResolving.resolving = true
 	add("resolving", resolving)
 
 	pending := mustFingerprintedGame(t)
