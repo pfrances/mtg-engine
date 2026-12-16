@@ -35,6 +35,24 @@ func TestRule613_7b_WhatIsLeftOfAnEffectKeepsItsPlaceAmongTheEffects(t *testing.
 	}
 }
 
+// TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins checks 613.2a, 613.7, 707.5: a permanent that entered as a copy of Grizzly Bears, and that a later effect of a resolution
+// makes a copy of Hill Giant, as Cytoshape would, is Hill Giant: both effects apply in layer 1a, in timestamp order. The effect is put in by hand, as no card can create one yet.
+func TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins(t *testing.T) {
+	t.Parallel()
+
+	g := mustCorpusGame(t, DefaultChooser{}, 2)
+	id := PutOntoBattlefield(g, 0, "Sol Ring")
+	st := g.objects.Object(id).ObjectState
+	st.CopiedFace = &mustLookupCard(g, "Grizzly Bears").Face
+	later := effect{Objects: []ObjectID{id}, Parts: cardtext.NewParts(cardtext.CopyOf{Values: &mustLookupCard(g, "Hill Giant").Face})}
+	later.ID, later.Timestamp = 99, g.layers.Tick()
+	g.effects.effects = append(g.effects.effects, later)
+
+	if got := g.characteristicsIn(id, st).Name; got != "Hill Giant" {
+		t.Errorf("name of the permanent = %q, want Hill Giant, the later copy effect's", got)
+	}
+}
+
 // TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose checks 400.7, 701.15b.
 func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose(t *testing.T) {
 	t.Parallel()
