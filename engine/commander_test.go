@@ -111,6 +111,19 @@ func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	}
 }
 
+// TestRule302_1_ACreatureCommanderIsCastOnlyWhenTheStackIsEmpty checks 302.1, 903.8: the permission to cast a commander from the command zone doesn't change when it may be cast,
+// so Atraxa, a creature without flash, can't be cast in response to Opt, though its owner has priority and the mana for it.
+func TestRule302_1_ACreatureCommanderIsCastOnlyWhenTheStackIsEmpty(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewCommanderGameInMainPhase(t)
+	mustCastWith(t, g, 0, "Opt", engine.CastChoices{}, engine.ColorBlue)
+	addManaToPlayer0(g, atraxaCost()...)
+	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastNow) {
+		t.Errorf("CastCommander(0, Atraxa) with Opt on the stack error = %v, want %v", err, engine.ErrCantCastNow)
+	}
+}
+
 // TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone checks 903.9a, 704.3: a commander put into its owner's graveyard may be put into the command zone
 // the next time state-based actions are checked; the engine always has the owner do so.
 func TestRule903_9a_CommanderInTheGraveyardReturnsToTheCommandZone(t *testing.T) {

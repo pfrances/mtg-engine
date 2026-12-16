@@ -44,9 +44,9 @@ func (g *castRulesPort) SacrificeCandidates(p PlayerID, source ObjectID, c Cost)
 	return g.costs.sacrificeCandidates((*costsPort)(g), p, source, c)
 }
 
-func (g *castRulesPort) CastThisTurn() []spellCast { return g.castThisTurn }
+func (g *castRulesPort) CastThisTurn() []spellCast { return g.spellCasting.castThisTurn }
 func (g *castRulesPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {
-	return (*Game)(g).castAs(cc, way)
+	return g.castRules.castAs(g, cc, way)
 }
 
 func (g *castRulesPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
@@ -54,7 +54,7 @@ func (g *castRulesPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) la
 }
 
 func (g *castRulesPort) CastSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
-	return (*Game)(g).castSpell(p, id, choices, mode)
+	return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices, mode)
 }
 
 func (g *castRulesPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {

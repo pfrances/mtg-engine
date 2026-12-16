@@ -6,8 +6,6 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/objects"
-	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -57,7 +55,9 @@ var ErrIllegalX = errors.New("illegal value for X")
 // [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets or the modes, aren't a [*CastError].
 func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
 	choices = choices.clone()
-	return g.act(func(g *Game) error { return g.castSpell(p, id, choices, castMode{}) })
+	return g.act(func(g *Game) error {
+		return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices, castMode{})
+	})
 }
 
 // TotalCost is the total cost of a spell for the choices it would be cast with (601.2f), and whether the player can pay it.
@@ -82,51 +82,15 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
-	cand, _, err := g.propose(cc, choices.clone()) // 601.3, 601.2b-e
+	cand, _, err := g.spellCasting.propose((*spellCastingPort)(g), cc, choices.clone()) // 601.3, 601.2b-e
 	if err != nil {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
-	cost, _ := g.costToCast(cc, cand) // 601.2f
+	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
 	if !legalX(cost, choices.X) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
-	return TotalCost{Cost: cost, Payable: g.canAffordCast(cc, cand, cost, g.mana.manaAvailable((*costsPort)(g), p))}, nil
-}
-
-// castSpell is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g):
-// the mode says which, and is the only thing that differs. The choices are those the player made, or the Chooser made for them.
-func (g *Game) castSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
-	if err := g.checkInGame(p); err != nil {
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	if !mode.duringResolution && !g.turn.HasPriority((*turnPort)(g), p) {
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), ErrNoPriority) // 117.1; 608.2g needs none
-	}
-	if !g.objects.Exists(id) {
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission)) // it is nowhere a permission could name
-	}
-	cc := newCastCtxIn(p, id, mode)
-	if mode.granted != nil {
-		choices.Via = Permission{mode.granted.Ref} // through it and no other (608.2g)
-	}
-	cand, choices, err := g.propose(cc, choices) // 601.3, 601.2b-e
-	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	if err = g.castRules.checkPaid((*castRulesPort)(g), p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	total, applied := g.costToCast(cc, cand) // 601.2f, with the modes and targets chosen
-	cost := g.payable(cc, total, cand)       // 609.4b
-	if err = g.mana.checkAffordable((*costsPort)(g), p, id, cost, choices.X); err != nil {
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	cost, err = g.mana.payWithManaAbilities((*costsPort)(g), p, id, cost, choices.X, false) // 601.2b, 601.2g
-	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.targeting.label((*targetingPort)(g), id), err)
-	}
-	g.putOnStack(p, cand, choices, cost, applied, mode)
-	return nil
+	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, g.mana.manaAvailable((*costsPort)(g), p))}, nil
 }
 
 // costStage returns the stage of casting at which [costs.checkCost] refuses a cost with the error.
@@ -135,101 +99,6 @@ func costStage(err error) CastStage {
 		return CastStageCost // X for a total cost without X (107.3)
 	}
 	return CastStagePayment
-}
-
-// putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
-// and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
-// they then receive priority (117.3c), unless the spell is cast as another resolves, when no player does (608.2g).
-// It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
-// The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
-// no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
-// A cast that is refused returns before this, and uses nothing up.
-func (g *Game) putOnStack(p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects, mode castMode) {
-	id := cand.id
-	if cand.Way.From == zoneCommand {
-		g.objects.CountCommandZoneCast(id)
-	}
-	record := objects.CastRecord{Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.phyrexianLife / phyrexianLife, Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You())}
-	spell := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: g.castRules.castState((*castRulesPort)(g), id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
-	g.recordTargeted(spell)                                                                                                                                                // 601.2c
-	g.costs.payCost((*costsPort)(g), p, spell, cost, choices.X)
-	if cost.SacrificeN.N > 0 {
-		g.costs.sacrificeAsCost((*costsPort)(g), choices.Paid...) // 601.2h
-	}
-	g.castThisTurn = append(g.castThisTurn, spellCast{player: p, spell: g.view(spell, p).Object(spell), via: cand.perm.Ref})
-	for e := range applied.ids() {
-		g.effects.endAt((*effectsPort)(g), usedUp(e)) // 611.2f
-	}
-	g.batch.record((*batchPort)(g), model.SpellCast{Spell: spell}) // 601.2i
-	if !mode.duringResolution {
-		g.turn.RetainPriority((*turnPort)(g)) // 608.2g: no player receives priority as a spell is cast as another resolves
-	}
-}
-
-// setChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),
-// recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
-func (g *Game) setChoices(id ObjectID, modes []int, targets [][]Target) {
-	g.objects.SetChoices(id, modes, targets)
-	g.recordTargeted(id)
-}
-
-// recordTargeted records each object the spell or ability on the stack targets becoming its target as an event (601.2c, 603.3d),
-// once for an object chosen for several instances of the word "target".
-func (g *Game) recordTargeted(id ObjectID) {
-	all := slices.Concat(g.objects.Object(id).Cast().Targets...)
-	g.batch.begin()
-	for i, t := range all {
-		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o Target) bool { return o.Object == t.Object }) {
-			g.batch.record((*batchPort)(g), model.BecameTarget{Object: t.Object, Of: id})
-		}
-	}
-	g.batch.end((*batchPort)(g))
-}
-
-// resolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
-func (g *Game) resolveTop() {
-	top := g.objects.Stack()[len(g.objects.Stack())-1]
-	ability := g.objects.Object(top).Ability()
-	if ability == nil {
-		ability = targetingIn(g.characteristics(top))
-	}
-	g.resolving = true
-	switch {
-	case g.objects.IsAbility(top):
-		g.resolve(top, ability)
-		g.zoneChanges.removeObject((*zoneChangesPort)(g), top) // 608.2n: an ability ceases to exist
-	case g.isAuraSpell(top):
-		g.resolveAura(top) // 608.3b-c
-	case g.characteristics(top).Types.IsPermanent():
-		perm := g.zoneChanges.move((*zoneChangesPort)(g), g.asPermanent(top)).Became // 608.3a
-		if g.objects.Object(perm).Cast().AlternativeCost == model.AlternativeCostKindWarp {
-			g.triggers.createDelayed((*triggersPort)(g), perm, g.controller(perm), warpExile(perm)) // 702.185a
-		}
-	default:
-		resolved := g.resolve(top, ability)
-		switch {
-		case resolved && g.isAdventure(top):
-			card := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
-			g.effects.create((*effectsPort)(g), top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
-				Scope: model.TheseObjects{card},
-				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
-			}}})
-		default:
-			g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2b, 608.2n
-		}
-	}
-	g.resolving = false
-	g.turn.AfterResolving((*turnPort)(g)) // 117.3b
-}
-
-// asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
-// controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
-// The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
-func (g *Game) asPermanent(id ObjectID) objects.ZoneMove {
-	o := g.objects.Object(id)
-	st, cast := o.ObjectState, o.Cast()
-	st.Zone = zoneBattlefield
-	return objects.ZoneMove{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
@@ -244,11 +113,6 @@ func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
 		}
 	}
 	return nil
-}
-
-// isAdventure reports whether the spell was cast as an Adventure (716.3).
-func (g *Game) isAdventure(id ObjectID) bool {
-	return g.objects.Object(id).Form == model.FormAdventure
 }
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).

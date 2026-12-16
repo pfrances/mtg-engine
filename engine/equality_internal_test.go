@@ -106,7 +106,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 	for g.batch.simultaneousDepth > 0 {
 		g.batch.end((*batchPort)(g))
 	}
-	g.resolving = false
+	g.stackResolving.resolving = false
 	turn := g.turn.Number()
 	for range 200 {
 		if g.sba.isOver() {

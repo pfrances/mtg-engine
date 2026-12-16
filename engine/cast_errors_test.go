@@ -327,3 +327,88 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 		})
 	}
 }
+
+// TestTheRefusalToBeginIsTheOneOfTheStageFurthestAlong checks which refusal a card gets that can be cast neither as itself nor as its Adventure, which no rule says (#61):
+// the one of whichever came furthest through the stages of casting it, and the card's own when neither came further.
+func TestTheRefusalToBeginIsTheOneOfTheStageFurthestAlong(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		own   []string // the permanents player 0 controls
+		rules []string // the permanents player 1 controls
+		want  []string // those whose rule prohibits it
+	}{
+		{
+			// With Opt on the stack, Bonecrusher Giant is refused for the timing (117.1a), and Stomp, an instant, for its even mana value: the prohibition comes after the timing.
+			name: "the_adventure_came_further", rules: []string{"Void Winnower"}, want: []string{"Void Winnower"},
+		},
+		{
+			// With Vedalken Orrery, both are refused for a prohibition: Rule of Law's, and for Stomp Lavinia's too, as player 0 controls no land.
+			name: "neither_came_further", own: []string{"Vedalken Orrery"}, rules: []string{"Rule of Law", "Lavinia, Azorius Renegade"}, want: []string{"Rule of Law"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+			for _, name := range tc.rules {
+				engine.PutOntoBattlefield(g, 1, name)
+			}
+			for _, name := range tc.own {
+				engine.PutOntoBattlefield(g, 0, name)
+			}
+
+			err := engine.CanBegin(g, 0, engine.PutInHand(g, 0, "Bonecrusher Giant")[0])
+			pe, ok := errors.AsType[*engine.ProhibitedError](err)
+			if !ok {
+				t.Fatalf("CanBegin(Bonecrusher Giant) = %v, want a *ProhibitedError", err)
+			}
+			var got []string
+			for _, r := range pe.By {
+				got = append(got, g.Name(r.Source))
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("CanBegin(Bonecrusher Giant) prohibited by %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule305_9_ALandCantBeBegunToBeCast checks 305.9: Dryad Arbor in hand, both a land and a creature, which a permission covers as any card there,
+// is refused for being a land: it can be played only as one.
+func TestRule305_9_ALandCantBeBegunToBeCast(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	if err := engine.CanBegin(g, 0, engine.PutInHand(g, 0, "Dryad Arbor")[0]); !errors.Is(err, engine.ErrCantCastLand) {
+		t.Errorf("CanBegin(Dryad Arbor) = %v, want %v", err, engine.ErrCantCastLand)
+	}
+}
+
+// TestRule601_2b_AnIllegalXIsRefusedBeforeTheTargets checks 601.2b-c, 107.1b, 107.3b: the value of X is announced before the targets are chosen, so Stroke of Genius
+// cast with an illegal one and without its target is refused for X: a negative one, or one above 0 for a cast through Omniscience, without paying its mana cost.
+func TestRule601_2b_AnIllegalXIsRefusedBeforeTheTargets(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		choices engine.CastChoices
+	}{
+		{name: "negative", choices: engine.CastChoices{X: -1}},
+		{name: "above_0_without_paying_the_mana_cost", choices: engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Omniscience")
+			if err := g.CastSpell(0, engine.PutInHand(g, 0, "Stroke of Genius")[0], tc.choices); !errors.Is(err, engine.ErrIllegalX) {
+				t.Errorf("CastSpell(Stroke of Genius, X=%d, no target) = %v, want %v", tc.choices.X, err, engine.ErrIllegalX)
+			}
+		})
+	}
+}

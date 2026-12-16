@@ -60,6 +60,27 @@ func TestRule608_2g_CascadeCastsTheSpellAboveTheResolvingOne(t *testing.T) {
 	}
 }
 
+// TestRule608_2g_NoPlayerReceivesPriorityAfterASpellIsCastDuringAResolution checks 608.2g, 603.3, 702.85a: Path to Exile, cast by cascade, targets Venerated Rotpriest,
+// whose ability triggers, but is put on the stack, with its target chosen, only once a player would receive priority: after the Forest cascade exiled is on the bottom of the library.
+func TestRule608_2g_NoPlayerReceivesPriorityAfterASpellIsCastDuringAResolution(t *testing.T) {
+	t.Parallel()
+
+	var exiled [][]string // the cards in exile at each choice of a target for an ability
+	watching := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if o, _ := g.Object(c.Object); c.Purpose.Action == model.ActionTarget && o.Name == "Venerated Rotpriest" {
+			exiled = append(exiled, names(g, g.Exile()))
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, watching, func(g *engine.Game) { engine.PutOntoBattlefield(g, 1, "Venerated Rotpriest") }, "Path to Exile", "Forest")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Path to Exile", "Venerated Rotpriest"}) {
+		t.Fatalf("Stack() = %q, want Venerated Rotpriest's ability above Path to Exile", got)
+	}
+	if len(exiled) != 1 || len(exiled[0]) != 0 {
+		t.Errorf("the cards in exile as the target of Venerated Rotpriest's ability is chosen = %q, want one choice, with the Forest on the bottom of the library by then", exiled)
+	}
+}
+
 // TestRule702_85a_CascadeExilesUntilANonlandCardThatCostsLessAndPutsTheRestOnTheBottom checks 702.85a, 401.4: lands and a card whose mana value isn't less than
 // Bloodbraid Elf's are exiled and put on the bottom of the library, in a random order, and the card cast is not.
 func TestRule702_85a_CascadeExilesUntilANonlandCardThatCostsLessAndPutsTheRestOnTheBottom(t *testing.T) {
@@ -129,6 +150,25 @@ func TestRule118_9d_CastWithoutPayingItsManaCostTheTotalCostStillAppliesCostEffe
 		if g.Name(id) == "Forest" && !isTapped(g, id) {
 			t.Errorf("a Forest is untapped, want all three tapped for mana to pay the {3}")
 		}
+	}
+}
+
+// TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn checks 608.2g, 109.5, 702.85a: player 1 casts Bloodbraid Elf on player 0's turn, through Vedalken Orrery,
+// and it is player 1 whom its cascade has cast Light Up the Stage, as their spell.
+func TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Vedalken Orrery")
+	engine.PutOnTopOfLibrary(g, 1, lightUp)
+	mustPassToPlayer(t, g, 1)
+	mustCastWith(t, g, 1, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	passAll(g) // the cascade trigger resolves
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
+		t.Fatalf("Stack() = %q, want Light Up the Stage above Bloodbraid Elf", got)
+	}
+	if o, _ := g.Object(lastIn(g.Stack())); o.Controller != 1 {
+		t.Errorf("the controller of Light Up the Stage = %d, want 1", o.Controller)
 	}
 }
 
@@ -327,6 +367,57 @@ func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testin
 	}
 }
 
+// TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed checks 601.2b, 608.2g, 118.8: Close Encounter, cast by cascade, has player 0 choose a creature they control
+// for its additional cost, a choice that isn't one of what to sacrifice: the creature stays.
+func TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed(t *testing.T) {
+	t.Parallel()
+
+	var mine []engine.ObjectID
+	var purposes []model.Purpose
+	choosing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if len(mine) == 2 && len(c.Options) == 2 && !slices.Contains(indexes(c, mine...), -1) && c.Purpose.Action != model.ActionTarget {
+			purposes = append(purposes, c.Purpose)
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, choosing, func(g *engine.Game) {
+		mine = []engine.ObjectID{engine.PutOntoBattlefield(g, 0, bears), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
+	}, "Close Encounter")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Close Encounter"}) {
+		t.Fatalf("Stack() = %q, want Close Encounter above Bloodbraid Elf", got)
+	}
+	if want := []model.Purpose{{}}; !slices.Equal(purposes, want) {
+		t.Errorf("the purposes of the choices between player 0's creatures = %+v, want %+v", purposes, want)
+	}
+	if got := names(g, g.Permanents(0)); !slices.Equal(got, []string{bears, "Hill Giant"}) {
+		t.Errorf("Permanents(0) = %q, want both creatures: the one chosen isn't sacrificed", got)
+	}
+}
+
+// TestRule601_2c_SpellCastDuringAResolutionWithoutALegalTargetHasNothingElseChosen checks 601.2c, 601.2h, 608.2g: Embrace Oblivion, cast by cascade with no creature to target,
+// isn't cast, so player 0 isn't asked which of their artifacts to sacrifice for its additional cost.
+func TestRule601_2c_SpellCastDuringAResolutionWithoutALegalTargetHasNothingElseChosen(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	watching := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionSacrifice {
+			asked++
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, watching, func(g *engine.Game) {
+		engine.PutOntoBattlefield(g, 0, "Sol Ring")
+		engine.PutOntoBattlefield(g, 0, "Arcane Signet")
+	}, "Embrace Oblivion")
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
+		t.Errorf("Stack() = %q, want Embrace Oblivion not cast", got)
+	}
+	if asked != 0 {
+		t.Errorf("player 0 was asked %d times what to sacrifice, want 0: the spell has no legal target", asked)
+	}
+}
+
 const carnosaur = "Trumpeting Carnosaur"
 
 var carnosaurMana = []engine.Color{engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless} //nolint:gochecknoglobals // read-only
@@ -430,6 +521,34 @@ func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
 	}
 }
 
+// TestRule608_2d_ADeclinedOptionalCostIsNotPaid checks 601.2b, 608.2d: Rout, discovered with {C}{C} floating, is cast without the {2} of its optional cost, which player 0 declines to pay.
+func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	declining := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionCast {
+			return nil
+		}
+		if asked++; asked == 1 {
+			return []int{0} // to cast Rout
+		}
+		return []int{} // to pay its optional cost
+	}}
+	g := mustNewGameInMainPhaseWith(t, declining)
+	engine.PutOnTopOfLibrary(g, 0, "Rout")
+	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
+	passAll(g)
+	addManaToPlayer0(g, engine.ColorColorless, engine.ColorColorless)
+	passAll(g)
+	if got := names(g, g.Stack()); asked != 2 || !slices.Equal(got, []string{"Rout"}) {
+		t.Fatalf("Stack() = %q after %d choices to cast Rout, want Rout after 2", got, asked)
+	}
+	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
+		t.Errorf("ManaInPool(0, colorless) = %d, want 2: the optional cost was declined", got)
+	}
+}
+
 // TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame checks 608.2d, 601.2b-c: in a game whose players choose later, the resolution of cascade waits for each choice
 // casting needs, whether to cast, then the target, and goes on from there once it is answered.
 func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T) {
@@ -499,6 +618,23 @@ func TestRule702_85a_CascadeSeesTheCombinedManaValueOfASplitCard(t *testing.T) {
 	}
 	if got := bottomOfLibrary(g, 1); !slices.Equal(got, []string{"Far // Away"}) {
 		t.Errorf("the bottom of the library = %q, want Far // Away", got)
+	}
+}
+
+// TestRule702_85a_CascadeDoesNotCastAFaceWhoseManaValueIsNotLess checks 702.85a, 712.8c: cascade exiles Valentin, Dean of the Vein, with a mana value of 1, less than
+// Bloodbraid Elf's 4, but the resulting spell's must be less too: the player who would rather cast the back face, Lisette, Dean of the Root, with a mana value of 4, can't.
+func TestRule702_85a_CascadeDoesNotCastAFaceWhoseManaValueIsNotLess(t *testing.T) {
+	t.Parallel()
+
+	backFace := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Form == model.FormBackFace }); i >= 0 {
+			return []int{i}
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, backFace, nil, valentin)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, valentin}) {
+		t.Errorf("Stack() = %q, want Valentin above Bloodbraid Elf: Lisette's mana value isn't less than 4", got)
 	}
 }
 

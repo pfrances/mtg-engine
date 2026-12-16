@@ -94,7 +94,7 @@ func (g *activationPort) FormsFrom(id ObjectID) []model.Form {
 }
 
 func (g *activationPort) SetChoices(id ObjectID, modes []int, targets [][]Target) {
-	(*Game)(g).setChoices(id, modes, targets)
+	g.targeting.setChoices((*targetingPort)(g), id, modes, targets)
 }
 
 func (g *activationPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {

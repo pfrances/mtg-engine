@@ -38,25 +38,3 @@ func (enchantTargets) Effect() *model.Effect { return nil }
 func isAura(c layers.Characteristics) bool {
 	return c.Subtypes.Has(model.SubtypeAura) && c.Enchant != nil
 }
-
-// isAuraSpell reports whether the spell on the stack is an Aura spell (303.4a).
-func (g *Game) isAuraSpell(id ObjectID) bool { return isAura(g.characteristics(id)) }
-
-// resolveAura resolves the Aura spell (608.3b-c): with its target still legal (608.2b), it becomes a permanent attached to it ([attachment.attach]), bestowed if the spell was,
-// as it enters the battlefield, so that what triggers on it entering sees it so. Otherwise it doesn't resolve and is put into its owner's graveyard;
-// but a bestowed spell ceases to be bestowed, and resolves as the creature spell it is then, unattached (702.103e).
-func (g *Game) resolveAura(id ObjectID) {
-	if _, legal := g.legalTargets(id, targetingIn(g.characteristics(id)), g.viewOf(id)); !legal {
-		if g.attachment.bestowed((*attachmentPort)(g), id) {
-			m := g.asPermanent(id)
-			m.Enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
-			g.zoneChanges.move((*zoneChangesPort)(g), m)
-			return
-		}
-		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
-		return
-	}
-	m := g.asPermanent(id)
-	m.AttachTo = g.objects.Object(id).Cast().Targets[0][0].Object
-	g.zoneChanges.move((*zoneChangesPort)(g), m)
-}

@@ -194,7 +194,7 @@ func (c *spellCasting) castSpell(g interface {
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
-	c.putOnStack(g, p, cand, choices, cost, applied, mode)
+	c.putOnStack(g, p, cand, choices, cost, applied)
 	return nil
 }
 
@@ -347,12 +347,12 @@ func (*spellCasting) checkStages(g candidateChecking, cc *castCtx, cand candidat
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
 // and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
-// they then receive priority (117.3c), unless the spell is cast as another resolves, when no player does (608.2g).
+// they then receive priority (117.3c), but for a spell cast as another resolves, after which the turn gives none ([turn.Turn.GivePriority], 608.2g).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
-func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects, mode castMode) {
+func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects) {
 	id := cand.id
 	if cand.Way.From == zoneCommand {
 		g.CountCommandZoneCast(id)
@@ -372,9 +372,7 @@ func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, ch
 		g.UseUp(e) // 611.2f
 	}
 	g.Record(model.SpellCast{Spell: spell}) // 601.2i
-	if !mode.duringResolution {
-		g.RetainPriority() // 608.2g: no player receives priority as a spell is cast as another resolves
-	}
+	g.RetainPriority()                      // 117.3c; as another spell or ability resolves, it gives none (608.2g)
 }
 
 // canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as [costs.canAfford] says of the cost they would pay (609.4b):

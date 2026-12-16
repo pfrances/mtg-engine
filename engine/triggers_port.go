@@ -56,7 +56,7 @@ func (g *triggersPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (mode
 	return g.targeting.chooseAnnounced((*targetingPort)(g), id, o, p)
 }
 func (g *triggersPort) SetChoices(id ObjectID, modes []int, targets [][]Target) {
-	(*Game)(g).setChoices(id, modes, targets)
+	g.targeting.setChoices((*targetingPort)(g), id, modes, targets)
 }
 func (g *triggersPort) RemoveObject(id ObjectID) {
 	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
