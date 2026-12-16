@@ -324,3 +324,57 @@ func TestSinkIntoStupor(t *testing.T) {
 		t.Errorf("Hand(1) = %q, want it to hold Hill Giant and Steady Progress", got)
 	}
 }
+
+// TestReactorRaid checks 608.2d, 118.12: Reactor Raid's controller may sacrifice one artifact or creature they control, and draws two cards if they do;
+// one who controls neither isn't asked, and draws none.
+func TestReactorRaid(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name       string
+		controls   []string
+		declines   bool
+		wantAsked  bool
+		wantDrawn  int
+		wantRemain []string
+	}{
+		{name: "creature_sacrificed", controls: []string{"Grizzly Bears"}, wantAsked: true, wantDrawn: 2},
+		{name: "artifact_sacrificed", controls: []string{"Sol Ring"}, wantAsked: true, wantDrawn: 2},
+		{name: "one_of_two_sacrificed", controls: []string{"Grizzly Bears", "Sol Ring"}, wantAsked: true, wantDrawn: 2, wantRemain: []string{"Sol Ring"}},
+		{name: "declined", controls: []string{"Grizzly Bears"}, declines: true, wantAsked: true, wantRemain: []string{"Grizzly Bears"}},
+		{name: "nothing_to_sacrifice", controls: []string{"Glorious Anthem"}, wantRemain: []string{"Glorious Anthem"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			asked := false
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				if len(c.Options) != 1 || c.Options[0].Kind != engine.OptionKindDo {
+					return nil
+				}
+				asked = true
+				if tc.declines {
+					return []int{}
+				}
+				return []int{0}
+			}})
+			for _, name := range tc.controls {
+				engine.PutOntoBattlefield(g, 0, name)
+			}
+			engine.PutOntoBattlefield(g, 1, "Hill Giant") // which player 0 can't sacrifice
+			library := g.LibrarySize(0)
+			mustCastWith(t, g, 0, "Midgar, City of Mako", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+			mustResolveStack(t, g)
+
+			if asked != tc.wantAsked {
+				t.Errorf("player 0 was asked whether to sacrifice = %t, want %t", asked, tc.wantAsked)
+			}
+			if got := library - g.LibrarySize(0); got != tc.wantDrawn {
+				t.Errorf("cards drawn = %d, want %d", got, tc.wantDrawn)
+			}
+			if got := permanentNames(g, 0); !slices.Equal(got, tc.wantRemain) {
+				t.Errorf("permanents of player 0 = %q, want %q", got, tc.wantRemain)
+			}
+		})
+	}
+}

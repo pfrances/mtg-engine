@@ -26,6 +26,13 @@ func basicLandCard(name string, color model.Color) *model.OracleCard {
 	}))
 }
 
+// landFace is a face that is a land with the abilities, then "{T}: Add" the color.
+func landFace(name string, color model.Color, abilities ...model.Ability) *model.OracleCard {
+	return model.Permanent(face(name, model.CopiableValues{
+		Abilities: append(abilities, model.AddsMana(one(color))),
+	}))
+}
+
 func plains() *model.OracleCard   { return basicLandCard("Plains", model.ColorWhite) }
 func island() *model.OracleCard   { return basicLandCard("Island", model.ColorBlue) }
 func swamp() *model.OracleCard    { return basicLandCard("Swamp", model.ColorBlack) }

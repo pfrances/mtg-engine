@@ -32,10 +32,3 @@ func valentinDeanOfTheVein() *model.OracleCard {
 
 // payThreeLife is the text of the replacement effect of the lands that may have their controller pay 3 life as they enter (614.1c, 614.12a).
 const payThreeLife = "As this land enters, you may pay 3 life. If you don't, it enters tapped."
-
-// landFace is the back face of a modal double-faced card that is a land with the abilities, then "{T}: Add" the color.
-func landFace(name string, color model.Color, abilities ...model.Ability) *model.OracleCard {
-	return model.Permanent(face(name, model.CopiableValues{
-		Abilities: append(abilities, model.AddsMana(one(color))),
-	}))
-}

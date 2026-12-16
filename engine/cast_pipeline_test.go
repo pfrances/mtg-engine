@@ -794,6 +794,7 @@ func TestRule716_3d_AnAdventureThatResolvesWithoutAllItsTargetsIsExiled(t *testi
 				t.Errorf("Exile() = %q, want %q", got, want)
 			}
 			wantOffers(t, g, "Ardenvale Tactician", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Dizzying Swoop", Cost: manaCost(1, W, W)})
+			wantOffers(t, g, "Grizzly Bears") // the Adventure lets its own card be played, not the others in exile
 		})
 	}
 }

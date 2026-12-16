@@ -156,6 +156,7 @@ func generatedNames() []string {
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
+		"Midgar, City of Mako",
 		"Mountain",
 		"Mowu, Loyal Companion",
 		"Mutual Destruction",
@@ -1473,6 +1474,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "Whenever another nontoken creature you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Midgar, City of Mako":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Midgar, City of Mako",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Town"),
+		}, Oracle: "This land enters tapped.\n{T}: Add {B}."}, true
 	case "Mountain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Mountain",
@@ -1668,6 +1675,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes:   model.ListOf("Background"),
 		}, Oracle: "Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types."}, true
+	case "Reactor Raid":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Reactor Raid",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+			Subtypes: model.ListOf("Adventure"),
+		}, Oracle: "You may sacrifice an artifact or creature. If you do, draw two cards. (Then exile this card. You may play the land later from exile.)"}, true
 	case "Reject Imperfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reject Imperfection",
@@ -3329,6 +3343,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Midgar, City of Mako":
+		return printed{
+			Name: "Midgar, City of Mako // Reactor Raid", Layout: "adventure",
+			Faces:         []string{"Midgar, City of Mako", "Reactor Raid"},
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Mountain":
 		return printed{
