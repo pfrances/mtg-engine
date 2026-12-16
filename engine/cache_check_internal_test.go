@@ -133,6 +133,26 @@ func staleRead(g *Game, told *reports, reads int) int {
 	return 0
 }
 
+// TestChecksCompareAPermanentsCharacteristicsReadFromTheTable checks that a permanent's characteristics under a static ability that applies in a layer (613.1, 611.3a) are read from the table
+// the layers keep of the battlefield, which the checks compare with the table computed again (#248): Dress Down's table left stale, by a +1/+1 counter put on the Bears
+// without telling the cache, which no act of a game does, is told as the Bears are read.
+func TestChecksCompareAPermanentsCharacteristicsReadFromTheTable(t *testing.T) {
+	t.Parallel()
+
+	var told reports
+	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
+	bears := g.Permanents(0)[0]
+	PutOntoBattlefield(g, 0, "Dress Down")
+	g.characteristics(bears)
+	g.objects.Object(bears).Counters = g.objects.Object(bears).Counters.With(model.CounterKindPlusOnePlusOne, 1) // without telling the cache
+	told.reset()
+
+	g.characteristics(bears)
+	if !told.recomputed() {
+		t.Errorf("reading the Bears from a stale table told %v, want it told as recomputed, and nothing else", told.all())
+	}
+}
+
 // TestChecksCompareTheCachedSummary checks that the checks compare the summary read from its cache with the one deduced again (#248): a summary left stale,
 // by a change it isn't told of, is told as it is read. The white-box test changes a face by hand without telling the cache, which no act of a game does.
 func TestChecksCompareTheCachedSummary(t *testing.T) {
