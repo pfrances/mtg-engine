@@ -525,9 +525,9 @@ func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
 		return 0
 	}
 	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
-	c.Options = r.g.costs.counterOptions((*costsPort)(r.g), id)
+	c.Options = r.g.counters.options((*countersPort)(r.g), id)
 	removed := r.choose(r.you, c)
-	r.g.costs.removeChosenCounters((*costsPort)(r.g), removed)
+	r.g.counters.removeChosen((*countersPort)(r.g), removed)
 	return len(removed)
 }
 

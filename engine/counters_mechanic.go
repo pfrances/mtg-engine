@@ -18,6 +18,11 @@ type countersObjects interface {
 	UnstampKeywordCounters(id ObjectID, kind CounterKind)
 }
 
+// countersReading is what reading the counters on objects asks (122.1).
+type countersReading interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+	CountersOn(id ObjectID) model.Counters
+}
+
 // countersKnown is what reading the counters on an ID, which may be no object's, asks (122.1).
 type countersKnown interface {
 	Known(id ObjectID) bool
@@ -272,6 +277,28 @@ func (counters) removeCounters(g countersChanging, id ObjectID, kind CounterKind
 	if g.CountersOn(id).Of(kind) == 0 {
 		g.UnstampKeywordCounters(id, kind)
 	}
+}
+
+// options returns one option of [OptionKindCounter] for each counter on the objects, for a player to choose those to remove, as a cost (118.3) or as a spell or ability resolves.
+func (counters) options(g countersReading, ids ...ObjectID) []Option {
+	var options []Option
+	for _, id := range ids {
+		for kind, n := range g.CountersOn(id).All() {
+			for range n {
+				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: kind})
+			}
+		}
+	}
+	return options
+}
+
+// removeChosen removes the counters of the options ([counters.options]), one each, all at once (122.1, 603.10a).
+func (cs counters) removeChosen(g countersChanging, chosen []Option) {
+	g.BeginSimultaneous()
+	for _, o := range chosen {
+		cs.removeCounters(g, o.Object, o.Counter, 1)
+	}
+	g.EndSimultaneous()
 }
 
 // proliferate has player p proliferate (701.34), as the spell or ability resolving directs, as many times as the replacement effects that apply to it make it: once, or twice with Tekuthal (614.1a).

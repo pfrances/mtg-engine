@@ -28,14 +28,8 @@ type costChoosing interface { //nolint:iface // each mechanic declares what it a
 	Choose(c Choice) []Option
 }
 
-// costBracketing is how actions that happen at once while paying a cost are bracketed (603.2, 601.2h).
-type costBracketing interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
-	BeginSimultaneous()
-	EndSimultaneous()
-}
-
 // counterReading is what reading the counters on an object asks (122.1).
-type counterReading interface {
+type counterReading interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
 	CountersOn(id ObjectID) model.Counters
 }
 
@@ -67,7 +61,7 @@ type nameableListing interface {
 type countersAmongListing interface {
 	Battlefield() []ObjectID
 	costSighting
-	counterReading
+	CounterOptions(ids ...ObjectID) []Option
 }
 
 // counterAnnouncing is what having a player name the counters a cost removes asks (602.2b).
@@ -82,10 +76,10 @@ type namedAnnouncing interface {
 	costChoosing
 }
 
-// chosenCounterRemoving is what removing the counters chosen for a cost all at once asks (122.1, 603.10a).
-type chosenCounterRemoving interface {
-	costBracketing
+// costCounterRemoving is what removing counters as a cost asks (118.3): those of a kind from the permanent, or those named from among several, all at once.
+type costCounterRemoving interface {
 	RemoveCounters(id ObjectID, kind CounterKind, n int)
+	RemoveChosenCounters(chosen []Option)
 }
 
 // costSacrificing is what sacrificing permanents all at once as a cost asks (701.21a, 601.2h).
@@ -114,6 +108,7 @@ type costChecking interface {
 	tapChecking
 	playerFunds
 	costCounterChecking
+	counterReading
 	countersAmongListing
 }
 
@@ -123,7 +118,7 @@ type costPaying interface {
 	costTapping
 	LoseLife(p PlayerID, n int)
 	PutCountersOn(putter PlayerID, id ObjectID, c model.Counters)
-	chosenCounterRemoving
+	costCounterRemoving
 	costSacrificing
 }
 
@@ -277,7 +272,7 @@ func (c costs) announceCounters(g counterAnnouncing, p PlayerID, id ObjectID, pa
 
 // countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
 // that is on them, which is every counter they could name.
-func (c costs) countersAmong(g countersAmongListing, p PlayerID, source ObjectID, cost model.CountersAmongCost) []Option {
+func (costs) countersAmong(g countersAmongListing, p PlayerID, source ObjectID, cost model.CountersAmongCost) []Option {
 	matches := g.Matcher(source, p)
 	var ids []ObjectID
 	for _, id := range g.Battlefield() {
@@ -285,20 +280,7 @@ func (c costs) countersAmong(g countersAmongListing, p PlayerID, source ObjectID
 			ids = append(ids, id)
 		}
 	}
-	return c.counterOptions(g, ids...)
-}
-
-// counterOptions returns one option of [OptionKindCounter] for each counter on the objects.
-func (costs) counterOptions(g counterReading, ids ...ObjectID) []Option {
-	var options []Option
-	for _, id := range ids {
-		for kind, n := range g.CountersOn(id).All() {
-			for range n {
-				options = append(options, Option{Kind: OptionKindCounter, Object: id, Counter: kind})
-			}
-		}
-	}
-	return options
+	return g.CounterOptions(ids...)
 }
 
 // payCost has player p pay the cost, which [costs.checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
@@ -316,7 +298,7 @@ func (c costs) payCost(g costPaying, p PlayerID, id ObjectID, pay payment, x int
 	if pc := pay.PutCounters; pc.N > 0 {
 		g.PutCountersOn(p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
-	c.removeChosenCounters(g, pay.removed)
+	g.RemoveChosenCounters(pay.removed)
 	g.Sacrifice(pay.sacrificed(id)...) // 701.21a
 }
 
@@ -337,15 +319,6 @@ func (costs) pay(g manaPayment, p PlayerID, id ObjectID, cost ManaCost) {
 		generic[o.Color]++
 	}
 	g.SpendMana(p, generic)
-}
-
-// removeChosenCounters removes the counters of the options, one each, all at once (122.1, 603.10a).
-func (costs) removeChosenCounters(g chosenCounterRemoving, options []Option) {
-	g.BeginSimultaneous()
-	for _, o := range options {
-		g.RemoveCounters(o.Object, o.Counter, 1)
-	}
-	g.EndSimultaneous()
 }
 
 // mayPayLife has the player pay n life if they choose to, "you may pay [n] life", the choice being about the object, and reports whether they do (118.12):

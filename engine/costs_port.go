@@ -39,8 +39,6 @@ func (g *costsPort) Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, O
 func (g *costsPort) HasPriority(p PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
 func (g *costsPort) RetainPriority()             { g.turn.RetainPriority((*turnPort)(g)) }
 
-func (g *costsPort) BeginSimultaneous()   { g.batch.begin() }
-func (g *costsPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *costsPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *costsPort) SetTapped(id ObjectID, tapped bool) {
@@ -64,6 +62,14 @@ func (g *costsPort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters
 
 func (g *costsPort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
 	g.counters.removeCounters((*countersPort)(g), id, kind, n)
+}
+
+func (g *costsPort) CounterOptions(ids ...ObjectID) []Option {
+	return g.counters.options((*countersPort)(g), ids...)
+}
+
+func (g *costsPort) RemoveChosenCounters(chosen []Option) {
+	g.counters.removeChosen((*countersPort)(g), chosen)
 }
 
 func (g *costsPort) DealDamage(dealt []model.ProposedDamage) {
