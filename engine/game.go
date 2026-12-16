@@ -15,7 +15,6 @@ import (
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/turn"
-	"mtg-engine/internal/cardtext"
 )
 
 // ErrTooFewPlayers is returned by [NewGame] and [NewGameAt] for a game with fewer than two players.
@@ -37,6 +36,8 @@ type Game struct {
 	// sba are the state-based actions, the players leaving and whether the game is over and who won it.
 	sba     stateBasedActions
 	objects objects.Table
+	// opening keeps nothing: the mulligans taken matter only until the opening hands are kept.
+	opening opening
 	// batch is what happens at once (603.2), and settling what settles as it closes.
 	batch    eventBatch
 	settling settling
@@ -123,7 +124,7 @@ func NewGame(cfg Config, decks []Deck) (*Game, error) {
 		return nil, err
 	}
 	return g, g.act(func(g *Game) error {
-		g.openingHands() // 103.5
+		g.opening.drawOpeningHands((*openingPort)(g)) // 103.5
 		g.turn.BeginStep((*turnPort)(g), StepUntap)
 		return nil
 	})
@@ -142,7 +143,7 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	for p := range g.players.Count() {
 		g.players.StartWithLife(p, cfg.Format.startingLife(len(decks)))
-		if err := g.setUpPlayer(p, decks[p]); err != nil {
+		if err := g.opening.putDeck((*openingPort)(g), p, decks[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
@@ -182,26 +183,6 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		g.chooser = DefaultChooser{}
 	}
 	return g, nil
-}
-
-// setUpPlayer puts player p's commanders in their command zone (903.6) and the rest of their deck in their library, which it shuffles (103.3).
-func (g *Game) setUpPlayer(p PlayerID, deck Deck) error {
-	commanders := make([]*cardtext.Entry, len(deck.Commanders))
-	for i, name := range deck.Commanders {
-		commanders[i], _ = g.catalog.lookup(name) // newGame has checked the commanders, which includes that the catalog holds them (ADR 0001)
-	}
-	for _, def := range commanders {
-		g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, true), zoneCommand, p)
-	}
-	for _, name := range deck.Library {
-		def, ok := g.catalog.lookup(name)
-		if !ok {
-			return fmt.Errorf("library card %s: %w", name, ErrUnknownCard)
-		}
-		g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, false), zoneLibrary, p)
-	}
-	g.library.shuffle((*libraryPort)(g), p)
-	return nil
 }
 
 // Clone returns a copy of the game that shares with it the catalog, which never changes, and the chooser, and otherwise only memory neither game changes in place once it is made:

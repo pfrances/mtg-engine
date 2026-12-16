@@ -37,6 +37,24 @@ func TestRule103_3_LibrariesAreShuffledFromTheSeed(t *testing.T) {
 	}
 }
 
+// TestRule103_3_EachPlayersDeckIsShuffled checks 103.3: each player's deck is shuffled into their own library, not the starting player's alone.
+func TestRule103_3_EachPlayersDeckIsShuffled(t *testing.T) {
+	t.Parallel()
+
+	deck := distinctCards()
+	g := mustNewGameFrom(t, engine.Config{}, slices.Repeat([]engine.Deck{{Library: deck}}, 3))
+
+	for p := range engine.PlayerID(3) {
+		library := names(g, g.Library(p))
+		if slices.Equal(library, deck) {
+			t.Errorf("player %d's library = %q, the order of their deck: it wasn't shuffled", p, library)
+		}
+		if !slices.Equal(sortedCopy(library), sortedCopy(deck)) {
+			t.Errorf("player %d's library = %q, want the cards of their deck, %q", p, library, deck)
+		}
+	}
+}
+
 // TestCloneSharesNothingWithTheOriginal checks that what happens in a game's clone doesn't happen in the game.
 func TestCloneSharesNothingWithTheOriginal(t *testing.T) {
 	t.Parallel()
