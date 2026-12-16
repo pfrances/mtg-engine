@@ -177,11 +177,11 @@ func (c *spellCasting) castSpell(g interface {
 	total, applied := c.costToCast(g, cc, cand)                // 601.2f, with the modes and targets chosen
 	cost := c.payable(g, cc, total, cand).naming(choices.Paid) // 609.4b, 601.2b
 	if err = g.CheckAffordable(p, id, cost, choices.X); err != nil {
-		return fmt.Errorf("casting %s: %w", g.Label(id), err)
+		return fmt.Errorf("casting %s: %w", g.Label(id), refusedCost(err))
 	}
 	cost, err = g.PayWithManaAbilities(p, id, cost, choices.X, false) // 601.2b, 601.2g
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.Label(id), err)
+		return fmt.Errorf("casting %s: %w", g.Label(id), refusedCost(err))
 	}
 	c.putOnStack(g, p, cand, choices, cost, applied)
 	return nil

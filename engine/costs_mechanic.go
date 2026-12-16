@@ -188,14 +188,6 @@ func (costs) nameable(g nameableListing, p PlayerID, source ObjectID, cost Cost)
 	return out
 }
 
-// checkCostAtStage returns what [costs.checkCost] refuses the cost with, as a [CastError] at the stage of casting it is refused at.
-func (c costs) checkCostAtStage(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) error {
-	if err := c.checkCost(g, p, id, pay, x, sources); err != nil {
-		return refused(costStage(err), err)
-	}
-	return nil
-}
-
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 // The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.

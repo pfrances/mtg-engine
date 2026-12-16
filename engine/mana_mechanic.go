@@ -165,10 +165,10 @@ func (mana) checkManaSource(g manaSourceChecking, p PlayerID, id ObjectID) error
 	return nil
 }
 
-// checkAffordable returns the [CastError] with which the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
+// checkAffordable returns why the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [costs.canAfford] counts them (601.2g-h).
 func (m mana) checkAffordable(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) error {
-	return costs{}.checkCostAtStage(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost))
+	return costs{}.checkCost(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost))
 }
 
 // nameableToPay returns what player p may name to pay the cost, as [costs.nameableToPay] says, with the mana in their pool and the mana abilities they could activate (601.2g-h).
@@ -198,7 +198,7 @@ func (m mana) payDuringResolution(g manaAbilitiesPaying, p PlayerID, id ObjectID
 
 // payWithManaAbilities has player p pay for the object, a spell or an ability with this cost, with the value x announced for X (601.2b, 601.2g-h): they announce the Phyrexian mana symbols,
 // then activate mana abilities while the mana in their pool doesn't pay the cost, and the cost is checked. It returns the payment as announced, and, if they can't pay it,
-// the reason as a [CastError]. It is the one payment of a spell cast with priority or as another resolves, of an activated ability, and of a cost an effect asks for as it resolves
+// the reason. It is the one payment of a spell cast with priority or as another resolves, of an activated ability, and of a cost an effect asks for as it resolves
 // ([mana.payDuringResolution]); the caller then pays the cost returned ([costs.payCost]).
 // Only a payment that is never undone, the one during a resolution, has irreversibleToo: the player may activate [irreversible] mana abilities for it, and the mana abilities activated
 // stay activated if they can't pay. For any other, a cast or an activation that may turn out illegal, the game is as it was before they activated any mana ability if they can't pay.
@@ -206,7 +206,7 @@ func (m mana) payDuringResolution(g manaAbilitiesPaying, p PlayerID, id ObjectID
 func (m mana) payWithManaAbilities(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
 	cost = m.announcePhyrexian(g, p, id, cost, x, withoutTapped(m.manaSources(g, p, irreversibleToo), id, cost))
 	undo := m.activateManaAbilities(g, p, id, cost, x, irreversibleToo)
-	if err := (costs{}).checkCostAtStage(g, p, id, cost, x, nil); err != nil {
+	if err := (costs{}).checkCost(g, p, id, cost, x, nil); err != nil {
 		if !irreversibleToo {
 			undo()
 		}

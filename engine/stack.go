@@ -88,17 +88,9 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	}
 	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
 	if !legalX(cost, choices.X) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
 	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, g.mana.manaAvailable((*costsPort)(g), p))}, nil
-}
-
-// costStage returns the stage of casting at which [costs.checkCost] refuses a cost with the error.
-func costStage(err error) CastStage {
-	if errors.Is(err, ErrIllegalX) {
-		return CastStageCost // X for a total cost without X (107.3)
-	}
-	return CastStagePayment
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);

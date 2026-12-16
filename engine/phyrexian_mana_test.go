@@ -137,9 +137,7 @@ func TestRule601_2b_SpellWithPhyrexianManaAnnouncedAsManaNeedsThatMana(t *testin
 	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
 
 	err := g.CastSpell(0, spell, engine.CastChoices{})
-	if !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastSpell(0, %s) announcing {U} without it error = %v, want %v", tezzeretsGambit, err, engine.ErrNotEnoughMana)
-	}
+	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
 	if got := g.Life(0); got != 20 {
 		t.Errorf("Life(0) = %d, want 20: nothing was paid", got)
 	}
@@ -160,9 +158,9 @@ func TestRule602_2b_AbilityWithPhyrexianManaAnnouncedAsLifeNeedsThatLife(t *test
 	id, choices := skrelvWithBears(g, 1)
 	engine.AddMana(g, 0, W)
 
-	if err := g.ActivateAbility(0, id, skrelvsAbility, choices); !errors.Is(err, engine.ErrNotEnoughLife) {
-		t.Errorf("ActivateAbility(0, %s) announcing 2 life with 1 life error = %v, want %v", skrelv, err, engine.ErrNotEnoughLife)
-	}
+	err := g.ActivateAbility(0, id, skrelvsAbility, choices)
+
+	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughLife)
 	if tapped, _ := g.IsTapped(id); tapped {
 		t.Errorf("IsTapped(%s) = true, want false: nothing was paid", skrelv)
 	}
