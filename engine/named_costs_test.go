@@ -561,3 +561,132 @@ func TestRule601_2h_ASpellWithAnIllegalPermanentToSacrificeIsRefusedAtThePayment
 
 	wantStage(t, err, engine.CastStagePayment, engine.ErrIllegalPaid)
 }
+
+// selesnyaEvangel is Selesnya Evangel: "{1}, {T}, Tap an untapped creature you control: Create a 1/1 green Saproling creature token".
+func selesnyaEvangel() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Selesnya Evangel", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elf", "Shaman"), Power: 1, Toughness: 2,
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost: model.Cost{Mana: model.Generic(1), Tap: true, TapUntapped: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
+			Effect: model.Do(func(ctx model.Ctx) {
+				ctx.CreateTokens(model.Permanent(model.CopiableValues{
+					Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Saproling"), ColorIndicator: model.NewColors(model.ColorGreen), Power: 1, Toughness: 1,
+				}), 1)
+			}),
+		}},
+	})
+}
+
+// TestRule107_5_APermanentTappedForItsOwnTapSymbolIsNotAlsoTheUntappedCreatureToTap checks 107.5, 118.3: Selesnya Evangel's "{1}, {T}, Tap an untapped creature you control" taps two creatures,
+// as the Evangel, tapped for the {T}, can't be tapped again for the rest of the cost, though she is a creature her controller controls.
+func TestRule107_5_APermanentTappedForItsOwnTapSymbolIsNotAlsoTheUntappedCreatureToTap(t *testing.T) {
+	t.Parallel()
+
+	g, ids := newNamedCostGame(t, []*model.OracleCard{selesnyaEvangel()}, "Selesnya Evangel", "Forest")
+	evangel := ids[0]
+
+	if offered(g, 0, evangel)[0].Payable {
+		t.Errorf("Actions(0) lists Selesnya Evangel's ability payable without another creature, want not")
+	}
+	if err := g.ActivateAbility(0, evangel, 0, naming(evangel)); !errors.Is(err, engine.ErrIllegalPaid) {
+		t.Fatalf("ActivateAbility(0, Selesnya Evangel) tapping herself twice error = %v, want %v", err, engine.ErrIllegalPaid)
+	}
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears") // summoning sick, which doesn't matter for the creature tapped without {T} (302.6)
+	if err := g.ActivateAbility(0, evangel, 0, naming(bears)); err != nil {
+		t.Fatalf("ActivateAbility(0, Selesnya Evangel) tapping Grizzly Bears returned unexpected error: %v", err)
+	}
+	for _, id := range []engine.ObjectID{evangel, bears} {
+		if tapped, _ := g.IsTapped(id); !tapped {
+			t.Errorf("IsTapped(%s) = false, want true", g.Name(id))
+		}
+	}
+}
+
+// drownerOfSecrets is Drowner of Secrets: "Tap an untapped Merfolk you control: Target player mills a card".
+func drownerOfSecrets() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Drowner of Secrets", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 1}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Merfolk", "Wizard"), Power: 1, Toughness: 3,
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost:   model.Cost{TapUntapped: &model.ObjectFilter{Subtypes: model.ListOf("Merfolk")}},
+			Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.Mill(1, players...) }),
+		}},
+	})
+}
+
+// TestRule302_6_ASourceWithoutATapSymbolMayBeTheCreatureToTap checks 118.3, 302.6: Drowner of Secrets' "Tap an untapped Merfolk you control" has no {T}, so the Drowner is a Merfolk to tap for it,
+// summoning sick or not, and another player's Merfolk isn't.
+func TestRule302_6_ASourceWithoutATapSymbolMayBeTheCreatureToTap(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 0, nil, drownerOfSecrets())
+	drowner := engine.PutOntoBattlefield(g, 0, "Drowner of Secrets")
+	theirs := engine.PutOntoBattlefield(g, 1, "Drowner of Secrets")
+
+	if err := g.ActivateAbility(0, drowner, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1)), Paid: []engine.ObjectID{theirs}}); !errors.Is(err, engine.ErrIllegalPaid) {
+		t.Fatalf("ActivateAbility(0, Drowner of Secrets) tapping another player's Merfolk = %v, want %v", err, engine.ErrIllegalPaid)
+	}
+	if err := g.ActivateAbility(0, drowner, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1)), Paid: []engine.ObjectID{drowner}}); err != nil {
+		t.Fatalf("ActivateAbility(0, Drowner of Secrets) tapping itself returned unexpected error: %v", err)
+	}
+	if tapped, _ := g.IsTapped(drowner); !tapped {
+		t.Errorf("IsTapped(Drowner of Secrets) = false, want true")
+	}
+}
+
+// greatHallOfStarnheim is Great Hall of Starnheim: "{W}{W}{B}, {T}, Sacrifice this land and a creature you control: Create a 4/4 white Angel Warrior creature token with flying and vigilance.
+// Activate only as a sorcery".
+func greatHallOfStarnheim() *model.OracleCard {
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name: "Great Hall of Starnheim", Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{
+			model.AddsMana(model.Mana{model.ColorBlack: 1}),
+			model.ActivatedAbility{
+				Cost: model.Cost{
+					Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlack: 1}}, Tap: true, SacrificeSelf: true,
+					SacrificeN: model.SacrificeCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+				},
+				SorcerySpeed: true,
+				Effect:       model.Do(func(ctx model.Ctx) { ctx.Draw(0, ctx.You()) }),
+			},
+		},
+	}), "that it enters tapped, and the Angel Warrior token, which the test doesn't read")
+}
+
+// naturesRevolt is Nature's Revolt: "All lands are 2/2 creatures that are still lands".
+func naturesRevolt() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Nature's Revolt", ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 2}}, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}},
+			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
+		}}},
+	})
+}
+
+// TestRule118_3_ASourceSacrificedForACostIsNotAlsoTheCreatureToSacrifice checks 118.3, 701.21a: under Nature's Revolt, Great Hall of Starnheim is a creature its controller controls, but "Sacrifice this land and a creature you control"
+// asks for two permanents: sacrificing the Hall for both would pay half of it, and partial payments aren't allowed (601.2h).
+func TestRule118_3_ASourceSacrificedForACostIsNotAlsoTheCreatureToSacrifice(t *testing.T) {
+	t.Parallel()
+
+	g, ids := newNamedCostGame(t, []*model.OracleCard{greatHallOfStarnheim(), naturesRevolt()}, "Great Hall of Starnheim", "Nature's Revolt")
+	hall := ids[0]
+	for _, c := range []engine.Color{engine.ColorWhite, engine.ColorWhite, engine.ColorBlack} {
+		engine.AddMana(g, 0, c)
+	}
+
+	if offered(g, 0, hall)[1].Payable {
+		t.Errorf("Actions(0) lists Great Hall of Starnheim's ability payable without another creature, want not")
+	}
+	if err := g.ActivateAbility(0, hall, 1, naming(hall)); !errors.Is(err, engine.ErrIllegalPaid) {
+		t.Fatalf("ActivateAbility(0, Great Hall of Starnheim) sacrificing itself twice error = %v, want %v", err, engine.ErrIllegalPaid)
+	}
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	if err := g.ActivateAbility(0, hall, 1, naming(bears)); err != nil {
+		t.Fatalf("ActivateAbility(0, Great Hall of Starnheim) sacrificing Grizzly Bears returned unexpected error: %v", err)
+	}
+	if controls(g, 0, hall) || controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Great Hall of Starnheim and Grizzly Bears sacrificed", permanentNames(g, 0))
+	}
+}

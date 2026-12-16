@@ -175,6 +175,9 @@ func (costs) nameable(g nameableListing, p PlayerID, source ObjectID, cost Cost)
 	default:
 		return nil
 	}
+	if cost.TapUntapped != nil && cost.Tap || cost.SacrificeN.N > 0 && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or sacrificed twice
+		among = slices.DeleteFunc(slices.Clone(among), func(id ObjectID) bool { return id == source })
+	}
 	matches := g.Matcher(source, p)
 	var out []ObjectID
 	for _, id := range among {

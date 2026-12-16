@@ -19,13 +19,14 @@ type Cost struct {
 	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a); engine.Fixed and engine.ValueOfX for a caller of the engine.
 	Life Amount
 	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
-	// unless the filter allows it, and whose summoning sickness doesn't matter (302.6). nil for none.
+	// unless the filter allows it and the cost has no {T}, which taps that one already (107.5), and whose summoning sickness doesn't matter (302.6). nil for none.
 	TapUntapped *model.ObjectFilter
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
 	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6), and which can't be paid if a rule in force lets none be put (614.17b).
 	PutCounters model.CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
+	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf, which sacrifices it besides.
 	SacrificeN model.SacrificeCost
 	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
 	RemoveCountersAmong model.CountersAmongCost

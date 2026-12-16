@@ -16,6 +16,7 @@ type Cost struct {
 
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents the payer names as they activate the ability or cast the spell, which are sacrificed as they pay (601.2h, 602.2b).
 	// [View.Paid] is those sacrificed as it resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
+	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf too: it is sacrificed once.
 	SacrificeN SacrificeCost
 
 	// The rest are the costs of an activated ability only (602.1b), which the cost of a spell can't have.
@@ -26,6 +27,7 @@ type Cost struct {
 	SacrificeSelf bool
 	// TapUntapped is "tap an untapped [filter] you control" (118.3): one permanent its controller controls that matches and is untapped, which they name as they activate the ability
 	// and which is tapped as they pay (602.2b). The permanent's summoning sickness doesn't matter (302.6), and [View.Paid] is it as it resolves.
+	// It isn't the permanent whose ability it is if the cost has Tap too: that one is tapped for {T} (107.5).
 	TapUntapped *ObjectFilter
 	// RemoveCounters is "Remove N [kind] counters from [this]" (118.3): the counters its controller removes from the permanent whose ability it is.
 	RemoveCounters CounterCost
