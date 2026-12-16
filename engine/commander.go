@@ -57,7 +57,7 @@ func (e *CommanderError) Unwrap() error { return e.Err }
 // the pair isn't checked when one is unknown. A count over two is reported as it is, the cards unchecked.
 func CheckCommanders(f Format, commanders []string, catalog *Catalog) error {
 	switch {
-	case !f.known():
+	case !f.Known():
 		return fmt.Errorf("checking commanders for format %d: %w", f, ErrNoFormat)
 	case f == FormatNoCommander:
 		if len(commanders) > 0 {

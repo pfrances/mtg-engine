@@ -142,7 +142,7 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 		}
 	}
 	for p := range g.players.Count() {
-		g.players.StartWithLife(p, cfg.Format.startingLife(len(decks)))
+		g.players.StartWithLife(p, cfg.Format.StartingLife(len(decks)))
 		if err := g.opening.putDeck((*openingPort)(g), p, decks[p]); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
@@ -155,7 +155,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 	if n < 2 {
 		return nil, fmt.Errorf("starting a game of %d players: %w", n, ErrTooFewPlayers)
 	}
-	if !cfg.Format.known() {
+	if !cfg.Format.Known() {
 		return nil, fmt.Errorf("starting a game of format %d: %w", cfg.Format, ErrNoFormat)
 	}
 	if cfg.Checks.checking() && cfg.Checks.Report == nil {

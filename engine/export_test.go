@@ -119,7 +119,7 @@ func SetFormat(g *Game, f Format) {
 	setUp(g)
 	g.format = f
 	for p := range g.players.Count() {
-		g.players.StartWithLife(p, f.startingLife(int(g.players.Count())))
+		g.players.StartWithLife(p, f.StartingLife(int(g.players.Count())))
 	}
 }
 

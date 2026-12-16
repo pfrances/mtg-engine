@@ -1,4 +1,4 @@
-package engine
+package model
 
 // Format is the kind of game, as far as the rules of the game itself differ: whether it has commanders, and which of the Commander options it uses (903.12).
 // What a format asks of the decks, such as their size or the cards they may hold, isn't the game's to check.
@@ -14,8 +14,8 @@ const (
 	FormatBrawl
 )
 
-// known reports whether the format is one of the constants.
-func (f Format) known() bool {
+// Known reports whether the format is one of the constants.
+func (f Format) Known() bool {
 	switch f {
 	case FormatNoCommander, FormatCommander, FormatBrawl:
 		return true
@@ -23,8 +23,8 @@ func (f Format) known() bool {
 	return false
 }
 
-// startingLife is the life total each of n players starts with (103.4, 103.4c, 103.4d, 903.12f).
-func (f Format) startingLife(players int) int {
+// StartingLife is the life total each of n players starts with (103.4, 103.4c, 103.4d, 903.12f).
+func (f Format) StartingLife(players int) int {
 	switch f {
 	case FormatCommander:
 		return 40
