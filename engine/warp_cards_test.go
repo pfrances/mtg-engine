@@ -208,6 +208,9 @@ func TestRule118_8_CloseEncounterDealsDamageOfWhatWasChosen(t *testing.T) {
 	if !onBattlefield(g, 0, "Grizzly Bears") {
 		t.Errorf("Permanents(0) = %v, want the Bears still there: choosing isn't sacrificing", names(g, g.Permanents(0)))
 	}
+	if tapped, _ := g.IsTapped(mine); tapped {
+		t.Errorf("IsTapped(the Bears chosen) = true, want false: nothing is paid with what is chosen")
+	}
 	if got := names(g, g.Graveyard(1)); !slices.Equal(got, []string{"Grizzly Bears"}) {
 		t.Errorf("Graveyard(1) = %v, want the Bears dealt 2 damage by the power of the one chosen", got)
 	}

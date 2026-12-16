@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
@@ -76,19 +75,13 @@ type costDetermining interface {
 // payableChecking is what checking whether a player can pay the total cost of a spell, with their mana abilities too, asks (601.2g, 608.2d).
 type payableChecking interface {
 	costDetermining
-	CheckCost(p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) error
+	CanAfford(p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) bool
 	ManaAvailable(p PlayerID) []manaSource
-}
-
-// castCostPaying is what paying a spell's total cost asks (601.2h).
-type castCostPaying interface {
-	PayCost(p PlayerID, id ObjectID, cost payment, x int)
-	SacrificeAsCost(ids ...ObjectID)
 }
 
 // spellPlacing is what moving a spell onto the stack, paying its cost and recording it as cast asks (601.2a, 601.2c, 601.2h-i, 611.2f, 903.8).
 type spellPlacing interface {
-	castCostPaying
+	PayCost(p PlayerID, id ObjectID, cost payment, x int)
 	CountCommandZoneCast(id ObjectID)
 	CastState(id ObjectID, p PlayerID, way CastWay) layers.ObjectState
 	Move(m objects.ZoneMove) model.LeftZone
@@ -161,7 +154,6 @@ func (c *spellCasting) castSpell(g interface {
 	proposing
 	costDetermining
 	spellPlacing
-	CheckPaid(p PlayerID, id ObjectID, form model.Form, paid []ObjectID) error
 	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
 	PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error)
 }, p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
@@ -182,11 +174,8 @@ func (c *spellCasting) castSpell(g interface {
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
-	if err = g.CheckPaid(p, id, cand.Way.Form, choices.Paid); err != nil { // what they name to pay doesn't depend on the mana, so it is checked before mana abilities are activated
-		return fmt.Errorf("casting %s: %w", g.Label(id), err)
-	}
-	total, applied := c.costToCast(g, cc, cand) // 601.2f, with the modes and targets chosen
-	cost := c.payable(g, cc, total, cand)       // 609.4b
+	total, applied := c.costToCast(g, cc, cand)                // 601.2f, with the modes and targets chosen
+	cost := c.payable(g, cc, total, cand).naming(choices.Paid) // 609.4b, 601.2b
 	if err = g.CheckAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
@@ -364,9 +353,6 @@ func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, ch
 	spell := g.Move(objects.ZoneMove{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.RecordTargeted(spell)                                                                              // 601.2c
 	g.PayCost(p, spell, cost, choices.X)
-	if cost.SacrificeN.N > 0 {
-		g.SacrificeAsCost(choices.Paid...) // 601.2h
-	}
 	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.perm.Ref})
 	for e := range applied.ids() {
 		g.UseUp(e) // 611.2f
@@ -387,7 +373,7 @@ func (c *spellCasting) canAffordCast(g interface {
 
 // chooseCasting has the player choose, as the Chooser does for them, what 601.2b-c asks of them as they begin to cast the card, among what they may begin it as:
 // the form, the optional costs paid, the modes and targets, and what they name for the additional cost. X is 0, as the cost has none to pay (107.3b).
-// ok is false if some choice can't be made: no mode with a legal choice of targets, or nothing for an additional cost.
+// ok is false if some choice can't be made: no mode with a legal choice of targets. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
 func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
 	ChooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay
@@ -395,7 +381,7 @@ func (c *spellCasting) chooseCasting(g interface {
 	Sight(source ObjectID, you PlayerID, x int) targetSight
 	Options(a model.Announcement, v targetSight, spell ObjectID) Options
 	ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool)
-	PaidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID
+	AnnounceNamed(p PlayerID, id ObjectID, cost Cost, resolving ObjectID) []ObjectID
 }, cc *castCtx, begin []candidate, resolving ObjectID,
 ) (choices CastChoices, ok bool) {
 	p, id := cc.p, cc.id
@@ -423,15 +409,7 @@ func (c *spellCasting) chooseCasting(g interface {
 		choices.Modes = modes
 	}
 	choices.Targets = targets
-	if candidates := g.PaidCandidates(p, id, choices.Way.Form); len(candidates) > 0 {
-		action := model.ActionSacrifice
-		if g.Copiable(id, choices.Way.Form).Additional.SacrificeN.N == 0 {
-			action = 0
-		}
-		for _, o := range g.Choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: action}, Options: choosing.ObjectOptions(candidates), Least: 1, Most: 1}) {
-			choices.Paid = append(choices.Paid, o.Object)
-		}
-	}
+	choices.Paid = g.AnnounceNamed(p, id, g.Copiable(id, choices.Way.Form).Additional, resolving)
 	return choices, true
 }
 
@@ -439,7 +417,7 @@ func (c *spellCasting) chooseCasting(g interface {
 // they can't choose to pay an optional cost they can't pay (608.2d).
 func (c *spellCasting) payableNow(g payableChecking, cc *castCtx, cand candidate) bool {
 	total, _ := c.costToCast(g, cc, cand)
-	return g.CheckCost(cc.p, cc.id, c.payable(g, cc, total, cand), 0, g.ManaAvailable(cc.p)) == nil
+	return c.canAffordCast(g, cc, cand, total, g.ManaAvailable(cc.p))
 }
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,

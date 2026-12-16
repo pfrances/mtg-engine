@@ -1,8 +1,6 @@
 package engine
 
 import (
-	"iter"
-
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
@@ -19,6 +17,7 @@ func (g *costsPort) SpendMana(p PlayerID, m Mana)          { g.players.SpendMana
 func (g *costsPort) RestorePool(p PlayerID, pool Mana)     { g.players.RestorePool(p, pool) }
 func (g *costsPort) LoseLife(p PlayerID, n int)            { g.players.LoseLife((*playersPort)(g), p, n) }
 func (g *costsPort) Battlefield() []ObjectID               { return g.objects.Battlefield() }
+func (g *costsPort) Exiled() []ObjectID                    { return g.objects.Exiled() }
 func (g *costsPort) Tapped(id ObjectID) bool               { return g.objects.Object(id).Tapped() }
 func (g *costsPort) CountersOn(id ObjectID) model.Counters { return g.objects.Object(id).Counters }
 func (g *costsPort) CardCopiable(c CardID) model.CopiableValues {
@@ -51,8 +50,8 @@ func (g *costsPort) SetTapped(id ObjectID, tapped bool) {
 func (g *costsPort) IsSummoningSick(id ObjectID) bool {
 	return g.permanents.isSummoningSick((*permanentsPort)(g), id)
 }
-func (g *costsPort) Sacrifice(id ObjectID) model.LeftZone {
-	return g.permanents.sacrifice((*permanentsPort)(g), id)
+func (g *costsPort) Sacrifice(ids ...ObjectID) {
+	g.permanents.sacrifice((*permanentsPort)(g), ids...)
 }
 
 func (g *costsPort) Puttable(p model.ProposedCounters) model.Counters {
@@ -76,9 +75,6 @@ func (g *costsPort) ForgetTriggersSince(n int)    { g.triggers.forgetSince(n) }
 func (g *costsPort) Label(id ObjectID) string     { return g.targeting.label((*targetingPort)(g), id) }
 func (g *costsPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *costsPort) Choose(c Choice) []Option     { return (*Game)(g).choose(c) }
-func (g *costsPort) Choosable(p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
-	return g.castRules.choosable((*castRulesPort)(g), p, id, c)
-}
 
 func (g *costsPort) ActivationAllowance(p PlayerID) func(ObjectID) bool {
 	return g.activation.allowance((*activationPort)(g), p)

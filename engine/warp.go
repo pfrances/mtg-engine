@@ -6,9 +6,9 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrIllegalPaid is returned when a player names for a spell's additional cost something other than what it asks for: one permanent to sacrifice, or one object to choose,
-// matching what its text says, or any for a spell without such a cost (118.8, 601.2b).
-var ErrIllegalPaid = errors.New("illegal object for the additional cost")
+// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice or the object to choose,
+// matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
+var ErrIllegalPaid = errors.New("illegal object named for the cost")
 
 // warpExile is the delayed triggered ability the resolution of a spell cast for its warp cost creates for the permanent it became:
 // at the beginning of the next end step, exile the permanent (702.185a, 603.7a).

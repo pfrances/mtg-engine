@@ -668,6 +668,37 @@ func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) 
 	}
 }
 
+// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices or chooses objects says which, and has one such part: the engine reads one list of what the player names.
+func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
+	t.Parallel()
+
+	creature := &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	tests := []struct {
+		name    string
+		cost    model.Cost
+		wantErr bool
+	}{
+		{name: "sacrifices_one", cost: model.Cost{Sacrifice: creature}},
+		{name: "sacrifices_two", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: creature}}},
+		{name: "chooses_one", cost: model.Cost{Choose: creature}},
+		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2}}, wantErr: true},
+		{name: "sacrifices_and_chooses", cost: model.Cost{Sacrifice: creature, Choose: creature}, wantErr: true},
+		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
+		{name: "sacrifices_one_and_two_more", cost: model.Cost{Sacrifice: creature, SacrificeN: model.SacrificeCost{N: 2, Filter: creature}}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := instant(model.CopiableValues{Name: "Test Spell", AdditionalCost: tc.cost}, model.Do(nothing))
+
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 // TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich checks (issue 84) that an activated ability whose cost removes counters from among permanents
 // is rejected unless it says how many, more than none, and which permanents.
 func TestCheckRejectsACostThatRemovesCountersFromAmongPermanentsWithoutSayingWhich(t *testing.T) {

@@ -28,9 +28,9 @@ type permanentDestroying interface {
 	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
-// permanentSacrificing is what sacrificing a permanent asks (701.21a).
-type permanentSacrificing interface {
-	Move(m objects.ZoneMove) model.LeftZone
+// permanentSacrificing is what sacrificing permanents at once asks (701.21a).
+type permanentSacrificing interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
 // sacrificeChoosing is what having a player choose the permanents they sacrifice asks.
@@ -40,11 +40,11 @@ type sacrificeChoosing interface { //nolint:iface // each mechanic declares what
 
 // sacrificesAtOnce is what having players sacrifice permanents at once asks (101.4, 701.21a).
 type sacrificesAtOnce interface {
+	permanentSacrificing
 	sacrificeChoosing
 	controlReading
 	Active() PlayerID
 	APNAP(active PlayerID, among []PlayerID) []PlayerID
-	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
 // untapKeeping is what telling which rules keep a permanent from untapping asks (502.3).
@@ -141,15 +141,14 @@ func (pm permanents) destroy(g permanentDestroying, ids ...ObjectID) []model.Lef
 	return g.MoveAll(pm.destroying(g, nil, ids...))
 }
 
-// sacrifice has the controller of the permanent sacrifice it, moving it from the battlefield to its owner's graveyard (701.21a), and returns what happened:
-// a replacement may put it elsewhere (614.1a). It isn't destroyed.
-func (permanents) sacrifice(g permanentSacrificing, id ObjectID) model.LeftZone {
-	return g.Move(sacrificing(id))
-}
-
-// sacrificing returns the move that sacrifices the permanent ([permanents.sacrifice]).
-func sacrificing(id ObjectID) objects.ZoneMove {
-	return objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}
+// sacrifice has the permanents sacrificed at once, each moved by its controller from the battlefield to its owner's graveyard (701.21a), and returns what happened:
+// a replacement may put one elsewhere (614.1a). They aren't destroyed.
+func (permanents) sacrifice(g permanentSacrificing, ids ...ObjectID) []model.LeftZone {
+	ms := make([]objects.ZoneMove, len(ids))
+	for i, id := range ids {
+		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}
+	}
+	return g.MoveAll(ms)
 }
 
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
@@ -166,11 +165,7 @@ func (pm permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, match
 		}
 		chosen = append(chosen, pm.chooseToSacrifice(g, p, candidates, n, resolving)...)
 	}
-	ms := make([]objects.ZoneMove, len(chosen))
-	for i, id := range chosen {
-		ms[i] = sacrificing(id)
-	}
-	return g.MoveAll(ms)
+	return pm.sacrifice(g, chosen...)
 }
 
 // chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.

@@ -3,7 +3,6 @@ package engine
 import (
 	"cmp"
 	"fmt"
-	"iter"
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
@@ -91,20 +90,6 @@ type castTypesReading interface {
 type spellFormReading interface {
 	castFormReading
 	castTypesReading
-}
-
-// choosableListing is what finding objects a player may choose for a spell's additional cost asks (118.8).
-type choosableListing interface {
-	Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, ObjectID) bool
-	Battlefield() []ObjectID
-	Exiled() []ObjectID
-}
-
-// paidListing is what listing and validating objects named for a spell's additional cost asks (118.8, 601.2b).
-type paidListing interface {
-	copiableReading
-	choosableListing
-	SacrificeCandidates(p PlayerID, source ObjectID, c Cost) []ObjectID
 }
 
 // commanderCasting is what checking and casting a player's commander from the command zone asks (903.8, 117.1).
@@ -396,47 +381,4 @@ func (castRules) permits(g turnCastReading, perm *rules.Rule[model.CastPermissio
 		}
 	}
 	return used < perm.Mod.PerTurn
-}
-
-// checkPaid returns why what player p names for the additional cost of the card isn't legal, if it isn't.
-func (cr castRules) checkPaid(g paidListing, p PlayerID, id ObjectID, form model.Form, paid []ObjectID) error {
-	c := g.Copiable(id, form).Additional
-	if c.SacrificeN.N == 0 && c.Choose == nil {
-		if len(paid) != 0 {
-			return ErrIllegalPaid
-		}
-		return nil
-	}
-	if len(paid) != 1 || !slices.Contains(cr.paidCandidates(g, p, id, form), paid[0]) {
-		return ErrIllegalPaid
-	}
-	return nil
-}
-
-// paidCandidates returns what player p may name for the additional cost of the card, in the form it is cast in: the permanents they control that match what they must sacrifice,
-// or the permanents and cards in exile that match what they must choose; none for a card without either (118.8).
-func (cr castRules) paidCandidates(g paidListing, p PlayerID, id ObjectID, form model.Form) []ObjectID {
-	c := g.Copiable(id, form).Additional
-	if c.SacrificeN.N > 0 {
-		return g.SacrificeCandidates(p, id, c)
-	}
-	return slices.Collect(cr.choosable(g, p, id, c))
-}
-
-// choosable yields what player p may choose for the additional cost c of the spell: the permanents and cards in exile that match; nothing for a cost that chooses none (118.8).
-// It is a sequence so that [costs.canAfford], which needs only the first, builds no slice of them.
-func (castRules) choosable(g choosableListing, p PlayerID, id ObjectID, c Cost) iter.Seq[ObjectID] {
-	return func(yield func(ObjectID) bool) {
-		if c.Choose == nil {
-			return
-		}
-		matches := g.Matcher(id, p)
-		for _, pool := range [2][]ObjectID{g.Battlefield(), g.Exiled()} {
-			for _, o := range pool {
-				if matches(c.Choose, o) && !yield(o) {
-					return
-				}
-			}
-		}
-	}
 }

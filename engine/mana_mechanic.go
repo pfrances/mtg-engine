@@ -52,10 +52,9 @@ type manaSourceChecking interface {
 	activationChecking
 }
 
-// manaAbilityActivating is what activating a mana ability asks: tapping, adding mana, recording the event, sacrificing and dealing damage (605.3b).
+// manaAbilityActivating is what activating a mana ability asks: paying its cost, adding mana, recording the event and dealing damage (605.3b).
 type manaAbilityActivating interface {
-	costSacrificing
-	costTapping
+	costPaying
 	AddMana(p PlayerID, m Mana)
 	Record(e model.Event)
 	DealDamage(dealt []model.ProposedDamage)
@@ -64,7 +63,7 @@ type manaAbilityActivating interface {
 // manaTapping is what activating a mana ability with priority asks (605.3a-b, 117.3c).
 type manaTapping interface {
 	manaSourceChecking
-	tapChecking
+	costChecking
 	manaAddedReading
 	manaAbilityActivating
 	Label(id ObjectID) string
@@ -102,7 +101,7 @@ type triggerRewinding interface {
 	ForgetTriggersSince(n int)
 }
 
-// affordabilityChecking is what checking whether a cost is affordable before any choice is waited for asks (601.2g-h).
+// affordabilityChecking is what checking whether a cost is affordable before any choice is waited for, or what could be named to pay it, asks (601.2g-h).
 type affordabilityChecking interface {
 	manaSourceFinding
 	costChecking
@@ -117,17 +116,11 @@ type manaAbilitiesActivating interface {
 	triggerRewinding
 }
 
-// manaAbilitiesPaying is what announcing Phyrexian symbols, activating mana abilities and checking the cost asks (601.2b, 601.2g-h).
+// manaAbilitiesPaying is what paying a cost with mana abilities asks: announcing Phyrexian symbols, activating the abilities, whose costs are paid too, and checking the cost (601.2b, 601.2g-h, 605.3a).
 type manaAbilitiesPaying interface {
 	manaAbilitiesActivating
 	phyrexianAnnouncing
 	costChecking
-}
-
-// resolutionPaying is what paying a cost as a spell or ability resolves asks (117.1d, 118.12a, 605.3a).
-type resolutionPaying interface {
-	manaAbilitiesPaying
-	costPaying
 }
 
 // mana is the activation of mana abilities and paying costs with them.
@@ -143,10 +136,8 @@ func (m mana) tapForMana(g manaTapping, p PlayerID, id ObjectID, choice ManaChoi
 	if ability == nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, ErrNoManaAbility)
 	}
-	if ability.Cost.Tap {
-		if err := m.checkTap(g, id); err != nil {
-			return fmt.Errorf("tapping %s for mana: %w", c.Name, err)
-		}
+	if err := (costs{}).checkCost(g, p, id, paying(ability.Cost, 0), 0, nil); err != nil {
+		return fmt.Errorf("tapping %s for mana: %w", c.Name, err) // 605.3, 602.2b
 	}
 	added, err := m.manaAdded(g, p, ability, choice)
 	if err != nil {
@@ -177,7 +168,12 @@ func (mana) checkManaSource(g manaSourceChecking, p PlayerID, id ObjectID) error
 // checkAffordable returns the [CastError] with which the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [costs.canAfford] counts them (601.2g-h).
 func (m mana) checkAffordable(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) error {
-	return costs{}.checkCostAtStage(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost.Cost))
+	return costs{}.checkCostAtStage(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost))
+}
+
+// nameableToPay returns what player p may name to pay the cost, as [costs.nameableToPay] says, with the mana in their pool and the mana abilities they could activate (601.2g-h).
+func (m mana) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
+	return costs{}.nameableToPay(g, p, id, cost, x, m.manaAvailable(g, p))
 }
 
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
@@ -191,7 +187,7 @@ func (m mana) manaAvailable(g manaSourceFinding, p PlayerID) []manaSource {
 // X being 0, then activate any mana abilities they can (605.3a), irreversible ones too, and pay it as a cast does ([mana.payWithManaAbilities], [costs.payCost]). It reports whether they paid:
 // they don't if they stop activating mana abilities before their pool can pay it, and nothing is undone then, the mana they added staying in their pool (106.4).
 // The object is the one resolving.
-func (m mana) payDuringResolution(g resolutionPaying, p PlayerID, id ObjectID, cost payment) bool {
+func (m mana) payDuringResolution(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment) bool {
 	cost, err := m.payWithManaAbilities(g, p, id, cost, 0, true)
 	if err != nil {
 		return false
@@ -208,7 +204,7 @@ func (m mana) payDuringResolution(g resolutionPaying, p PlayerID, id ObjectID, c
 // stay activated if they can't pay. For any other, a cast or an activation that may turn out illegal, the game is as it was before they activated any mana ability if they can't pay.
 // The caller has checked that the cost is affordable ([mana.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
 func (m mana) payWithManaAbilities(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
-	cost = m.announcePhyrexian(g, p, id, cost, x, withoutTapped(m.manaSources(g, p, irreversibleToo), id, cost.Cost))
+	cost = m.announcePhyrexian(g, p, id, cost, x, withoutTapped(m.manaSources(g, p, irreversibleToo), id, cost))
 	undo := m.activateManaAbilities(g, p, id, cost, x, irreversibleToo)
 	if err := (costs{}).checkCostAtStage(g, p, id, cost, x, nil); err != nil {
 		if !irreversibleToo {
@@ -252,7 +248,7 @@ func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, c 
 // Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
 // but the catalog has none.
 // An [irreversible] ability can't have its effect undone: the player is offered one only if irreversibleToo, for a payment that is never undone ([mana.payDuringResolution]).
-// The permanent whose ability the cost taps isn't offered ([withoutTapped]).
+// A permanent the cost taps isn't offered ([withoutTapped]).
 func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell ObjectID, cost payment, x int, irreversibleToo bool) (undo func()) {
 	pool := g.Pool(p)
 	pending := g.WaitingTriggers()
@@ -266,7 +262,7 @@ func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell
 	}
 	// Its one caller, [mana.payWithManaAbilities], has announced the cost's Phyrexian mana symbols ([mana.announcePhyrexian]), so none is left (107.4f): CanPay doesn't look at them.
 	for want := cost.Mana.WithX(x); !g.CanPay(p, want); {
-		sources := withoutTapped(m.manaSources(g, p, irreversibleToo), spell, cost.Cost)
+		sources := withoutTapped(m.manaSources(g, p, irreversibleToo), spell, cost)
 		c := Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: m.helpfulMana(want, g.Pool(p), sources), Most: 1}
 		chosen := g.Choose(c)
 		if len(chosen) == 0 {
@@ -414,19 +410,15 @@ func (mana) commanderIdentityColors(g commanderIdentityReading, p PlayerID) colo
 	return colorsWhere(identity.Has)
 }
 
-// activateManaAbility taps the permanent player p controls if the ability's cost says so, sacrifices it if the cost says so (701.21a), and adds the mana to their pool (605.3b),
-// as the permanent deals them the damage, if any; tapping it is an event abilities trigger on (603.2). It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
+// activateManaAbility has player p pay the cost of the ability of the permanent they control ([costs.payCost]), as for any activated ability (605.3), then adds the mana to their pool as the ability
+// resolves at once (605.3b), and the permanent deals them the damage, if any; abilities trigger on it being tapped for mana once the mana is produced (106.12a).
+// It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
 func (mana) activateManaAbility(g manaAbilityActivating, p PlayerID, id ObjectID, added Mana, ability *cardtext.ManaDef) {
-	g.BeginSimultaneous() // it is tapped and the event is recorded as one
-	if ability.Cost.Tap {
-		g.SetTapped(id, true)
-	}
+	costs{}.payCost(g, p, id, paying(ability.Cost, 0), 0)
 	g.AddMana(p, added)
-	g.Record(model.TappedForMana{Permanent: id, Player: p})
-	g.EndSimultaneous()
-	if ability.Cost.SacrificeSelf {
-		costs{}.sacrificeAsCost(g, id)
+	if added != (Mana{}) { // 106.12a: only an ability that produces mana
+		g.Record(model.TappedForMana{Permanent: id, Player: p})
 	}
 	g.DealDamage([]model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
 }

@@ -14,8 +14,16 @@ type AbilityDef interface {
 	isAbilityDef()
 }
 
-// ManaDef is a mana ability (605.1a): [model.ManaAbility], whose Cost is all it costs, {T} and sacrificing its permanent the only parts it may have yet.
-type ManaDef struct{ model.ManaAbility }
+// ManaDef is a mana ability (605.1a).
+type ManaDef struct {
+	// Cost is its activation cost (602.1a): {T} and sacrificing its permanent are the only parts it may have yet.
+	Cost Cost
+	// Kind is how the mana it adds is chosen, and Mana the mana a [model.ManaAbilityKindFixed] one adds.
+	Kind model.ManaAbilityKind
+	Mana model.Mana
+	// Damage is the damage it deals to its controller as it adds the mana.
+	Damage int
+}
 
 // ActivatedDef is an activated ability that isn't a mana ability (602.1).
 type ActivatedDef struct {
@@ -115,7 +123,7 @@ type Held struct {
 func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	switch a := a.(type) {
 	case model.ManaAbility:
-		return &ManaDef{a}
+		return &ManaDef{Cost: costOf(a.Cost), Kind: a.Kind, Mana: a.Mana, Damage: a.Damage}
 	case model.ActivatedAbility:
 		return &ActivatedDef{Cost: costOf(a.Cost), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:

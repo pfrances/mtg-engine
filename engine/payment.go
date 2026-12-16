@@ -9,6 +9,8 @@ type payment struct {
 	// Cost is the cost with its mana as it is paid: [paying] and the Phyrexian announcement rewrite its Mana; the rest is the cost's.
 	Cost
 
+	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanent they tap, those they sacrifice, or the object they choose ([toName] says how many).
+	named []ObjectID
 	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [OptionKindCounter] each.
 	removed []Option
 	// phyrexianLife is the life the cost has its controller pay for the Phyrexian mana symbols they announced paying with life (601.2b, 107.4f).
@@ -58,3 +60,47 @@ func (pay payment) paysLife(x int) bool { return pay.life(x) > 0 || pay.Mana.Phy
 
 // life returns the life the payment has its controller pay, with the value x announced for X (119.4).
 func (pay payment) life(x int) int { return pay.Life.WithX(x) + pay.phyrexianLife }
+
+// naming returns the payment with what its controller names for the cost (601.2b, 602.2b), which [costs.checkNamed] checks.
+func (pay payment) naming(named []ObjectID) payment {
+	pay.named = named
+	return pay
+}
+
+// tapped returns the permanents paying the cost taps (107.5, 118.3): the source, whose ability the cost is of, for its {T}, and the one its controller names to tap.
+func (pay payment) tapped(source ObjectID) []ObjectID {
+	var ids []ObjectID
+	if pay.Tap {
+		ids = append(ids, source)
+	}
+	if pay.TapUntapped != nil {
+		ids = append(ids, pay.named...)
+	}
+	return ids
+}
+
+// sacrificed returns the permanents paying the cost sacrifices (701.21a): those its controller names for it, and the source, whose ability the cost is of, if it says so.
+func (pay payment) sacrificed(source ObjectID) []ObjectID {
+	var ids []ObjectID
+	if pay.SacrificeN.N > 0 {
+		ids = append(ids, pay.named...)
+	}
+	if pay.SacrificeSelf {
+		ids = append(ids, source)
+	}
+	return ids
+}
+
+// toName returns how many objects the cost has its controller name besides counters (601.2b, 602.2b): the one they tap, the number they sacrifice or the one they choose; 0 for none.
+// A cost has one such part at most, as what they name is one list ([model.OracleCard.Check]).
+func toName(c Cost) int {
+	switch {
+	case c.TapUntapped != nil:
+		return 1
+	case c.SacrificeN.N > 0:
+		return c.SacrificeN.N
+	case c.Choose != nil:
+		return 1
+	}
+	return 0
+}

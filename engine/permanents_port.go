@@ -13,9 +13,6 @@ type permanentsPort Game
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
 }
-func (g *permanentsPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
-}
 func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *permanentsPort) Active() PlayerID         { return g.turn.Active() }
 func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {

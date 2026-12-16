@@ -59,16 +59,16 @@ func (g *targetingPort) CastAs(p PlayerID, id ObjectID, way CastWay) layers.Char
 	return g.castRules.castAs((*castRulesPort)(g), &castCtx{p: p, id: id}, way)
 }
 
-func (g *targetingPort) PaidCandidates(p PlayerID, id ObjectID, form model.Form) []ObjectID {
-	return g.castRules.paidCandidates((*castRulesPort)(g), p, id, form)
+func (g *targetingPort) Copiable(id ObjectID, form model.Form) *cardtext.Face {
+	return g.layers.Copiable((*layersPort)(g), id, form)
 }
 
-func (g *targetingPort) TapCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID {
-	return g.costs.tapCandidates((*costsPort)(g), p, source, a.Cost)
+func (g *targetingPort) Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID {
+	return g.costs.nameable((*costsPort)(g), p, source, cost)
 }
 
-func (g *targetingPort) SacrificeCandidates(p PlayerID, source ObjectID, a *cardtext.ActivatedDef) []ObjectID {
-	return g.costs.sacrificeCandidates((*costsPort)(g), p, source, a.Cost)
+func (g *targetingPort) NameableToActivate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int) []ObjectID {
+	return g.activation.nameable((*activationPort)(g), p, source, a, x)
 }
 
 // targetingView is a view as targeting asks it: a type of its own, so that the views cards are given have no such method.
