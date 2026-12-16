@@ -16,6 +16,7 @@ func generatedNames() []string {
 		"Arcane Signet",
 		"Archangel Avacyn",
 		"Archmage's Charm",
+		"Ardenvale Tactician",
 		"Assassin's Trophy",
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
@@ -314,6 +315,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less."}, true
+	case "Ardenvale Tactician":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ardenvale Tactician",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Knight"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying"}, true
 	case "Assassin's Trophy":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Assassin's Trophy",
@@ -717,6 +727,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn."}, true
+	case "Dizzying Swoop":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dizzying Swoop",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+			Subtypes: model.ListOf("Adventure"),
+		}, Oracle: "Tap up to two target creatures. (Then exile this card. You may cast the creature later from exile.)"}, true
 	case "Docent of Perfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Docent of Perfection",
@@ -2279,6 +2296,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Archmage's Charm"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Ardenvale Tactician":
+		return printed{
+			Name: "Ardenvale Tactician // Dizzying Swoop", Layout: "adventure",
+			Faces:         []string{"Ardenvale Tactician", "Dizzying Swoop"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Assassin's Trophy":
 		return printed{

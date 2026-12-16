@@ -206,16 +206,16 @@ func (g *Game) resolveTop() {
 			g.triggers.createDelayed((*triggersPort)(g), perm, g.controller(perm), warpExile(perm)) // 702.185a
 		}
 	default:
-		g.resolve(top, ability)
+		resolved := g.resolve(top, ability)
 		switch {
-		case g.isAdventure(top):
+		case resolved && g.isAdventure(top):
 			card := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
 			g.effects.create((*effectsPort)(g), top, g.controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
 			}}})
 		default:
-			g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2n
+			g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2b, 608.2n
 		}
 	}
 	g.resolving = false

@@ -79,6 +79,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ardenvale Tactician": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Assassin's Trophy": {
 		"commander": "legal",
 		"legacy": "legal",
