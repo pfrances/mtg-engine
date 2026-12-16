@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // mustEnchantWithFireWhip puts Grizzly Bears and Fire Whip onto the battlefield under player 0's control, Fire Whip attached to the Bears, and returns both.
@@ -96,6 +97,27 @@ func TestRule607_5_TwoChromaticLanternsGiveALandTwoManaAbilitiesOfTheirOwn(t *te
 	if total, distinct := engine.ManaAbilityKeys(g, forest); total != 3 || distinct != 3 {
 		t.Errorf("the Forest has %d mana abilities of %d distinct instances, want 3 of 3", total, distinct)
 	}
+}
+
+// TestRule113_2c_EachStaticAbilityAnEffectGrantsApplies checks 113.2c, 604.2, 613.1f: one effect grants Grizzly Bears "This creature gets +1/+0" and "This creature gets +0/+1",
+// each an ability of its own, so both apply: they are 3/3. No printed card has one effect grant two static abilities that modify characteristics, so the enchantment is of the test's own.
+func TestRule113_2c_EachStaticAbilityAnEffectGrantsApplies(t *testing.T) {
+	t.Parallel()
+
+	gets := func(pt model.PT) model.Mod {
+		return model.GrantAbility{Ability: model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.ModifyPT{PT: pt}}}}}
+	}
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name: "Test Standard", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			Mods:    []model.Mod{gets(model.PT{Power: 1}), gets(model.PT{Toughness: 1})},
+		}}},
+	}))
+
+	wantPT(t, g, bears, 3, 3)
 }
 
 // mustAttach attaches the Aura or Equipment to the permanent, as a spell or ability would, which gives it a new timestamp (613.7e).

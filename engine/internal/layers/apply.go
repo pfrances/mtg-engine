@@ -16,7 +16,7 @@ func (l *Layers) applyLayers(g tableGame, table []Row) {
 	// The game as a card sees it, made by the first static ability read and filled again for each one after: each reads it and keeps nothing of it.
 	var view model.View
 	l.applyLayer(g, cardtext.LayerCopy, table, &effects, &view)
-	effects = l.addStatics(g, table, effects, nil)
+	effects = l.addStatics(g, table, effects)
 	slices.SortStableFunc(effects, byStamp)
 	for layer := cardtext.LayerControl; layer <= cardtext.LayerPTSwitch; layer++ {
 		// The effects of the static abilities granted in layer 6 stay where it appended them: their parts in layer 7c add up in any order,
@@ -104,12 +104,9 @@ func (l *Layers) layeredEffects(g interface {
 // addStatics returns the effects with those the static abilities generate that each object of the table has, as the layers have made it so far, in the zone it is in
 // (604.2, 113.6): the abilities of the face it has up (712.6e), or the face a spell is cast as (712.8c), or those it copies (613.2), on the battlefield, and its grants to itself
 // on the stack, where the spell a player would cast is (113.6e, 601.3d); and those granted to it in layer 6 as they are (613.1f), each stamped with its grant (613.7a).
-// It reads the rows for which rows is true, every row if it is nil, and adds no effect that is already there; it leaves the order of the effects to its caller.
-func (l *Layers) addStatics(g board, table []Row, effects []layeredEffect, rows []bool) []layeredEffect {
+// It adds no effect that is already there, so that once the effects hold those of every row, what it adds is what a part granted since; it leaves the order of the effects to its caller.
+func (l *Layers) addStatics(g board, table []Row, effects []layeredEffect) []layeredEffect {
 	for i, r := range table {
-		if rows != nil && !rows[i] {
-			continue
-		}
 		o := g.Object(r.ID)
 		if o.Gone || o.IsAbility {
 			continue
@@ -150,14 +147,15 @@ func (l *Layers) applyLayer(g interface {
 		e := pending[k]
 		pending = slices.Delete(pending, k, k+1)
 		l.applyPart(g, &(*effects)[e], layer, table, view)
-		if layer == cardtext.LayerAbility && (*effects)[e].parts.GrantsStatics && (*effects)[e].exists {
+		if layer == cardtext.LayerAbility && (*effects)[e].parts.GrantsStatics {
 			n := len(*effects)
-			*effects = l.addStatics(g, table, *effects, (*effects)[e].affected)
+			*effects = l.addStatics(g, table, *effects)
 			for added := n; added < len(*effects); added++ {
 				if (*effects)[added].parts.In(layer) {
-					pending = insertByStamp(*effects, pending, added)
+					pending = append(pending, added)
 				}
 			}
+			slices.SortStableFunc(pending, func(a, b int) int { return byStamp((*effects)[a], (*effects)[b]) })
 		}
 		for _, p := range pending {
 			(*effects)[p].looked = false // the table changed

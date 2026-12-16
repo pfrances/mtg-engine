@@ -60,7 +60,7 @@ type Process[E model.Proposed] struct {
 	// Other damage has one that prevents no more than what is left of a shield (615.7).
 	Prevent Prevention[E]
 	// Recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
-	// and false if none has made it a copy; nil for an event no copy effect may apply to.
+	// and false if none has made it a copy; nil for an event none of whose effects is a copy effect.
 	Recollect func(e E) ([]Of[E], bool)
 }
 
@@ -215,7 +215,7 @@ func (r *Process[E]) modify(g replacing, i int) {
 	if r.Prevent != nil && r.Effects[i].Replacement.Kind == model.ReplacementKindPrevention {
 		r.Event = r.Prevent(g, &r.Effects[i], before, r.Event)
 	}
-	if r.Effects[i].Replacement.Kind != model.ReplacementKindCopy || r.Recollect == nil {
+	if r.Effects[i].Replacement.Kind != model.ReplacementKindCopy {
 		return
 	}
 	if own, ok := r.Recollect(r.Event); ok {

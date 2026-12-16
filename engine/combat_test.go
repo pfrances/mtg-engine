@@ -287,6 +287,41 @@ func TestRule510_1c_BlockedAttackerAndBlockerDamageEachOther(t *testing.T) {
 	}
 }
 
+// mirriTheCursed is Mirri the Cursed, which no card of the catalog is yet:
+//
+//	Flying, first strike, haste
+//	Whenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri.
+func mirriTheCursed() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Mirri the Cursed", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2}, Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Vampire", "Cat"), Power: 3, Toughness: 2,
+		Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordFirstStrike, model.KeywordHaste),
+		Abilities: []model.Ability{
+			model.Whenever(model.DealCombatDamage(model.This(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
+			})),
+		},
+	})
+}
+
+// TestRule120_2a_ABlockersDamageIsCombatDamage checks 120.2a, 510.1d, 603.2: the damage a blocking creature deals the creature it blocks is combat damage, as an attacker's is,
+// so Mirri the Cursed, which blocks Hill Giant, gets a +1/+1 counter.
+func TestRule120_2a_ABlockersDamageIsCombatDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	mirri := engine.PutCardOntoBattlefield(g, 1, mirriTheCursed())
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: mirri, Attacker: giant})
+	passAll(g) // the first combat damage step, in which Mirri deals its damage
+	resolveStack(t, g)
+
+	wantPT(t, g, mirri, 4, 3)
+}
+
 // TestRule704_5g_LethalDamageDestroysTheCreature checks 704.5g, 701.8a: a creature with damage marked on it equal to or greater than its toughness is destroyed, put into its owner's graveyard.
 func TestRule704_5g_LethalDamageDestroysTheCreature(t *testing.T) {
 	t.Parallel()
