@@ -167,3 +167,118 @@ func TestRule116_2a_AnotherPlayersPermissionToPlayLandsIsTheirs(t *testing.T) {
 		t.Error("PlayLand(0, the Island on top of their library) with player 1's Bolas's Citadel returned no error, want one")
 	}
 }
+
+// TestRule716_3d_TheLandOfAnAdventureIsPlayedFromExile checks 716.3d, 305.2, 305.3: player 0's Reactor Raid resolves and is exiled, and for as long as Midgar, City of Mako, its land,
+// remains exiled they may play it, at most one land a turn and only on their own turn, and never as an Adventure. Nobody else may.
+func TestRule716_3d_TheLandOfAnAdventureIsPlayedFromExile(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustPlayIsland(t, g)
+	midgar := mustExileAfterReactorRaid(t, g, 0, engine.PutInHand(g, 0, "Midgar, City of Mako")[0])
+
+	wantLandPlays(t, g, "Midgar, City of Mako") // the Island was this turn's land
+	if _, err := g.PlayLand(0, midgar); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
+		t.Errorf("PlayLand(0, Midgar) after an Island = %v, want %v (305.2)", err, engine.ErrLandAlreadyPlayed)
+	}
+
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	if _, err := g.PlayLand(1, midgar); !errors.Is(err, engine.ErrNoPermissionToPlay) {
+		t.Errorf("PlayLand(1, player 0's Midgar) = %v, want %v", err, engine.ErrNoPermissionToPlay)
+	}
+	priorityToPlayer0(t, g)
+	wantLandPlays(t, g, "Midgar, City of Mako")
+	if _, err := g.PlayLand(0, midgar); !errors.Is(err, engine.ErrCantPlayLandNow) {
+		t.Errorf("PlayLand(0, Midgar) on player 1's turn = %v, want %v (305.3)", err, engine.ErrCantPlayLandNow)
+	}
+	mustPassToPlayer(t, g, 1) // the rounds of passes below start with the active player
+
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
+	wantLandPlays(t, g, "Midgar, City of Mako", model.FormNormal)
+	wantOffers(t, g, "Midgar, City of Mako") // neither as the Adventure nor, as it is a land, as a spell (305.9)
+	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, engine.ColorBlack)
+	if err := g.CastSpell(0, midgar, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(Reactor Raid from exile) = %v, want %v", err, engine.ErrNoPermission)
+	}
+	if _, err := g.PlayLandAs(0, midgar, model.FormAdventure); !errors.Is(err, engine.ErrNotALand) {
+		t.Errorf("PlayLandAs(Midgar, as the Adventure) = %v, want %v", err, engine.ErrNotALand)
+	}
+
+	land, err := g.PlayLand(0, midgar)
+	if err != nil {
+		t.Fatalf("PlayLand(0, Midgar from exile) returned unexpected error: %v", err)
+	}
+	if got := g.Name(land); got != "Midgar, City of Mako" || !controls(g, 0, land) {
+		t.Errorf("the permanent is %q, controlled by player 0 = %t, want Midgar, City of Mako under their control", got, controls(g, 0, land))
+	}
+	wantTapped(t, g, land, true, "as Midgar enters")
+}
+
+// TestRule716_3d_ALandExiledAgainIsNoLongerTheOneOfTheAdventure checks 716.3d, 400.7: Midgar, City of Mako, played from exile and exiled again, is a new object, which didn't remain exiled:
+// player 0 may not play it.
+func TestRule716_3d_ALandExiledAgainIsNoLongerTheOneOfTheAdventure(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	midgar := mustExileAfterReactorRaid(t, g, 0, engine.PutInHand(g, 0, "Midgar, City of Mako")[0])
+	land, err := g.PlayLand(0, midgar)
+	if err != nil {
+		t.Fatalf("PlayLand(0, Midgar from exile) returned unexpected error: %v", err)
+	}
+	engine.ExilePermanent(g, land)
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+
+	wantLandPlays(t, g, "Midgar, City of Mako")
+	if _, err := g.PlayLand(0, lastIn(g.Exile())); !errors.Is(err, engine.ErrNoPermissionToPlay) {
+		t.Errorf("PlayLand(0, Midgar exiled from the battlefield) = %v, want %v", err, engine.ErrNoPermissionToPlay)
+	}
+}
+
+// TestRule716_3d_TheControllerOfAnAdventurePlaysItsLandWhoeverOwnsIt checks 716.3d: player 0 casts Reactor Raid with Grenzo, Havoc Raiser from a card player 1 owns:
+// player 0, who controlled the Adventure, may play its land from exile, and player 1, its owner, may not.
+func TestRule716_3d_TheControllerOfAnAdventurePlaysItsLandWhoeverOwnsIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	grenzo := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser")
+	engine.PutOnTopOfLibrary(g, 1, "Midgar, City of Mako")
+	attackWithGrenzo(t, g, grenzo, 1) // player 1 controls no creature to goad: the other mode
+	if got, want := names(g, g.Exile()), []string{"Midgar, City of Mako"}; !slices.Equal(got, want) {
+		t.Fatalf("Exile() = %q, want %q", got, want)
+	}
+	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	wantLandPlays(t, g, "Midgar, City of Mako") // Grenzo's permission is to cast it
+	midgar := mustExileAfterReactorRaid(t, g, 0, g.Exile()[0])
+
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	if _, err := g.PlayLand(1, midgar); !errors.Is(err, engine.ErrNoPermissionToPlay) {
+		t.Errorf("PlayLand(1, their own Midgar) = %v, want %v", err, engine.ErrNoPermissionToPlay)
+	}
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	wantLandPlays(t, g, "Midgar, City of Mako", model.FormNormal)
+	land, err := g.PlayLand(0, midgar)
+	if err != nil {
+		t.Fatalf("PlayLand(0, player 1's Midgar) returned unexpected error: %v", err)
+	}
+	if !controls(g, 0, land) {
+		t.Error("player 0 doesn't control the Midgar they played, want them to")
+	}
+}
+
+// mustExileAfterReactorRaid has the player cast Midgar, City of Mako from where it is as its Adventure, Reactor Raid, which resolves, and returns the card it is in exile.
+func mustExileAfterReactorRaid(t *testing.T, g *engine.Game, p engine.PlayerID, midgar engine.ObjectID) engine.ObjectID {
+	t.Helper()
+
+	b := engine.ColorBlack
+	mustCastID(t, g, p, midgar, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}, b, b, b)
+	if got := g.Name(lastIn(g.Stack())); got != "Reactor Raid" {
+		t.Fatalf("on the stack: %q, want Reactor Raid", got)
+	}
+	mustResolveStack(t, g)
+	if got, want := names(g, g.Exile()), []string{"Midgar, City of Mako"}; !slices.Equal(got, want) {
+		t.Fatalf("Exile() = %q, want %q", got, want)
+	}
+	return g.Exile()[0]
+}

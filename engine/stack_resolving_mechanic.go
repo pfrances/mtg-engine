@@ -109,10 +109,11 @@ func (r *stackResolving) resolveTop(g interface {
 		switch {
 		case resolved && g.State(top).Form == model.FormAdventure: // 716.3
 			card := g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneExile}}).Became
-			g.CreateEffect(top, g.Controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
-				Scope: model.TheseObjects{card},
-				Mod:   model.CastPermission{From: zoneExile, Spells: notAsAdventure}, // 716.3d
-			}}})
+			that := model.TheseObjects{card}
+			g.CreateEffect(top, g.Controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{ // 716.3d: "that player may play it"
+				{Scope: that, Mod: model.CastPermission{From: zoneExile, Spells: notAsAdventure}},
+				{Scope: that, Mod: model.LandPermission{From: zoneExile, Lands: model.AnyCard}}, // no filter against the Adventure: only faces that are lands are asked about, and an Adventure is an instant or sorcery (205.3k)
+			}})
 		default:
 			g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 608.2b, 608.2n
 		}

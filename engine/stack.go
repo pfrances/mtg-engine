@@ -131,5 +131,5 @@ func (g *Game) Source(id ObjectID) ObjectID {
 	return id
 }
 
-// notAsAdventure covers a spell that isn't cast as its Adventure: a card exiled on an adventure is cast as the creature, not as the Adventure again (716.3d).
+// notAsAdventure covers a spell that isn't cast as its Adventure: a card exiled on an adventure can't be cast as the Adventure again (716.3d).
 func notAsAdventure(_ model.View, c model.Casting) bool { return c.Spell.Form != model.FormAdventure }
