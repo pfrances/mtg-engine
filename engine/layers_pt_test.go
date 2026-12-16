@@ -206,6 +206,24 @@ func TestRule613_8b_AnEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
 	wantPower(t, g, anvil, 5, 5, "Anvil")
 }
 
+// TestRule613_8b_EveryEffectDependingOnALoopMemberWaitsForIt is the loop above with two effects older than it that depend on the first of the loop, Anvil's and Hammer's:
+// neither is in the loop, so neither applies before Pawn's effect, the older of the two that are. Both are 5/5, where Hammer's effect applied first would have Hammer 1/1.
+func TestRule613_8b_EveryEffectDependingOnALoopMemberWaitsForIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Anvil Effect", "Test Anvil", "Test Pawn"))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Hammer Effect", "Test Hammer", "Test Pawn"))
+	engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Pawn", 1))
+	engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Rook", 5))
+	anvil := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Anvil", 9))
+	hammer := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Hammer", 9))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Pawn Effect", "Test Pawn", "Test Rook"))
+	engine.PutCardOntoBattlefield(g, 0, setsPowerToThatOf("Test Rook Effect", "Test Rook", "Test Pawn"))
+	wantPower(t, g, anvil, 5, 5, "Anvil")
+	wantPower(t, g, hammer, 5, 5, "Hammer")
+}
+
 // TestRule613_8a_AnEffectThatStartedInAnEarlierLayerStillDependsOnWhatItsValueReads is the same loop as the one above, with effects that each have a part in layer 6 first
 // (they give their creature reach), so that each has started by layer 7b, where it applies to the same objects and exists as it did (613.6): only the power and toughness it
 // reads can still change, and another effect's application changes them, so each still waits for what it depends on (613.8a-b).
