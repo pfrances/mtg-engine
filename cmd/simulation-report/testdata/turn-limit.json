@@ -1,0 +1,45 @@
+{"Time":"2026-12-16T13:07:08.029347671+09:00","Action":"start","Package":"mtg-engine/sim"}
+{"Time":"2026-12-16T13:07:08.041091664+09:00","Action":"run","Package":"mtg-engine/sim","Test":"TestSimulatedGames"}
+{"Time":"2026-12-16T13:07:08.042015021+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Output":"=== RUN   TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.042730837+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Output":"=== PAUSE TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.042930814+09:00","Action":"pause","Package":"mtg-engine/sim","Test":"TestSimulatedGames"}
+{"Time":"2026-12-16T13:07:08.043005526+09:00","Action":"cont","Package":"mtg-engine/sim","Test":"TestSimulatedGames"}
+{"Time":"2026-12-16T13:07:08.043271517+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Output":"=== CONT  TestSimulatedGames\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.043367487+09:00","Action":"run","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11"}
+{"Time":"2026-12-16T13:07:08.043549984+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11","Output":"=== RUN   TestSimulatedGames/seed=11\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.043769574+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11","Output":"=== PAUSE TestSimulatedGames/seed=11\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.043851389+09:00","Action":"pause","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11"}
+{"Time":"2026-12-16T13:07:08.043947698+09:00","Action":"run","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12"}
+{"Time":"2026-12-16T13:07:08.043980107+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"=== RUN   TestSimulatedGames/seed=12\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.044141472+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"=== PAUSE TestSimulatedGames/seed=12\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.044311212+09:00","Action":"pause","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12"}
+{"Time":"2026-12-16T13:07:08.044523592+09:00","Action":"run","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13"}
+{"Time":"2026-12-16T13:07:08.044708658+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13","Output":"=== RUN   TestSimulatedGames/seed=13\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.044899708+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13","Output":"=== PAUSE TestSimulatedGames/seed=13\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.045357492+09:00","Action":"pause","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13"}
+{"Time":"2026-12-16T13:07:08.045558758+09:00","Action":"cont","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11"}
+{"Time":"2026-12-16T13:07:08.045606563+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11","Output":"=== CONT  TestSimulatedGames/seed=11\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.045639362+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11","Output":"    simulation_test.go:17: the game is a draw by the turn limit, after turn 80, with 4 players still in it\n"}
+{"Time":"2026-12-16T13:07:08.045672198+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11","Output":"--- PASS: TestSimulatedGames/seed=11 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.045698409+09:00","Action":"pass","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=11","Elapsed":0}
+{"Time":"2026-12-16T13:07:08.045738669+09:00","Action":"cont","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13"}
+{"Time":"2026-12-16T13:07:08.045762362+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13","Output":"=== CONT  TestSimulatedGames/seed=13\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.045813949+09:00","Action":"cont","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12"}
+{"Time":"2026-12-16T13:07:08.045839266+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"=== CONT  TestSimulatedGames/seed=12\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.045865936+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"    simulation_test.go:17: the game is a draw by the turn limit, after turn 80, with 4 players still in it\n"}
+{"Time":"2026-12-16T13:07:08.045893202+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13","Output":"    simulation_test.go:17: the game is a draw by the turn limit, after turn 80, with 4 players still in it\n"}
+{"Time":"2026-12-16T13:07:08.045926289+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13","Output":"--- PASS: TestSimulatedGames/seed=13 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.045953195+09:00","Action":"pass","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=13","Elapsed":0}
+{"Time":"2026-12-16T13:07:08.045979588+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"    simulation_test.go:19: diverged: the game with clones played ahead came to another game than alone on turn 81\n","OutputType":"error"}
+{"Time":"2026-12-16T13:07:08.046019488+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"        a\n","OutputType":"error-continue"}
+{"Time":"2026-12-16T13:07:08.046045053+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"        want\n","OutputType":"error-continue"}
+{"Time":"2026-12-16T13:07:08.046069471+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"        b\n","OutputType":"error-continue"}
+{"Time":"2026-12-16T13:07:08.046096607+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Output":"--- FAIL: TestSimulatedGames/seed=12 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.046122314+09:00","Action":"fail","Package":"mtg-engine/sim","Test":"TestSimulatedGames/seed=12","Elapsed":0}
+{"Time":"2026-12-16T13:07:08.046147385+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Output":"    simulation_test.go:11: of 3 games, 3 are draws by the turn limit, after turn 80, and 0 are draws by the rules (104.4a)\n"}
+{"Time":"2026-12-16T13:07:08.046192623+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Output":"    simulation_test.go:12: turn-limit: 3 of 3 games are draws by the turn limit, after turn 80, want at most 0; the first is that of seed 11\n","OutputType":"error"}
+{"Time":"2026-12-16T13:07:08.046224101+09:00","Action":"output","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Output":"--- FAIL: TestSimulatedGames (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.04631683+09:00","Action":"fail","Package":"mtg-engine/sim","Test":"TestSimulatedGames","Elapsed":0}
+{"Time":"2026-12-16T13:07:08.046358158+09:00","Action":"output","Package":"mtg-engine/sim","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.047444639+09:00","Action":"output","Package":"mtg-engine/sim","Output":"FAIL\tmtg-engine/sim\t0.017s\n","OutputType":"frame"}
+{"Time":"2026-12-16T13:07:08.047532558+09:00","Action":"fail","Package":"mtg-engine/sim","Elapsed":0.018}

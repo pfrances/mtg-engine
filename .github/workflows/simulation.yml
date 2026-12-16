@@ -67,7 +67,7 @@ jobs:
         run: |
           gh label create simulation --description "Found by the scheduled simulation or benchmark" --color FBCA04 --force </dev/null
           gh issue list --label simulation --state open --limit 500 --json number,title > open-issues.json </dev/null
-          go run ./cmd/simulation-report -events simulation.json -issues open-issues.json -run-url "$RUN_URL" > actions.json
+          go run ./cmd/simulation-report -events simulation.json -issues open-issues.json -run-url "$RUN_URL" -commit "$GITHUB_SHA" > actions.json
           jq -c '.[]' actions.json | while read -r action; do
             issue=$(jq -r '.issue // empty' <<< "$action")
             jq -r .body <<< "$action" > body.md
