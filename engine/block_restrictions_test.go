@@ -324,3 +324,41 @@ func TestRule509_1b_EvasionAbilitiesAreCumulative(t *testing.T) {
 		})
 	}
 }
+
+// TestRule509_1b_EachKeywordOfACreatureRestrictsItsBlockers checks 509.1b, 702.9b, 702.111b: Boggart Brute, which has menace, also has flying from Rune of Flight,
+// so it can't be blocked by one creature with flying, nor by two creatures without it, and two creatures with flying can block it.
+func TestRule509_1b_EachKeywordOfACreatureRestrictsItsBlockers(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		blockers []string
+		wantErr  error
+	}{
+		{name: "one_with_flying", blockers: []string{"Serra Angel"}, wantErr: engine.ErrCantBlock},
+		{name: "two_without_flying", blockers: []string{"Grizzly Bears", "Grizzly Bears"}, wantErr: engine.ErrCantBlock},
+		{name: "two_with_flying", blockers: []string{"Serra Angel", "Serra Angel"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			brute := engine.PutOntoBattlefield(g, 0, "Boggart Brute")
+			mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Rune of Flight"), brute)
+			var blocks []engine.Block
+			for _, name := range tc.blockers {
+				blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 1, name), Attacker: brute})
+			}
+			engine.PutOntoBattlefield(g, 1, "Serra Angel") // with a second, so player 1 has a declaration to make (509.1b), in every row
+			engine.PutOntoBattlefield(g, 1, "Serra Angel")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: brute, Defender: 1})
+			passAll(g)
+
+			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers(1, %q blocking Boggart Brute) error = %v, want %v", tc.blockers, err, tc.wantErr)
+			}
+		})
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule402_2_GnatMiserReducesEachOpponentsMaximumHandSizeByOne checks 402.2, 514.1: the active player whose opponent controls Gnat Miser ("Each opponent's maximum hand size
@@ -136,6 +137,45 @@ func TestRule613_11_RulesAboutTheMaximumHandSizeApplyInTimestampOrder(t *testing
 				t.Errorf("Hand(1) holds %d cards, want %d", got, tc.want)
 			}
 		})
+	}
+}
+
+// TestRule109_5_YourMaximumHandSizeIsThatOfTheControllerOfThePermanent checks 109.5, 402.2: once player 0 controls the active player's Null Profusion through Confiscate, "Your maximum hand size is two"
+// is about player 0, and the active player, who holds nine cards, discards down to seven.
+func TestRule109_5_YourMaximumHandSizeIsThatOfTheControllerOfThePermanent(t *testing.T) {
+	t.Parallel()
+
+	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 9})
+	profusion := engine.PutOntoBattlefield(g, activePlayer, "Null Profusion")
+	mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Confiscate"), profusion)
+	endTurn(t, g)
+
+	if got := len(g.Hand(activePlayer)); got != 7 {
+		t.Errorf("Hand(1) holds %d cards, want 7", got)
+	}
+}
+
+// TestRule613_7a_AGrantedRuleAboutTheMaximumHandSizeHasTheTimestampOfItsGrant checks 613.7a, 613.11: an effect grants Grizzly Bears "You have no maximum hand size" after Null Profusion
+// has entered, so the granted ability's rule applies after Null Profusion's "Your maximum hand size is two", though the Bears entered before it, and the active player keeps the nine cards they hold.
+// No card of the catalog grants an ability with a rule whose order matters, so the enchantment that grants it is of the test's own.
+func TestRule613_7a_AGrantedRuleAboutTheMaximumHandSizeHasTheTimestampOfItsGrant(t *testing.T) {
+	t.Parallel()
+
+	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 9})
+	engine.PutOntoBattlefield(g, activePlayer, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, activePlayer, "Null Profusion")
+	noMaximum := model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}}}
+	engine.PutCardOntoBattlefield(g, activePlayer, model.Permanent(model.CopiableValues{
+		Name: "Test Standard", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			Mods:    []model.Mod{model.GrantAbility{Ability: noMaximum}},
+		}}},
+	}))
+	endTurn(t, g)
+
+	if got := len(g.Hand(activePlayer)); got != 9 {
+		t.Errorf("Hand(1) holds %d cards, want 9", got)
 	}
 }
 
