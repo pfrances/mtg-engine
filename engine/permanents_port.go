@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// permanentsPort is the game as the destroying, sacrificing and untapping of permanents ask it.
+// permanentsPort is the game as who controls the permanents, and their destroying, sacrificing and untapping, ask it.
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
@@ -51,4 +51,5 @@ func (g *permanentsPort) ControlledSinceTurnBegan(p PlayerID, enteredTurn int) b
 	return g.players.ControlledSinceTurnBegan(p, enteredTurn)
 }
 func (g *permanentsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *permanentsPort) Battlefield() []ObjectID      { return g.objects.Battlefield() }
 func (g *permanentsPort) Tapped(id ObjectID) bool      { return g.objects.Object(id).Tapped() }

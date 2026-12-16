@@ -12,7 +12,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Permanents are destroyed (701.8), sacrificed (701.21) and untapped as their controller's untap step has them (502.3), and are "summoning sick" (302.6).
+// Each permanent has a controller (110.2). Permanents are destroyed (701.8), sacrificed (701.21) and untapped as their controller's untap step has them (502.3), and are "summoning sick" (302.6).
 // The mechanic keeps nothing: what it changes is the objects'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
@@ -79,8 +79,31 @@ type tappedReading interface {
 	Tapped(id ObjectID) bool
 }
 
-// permanents is the destroying, sacrificing and untapping of permanents.
+// controlReading is what telling which permanents a player controls asks (110.2).
+type controlReading interface {
+	IsPermanent(id ObjectID) bool // on the battlefield
+	Battlefield() []ObjectID      // in the order the permanents entered it
+	Controller(id ObjectID) PlayerID
+}
+
+// permanents is who controls the permanents, and their destroying, sacrificing and untapping.
 type permanents struct{}
+
+// controls reports whether player p controls the object, a permanent (110.2); false for an object that isn't on the battlefield, a phased-out permanent included (702.26b).
+func (permanents) controls(g controlReading, p PlayerID, id ObjectID) bool {
+	return g.IsPermanent(id) && g.Controller(id) == p
+}
+
+// controlledBy returns the permanents player p controls, in the order they entered the battlefield.
+func (permanents) controlledBy(g controlReading, p PlayerID) []ObjectID {
+	var ids []ObjectID
+	for _, id := range g.Battlefield() {
+		if g.Controller(id) == p {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
 
 // isTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included.
 func (permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
