@@ -102,6 +102,17 @@ func (g *Game) ManaInPool(p PlayerID, c Color) int {
 	return g.players.Pool(p)[c]
 }
 
+// paidFor is what a player pays a cost for, which says whether the payment may be undone, and so which mana abilities the game may activate for it.
+type paidFor int
+
+const (
+	// paidForProposal is a payment for the spell or ability a player casts or activates: if they can't complete it, it is reversed, and the payment canceled (601.2, 601.2h, 602.2, 734.1).
+	paidForProposal paidFor = iota + 1
+	// paidForEffect is a payment an effect asks for as it resolves, for which the player may activate mana abilities (117.1d, 608.2g, 118.12). The game never undoes it,
+	// so it offers the [irreversible] mana abilities for it alone, which is its policy, not a rule ([mana.manaAvailable], #368).
+	paidForEffect
+)
+
 // manaSource is a permanent the game could tap for mana to pay a cost for its controller (601.2g), with what each way of activating its mana abilities adds.
 type manaSource struct {
 	id      ObjectID
@@ -116,7 +127,7 @@ type manaOption struct {
 }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
-// The game never activates one for a cast that may turn out illegal (see [mana.manaAvailable]), but does for a payment as a spell or ability resolves (see [mana.payDuringResolution]).
+// The game never activates one for a cast that may turn out illegal (see [mana.manaAvailable]), but does for a payment an effect asks for (see [paidForEffect]).
 func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
 
 // withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent

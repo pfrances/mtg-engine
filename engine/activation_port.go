@@ -70,8 +70,8 @@ func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment)
 	return g.costs.announceCounters((*costsPort)(g), p, id, cost)
 }
 
-func (g *activationPort) PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
-	return g.mana.payWithManaAbilities((*costsPort)(g), p, id, cost, x, irreversibleToo)
+func (g *activationPort) ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error) {
+	return g.mana.readyProposal((*costsPort)(g), p, id, cost, x)
 }
 
 func (g *activationPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {

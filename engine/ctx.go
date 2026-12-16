@@ -423,11 +423,7 @@ func (r *resolution) MayPayLife(p PlayerID, n int) bool {
 }
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
-	c := paying(Cost{Mana: cost}, r.g.effects.spendingNow((*effectsPort)(r.g), p)) // 609.4b
-	if !r.g.players.InGame(p) || r.g.costs.checkCost((*costsPort)(r.g), p, r.object, c, 0, r.g.mana.manaSources((*costsPort)(r.g), p, true)) != nil || !r.MayPay(p, model.Purpose{Action: model.ActionPayMana}) {
-		return false // 608.2d: a player can't choose to pay what they can't
-	}
-	return r.g.mana.payDuringResolution((*costsPort)(r.g), p, r.object, c)
+	return r.g.costs.mayPayMana((*costsPort)(r.g), p, cost, r.object)
 }
 
 func (r *resolution) Proliferate() { r.g.counters.proliferate((*countersPort)(r.g), r.you, r.object) }

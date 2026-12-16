@@ -35,6 +35,9 @@ func (g *costsPort) Commanders(p PlayerID) []CardID { return (*Game)(g).Commande
 func (g *costsPort) Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, ObjectID) bool {
 	return (*Game)(g).view(source, you).matches
 }
+func (g *costsPort) SpendAsThough(p PlayerID) model.SpendAsThough {
+	return g.effects.spendingNow((*effectsPort)(g), p)
+}
 
 func (g *costsPort) HasPriority(p PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
 func (g *costsPort) RetainPriority()             { g.turn.RetainPriority((*turnPort)(g)) }

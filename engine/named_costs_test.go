@@ -324,28 +324,30 @@ func TestTheCountersACostRemovesAreRemovedBeforeItSacrifices(t *testing.T) {
 }
 
 // TestRule118_3_EachPermanentListedToTapCanPay checks 118.3, 601.2g-h: for the station ability of Lumen-Class Frigate under Suppression Field, ActivationOptions lists Grizzly Bears alone, as the Forest's mana
-// and that of Llanowar Elves pay the {2}; without the Forest, neither creature can be tapped and the cost paid, so it lists none and the ability isn't payable.
+// and that of Llanowar Elves pay the {2}; without the Forest, neither creature can be tapped and the cost paid, so it lists none and the ability isn't payable. Nor is it with Ancient Tomb, whose {C}{C} the game doesn't add for them
+// as it can't undo the damage, which is the game's policy, not a rule.
 func TestRule118_3_EachPermanentListedToTapCanPay(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
 		name  string
 		lands []string
-	}{{name: "with_a_land", lands: []string{"Forest"}}, {name: "without_a_land"}} {
+		pays  bool
+	}{{name: "with_a_land", lands: []string{"Forest"}, pays: true}, {name: "without_a_land"}, {name: "with_ancient_tomb", lands: []string{"Ancient Tomb"}}} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g, ids := newNamedCostGame(t, nil, append([]string{lumenClassFrigate, suppressionField, "Llanowar Elves", "Grizzly Bears"}, tc.lands...)...)
 			var want []engine.ObjectID
-			if len(tc.lands) > 0 {
+			if tc.pays {
 				want = ids[3:4]
 			}
 
 			if got := g.ActivationOptions(0, ids[0], 0, engine.CastChoices{}).Paid; !slices.Equal(got, want) {
 				t.Errorf("ActivationOptions(0, Lumen-Class Frigate, station).Paid = %q, want %q", names(g, got), names(g, want))
 			}
-			if got := offered(g, 0, ids[0])[0].Payable; got != (len(want) > 0) {
-				t.Errorf("Actions(0) lists the station ability payable = %t, want %t", got, len(want) > 0)
+			if got := offered(g, 0, ids[0])[0].Payable; got != tc.pays {
+				t.Errorf("Actions(0) lists the station ability payable = %t, want %t", got, tc.pays)
 			}
 		})
 	}

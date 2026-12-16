@@ -622,16 +622,18 @@ func TestRule115_1_SkrelvsAbilityCantTargetSkrelv(t *testing.T) {
 }
 
 // TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor checks 601.2b, 601.2f, 118.3, and #133: Porcelain Legionnaire, {2}{W/P}, with no mana in the pool is refused for it
-// whether the chooser waits or not, and the game is not left waiting on how to pay the {W/P}.
+// whether the chooser waits or not, with Ancient Tomb too, which the game, by its policy and not by a rule, doesn't tap for them as it can't undo the damage, and the game is not left waiting on how to pay the {W/P}.
 func TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name    string
 		chooser engine.Chooser
+		lands   []string
 	}{
 		{name: "immediate_chooser", chooser: engine.DefaultChooser{}},
 		{name: "waiting_chooser", chooser: waiter{}},
+		{name: "waiting_chooser_with_ancient_tomb", chooser: waiter{}, lands: []string{"Ancient Tomb"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -639,9 +641,12 @@ func TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor(t *tes
 
 			g := mustNewGameInMainPhaseWith(t, tc.chooser)
 			legionnaire := engine.PutInHand(g, 0, "Porcelain Legionnaire")[0]
+			for _, land := range tc.lands {
+				engine.PutOntoBattlefield(g, 0, land)
+			}
 
 			if err := g.CastSpell(0, legionnaire, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
-				t.Errorf("CastSpell(0, Porcelain Legionnaire) with no mana error = %v, want %v", err, engine.ErrNotEnoughMana)
+				t.Errorf("CastSpell(0, Porcelain Legionnaire) with no mana in the pool error = %v, want %v", err, engine.ErrNotEnoughMana)
 			}
 			if c, ok := g.Waiting(); ok {
 				t.Errorf("Waiting() = %+v, want no choice: the cast was refused", c)

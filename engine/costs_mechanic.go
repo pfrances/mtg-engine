@@ -95,6 +95,13 @@ type lifePayment interface {
 	costChoosing
 }
 
+// effectManaPayment is what an optional payment of mana as a spell or ability resolves asks (118.12, 609.4b, 605.3a).
+type effectManaPayment interface {
+	InGame(p PlayerID) bool
+	SpendAsThough(p PlayerID) model.SpendAsThough
+	manaAbilitiesPaying
+}
+
 // manaPayment is what paying a mana cost from a player's mana pool asks (118.3a).
 type manaPayment interface {
 	Pool(p PlayerID) Mana
@@ -126,7 +133,7 @@ type costPaying interface {
 type costs struct{}
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
-// and that of the sources, which they could tap for mana first, except what the cost taps (see [withoutTapped]): the one payment [mana.payWithManaAbilities] makes.
+// and that of the sources, which they could tap for mana first, except what the cost taps (see [withoutTapped]): the one payment [mana.readyProposal] makes.
 func (c costs) canAfford(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
 	nameable := c.nameable(g, p, id, cost)
@@ -329,16 +336,40 @@ func (costs) payMana(g manaPayment, p PlayerID, id ObjectID, cost ManaCost) {
 // mayPayLife has the player pay n life if they choose to, "you may pay [n] life", the choice being about the object, and reports whether they do (118.12):
 // they can't choose to if they have left the game (800.4f), if they have less life (119.4), or if they can't lose life (119.8). Every optional payment of life
 // a spell, an ability or a replacement effect asks for goes through it; a cost's goes through the payment of costs.
-func (costs) mayPayLife(g lifePayment, p PlayerID, n int, about ObjectID) bool {
+func (c costs) mayPayLife(g lifePayment, p PlayerID, n int, about ObjectID) bool {
 	if n < 0 || !g.InGame(p) || g.PayableLife(p) < n {
 		return false
 	}
-	c := Choice{Player: p, Object: about, Purpose: model.Purpose{Action: model.ActionPayLife}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
-	if len(g.Choose(c)) == 0 {
+	if !c.choosesTo(g, p, model.ActionPayLife, about) {
 		return false
 	}
 	g.LoseLife(p, n) // 119.4
 	return true
+}
+
+// mayPayMana has the player pay the mana cost, X being 0, if they choose to, as the spell or ability the choice is about resolves, "unless [that player] pays {3}", and reports whether
+// they do (118.12, 118.12a): they can't choose to if they have left the game (800.4f), or if their pool and the mana abilities they can activate, the irreversible ones too, don't pay it (608.2d, 608.2g).
+// They pay it as a cast does ([mana.readyPayment], [costs.payCost]), with the mana they may spend (609.4b), but nothing is undone: if they stop activating mana abilities before their pool pays it,
+// they don't pay, and the mana they added stays in their pool (106.4).
+func (c costs) mayPayMana(g effectManaPayment, p PlayerID, cost ManaCost, about ObjectID) bool {
+	if !g.InGame(p) {
+		return false
+	}
+	pay := paying(Cost{Mana: cost}, g.SpendAsThough(p))
+	if c.checkCost(g, p, about, pay, 0, mana{}.manaSources(g, p, paidForEffect)) != nil || !c.choosesTo(g, p, model.ActionPayMana, about) {
+		return false
+	}
+	pay, _, err := mana{}.readyPayment(g, p, about, pay, 0, paidForEffect)
+	if err != nil {
+		return false
+	}
+	c.payCost(g, p, about, pay, 0)
+	return true
+}
+
+// choosesTo reports whether the player chooses to pay what they may (118.12), the action being how they pay it, the choice about the object.
+func (costs) choosesTo(g costChoosing, p PlayerID, action model.Action, about ObjectID) bool {
+	return len(g.Choose(Choice{Player: p, Object: about, Purpose: model.Purpose{Action: action}, Options: []Option{{Kind: OptionKindDo}}, Most: 1})) > 0
 }
 
 // toName returns how many objects the cost has its controller name besides counters (601.2b, 602.2b): the one they tap, the number they sacrifice or the one they choose; 0 for none.

@@ -154,7 +154,7 @@ func (c *spellCasting) castSpell(g interface {
 	costDetermining
 	spellPlacing
 	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
-	PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error)
+	ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error)
 }, p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
@@ -178,7 +178,7 @@ func (c *spellCasting) castSpell(g interface {
 	if err = g.CheckAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), refusedCost(err))
 	}
-	cost, err = g.PayWithManaAbilities(p, id, cost, choices.X, false) // 601.2b, 601.2g
+	cost, err = g.ReadyProposal(p, id, cost, choices.X) // 601.2b, 601.2g
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), refusedCost(err))
 	}

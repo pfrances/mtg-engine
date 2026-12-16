@@ -54,7 +54,7 @@ type activationPayment interface {
 	Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error)
 	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
 	AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment
-	PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error)
+	ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error)
 }
 
 // abilityStacking is what putting an activated ability on the stack and recording its choices and loyalty activation asks (602.2a, 606.3, 107.3a).
@@ -149,7 +149,7 @@ func (act activation) activateAbility(g interface {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 601.2g-h
 	}
 	cost = g.AnnounceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
-	cost, err = g.PayWithManaAbilities(p, id, cost, choices.X, false)
+	cost, err = g.ReadyProposal(p, id, cost, choices.X)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 601.2g-h
 	}
