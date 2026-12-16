@@ -621,6 +621,23 @@ func TestRule702_85a_CascadeSeesTheCombinedManaValueOfASplitCard(t *testing.T) {
 	}
 }
 
+// TestRule702_85a_CascadeDoesNotCastAFaceWhoseManaValueIsNotLess checks 702.85a, 712.8c: cascade exiles Valentin, Dean of the Vein, with a mana value of 1, less than
+// Bloodbraid Elf's 4, but the resulting spell's must be less too: the player who would rather cast the back face, Lisette, Dean of the Root, with a mana value of 4, can't.
+func TestRule702_85a_CascadeDoesNotCastAFaceWhoseManaValueIsNotLess(t *testing.T) {
+	t.Parallel()
+
+	backFace := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Form == model.FormBackFace }); i >= 0 {
+			return []int{i}
+		}
+		return nil
+	}}
+	g := cascadeFrom(t, backFace, nil, valentin)
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, valentin}) {
+		t.Errorf("Stack() = %q, want Valentin above Bloodbraid Elf: Lisette's mana value isn't less than 4", got)
+	}
+}
+
 // TestRule601_2g_OptionalCostIsPaidWithManaAbilities checks 601.2b, 601.2g, 608.2d: Rout, discovered, is cast with the {2} of its optional cost paid by tapping two Forests,
 // which the player may choose to pay as they have the lands to.
 func TestRule601_2g_OptionalCostIsPaidWithManaAbilities(t *testing.T) {
