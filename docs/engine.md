@@ -69,7 +69,7 @@ The port:
 
 13. One port in its own file, passed to this package alone, with its accessor, a method of `Game` returning it (`func (g *Game) costsPort() *costsPort`), which every call site uses.
 14. Each port method is one a role of the package declares, and makes one call (a closure around one call, the conversion of its result, or the conversion to a port it passes on, included) or one read of the game's own state, with no branch, loop or write; a method no role declares is deleted. A grep of each method name in the package's roles is the first pass; the reviewer confirms each name it reports.
-15. Port methods with the same name and signature have the same body on every port, except the declared clashes: `Recomputes`, `SetTapped`. The first move adds the check, a go/ast walk of the ports' methods grouped by name and signature, as a script under `scripts/` or a test.
+15. Port methods with the same name and signature have the same body on every port, except the clashes `portClashes` declares, each with its reason (`scripts/ports_test.go`). `TestPortsAgree` checks it.
 16. The PR body gives `Game`'s field and method counts and the port's method count, before and after.
 
 ## Benchmark
