@@ -2,7 +2,6 @@ package engine
 
 import (
 	"errors"
-	"slices"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
@@ -15,17 +14,6 @@ type Cost = cardtext.Cost
 // ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
 // or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
 var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
-
-// ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4),
-// or any life when a rule in force says they can't lose life (119.8).
-var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
-
-// ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has,
-// or than there are among the permanents the cost names (118.3).
-var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
-
-// ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
-var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
 // or while the stack isn't empty (602.5d).
@@ -46,6 +34,13 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 	})
 }
 
+// TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
+// it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
+// activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates with this beforehand.
+func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
+	return g.act(func(g *Game) error { return g.mana.tapForMana((*costsPort)(g), p, id, choice) })
+}
+
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
 // nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
 func activatedAt(c layers.Characteristics, i int) *cardtext.ActivatedDef {
@@ -54,20 +49,4 @@ func activatedAt(c layers.Characteristics, i int) *cardtext.ActivatedDef {
 	}
 	a, _ := c.Abilities[i].Def.(*cardtext.ActivatedDef)
 	return a
-}
-
-// legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
-func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
-
-// hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
-func hasEach(available, wanted []Option) bool {
-	left := slices.Clone(available)
-	for _, w := range wanted {
-		i := slices.Index(left, w)
-		if i < 0 {
-			return false
-		}
-		left = slices.Delete(left, i, i+1)
-	}
-	return true
 }

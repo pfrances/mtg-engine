@@ -45,10 +45,6 @@ func (c CastChoices) clone() CastChoices {
 	return c
 }
 
-// ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b),
-// or a value other than 0 for a spell or ability without X in its cost (107.3).
-var ErrIllegalX = errors.New("illegal value for X")
-
 // CastSpell has the player cast a card (601.2) from the zone it is in, which a permission must allow (601.3), with the choices they make for it.
 // A refusal at one of the stages of casting is a [*CastError] that says its [CastStage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*ProhibitedError], [ErrIllegalX],

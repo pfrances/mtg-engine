@@ -16,6 +16,7 @@ import (
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/players"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/turn"
 )
 
@@ -30,6 +31,12 @@ var ErrLeftGame = errors.New("player has left the game")
 
 // ErrUnknownPlayer is returned when a player ID is one no player in the game has (102.1).
 var ErrUnknownPlayer = errors.New("no such player")
+
+// ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
+var ErrNoPriority = errors.New("player doesn't have priority")
+
+// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
+var ErrNoSuchPermanent = rules.ErrNoSuchPermanent
 
 type Game struct {
 	format  Format
@@ -272,6 +279,14 @@ func (g *Game) HasLost(p PlayerID) bool { return g.players.HasLeft(p) }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p PlayerID, ok bool) { return g.sba.won() }
+
+// ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
+func (g *Game) ManaInPool(p PlayerID, c Color) int {
+	if !g.players.IsPlayer(p) {
+		return 0
+	}
+	return g.players.Pool(p)[c]
+}
 
 // PassPriority passes priority to the next player in turn order (117.3d).
 // It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).

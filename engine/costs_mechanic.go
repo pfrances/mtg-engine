@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"math"
 	"slices"
 
@@ -11,6 +12,30 @@ import (
 // Costs are checked, announced and paid for spells, abilities and effects (118, 601.2g-h, 602.2b).
 // The mechanic keeps nothing: what it changes is the players', the objects' and the counters'.
 // It asks the game for each thing that is another's, through the interfaces below.
+
+// ErrNotEnoughMana is returned when a player casts a spell or activates an ability whose mana cost the mana in their pool and what their mana abilities add can't pay (118.3, 601.2g).
+var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
+
+// ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4),
+// or any life when a rule in force says they can't lose life (119.8).
+var ErrNotEnoughLife = errors.New("not enough life to pay the cost")
+
+// ErrNotEnoughCounters is returned when a player activates an ability whose cost removes more counters than the permanent has,
+// or than there are among the permanents the cost names (118.3).
+var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
+
+// ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
+var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
+
+// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice or the object to choose,
+// matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
+var ErrIllegalPaid = errors.New("illegal object named for the cost")
+
+// ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).
+var ErrTapped = errors.New("permanent is already tapped")
+
+// ErrSummoningSick is returned when a player activates the {T} ability of a creature they haven't controlled continuously since their most recent turn began (302.6).
+var ErrSummoningSick = errors.New("creature hasn't been under its controller's control since their most recent turn began")
 
 // costSighting is what having a source and its controller match objects against a filter asks.
 type costSighting interface {
@@ -232,6 +257,19 @@ func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment, x
 		}
 	}
 	return nil
+}
+
+// hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
+func hasEach(available, wanted []Option) bool {
+	left := slices.Clone(available)
+	for _, w := range wanted {
+		i := slices.Index(left, w)
+		if i < 0 {
+			return false
+		}
+		left = slices.Delete(left, i, i+1)
+	}
+	return true
 }
 
 // checkNamed returns [ErrIllegalPaid] unless what player p names to pay the cost is what it has them name: as many objects, all different, that they may name ([costs.nameable]).

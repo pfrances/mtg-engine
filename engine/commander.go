@@ -154,6 +154,3 @@ func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {
 	}
 	return g.players.CommanderDamageFrom(p, commander)
 }
-
-// ErrColorNotInIdentity is returned when a player chooses a color outside their commander's color identity for an ability that adds mana of a color in it (903.4).
-var ErrColorNotInIdentity = errors.New("color not in the commander's color identity")
