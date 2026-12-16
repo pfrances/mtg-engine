@@ -36,7 +36,9 @@ func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, e
 }
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.
-func (g *Game) Permanents(p PlayerID) []ObjectID { return g.permanentsControlledBy(p) }
+func (g *Game) Permanents(p PlayerID) []ObjectID {
+	return g.permanents.controlledBy((*permanentsPort)(g), p)
+}
 
 // IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included,
 // whose status [Game.Object] reads.

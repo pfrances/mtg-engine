@@ -67,7 +67,7 @@ func (g *stateBasedActionsPort) Characteristics(id ObjectID) layers.Characterist
 }
 func (g *stateBasedActionsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *stateBasedActionsPort) ControlledBy(p PlayerID) []ObjectID {
-	return (*Game)(g).permanentsControlledBy(p)
+	return g.permanents.controlledBy((*permanentsPort)(g), p)
 }
 
 func (g *stateBasedActionsPort) PhasedOutController(id ObjectID) PlayerID {

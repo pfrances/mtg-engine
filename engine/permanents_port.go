@@ -22,10 +22,6 @@ func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
 	return g.players.APNAP(active, among)
 }
 
-func (g *permanentsPort) ControlledBy(p PlayerID) []ObjectID {
-	return (*Game)(g).permanentsControlledBy(p)
-}
-
 func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
 	return rulesInForceOf[model.DoesntUntap]((*Game)(g))
 }

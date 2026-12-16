@@ -19,9 +19,11 @@ func (g *combatPort) Toughness(id ObjectID) int       { return (*Game)(g).charac
 func (g *combatPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *combatPort) Name(id ObjectID) string         { return (*Game)(g).Name(id) }
 
-func (g *combatPort) ControlledBy(p PlayerID) []ObjectID { return (*Game)(g).permanentsControlledBy(p) }
+func (g *combatPort) ControlledBy(p PlayerID) []ObjectID {
+	return g.permanents.controlledBy((*permanentsPort)(g), p)
+}
 func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
-	return (*Game)(g).permanentControlledBy(p, id) != nil
+	return g.permanents.controls((*permanentsPort)(g), p, id)
 }
 func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.Object(id).Tapped() }

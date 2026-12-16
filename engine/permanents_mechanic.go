@@ -41,9 +41,9 @@ type sacrificeChoosing interface { //nolint:iface // each mechanic declares what
 // sacrificesAtOnce is what having players sacrifice permanents at once asks (101.4, 701.21a).
 type sacrificesAtOnce interface {
 	sacrificeChoosing
+	controlReading
 	Active() PlayerID
 	APNAP(active PlayerID, among []PlayerID) []PlayerID
-	ControlledBy(p PlayerID) []ObjectID
 	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
@@ -56,8 +56,8 @@ type untapKeeping interface {
 // untapping is what untapping a player's permanents asks (502.3).
 type untapping interface {
 	untapKeeping
+	controlReading
 	DoesntUntapRules() []rules.Rule[model.DoesntUntap]
-	ControlledBy(p PlayerID) []ObjectID
 	BeginSimultaneous()
 	SetTapped(id ObjectID, tapped bool)
 	UseUpFor(effect cardtext.EffectID, kept []ObjectID) // the effect of a resolution has done its work for those it kept from untapping
@@ -159,7 +159,7 @@ func (pm permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, match
 	var chosen []ObjectID
 	for _, p := range g.APNAP(g.Active(), players) {
 		var candidates []ObjectID
-		for _, id := range g.ControlledBy(p) {
+		for _, id := range pm.controlledBy(g, p) {
 			if matches(p, id) {
 				candidates = append(candidates, id)
 			}
@@ -190,7 +190,7 @@ func (pm permanents) untap(g untapping, p PlayerID) {
 	keeping := g.DoesntUntapRules()
 	var untapped []ObjectID
 	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
-	for _, id := range g.ControlledBy(p) {
+	for _, id := range pm.controlledBy(g, p) {
 		untaps := true
 		for r := range pm.keepingTapped(g, keeping, id, p) {
 			untaps = false

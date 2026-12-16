@@ -1,9 +1,6 @@
 package engine
 
-import (
-	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/objects"
-)
+import "mtg-engine/engine/internal/layers"
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
 // It returns "" for an ID no object has had.
@@ -62,22 +59,3 @@ func (g *Game) IsGoaded(id ObjectID) bool {
 
 // isCreature reports whether the object is a creature (302).
 func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }
-
-// permanentControlledBy returns the permanent with the ID if player p controls it, or nil.
-func (g *Game) permanentControlledBy(p PlayerID, id ObjectID) *objects.Object {
-	if perm := g.objects.Permanent(id); perm != nil && g.controller(id) == p {
-		return perm
-	}
-	return nil
-}
-
-// permanentsControlledBy returns the permanents player p controls, in the order they entered the battlefield.
-func (g *Game) permanentsControlledBy(p PlayerID) []ObjectID {
-	var ids []ObjectID
-	for _, id := range g.objects.Battlefield() {
-		if g.controller(id) == p {
-			ids = append(ids, id)
-		}
-	}
-	return ids
-}

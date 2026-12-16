@@ -30,7 +30,7 @@ func (g *costsPort) Characteristics(id ObjectID) layers.Characteristics {
 }
 func (g *costsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *costsPort) Controls(p PlayerID, id ObjectID) bool {
-	return (*Game)(g).permanentControlledBy(p, id) != nil
+	return g.permanents.controls((*permanentsPort)(g), p, id)
 }
 func (g *costsPort) Commanders(p PlayerID) []CardID { return (*Game)(g).Commanders(p) }
 func (g *costsPort) Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, ObjectID) bool {
