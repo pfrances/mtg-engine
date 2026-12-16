@@ -53,6 +53,21 @@ func TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins(t *testing.T) {
 	}
 }
 
+// TestRule113_6_MowuDoesNotReplaceTheCountersPutOnItInExile checks 113.6, 122.1: a card in exile can have counters, as suspend gives it (702.62a), and the ability of Mowu, Loyal Companion
+// that adds one to those put on it functions only on the battlefield. The counter is put by hand, as no card puts a +1/+1 counter on a card in exile.
+func TestRule113_6_MowuDoesNotReplaceTheCountersPutOnItInExile(t *testing.T) {
+	t.Parallel()
+
+	g := mustCorpusGame(t, DefaultChooser{}, 2)
+	ExilePermanent(g, PutOntoBattlefield(g, 0, "Mowu, Loyal Companion"))
+	exiled := g.Exile()[0]
+	g.counters.putCountersOn((*countersPort)(g), 0, exiled, model.CountersOf(model.CounterKindPlusOnePlusOne, 1))
+
+	if got := g.objects.Object(exiled).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("+1/+1 counters on Mowu in exile = %d, want 1", got)
+	}
+}
+
 // TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose checks 400.7, 701.15b.
 func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose(t *testing.T) {
 	t.Parallel()
