@@ -579,6 +579,17 @@ func (c *Combat) blocking(g permanents, b Block) bool {
 	return g.OnBattlefield(b.Blocker) && !slices.Contains(c.removedBlockers, b.Blocker)
 }
 
+// blockersOf returns the creatures still blocking the attacker, in the order they were declared (506.4).
+func (c *Combat) blockersOf(g permanents, attacker model.ObjectID) []model.ObjectID {
+	var blockers []model.ObjectID
+	for _, b := range c.blocks {
+		if b.Attacker == attacker && c.blocking(g, b) {
+			blockers = append(blockers, b.Blocker)
+		}
+	}
+	return blockers
+}
+
 // assignsCombatDamage reports whether the creature in combat assigns combat damage in the current combat damage step (510.4):
 // in a first one, only creatures with first strike or double strike do; in the regular one, those that didn't in a first one, and those with double strike.
 func (c *Combat) assignsCombatDamage(g characteristics, id model.ObjectID) bool {
@@ -613,18 +624,13 @@ func (c *Combat) creaturesInCombat(g permanents) []model.ObjectID {
 }
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
-// and, for an attacker with trample, the player it attacks, once each blocker is assigned lethal damage (702.19b, [Combat.LegalDivision]);
-// the player is assigned all of it once no creature is blocking it anymore (702.19d).
+// and, for an attacker with trample, the player or planeswalker it attacks, once each blocker is assigned lethal damage (702.19b, [Combat.LegalDivision]);
+// what it attacks is assigned all of it once no creature is blocking it anymore (702.19d).
 func (c *Combat) assignToBlockers(g interface {
 	board
 	choices
 }, a Attack) []model.ProposedDamage {
-	var blockers []model.ObjectID
-	for _, b := range c.blocks {
-		if b.Attacker == a.Attacker && c.blocking(g, b) {
-			blockers = append(blockers, b.Blocker)
-		}
-	}
+	blockers := c.blockersOf(g, a.Attacker)
 	power := g.Power(a.Attacker)
 	switch {
 	case len(blockers) == 0 && g.HasKeyword(a.Attacker, model.KeywordTrample):
@@ -639,8 +645,8 @@ func (c *Combat) assignToBlockers(g interface {
 		Player: g.Controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
 		Options: choosing.ObjectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
 	}
-	if to, ok := c.attacked(g, a); ok && g.HasKeyword(a.Attacker, model.KeywordTrample) {
-		choice.Options = append(choice.Options, to) // 702.19b
+	if to, ok := c.attacked(g, a); ok && g.HasKeyword(a.Attacker, model.KeywordTrample) && !slices.Contains(choice.Options, to) {
+		choice.Options = append(choice.Options, to) // 702.19b; a planeswalker that blocks its attacker is there already, and may be assigned any of it as a blocker, even less than is lethal to each (510.1c)
 	}
 	dealt := make([]model.ProposedDamage, len(choice.Options))
 	for i, o := range choice.Options {
@@ -664,23 +670,18 @@ func (c *Combat) LethalDamage(g board, source, id model.ObjectID) int {
 }
 
 // LegalDivision reports whether the options of the indexes, the damage an attacker assigns (510.1c), are a division the rules allow:
-// damage is assigned to the player or planeswalker it attacks, for an attacker with trample, only if each blocker is assigned lethal damage (702.19b).
+// damage is assigned to the player or planeswalker it attacks, the option after its blockers, only if each blocker is assigned lethal damage (702.19b).
 func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) bool {
-	i := slices.IndexFunc(c.attacks, func(a Attack) bool { return a.Attacker == choice.Object })
-	if i < 0 {
-		return true
-	}
-	to, _ := c.attacked(g, c.attacks[i])
-	player := slices.Index(choice.Options, to) // -1, which no choice holds, unless the attacker may assign it damage
-	if !slices.Contains(chosen, player) {
+	blockers := c.blockersOf(g, choice.Object)
+	if !slices.Contains(chosen, len(blockers)) {
 		return true
 	}
 	assigned := make([]int, len(choice.Options))
 	for _, i := range chosen {
 		assigned[i]++
 	}
-	for i, o := range choice.Options {
-		if i != player && assigned[i] < c.LethalDamage(g, choice.Object, o.Object) {
+	for i, id := range blockers {
+		if assigned[i] < c.LethalDamage(g, choice.Object, id) {
 			return false
 		}
 	}
