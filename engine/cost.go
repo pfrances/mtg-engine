@@ -111,6 +111,3 @@ func (a *appliedEffects) ids() iter.Seq[cardtext.EffectID] {
 // ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b),
 // or a value other than 0 for a spell or ability without X in its cost (107.3).
 var ErrIllegalX = rules.ErrIllegalX
-
-// legalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
-func legalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }

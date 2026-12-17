@@ -83,7 +83,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
 	}
 	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
-	if !legalX(cost, choices.X) {
+	if !cardtext.LegalX(cost, choices.X) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
 	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, g.mana.affording((*costsPort)(g), p))}, nil

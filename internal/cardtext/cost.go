@@ -50,6 +50,10 @@ func costOf(c model.Cost) Cost {
 // HasX reports whether the cost has X in it, whose value its controller announces (107.3a): {X} in its mana, or X life to pay.
 func (c Cost) HasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 
+// LegalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
+// It is a function, as a method would join the public API through engine.Cost.
+func LegalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
+
 // amountKind is how an [Amount] is worked out.
 type amountKind int
 

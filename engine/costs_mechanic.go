@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -223,7 +224,7 @@ func (costs) nameable(g nameableListing, p PlayerID, source ObjectID, cost Cost)
 // The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
 func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) error {
 	cost := pay.Cost()
-	if !legalX(cost, x) {
+	if !cardtext.LegalX(cost, x) {
 		return ErrIllegalX // 107.1b, 107.3
 	}
 	if err := c.checkNamed(g, p, id, pay); err != nil {

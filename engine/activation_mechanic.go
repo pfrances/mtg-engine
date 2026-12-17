@@ -135,7 +135,7 @@ func (act activation) activateAbility(g interface {
 	if !activations.allows(g, id) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
 	}
-	if !legalX(a.Cost, choices.X) {
+	if !cardtext.LegalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
 	choices, err := g.Announce(id, a, choices, p)
