@@ -3,6 +3,8 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -58,24 +60,24 @@ func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, cho
 	return g.targeting.announce((*targetingPort)(g), source, a, choices, p)
 }
 
-func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
-	return g.mana.checkAffordable((*costsPort)(g), p, id, cost, x)
+func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error {
+	return paying.CheckAffordable((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) NameableToPay(p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
-	return g.costs.nameableToPay((*costsPort)(g), p, id, cost, x)
+func (g *activationPort) NameableToPay(p PlayerID, id ObjectID, cost payment.Payment, x int) []ObjectID {
+	return paying.NameableToPay((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment {
-	return g.costs.announceCounters((*costsPort)(g), p, id, cost)
+func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment.Payment) payment.Payment {
+	return paying.AnnounceCounters((*payingPort)(g), p, id, cost)
 }
 
-func (g *activationPort) ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error) {
-	return g.mana.readyProposal((*costsPort)(g), p, id, cost, x)
+func (g *activationPort) ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
+	return paying.ReadyProposal((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {
-	g.costs.payCost((*costsPort)(g), p, id, cost, x)
+func (g *activationPort) PayCost(p PlayerID, id ObjectID, cost payment.Payment, x int) {
+	paying.PayCost((*payingPort)(g), p, id, cost, x)
 }
 
 func (g *activationPort) LandFaces(cc *castCtx) []model.Form {

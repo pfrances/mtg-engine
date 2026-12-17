@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/paying"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -64,7 +65,7 @@ func (g *targetingPort) Copiable(id ObjectID, form model.Form) *cardtext.Face {
 }
 
 func (g *targetingPort) Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID {
-	return g.costs.nameable((*costsPort)(g), p, source, cost)
+	return paying.Nameable((*payingPort)(g), p, source, cost)
 }
 
 func (g *targetingPort) NameableToActivate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int) []ObjectID {

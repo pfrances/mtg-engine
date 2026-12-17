@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/model"
 )
@@ -17,7 +18,7 @@ type applying struct {
 var _ model.Replacing = (*applying)(nil)
 
 func (a *applying) MayPayLife(p PlayerID, n int) bool {
-	return a.g.costs.mayPayLife((*costsPort)(a.g), p, n, a.affected)
+	return paying.MayPayLife((*payingPort)(a.g), p, n, a.affected)
 }
 
 func (a *applying) MayChoosePermanent(p PlayerID, purpose model.Purpose, f model.ObjectFilter) (chosen ObjectID, ok bool) {

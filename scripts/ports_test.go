@@ -28,7 +28,7 @@ func portClashes() map[string]string {
 // portSource is the declarations of the engine that its ports' methods are compared by.
 type portSource struct {
 	files   *token.FileSet
-	ports   map[string]bool     // the types declared from Game: type costsPort Game
+	ports   map[string]bool     // the types declared from Game: type payingPort Game
 	others  []string            // the types named as ports that aren't declared from Game
 	aliases map[string]ast.Expr // the types that are another one's name: type ObjectID = model.ObjectID
 	methods []*ast.FuncDecl
@@ -162,7 +162,7 @@ func (src *portSource) named(id *ast.Ident) ast.Expr {
 }
 
 // mustPortBody returns the body of the port's method, with g, where it hands the port itself over, written as the conversion another port makes:
-// costsPort passing g does as the port that passes (*costsPort)(g).
+// payingPort passing g does as the port that passes (*payingPort)(g).
 func mustPortBody(t *testing.T, port string, m *ast.FuncDecl) string {
 	t.Helper()
 	asIs := map[ast.Node]bool{} // where g is the game read through a field, or converted to a port, or a field's name

@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -75,12 +76,12 @@ type costDetermining interface {
 // payableChecking is what checking whether a player can pay the total cost of a spell, with their mana abilities too, asks (601.2g, 608.2d).
 type payableChecking interface {
 	costDetermining
-	Affording(p PlayerID) func(id ObjectID, pay payment, x int) bool
+	Affording(p PlayerID) func(id ObjectID, pay payment.Payment, x int) bool
 }
 
 // spellPlacing is what moving a spell onto the stack, paying its cost and recording it as cast asks (601.2a, 601.2c, 601.2h-i, 611.2f, 903.8).
 type spellPlacing interface {
-	PayCost(p PlayerID, id ObjectID, cost payment, x int)
+	PayCost(p PlayerID, id ObjectID, cost payment.Payment, x int)
 	CountCommandZoneCast(id ObjectID)
 	CastState(id ObjectID, p PlayerID, way CastWay) layers.ObjectState
 	Move(m objects.ZoneMove) model.LeftZone
@@ -153,8 +154,8 @@ func (c *spellCasting) castSpell(g interface {
 	proposing
 	costDetermining
 	spellPlacing
-	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
-	ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error)
+	CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error
+	ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error)
 }, p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
@@ -340,7 +341,7 @@ func (*spellCasting) checkStages(g candidateChecking, cc *castCtx, cand candidat
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
-func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, choices CastChoices, cost payment, applied appliedEffects) {
+func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, choices CastChoices, cost payment.Payment, applied appliedEffects) {
 	id := cand.id
 	if cand.Way.From == zoneCommand {
 		g.CountCommandZoneCast(id)
@@ -360,9 +361,9 @@ func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, ch
 	g.RetainPriority()                      // 117.3c; as another spell or ability resolves, it gives none (608.2g)
 }
 
-// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now ([mana.affording]),
+// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now ([paying.Affording]),
 // says of the cost they would pay (609.4b): the one check of [Action.Payable] and [TotalCost.Payable].
-func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand candidate, total Cost, affords func(id ObjectID, pay payment, x int) bool) bool {
+func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand candidate, total Cost, affords func(id ObjectID, pay payment.Payment, x int) bool) bool {
 	return affords(cand.id, c.payable(g, cc, total, cand), cand.x)
 }
 
@@ -475,8 +476,8 @@ func (c *spellCasting) casting(g castingReading, cc *castCtx, cand candidate) mo
 // payable returns the cost as the player who casts the spell pays it (601.2h): with the mana the permission it is cast through lets them spend to cast it, Hostage Taker's,
 // and the mana the rules in force about them let them spend, Chromatic Orrery's (609.4b); each applies (609.4a), so the broader says how they may spend it.
 // Listing what can be cast and casting it both read it, so a spell listed as payable is one the player can pay.
-func (*spellCasting) payable(g castingRulesInForce, cc *castCtx, cost Cost, cand candidate) payment {
-	return paying(cost, cand.perm.Mod.Spend.Or(spending(g.Rules(cc).spends, cc.p)))
+func (*spellCasting) payable(g castingRulesInForce, cc *castCtx, cost Cost, cand candidate) payment.Payment {
+	return payment.Of(cost, cand.perm.Mod.Spend.Or(spending(g.Rules(cc).spends, cc.p)))
 }
 
 // spellsCast returns how many spells player p cast this turn.

@@ -3,6 +3,8 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -77,7 +79,7 @@ func (g *spellCastingPort) CastState(id ObjectID, p PlayerID, way CastWay) layer
 }
 
 func (g *spellCastingPort) AnnounceNamed(p PlayerID, id ObjectID, cost Cost, resolving ObjectID) []ObjectID {
-	return g.costs.announceNamed((*costsPort)(g), p, id, cost, resolving)
+	return paying.AnnounceNamed((*payingPort)(g), p, id, cost, resolving)
 }
 
 func (g *spellCastingPort) ChooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay {
@@ -104,20 +106,20 @@ func (g *spellCastingPort) RecordTargeted(id ObjectID) {
 	g.targeting.recordTargeted((*targetingPort)(g), id)
 }
 
-func (g *spellCastingPort) Affording(p PlayerID) func(id ObjectID, pay payment, x int) bool {
-	return g.mana.affording((*costsPort)(g), p)
+func (g *spellCastingPort) Affording(p PlayerID) func(id ObjectID, pay payment.Payment, x int) bool {
+	return paying.Affording((*payingPort)(g), p)
 }
 
-func (g *spellCastingPort) CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
-	return g.mana.checkAffordable((*costsPort)(g), p, id, cost, x)
+func (g *spellCastingPort) CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error {
+	return paying.CheckAffordable((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *spellCastingPort) ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error) {
-	return g.mana.readyProposal((*costsPort)(g), p, id, cost, x)
+func (g *spellCastingPort) ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
+	return paying.ReadyProposal((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *spellCastingPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {
-	g.costs.payCost((*costsPort)(g), p, id, cost, x)
+func (g *spellCastingPort) PayCost(p PlayerID, id ObjectID, cost payment.Payment, x int) {
+	paying.PayCost((*payingPort)(g), p, id, cost, x)
 }
 
 func (g *spellCastingPort) Move(m objects.ZoneMove) model.LeftZone {

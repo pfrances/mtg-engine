@@ -1,5 +1,6 @@
 // Package rules is what a rule of the game in force is (613.11), as every mechanic that applies one reads it: who holds it, the objects it is about and what it says.
 // The engine collects the continuous effects in force that affect the rules, and asks this package for the rules of one kind among them.
+// The errors several mechanics return are here too, as those can't import each other.
 package rules
 
 import (
@@ -10,8 +11,17 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control: engine.ErrNoSuchPermanent, which combat, mana and activation alike return.
+// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control: engine.ErrNoSuchPermanent, which combat, the paying of costs and activation alike return.
 var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
+
+// ErrNoPriority is returned when a player without priority casts a spell (117.1), activates an ability (117.1b) or activates a mana ability (605.3a): engine.ErrNoPriority.
+var ErrNoPriority = errors.New("player doesn't have priority")
+
+// ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2): engine.ErrCantActivate.
+var ErrCantActivate = errors.New("a rule in force prohibits activating the ability")
+
+// ErrIllegalX is returned when a player announces a value for X that the cost can't have (107.1b, 107.3): engine.ErrIllegalX, which casting, activation and the payment of costs return.
+var ErrIllegalX = errors.New("illegal value for X")
 
 // Origin is who holds a rule in force.
 type Origin int

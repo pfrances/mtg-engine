@@ -33,7 +33,7 @@ var ErrLeftGame = errors.New("player has left the game")
 var ErrUnknownPlayer = errors.New("no such player")
 
 // ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
-var ErrNoPriority = errors.New("player doesn't have priority")
+var ErrNoPriority = rules.ErrNoPriority
 
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
 var ErrNoSuchPermanent = rules.ErrNoSuchPermanent
@@ -61,9 +61,6 @@ type Game struct {
 	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
 	zoneChanges zoneChanges
-	// costs and mana keep nothing: what they change is the players', the objects' and the counters'.
-	costs costs
-	mana  mana
 	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
 	castRules  castRules
 	activation activation

@@ -19,7 +19,7 @@ type countersObjects interface {
 }
 
 // countersReading is what reading the counters on objects asks (122.1).
-type countersReading interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type countersReading interface {
 	CountersOn(id ObjectID) model.Counters
 }
 

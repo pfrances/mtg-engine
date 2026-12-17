@@ -9,6 +9,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/paying"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -419,11 +420,11 @@ func (r *resolution) LoseLife(n int, players ...PlayerID) int {
 }
 
 func (r *resolution) MayPayLife(p PlayerID, n int) bool {
-	return r.g.costs.mayPayLife((*costsPort)(r.g), p, n, r.object)
+	return paying.MayPayLife((*payingPort)(r.g), p, n, r.object)
 }
 
 func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
-	return r.g.costs.mayPayMana((*costsPort)(r.g), p, cost, r.object)
+	return paying.MayPayMana((*payingPort)(r.g), p, cost, r.object)
 }
 
 func (r *resolution) Proliferate() { r.g.counters.proliferate((*countersPort)(r.g), r.you, r.object) }
