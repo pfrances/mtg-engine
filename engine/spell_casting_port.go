@@ -104,20 +104,16 @@ func (g *spellCastingPort) RecordTargeted(id ObjectID) {
 	g.targeting.recordTargeted((*targetingPort)(g), id)
 }
 
-func (g *spellCastingPort) ManaAvailable(p PlayerID) []manaSource {
-	return g.mana.manaAvailable((*costsPort)(g), p)
-}
-
-func (g *spellCastingPort) CanAfford(p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) bool {
-	return g.costs.canAfford((*costsPort)(g), p, id, pay, x, sources)
+func (g *spellCastingPort) Affording(p PlayerID) func(id ObjectID, pay payment, x int) bool {
+	return g.mana.affording((*costsPort)(g), p)
 }
 
 func (g *spellCastingPort) CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
 	return g.mana.checkAffordable((*costsPort)(g), p, id, cost, x)
 }
 
-func (g *spellCastingPort) PayWithManaAbilities(p PlayerID, id ObjectID, cost payment, x int, irreversibleToo bool) (payment, error) {
-	return g.mana.payWithManaAbilities((*costsPort)(g), p, id, cost, x, irreversibleToo)
+func (g *spellCastingPort) ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error) {
+	return g.mana.readyProposal((*costsPort)(g), p, id, cost, x)
 }
 
 func (g *spellCastingPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {

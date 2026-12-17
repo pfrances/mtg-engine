@@ -5,7 +5,6 @@ package engine
 
 import (
 	"errors"
-	"slices"
 
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -87,7 +86,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
 	activations := g.activation.activationRules(activating, effects, p)
 	allows := func(id ObjectID) bool { return activations.allows(activating, id) }
-	sources := g.mana.manaSourcesWith((*costsPort)(g), p, false, allows) // what each offer counts on to be paid (601.2g)
+	affords := g.mana.affordingWith((*costsPort)(g), p, allows) // each offer counts on the same mana to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castRules.castable(casting, p)
 	ctxs := make([]castCtx, len(ids))
@@ -108,7 +107,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost, _ := g.spellCasting.costToCast(spells, cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.spellCasting.canAffordCast(spells, cc, cand, cost, sources),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.spellCasting.canAffordCast(spells, cc, cand, cost, affords),
 			})
 		}
 	}
@@ -119,18 +118,8 @@ func (g *Game) Actions(p PlayerID) []Action {
 				continue
 			}
 			cost := activations.cost(activating, id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: g.costs.canAfford((*costsPort)(g), p, id, activations.payable(cost), 0, sources)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.payable(cost), 0)})
 		}
 	}
 	return actions
-}
-
-// withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent
-// on a cost it could no longer be tapped for. It is the only place that excludes them.
-func withoutTapped(sources []manaSource, id ObjectID, pay payment) []manaSource {
-	tapped := pay.tapped(id)
-	if len(tapped) == 0 {
-		return sources
-	}
-	return slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return slices.Contains(tapped, s.id) })
 }

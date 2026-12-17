@@ -143,6 +143,13 @@ func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOther
 	if got := optionsOn(c, greaves); got != 2 {
 		t.Errorf("options on Lightning Greaves = %d, want 2", got)
 	}
+	var kinds []engine.CounterKind
+	for _, o := range c.Options {
+		kinds = append(kinds, o.Counter)
+	}
+	if want := slices.Concat(slices.Repeat([]engine.CounterKind{engine.CounterKindPlusOnePlusOne}, 3), slices.Repeat([]engine.CounterKind{engine.CounterKindCharge}, 2)); !slices.Equal(kinds, want) {
+		t.Errorf("kinds of the options = %v, want %v: those of Grizzly Bears, which entered first, then those of Lightning Greaves", kinds, want)
+	}
 	notAmong := []struct {
 		name string
 		id   engine.ObjectID
@@ -509,5 +516,58 @@ func TestRule602_2b_TekuthalsCostOffersTheLoyaltyCountersOfThePlaneswalkersItsCo
 	}
 	if got := g.Counters(theirs, engine.CounterKindLoyalty); got != 4 {
 		t.Errorf("loyalty counters on player 0's Vraska = %d, want 4", got)
+	}
+}
+
+// oldManOfTheSea is Old Man of the Sea: "{T}: Gain control of target creature with power less than or equal to Old Man of the Sea's power for as long as Old Man of the Sea remains tapped
+// and that creature's power remains less than or equal to Old Man of the Sea's power".
+func oldManOfTheSea() *model.OracleCard {
+	weaker := func(v model.View, o model.Object) bool { return o.Power <= v.Object(v.Source()).Power }
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name: "Old Man of the Sea", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 2}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Djinn"), Power: 2, Toughness: 3,
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost: model.Cost{Tap: true},
+			Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: weaker}), func(ctx model.Ctx, targets []model.ObjectID) {
+				for _, target := range targets {
+					remains := model.ForAsLongAs(func(v model.View) bool { return v.Object(v.Source()).Tapped && weaker(v, v.Object(target)) })
+					ctx.Create(remains, model.Continuous{Objects: model.TheseObjects{target}, Mods: []model.Mod{model.GainControl{}}})
+				}
+			}),
+		}},
+	}), "that you may choose not to untap it, which the test doesn't read")
+}
+
+// TestRule611_2b_CountersRemovedAtOnceEndNoEffectInBetween checks 611.2b, 122.1: Old Man of the Sea and the Grizzly Bears it took, each with a +1/+1 counter, are 3/4 and 3/3.
+// Player 0 removes both counters for Tekuthal's cost, that of Old Man first. They go at once, so there is no time at which the Bears' power is greater, and player 0 keeps them.
+func TestRule611_2b_CountersRemovedAtOnceEndNoEffectInBetween(t *testing.T) {
+	t.Parallel()
+
+	g, ids := newNamedCostGame(t, []*model.OracleCard{oldManOfTheSea()}, "Old Man of the Sea", tekuthal, "Lightning Greaves")
+	oldMan, greaves := ids[0], ids[2]
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutCounters(g, oldMan, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, greaves, engine.CounterKindCharge, 1)
+	if err := g.ActivateAbility(0, oldMan, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Old Man of the Sea) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+	if !controls(g, 0, bears) {
+		t.Fatal("player 0 doesn't control Grizzly Bears, want them taken by Old Man of the Sea")
+	}
+	engine.AddMana(g, 0, engine.ColorColorless)
+
+	if err := g.ActivateAbility(0, ids[1], tekuthalRemovesCounters, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, Tekuthal) returned unexpected error: %v", err)
+	}
+
+	for _, id := range []engine.ObjectID{oldMan, bears} {
+		if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 0 {
+			t.Errorf("Counters(%s, +1/+1) = %d, want 0", g.Name(id), got)
+		}
+	}
+	if !controls(g, 0, bears) {
+		t.Error("player 0 no longer controls Grizzly Bears, want them kept: both counters went at once")
 	}
 }

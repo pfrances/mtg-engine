@@ -45,10 +45,6 @@ func (c CastChoices) clone() CastChoices {
 	return c
 }
 
-// ErrIllegalX is returned when a player announces a negative value for X (107.3a), which can't be paid (107.1b),
-// or a value other than 0 for a spell or ability without X in its cost (107.3).
-var ErrIllegalX = errors.New("illegal value for X")
-
 // CastSpell has the player cast a card (601.2) from the zone it is in, which a permission must allow (601.3), with the choices they make for it.
 // A refusal at one of the stages of casting is a [*CastError] that says its [CastStage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*ProhibitedError], [ErrIllegalX],
@@ -88,17 +84,9 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	}
 	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
 	if !legalX(cost, choices.X) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStageCost, ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
-	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, g.mana.manaAvailable((*costsPort)(g), p))}, nil
-}
-
-// costStage returns the stage of casting at which [costs.checkCost] refuses a cost with the error.
-func costStage(err error) CastStage {
-	if errors.Is(err, ErrIllegalX) {
-		return CastStageCost // X for a total cost without X (107.3)
-	}
-	return CastStagePayment
+	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, g.mana.affording((*costsPort)(g), p))}, nil
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);

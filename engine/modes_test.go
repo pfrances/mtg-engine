@@ -577,15 +577,17 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 	}{
 		"left": {poison: 10, want: []engine.Choice{{Player: 2, Purpose: model.Purpose{Action: model.ActionDraw}}}},
 		"still there": {want: []engine.Choice{
-			{Player: 1, Purpose: model.Purpose{Action: model.ActionPayLife}}, {Player: 1, Purpose: model.Purpose{Action: model.ActionSacrifice}}, {Player: 1, Purpose: model.Purpose{Action: model.ActionDraw}},
+			{Player: 1, Purpose: model.Purpose{Action: model.ActionPayLife}}, {Player: 1, Purpose: model.Purpose{Action: model.ActionPayMana}},
+			{Player: 1, Purpose: model.Purpose{Action: model.ActionSacrifice}}, {Player: 1, Purpose: model.Purpose{Action: model.ActionDraw}},
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var paidLife, paid, may bool
+			var paidLife, paidMana, paid, may bool
 			tax := instant("Tax", model.Do(func(ctx model.Ctx) {
 				paidLife = ctx.MayPayLife(1, 3)
+				paidMana = ctx.MayPayMana(1, model.ManaCost{}) // {0}, which a player with no mana can pay (118.5)
 				paid = ctx.MayPay(1, model.Purpose{Action: model.ActionSacrifice})
 				may = ctx.May(1, model.Purpose{Action: model.ActionDraw})
 			}))
@@ -608,8 +610,8 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 			if !slices.EqualFunc(asked, test.want, func(a, b engine.Choice) bool { return a.Player == b.Player && a.Purpose == b.Purpose }) {
 				t.Errorf("choices = %+v, want %+v", asked, test.want)
 			}
-			if pays := test.poison == 0; paidLife != pays || paid != pays || !may {
-				t.Errorf("paid life %t, paid %t, did %t, want %t, %t, true", paidLife, paid, may, pays, pays)
+			if pays := test.poison == 0; paidLife != pays || paidMana != pays || paid != pays || !may {
+				t.Errorf("paid life %t, paid mana %t, paid %t, did %t, want %t, %t, %t, true", paidLife, paidMana, paid, may, pays, pays, pays)
 			}
 		})
 	}

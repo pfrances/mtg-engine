@@ -91,6 +91,15 @@ func (e *CastError) Unwrap() error { return e.Err }
 // refused returns err as a [CastError] at that stage.
 func refused(stage CastStage, err error) error { return &CastError{Stage: stage, Err: err} }
 
+// refusedCost returns err, why a player can't pay the total cost of what they cast or activate ([costs.checkCost]), as a [CastError] at the stage it is refused at:
+// the cost for a value of X it doesn't have (107.3), the payment for the rest (601.2g-h, 602.2b).
+func refusedCost(err error) error {
+	if errors.Is(err, ErrIllegalX) {
+		return refused(CastStageCost, err)
+	}
+	return refused(CastStagePayment, err)
+}
+
 // stageOf returns the stage err says casting failed at, or 0 if it says none.
 func stageOf(err error) CastStage {
 	if e, ok := errors.AsType[*CastError](err); ok {

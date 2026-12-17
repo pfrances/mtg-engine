@@ -157,6 +157,42 @@ func TestRule602_5_AProhibitedManaAbilityCantBeActivated(t *testing.T) {
 	}
 }
 
+// TestRule602_5_CastCostDoesntCountAProhibitedManaAbility checks 602.5, 605.3, 601.2g: with a Forest and Llanowar Elves, player 1 can pay the {1}{G} of Grizzly Bears,
+// but not while Linvala, Keeper of Silence, which another player controls, keeps the Elves from being tapped for mana.
+func TestRule602_5_CastCostDoesntCountAProhibitedManaAbility(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		linvala bool
+		want    bool
+	}{
+		"prohibited": {linvala: true},
+		"allowed":    {want: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			if test.linvala {
+				engine.PutOntoBattlefield(g, 0, "Linvala, Keeper of Silence")
+			}
+			engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
+			engine.PutOntoBattlefield(g, 1, "Forest")
+			bears := engine.PutInHand(g, 1, "Grizzly Bears")[0]
+			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+
+			total, err := g.CastCost(1, bears, engine.CastChoices{})
+			if err != nil {
+				t.Fatalf("CastCost(1, Grizzly Bears) returned unexpected error: %v", err)
+			}
+
+			if total.Payable != test.want {
+				t.Errorf("CastCost(1, Grizzly Bears) Payable = %t, want %t", total.Payable, test.want)
+			}
+		})
+	}
+}
+
 // TestRule602_5_LinvalaKeepsOpponentsCreaturesAbilitiesFromBeingActivated checks 602.5, 605.3 and Linvala's ruling of 2017-03-14: with Linvala, Keeper of Silence under player 0's control,
 // the creatures of players 1 and 2 can't have their activated abilities activated on any turn, their mana abilities included; player 0's can.
 func TestRule602_5_LinvalaKeepsOpponentsCreaturesAbilitiesFromBeingActivated(t *testing.T) {

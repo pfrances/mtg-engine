@@ -219,3 +219,44 @@ func TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying(t *testing
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 }
+
+// TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure checks 601.2b, 107.4f, 605.3a: no card in print asks for Phyrexian mana as it resolves, so a spell of the test asks player 0 for {W/P}.
+// DefaultChooser announces mana where the player can add it, and a Treasure, which the game may have them sacrifice for an effect, adds it: they keep their life.
+func TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure(t *testing.T) {
+	t.Parallel()
+
+	var asked int
+	var paid bool
+	toll := instant("Toll", model.Do(func(ctx model.Ctx) {
+		paid = ctx.MayPayMana(ctx.You(), model.ManaCost{Phyrexian: model.Mana{model.ColorWhite: 1}})
+	}))
+	pays := asksToPayMana(true, &asked)
+	var about []engine.ObjectID
+	chooser := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		about = append(about, c.Object)
+		chosen, _ := pays.Choose(g, c)
+		return chosen
+	}}
+	g := newPlayerGame(t, 0, chooser, toll, model.TreasureToken())
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	life := g.Life(0)
+
+	spell := mustCastWith(t, g, 0, "Toll", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if !paid || asked != 1 {
+		t.Errorf("paid = %t after %d questions, want true after 1", paid, asked)
+	}
+	if got := g.Life(0); got != life {
+		t.Errorf("Life(0) = %d, want %d: {W/P} was paid with the Treasure's mana", got, life)
+	}
+	if got := g.ManaInPool(0, engine.ColorWhite); got != 0 {
+		t.Errorf("ManaInPool(0, W) = %d, want 0: the Treasure's mana was spent", got)
+	}
+	if want := []engine.ObjectID{spell, spell, spell}; !slices.Equal(about, want) {
+		t.Errorf("objects of the choices = %v, want %v: whether to pay, how to pay {W/P} and the Treasure are choices about the spell", about, want)
+	}
+	if slices.Contains(permanentNames(g, 0), treasureName) {
+		t.Errorf("Permanents(0) = %q, want no Treasure: it was sacrificed for {W/P}", permanentNames(g, 0))
+	}
+}
