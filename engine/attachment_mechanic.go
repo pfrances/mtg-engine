@@ -130,7 +130,7 @@ func (attachment) canBeAttachedAs(v enchantMatcher, c *layers.Characteristics, t
 		return false // 303.4d, 301.5c
 	}
 	switch {
-	case isAura(*c):
+	case layers.IsAura(*c):
 		return v.AllowsEnchanting(c.Enchant, to)
 	case c.Subtypes.Has(model.SubtypeEquipment):
 		return types.Has(CardTypeCreature) // 301.5
@@ -145,7 +145,7 @@ func (attachment) canBeAttachedAs(v enchantMatcher, c *layers.Characteristics, t
 func (a attachment) illegalAttachments(g illegality) (graveyard, unattached []ObjectID) {
 	for _, id := range g.Battlefield() {
 		host := g.AttachedTo(id)
-		aura := isAura(g.Characteristics(id))
+		aura := layers.IsAura(g.Characteristics(id))
 		if host == 0 && !aura || host != 0 && a.canBeAttached(g, id, host) {
 			continue
 		}
@@ -179,7 +179,7 @@ func (a attachment) attach(g attaching, id, to ObjectID) bool {
 // a bestowed spell that ceased to be bestowed as it resolves enters as the creature it then is (702.103e).
 // An Aura token is not created (303.4g).
 func (a attachment) attachingAsItEnters(g enteringAttached, m *objects.ZoneMove) (left model.LeftZone, enters bool) {
-	if m.Enters.Zone != zoneBattlefield || !isAura(g.CharacteristicsIn(m.ID, m.Enters)) {
+	if m.Enters.Zone != zoneBattlefield || !layers.IsAura(g.CharacteristicsIn(m.ID, m.Enters)) {
 		return model.LeftZone{}, true
 	}
 	if m.AttachTo == 0 {

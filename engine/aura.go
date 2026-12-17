@@ -19,7 +19,7 @@ func targetingIn(c layers.Characteristics) objects.OnStack {
 	if a := spellAbilityIn(c); a != nil {
 		return a
 	}
-	if !isAura(c) {
+	if !layers.IsAura(c) {
 		return cardtext.NoAbility{}
 	}
 	return enchantTargets{filter: c.Enchant}
@@ -33,8 +33,3 @@ func (e enchantTargets) Announcement(*model.Triggering) model.Announcement {
 }
 
 func (enchantTargets) Effect() *model.Effect { return nil }
-
-// isAura reports whether an object with the characteristics is an Aura with an enchant ability (303.4, 702.5a).
-func isAura(c layers.Characteristics) bool {
-	return c.Subtypes.Has(model.SubtypeAura) && c.Enchant != nil
-}

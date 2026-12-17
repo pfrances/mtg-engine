@@ -97,7 +97,7 @@ func (r *stackResolving) resolveTop(g interface {
 	case g.IsAbility(top):
 		r.resolve(g, top, ability)
 		g.RemoveObject(top) // 608.2n: an ability ceases to exist
-	case isAura(g.Characteristics(top)):
+	case layers.IsAura(g.Characteristics(top)):
 		r.resolveAura(g, top) // 608.3b-c
 	case g.Characteristics(top).Types.IsPermanent():
 		perm := g.Move(r.asPermanent(g, top)).Became // 608.3a
