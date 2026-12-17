@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/paying"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -86,7 +87,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 	if !cardtext.LegalX(cost, choices.X) {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
-	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, g.mana.affording((*costsPort)(g), p))}, nil
+	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, paying.Affording((*payingPort)(g), p))}, nil
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);

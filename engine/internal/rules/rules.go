@@ -11,7 +11,7 @@ import (
 	"mtg-engine/model"
 )
 
-// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control: engine.ErrNoSuchPermanent, which combat, mana and activation alike return.
+// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control: engine.ErrNoSuchPermanent, which combat, the paying of costs and activation alike return.
 var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
 
 // ErrNoPriority is returned when a player without priority casts a spell (117.1), activates an ability (117.1b) or activates a mana ability (605.3a): engine.ErrNoPriority.

@@ -1,4 +1,8 @@
-package engine
+// Package paying checks, announces and pays the costs of spells, abilities and effects (118, 601.2g-h, 602.2b), and activates the mana abilities they are paid with (106, 605).
+// The two are one mechanic: whether a cost can be paid depends on the mana those abilities can add, and activating one of them pays a cost.
+// It keeps nothing: what it changes is the players', the objects', the counters', the batch's and the triggers'.
+// It asks the game for each thing that is another's, through the interfaces it declares.
+package paying
 
 import (
 	"errors"
@@ -7,13 +11,10 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/payment"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// Costs are checked, announced and paid for spells, abilities and effects (118, 601.2g-h, 602.2b).
-// The mechanic keeps nothing: what it changes is the players', the objects' and the counters'.
-// It asks the game for each thing that is another's, through the interfaces below.
 
 // ErrNotEnoughMana is returned when a player casts a spell or activates an ability whose mana cost the mana in their pool and what their mana abilities add can't pay (118.3, 601.2g).
 var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
@@ -39,56 +40,56 @@ var ErrTapped = errors.New("permanent is already tapped")
 // ErrSummoningSick is returned when a player activates the {T} ability of a creature they haven't controlled continuously since their most recent turn began (302.6).
 var ErrSummoningSick = errors.New("creature hasn't been under its controller's control since their most recent turn began")
 
-// costSighting is what having a source and its controller match objects against a filter asks.
-type costSighting interface {
-	Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, ObjectID) bool
+// sighting is what having a source and its controller match objects against a filter asks.
+type sighting interface {
+	Matcher(source model.ObjectID, you model.PlayerID) func(*model.ObjectFilter, model.ObjectID) bool
 }
 
-// costBoard is what reading the battlefield and who controls each permanent asks.
-type costBoard interface {
-	Battlefield() []ObjectID
-	Controller(id ObjectID) PlayerID
+// board is what reading the battlefield and who controls each permanent asks.
+type board interface {
+	Battlefield() []model.ObjectID
+	Controller(id model.ObjectID) model.PlayerID
 }
 
 // costChoosing is what having a player make a choice while paying a cost asks.
-type costChoosing interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
-	Choose(c Choice) []Option
+type costChoosing interface {
+	Choose(c choosing.Choice) []choosing.Option
 }
 
 // counterReading is what reading the counters on an object asks (122.1).
-type counterReading interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
-	CountersOn(id ObjectID) model.Counters
+type counterReading interface {
+	CountersOn(id model.ObjectID) model.Counters
 }
 
 // playerFunds is what reading a player's mana pool and payable life asks (118.3, 119.4, 119.8).
 type playerFunds interface {
-	Pool(p PlayerID) Mana
-	PayableLife(p PlayerID) int
+	Pool(p model.PlayerID) model.Mana
+	PayableLife(p model.PlayerID) int
 }
 
-// costCounterChecking is what checking whether counters can be put on a permanent as a cost asks (614.17b).
-type costCounterChecking interface {
+// counterChecking is what checking whether counters can be put on a permanent as a cost asks (614.17b).
+type counterChecking interface {
 	Puttable(p model.ProposedCounters) model.Counters
 }
 
-// costTapping is what tapping or untapping a permanent as a cost or mana ability asks (107.5, 605.3b).
-type costTapping interface {
-	SetTapped(id ObjectID, tapped bool)
+// tapping is what tapping or untapping a permanent as a cost or mana ability asks (107.5, 605.3b).
+type tapping interface {
+	SetTapped(id model.ObjectID, tapped bool)
 }
 
 // nameableListing is what listing what a player may name to pay a cost asks (118.3, 118.8, 701.21a).
 type nameableListing interface {
-	costBoard
-	costSighting
-	Exiled() []ObjectID
-	Tapped(id ObjectID) bool
+	board
+	sighting
+	Exiled() []model.ObjectID
+	Tapped(id model.ObjectID) bool
 }
 
 // countersAmongListing is what listing the counters a cost may remove from among matching permanents asks (118.3).
 type countersAmongListing interface {
-	Battlefield() []ObjectID
-	costSighting
-	CounterOptions(ids ...ObjectID) []Option
+	Battlefield() []model.ObjectID
+	sighting
+	CounterOptions(ids ...model.ObjectID) []choosing.Option
 }
 
 // counterAnnouncing is what having a player name the counters a cost removes asks (602.2b).
@@ -103,45 +104,45 @@ type namedAnnouncing interface {
 	costChoosing
 }
 
-// costCounterRemoving is what removing counters as a cost asks (118.3): those of a kind from the permanent, or those named from among several, all at once.
-type costCounterRemoving interface {
-	RemoveCounters(id ObjectID, kind CounterKind, n int)
-	RemoveChosenCounters(chosen []Option)
+// counterRemoving is what removing counters as a cost asks (118.3): those of a kind from the permanent, or those named from among several, all at once.
+type counterRemoving interface {
+	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)
+	RemoveChosenCounters(chosen []choosing.Option)
 }
 
-// costSacrificing is what sacrificing permanents all at once as a cost asks (701.21a, 601.2h).
-type costSacrificing interface {
-	Sacrifice(ids ...ObjectID)
+// sacrificing is what sacrificing permanents all at once as a cost asks (701.21a, 601.2h).
+type sacrificing interface {
+	Sacrifice(ids ...model.ObjectID)
 }
 
 // lifePayment is what an optional payment of life ("you may pay N life") asks (118.12, 119.4, 119.8).
 type lifePayment interface {
-	InGame(p PlayerID) bool
-	PayableLife(p PlayerID) int
-	LoseLife(p PlayerID, n int)
+	InGame(p model.PlayerID) bool
+	PayableLife(p model.PlayerID) int
+	LoseLife(p model.PlayerID, n int)
 	costChoosing
 }
 
 // effectManaPayment is what an optional payment of mana as a spell or ability resolves asks (118.12, 609.4b, 605.3a).
 type effectManaPayment interface {
-	InGame(p PlayerID) bool
-	SpendAsThough(p PlayerID) model.SpendAsThough
+	InGame(p model.PlayerID) bool
+	SpendAsThough(p model.PlayerID) model.SpendAsThough
 	manaAbilitiesPaying
 }
 
 // manaPayment is what paying a mana cost from a player's mana pool asks (118.3a).
 type manaPayment interface {
-	Pool(p PlayerID) Mana
-	SpendMana(p PlayerID, m Mana)
+	Pool(p model.PlayerID) model.Mana
+	SpendMana(p model.PlayerID, m model.Mana)
 	costChoosing
 }
 
-// costChecking is what checking whether a player can pay a cost asks (601.2h).
-type costChecking interface {
+// checking is what checking whether a player can pay a cost asks (601.2h).
+type checking interface {
 	nameableListing
 	tapChecking
 	playerFunds
-	costCounterChecking
+	counterChecking
 	counterReading
 	countersAmongListing
 }
@@ -149,69 +150,66 @@ type costChecking interface {
 // costPaying is what paying a cost asks (601.2h).
 type costPaying interface {
 	manaPayment
-	costTapping
-	LoseLife(p PlayerID, n int)
-	PutCountersOn(putter PlayerID, id ObjectID, c model.Counters)
-	costCounterRemoving
-	costSacrificing
+	tapping
+	LoseLife(p model.PlayerID, n int)
+	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)
+	counterRemoving
+	sacrificing
 }
-
-// costs is the checking, announcing and paying of costs.
-type costs struct{}
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
-// and that of the sources, which they could tap for mana first, except what the cost taps (see [withoutTapped]): the one payment [mana.readyProposal] makes.
-func (c costs) canAfford(g costChecking, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
+// and that of the sources, which they could tap for mana first, except what the cost taps (see [withoutTapped]): the one payment [ReadyProposal] makes.
+func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
-	nameable := c.nameable(g, p, id, cost)
+	nameable := Nameable(g, p, id, cost)
 	if cost.TapUntapped == nil { // whatever they sacrifice or choose, the rest of the cost is as payable
-		return c.canPayNaming(g, p, id, pay, x, sources, nameable[:min(toName(cost), len(nameable))]...)
+		return canPayNaming(g, p, id, pay, x, sources, nameable[:min(toName(cost), len(nameable))]...)
 	}
-	return slices.ContainsFunc(nameable, func(tapped ObjectID) bool { return c.canPayNaming(g, p, id, pay, x, sources, tapped) })
+	return slices.ContainsFunc(nameable, func(tapped model.ObjectID) bool { return canPayNaming(g, p, id, pay, x, sources, tapped) })
 }
 
-// nameableToPay returns what player p may name for the cost and then pay it, as [costs.canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
-// What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([costs.nameable]).
-func (c costs) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, pay payment.Payment, x int) []ObjectID {
+// NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
+// What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([Nameable]).
+func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
-	nameable := c.nameable(g, p, id, cost)
+	nameable := Nameable(g, p, id, cost)
 	if cost.TapUntapped == nil {
 		return nameable
 	}
-	sources := mana{}.manaAvailable(g, p)
-	return slices.DeleteFunc(nameable, func(tapped ObjectID) bool { return !c.canPayNaming(g, p, id, pay, x, sources, tapped) })
+	sources := manaAvailable(g, p)
+	return slices.DeleteFunc(nameable, func(tapped model.ObjectID) bool { return !canPayNaming(g, p, id, pay, x, sources, tapped) })
 }
 
-// canPayNaming reports whether player p could pay the cost naming these for it, as [costs.canAfford] counts their mana.
-func (c costs) canPayNaming(g costChecking, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource, named ...ObjectID) bool {
+// canPayNaming reports whether player p could pay the cost naming these for it, as [canAfford] counts their mana.
+func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, named ...model.ObjectID) bool {
 	pay = pay.Naming(named)
-	return c.checkCost(g, p, id, pay, x, withoutTapped(sources, id, pay)) == nil
+	return checkCost(g, p, id, pay, x, withoutTapped(sources, id, pay)) == nil
 }
 
-// nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
+// Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
 // the permanents they control that match what they sacrifice (701.21a), or the permanents and cards in exile that match what they choose (118.8); none for a cost that has them name nothing.
-func (costs) nameable(g nameableListing, p PlayerID, source ObjectID, cost Cost) []ObjectID {
+func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID {
 	among := g.Battlefield()
-	var filter *ObjectFilter
-	var pays func(id ObjectID) bool
+	var filter *model.ObjectFilter
+	var pays func(id model.ObjectID) bool
 	switch {
 	case cost.TapUntapped != nil:
 		filter = cost.TapUntapped
-		pays = func(id ObjectID) bool { return g.Controller(id) == p && !g.Tapped(id) }
+		pays = func(id model.ObjectID) bool { return g.Controller(id) == p && !g.Tapped(id) }
 	case cost.SacrificeN.N > 0:
 		filter = cost.SacrificeN.Filter
-		pays = func(id ObjectID) bool { return g.Controller(id) == p }
+		pays = func(id model.ObjectID) bool { return g.Controller(id) == p }
 	case cost.Choose != nil:
 		among, filter = slices.Concat(among, g.Exiled()), cost.Choose
-		pays = func(ObjectID) bool { return true } // nothing is paid with it
+		pays = func(model.ObjectID) bool { return true } // nothing is paid with it
 	default:
 		return nil
 	}
 	if cost.TapUntapped != nil && cost.Tap || cost.SacrificeN.N > 0 && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or sacrificed twice
-		among = slices.DeleteFunc(slices.Clone(among), func(id ObjectID) bool { return id == source })
+		among = slices.DeleteFunc(slices.Clone(among), func(id model.ObjectID) bool { return id == source })
 	}
 	matches := g.Matcher(source, p)
-	var out []ObjectID
+	var out []model.ObjectID
 	for _, id := range among {
 		if pays(id) && matches(filter, id) {
 			out = append(out, id)
@@ -223,16 +221,16 @@ func (costs) nameable(g nameableListing, p PlayerID, source ObjectID, cost Cost)
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 // The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
-func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource) error {
+func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) error {
 	cost := pay.Cost()
 	if !cardtext.LegalX(cost, x) {
-		return ErrIllegalX // 107.1b, 107.3
+		return rules.ErrIllegalX // 107.1b, 107.3
 	}
-	if err := c.checkNamed(g, p, id, pay); err != nil {
+	if err := checkNamed(g, p, id, pay); err != nil {
 		return err // 118.3, 118.8, 701.21a
 	}
 	if cost.Tap {
-		if err := (mana{}).checkTap(g, id); err != nil {
+		if err := checkTap(g, id); err != nil {
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
@@ -250,7 +248,7 @@ func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment.Pa
 		return ErrCantPutCounters // 614.17b, 601.2h: counters no rule lets be put can't be put as a cost
 	}
 	if ra := cost.RemoveCountersAmong; ra.N > 0 {
-		available := c.countersAmong(g, p, id, ra)
+		available := countersAmong(g, p, id, ra)
 		if len(available) < ra.N {
 			return ErrNotEnoughCounters // 118.3
 		}
@@ -262,7 +260,7 @@ func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment.Pa
 }
 
 // hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
-func hasEach(available, wanted []Option) bool {
+func hasEach(available, wanted []choosing.Option) bool {
 	left := slices.Clone(available)
 	for _, w := range wanted {
 		i := slices.Index(left, w)
@@ -274,13 +272,13 @@ func hasEach(available, wanted []Option) bool {
 	return true
 }
 
-// checkNamed returns [ErrIllegalPaid] unless what player p names to pay the cost is what it has them name: as many objects, all different, that they may name ([costs.nameable]).
-func (c costs) checkNamed(g nameableListing, p PlayerID, id ObjectID, pay payment.Payment) error {
+// checkNamed returns [ErrIllegalPaid] unless what player p names to pay the cost is what it has them name: as many objects, all different, that they may name ([Nameable]).
+func checkNamed(g nameableListing, p model.PlayerID, id model.ObjectID, pay payment.Payment) error {
 	cost, named := pay.Cost(), pay.Named()
 	if len(named) != toName(cost) {
 		return ErrIllegalPaid
 	}
-	nameable := c.nameable(g, p, id, cost)
+	nameable := Nameable(g, p, id, cost)
 	for i, o := range named {
 		if !slices.Contains(nameable, o) || slices.Contains(named[:i], o) {
 			return ErrIllegalPaid
@@ -289,10 +287,10 @@ func (c costs) checkNamed(g nameableListing, p PlayerID, id ObjectID, pay paymen
 	return nil
 }
 
-// announceNamed has player p name what the cost of the object has them name besides counters (601.2b), as the object resolving asks them to, and returns it: none if there isn't enough
-// for them to name, which [costs.checkCost] refuses (118.3, 118.8).
-func (c costs) announceNamed(g namedAnnouncing, p PlayerID, id ObjectID, cost Cost, resolving ObjectID) []ObjectID {
-	n, nameable := toName(cost), c.nameable(g, p, id, cost)
+// AnnounceNamed has player p name what the cost of the object has them name besides counters (601.2b), as the object resolving asks them to, and returns it: none if there isn't enough
+// for them to name, which [checkCost] refuses (118.3, 118.8).
+func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost cardtext.Cost, resolving model.ObjectID) []model.ObjectID {
+	n, nameable := toName(cost), Nameable(g, p, id, cost)
 	if n == 0 || len(nameable) < n {
 		return nil
 	}
@@ -300,32 +298,32 @@ func (c costs) announceNamed(g namedAnnouncing, p PlayerID, id ObjectID, cost Co
 	if cost.SacrificeN.N > 0 {
 		purpose.Action = model.ActionSacrifice
 	}
-	var named []ObjectID
-	for _, o := range g.Choose(Choice{Player: p, Object: resolving, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
+	var named []model.ObjectID
+	for _, o := range g.Choose(choosing.Choice{Player: p, Object: resolving, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
 		named = append(named, o.Object)
 	}
 	return named
 }
 
-// announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the payment with them. If there are fewer than the cost
-// has them remove, it is returned as it is, which [costs.checkCost] refuses (118.3).
-func (c costs) announceCounters(g counterAnnouncing, p PlayerID, id ObjectID, pay payment.Payment) payment.Payment {
+// AnnounceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the payment with them. If there are fewer than the cost
+// has them remove, it is returned as it is, which [checkCost] refuses (118.3).
+func AnnounceCounters(g counterAnnouncing, p model.PlayerID, id model.ObjectID, pay payment.Payment) payment.Payment {
 	ra := pay.Cost().RemoveCountersAmong
 	if ra.N == 0 {
 		return pay
 	}
-	options := c.countersAmong(g, p, id, ra)
+	options := countersAmong(g, p, id, ra)
 	if len(options) < ra.N {
 		return pay
 	}
-	return pay.Removing(g.Choose(Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Options: options, Least: ra.N, Most: ra.N}))
+	return pay.Removing(g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Options: options, Least: ra.N, Most: ra.N}))
 }
 
 // countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
 // that is on them, which is every counter they could name.
-func (costs) countersAmong(g countersAmongListing, p PlayerID, source ObjectID, cost model.CountersAmongCost) []Option {
+func countersAmong(g countersAmongListing, p model.PlayerID, source model.ObjectID, cost model.CountersAmongCost) []choosing.Option {
 	matches := g.Matcher(source, p)
-	var ids []ObjectID
+	var ids []model.ObjectID
 	for _, id := range g.Battlefield() {
 		if matches(cost.Filter, id) {
 			ids = append(ids, id)
@@ -334,12 +332,12 @@ func (costs) countersAmong(g countersAmongListing, p PlayerID, source ObjectID, 
 	return g.CounterOptions(ids...)
 }
 
-// payCost has player p pay the cost, which [costs.checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
+// PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
 // What is tapped is before anything leaves, and the permanents sacrificed leave last, at once: no part takes away what another is paid with.
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-func (c costs) payCost(g costPaying, p PlayerID, id ObjectID, pay payment.Payment, x int) {
+func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	cost := pay.Cost()
-	c.payMana(g, p, id, cost.Mana.WithX(x))
+	payMana(g, p, id, cost.Mana.WithX(x))
 	for _, tapped := range pay.Tapped(id) {
 		g.SetTapped(tapped, true) // 107.5, 118.3
 	}
@@ -356,65 +354,65 @@ func (c costs) payCost(g costPaying, p PlayerID, id ObjectID, pay payment.Paymen
 
 // payMana has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
 // The object is what it is the cost of.
-func (costs) payMana(g manaPayment, p PlayerID, id ObjectID, cost ManaCost) {
+func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost) {
 	g.SpendMana(p, cost.Symbols)
 	if cost.Generic == 0 {
 		return
 	}
-	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
+	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
 	pool := g.Pool(p)
-	for _, color := range [...]Color{ColorColorless, ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
-		c.Options = append(c.Options, slices.Repeat([]Option{{Kind: OptionKindMana, Color: color}}, pool[color])...)
+	for _, color := range [...]model.Color{model.ColorColorless, model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
+		c.Options = append(c.Options, slices.Repeat([]choosing.Option{{Kind: choosing.OptionKindMana, Color: color}}, pool[color])...)
 	}
-	var generic Mana
+	var generic model.Mana
 	for _, o := range g.Choose(c) {
 		generic[o.Color]++
 	}
 	g.SpendMana(p, generic)
 }
 
-// mayPayLife has the player pay n life if they choose to, "you may pay [n] life", the choice being about the object, and reports whether they do (118.12):
+// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", the choice being about the object, and reports whether they do (118.12):
 // they can't choose to if they have left the game (800.4f), if they have less life (119.4), or if they can't lose life (119.8). Every optional payment of life
 // a spell, an ability or a replacement effect asks for goes through it; a cost's goes through the payment of costs.
-func (c costs) mayPayLife(g lifePayment, p PlayerID, n int, about ObjectID) bool {
+func MayPayLife(g lifePayment, p model.PlayerID, n int, about model.ObjectID) bool {
 	if n < 0 || !g.InGame(p) || g.PayableLife(p) < n {
 		return false
 	}
-	if !c.choosesTo(g, p, model.ActionPayLife, about) {
+	if !choosesTo(g, p, model.ActionPayLife, about) {
 		return false
 	}
 	g.LoseLife(p, n) // 119.4
 	return true
 }
 
-// mayPayMana has the player pay the mana cost, X being 0, if they choose to, as the spell or ability the choice is about resolves, "unless [that player] pays {3}", and reports whether
+// MayPayMana has the player pay the mana cost, X being 0, if they choose to, as the spell or ability the choice is about resolves, "unless [that player] pays {3}", and reports whether
 // they do (118.12, 118.12a): they can't choose to if they have left the game (800.4f), or if their pool and the mana abilities they can activate, the irreversible ones too, don't pay it (608.2d, 608.2g).
-// They pay it as a cast does ([mana.readyPayment], [costs.payCost]), with the mana they may spend (609.4b), but nothing is undone: if they stop activating mana abilities before their pool pays it,
+// They pay it as a cast does ([readyPayment], [PayCost]), with the mana they may spend (609.4b), but nothing is undone: if they stop activating mana abilities before their pool pays it,
 // they don't pay, and the mana they added stays in their pool (106.4).
-func (c costs) mayPayMana(g effectManaPayment, p PlayerID, cost ManaCost, about ObjectID) bool {
+func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, about model.ObjectID) bool {
 	if !g.InGame(p) {
 		return false
 	}
-	pay := payment.Of(Cost{Mana: cost}, g.SpendAsThough(p))
-	if c.checkCost(g, p, about, pay, 0, mana{}.manaSources(g, p, paidForEffect)) != nil || !c.choosesTo(g, p, model.ActionPayMana, about) {
+	pay := payment.Of(cardtext.Cost{Mana: cost}, g.SpendAsThough(p))
+	if checkCost(g, p, about, pay, 0, manaSources(g, p, paidForEffect)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
 		return false
 	}
-	pay, _, err := mana{}.readyPayment(g, p, about, pay, 0, paidForEffect)
+	pay, _, err := readyPayment(g, p, about, pay, 0, paidForEffect)
 	if err != nil {
 		return false
 	}
-	c.payCost(g, p, about, pay, 0)
+	PayCost(g, p, about, pay, 0)
 	return true
 }
 
 // choosesTo reports whether the player chooses to pay what they may (118.12), the action being how they pay it, the choice about the object.
-func (costs) choosesTo(g costChoosing, p PlayerID, action model.Action, about ObjectID) bool {
-	return len(g.Choose(Choice{Player: p, Object: about, Purpose: model.Purpose{Action: action}, Options: []Option{{Kind: OptionKindDo}}, Most: 1})) > 0
+func choosesTo(g costChoosing, p model.PlayerID, action model.Action, about model.ObjectID) bool {
+	return len(g.Choose(choosing.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: action}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1})) > 0
 }
 
 // toName returns how many objects the cost has its controller name besides counters (601.2b, 602.2b): the one they tap, the number they sacrifice or the one they choose; 0 for none.
 // A cost has one such part at most, as what they name is one list ([model.OracleCard.Check]).
-func toName(c Cost) int {
+func toName(c cardtext.Cost) int {
 	switch {
 	case c.TapUntapped != nil:
 		return 1

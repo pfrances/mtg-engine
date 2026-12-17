@@ -361,7 +361,7 @@ func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, ch
 	g.RetainPriority()                      // 117.3c; as another spell or ability resolves, it gives none (608.2g)
 }
 
-// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now ([mana.affording]),
+// canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now ([paying.Affording]),
 // says of the cost they would pay (609.4b): the one check of [Action.Payable] and [TotalCost.Payable].
 func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand candidate, total Cost, affords func(id ObjectID, pay payment.Payment, x int) bool) bool {
 	return affords(cand.id, c.payable(g, cc, total, cand), cand.x)

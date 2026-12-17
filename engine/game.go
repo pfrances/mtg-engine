@@ -61,9 +61,6 @@ type Game struct {
 	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
 	zoneChanges zoneChanges
-	// costs and mana keep nothing: what they change is the players', the objects' and the counters'.
-	costs costs
-	mana  mana
 	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
 	castRules  castRules
 	activation activation

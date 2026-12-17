@@ -185,7 +185,7 @@ func (activation) activate(g interface {
 }
 
 // nameable returns what player p may name to pay for activating the ability of the source, with the value x announced for X: what pays its total cost, as the rules in force make it
-// ([costs.nameableToPay], 602.2b, 601.2f).
+// ([paying.NameableToPay], 602.2b, 601.2f).
 func (act activation) nameable(g interface {
 	activationRuleFinding
 	activationLazyReading
