@@ -31,7 +31,7 @@ type Option struct {
 	Kind    OptionKind
 	Object  model.ObjectID    // an object, the one a counter is on, or the source of a triggered ability
 	Player  model.PlayerID    // a player
-	Number  int               // a number; for a text, its index among those listed; for a triggered ability, its ID
+	Number  int               // a number; for a text, its index among those listed; for a triggered ability, its ID; for a damage a shield may prevent, its amount; for a blocker assigned combat damage, what is lethal to it (702.19b)
 	Color   model.Color       // a color, or the type of a mana
 	Counter model.CounterKind // the kind of a counter
 	Form    model.Form        // the form a card may be cast in

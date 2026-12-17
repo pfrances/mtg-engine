@@ -743,6 +743,25 @@ func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t
 	}
 }
 
+// TestRule702_19b_DamageToAnotherRecipientIsNotCountedAsLethal checks 702.19b: what a Hill Giant, unblocked, assigns to player 1 isn't assigned to the Grizzly Bears that blocks
+// a Colossal Dreadmaw, which must still assign the Bears 2 before it assigns player 1 the other 4.
+func TestRule702_19b_DamageToAnotherRecipientIsNotCountedAsLethal(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant, dreadmaw := engine.PutOntoBattlefield(g, 0, "Hill Giant"), engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1}, engine.Attack{Attacker: dreadmaw, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: dreadmaw})
+	passAll(g) // combat damage
+
+	if got := g.Life(1); got != 33 {
+		t.Errorf("Life(1) = %d, want 33: 3 from the Giant and 4 from the Dreadmaw", got)
+	}
+}
+
 // mustAssignDamageToTwoGrizzlyBears has the named creature, given the keywords, attack the next player, be blocked by two Grizzly Bears,
 // and assign the options of the indexes as its combat damage, which is then dealt. The options are the two Grizzly Bears, then the player.
 func mustAssignDamageToTwoGrizzlyBears(t *testing.T, name string, keywords []engine.Keyword, assigned []int) (*engine.Game, []engine.ObjectID) {

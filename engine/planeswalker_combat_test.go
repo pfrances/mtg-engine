@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -172,7 +173,7 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: attacker}, engine.Block{Blocker: bears, Attacker: attacker})
 			passAll(g) // combat damage
 			c, ok := g.Waiting()
-			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker}, {Kind: engine.OptionKindObject, Object: bears}}; !ok || !slices.Equal(c.Options, want) {
+			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker, Number: 3}, {Kind: engine.OptionKindObject, Object: bears, Number: 2}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
 			mustAnswer(t, g, tt.answer...)
@@ -182,6 +183,166 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 			}
 			if got := g.Damage(bears); got != tt.bears {
 				t.Errorf("damage on the Grizzly Bears = %d, want %d", got, tt.bears)
+			}
+		})
+	}
+}
+
+// cumberStone is Cumber Stone, which no card of the catalog is yet:
+//
+//	Creatures your opponents control get -1/-0.
+func cumberStone() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Cumber Stone", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3}, Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: -1}}},
+		}}},
+	})
+}
+
+// mustBlockTramplerWithAttackedJace has player 1 attack player 0 with a Colossal Dreadmaw, a 6/6 with trample, then Jace Beleren, a 3/3 creature with Opalescence and Enchanted Evening,
+// with the named creature, whose power and toughness are then its mana value. The Dreadmaw is given the keywords, and player 0 controls the card too, if it isn't nil. Jace blocks the Dreadmaw,
+// and each of the other creatures of player 0 named in blockers blocks the other attacker. The combat damage step has begun.
+func mustBlockTramplerWithAttackedJace(t *testing.T, chooser engine.Chooser, other string, given engine.KeywordSet, card *model.OracleCard, blockers ...string) (g *engine.Game, walker engine.ObjectID) {
+	t.Helper()
+
+	g = newPlayerGame(t, 1, chooser, jaceBeleren())
+	dreadmaw, second := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw"), engine.PutOntoBattlefield(g, 1, other)
+	walker = putWalker(g, 0, jace, 20)
+	engine.GiveUntilEndOfTurn(g, dreadmaw, given)
+	if card != nil {
+		engine.PutCardOntoBattlefield(g, 0, card)
+	}
+	blocks := []engine.Block{{Blocker: walker, Attacker: dreadmaw}}
+	for _, name := range blockers {
+		blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 0, name), Attacker: second})
+	}
+	engine.PutOntoBattlefield(g, 0, "Opalescence")
+	engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 0}, engine.Attack{Attacker: second, Defender: 0, Planeswalker: walker})
+	passAll(g) // declare attackers
+	mustDeclareBlockers(t, g, 0, blocks...)
+	passAll(g) // combat damage
+	return g, walker
+}
+
+// TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage checks 702.19b, 702.2c: Jace Beleren, a 3/3 creature, blocks a Colossal Dreadmaw and is attacked by another creature, unblocked.
+// What that one assigns to Jace in the same step counts toward the damage lethal to him, so the Dreadmaw may assign player 0 all its damage but what is left of it.
+func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name, other string
+		dreadmaw    engine.KeywordSet // what the Dreadmaw is given
+		power       int               // the Dreadmaw's
+		lethal      int               // what is left for it to assign to Jace
+		stone       *model.OracleCard // what player 0 controls beside Jace, if any
+	}{
+		{name: "more than lethal", other: "Hill Giant", power: 6},
+		{name: "less than lethal", other: "Grizzly Bears", power: 6, lethal: 1},
+		{name: "from a source with deathtouch", other: "Typhoid Rats", power: 6},
+		{name: "none from a source with deathtouch and no power", other: "Typhoid Rats", power: 5, lethal: 3, stone: cumberStone()},
+		{name: "lethal before a Dreadmaw with deathtouch", other: "Hill Giant", dreadmaw: engine.NewKeywordSet(engine.KeywordDeathtouch), power: 6},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			g, walker := mustBlockTramplerWithAttackedJace(t, waiter{}, tt.other, tt.dreadmaw, tt.stone)
+			c, ok := g.Waiting()
+			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker, Number: tt.lethal}, {Kind: engine.OptionKindPlayer, Player: 0}}; !ok || !slices.Equal(c.Options, want) {
+				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
+			}
+			mustAnswer(t, g, append(slices.Repeat([]int{0}, tt.lethal), slices.Repeat([]int{1}, tt.power-tt.lethal)...)...)
+
+			if got, want := g.Life(0), 40-tt.power+tt.lethal; got != want {
+				t.Errorf("Life(0) = %d, want %d", got, want)
+			}
+		})
+	}
+}
+
+// TestRule510_1e_DamageAnotherAttackerDividesCountsWhateverTheOrderOfTheAttacks checks 510.1e, 702.19b: the attacks' damage is assigned as a whole, so the Colossal Dreadmaw that Jace Beleren blocks,
+// though declared first, counts what a second one, that attacks Jace and a Grizzly Bears blocks, assigns to him past the lethal damage to the Bears: by DefaultChooser's divisions, the second
+// assigns 2 to the Bears and 4 to Jace, and the first all 6 to player 0.
+func TestRule510_1e_DamageAnotherAttackerDividesCountsWhateverTheOrderOfTheAttacks(t *testing.T) {
+	t.Parallel()
+
+	g, _ := mustBlockTramplerWithAttackedJace(t, engine.DefaultChooser{}, "Colossal Dreadmaw", 0, nil, "Grizzly Bears")
+
+	if got := g.Life(0); got != 34 {
+		t.Errorf("Life(0) = %d, want 34: all 6 of the first Dreadmaw's damage", got)
+	}
+}
+
+// creatureWalker is a planeswalker creature of the test's own, of mana value 3, with the toughness.
+func creatureWalker(name string, toughness int) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: name, ManaCost: model.ManaCost{Generic: 3}, Types: model.NewTypeSet(model.CardTypePlaneswalker, model.CardTypeCreature), Toughness: toughness, Loyalty: 3,
+	})
+}
+
+// putCreatureWalker puts a creatureWalker onto the battlefield under player 0's control with 20 loyalty counters.
+func putCreatureWalker(g *engine.Game, name string, toughness int) engine.ObjectID {
+	id := engine.PutCardOntoBattlefield(g, 0, creatureWalker(name, toughness))
+	engine.PutCounters(g, id, engine.CounterKindLoyalty, 20-g.Counters(id, engine.CounterKindLoyalty))
+	return id
+}
+
+// TestRule510_1e_DamageToABlockerCountsThoughItsAttackersBlockerStoppedBeingACreature checks 506.4d, 510.1e, 702.19d: two Colossal Dreadmaws attack a planeswalker each, and each planeswalker
+// blocks the attacker of the other, but Jace Beleren, a creature by Opalescence, stops being one as it leaves. The Dreadmaw he blocked assigns all 6 to the other planeswalker, which is
+// lethal, so the other Dreadmaw assigns all 6 to Jace, still attacked, whichever of the two was declared first.
+func TestRule510_1e_DamageToABlockerCountsThoughItsAttackersBlockerStoppedBeingACreature(t *testing.T) {
+	t.Parallel()
+
+	for _, order := range [][]int{{0, 1}, {1, 0}} {
+		t.Run(fmt.Sprint(order), func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 1, engine.DefaultChooser{}, jaceBeleren())
+			atOther, atJace := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw"), engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
+			other, walker := putCreatureWalker(g, "Test Walker", 3), putWalker(g, 0, jace, 20)
+			opalescence := engine.PutOntoBattlefield(g, 0, "Opalescence")
+			engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
+			mustReachDeclareAttackers(t, g)
+			attacks := []engine.Attack{{Attacker: atOther, Defender: 0, Planeswalker: other}, {Attacker: atJace, Defender: 0, Planeswalker: walker}}
+			mustDeclareAttackers(t, g, attacks[order[0]], attacks[order[1]])
+			passAll(g) // declare attackers
+			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: atOther}, engine.Block{Blocker: other, Attacker: atJace})
+			engine.ExilePermanent(g, opalescence)
+			passAll(g) // combat damage
+
+			if got := g.Counters(walker, engine.CounterKindLoyalty); got != 14 {
+				t.Errorf("loyalty counters on Jace Beleren = %d, want 14: all 6 of the damage", got)
+			}
+		})
+	}
+}
+
+// TestRule510_1e_AnAttackerThatCantDamageWhatItAttacksIsNotCountedOn checks 510.1c, 510.1e: three planeswalker creatures each block the attacker of another, but the Hill Giant, blocked and
+// without trample, assigns nothing to the first, so the divisions don't depend on each other in a loop. A Dreadmaw assigns the first its lethal 3 and the second 3, also lethal, and the other
+// Dreadmaw, that the second blocks, all 6 to the third, whichever of the two was declared first. The third loses 3 more to the Giant.
+func TestRule510_1e_AnAttackerThatCantDamageWhatItAttacksIsNotCountedOn(t *testing.T) {
+	t.Parallel()
+
+	for _, order := range [][]int{{0, 1}, {1, 0}} {
+		t.Run(fmt.Sprint(order), func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 1, engine.DefaultChooser{})
+			atSecond, atThird := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw"), engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
+			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+			first, second, third := putCreatureWalker(g, "Test First", 3), putCreatureWalker(g, "Test Second", 3), putCreatureWalker(g, "Test Third", 30)
+			mustReachDeclareAttackers(t, g)
+			attacks := []engine.Attack{{Attacker: atSecond, Defender: 0, Planeswalker: second}, {Attacker: atThird, Defender: 0, Planeswalker: third}}
+			mustDeclareAttackers(t, g, attacks[order[0]], attacks[order[1]], engine.Attack{Attacker: giant, Defender: 0, Planeswalker: first})
+			passAll(g) // declare attackers
+			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: first, Attacker: atSecond}, engine.Block{Blocker: second, Attacker: atThird}, engine.Block{Blocker: third, Attacker: giant})
+			passAll(g) // combat damage
+
+			if got := g.Counters(third, engine.CounterKindLoyalty); got != 11 {
+				t.Errorf("loyalty counters on the third planeswalker = %d, want 11: 6 from the Dreadmaw and 3 from the Giant", got)
 			}
 		})
 	}
