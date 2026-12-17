@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -52,9 +53,9 @@ type abilityChecking interface {
 // activationPayment is what announcing targets and counters and paying costs with mana abilities for an activation asks (601.2b-h, 602.2b).
 type activationPayment interface {
 	Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error)
-	CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error
-	AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment
-	ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error)
+	CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error
+	AnnounceCounters(p PlayerID, id ObjectID, cost payment.Payment) payment.Payment
+	ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error)
 }
 
 // abilityStacking is what putting an activated ability on the stack and recording its choices and loyalty activation asks (602.2a, 606.3, 107.3a).
@@ -69,7 +70,7 @@ type abilityStacking interface {
 
 // activationCostPaying is what paying an activated ability's costs and retaining priority asks (601.2h, 118.3, 117.3c).
 type activationCostPaying interface {
-	PayCost(p PlayerID, id ObjectID, cost payment, x int)
+	PayCost(p PlayerID, id ObjectID, cost payment.Payment, x int)
 	RetainPriority()
 }
 
@@ -171,7 +172,7 @@ func (activation) canActivateNow(g activationTiming, p PlayerID, id ObjectID, a 
 func (activation) activate(g interface {
 	abilityStacking
 	activationCostPaying
-}, p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment, choices CastChoices) {
+}, p PlayerID, source ObjectID, a *cardtext.ActivatedDef, cost payment.Payment, choices CastChoices) {
 	id := g.PutAbility(source, a, p)
 	if a.Loyalty {
 		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
@@ -188,7 +189,7 @@ func (activation) activate(g interface {
 func (act activation) nameable(g interface {
 	activationRuleFinding
 	activationLazyReading
-	NameableToPay(p PlayerID, id ObjectID, cost payment, x int) []ObjectID
+	NameableToPay(p PlayerID, id ObjectID, cost payment.Payment, x int) []ObjectID
 }, p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int,
 ) []ObjectID {
 	var buf [32]rules.Effect
@@ -303,4 +304,4 @@ func (r *activationSet) about(g activationLazyReading, source ObjectID) *rules.L
 
 // payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
 // [Game.Actions], [Game.ActivationOptions] and [activation.activateAbility] all read it, so an activation listed as payable is one the player can pay.
-func (r *activationSet) payable(c Cost) payment { return paying(c, r.spend) }
+func (r *activationSet) payable(c Cost) payment.Payment { return payment.Of(c, r.spend) }

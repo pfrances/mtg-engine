@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/internal/cardtext"
 )
 
@@ -104,7 +105,7 @@ func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.Sacr
 
 // withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent
 // on a cost it could no longer be tapped for. It is the only place that excludes them.
-func withoutTapped(sources []manaSource, id ObjectID, pay payment) []manaSource {
+func withoutTapped(sources []manaSource, id ObjectID, pay payment.Payment) []manaSource {
 	tapped := pay.Tapped(id)
 	if len(tapped) == 0 {
 		return sources
@@ -146,7 +147,7 @@ func canPayWith(pool Mana, cost ManaCost, sources []manaSource) bool {
 // canPayPhyrexian reports whether a player who can pay that much life can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
 // the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
-func canPayPhyrexian(pool Mana, pay payment, x, life int, sources []manaSource) bool {
+func canPayPhyrexian(pool Mana, pay payment.Payment, x, life int, sources []manaSource) bool {
 	mana := pay.Cost().Mana
 	for color, n := range mana.Phyrexian {
 		if n > 0 {

@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -58,23 +59,23 @@ func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, cho
 	return g.targeting.announce((*targetingPort)(g), source, a, choices, p)
 }
 
-func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment, x int) error {
+func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error {
 	return g.mana.checkAffordable((*costsPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) NameableToPay(p PlayerID, id ObjectID, cost payment, x int) []ObjectID {
+func (g *activationPort) NameableToPay(p PlayerID, id ObjectID, cost payment.Payment, x int) []ObjectID {
 	return g.costs.nameableToPay((*costsPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment) payment {
+func (g *activationPort) AnnounceCounters(p PlayerID, id ObjectID, cost payment.Payment) payment.Payment {
 	return g.costs.announceCounters((*costsPort)(g), p, id, cost)
 }
 
-func (g *activationPort) ReadyProposal(p PlayerID, id ObjectID, cost payment, x int) (payment, error) {
+func (g *activationPort) ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
 	return g.mana.readyProposal((*costsPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) PayCost(p PlayerID, id ObjectID, cost payment, x int) {
+func (g *activationPort) PayCost(p PlayerID, id ObjectID, cost payment.Payment, x int) {
 	g.costs.payCost((*costsPort)(g), p, id, cost, x)
 }
 

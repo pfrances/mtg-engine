@@ -351,6 +351,17 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/choosing$
+        # What the mechanics share of a cost as it is paid, under the same terms: the cost is the compiled card's, and the counters it removes are options of a choice.
+        "payment":
+          files:
+            - "${base-path}/engine/internal/payment/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/payment$
         # What the mechanics share of a rule in force, under the same terms as a mechanic: a rule's filters and keys are the compiled card's.
         "rules in force":
           files:

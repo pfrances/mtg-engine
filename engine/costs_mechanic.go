@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -160,7 +161,7 @@ type costs struct{}
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [withoutTapped]): the one payment [mana.readyProposal] makes.
-func (c costs) canAfford(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) bool {
+func (c costs) canAfford(g costChecking, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
 	nameable := c.nameable(g, p, id, cost)
 	if cost.TapUntapped == nil { // whatever they sacrifice or choose, the rest of the cost is as payable
@@ -171,7 +172,7 @@ func (c costs) canAfford(g costChecking, p PlayerID, id ObjectID, pay payment, x
 
 // nameableToPay returns what player p may name for the cost and then pay it, as [costs.canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
 // What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([costs.nameable]).
-func (c costs) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, pay payment, x int) []ObjectID {
+func (c costs) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, pay payment.Payment, x int) []ObjectID {
 	cost := pay.Cost()
 	nameable := c.nameable(g, p, id, cost)
 	if cost.TapUntapped == nil {
@@ -182,7 +183,7 @@ func (c costs) nameableToPay(g affordabilityChecking, p PlayerID, id ObjectID, p
 }
 
 // canPayNaming reports whether player p could pay the cost naming these for it, as [costs.canAfford] counts their mana.
-func (c costs) canPayNaming(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource, named ...ObjectID) bool {
+func (c costs) canPayNaming(g costChecking, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource, named ...ObjectID) bool {
 	pay = pay.Naming(named)
 	return c.checkCost(g, p, id, pay, x, withoutTapped(sources, id, pay)) == nil
 }
@@ -222,7 +223,7 @@ func (costs) nameable(g nameableListing, p PlayerID, source ObjectID, cost Cost)
 // checkCost returns why player p can't pay the cost, with the value x announced for X, if they can't (601.2h: unpayable costs can't be paid):
 // X is illegal (107.1b, 107.3), or a part of it can't be paid. The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
 // The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
-func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) error {
+func (c costs) checkCost(g costChecking, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource) error {
 	cost := pay.Cost()
 	if !cardtext.LegalX(cost, x) {
 		return ErrIllegalX // 107.1b, 107.3
@@ -274,7 +275,7 @@ func hasEach(available, wanted []Option) bool {
 }
 
 // checkNamed returns [ErrIllegalPaid] unless what player p names to pay the cost is what it has them name: as many objects, all different, that they may name ([costs.nameable]).
-func (c costs) checkNamed(g nameableListing, p PlayerID, id ObjectID, pay payment) error {
+func (c costs) checkNamed(g nameableListing, p PlayerID, id ObjectID, pay payment.Payment) error {
 	cost, named := pay.Cost(), pay.Named()
 	if len(named) != toName(cost) {
 		return ErrIllegalPaid
@@ -308,7 +309,7 @@ func (c costs) announceNamed(g namedAnnouncing, p PlayerID, id ObjectID, cost Co
 
 // announceCounters has player p name the counters the cost removes from among the permanents (602.2b, 601.2b): it returns the payment with them. If there are fewer than the cost
 // has them remove, it is returned as it is, which [costs.checkCost] refuses (118.3).
-func (c costs) announceCounters(g counterAnnouncing, p PlayerID, id ObjectID, pay payment) payment {
+func (c costs) announceCounters(g counterAnnouncing, p PlayerID, id ObjectID, pay payment.Payment) payment.Payment {
 	ra := pay.Cost().RemoveCountersAmong
 	if ra.N == 0 {
 		return pay
@@ -336,7 +337,7 @@ func (costs) countersAmong(g countersAmongListing, p PlayerID, source ObjectID, 
 // payCost has player p pay the cost, which [costs.checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
 // What is tapped is before anything leaves, and the permanents sacrificed leave last, at once: no part takes away what another is paid with.
 // The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
-func (c costs) payCost(g costPaying, p PlayerID, id ObjectID, pay payment, x int) {
+func (c costs) payCost(g costPaying, p PlayerID, id ObjectID, pay payment.Payment, x int) {
 	cost := pay.Cost()
 	c.payMana(g, p, id, cost.Mana.WithX(x))
 	for _, tapped := range pay.Tapped(id) {
@@ -394,7 +395,7 @@ func (c costs) mayPayMana(g effectManaPayment, p PlayerID, cost ManaCost, about 
 	if !g.InGame(p) {
 		return false
 	}
-	pay := paying(Cost{Mana: cost}, g.SpendAsThough(p))
+	pay := payment.Of(Cost{Mana: cost}, g.SpendAsThough(p))
 	if c.checkCost(g, p, about, pay, 0, mana{}.manaSources(g, p, paidForEffect)) != nil || !c.choosesTo(g, p, model.ActionPayMana, about) {
 		return false
 	}

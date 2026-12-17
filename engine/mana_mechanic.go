@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -142,7 +143,7 @@ func (m mana) tapForMana(g manaTapping, p PlayerID, id ObjectID, choice ManaChoi
 	if ability == nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, ErrNoManaAbility)
 	}
-	if err := (costs{}).checkCost(g, p, id, paying(ability.Cost, 0), 0, nil); err != nil {
+	if err := (costs{}).checkCost(g, p, id, payment.Of(ability.Cost, 0), 0, nil); err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, err) // 605.3, 602.2b
 	}
 	added, err := m.manaAdded(g, p, ability, choice)
@@ -173,20 +174,22 @@ func (mana) checkManaSource(g manaSourceChecking, p PlayerID, id ObjectID) error
 
 // checkAffordable returns why the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [costs.canAfford] counts them (601.2g-h).
-func (m mana) checkAffordable(g affordabilityChecking, p PlayerID, id ObjectID, cost payment, x int) error {
+func (m mana) checkAffordable(g affordabilityChecking, p PlayerID, id ObjectID, cost payment.Payment, x int) error {
 	return costs{}.checkCost(g, p, id, cost, x, withoutTapped(m.manaAvailable(g, p), id, cost))
 }
 
 // affording returns whether player p can afford a cost now, as [costs.canAfford] says with the mana abilities the game could activate for them ([mana.manaAvailable]):
 // of the object, as they would pay it, with X at x. Their permanents are listed once, for all the costs it is asked about (118.3, 601.2g-h).
-func (m mana) affording(g affordabilityChecking, p PlayerID) func(id ObjectID, pay payment, x int) bool {
+func (m mana) affording(g affordabilityChecking, p PlayerID) func(id ObjectID, pay payment.Payment, x int) bool {
 	return m.affordingWith(g, p, g.ActivationAllowance(p))
 }
 
 // affordingWith is [mana.affording] with the rules about player p's activations, which a caller that has walked the rules in force already has.
-func (m mana) affordingWith(g manaAffording, p PlayerID, allows func(ObjectID) bool) func(id ObjectID, pay payment, x int) bool {
+func (m mana) affordingWith(g manaAffording, p PlayerID, allows func(ObjectID) bool) func(id ObjectID, pay payment.Payment, x int) bool {
 	sources := m.manaSourcesWith(g, p, paidForProposal, allows)
-	return func(id ObjectID, pay payment, x int) bool { return costs{}.canAfford(g, p, id, pay, x, sources) }
+	return func(id ObjectID, pay payment.Payment, x int) bool {
+		return costs{}.canAfford(g, p, id, pay, x, sources)
+	}
 }
 
 // manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
@@ -201,7 +204,7 @@ func (m mana) manaAvailable(g manaSourceFinding, p PlayerID) []manaSource {
 // as announced, which the caller then pays ([costs.payCost]). If they can't pay it, it returns the reason, and the game is as it was before they activated any mana ability,
 // as the cast or the activation is then illegal (601.2, 601.2h, 602.2, 734.1).
 // The caller has checked that the cost is affordable ([mana.checkAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
-func (m mana) readyProposal(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment, x int) (payment, error) {
+func (m mana) readyProposal(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
 	cost, undo, err := m.readyPayment(g, p, id, cost, x, paidForProposal)
 	if err != nil {
 		undo()
@@ -212,7 +215,7 @@ func (m mana) readyProposal(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost
 // readyPayment has player p announce how they pay the Phyrexian mana symbols of the cost (601.2b), then activate mana abilities while the mana in their pool doesn't pay it (601.2g),
 // and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([mana.readyProposal])
 // and of a cost an effect asks for ([costs.mayPayMana]). It returns the payment as announced, what undoes the mana abilities activated, and why they can't pay it, if they can't.
-func (m mana) readyPayment(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment, x int, purpose paidFor) (announced payment, undo func(), err error) {
+func (m mana) readyPayment(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost payment.Payment, x int, purpose paidFor) (announced payment.Payment, undo func(), err error) {
 	announced = m.announcePhyrexian(g, p, id, cost, x, withoutTapped(m.manaSources(g, p, purpose), id, cost))
 	undo = m.activateManaAbilities(g, p, id, announced, x, purpose)
 	return announced, undo, costs{}.checkCost(g, p, id, announced, x, nil)
@@ -223,7 +226,7 @@ func (m mana) readyPayment(g manaAbilitiesPaying, p PlayerID, id ObjectID, cost 
 // Both ways are offered for every symbol, whatever the player can pay: an announcement the player can't pay is an illegal one (601.2h), which [costs.checkCost] finds.
 // Mana comes first when the player can pay the cost that way, and life first otherwise, so that the [DefaultChooser] announces the legal way if there is one.
 // The sources are the mana abilities the player may still activate to pay (601.2g).
-func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, pay payment, x int, sources []manaSource) payment {
+func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, pay payment.Payment, x int, sources []manaSource) payment.Payment {
 	if pay.Cost().Mana.Phyrexian == (Mana{}) {
 		return pay
 	}
@@ -231,7 +234,7 @@ func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, pa
 	for color := ColorWhite; color <= ColorGreen; color++ {
 		for pay.Cost().Mana.Phyrexian[color] > 0 {
 			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
-			options := []Option{{Kind: OptionKindMana, Color: color}, {Kind: OptionKindNumber, Number: phyrexianLife}}
+			options := []Option{{Kind: OptionKindMana, Color: color}, {Kind: OptionKindNumber, Number: payment.PhyrexianLife}}
 			if !canPayPhyrexian(pool, withMana, x, life, sources) {
 				slices.Reverse(options)
 			}
@@ -252,7 +255,7 @@ func (mana) announcePhyrexian(g phyrexianAnnouncing, p PlayerID, id ObjectID, pa
 // but the catalog has none.
 // An [irreversible] ability can't have its effect undone: the player is offered one only for a payment the game never undoes ([paidForEffect]).
 // A permanent the cost taps isn't offered ([withoutTapped]).
-func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell ObjectID, cost payment, x int, purpose paidFor) (undo func()) {
+func (m mana) activateManaAbilities(g manaAbilitiesActivating, p PlayerID, spell ObjectID, cost payment.Payment, x int, purpose paidFor) (undo func()) {
 	pool := g.Pool(p)
 	pending := g.WaitingTriggers()
 	var tapped []ObjectID
@@ -418,7 +421,7 @@ func (mana) commanderIdentityColors(g commanderIdentityReading, p PlayerID) colo
 // It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
 func (mana) activateManaAbility(g manaAbilityActivating, p PlayerID, id ObjectID, added Mana, ability *cardtext.ManaDef) {
-	costs{}.payCost(g, p, id, paying(ability.Cost, 0), 0)
+	costs{}.payCost(g, p, id, payment.Of(ability.Cost, 0), 0)
 	g.AddMana(p, added)
 	if added != (Mana{}) { // 106.12a: only an ability that produces mana
 		g.Record(model.TappedForMana{Permanent: id, Player: p})
