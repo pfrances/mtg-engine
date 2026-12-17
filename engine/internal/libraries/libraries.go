@@ -1,0 +1,115 @@
+// Package libraries draws cards from libraries (121), puts cards on top of or under them (401.4), searches them for cards (701.23) and shuffles them (701.24).
+// It keeps nothing: the libraries are the objects', and the random source is the game's.
+// It asks the game for each thing that is another's, through the interfaces it declares.
+package libraries
+
+import (
+	"math/rand/v2"
+	"slices"
+
+	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/model"
+)
+
+// held is what reading a library asks.
+type held interface {
+	LibraryOf(p model.PlayerID) []model.ObjectID // the objects in the player's library, the top one last (401.2): not to be kept
+}
+
+// reading is what answering a referee about a library asks.
+type reading interface {
+	held
+	IsPlayer(p model.PlayerID) bool
+}
+
+// drawing is what drawing a card asks (121.1).
+type drawing interface {
+	held
+	NoteDrawFromEmpty(p model.PlayerID) // the player loses as state-based actions are next performed (704.5b)
+	Move(m objects.ZoneMove) model.LeftZone
+}
+
+// shuffling is what shuffling a library asks (701.24a).
+type shuffling interface {
+	held
+	Random() *rand.Rand // the game's random source
+}
+
+// arranging is what putting cards on top of or under libraries asks (401.4).
+type arranging interface {
+	MoveAll(ms []objects.ZoneMove) []model.LeftZone
+}
+
+// searching is what searching a library asks (701.23a).
+type searching interface {
+	held
+	View(source model.ObjectID, you model.PlayerID) model.View // the game as the source sees it for the player
+	Choose(c choosing.Choice) []choosing.Option
+}
+
+// Cards returns the objects in the player's library, the top one last (401.2); nil for an ID no player has.
+func Cards(g reading, p model.PlayerID) []model.ObjectID {
+	if !g.IsPlayer(p) {
+		return nil
+	}
+	return slices.Clone(g.LibraryOf(p))
+}
+
+// Size returns how many cards the player's library holds; 0 for an ID no player has.
+func Size(g reading, p model.PlayerID) int {
+	if !g.IsPlayer(p) {
+		return 0
+	}
+	return len(g.LibraryOf(p))
+}
+
+// Draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none, which the player is noted to have tried (121.4).
+func Draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
+	library := g.LibraryOf(p)
+	if len(library) == 0 {
+		g.NoteDrawFromEmpty(p)
+		return left, false
+	}
+	top := library[len(library)-1]
+	return g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}}), true
+}
+
+// Shuffle randomizes the order of player p's library (701.24a).
+func Shuffle(g shuffling, p model.PlayerID) {
+	library := g.LibraryOf(p)
+	g.Random().Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
+}
+
+// PutInOrder puts the cards on top of, or under, their owners' libraries at once, the first one the highest of those that go to the same one (401.4).
+func PutInOrder(g arranging, ordered []model.ObjectID, bottom bool) []model.LeftZone {
+	if !bottom {
+		ordered = slices.Clone(ordered) // each goes on top of those put before it, so the top one goes last
+		slices.Reverse(ordered)
+	}
+	ms := make([]objects.ZoneMove, len(ordered))
+	for i, id := range ordered {
+		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: bottom}
+	}
+	return g.MoveAll(ms)
+}
+
+// Search has player p search their library for a card matching the filter (701.23a) and returns the one they find; 0 if they find none.
+// A search for a card with a stated quality may find none even if the library holds one (701.23b); a search for any card finds one if there is any (701.23d).
+// A filter about "this" matches no card, as a search has no source.
+func Search(g searching, p model.PlayerID, f model.ObjectFilter, resolving model.ObjectID) model.ObjectID {
+	var found []model.ObjectID
+	for _, id := range g.LibraryOf(p) {
+		v := g.View(0, p)
+		if f.Matches(v, v.Object(id)) {
+			found = append(found, id)
+		}
+	}
+	c := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(found), Least: min(len(found), 1), Most: min(len(found), 1)}
+	if !f.IsZero() {
+		c.Least = 0
+	}
+	o, _ := choosing.First(g.Choose(c))
+	return o.Object
+}

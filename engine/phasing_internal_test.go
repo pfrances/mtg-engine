@@ -19,24 +19,3 @@ func TestZonePhasedOutIsInNoZoneSet(t *testing.T) {
 		t.Errorf("ListedByOwner(zonePhasedOut) = true, want false: the phased-out permanents are one list, g.objects.PhasedOut()")
 	}
 }
-
-// TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone checks 702.26i: Colossus Hammer phased out directly, and the creature it equipped left
-// the battlefield meanwhile: it is unattached as it phases in, before state-based actions are checked.
-func TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone(t *testing.T) {
-	t.Parallel()
-
-	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	hammer := PutOntoBattlefield(g, 0, "Colossus Hammer")
-	if !Attach(g, hammer, bears) {
-		t.Fatalf("Attach(Colossus Hammer, Grizzly Bears) = false, want true")
-	}
-	Simultaneously(g, func() { g.phasing.phaseOut((*phasingPort)(g), []ObjectID{hammer}) })
-	PutIntoGraveyard(g, bears)
-
-	g.phasing.phaseIn((*phasingPort)(g), []ObjectID{hammer})
-
-	if got := g.AttachedTo(hammer); got != 0 {
-		t.Errorf("AttachedTo(Colossus Hammer) as it phased in = %d, want 0", got)
-	}
-}

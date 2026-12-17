@@ -241,6 +241,20 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/players$
+        # The attaching reads an Aura in a state, has a player choose what one entering enchants, as the battlefield was before the event, and gives it a new timestamp.
+        "attaching mechanic":
+          files:
+            - "${base-path}/engine/internal/attaching/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/attaching$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/replacement$
         # Combat reads the rules in force and names the choice it has a player make.
         "combat mechanic":
           files:
@@ -252,6 +266,41 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/combat$
             - mtg-engine/engine/internal/rules$
+        # The discarding moves cards from a hand to a graveyard and names the choice of which.
+        "discarding mechanic":
+          files:
+            - "${base-path}/engine/internal/discarding/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/discarding$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+        # A double-faced permanent turns over to a face of its compiled card, with a new timestamp.
+        "double-faced mechanic":
+          files:
+            - "${base-path}/engine/internal/doublefaced/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/doublefaced$
+            - mtg-engine/engine/internal/layers$
+        # The libraries move cards from and to zones and name the choice of a search.
+        "libraries mechanic":
+          files:
+            - "${base-path}/engine/internal/libraries/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/libraries$
+            - mtg-engine/engine/internal/objects$
         # The opening puts the compiled cards of a deck in their zones, moves hands and names the choice of a mulligan.
         "opening mechanic":
           files:
@@ -265,6 +314,16 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/opening$
+        # Phasing writes how a permanent phased out, which its object keeps.
+        "phasing mechanic":
+          files:
+            - "${base-path}/engine/internal/phasing/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/phasing$
         "turn mechanic":
           files:
             - "${base-path}/engine/internal/turn/**"

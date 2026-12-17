@@ -4,7 +4,10 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -276,7 +279,7 @@ func Simultaneously(g *Game, do func()) {
 // Draw has the player draw a card.
 func Draw(g *Game, p PlayerID) {
 	setUp(g)
-	g.library.draw((*libraryPort)(g), p)
+	libraries.Draw((*librariesPort)(g), p)
 }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
@@ -390,7 +393,7 @@ func ObjectAsSeen(g *Game, id ObjectID) model.Object {
 // Attach has a spell or ability attach the Aura or Equipment to the object (701.3a), and reports whether it moved.
 func Attach(g *Game, id, to ObjectID) bool {
 	setUp(g)
-	return g.attachment.attach((*attachmentPort)(g), id, to)
+	return attaching.Attach((*attachingPort)(g), id, to)
 }
 
 // TransformPermanent transforms the permanent, as if a spell or ability had, and returns the permanents that did.
@@ -399,7 +402,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	var transformed []ObjectID
 	_ = g.act(func(g *Game) error {
 		transformed = nil // an act may be done again to be checked (Checks.Replay)
-		if g.faces.transform((*facesPort)(g), id) {
+		if doublefaced.Transform((*doubleFacedPort)(g), id) {
 			transformed = []ObjectID{id}
 		}
 		g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack

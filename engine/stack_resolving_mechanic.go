@@ -97,7 +97,7 @@ func (r *stackResolving) resolveTop(g interface {
 	case g.IsAbility(top):
 		r.resolve(g, top, ability)
 		g.RemoveObject(top) // 608.2n: an ability ceases to exist
-	case isAura(g.Characteristics(top)):
+	case layers.IsAura(g.Characteristics(top)):
 		r.resolveAura(g, top) // 608.3b-c
 	case g.Characteristics(top).Types.IsPermanent():
 		perm := g.Move(r.asPermanent(g, top)).Became // 608.3a
@@ -147,7 +147,7 @@ func (r *stackResolving) resolve(g instructionsFollowing, id ObjectID, ability o
 	return true
 }
 
-// resolveAura resolves the Aura spell (608.3b-c): with its target still legal (608.2b), it becomes a permanent attached to it ([attachment.attach]), bestowed if the spell was,
+// resolveAura resolves the Aura spell (608.3b-c): with its target still legal (608.2b), it becomes a permanent attached to it (attaching.Attach), bestowed if the spell was,
 // as it enters the battlefield, so that what triggers on it entering sees it so. Otherwise it doesn't resolve and is put into its owner's graveyard;
 // but a bestowed spell ceases to be bestowed, and resolves as the creature spell it is then, unattached (702.103e).
 func (r *stackResolving) resolveAura(g auraSpellResolving, id ObjectID) {

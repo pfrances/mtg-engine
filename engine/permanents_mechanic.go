@@ -29,7 +29,7 @@ type permanentDestroying interface {
 }
 
 // permanentSacrificing is what sacrificing permanents at once asks (701.21a).
-type permanentSacrificing interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type permanentSacrificing interface {
 	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
@@ -92,11 +93,11 @@ func (g *stateBasedActionsPort) Destroying(ms []objects.ZoneMove, ids ...ObjectI
 }
 
 func (g *stateBasedActionsPort) IllegalAttachments() (graveyard, unattached []ObjectID) {
-	return g.attachment.illegalAttachments((*attachmentPort)(g))
+	return attaching.IllegalAttachments((*attachingPort)(g))
 }
 
 func (g *stateBasedActionsPort) Unattach(id ObjectID) {
-	g.attachment.unattach((*attachmentPort)(g), id)
+	attaching.Unattach((*attachingPort)(g), id)
 }
 
 func (g *stateBasedActionsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }

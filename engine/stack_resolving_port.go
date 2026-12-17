@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
@@ -44,7 +45,7 @@ func (g *stackResolvingPort) IsLegalTarget(instance model.TargetInstance, t Targ
 }
 
 func (g *stackResolvingPort) Bestowed(id ObjectID) bool {
-	return g.attachment.bestowed((*attachmentPort)(g), id)
+	return attaching.Bestowed((*attachingPort)(g), id)
 }
 
 func (g *stackResolvingPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {

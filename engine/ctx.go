@@ -3,8 +3,11 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -76,7 +79,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		return false
 	}
 	if v.table == nil {
-		return v.g.attachment.canBeAttached((*attachmentPort)(v.g), attachment, to)
+		return attaching.CanBeAttached((*attachingPort)(v.g), attachment, to)
 	}
 	rows := func(id ObjectID) *layers.Row {
 		if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
@@ -93,7 +96,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layersPort)(v.g), attachment), Characteristics: &c}
 	}
 	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table}
-	return v.g.attachment.canBeAttachedAs((*attachmentView)(as), a.Characteristics, on.Characteristics.Types, to)
+	return attaching.CanBeAttachedAs((*attachingView)(as), a.Characteristics, on.Characteristics.Types, to)
 }
 
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
@@ -159,11 +162,11 @@ func (r *resolution) end() {
 }
 
 func (r *resolution) Choose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
-	return first(r.ChooseSome(p, purpose, 1, 1, among))
+	return choosing.First(r.ChooseSome(p, purpose, 1, 1, among))
 }
 
 func (r *resolution) MayChoose(p PlayerID, purpose model.Purpose, among []ObjectID) (chosen ObjectID, ok bool) {
-	return first(r.ChooseSome(p, purpose, 0, 1, among))
+	return choosing.First(r.ChooseSome(p, purpose, 0, 1, among))
 }
 
 func (r *resolution) ChooseSome(p PlayerID, purpose model.Purpose, least, most int, among []ObjectID) []ObjectID {
@@ -179,7 +182,7 @@ func (r *resolution) ChoosePlayer(p PlayerID, purpose model.Purpose, among []Pla
 	for _, q := range among {
 		options = append(options, Option{Kind: OptionKindPlayer, Player: q})
 	}
-	o, ok := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, ok := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	return o.Player, ok
 }
 
@@ -188,7 +191,7 @@ func (r *resolution) ChooseNumber(p PlayerID, purpose model.Purpose, least, most
 	for n := least; n <= most; n++ {
 		options = append(options, Option{Kind: OptionKindNumber, Number: n})
 	}
-	o, ok := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, ok := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	if !ok {
 		return least
 	}
@@ -200,12 +203,12 @@ func (r *resolution) ChooseColor(p PlayerID, purpose model.Purpose) Color {
 	for _, c := range [...]Color{ColorWhite, ColorBlue, ColorBlack, ColorRed, ColorGreen} {
 		options = append(options, Option{Kind: OptionKindColor, Color: c})
 	}
-	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	return o.Color
 }
 
 func (r *resolution) ChooseOption(p PlayerID, purpose model.Purpose, options ...string) int {
-	o, _ := first(r.choose(p, Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
 	return o.Number
 }
 
@@ -235,14 +238,6 @@ func (r *resolution) choose(p PlayerID, c Choice) []Option {
 	c.Most = min(c.Most, len(c.Options))
 	c.Least = max(min(c.Least, c.Most), 0)
 	return r.g.choose(c)
-}
-
-// first returns the first element; ok is false if there is none.
-func first[T any](s []T) (e T, ok bool) {
-	if len(s) == 0 {
-		return e, false
-	}
-	return s[0], true
 }
 
 // whoChooses returns the player who makes a choice required of the player: for one who has left the game, the next opponent of the controller in turn order,
@@ -328,7 +323,7 @@ func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				if left, ok := r.g.library.draw((*libraryPort)(r.g), p); ok && left.To == zoneHand {
+				if left, ok := libraries.Draw((*librariesPort)(r.g), p); ok && left.To == zoneHand {
 					drawn = append(drawn, left) // a draw replaced, as by 903.9b, isn't one (121.6c)
 				}
 			}
@@ -389,7 +384,7 @@ func (r *resolution) Goad(ids ...ObjectID) {
 
 func (r *resolution) Attach(attachment, to ObjectID) bool {
 	moved := false
-	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = r.g.attachment.attach((*attachmentPort)(r.g), id, to) })
+	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = attaching.Attach((*attachingPort)(r.g), id, to) })
 	return moved
 }
 
@@ -399,7 +394,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 		if r.g.objects.Permanent(id) == nil {
 			return true
 		}
-		_, ok := r.g.faces.otherFace((*facesPort)(r.g), id)
+		_, ok := doublefaced.OtherFace((*doubleFacedPort)(r.g), id)
 		return !ok
 	}
 	if slices.ContainsFunc(ids, cannot) {
@@ -410,7 +405,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 		if o := r.g.objects.Object(r.object); o.Ability() != nil && o.Source == id && o.SourceTurnedOver() != r.g.objects.Object(id).TurnedOver() {
 			return // 701.27g: it has transformed since the ability was put on the stack
 		}
-		if r.g.faces.transform((*facesPort)(r.g), id) {
+		if doublefaced.Transform((*doubleFacedPort)(r.g), id) {
 			done = append(done, id)
 		}
 	})
@@ -517,12 +512,12 @@ func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool
 	if !ok {
 		return 0, false
 	}
-	found = r.g.library.search((*libraryPort)(r.g), p, f, r.object)
+	found = libraries.Search((*librariesPort)(r.g), p, f, r.object)
 	return found, found != 0
 }
 
 func (r *resolution) Shuffle(players ...PlayerID) {
-	r.each(players, func(p PlayerID) { r.g.library.shuffle((*libraryPort)(r.g), p) })
+	r.each(players, func(p PlayerID) { libraries.Shuffle((*librariesPort)(r.g), p) })
 }
 
 func (r *resolution) RemoveUpTo(n int, id ObjectID) int {

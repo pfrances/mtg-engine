@@ -79,6 +79,14 @@ func Forced(c *Choice) bool {
 	return c.Most == 0 || (c.Least == len(c.Options) && !c.MoreThanOnce && (!c.Ordered || c.Least == 1)) || (c.Least == c.Most && len(c.Options) == 1)
 }
 
+// First returns the first of what was chosen, options or what they stand for; ok is false if nothing was.
+func First[T any](chosen []T) (e T, ok bool) {
+	if len(chosen) == 0 {
+		return e, false
+	}
+	return chosen[0], true
+}
+
 // TimesChosen returns how many times the option of the index is among those chosen, by index.
 func TimesChosen(chosen []int, option int) int {
 	n := 0

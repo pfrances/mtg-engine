@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
@@ -10,7 +11,7 @@ import (
 // AttachedTo returns the object the permanent is attached to (303.4b): what an Aura enchants. It returns 0 for a permanent attached to nothing,
 // and for an ID that isn't a permanent's, a phased-out permanent's or one that has ceased to exist included, whose host [Game.Object] reads.
 func (g *Game) AttachedTo(id ObjectID) ObjectID {
-	return g.attachment.attachedTo((*attachmentPort)(g), id)
+	return attaching.AttachedTo((*attachingPort)(g), id)
 }
 
 // targetingIn returns what an object with the characteristics targets as it is cast (601.2c): the spell ability of an instant or sorcery ([spellAbilityIn]),
@@ -19,7 +20,7 @@ func targetingIn(c layers.Characteristics) objects.OnStack {
 	if a := spellAbilityIn(c); a != nil {
 		return a
 	}
-	if !isAura(c) {
+	if !layers.IsAura(c) {
 		return cardtext.NoAbility{}
 	}
 	return enchantTargets{filter: c.Enchant}
@@ -33,8 +34,3 @@ func (e enchantTargets) Announcement(*model.Triggering) model.Announcement {
 }
 
 func (enchantTargets) Effect() *model.Effect { return nil }
-
-// isAura reports whether an object with the characteristics is an Aura with an enchant ability (303.4, 702.5a).
-func isAura(c layers.Characteristics) bool {
-	return c.Subtypes.Has(model.SubtypeAura) && c.Enchant != nil
-}

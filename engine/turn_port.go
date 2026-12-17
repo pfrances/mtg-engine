@@ -1,6 +1,11 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/engine/internal/discarding"
+	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/model"
+)
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -41,7 +46,7 @@ func (g *turnPort) Cleanup(active PlayerID, turn int) {
 }
 
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }
-func (g *turnPort) PhaseInUnder(p PlayerID)              { g.phasing.phaseInUnder((*phasingPort)(g), p) }
+func (g *turnPort) PhaseInUnder(p PlayerID)              { phasing.PhaseInUnder((*phasingPort)(g), p) }
 
 func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
 func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
@@ -55,8 +60,8 @@ func (g *turnPort) HasAttackers() bool      { return g.combat.HasAttackers() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p PlayerID) { g.permanents.untap((*permanentsPort)(g), p) }
-func (g *turnPort) Draw(p PlayerID)  { g.library.draw((*libraryPort)(g), p) }
+func (g *turnPort) Draw(p PlayerID)  { libraries.Draw((*librariesPort)(g), p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) {
-	g.library.discardToMaximumHandSize((*libraryPort)(g), p)
+	discarding.ToMaximumHandSize((*discardingPort)(g), p)
 }
 func (g *turnPort) RemoveDamage() { g.objects.RemoveDamage() }

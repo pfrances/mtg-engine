@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/model"
 )
 
@@ -32,7 +33,7 @@ func (r *resolution) PutOnBottomInAnyOrder(ids ...ObjectID) []model.LeftZone {
 // putInAnyOrder has each owner of the cards that exist order theirs, owners in APNAP order (101.4), then puts all the cards on top of, or under, their owners' libraries at once (401.4).
 func (r *resolution) putInAnyOrder(ids []ObjectID, action model.Action, bottom bool) []model.LeftZone {
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.objects.Exists(id) })
-	return r.g.library.putInOrder((*libraryPort)(r.g), r.inPlayersOrder(ids, r.g.objects.Owner, action), bottom)
+	return libraries.PutInOrder((*librariesPort)(r.g), r.inPlayersOrder(ids, r.g.objects.Owner, action), bottom)
 }
 
 func (r *resolution) PutIntoHand(ids ...ObjectID) []model.LeftZone {
@@ -47,7 +48,7 @@ func (r *resolution) Scry(p PlayerID, n int) {
 	bottom = r.Order(p, model.Purpose{Action: model.ActionPutOnBottom}, bottom)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.batch.begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
-	r.g.library.putInOrder((*libraryPort)(r.g), bottom, true)
+	libraries.PutInOrder((*librariesPort)(r.g), bottom, true)
 	r.g.objects.ArrangeTop(p, top)
 	r.g.batch.record((*batchPort)(r.g), model.Scried{Player: p})
 	r.g.batch.end((*batchPort)(r.g))
