@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -140,6 +141,49 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 	}
 	if got := g.Life(0); got != 40 {
 		t.Errorf("Life(0) = %d, want 40", got)
+	}
+}
+
+// TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker checks 510.1c, 702.19b: Jace Beleren, a 3/3 creature with Opalescence and Enchanted Evening,
+// is attacked and blocks its attacker, a Hill Giant that is then a 4/4 or a Colossal Dreadmaw, beside a Grizzly Bears. The attacker's damage is divided among the two blockers as its controller chooses, with trample or not:
+// what Jace is assigned as a blocker asks for no lethal damage to the Bears, and it isn't offered a second time as what is attacked.
+func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name, attacker string
+		answer         []int // the options are Jace Beleren, then the Grizzly Bears
+		bears          int   // the damage on the Grizzly Bears
+	}{
+		{"without trample, less than lethal damage to the Bears", "Hill Giant", []int{0, 0, 0, 1}, 1},
+		{"with trample, all of it to the planeswalker", "Colossal Dreadmaw", []int{0, 0, 0, 0, 0, 0}, 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 1, waiter{}, jaceBeleren())
+			attacker := engine.PutOntoBattlefield(g, 1, tt.attacker)
+			walker, bears := putWalker(g, 0, jace, 7), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.PutOntoBattlefield(g, 0, "Opalescence")
+			engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 0, Planeswalker: walker})
+			passAll(g) // declare attackers
+			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: attacker}, engine.Block{Blocker: bears, Attacker: attacker})
+			passAll(g) // combat damage
+			c, ok := g.Waiting()
+			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker}, {Kind: engine.OptionKindObject, Object: bears}}; !ok || !slices.Equal(c.Options, want) {
+				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
+			}
+			mustAnswer(t, g, tt.answer...)
+
+			if got, want := names(g, g.Graveyard(0)), []string{jace}; !slices.Equal(got, want) {
+				t.Errorf("Graveyard(0) = %q, want %q, assigned lethal damage", got, want)
+			}
+			if got := g.Damage(bears); got != tt.bears {
+				t.Errorf("damage on the Grizzly Bears = %d, want %d", got, tt.bears)
+			}
+		})
 	}
 }
 

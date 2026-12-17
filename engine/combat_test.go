@@ -287,6 +287,28 @@ func TestRule510_1c_BlockedAttackerAndBlockerDamageEachOther(t *testing.T) {
 	}
 }
 
+// TestRule510_1c_EachBlockedAttackerDamagesItsOwnBlocker checks 510.1c: of two blocked attackers, each assigns its combat damage to the creature that blocks it, not to the other's blocker:
+// the Giant Spider that blocks Hill Giant is dealt 3 damage, and the one that blocks Grizzly Bears 2.
+func TestRule510_1c_EachBlockedAttackerDamagesItsOwnBlocker(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant, bears := engine.PutOntoBattlefield(g, 0, "Hill Giant"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	first, second := engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: first, Attacker: giant}, engine.Block{Blocker: second, Attacker: bears})
+	passAll(g) // combat damage
+
+	if got := g.Damage(first); got != 3 {
+		t.Errorf("damage on the blocker of Hill Giant = %d, want 3", got)
+	}
+	if got := g.Damage(second); got != 2 {
+		t.Errorf("damage on the blocker of Grizzly Bears = %d, want 2", got)
+	}
+}
+
 // mirriTheCursed is Mirri the Cursed, which no card of the catalog is yet:
 //
 //	Flying, first strike, haste
