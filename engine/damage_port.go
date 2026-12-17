@@ -62,7 +62,7 @@ func (g *damagePort) ReplaceAll(rs []replacement.Process[model.ProposedDamage]) 
 }
 
 func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented] {
-	return rulesInForceOf[model.DamageCantBePrevented]((*Game)(g))
+	return rules.InForce[model.DamageCantBePrevented]((*rulesPort)(g))
 }
 
 func (g *damagePort) ChooseShielded(events []replacement.Process[model.ProposedDamage]) {

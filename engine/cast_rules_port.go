@@ -52,9 +52,7 @@ func (g *castRulesPort) CastSpell(p PlayerID, id ObjectID, choices CastChoices, 
 	return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices, mode)
 }
 
-func (g *castRulesPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
-	return (*Game)(g).rulesEffectsInto(dst)
-}
+func (g *castRulesPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
 
 func (g *castRulesPort) View(source ObjectID, you PlayerID) model.View {
 	return (*Game)(g).view(source, you)
@@ -62,7 +60,7 @@ func (g *castRulesPort) View(source ObjectID, you PlayerID) model.View {
 
 func (g *castRulesPort) GameView(you PlayerID) view { return (*Game)(g).viewValue(0, you) }
 
-func (g *castRulesPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+func (g *castRulesPort) Lazy(id ObjectID) rules.LazyObject { return rules.Lazy((*rulesPort)(g), id) }
 func (g *castRulesPort) ObjectWith(id ObjectID, c layers.Characteristics) model.Object {
 	return (*Game)(g).objectWith(id, c)
 }

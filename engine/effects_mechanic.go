@@ -297,16 +297,6 @@ func (ce *continuousEffects) shieldLeft(id cardtext.EffectID) int {
 func (ce *continuousEffects) count() int                   { return len(ce.effects) }
 func (ce *continuousEffects) layered(i int) *layers.Effect { return &ce.effects[i].Effect }
 
-// appendRulesEffects appends to dst the effects that have modifications of the rules of the game (613.11), in the order they were created.
-func (ce *continuousEffects) appendRulesEffects(dst []rules.Effect) []rules.Effect {
-	for i := range ce.effects {
-		if e := &ce.effects[i]; len(e.rules) > 0 {
-			dst = append(dst, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
-		}
-	}
-	return dst
-}
-
 // rulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created.
 func (ce *continuousEffects) rulesEffects() []rules.Effect {
 	var rs []rules.Effect

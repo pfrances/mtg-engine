@@ -48,10 +48,12 @@ func (g *stackResolvingPort) Bestowed(id ObjectID) bool {
 	return attaching.Bestowed((*attachingPort)(g), id)
 }
 
-func (g *stackResolvingPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
-	return (*Game)(g).rulesEffectsInto(dst)
+func (g *stackResolvingPort) RulesEffects() []rules.Effect {
+	return rules.EffectsInForce((*rulesPort)(g))
 }
-func (g *stackResolvingPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+func (g *stackResolvingPort) Lazy(id ObjectID) rules.LazyObject {
+	return rules.Lazy((*rulesPort)(g), id)
+}
 
 func (g *stackResolvingPort) Move(m objects.ZoneMove) model.LeftZone {
 	return g.zoneChanges.move((*zoneChangesPort)(g), m)

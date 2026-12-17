@@ -81,8 +81,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 		return nil
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
-	var buf [32]rules.Effect
-	effects := g.rulesEffectsInto(buf[:0]) // the one walk of the rules in force the call makes
+	effects := rules.EffectsInForce((*rulesPort)(g)) // the one walk of the rules in force the call makes
 	casting, spells, activating := (*castRulesPort)(g), (*spellCastingPort)(g), (*activationPort)(g)
 	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
 	activations := g.activation.activationRules(activating, effects, p)

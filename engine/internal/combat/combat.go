@@ -92,7 +92,7 @@ type choices interface {
 
 // ruling is what combat asks of the rules in force (613.11).
 type ruling interface {
-	RulesEffectsInto(dst []rules.Effect) []rules.Effect
+	RulesEffects() []rules.Effect
 	CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked]
 	CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock]
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
@@ -441,8 +441,7 @@ func (c *Combat) checkBlocks(g blockChecks, p model.PlayerID, blocks []Block) er
 
 // rulesInForce returns the rules of combat in force, which nothing changes while the declaration they are collected for is checked: no player receives priority in between.
 func (c *Combat) rulesInForce(g ruling) combatRules {
-	// The list grows in the heap: a buffer of this method, passed through the interface, would be moved there whole, on a board with no rule in force too.
-	effects := g.RulesEffectsInto(nil)
+	effects := g.RulesEffects()
 	return combatRules{
 		cantBeBlocked: g.CantBeBlockedRules(effects),
 		cantBlock:     g.CantBlockRules(effects),

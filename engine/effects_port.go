@@ -45,15 +45,15 @@ func (g *effectsPort) APNAPRank(active, p PlayerID) int { return g.players.APNAP
 func (g *effectsPort) Chosen(c Choice) []int            { return (*Game)(g).chosen(c) }
 
 func (g *effectsPort) HandSizeRules() []rules.Rule[model.HandSizeRule] {
-	return rulesInForceOf[model.HandSizeRule]((*Game)(g))
+	return rules.InForce[model.HandSizeRule]((*rulesPort)(g))
 }
 
 func (g *effectsPort) PlayerKeywordRules() []rules.Rule[model.PlayerKeywords] {
-	return rulesInForceOf[model.PlayerKeywords]((*Game)(g))
+	return rules.InForce[model.PlayerKeywords]((*rulesPort)(g))
 }
 
 func (g *effectsPort) SpendManaRules() []rules.Rule[model.SpendMana] {
-	return rulesInForceOf[model.SpendMana]((*Game)(g))
+	return rules.InForce[model.SpendMana]((*rulesPort)(g))
 }
 
 // effectsView is a view as the effects ask it: a type of its own, so that the views cards are given have no such method.

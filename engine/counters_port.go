@@ -59,11 +59,11 @@ func (g *countersPort) ReplaceProliferate(r replacement.Process[model.ProposedPr
 }
 
 func (g *countersPort) CantGetCountersRules() []rules.Rule[model.CantGetCounters] {
-	return rulesInForceOf[model.CantGetCounters]((*Game)(g))
+	return rules.InForce[model.CantGetCounters]((*rulesPort)(g))
 }
 
 func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut] {
-	return rulesInForceOf[model.CantHaveCountersPut]((*Game)(g))
+	return rules.InForce[model.CantHaveCountersPut]((*rulesPort)(g))
 }
 
 func (g *countersPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }

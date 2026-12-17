@@ -20,9 +20,9 @@ func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
 }
 
 func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
-	return rulesInForceOf[model.DoesntUntap]((*Game)(g))
+	return rules.InForce[model.DoesntUntap]((*rulesPort)(g))
 }
-func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return rules.Lazy((*rulesPort)(g), id) }
 func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) {
 	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
 }

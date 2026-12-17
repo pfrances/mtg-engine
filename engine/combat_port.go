@@ -54,9 +54,7 @@ func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 }
 func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 
-func (g *combatPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
-	return (*Game)(g).rulesEffectsInto(dst)
-}
+func (g *combatPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
 
 func (g *combatPort) CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked] {
 	return rules.Of[model.CantBeBlocked]((*rulesPort)(g), effects)
