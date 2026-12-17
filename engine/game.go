@@ -52,8 +52,6 @@ type Game struct {
 	attachment attachment
 	// permanents keeps nothing: the permanents are the objects'.
 	permanents permanents
-	// faces keeps nothing either.
-	faces faces
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
 	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.

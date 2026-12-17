@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
@@ -400,7 +401,7 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	var transformed []ObjectID
 	_ = g.act(func(g *Game) error {
 		transformed = nil // an act may be done again to be checked (Checks.Replay)
-		if g.faces.transform((*facesPort)(g), id) {
+		if doublefaced.Transform((*doubleFacedPort)(g), id) {
 			transformed = []ObjectID{id}
 		}
 		g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack

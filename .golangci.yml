@@ -264,6 +264,17 @@ linters:
             - mtg-engine/engine/internal/discarding$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
+        # A double-faced permanent turns over to a face of its compiled card, with a new timestamp.
+        "double-faced mechanic":
+          files:
+            - "${base-path}/engine/internal/doublefaced/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/doublefaced$
+            - mtg-engine/engine/internal/layers$
         # The libraries move cards from and to zones and name the choice of a search.
         "libraries mechanic":
           files:

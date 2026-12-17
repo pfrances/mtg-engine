@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 
+	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/internal/cardtext"
@@ -339,7 +340,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	}
 	id := g.zoneChanges.putCard((*zoneChangesPort)(g), c, zoneBattlefield, perm.EnteredUnder)
 	if perm.BackFaceUp {
-		g.faces.setFace((*facesPort)(g), id, face)
+		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
 	}
 	for kind, n := range perm.Counters.All() {
 		g.counters.addCounters((*countersPort)(g), id, kind, n)

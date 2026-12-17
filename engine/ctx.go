@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
@@ -392,7 +393,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 		if r.g.objects.Permanent(id) == nil {
 			return true
 		}
-		_, ok := r.g.faces.otherFace((*facesPort)(r.g), id)
+		_, ok := doublefaced.OtherFace((*doubleFacedPort)(r.g), id)
 		return !ok
 	}
 	if slices.ContainsFunc(ids, cannot) {
@@ -403,7 +404,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 		if o := r.g.objects.Object(r.object); o.Ability() != nil && o.Source == id && o.SourceTurnedOver() != r.g.objects.Object(id).TurnedOver() {
 			return // 701.27g: it has transformed since the ability was put on the stack
 		}
-		if r.g.faces.transform((*facesPort)(r.g), id) {
+		if doublefaced.Transform((*doubleFacedPort)(r.g), id) {
 			done = append(done, id)
 		}
 	})
