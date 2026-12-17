@@ -297,7 +297,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.Card.entry":                     "the card's entry in the catalog, or the one a token was created with, which nothing changes",
 	"layers.Object.Entry":                    "the entry of the object's card, as objects.Card.entry",
 	"layers.ObjectState.Becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
-	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([zoneChanges.copiedFace])",
+	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([replacement.CopiedFace])",
 	"objects.Object.ability":                 "what an ability on the stack is, read-only ([objects.Object])",
 	"engine.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
 	"engine.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",

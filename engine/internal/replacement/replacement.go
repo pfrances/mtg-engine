@@ -1,5 +1,5 @@
 // Package replacement is the replacement of an event that would happen (614-616), as every mechanic whose events can be replaced asks it: the replacement effects in force
-// that may apply to it, and the order they apply in (616.1).
+// that may apply to it, the order they apply in (616.1), and the copiable values a permanent entering as a copy acquires (707.5).
 package replacement
 
 import (
